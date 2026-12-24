@@ -30,6 +30,21 @@ of an earlier run, so a mission can be tried again without playing the ones befo
 `next-mission`: it buys, saves and starts the next one; `XMN_OPTIONS=--debug` logs every step.
 `--level Alk.AlkNCA` is good for trying things out, but it skips the menus and gives other health, so it proves less.
 
+## The whole campaign
+```
+XMN=... XMN_GAME_DIR=... scripts/campaign/all.sh /tmp/campaign1 [LAST]
+```
+plays the missions in the order of the campaign and prints one line for each: PASS or FAIL, steps, hash of the state log, hash of the
+save. It stops at the first that is not PASS; the same command goes on there. LAST is the number of the last mission to play.
+
+**Each mission runs in a process of its own**, which starts from the save that the mission before left. So the proof is a campaign with
+a restart of the program between missions, not one played in one sitting. Every run goes on after the victory, over results, upgrades,
+saving, map and briefing, until the next mission is loaded and could be played for 80 steps, so the change of level inside one process
+is covered for every mission too.
+
+The final proof is all 28 missions, twice, from a new profile, with one committed program and equal lines. It has not been done yet.
+Hashes are comparable only between runs of one program; between programs compare that the missions are won and the saves are valid.
+
 ## Core and characters
 Every script depends on the shared part, so it changes only after an agreement, and then the results below are run again. What is
 special to a character is an override of `Pilot` in his own file. New orders and numeric options go into his `kVerbs` and `kNumbers`.

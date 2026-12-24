@@ -5,6 +5,8 @@
 ## Open faults
 - **Quitting a level that was started with `--level` leads to a list of levels, not to the main menu.** It is a leftover of the
   developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
+- **A crash on quitting right after a save** was seen once in a test (`0x47f0f5`) and could not be repeated in nine attempts. The save
+  is written completely or not at all, so an older one is never lost.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.
 - **Moving characters have rougher edges in Ultra.** Temporal smoothing leaves them out, because it smeared them.
 

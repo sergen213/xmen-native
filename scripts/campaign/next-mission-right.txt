@@ -1,0 +1,20 @@
+# As next-mission, then the branch to the right on the map.
+wait_state menu
+wait_steps 120
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Right
+wait_steps 60
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return

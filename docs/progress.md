@@ -32,10 +32,11 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 8 | Won. 4 to 8 were repeated on clean builds of committed code; the game's own save marks 1 to 8 as completed |
+| 1 to 8 | Won one after the other, twice, with equal saves. 4 to 8 were also repeated on clean builds of committed code; the game's own save marks 1 to 8 as completed |
 | 9 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
 
-In one sitting, without a restart, only 1 to 3 have been won: the scripts fit one course of events, and 4 took another one there.
+In one sitting, without a restart, 1 to 4 were won on one build and 4 was lost on the next: the scripts fit one course of events,
+and without a restart that course depends on everything before it.
 
 ## Tools
 

@@ -22,6 +22,7 @@ fi
     for part; do echo "log part $part"; cat "$here/$part.txt"; done
     echo quit
 } > "$out/script.txt"
+# shellcheck disable=SC2086 # XMN_OPTIONS holds several words
 SDL_AUDIO_DRIVER=dummy "${XMN:-$root/build/linux-release/src/app/xmen-native}" --skip-launcher --headless --no-pictures --lockstep --no-movies \
     --render-size 640x480 --game-dir "${XMN_GAME_DIR:?the folder of your copy of the game}" --data-dir "$out/data" --config-dir "$out/config" \
     --script "$out/script.txt" --output-dir "$out" --state-log "$out/state.log" ${XMN_OPTIONS-} > "$out/log.txt" 2>&1 < /dev/null && code=0 || code=$?

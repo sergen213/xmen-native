@@ -1,4 +1,8 @@
-# The next mission has begun.
+# The next mission has begun and can be played: 80 steps in which nothing happens. The orders answer hints and wait for scenes.
 wait_state play
-wait_steps 60
+auto fight radius 0
+auto fight radius 0
+auto fight radius 0
+auto fight radius 0
+auto fight radius 0
 state
