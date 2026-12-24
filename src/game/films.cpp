@@ -33,6 +33,9 @@ void plan_films(Plan& plan) {
     plan.instead(0x44af10, "a1b0f39c0485c0", "film picture", &film_picture, 0);
     plan.operand(0x4d895c, "d80df4e87a00", at::one); // factors on the height that film_size has taken care of
     plan.operand(0x4d897b, "d80dece87a00", at::one);
+    // The decoder is created for pictures up to the size of the window; a film in a smaller one than its 640x352 stayed black for ever.
+    plan.patch(0x4b7b0c, "8b0d7c858300", "b9e001000090"); // 480
+    plan.patch(0x4b7b15, "a178858300", "b880020000");     // 640
     plan.instead(0x4d85e0, "a1043a8c00", "play film", &play_film, 0, &g_play);
     plan.before(0x4d85bf, "8b481485c9", "film subtitles", &subtitles);
     plan.before(0x619355, "8b481485c9", "film subtitles", &subtitles);

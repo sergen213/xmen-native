@@ -3,8 +3,8 @@
 [docs/progress.md](docs/progress.md) lists what has been tested.
 
 ## Open faults
-- **Crash when another mission is started from the pause menu.** Six of 31 long runs with random input ended this way
-  (`0x4da5b3`). The cause is being worked on, and it is not yet known whether the original does the same.
+- **Quitting a level that was started with `--level` leads to a list of levels, not to the main menu.** It is a leftover of the
+  developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.
 - **Moving characters have rougher edges in Ultra.** Temporal smoothing leaves them out, because it smeared them.
 

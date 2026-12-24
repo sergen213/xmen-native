@@ -258,6 +258,11 @@ None of these is proven to be a crash players see.
    (0x8dd044 = 1), leaving a level opens the developers' list of levels (`Debug.pkg`) instead of the menu, and that list offers `Fes`.
    The program without any change of `src/game` crashes at the same address with `-Level=Fes.Fes`. Not checked under Wine. In the
    original, WinMain passes an empty command line, so players should not see the list (*reading of the code*).
+8. **Closing the window during the film before a mission** (seen in every run: 0x409874, null pointer). The end of the program
+   (0x449ec0, 0x424d00, 0x40cb10) deletes all objects of the scene, and some of them still belong to the heap at 0x4a56800, which is
+   empty by then. Whether the original also fails there was not checked.
+9. **Films in a window smaller than 640x352** stay black and never end. 0x4b7b00 creates the decoder for pictures up to the size of the
+   window (seen at 320x240). The original has no such window size.
 
 ## What the host changes
 `src/game` writes into the program after it is mapped. `src/game/code.h` compares the original bytes of all places first and refuses an
@@ -268,6 +273,8 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x448c30 | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
 | 0x4cb0cc | an unknown level name, or `Fes.Fes`, becomes level 0, which starts the menu | level -1 would index tables (5); level 32 has no character (7) |
 | 0x612df6 | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
+| 0x40cb10 | nothing is deleted from the scene when the program ends | objects of a heap that is gone (8) |
+| 0x4b7b0c, 0x4b7b15 | the film decoder always gets 640x480 as the largest picture | small windows (9) |
 | 0x4d5d7d | a character other than 0, 2 and 7 becomes Wolverine | the same (7), for levels of others |
 | 0x449875 | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
 | 0x449a29 | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
