@@ -2,7 +2,9 @@
 wait_state menu
 wait_steps 300
 key Return
-wait_steps 180
+wait_steps 90
+key Return
+wait_steps 90
 key Return
 wait_steps 120
 key Return

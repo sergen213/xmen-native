@@ -71,7 +71,7 @@ struct alignas(16) FrameBlock {
     float world_from_view[16]{};
     float previous_pixel[16]{};                    // view space to (pixel * w, unused, w) of the picture before
     float jitter[4]{};                             // in pixels, of this picture
-    float up[4]{};                                 // in view space; w: 1 = there is a material picture
+    float up[4]{};                                 // in view space
     float fog[4]{};                                // distance where it starts, 1 / (end - start); 0, 0: none
     float fog_color[4]{};
     uint32_t counts[4]{};                          // number of the picture, lights, tone curve, 1 = `previous_pixel` is valid

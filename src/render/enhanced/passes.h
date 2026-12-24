@@ -18,7 +18,7 @@ struct GpuLight { float position[4], color[4], direction[4], falloff[4]; }; // s
 // The lights in view space, strongest at the camera first; sets storage slot 0.
 constexpr uint32_t kMostLights = 32;
 std::vector<GpuLight> sort_lights(const SceneInput&, const View&);
-void bind_lights(Toolbox&, std::span<const GpuLight>);
+gpu::Slice bind_lights(Toolbox&, std::span<const GpuLight>);
 
 // ---- opaque scene ------------------------------------------------------------------------------------
 class Occlusion {                                  // half size: open share, distance
@@ -79,7 +79,7 @@ void apply_lighting(Toolbox&, const Surfaces&, const Lighting&, gpu::Texture* sc
 // ---- finished scene ----------------------------------------------------------------------------------
 class LightInAir {                                 // a quarter of the size: light, distance
 public:
-    gpu::Texture* run(Toolbox&, const Surfaces&, Volumetrics, uint32_t lights);
+    gpu::Texture* run(Toolbox&, const Surfaces&, gpu::Texture* scene, Volumetrics, uint32_t lights);
 private:
     gpu::Ref<gpu::Texture> rough_, smooth_;
 };

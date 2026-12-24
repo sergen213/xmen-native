@@ -61,8 +61,10 @@ std::vector<GpuLight> sort_lights(const SceneInput& in, const View& view) {
     for (size_t n = 0; n < all.size() && n < kMostLights; ++n) out.push_back(all[n].light);
     return out;
 }
-void bind_lights(Toolbox& t, std::span<const GpuLight> lights) {
+gpu::Slice bind_lights(Toolbox& t, std::span<const GpuLight> lights) {
     static constexpr GpuLight nothing{};
-    t.device.set_storage(0, t.device.upload(std::as_bytes(lights.empty() ? std::span(&nothing, 1) : lights)));
+    const gpu::Slice s = t.device.upload(std::as_bytes(lights.empty() ? std::span(&nothing, 1) : lights));
+    t.device.set_storage(0, s);
+    return s;
 }
 } // namespace xmn::render::enhanced

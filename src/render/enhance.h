@@ -20,23 +20,28 @@ public:
     void scene_done(const ScenePoint&) override;
     std::array<float, 2> scene_shift() const override { return shift_; }
     const gpu::PipelineDesc* scene_pipeline(Pipeline&, const d3d9::Draw&) override; // soft particles
-    bool leave_out(const d3d9::Draw&) override;    // the game's own shadows, when shadow maps replace them
+    bool leave_out(const d3d9::Draw&) override;    // the game's own shadows and ice, when others replace them
     void device_lost() override;
 
 private:
     bool describe(const ScenePoint&, enhanced::SceneInput&);
     void draw_shadow_maps(const ScenePoint&);
+    void follow_lights(std::span<const enhanced::Light>);
+    void draw_ice(const enhanced::SceneInput&);
     gpu::Texture* draw_materials(const ScenePoint&, const enhanced::SceneInput&);
     Executor& executor_;
     PipelineCache& cache_;
     std::unique_ptr<enhanced::Pipeline> pipeline_;
     Graphics graphics_;
     SceneReader scene_{&Executor::contents};
+    struct Lamp { enhanced::Light light; float level = 0; bool seen = false; };
+    std::vector<Lamp> lamps_;                      // the game names only the lights of what it draws; they fade in and out here
+    std::vector<enhanced::Light> lights_;
     std::vector<enhanced::ShadowTile> tiles_;
     gpu::Ref<gpu::Texture> atlas_, materials_, materials_resolved_;
     bool changed_ = true, cut_ = true;
     bool soft_ = false;                            // the distance of the scene is bound for soft particles
-    bool replace_shadows_ = false;
+    bool replace_shadows_ = false, replace_ice_ = false;
     std::array<float, 2> shift_{};
     int64_t last_ns_ = 0;
     double seconds_ = 1.0 / 60;

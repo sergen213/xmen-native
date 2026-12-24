@@ -7,7 +7,7 @@ layout(XMN_UBO(0), std140) uniform FrameBlock {
     mat4 world_from_view;   // directions
     mat4 previous_pixel;
     vec4 jitter;
-    vec4 up;                // in view space; w: material_tex is there
+    vec4 up;                // in view space
     vec4 fog;               // distance where it starts, 1 / (end - start)
     vec4 fog_color;         // display colour
     uvec4 counts;           // number of the picture, lights, tone curve, previous_pixel is valid

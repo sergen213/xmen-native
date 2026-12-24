@@ -5,6 +5,7 @@
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(XMN_UBO(1), std140) uniform Parameters { float density, farthest; int samples, shadow_steps, lights; } parameters;
 layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_TEX(1)) uniform sampler2D scene_tex;
 layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target; // light, distance
 // Things on the screen between a place in the air and the light.
 float visible(vec3 from, vec3 to, float noise) {
@@ -21,6 +22,21 @@ float visible(vec3 from, vec3 to, float noise) {
     }
     return 1.0;
 }
+// Many lights of the game stand where no lamp is, to brighten a place. Air glows only around those that the picture shows as something
+// bright: the share of bright pixels close to the light.
+float shown(Light l) {
+    if (l.position.z <= 0.1 * METRE) return 0.0;
+    vec2 at = pixel_of(l.position.xyz);
+    float radius = max(0.35 * METRE / l.position.z * abs(frame.project.x), 5.0), bright = 0.0;
+    if (any(lessThan(at, vec2(-radius))) || any(greaterThan(at, frame.size.xy + radius))) return 0.0;
+    for (int i = 0; i < 16; ++i) {
+        float r = sqrt((float(i) + 0.5) / 16.0) * radius, a = float(i) * 2.39996323;
+        ivec2 q = inside(ivec2(at + vec2(cos(a), sin(a)) * r));
+        float z = texelFetch(distance_tex, q, 0).r;
+        if (abs(z - l.position.z) < 1.5 * METRE) bright += smoothstep(0.45, 0.8, most(texelFetch(scene_tex, q, 0).rgb));
+    }
+    return smoothstep(0.1, 0.35, bright / 16.0);
+}
 void main() {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(p, imageSize(target)))) return;
@@ -32,7 +48,10 @@ void main() {
     for (int i = 0; i < parameters.lights; ++i) {
         Light l = lights[i];
         float range = l.position.w;
-        if (range <= 0.0) continue;                 // without a shadow map a sun would only be a veil over everything
+        if (range <= 0.0) continue;
+        float weight = shown(l);
+        if (weight <= 0.0) continue;
+        range = min(range, 6.0 * METRE);
         float middle = dot(l.position.xyz, view), off2 = dot(l.position.xyz, l.position.xyz) - middle * middle, half2 = range * range - off2;
         if (half2 <= 0.0) continue;
         float low = max(middle - sqrt(half2), 0.0), high = min(middle + sqrt(half2), end);
@@ -42,12 +61,16 @@ void main() {
         for (int s = 0; s < parameters.samples; ++s) {
             float angle = mix(from, to, (float(s) + noise) / float(parameters.samples)), t = off * tan(angle);
             vec3 at = view * clamp(middle + t, low, high), to_light;
-            vec3 arrives = light_at(l, at, to_light);
+            to_light = l.position.xyz - at;
+            float away = length(to_light), part = away / range, near = away / (0.25 * METRE), window = clamp(1.0 - part * part, 0.0, 1.0);
+            to_light /= max(away, 1e-4);
+            vec3 arrives = l.color.rgb * window * window / (1.0 + near * near);
+            if (l.direction.w >= -1.0) arrives *= smoothstep(l.direction.w, l.color.w, -dot(to_light, l.direction.xyz));
             // Dust scatters forward: Henyey and Greenstein with g = 0.35, 1 on average
             float phase = 0.8775 / pow(1.1225 - 0.7 * dot(view, to_light), 1.5);
             found += arrives * phase * (off * off + t * t) * visible(at, l.position.xyz, noise);
         }
-        sum += found * (to - from) / (off * float(parameters.samples));
+        sum += weight * found * (to - from) / (off * float(parameters.samples));
     }
     imageStore(target, p, vec4(sum * parameters.density / (4.0 * kPi * METRE), z));
 }

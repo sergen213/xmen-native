@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Plays missions of the campaign with the autopilot, from the main menu of a fresh installation, without pictures and without a GPU.
 #   scripts/campaign/run.sh OUTPUT_DIR PART...      parts are the files of this folder without .txt, e.g. new-profile 01-StatueB
-# XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_SAVES: saved games to start from,
-# as the OUTPUT_DIR of an earlier run or a copy of its data/saves; then the first part is "continue" instead of "new-profile". XMN_OPTIONS: more options for the program, e.g. --debug. Equal parts must give an equal OUTPUT_DIR/state.log.
+# XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_OPTIONS: more options, e.g. --debug.
+# XMN_SAVES: saved games to start from, as the OUTPUT_DIR of an earlier run or a copy of its data/saves; then the first part is
+# "continue" instead of "new-profile". Equal parts must give an equal OUTPUT_DIR/state.log.
 # Ends with PASS (0), FAIL, or PARTIAL (3): every order was done, but with "auto invincible", which proves no mission.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)

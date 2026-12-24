@@ -69,7 +69,6 @@ FrameBlock make_frame(const SceneInput& in, const View& now, const View& before,
         const double length = std::sqrt(world[n * 4] * world[n * 4] + world[n * 4 + 1] * world[n * 4 + 1] + world[n * 4 + 2] * world[n * 4 + 2]);
         f.up[n] = float((world[n * 4] * in.up[0] + world[n * 4 + 1] * in.up[1] + world[n * 4 + 2] * in.up[2]) / length);
     }
-    f.up[3] = in.material ? 1.f : 0.f;
     if (before.valid) {
         const double* w = before.viewport;
         const M to_pixels{0.5 * w[2], 0, 0, 0, 0, -0.5 * w[3], 0, 0, 0, 0, 1, 0, w[0] + 0.5 * w[2], w[1] + 0.5 * w[3], 0, 1};

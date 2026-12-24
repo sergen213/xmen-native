@@ -14,8 +14,8 @@ vec4 reflected(ivec2 p) {
     if (background(z)) return vec4(0.0);
     vec2 pixel = vec2(p * 2) + 0.5;
     vec3 here = view_at(pixel, z), n = decode_normal(texelFetch(normal_tex, p * 2, 0).xy);
-    vec2 mirror = mirror_of(p * 2, z, n);
-    if (mirror.x <= 0.0) return vec4(0.0);
+    vec2 mirror = mirror_of(p * 2);
+    if (mirror.x <= 0.004) return vec4(0.0);
     vec3 r = reflect(normalize(here), n);
     float reach = parameters.reach, tolerance = z * 0.001 + 0.003 * METRE;
     vec3 start = here + n * tolerance * 2.0, end = start + r * reach;

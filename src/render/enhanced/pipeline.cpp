@@ -39,7 +39,7 @@ void Pipeline::configure(const Graphics& wanted, float headroom) {
 
 bool Pipeline::opaque_active() const {
     return options_.ambient_occlusion != AmbientOcclusion::Off || options_.contact_shadows || options_.global_illumination != GlobalIllumination::Off ||
-           options_.reflections != Reflections::Off || options_.soft_particles || options_.shadows != Shadows::Original;
+           options_.reflections != Reflections::Off || options_.soft_particles || options_.improved_ice || options_.shadows != Shadows::Original;
 }
 bool Pipeline::finish_active() const {
     return options_.volumetrics != Volumetrics::Off || options_.bloom > 0 || options_.tone_map != ToneMap::Off || options_.post_aa != PostAa::Off || options_.sharpening > 0;
@@ -84,7 +84,7 @@ bool Pipeline::prepare(const SceneInput& in, bool depth) {
     f.counts[1] = lights_;
     f.counts[2] = options_.tone_map == ToneMap::Aces ? 1 : options_.tone_map == ToneMap::Agx ? 2 : 0;
     tools_.frame(f);
-    if (lights_) bind_lights(tools_, lights);
+    lights_slice_ = enhanced::bind_lights(tools_, lights);
     if (depth && !distance_valid_ && now_.valid && in.depth && in.depth->desc().width == in.color->desc().width && in.depth->desc().height == in.color->desc().height) {
         gpu::Texture* source = in.depth->desc().sampled ? in.depth : tools_.single(in.depth, depth_copy_, true);
         if (source) surfaces_.find_distance(tools_, source);
@@ -96,7 +96,7 @@ bool Pipeline::prepare(const SceneInput& in, bool depth) {
 void Pipeline::opaque_done(const SceneInput& in) {
     if (!opaque_active() || !prepare(in, true) || !distance_valid_) return;
     const bool contact = options_.contact_shadows && lights_ > 0;
-    const bool bounce = options_.global_illumination != GlobalIllumination::Off, mirror = options_.reflections != Reflections::Off;
+    const bool bounce = options_.global_illumination != GlobalIllumination::Off, mirror = options_.reflections != Reflections::Off && in.material;
     const bool occlusion = options_.ambient_occlusion != AmbientOcclusion::Off, shadows = options_.shadows != Shadows::Original && !in.shadows.empty() && in.shadow_atlas;
     if (!contact && !bounce && !mirror && !occlusion && !shadows) return; // soft particles need the distance only
     surfaces_.find_normals(tools_);
@@ -114,6 +114,12 @@ void Pipeline::opaque_done(const SceneInput& in) {
     apply_lighting(tools_, surfaces_, l, scene, in.material, in.color);
 }
 
+void Pipeline::depth_changed(const SceneInput& in) {
+    if (!distance_valid_) return;
+    distance_valid_ = false;
+    prepare(in, true);
+}
+
 void Pipeline::scene_done(const SceneInput& in) {
     const bool taa = options_.post_aa == PostAa::Taa, air = options_.volumetrics != Volumetrics::Off;
     if (!finish_active() || !prepare(in, taa || air)) return;
@@ -123,7 +129,7 @@ void Pipeline::scene_done(const SceneInput& in) {
 
     if (taa && distance_valid_) picture = taa_.run(tools_, picture, surfaces_, in.motion);
     GradeInput grade;
-    if (air && distance_valid_ && lights_) grade.fog = air_.run(tools_, surfaces_, options_.volumetrics, lights_);
+    if (air && distance_valid_ && lights_) grade.fog = air_.run(tools_, surfaces_, scene, options_.volumetrics, lights_);
     if (options_.bloom > 0 && picture) {
         grade.bloom = bloom_.run(tools_, picture);
         grade.bloom_strength = float(options_.bloom) / 100;

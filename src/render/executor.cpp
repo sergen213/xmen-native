@@ -529,7 +529,6 @@ void Executor::open(const Targets& t) {
 bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
     const Draw& d = frame.draws[c.index];
     if (d.count == 0 || d.instances == 0 || c.index >= options_.draw_limit) return true;
-    if (options_.hooks && options_.hooks->leave_out(d)) return true;
     const Targets& t = frame.targets[d.targets];
     if (targets_ != &t) {
         if (targets_ && !(*targets_ == t)) return false;
@@ -539,6 +538,7 @@ bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
     }
     Pipeline* p = cache_.get(*d.pipeline, d, formats_);
     if (!p) { ++stats_.skipped_draws; return true; }
+    if (options_.hooks && options_.hooks->leave_out(d)) return true; // its pipeline exists now, for draw_again()
 
     Prepared out;
     out.draw = &d;

@@ -38,6 +38,7 @@ struct SceneFacts {
     std::vector<Shadow> shadows;
     bool shadows_complete = false;                 // every shadow volume found its character
     std::vector<uint32_t> mirrors;                 // solid draws of the main scene with VertexFacts::mirrors
+    std::vector<const d3d9::Draw*> ice;            // those of them that are ice
     enhanced::Fog fog;
     gpu::Viewport viewport;                        // of most solid draws; the sky is drawn first, with a depth range of its own
 };

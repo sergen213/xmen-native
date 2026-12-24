@@ -22,7 +22,7 @@ void Enhancer::frame_begins(const ScenePoint& p) {
         if (graphics_.reflections == Reflections::Off) materials_ = materials_resolved_ = {};
     }
     pipeline_->begin_picture();
-    soft_ = replace_shadows_ = false;
+    soft_ = replace_shadows_ = replace_ice_ = false;
     tiles_.clear();
     const bool scene = p.targets && p.has_camera;
     // Moved draws are only of use when scene_done() puts the pictures together again.
@@ -30,14 +30,17 @@ void Enhancer::frame_begins(const ScenePoint& p) {
     if (scene) {
         const SceneFacts& f = scene_.read(*p.frame, *p.targets, p.data, {p.view, p.projection});
         replace_shadows_ = graphics_.shadows != Shadows::Original && f.shadows_complete && f.shadows.size() <= enhanced::kMostShadows;
+        replace_ice_ = graphics_.improved_ice && !f.ice.empty();
     }
     const int64_t now = now_ns();
     if (last_ns_) seconds_ = std::clamp(double(now - last_ns_) / 1e9, 1e-4, 0.25);
     last_ns_ = now;
+    if (scene) follow_lights(scene_.facts().lights);
 }
 
 bool Enhancer::leave_out(const d3d9::Draw& d) {
-    return replace_shadows_ && (d.caller == caller::kShadowVolume || d.caller == caller::kShadowOverlay);
+    return (replace_shadows_ && (d.caller == caller::kShadowVolume || d.caller == caller::kShadowOverlay)) ||
+           (replace_ice_ && std::ranges::contains(scene_.facts().ice, &d));
 }
 
 bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
@@ -51,7 +54,7 @@ bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
     in.up = {0, -1, 0};                            // the y axis of the world points down
     const SceneFacts& f = scene_.facts();
     in.viewport = f.viewport.width > 0 ? f.viewport : p.viewport;
-    in.lights = f.lights;
+    in.lights = lights_;
     in.fog = f.fog;
     in.shadows = tiles_;
     in.shadow_atlas = tiles_.empty() ? nullptr : atlas_.get();
@@ -142,9 +145,9 @@ gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::Scen
     for (const uint32_t n : f.mirrors) {
         const d3d9::Draw& d = p.frame->draws[n];
         auto* pipeline = static_cast<Pipeline*>(d.pipeline->render_data);
-        if (!pipeline || !pipeline->program || !d.ps) continue;
+        if (!pipeline || !pipeline->program || !d.ps || leave_out(d)) continue;
         const bool constant = d.ps->info.float_constants > 1;  // the shader with the strength in c1.w
-        const gpu::PipelineDesc* desc = cache_.variant(*pipeline, constant ? 4 : 3, "", constant ? "    oC0 = vec4(c1.w, 0.0, 0.0, 1.0);\n" : "    oC0 = vec4(t0.w, 0.0, 0.0, 1.0);\n");
+        const gpu::PipelineDesc* desc = cache_.variant(*pipeline, constant ? 4 : 3, "", constant ? "    oC0 = vec4(c1.w * 0.3, 0.3, 0.0, 1.0);\n" : "    oC0 = vec4(t0.w * 0.3, 0.3, 0.0, 1.0);\n");
         if (!desc) continue;
         gpu::PipelineDesc again = *desc;
         again.blend = {};
@@ -163,12 +166,71 @@ gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::Scen
     return materials_resolved_ ? materials_resolved_.get() : materials_.get();
 }
 
+void Enhancer::follow_lights(std::span<const enhanced::Light> found) {
+    for (Lamp& l : lamps_) l.seen = false;
+    for (const enhanced::Light& f : found) {
+        const auto same = std::ranges::find_if(lamps_, [&](const Lamp& l) {
+            float off = 0;
+            for (int n = 0; n < 3; ++n) off += std::abs(l.light.position[n] - f.position[n]);
+            return !l.seen && l.light.kind == f.kind && off < 0.6f;
+        });
+        Lamp& l = same != lamps_.end() ? *same : lamps_.emplace_back();
+        l.light = f;
+        l.seen = true;
+    }
+    const float up = cut_ ? 1.f : float(seconds_ / 0.25), down = cut_ ? 1.f : float(seconds_ / 1.0);
+    for (Lamp& l : lamps_) l.level = std::clamp(l.seen ? l.level + up : l.level - down, 0.f, 1.f);
+    std::erase_if(lamps_, [](const Lamp& l) { return l.level <= 0; });
+    lights_.clear();
+    for (const Lamp& l : lamps_) {
+        lights_.push_back(l.light);
+        for (float& c : lights_.back().color) c *= l.level;
+    }
+}
+
+void Enhancer::draw_ice(const enhanced::SceneInput& in) {
+    gpu::Device& device = executor_.device();
+    gpu::Texture* behind = pipeline_->copy_scene(in.color);
+    gpu::Texture* distance = pipeline_->scene_distance();
+    device.begin_scope("fx ice");
+    if (behind && distance) {
+        const enhanced::IceBlock block = pipeline_->ice();
+        device.set_uniforms(enhanced::kIceUniforms, device.upload(std::as_bytes(std::span(&block, 1))));
+        pipeline_->bind_lights(enhanced::kIceLights);
+        device.set_texture(enhanced::kIceScene, behind, {});
+        device.set_texture(enhanced::kIceDistance, distance, enhanced::kPoint);
+    }
+    gpu::PassDesc pass;
+    pass.name = "ice";
+    pass.color[0] = {.texture = in.color};
+    pass.depth = {.texture = in.depth};
+    device.begin_pass(pass);
+    for (const d3d9::Draw* d : scene_.facts().ice) {
+        auto* pipeline = static_cast<Pipeline*>(d->pipeline->render_data);
+        if (!pipeline || !pipeline->program) continue;
+        const gpu::PipelineDesc* desc = behind && distance ? cache_.variant(*pipeline, 6, enhanced::ice_declarations(), enhanced::ice_code()) : nullptr;
+        gpu::Viewport v = d->viewport;
+        v.x += shift_[0];
+        v.y += shift_[1];
+        device.set_viewport(v);
+        device.set_scissor(d->scissor);
+        device.set_stencil_reference(d->stencil_reference);
+        executor_.draw_again(*d, desc ? *desc : pipeline->desc); // it was left out, so it has to appear in any case
+    }
+    device.end_pass();
+    device.set_texture(enhanced::kIceScene, nullptr, {});
+    device.set_texture(enhanced::kIceDistance, nullptr, {});
+    device.end_scope();
+    pipeline_->depth_changed(in);
+}
+
 void Enhancer::opaque_done(const ScenePoint& p) {
     if (replace_shadows_) draw_shadow_maps(p);
     enhanced::SceneInput in;
     if (!describe(p, in)) return;
     if (graphics_.reflections != Reflections::Off) in.material = draw_materials(p, in);
     pipeline_->opaque_done(in);
+    if (replace_ice_) draw_ice(in);
     gpu::Texture* distance = graphics_.soft_particles ? pipeline_->scene_distance() : nullptr;
     if (!distance) return;
     // Slots that the game's draws leave alone, so they stay bound for all of them.

@@ -31,7 +31,7 @@ void ExposureMeter::run(Toolbox& t, gpu::Texture* scene) {
         restart_ = true;
         if (!state_) return;
     }
-    const struct alignas(16) { float part, most_stops, speed; int restart; } p{0.35f, 0.8f, 1.2f, restart_};
+    const struct alignas(16) { float part, most_stops, speed; int restart; } p{0.25f, 0.35f, 1.2f, restart_};
     restart_ = false;
     t.parameters(p);
     t.read(0, scene, kLinear);

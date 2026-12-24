@@ -101,6 +101,15 @@ bool near(const Rows& a, const Rows& b) {
     for (int n = 0; n < 12; ++n) if (std::abs(a[n] - b[n]) > (n % 4 == 3 ? 0.05 : 0.01)) return false;
     return true;
 }
+// The game does not say what is made of ice, but its textures have names. These are the numbers TextureResource::content_hash gives
+// them: first the picture of the surroundings that frozen things mirror, then the surfaces (IceTrail, IceCrystals, Iced, ...).
+bool is_ice(const Draw& d) {
+    static constexpr uint64_t surroundings = 0xbdb3cb91f31104e6;
+    static constexpr uint64_t surfaces[] = {0xb09eba1054d82e82, 0x2909949a1d65df9e, 0xf0633460156d07ae, 0xa163836e9c3456ff, 0xb6d855c3840a12ef, 0x227a3bd0bd85d906,
+                                            0x14642d0c2f7a3204, 0xc5d61a5f71075894, 0xf032619e69835cbb, 0x126d10a7c1761cc5, 0x651831dea864b8bf};
+    const auto hash = [&](size_t n) { return d.textures[n].texture ? d.textures[n].texture->content_hash.load(std::memory_order_relaxed) : 0; };
+    return hash(1) == surroundings || std::ranges::contains(surfaces, hash(0));
+}
 // Distance at which a lamp has faded to `rest` of its colour.
 float range_of(float a, float b, float c, float core, float rest) {
     const float k = a - 1 / rest;
@@ -188,7 +197,10 @@ const SceneFacts& SceneReader::read(const Frame& frame, const Targets& targets, 
             if (same != viewports.end()) ++same->second; else viewports.emplace_back(d.viewport, 1);
         }
         if (solid && caller::character(d.caller)) characters.push_back({n, world});
-        if (solid && f.mirrors && d.texture_count > 1) facts_.mirrors.push_back(n);
+        if (solid && f.mirrors && d.texture_count > 1) {
+            facts_.mirrors.push_back(n);
+            if (is_ice(d)) facts_.ice.push_back(&d);
+        }
         if (d.params != kNone) {
             const auto& q = *reinterpret_cast<const shader::DrawParams*>(data.data() + d.params);
             if (q.fog_enable == 3 && q.fog_mode == 3 && q.fog_end > q.fog_start) {

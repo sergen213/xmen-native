@@ -53,7 +53,7 @@ void main() {
     }
     if (parameters.reflections > 0.0 && mirrored.a > 0.0) {
         vec3 n = decode_normal(texelFetch(normal_tex, p, 0).xy);
-        vec2 mirror = mirror_of(p, z, n);
+        vec2 mirror = mirror_of(p);
         float share = fresnel(mirror.x, mirror.y, clamp(dot(n, -normalize(view_at(vec2(p) + 0.5, z))), 0.0, 1.0)) * parameters.reflections;
         mirrored /= weights;
         is = is * (1.0 - share * mirrored.a) + mirrored.rgb * share;

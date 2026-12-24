@@ -55,7 +55,7 @@ struct Pipeline {
     std::vector<TargetFormats> used_with;
     // The same with lines added to the fragment stage; by the number given to variant().
     struct Variant { gpu::Ref<gpu::Program> program; gpu::PipelineDesc desc; bool failed = false; };
-    std::array<Variant, 6> variants;             // 0 to 2 soft particles, 3 and 4 material pictures, 5 depth only
+    std::array<Variant, 7> variants;             // 0 to 2 soft particles, 3 and 4 material pictures, 5 depth only, 6 ice
 };
 
 class PipelineCache {
