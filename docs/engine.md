@@ -1,8 +1,8 @@
 # Engine notes: Xmen.exe
 
 Executable: SHA-256 `444ddaa60ee7...`, PE32, base 0x400000, no relocations. Everything here was **read from the code** (instruction
-bytes, RTTI, strings, data tables) unless marked *hypothesis*. Nothing here has been confirmed by running the game yet. The names
-are ours; they are also stored as annotations in zword.
+bytes, RTTI, strings, data tables) unless marked *hypothesis*. "What the host changes" at the end lists what `src/game` does with it;
+those places have run in the game. The names are ours; they are also stored as annotations in zword.
 
 See also `docs/simulation-analysis.md` (time, physics, tests) and `docs/camera-analysis.md` (projection, interface, widescreen).
 
@@ -252,3 +252,29 @@ None of these is proven to be a crash players see.
 5. **Level -1** from an unknown name is used as an index.
 6. Shared random generator 0x4bdf178: particles, artificial intelligence and presentation all advance it, so a different drawing order
    changes the behaviour of the game.
+
+## What the host changes
+`src/game` writes into the program after it is mapped. `src/game/code.h` compares the original bytes of all places first and refuses an
+executable that differs. Every value that instructions read now is a cell in guest memory (`Cells` in `src/game/internal.h`).
+
+| Address | Change | Why |
+|---|---|---|
+| 0x448c30 | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
+| 0x4cb0cc | an unknown level name becomes level 0, which starts the menu | level -1 would index tables (5) |
+| 0x449875 | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
+| 0x449a29 | our function around the drawing of a picture | field of view, distance, materials |
+| 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
+| 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
+| 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
+| 0x5c76a0 | shaking of the camera multiplied | setting |
+| 0x41f6c0, 0x41f6e0, 0x61a1a0 and the readers of 0x800af0 | canvas in the shape of the window | `docs/camera-analysis.md` |
+| 0x60f0a3, 0x60f788, 0x60f346, 0x626c2e, 0x623d20, 0x42fbd1 | menus, mouse and start picture in a 4:3 area | the same |
+| 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
+| 0x4d85e0 | the film `intro` can be left out | setting |
+| 0x4d85bf, 0x619355, 0x61943f | subtitles can be forced on or off without a change of the profile | setting |
+| 0x406770, 0x48f830 | names above 127 characters are refused as a file that does not exist | both copy into 128 bytes (4) |
+| 0x47f6e1 | `Data.Dat` with a wrong size takes the way of a file that cannot be opened | the original reads from a closed file (3) |
+| 0x48fa16 | a read that waits gets a completion call that does nothing | the call would run the callback of another request (2) |
+
+The numbers in brackets refer to the list above. Killing of the sound thread (1) is handled in `src/runtime`.
+The game's thread calls 0x43e080 with **two** arguments, the materials and a matrix that may be 0.

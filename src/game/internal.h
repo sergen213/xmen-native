@@ -6,6 +6,7 @@
 #include "runtime/guest.h"
 #include <atomic>
 
+namespace xmn::d3d9 { struct Frame; }
 namespace xmn::game {
 // ---- places in Xmen.exe; docs/engine.md ----
 namespace at {
@@ -22,7 +23,6 @@ struct Cells {
     float canvas_width, canvas_height, canvas_ratio;
     float centre_shift, right_shift;              // of the interface, against the 600 units of the original
     float key_at_x[4], key_at_y[2], key_x[4];     // names of keys in the pause screens; see plan_interface
-    int32_t menu_width, menu_height, mouse_x, mouse_y; // the 4:3 area of menus in pixels, and the mouse in it
     uint32_t zero;
     uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films, 0x18 game
 };
@@ -61,6 +61,7 @@ void plan_guards(Plan&);
 void view_step();                                 // before a step: tuning values of the cameras
 struct ViewForPicture { ViewForPicture(); ~ViewForPicture(); guest::addr view = 0; uint16_t fov = 0, scaled = 0; float far_plane = 0; };
 void frame_hook_install();
+void place_menu_draws(d3d9::Frame&);
 void interface_update();                          // the window or a setting may have changed
 void state_step();
 uint32_t sub_state();                             // of state 0: 1 play, 2 debug menu, 3 message, 4 cutscene, 5 pause, 7 failed; else 0

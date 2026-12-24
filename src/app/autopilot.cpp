@@ -96,6 +96,7 @@ struct Order {
     std::string verb, file, target, buttons = "XXY";
     std::optional<Vec> place;
     float within = 1.5f, radius = 1e9f, guard = 70;
+    int run_up = 0;                               // steps of running before a jump
     int steps = 1800;                             // a minute; the most that this order may take
     std::vector<Condition> until;                 // any of them ends the order
     bool fight = false;                           // on the way, deal with enemies nearby
@@ -107,14 +108,23 @@ bool parse(const std::vector<std::string>& w, Order& o, std::string& error) {
     o.verb = w[0];
     size_t i = 1;
     const auto more = [&] { return i < w.size(); };
+    const auto place = [&] {
+        Vec v;
+        if (w.size() < 4 || !number(w[1], v.x) || !number(w[2], v.y) || !number(w[3], v.z)) return false;
+        o.place = v; i = 4;
+        return true;
+    };
     if (o.verb == "dump") { if (!more()) return bad("expected a file"); o.file = w[i++]; }
     else if (o.verb == "goto") {
-        Vec v;
-        if (w.size() >= 4 && number(w[1], v.x) && number(w[2], v.y) && number(w[3], v.z)) { o.place = v; i = 4; }
-        else if (more()) o.target = w[i++];
-        else return bad("expected X Y Z, the name of an object or 'objective'");
+        if (!place() && !more()) return bad("expected X Y Z, the name of an object or 'objective'");
+        if (!o.place) o.target = w[i++];
+    } else if (o.verb == "jump" || o.verb == "teleport" || o.verb == "look") {
+        if (!place()) return bad("expected X Y Z");
+    } else if (o.verb == "destroy" || o.verb == "use") {
+        if (!more()) return bad("expected the name of an object");
+        o.target = w[i++];
     } else if (o.verb == "play") o.fight = true;
-    else if (o.verb != "fight" && o.verb != "wait" && o.verb != "heal") return bad("there is no such order");
+    else if (o.verb != "fight" && o.verb != "wait" && o.verb != "heal" && !o.place) return bad("there is no such order");
     while (more()) {
         const std::string option = w[i++];
         if (option == "fighting") { o.fight = true; continue; }
@@ -123,6 +133,7 @@ bool parse(const std::vector<std::string>& w, Order& o, std::string& error) {
         bool ok = true;
         if (option == "within") ok = number(value, o.within);
         else if (option == "radius") ok = number(value, o.radius);
+        else if (option == "run") ok = number(value, o.run_up);
         else if (option == "guard") ok = number(value, o.guard); // block below so many percent of health
         else if (option == "steps") ok = number(value, o.steps) && o.steps > 0;
         else if (option == "with") { o.buttons = value; ok = value.find_first_not_of("ABXY.") == value.npos; }
@@ -159,11 +170,16 @@ struct Pilot {
 
     void log(const std::string& text) const { log::info(log::Cat::App, "autopilot: step {}: {}", w.step, text); }
 
-    // Hands the pad to the game and lets it do a step.
+    // One step of the game with this pad. Hints that stop the game are answered on the way, so an order goes on where it was.
     void step() {
+        single_step();
+        const bool wanted = std::ranges::any_of(order.until, [](const Condition& c) { return c.kind == "state" && c.name == "message"; });
+        for (int i = 0; w.state == "message" && !wanted; ++i) { if (i % 20 >= 10 && i % 20 < 12) press(A); single_step(); }
+    }
+    void single_step() {
         if (!(pad == sent)) { input.pad_state(0, pad); sent = pad; }
-        log::debug(log::Cat::App, "autopilot: step {} at {} facing {:.2f} {:.2f} health {:.0f} power {:.0f}{}{} stick {} {} buttons {:x} {}", w.step, text_of(w.player.position), w.player.axes.forward.x, w.player.axes.forward.z, w.player.health, w.power, w.power_on ? "!" : "", w.can_heal ? "+" : "",
-            pad.x, pad.y, pad.buttons, plan);
+        log::debug(log::Cat::App, "autopilot: step {} at {} facing {:.2f} {:.2f} health {:.0f} power {:.0f}{}{} stick {} {} {} {} looks {:.2f} {:.2f} {:.2f} buttons {:x} {}", w.step, text_of(w.player.position), w.player.axes.forward.x, w.player.axes.forward.z, w.player.health, w.power, w.power_on ? "!" : "", w.can_heal ? "+" : "",
+            pad.x, pad.y, pad.rx, pad.ry, w.view.forward.x, w.view.forward.y, w.view.forward.z, pad.buttons, plan);
         pad = {};
         if (!next()) throw Stop{"the simulation stands still"};
         ++beat;
@@ -185,7 +201,12 @@ struct Pilot {
     void release() { pad = {}; step(); }
     void heal_button() { pad.z = -32767; }        // right trigger: Wolverine's claws and healing, Nightcrawler's shadow
 
-    bool enemy(const Thing& t) const { return !t.dead && t.health > 0 && t.team != 1 && t.radar >= 1 && t.radar <= 2; }
+    bool enemy(const Thing& t) const {
+        if (t.dead || t.health <= 0) return false;
+        // Some that fly are no characters and have no mark of their own.
+        if (t.is("xmenJetPack") || t.is("xmenFireRaptor") || t.is("xmenPyro")) return true;
+        return t.team != 1 && t.radar >= 1 && t.radar <= 2;
+    }
     const Thing* nearest_enemy(float radius) const {
         const Thing* best = nullptr;
         for (const Thing& t : w.things)
@@ -240,8 +261,40 @@ struct Pilot {
         return false;
     }
 
+    // ---- jumps and teleports ----
+    // From where he stands, straight at a place, steering in the air. The script chooses the edge.
+    void jump(Vec goal, float within) {
+        const Vec from = w.player.position;
+        plan = "jumping to " + text_of(goal);
+        for (int i = 0; i < order.run_up; ++i) { walk(goal - w.player.position); step(); }
+        for (int still = 0, air = 0; still < 6; ++air) {
+            const Vec here = w.player.position;
+            const float distance = flat_distance(here, goal);
+            if (distance > 0.3f) walk(goal - here, std::clamp(distance / 1.5f, 0.35f, 1.f));
+            if (air > 1 && air < 14) press(A);
+            step();
+            still = air > 16 && length(w.player.position - here) < 0.02f ? still + 1 : 0;
+            if (flat_distance(w.player.position, goal) < within && std::abs(w.player.position.y - goal.y) < 1.5f && std::abs(w.player.position.y - here.y) < 0.02f && air > 16) return;
+            if (air > 150) break;
+        }
+        const Vec here = w.player.position;
+        if (flat_distance(here, goal) > within || std::abs(here.y - goal.y) > 1.5f) throw Stop{std::format("jump from {} to {} ended at {}", text_of(from), text_of(goal), text_of(here))};
+    }
+    // Turns the camera until its middle points at a place. Returns true when it does.
+    bool look(Vec goal) {
+        const Vec to = goal - w.camera, forward = w.view.forward;
+        const Vec right{forward.z, 0, -forward.x};
+        const float yaw = std::atan2(to.x * right.x + to.z * right.z, to.x * forward.x + to.z * forward.z);
+        const float pitch = std::atan2(-to.y, std::hypot(to.x, to.z)) - std::asin(std::clamp(-forward.y, -1.f, 1.f)); // positive: look higher
+        const auto stick = [](float error) { return std::abs(error) < 0.03f ? 0.f : std::copysign(0.27f + 0.73f * std::min(std::abs(error) / 0.6f, 1.f), error); };
+        pad.rx = int32_t(std::lround(stick(yaw) * 32767));
+        pad.ry = int32_t(std::lround(stick(pitch) * 32767)); // pulled back lifts the view
+        return std::abs(yaw) < 0.05f && std::abs(pitch) < 0.05f;
+    }
+
     // ---- Iceman's flight: he never stands; the stick turns him like an aeroplane ----
     float yaw_error = 0, pitch_error = 0;
+    bool too_steep = false;                       // he climbs and dives at 45 degrees at most: gain distance first
     // One step towards a place. Returns true when it is reached.
     bool fly(Vec goal, float within) {
         const Vec here = w.player.position, to = goal - here, ahead = w.player.axes.forward;
@@ -254,10 +307,48 @@ struct Pilot {
         const auto stick = [](float error, float full) { return std::abs(error) < 0.01f ? 0.f : std::copysign(0.27f + 0.73f * std::min(std::abs(error) / full, 1.f), error); };
         pad.x = int32_t(std::lround(stick(yaw_error, 0.4f) * 32767));
         pad.y = int32_t(std::lround(stick(pitch_error, 0.4f) * 32767)); // pulling lifts
+        const float height = std::abs(to.y);
+        if (height > 8 && flat < height) too_steep = true;
+        if (flat > 1.6f * height) too_steep = false;
+        if (too_steep) { pad.x = 0; return false; }
         const float off = std::max(std::abs(yaw_error), std::abs(pitch_error));
         if (off > 0.25f && distance < 50) press(RB);  // the brake makes the curve narrow
         else if (off < 0.12f && distance > 60) press(A);
         return false;
+    }
+    // An attack from the air: come closer with the brake on, use the ice beam, turn away before the collision and come back.
+    bool turning_away = false, recovering = false;
+    void strafe(const Thing& t) {
+        const Vec to = t.position - w.player.position;
+        const float distance = length(to);
+        plan = std::format("strafing {} {:.0f}/{:.0f} at {:.1f}", name_of(t.name), t.health, t.max_health, distance);
+        const bool flies = t.radar != 3 && order.verb != "destroy";
+        // He recovers when nobody hits him for a while.
+        if (w.player.health < 0.35f * w.player.max_health) recovering = true;
+        if (w.player.health > 0.8f * w.player.max_health) recovering = false;
+        const Vec ahead = w.player.axes.forward;
+        if (recovering && flies) {
+            plan = "getting away from " + name_of(t.name);
+            fly(w.player.position - to * (60 / std::max(distance, 1.f)), 1);
+            pad.buttons = 1u << A;
+            return;
+        }
+        if (distance < 12) turning_away = true;
+        if (turning_away) {
+            if (distance > 45) turning_away = false;
+            // Past it and up: ahead, away from the target.
+            const Vec side = dot(to, Vec{ahead.z, 0, -ahead.x}) > 0 ? Vec{-ahead.z, 0, ahead.x} : Vec{ahead.z, 0, -ahead.x};
+            fly(w.player.position + ahead * 40 + side * (distance < 25 ? 30.f : 0.f) + Vec{0, -12, 0}, 1);
+            pad.buttons &= uint16_t(~(1u << RB));
+            return;
+        }
+        fly(t.position, 1);
+        if (too_steep) return;
+        const float off = std::max(std::abs(yaw_error), std::abs(pitch_error));
+        if (distance < (flies ? 30 : 70)) { pad.buttons &= uint16_t(~(1u << A)); press(RB); }
+        // The beam reaches about 25 m and runs dry after a few seconds, so it is not wasted from afar. Hail flies on its own.
+        if (flies && distance > 25 && distance < 100 && off < 0.3f && beat % 24 < 3) press(B);
+        else if (distance < 26 && off < 0.25f) press(X);
     }
     bool go(Vec goal, float within) { return w.character == 7 ? fly(goal, within) : approach(goal, within); }
 
@@ -267,6 +358,7 @@ struct Pilot {
     size_t blow = 0;
     int rhythm = 0;
     void attack(const Thing& enemy) {
+        if (w.character == 7) return strafe(enemy);
         const float reach = 2.0f;
         const float distance = length(enemy.position - w.player.position);
         plan = std::format("fighting {} {:.0f}/{:.0f} at {:.1f} task {}", name_of(enemy.name), enemy.health, enemy.max_health, distance, enemy.task);
@@ -281,8 +373,13 @@ struct Pilot {
 
     // What a player does when nothing special is asked for: fight who is near, else follow the mark.
     void play() {
-        if (!playing()) { plan = "waiting in state " + std::string(w.state); if (w.state == "message" && beat % 20 < 2) press(A); return; }
+        if (!playing()) { plan = "waiting in state " + std::string(w.state); return; }
         if (order.fight) if (const Thing* e = nearest_enemy(std::min(order.radius, 25.f))) return attack(*e);
+        // Objects that the mission wants destroyed have a mark of their own.
+        const Thing* object = nullptr;
+        for (const Thing& t : w.things)
+            if (t.radar == 3 && !t.dead && t.health > 0 && (!object || length(t.position - w.player.position) < length(object->position - w.player.position))) object = &t;
+        if (object) return attack(*object);
         const game::Mark* best = nullptr;
         for (const auto& m : w.marks)
             if (m.objective && (!best || length(m.position - w.player.position) < length(best->position - w.player.position))) best = &m;
@@ -294,6 +391,35 @@ struct Pilot {
     void run() {
         const auto finished = [&] { return done(); };
         if (order.verb == "wait") { plan = "waiting"; while (!finished()) step(); }
+        else if (order.verb == "jump") jump(*order.place, order.within);
+        else if (order.verb == "look") { plan = "looking"; while (!finished() && !look(*order.place)) step(); }
+        else if (order.verb == "teleport") {
+            plan = "aiming a teleport at " + text_of(*order.place);
+            while (!(w.can_teleport && length(w.teleport_to - *order.place) < order.within)) { look(*order.place); step(); }
+            const Vec to = w.teleport_to, from = w.player.position;
+            for (int i = 0; i < 60 && (i < 5 || length(w.player.position - from) < 1); ++i) { if (i < 3) press(RB); step(); }
+            for (int i = 0; i < 15; ++i) step();
+            log(std::format("teleported to {}, at {}", text_of(to), text_of(w.player.position)));
+        }
+        else if (order.verb == "use") {
+            const uint32_t name = game::name_hash(order.target);
+            const Thing* t = w.find(name);
+            if (!t) throw Stop{"there is no " + order.target};
+            const Vec at = t->position;
+            const float health = t->health;
+            plan = "using " + order.target;
+            for (;;) {
+                if (playing() && approach(at, order.within)) break;
+                step();
+            }
+            // Turned to it and pressed once: a second press would break the action off.
+            for (int i = 0; i < 6; ++i) { walk(at - w.player.position, 0.35f); step(); }
+            for (int i = 0; i < 20; ++i) step();
+            for (int i = 0; i < 3; ++i) { press(X); step(); }
+            for (int i = 0; i < 90 && playing() && !finished(); ++i) step();
+            t = w.find(name);
+            log(std::format("used {}: health {} to {}", order.target, health, t ? t->health : 0));
+        }
         else if (order.verb == "heal") {
             plan = "healing";
             // Held down while standing still. It begins only some time after the last fight, so let go and try again when nothing happens.
@@ -309,6 +435,15 @@ struct Pilot {
                 const Thing* e = playing() ? nearest_enemy(order.radius) : nullptr;
                 if (e) { attack(*e); quiet = 0; }
                 else if (order.until.empty() && playing() && ++quiet > 15) break;
+                step();
+            }
+        } else if (order.verb == "destroy") {
+            while (!finished()) {
+                const Thing* t = w.find(game::name_hash(order.target));
+                if (playing()) {
+                    if (!t || t->dead || (t->has_health && t->health <= 0)) break;
+                    attack(*t);
+                }
                 step();
             }
         } else if (order.verb == "goto") {
@@ -335,6 +470,7 @@ std::string dump(const fs::path& file) {
     const World& w = g_world;
     out << game::describe_state() << "\nmission step " << w.mission_step << (w.won ? " won" : "") << " mission state " << name_of(w.mission_state) << '\n';
     out << "camera " << text_of(w.camera) << " right " << text_of(w.view.right) << " down " << text_of(w.view.down) << " forward " << text_of(w.view.forward) << '\n';
+    if (w.can_teleport) out << "teleport to " << text_of(w.teleport_to) << '\n';
     out << "player " << line_of(w.player) << " forward " << text_of(w.player.axes.forward) << '\n';
     for (const auto& g : w.goals) out << "goal " << name_of(g.name) << (g.active() ? " active" : g.complete() ? " complete" : "") << (g.mission() ? " mission" : "") << (g.required ? " required" : "") << '\n';
     for (const auto& m : w.marks) out << "mark " << m.kind << (m.objective ? " objective" : "") << " at " << text_of(m.position) << '\n';

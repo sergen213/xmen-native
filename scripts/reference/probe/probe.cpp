@@ -930,7 +930,7 @@ double loop_time() {
     if (step_next = !step_next; step_next) {                                // a picture now, a step in the next pass
         const double passed = std::min(std::max(clock - last_picture, 0.0), 100.0);
         material_rate = *reinterpret_cast<float*>(0x4BDF174) * float(passed * 60 / 1000);
-        last_picture = clock;
+        if (*reinterpret_cast<DWORD*>(0x49CF1AC)) last_picture = clock;      // otherwise the pass draws nothing
         return double(start) + booked;
     }
     steps_begun = steps_begun + 1;

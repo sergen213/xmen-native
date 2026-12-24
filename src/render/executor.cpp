@@ -1,5 +1,7 @@
 #include "render/executor.h"
 #include "core/log.h"
+#include "render/profile.h"
+#include <bit>
 #include <cstring>
 
 namespace xmn::render {
@@ -73,6 +75,7 @@ void Executor::set_device(gpu::Device* device) {
         prepared_.clear();
         replaced_.clear();
         spare_.clear();
+        sample_counts_.clear();
         for (auto& part : open_parts_) part->done = true;
         open_parts_.clear();
         running_part_.reset();
@@ -94,7 +97,9 @@ void Executor::set_device(gpu::Device* device) {
 }
 
 void Executor::create_texture(TextureResource& t) {
-    t.gpu = device_->create_texture(t.desc);
+    gpu::TextureDesc desc = t.desc;
+    desc.samples = usable_samples(desc.samples);
+    t.gpu = device_->create_texture(desc);
     t.resolved = {};
     t.resolved_current = false;
     if (!t.gpu) {
@@ -108,6 +113,23 @@ void Executor::create_texture(TextureResource& t) {
                 const bool depth = gpu::is_depth(t.desc.format);
                 defer_clear({&t, uint8_t(level), uint8_t(layer), !depth, depth, gpu::has_stencil(t.desc.format), {}, 1, 0});
             }
+}
+
+// Drivers support some counts only, for example 1, 4 and 8: the next higher one, else the next lower one.
+uint32_t Executor::usable_samples(uint32_t wanted) {
+    if (wanted <= 1) return 1;
+    for (const auto& [asked, given] : sample_counts_) if (asked == wanted) return given;
+    const auto works = [&](uint32_t samples) {
+        for (const gpu::Format f : {gpu::Format::BGRA8, gpu::Format::D24S8})
+            if (!device_->create_texture({.format = f, .width = 4, .height = 4, .samples = samples, .sampled = false, .target = true, .name = "sample count"})) return false;
+        return true;
+    };
+    uint32_t given = 1;
+    for (uint32_t n = std::bit_ceil(wanted); given == 1 && n <= device_->info().max_samples; n *= 2) if (works(n)) given = n;
+    for (uint32_t n = std::bit_ceil(wanted) / 2; given == 1 && n > 1; n /= 2) if (works(n)) given = n;
+    if (given != wanted) log::info(Cat::Renderer, "{} samples instead of {}: the driver has no other", given, wanted);
+    sample_counts_.emplace_back(wanted, given);
+    return given;
 }
 
 void Executor::create_buffer(BufferResource& b) {
@@ -247,7 +269,7 @@ void Executor::unbind(const gpu::Texture* t) {
 gpu::Texture* Executor::readable(TextureResource& t) {
     if (!t.gpu) return nullptr;
     if (is_target(&t)) flush_clears(&t);
-    if (t.desc.samples <= 1) return t.gpu.get();
+    if (samples_of(t) <= 1) return t.gpu.get();
     if (!t.resolved) {
         gpu::TextureDesc d = t.desc;
         d.samples = 1;
@@ -305,15 +327,15 @@ void Executor::stretch(const Command& c) {
     flush_clears(&from);
     if (covers(b, to, b.level)) forget_clears(&to, int(b.level), int(b.layer));
     flush_clears(&to);
-    if (same_size && same_format && from.desc.samples == to.desc.samples) {
+    if (same_size && same_format && samples_of(from) == samples_of(to)) {
         device_->copy_texture(from.gpu.get(), a, to.gpu.get(), b);
     } else if (gpu::is_depth(from.desc.format) || gpu::is_depth(to.desc.format)) {
-        if (same_size && same_format && to.desc.samples == 1) {
+        if (same_size && same_format && samples_of(to) == 1) {
             if (gpu::Texture* t = readable(from)) device_->copy_texture(t, a, to.gpu.get(), b);
         } else log::warn(Cat::Renderer, "a depth surface cannot be scaled; copy ignored");
     } else if (gpu::Texture* t = readable(from)) {
         const auto filter = c.flags & 1 ? gpu::Filter::Linear : gpu::Filter::Nearest;
-        if (to.desc.samples > 1) draw_quad(t, a, to.gpu.get(), b, filter);
+        if (samples_of(to) > 1) draw_quad(t, a, to.gpu.get(), b, filter);
         else if (same_size && same_format) device_->copy_texture(t, a, to.gpu.get(), b);
         else device_->blit_texture(t, a, to.gpu.get(), b, filter);
     }
@@ -438,6 +460,35 @@ gpu::Slice Executor::slice(uint32_t offset, uint64_t size) {
     return {s.slice.buffer, s.slice.offset + (offset - s.begin), size};
 }
 
+// When the front end forces multisampling on the back buffer and its depth buffer, the game does not know that and combines the
+// depth buffer with textures of its own. No interface allows different sample counts in one pass, and some drivers crash, so
+// the poorer targets get the richer one's count.
+bool Executor::equal_samples(const Targets& t) {
+    uint32_t most = 1;
+    const auto each = [&](auto action) {
+        for (TextureResource* r : t.color) if (r && !action(*r)) return false;
+        return !t.depth || action(*t.depth);
+    };
+    each([&](TextureResource& r) { most = std::max(most, samples_of(r)); return true; });
+    return each([&](TextureResource& r) {
+        if (samples_of(r) == most) return true;
+        gpu::TextureDesc d = r.desc;
+        d.samples = most;
+        gpu::Ref<gpu::Texture> rich = device_->create_texture(d);
+        if (!rich || d.levels > 1 || layers_of(d) > 1) {
+            log::error(Cat::Renderer, "texture {} cannot have {} samples; draws into it are left out", r.id, most);
+            return false;
+        }
+        log::debug(Cat::Renderer, "texture {} gets {} samples, like the target it is used with", r.id, most);
+        flush_clears(&r);
+        r.resolved = std::exchange(r.gpu, std::move(rich));
+        if (gpu::is_depth(d.format)) defer_clear({&r, 0, 0, false, true, gpu::has_stencil(d.format), {}, 1, 0});
+        else draw_quad(r.resolved.get(), whole(r), r.gpu.get(), whole(r), gpu::Filter::Nearest);
+        r.resolved_current = false;
+        return true;
+    });
+}
+
 // ---- collecting a pass ------------------------------------------------------------------------------------------
 void Executor::open(const Targets& t) {
     targets_ = &t;
@@ -452,16 +503,20 @@ bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
     if (targets_ != &t) {
         if (targets_ && !(*targets_ == t)) return false;
         for (const TextureResource* r : t.color) if (r && !r->gpu) return true;
-        if (t.depth && !t.depth->gpu) return true;
+        if ((t.depth && !t.depth->gpu) || !equal_samples(t)) return true;
         formats_ = formats_of(t);
     }
-    const Pipeline* p = cache_.get(*d.pipeline, d, formats_);
+    Pipeline* p = cache_.get(*d.pipeline, d, formats_);
     if (!p) { ++stats_.skipped_draws; return true; }
 
     Prepared out;
     out.draw = &d;
     out.pipeline = &p->desc;
-    out.shifted = scene_depth_ && t.depth == scene_depth_ && !is_flat_draw(frame, d);
+    if (scene_depth_ && t.depth == scene_depth_ && !is_flat_draw(frame, d)) {
+        out.shifted = true;
+        if (p->desc.blend[0].enable)
+            if (const gpu::PipelineDesc* other = options_.hooks->scene_pipeline(*p, d)) out.pipeline = other;
+    }
     const uint32_t samplers = p->textures & ((1u << d.texture_count) - 1);
     // First only look: when the pass has to end here, nothing may have changed.
     if (!ops_.empty())
@@ -473,7 +528,7 @@ bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
         if (!r || !(samplers >> n & 1) || !r->gpu) continue;
         TextureData& data = of(*r);
         if (!is_target(r)) out.textures[n] = r->gpu.get();
-        else if (!attached_to(t, r) || r->desc.samples > 1) out.textures[n] = readable(*r);
+        else if (!attached_to(t, r) || samples_of(*r) > 1) out.textures[n] = readable(*r);
         else {                                     // reads what it writes: give it the content before this draw
             flush_clears(r);
             if (!data.snapshot) {
@@ -561,7 +616,7 @@ bool Executor::add_clear(Frame& frame, const Command& c, uint32_t number) {
     if (targets_ && !same) return false;
     if (!targets_) {
         for (const TextureResource* r : t.color) if (r && !r->gpu) return true;
-        if (t.depth && !t.depth->gpu) return true;
+        if ((t.depth && !t.depth->gpu) || !equal_samples(t)) return true;
         formats_ = formats_of(t);
         open(t);
     }
@@ -692,6 +747,7 @@ uint32_t Executor::collect(Frame& frame, uint32_t from, uint32_t to) {
 
 void Executor::record(Frame& frame) {
     if (!targets_) return;
+    XMN_ZONE("record pass");
     const Targets& t = *targets_;
     // A pending clear becomes the load operation only when the pass covers the whole texture.
     const auto fits = [&](const TextureResource& r, uint32_t level) {
@@ -806,6 +862,7 @@ void Executor::record(Frame& frame) {
 }
 
 void Executor::execute(Frame& frame, const ExecuteOptions& options) {
+    XMN_ZONE("execute frame");
     options_ = options;
     stats_ = {};
     ++frame_;
@@ -832,7 +889,7 @@ void Executor::execute(Frame& frame, const ExecuteOptions& options) {
         }
         options_.hooks->frame_begins(point);
         shift_ = options_.hooks->scene_shift();
-        if (point.targets && shift_ != std::array<float, 2>{}) scene_depth_ = point.targets->depth;
+        if (point.targets) scene_depth_ = point.targets->depth;
         bound_ = {}; uniforms_ = {};
     }
     const uint32_t end = uint32_t(frame.commands.size());
@@ -842,7 +899,7 @@ void Executor::execute(Frame& frame, const ExecuteOptions& options) {
             if (n == scene.opaque_end) options_.hooks->opaque_done(point);
             if (n == scene.scene_end) options_.hooks->scene_done(point);
             if (n == scene.hud) options_.hooks->before_hud(point);
-            for (uint32_t s = 0; s < bound_.size(); ++s) if (bound_[s].texture) device_->set_texture(s, nullptr, {});
+            for (uint32_t s = 0; s < 16; ++s) device_->set_texture(s, nullptr, {}); // whatever the hooks left there
             bound_ = {}; uniforms_ = {};
         }
         uint32_t stop = end;

@@ -79,6 +79,8 @@ public:
     std::string redo_text() const { return future_.empty() ? "" : future_.back().text; }
     std::uint64_t revision() const { return revision_; } // changes with every change of the state
 
+    // The level to start when the mod is tested; no change of the mod, so it is neither undone nor asked about.
+    void note_level(const std::string& name) { state_.level = saved_.level = name; }
     bool modified() const { return !(state_ == saved_); }
     std::string save();                                // empty, or the error; like the next two
     std::string autosave();                            // only when something has changed since the last one
@@ -99,6 +101,12 @@ constexpr std::size_t max_undo = 500;
 // ---- from changes to files -----------------------------------------------------------------------------------------
 // Names the elements of a document: Menu[Name=Scoring] > Variable[Name=Class1]. Equal ones get #2, #3.
 std::vector<std::string> selectors(const std::vector<formats::XmlNode>&);
+// The same for people, without the kinds of the elements: "Wolverine > GroundState > RunSpeedMax".
+std::string readable_selector(std::string_view selector);
+inline std::string_view last_part(std::string_view selector) {
+    const auto at = selector.rfind(" > ");
+    return at == selector.npos ? selector : selector.substr(at + 3);
+}
 std::string to_text(const std::vector<formats::XmlNode>&); // as an XML document
 
 // Files of the installation with the changes of a project. Results are kept until the changes that concern them differ.

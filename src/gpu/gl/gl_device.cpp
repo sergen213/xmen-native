@@ -5,6 +5,7 @@
 // and present() copies it there mirrored.
 // Every piece of context state that this file changes has a shadow; calls that would change nothing are not made.
 #include "core/log.h"
+#include "gpu/checks.h"
 #include "gpu/gl/gl_context.h"
 #include "gpu/gl/gl_debug.h"
 #include "gpu/gl/gl_objects.h"
@@ -323,6 +324,7 @@ private:
 
     // The current pass and what draws use.
     bool in_pass_ = false, pass_stores_ = false;
+    RefusalLog refusals_;
     PassDesc pass_;
     GLuint pass_framebuffer_ = 0;
     uint32_t pass_width_ = 0, pass_height_ = 0, pass_colors_ = 0;  // pass_colors_: bit mask
@@ -1161,10 +1163,14 @@ bool GlDevice::prepare_draw() {
 
 // ---- passes -----------------------------------------------------------------------------------------
 void GlDevice::begin_pass(const PassDesc& d) {
+    PassShape shape;
+    if (const std::string why = check_pass(d, shape); !why.empty()) { // draws and clears do nothing until the next begin_pass
+        refusals_.add(d.name, why);
+        return;
+    }
     make_visible();
     FramebufferKey key;
     std::array<Texture*, kMaxTargets> color{};
-    const Attachment* first = d.depth.texture ? &d.depth : nullptr;
     pass_colors_ = 0;
     for (uint32_t n = kMaxTargets; n-- > 0;) {
         const Attachment& a = d.color[n];
@@ -1172,9 +1178,7 @@ void GlDevice::begin_pass(const PassDesc& d) {
         color[n] = a.texture;
         key.color[n] = attachment_key(a.texture, a.level, a.layer);
         pass_colors_ |= 1u << n;
-        first = &a;
     }
-    if (!first) { log::error(Cat::Renderer, "the pass \"{}\" has no targets", d.name ? d.name : ""); return; }
     key.depth = attachment_key(d.depth.texture, d.depth.level, d.depth.layer);
     pass_ = d;
     in_pass_ = true;
@@ -1182,8 +1186,8 @@ void GlDevice::begin_pass(const PassDesc& d) {
     if (validation_) gl_.PushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, -1, d.name && *d.name ? d.name : "pass");
     pass_framebuffer_ = framebuffer(key, color, d.depth.texture);
     if (bound_target_ != pass_framebuffer_) gl_.BindFramebuffer(GL_DRAW_FRAMEBUFFER, bound_target_ = pass_framebuffer_);
-    pass_width_ = std::max(first->texture->desc().width >> first->level, 1u);
-    pass_height_ = std::max(first->texture->desc().height >> first->level, 1u);
+    pass_width_ = shape.width;
+    pass_height_ = shape.height;
     dirty_ |= DirtyPipeline | DirtyBias;
     set_viewport({0, 0, float(pass_width_), float(pass_height_), 0, 1});
     set_scissor({0, 0, int32_t(pass_width_), int32_t(pass_height_)});

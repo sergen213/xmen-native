@@ -41,11 +41,11 @@ public:
         ImGui::SameLine();
         if (p.levels.size() > 1) {
             ImGui::SetNextItemWidth(app.unit() * 8);
-            ImGui::SliderInt("##level", &level_, 0, int(p.levels.size()) - 1, "level %d");
+            ImGui::DragInt("##level", &level_, 0.05f, 0, int(p.levels.size()) - 1, "level %d", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SameLine();
         }
         ImGui::SetNextItemWidth(app.unit() * 8);
-        ImGui::SliderFloat("##zoom", &zoom_, 0.125f, 16, "zoom %.2f", ImGuiSliderFlags_Logarithmic);
+        ImGui::DragFloat("##zoom", &zoom_, 0.02f, 0.125f, 16, "zoom %.2f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
         ImGui::SameLine();
         if (ImGui::Button("Export PNG..."))
             if (const auto image = decode(p.levels[std::size_t(level_)])) app.export_picture(*image, p.name);

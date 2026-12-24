@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sergen213.XmenNative.Editor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>X-Men Editor</name>
+  <summary>Look into your own copy of X-Men: The Official Game and make mods for it</summary>
+  <description>
+    <p>
+      Shows the levels, models, animations, textures, sounds and texts of the 2006 action game. It moves objects and
+      lights, replaces pictures, changes values, adds models of your own, and exports the result as a mod that X-Men:
+      The Official Game Native installs.
+    </p>
+    <p>No game files are included, and your copy of the game is never changed.</p>
+  </description>
+  <url type="homepage">https://github.com/sergen213/xmen-native</url>
+  <developer id="io.github.sergen213">
+    <name>xmen-native contributors</name>
+  </developer>
+  <launchable type="desktop-id">xmen-editor.desktop</launchable>
+  <icon type="stock">xmen-native</icon>
+  <provides>
+    <binary>xmen-editor</binary>
+  </provides>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

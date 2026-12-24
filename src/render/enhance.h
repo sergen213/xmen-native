@@ -9,7 +9,7 @@
 namespace xmn::render {
 class Enhancer final : public Hooks {
 public:
-    explicit Enhancer(Executor& e) : executor_(e) {}
+    Enhancer(Executor& e, PipelineCache& c) : executor_(e), cache_(c) {}
     void configure(const Graphics& g) { graphics_ = g; changed_ = true; }
     void cut() { cut_ = true; }                    // the next picture has nothing in common with the last one
     std::string notes() const { return pipeline_ ? pipeline_->notes() : std::string(); }
@@ -18,14 +18,17 @@ public:
     void opaque_done(const ScenePoint&) override;
     void scene_done(const ScenePoint&) override;
     std::array<float, 2> scene_shift() const override { return shift_; }
-    void device_lost() override { pipeline_.reset(); changed_ = true; }
+    const gpu::PipelineDesc* scene_pipeline(Pipeline&, const d3d9::Draw&) override; // soft particles
+    void device_lost() override { pipeline_.reset(); changed_ = true; soft_ = false; }
 
 private:
     bool describe(const ScenePoint&, enhanced::SceneInput&);
     Executor& executor_;
+    PipelineCache& cache_;
     std::unique_ptr<enhanced::Pipeline> pipeline_;
     Graphics graphics_;
     bool changed_ = true, cut_ = true;
+    bool soft_ = false;                            // the distance of the scene is bound for soft particles
     std::array<float, 2> shift_{};
     int64_t last_ns_ = 0;
     double seconds_ = 1.0 / 60;

@@ -55,7 +55,7 @@ class App {
 public:
     App(Renderer&, SDL_Window*, const Options&, fs::path game_dir);
     void frame();                   // between ImGui::NewFrame() and ImGui::Render()
-    bool settled() const;           // nothing is being loaded; for pictures of the window
+    bool settled() const;           // nothing that is seen is being loaded
     bool wants_quit() const { return quit_; }
     void ask_quit();                // asks first when something is not saved
 

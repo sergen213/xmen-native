@@ -40,7 +40,7 @@ public:
         ImGui::Checkbox("Textures", &look_.textures);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(app.unit() * 6);
-        ImGui::SliderFloat("##brightness", &look_.brightness, 0.5f, 6, "light %.1f", ImGuiSliderFlags_Logarithmic);
+        ImGui::DragFloat("##brightness", &look_.brightness, 0.01f, 0.5f, 6, "light %.1f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
         const Skeleton* skeleton = current_skeleton();
         if (skeleton) timeline(app, *skeleton);
         std::optional<Pose> pose;
@@ -177,14 +177,14 @@ private:
         if (ImGui::Button(playing_ ? "Pause" : "Play ")) playing_ = !playing_;
         ImGui::SameLine();
         ImGui::SetNextItemWidth(app.unit() * 5);
-        ImGui::SliderFloat("##rate", &rate_, 0.05f, 2, "x %.2f");
+        ImGui::DragFloat("##rate", &rate_, 0.01f, 0.05f, 2, "x %.2f");
         tip("Speed");
         ImGui::SameLine();
         choose(app, "second", second_, skeleton);
         if (second_.get()) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(app.unit() * 6);
-            ImGui::SliderFloat("##blend", &blend_, 0, 1, "blend %.2f");
+            ImGui::DragFloat("##blend", &blend_, 0.01f, 0, 1, "blend %.2f");
             tip("0: only the first animation, 1: only the second");
         }
         const float duration = std::max(a->duration(), 1e-3f);

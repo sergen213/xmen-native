@@ -1,6 +1,6 @@
 # Time, physics and test hooks
 
-Read from the code of `444ddaa60ee7...` unless marked *hypothesis*; not yet confirmed at run time. Addresses are guest addresses.
+Read from the code of `444ddaa60ee7...` unless marked *hypothesis* or *run*. Addresses are guest addresses.
 
 ## Main loop
 0x449ab0, one pass:
@@ -85,8 +85,11 @@ since days the clock moves in steps of 8 ms or more. A host whose counter starts
 
 ## Randomness
 Main generator: 32-bit state at 0x4bdf178, set with 0x4340c0, read with 0x4340d0. Level start sets it to 0xdeadbeef (0x4d156d). The
-choice of the loading picture saves and restores it. With a fixed clock and fixed input a level should therefore repeat exactly
-(*hypothesis*, to be tested). To make it repeatable the host needs a virtual clock: `QueryPerformanceCounter`, `GetTickCount`, and an
+choice of the loading picture saves and restores it. Material animation (0x43e080) uses the same generator while a picture is drawn, so
+in the original the number of pictures changes the simulation; the host gives it a generator of its own.
+*Run:* with `--lockstep` and the same script, 508 steps of Alk.AlkWOB (walking and fighting) gave two equal state logs. The draw
+distance changed nothing. A wider window gave another log from step 274 on, and a wider field of view one from step 400 on: the program
+updates some things only while they are in the picture. Comparisons therefore need the same window shape and angle. To make it repeatable the host needs a virtual clock: `QueryPerformanceCounter`, `GetTickCount`, and an
 update to every second or n-th picture.
 
 ## Hooks for automatic tests

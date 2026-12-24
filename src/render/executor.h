@@ -42,6 +42,8 @@ public:
     virtual void scene_done(const ScenePoint&) {}  // the last 3D draw is done; the game's own glow and the HUD follow
     virtual void before_hud(const ScenePoint&) {}  // the next draw belongs to the HUD
     virtual std::array<float, 2> scene_shift() const { return {}; } // pixels, added to the viewport of the 3D draws of the main scene
+    // Another pipeline for a blended 3D draw of the main scene; null: the ordinary one.
+    virtual const gpu::PipelineDesc* scene_pipeline(Pipeline&, const d3d9::Draw&) { return nullptr; }
     virtual void device_lost() {}                  // drop every gpu object
 };
 // Positions in Frame::commands, found by analyse_scene(); kNone where the frame has no such place.
@@ -154,6 +156,7 @@ private:
     void destroy_later(const d3d9::Command&);
 
     void create_texture(d3d9::TextureResource&);
+    uint32_t usable_samples(uint32_t wanted);
     void create_buffer(d3d9::BufferResource&);
     void fill(d3d9::TextureResource&);             // from the kept content
     void keep(d3d9::TextureResource&, const gpu::Region&, const std::byte*, uint32_t pitch);
@@ -166,6 +169,7 @@ private:
         return d && (d->attached == pass_ || d->sampled == pass_);
     }
     void open(const d3d9::Targets&);
+    bool equal_samples(const d3d9::Targets&);
     void defer_clear(PendingClear);
     void flush_clears(const d3d9::TextureResource*); // null: all
     void forget_clears(const d3d9::TextureResource*, int level = -1, int layer = -1);
@@ -197,7 +201,7 @@ private:
 
     // The pass that is being collected.
     uint64_t pass_ = 0;
-    const d3d9::TextureResource* scene_depth_ = nullptr; // of the main scene, when its draws are shifted
+    const d3d9::TextureResource* scene_depth_ = nullptr; // of the main scene, while hooks are active
     std::array<float, 2> shift_{};
     const d3d9::Targets* targets_ = nullptr;       // null: nothing to draw yet
     TargetFormats formats_;
@@ -207,6 +211,7 @@ private:
     std::vector<d3d9::Command> graveyard_;         // destroyed while the pass still uses them
     std::vector<gpu::Ref<gpu::Buffer>> replaced_;  // renamed buffers the pass still reads
     std::vector<gpu::Ref<gpu::Buffer>> spare_;
+    std::vector<std::pair<uint32_t, uint32_t>> sample_counts_; // asked for, given
     std::deque<gpu::PipelineDesc> altered_;        // wireframe versions, valid until the end of the frame
 
     std::vector<d3d9::Command> held_;

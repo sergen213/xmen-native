@@ -57,6 +57,8 @@ struct World {
     bool can_heal = false;                        // the sign for healing is on
     Vec camera;
     Frame view;                                   // of the camera
+    bool can_teleport = false;                    // Nightcrawler: the blue flame shows a place he would teleport to
+    Vec teleport_to;
     std::vector<Thing> things;                    // without the player; in the order of the game's list
     std::vector<Mark> marks;
     std::vector<Goal> goals;
@@ -70,6 +72,7 @@ struct World {
 World read_world();
 // What the player sees and how he stands, without the list of things; cheap enough for every step.
 World read_player();
-// Several lines for a log: everything that has a kind in `kinds` (empty: all).
-std::string describe(const World&, std::string_view kinds = {});
+// State of the game's random numbers. Characters, particles and camera all draw from them, so two runs that differ anywhere
+// differ here a few steps later. Game's thread.
+uint32_t random_state();
 } // namespace xmn::game

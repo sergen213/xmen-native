@@ -47,7 +47,7 @@ public:
         if (ImGui::Checkbox("Loop", &loop_) && voice_ && cursor.playing) play();
         ImGui::SameLine();
         ImGui::SetNextItemWidth(app.unit() * 7);
-        if (ImGui::SliderInt("##volume", &volume_, 0, 100, "volume %d")) mixer(device_error_)->set_volumes({.master = volume_});
+        if (ImGui::DragInt("##volume", &volume_, 0.5f, 0, 100, "volume %d", ImGuiSliderFlags_AlwaysClamp)) mixer(device_error_)->set_volumes({.master = volume_});
         ImGui::SameLine();
         if (ImGui::Button("Export WAV...")) app.choose(App::Choose::Folder, nullptr, nullptr, [&app, s, data = data_](const fs::path& folder) {
             std::error_code ignored;
@@ -65,7 +65,7 @@ public:
         const std::string wanted = lower(filter_);
         if (!ImGui::BeginTable("sounds", 5, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable)) return;
         ImGui::TableSetupScrollFreeze(0, 1);
-        for (const char* c : {"Name", "Seconds", "Rate", "Channels", "Loop"}) ImGui::TableSetupColumn(c, 0, c[0] == 'N' ? 4.f : 1.f);
+        for (const char* c : {"Name", "Seconds", "Rate", "Channels", "Loop"}) ImGui::TableSetupColumn(c, ImGuiTableColumnFlags_WidthStretch, c[0] == 'N' ? 4.f : 1.f);
         ImGui::TableHeadersRow();
         std::vector<std::size_t> shown;
         for (std::size_t i = 0; i < bank_.sounds.size(); ++i)
@@ -103,7 +103,7 @@ public:
         row("Loop", s.loop ? std::format("from 0 to {}", s.loop_end ? s.loop_end : s.frames()) : "no");
         row("Codec", "IMA ADPCM, 4 bit");
         row("In the file", std::format("{} bytes at {}", s.size, s.offset));
-        row("Loudest", std::format("{:.1f} dB", peak_ > 0 ? 20 * std::log10(float(peak_) / 32768) : -99.f));
+        row("Loudest", peak_ > 0 ? std::format("{:.1f} dB", 20 * std::log10(float(peak_) / 32768) + 0.f) : "silent");
         ImGui::EndTable();
         ImGui::SeparatorText("Bank");
         text(std::format("{} sounds, {} cues", bank_.sounds.size(), bank_.cues.size()));

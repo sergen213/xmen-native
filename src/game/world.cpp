@@ -3,7 +3,6 @@
 #include "game/internal.h"
 #include <algorithm>
 #include <cmath>
-#include <format>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -138,6 +137,8 @@ World read(bool everything) {
         w.power_on = global<uint8_t>(player + 0xf34) != 0;
         w.can_heal = guest::thiscall(0x5db6d0, player) != 0;
     }
+    if (type->base("xmenNightcrawler") >= 0)
+        if (const addr targets = global<addr>(player + 0xf74); targets && global<uint32_t>(targets + 0x20)) { w.can_teleport = true; w.teleport_to = vec_at(targets + 0xc0); }
     w.mission_step = mission_step(level);
     if (const addr camera = global<addr>(at::camera)) {
         const addr node = global<addr>(camera + 0x20), view = node ? global<addr>(node + 0x38) : 0;
@@ -168,21 +169,23 @@ World read(bool everything) {
         m.position = vec_at(place);
         w.marks.push_back(m);
     }
-    const addr head = level + 0x80;               // all objects of the level, linked through +4
-    size_t guard = 0;
-    for (addr node = global<addr>(head); node && node != head && ++guard < 20000; node = global<addr>(node)) {
-        const addr object = node - 4;
-        const Type* t = object == player ? nullptr : type_of(object);
-        if (!t || t->base("zentity") < 0) continue;
-        w.things.push_back(read_thing(object, *t));
-        if (const auto it = marked.find(object); it != marked.end()) w.things.back().radar = it->second;
-    }
+    // All objects of the level, by class: a list of (class, list of (name, object, serial)). A list has its items at +0, their number at +8.
+    const auto items = [](addr list) { return std::span(guest::ptr<const addr>(list ? global<addr>(list) : 0), list ? global<uint16_t>(list + 8) : 0); };
+    for (const addr group : items(global<addr>(level + 0x38)))
+        for (const addr entry : items(global<addr>(group + 4))) {
+            const addr object = global<addr>(entry + 4);
+            const Type* t = object == player ? nullptr : type_of(object);
+            if (!t || t->base("zentity") < 0) continue;
+            w.things.push_back(read_thing(object, *t));
+            if (const auto it = marked.find(object); it != marked.end()) w.things.back().radar = it->second;
+        }
     return w;
 }
 } // namespace
 
 World read_world() { return read(true); }
 World read_player() { return read(false); }
+uint32_t random_state() { return global<uint32_t>(0x4bdf178); }
 
 const Thing* World::find(uint32_t name) const {
     const Thing* any = nullptr;
@@ -194,20 +197,4 @@ const Goal* World::goal(uint32_t name) const {
     return it == goals.end() ? nullptr : &*it;
 }
 
-std::string describe(const World& w, std::string_view kinds) {
-    std::string out;
-    const auto line = [&](const Thing& t) {
-        out += std::format("{} {:07x} #{} at {:.1f} {:.1f} {:.1f}", t.kind, t.name, t.serial, t.position.x, t.position.y, t.position.z);
-        if (t.has_health) out += std::format(" health {:.0f}/{:.0f}{}", t.health, t.max_health, t.dead ? " dead" : "");
-        if (!t.brain.empty()) out += std::format(" brain {} team {}", t.brain, t.team);
-        if (t.radar >= 0) out += std::format(" radar {}", t.radar);
-        out += '\n';
-    };
-    out += std::format("camera {:.1f} {:.1f} {:.1f} looks {:.2f} {:.2f} {:.2f}, mission step {}\n", w.camera.x, w.camera.y, w.camera.z, w.view.forward.x, w.view.forward.y, w.view.forward.z, w.mission_step);
-    line(w.player);
-    for (const Goal& g : w.goals) out += std::format("goal {:07x} type {:07x} state {:07x}{}\n", g.name, g.type, g.state, g.required ? " required" : "");
-    for (const Mark& m : w.marks) out += std::format("mark {}{} at {:.1f} {:.1f} {:.1f}\n", m.kind, m.objective ? " objective" : "", m.position.x, m.position.y, m.position.z);
-    for (const Thing& t : w.things) if (kinds.empty() || kinds.contains(t.kind)) line(t);
-    return out;
-}
 } // namespace xmn::game

@@ -1,0 +1,21 @@
+# From the start of the program to the first mission, with a new profile and the difficulty that the game proposes (Hero).
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 90
+text LOGAN
+wait_steps 10
+click 58.8% 67.7%
+wait_steps 60
+# save, continue, main menu, mission map, briefing, difficulty
+key Return
+wait_steps 90
+key Return
+wait_steps 300
+key Return
+wait_steps 150
+key Return
+wait_steps 120
+key Return
+wait_steps 90
+key Return

@@ -78,6 +78,7 @@ void FakeDevice::begin_pass(const gpu::PassDesc& p) {
     for (const auto& a : p.color) if (a.texture) attached_.insert(a.texture);
     if (p.depth.texture) attached_.insert(p.depth.texture);
     if (attached_.empty()) violation("a pass without targets");
+    for (const gpu::Texture* t : attached_) if (t->desc().samples != (*attached_.begin())->desc().samples) violation("targets with different sample counts");
 }
 void FakeDevice::end_pass() { inside("end_pass"); in_pass_ = false; attached_.clear(); }
 void FakeDevice::set_texture(uint32_t slot, gpu::Texture* t, const gpu::SamplerDesc&, bool) {

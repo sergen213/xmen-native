@@ -28,6 +28,8 @@ struct TargetFormats {
     bool operator==(const TargetFormats&) const = default;
 };
 TargetFormats formats_of(const d3d9::Targets&);
+// The renderer may have given a target more samples than the front end asked for; see Executor::equal_samples().
+inline uint32_t samples_of(const d3d9::TextureResource& t) { return t.gpu ? t.gpu->desc().samples : t.desc.samples; }
 
 // One shader stage as text. `key` holds everything that decides the text, except the bytecode itself, which its hash represents.
 struct StageText {
@@ -51,6 +53,9 @@ struct Pipeline {
     uint16_t textures = 0;                         // samplers that the fragment stage reads
     uint32_t color_writes = 0;                     // bit n: target n is written
     std::vector<TargetFormats> used_with;
+    // The same with lines added to the fragment stage; by the number given to variant().
+    struct Variant { gpu::Ref<gpu::Program> program; gpu::PipelineDesc desc; bool failed = false; };
+    std::array<Variant, 3> variants;
 };
 
 class PipelineCache {
@@ -65,6 +70,8 @@ public:
     void announce(const d3d9::Frame&);
     // Render thread. Null when the shaders cannot be translated or compiled; the reason was logged once.
     Pipeline* get(d3d9::PipelineState&, const d3d9::Draw&, const TargetFormats&);
+    // Render thread. Null when the shader cannot be changed this way; the caller then uses the ordinary pipeline.
+    const gpu::PipelineDesc* variant(Pipeline&, size_t number, std::string_view declarations, std::string_view code);
     // Render thread, between begin_frame and end_frame, outside passes: builds one combination of an earlier run.
     // False when nothing is left.
     bool warm_one();

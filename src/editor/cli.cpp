@@ -376,14 +376,21 @@ int check_models(const Library& library, Overlay& overlay, const Options& o) {
             continue;
         } else {
             ModelView scene(studio.renderer());
-            const auto image = studio.draw(320, 320, [&](Picture3D& p) {
-                scene.set(*model);
-                ModelOptions options;
-                options.all = true;
-                p.camera.yaw = 2.7f, p.camera.pitch = -0.5f;
-                p.camera.frame(ModelView::bounds(*model, options), 1);
-                scene.fill(p, *model, options);
-            });
+            const auto draw = [&](std::optional<std::size_t> one) {
+                return studio.draw(320, 320, [&](Picture3D& p) {
+                    scene.set(*model);
+                    ModelOptions options;
+                    options.all = !one, options.geometry = one.value_or(0);
+                    p.camera.yaw = 2.7f, p.camera.pitch = -0.5f;
+                    p.camera.frame(ModelView::bounds(*model, options), 1);
+                    scene.fill(p, *model, options);
+                });
+            };
+            auto image = draw({});
+            // A sky among them makes all others tiny, so they get pictures of their own.
+            for (std::size_t g = 0; image && covered(*image) < 0.0005 && g < model->geometry.size(); ++g) {
+                if (!model->geometry[g].levels.empty()) image = draw(g);
+            }
             if (!image) error = image.error();
             else if (covered(*image) < 0.0005) error = "the picture is empty";
             if (image && !o.out.empty() && item.kind == Kind::Character) save_png(*image, o.out / (tools::safe_name(item.path) + ".png"));
@@ -432,7 +439,7 @@ int change_project(const Library& library, const Options& o) {
             if (names[i] == o.values[2] || names[i].ends_with(" > " + o.values[2])) found.push_back(i);
         if (found.size() != 1) return fail_with(std::format("{} elements are called {}", found.size(), o.values[2]));
         e.kind = EditKind::XmlValue;
-        e.element = names[found[0]], e.name = o.values[3], e.value = o.values[4], e.label = o.values[2];
+        e.element = names[found[0]], e.name = o.values[3], e.value = o.values[4], e.label = readable_selector(last_part(e.element));
         for (const auto& [key, value] : (*nodes)[found[0]].attributes)
             if (key == e.name) e.before = value;
     } else if (o.task == Task::ReplaceTexture) {

@@ -1,0 +1,26 @@
+# Liberty Island, Iceman. 13 rings in an order that keeps clear of the statue, the ring above it, nine burning boats, two waves of
+# three jet troopers, and the ring above the statue again.
+wait_state play
+state
+auto goto Trigger_CheckPoint01 within 4 steps 1500
+auto goto Trigger_CheckPoint02 within 4 steps 1500
+auto goto Trigger_CheckPoint03 within 4 steps 1500
+auto goto Trigger_CheckPoint13 within 4 steps 1500
+auto goto Trigger_CheckPoint09 within 4 steps 1500
+auto goto Trigger_CheckPoint04 within 4 steps 1500
+auto goto Trigger_CheckPoint05 within 4 steps 1500
+auto goto Trigger_CheckPoint06 within 4 steps 1500
+auto goto Trigger_CheckPoint07 within 4 steps 1500
+auto goto Trigger_CheckPoint08 within 4 steps 1500
+auto goto Trigger_CheckPoint10 within 4 steps 1500
+auto goto Trigger_CheckPoint11 within 4 steps 1500
+auto goto Trigger_CheckPoint12 within 4 steps 1500
+auto wait until step 2 steps 300
+auto goto -90 -60 50 within 8 steps 900
+auto goto Trigger_CheckPoint14 within 4 steps 1500
+auto wait until active Objective_Fire steps 1500
+auto play until step 4 steps 12000
+auto fight until step 5 steps 12000
+auto goto Trigger_CheckPoint14 within 4 until won steps 4000
+auto wait until won steps 600
+state

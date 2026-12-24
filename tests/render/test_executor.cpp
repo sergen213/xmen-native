@@ -177,6 +177,22 @@ TEST_F(ExecutorTest, MultisampledTargetIsResolvedOnceBeforeItIsRead) {
     EXPECT_EQ(passes(), 2u);
 }
 
+TEST_F(ExecutorTest, TargetSharingAMultisampledDepthBufferBecomesMultisampled) {
+    auto *back = scene.target(64, 64, gpu::Format::BGRA8, 4), *depth = scene.target(64, 64, gpu::Format::D24S8, 4), *mask = scene.target(64, 64);
+    FrameBuilder b(1, 1);
+    b.create(back).create(depth).create(mask).targets(back, depth).clear(0);
+    b.rectangle(scene.flat(false), 0, 0, 10, 10, ~0u);
+    b.targets(mask, depth).clear(0, 1, {.width = 32, .height = 32});
+    b.rectangle(scene.flat(false), 0, 0, 10, 10, ~0u);
+    b.targets(back, depth);
+    b.rectangle(scene.flat(true), 0, 0, 10, 10, ~0u, mask);
+    run(b, back);                                  // the device complains about unequal targets
+    EXPECT_EQ(samples_of(*mask), 4u);
+    EXPECT_EQ(mask->desc.samples, 1u);             // the front end reads this one
+    EXPECT_EQ(executor.stats().draws, 3u);
+    EXPECT_EQ(executor.stats().resolves, 1u);
+}
+
 TEST_F(ExecutorTest, ClearOfAnotherTargetWaitsUntilItIsUsed) {
     auto *back = scene.target(64, 64), *other = scene.target(32, 32);
     auto* p = scene.flat(false);

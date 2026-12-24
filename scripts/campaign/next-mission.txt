@@ -1,0 +1,18 @@
+# From "Mission Complete" to the next mission: the mutation point goes to health, then save, mission map, briefing, difficulty.
+wait_state menu
+wait_steps 120
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return

@@ -37,7 +37,6 @@ std::atomic<uint32_t> g_hwnd{0};
 uint32_t g_update = 0;                 // the window needs WM_PAINT
 uint32_t g_buttons = 0;
 int32_t g_mouse_x = 0, g_mouse_y = 0;
-uint32_t g_capture = 0;
 std::atomic<uint32_t> g_cursor{0x7f00};
 std::array<std::atomic<bool>, 256> g_keys{}, g_toggles{};
 // The engine learns of Shift and Ctrl only from the flags of a mouse message (MK_SHIFT, MK_CONTROL).

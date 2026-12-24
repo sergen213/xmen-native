@@ -32,9 +32,11 @@ protected:
         EXPECT_EQ(FakeControl::get().violations, 0);
         std::filesystem::remove_all(folder);
     }
-    void open(Settings s = {}) {
+    // The fake device never looks at the window; the renderer only asks whether there is one.
+    void open(Settings s = {}, bool window = false) {
         std::string error;
         RendererDesc d;
+        if (window) d.window = reinterpret_cast<SDL_Window*>(this);
         d.settings = s;
         d.cache_dir = folder;
         renderer = Renderer::create(d, error);
@@ -78,7 +80,7 @@ TEST_F(RendererTest, AnswersReadBacksInOrder) {
 TEST_F(RendererTest, EverythingAtOnce) {
     Settings s;
     s.customize().frame_interpolation = true;
-    open(s);
+    open(s, true);
     std::atomic<bool> stop{false};
     std::thread game([&] { for (uint64_t n = 1; n <= 300; ++n) submit(n, n / 4 + 1); stop = true; });
     std::thread loading([&] { while (!stop) { auto f = renderer->recycle(); f->number = 0; renderer->submit(std::move(f)); std::this_thread::sleep_for(std::chrono::milliseconds(2)); } });
@@ -106,6 +108,42 @@ TEST_F(RendererTest, EverythingAtOnce) {
     loading.join();
     EXPECT_TRUE(std::filesystem::exists(folder / "a.png"));
     EXPECT_TRUE(std::filesystem::exists(folder / "b.png"));
+}
+
+TEST_F(RendererTest, FrozenFrameIsRepeatedAndHoldsTheGame) {
+    open({}, true);
+    renderer->toggle_overlay();
+    std::atomic<uint64_t> submitted{0};
+    std::atomic<bool> stop{false};
+    std::thread game([&] { for (uint64_t n = 1; !stop; ++n) { submit(n, n); submitted = n; } });
+    const auto wait_for = [](auto done) { for (int n = 0; n < 5000 && !done(); ++n) std::this_thread::sleep_for(std::chrono::milliseconds(1)); return done(); };
+    const auto click = [&] {                       // on "Freeze frame", the first box of the overlay's window
+        SDL_Event e{};
+        e.type = SDL_EVENT_MOUSE_MOTION;
+        e.motion.x = 25;
+        e.motion.y = 85;
+        renderer->overlay_event(&e);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        for (const bool down : {true, false}) {
+            e = {};
+            e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+            e.button.button = SDL_BUTTON_LEFT;
+            e.button.down = down;
+            EXPECT_EQ(renderer->overlay_event(&e), down);
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+    };
+    ASSERT_TRUE(wait_for([&] { return submitted > 20; }));
+    click();
+    uint64_t held = 0;
+    EXPECT_TRUE(wait_for([&] { const uint64_t now = submitted; std::this_thread::sleep_for(std::chrono::milliseconds(20)); held = submitted; return held == now; }));
+    const int shown = FakeControl::get().presents;
+    EXPECT_TRUE(wait_for([&] { return FakeControl::get().presents > shown + 20; }));
+    EXPECT_EQ(submitted, held);
+    click();
+    EXPECT_TRUE(wait_for([&] { return submitted > held + 20; }));
+    stop = true;
+    game.join();
 }
 
 TEST_F(RendererTest, RepairsALostDevice) {

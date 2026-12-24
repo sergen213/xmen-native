@@ -320,6 +320,18 @@ Result<std::string> Project::import_file(const fs::path& from) {
 }
 
 // ---- XML -------------------------------------------------------------------------------------------------------------
+std::string readable_selector(std::string_view selector) {
+    std::string out;
+    for (std::size_t at = 0; at <= selector.size();) {
+        const auto end = std::min(selector.find(" > ", at), selector.size());
+        std::string_view part = selector.substr(at, end - at);
+        if (const auto open = part.find('='); part.ends_with(']') && open != part.npos) part = part.substr(open + 1, part.size() - open - 2);
+        if (!out.empty()) out += " > ";
+        out += part;
+        at = end + 3;
+    }
+    return out;
+}
 std::vector<std::string> selectors(const std::vector<XmlNode>& nodes) {
     std::vector<std::string> out;
     std::vector<std::string> open;

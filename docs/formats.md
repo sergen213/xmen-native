@@ -154,7 +154,7 @@ the other seven also have real `0d 0a` pairs. The parser reports them and does n
 
 - **.zit**: `FSCN` > `TERR` > `TEHD` (bounds max, min, more) and the file names `ZFTX` .txr, `ZFGE` .geo, `ZFIS` .ins, `ZFSD` .dat, `ZFAN` .zan, `NMFE` .nav. (C)
 - **.zix**: text table of the tools: hash, name, file kind, offset. (C)
-- **.nav** `SDNM` (C `0x438540`): u16 1, u16 count; each grid: min, max, f32 cell size, u32 bytes, one bit for each square, rows along x,
+- **.nav** `SDNM` (C `0x438540`): u16 1, u16 count; each grid: min, max, f32 cell size, u32 bytes, one bit for each square, column by column along z,
   low bit first. A set bit means walkable (**H**, the pictures look like floor plans).
 - **.dat**: a list of objects:
 

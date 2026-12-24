@@ -1,4 +1,5 @@
 #include "render/interpolate.h"
+#include "render/profile.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -196,6 +197,7 @@ bool keeps_shape(const float* before, const float* now, uint32_t stride, uint32_
 } // namespace
 
 void Interpolator::prepare(const Frame& previous, const Frame& current) {
+    XMN_ZONE("match draws");
     previous_ = &previous;
     current_ = &current;
     blocks_.clear();

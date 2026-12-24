@@ -7,6 +7,7 @@
 #include "app/state_trace.h"
 #include "core/log.h"
 #include "game/game.h"
+#include "game/world.h"
 #include "game/settings_bridge.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
@@ -66,7 +67,7 @@ void before_step(uint64_t step) {
     app::autopilot::observe(step);
     g_gate.arrive(step);
     g_input->before_step(step);
-    if (g_state_log.is_open()) g_state_log << step << ' ' << game::describe_state() << '\n';
+    if (g_state_log.is_open()) g_state_log << step << ' ' << game::describe_state() << std::format(" random {:08x}\n", game::random_state());
 }
 } // namespace
 

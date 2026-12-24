@@ -150,7 +150,6 @@ std::vector<Drawable> Renderer::build(const std::vector<Source>& sources) {
         const auto base = static_cast<std::int32_t>(vertices.size());
         const auto own = vertices_of(mesh);
         vertices.insert(vertices.end(), own.begin(), own.end());
-        out[s].lit_by_vertices = !mesh.colors.empty();
         std::vector<const Face*> faces;
         for (const auto& f : mesh.faces) faces.push_back(&f);
         std::ranges::stable_sort(faces, {}, [](const Face* f) { return f->slot; });
@@ -159,7 +158,11 @@ std::vector<Drawable> Renderer::build(const std::vector<Source>& sources) {
             batch.first = static_cast<std::uint32_t>(indices.size());
             batch.base = base;
             const auto slot = faces[i]->slot;
-            for (; i < faces.size() && faces[i]->slot == slot; ++i) indices.insert(indices.end(), faces[i]->vertex.begin(), faces[i]->vertex.end());
+            // All black: part of a movable thing that only the lights of the game light up.
+            for (; i < faces.size() && faces[i]->slot == slot; ++i) {
+                indices.insert(indices.end(), faces[i]->vertex.begin(), faces[i]->vertex.end());
+                for (const auto v : faces[i]->vertex) batch.lit_by_vertices |= v < mesh.colors.size() && mesh.colors[v] != 0xff000000;
+            }
             batch.count = static_cast<std::uint32_t>(indices.size()) - batch.first;
             if (sources[s].surface) sources[s].surface(slot, batch);
             out[s].batches.push_back(std::move(batch));
@@ -241,10 +244,10 @@ void Renderer::draw_items(const Picture3D& picture, std::span<const DrawItem> it
         ItemBlock block{view_projection_.m, d.item->place.m, floats(d.item->tint), {forward.x, forward.y, forward.z, 0}, {}};
         // The program's vertex shaders take only the colour of the vertices; that of the material is baked into them.
         const auto own = floats(d.batch->color);
-        if (!helpers && !(d.item->drawable->lit_by_vertices && picture.options.vertex_colors))
+        if (!helpers && !(d.batch->lit_by_vertices && picture.options.vertex_colors))
             for (std::size_t c = 0; c < 4; ++c) block.color[c] *= own[c];
         for (std::size_t c = 0; c < 3; ++c) block.color[c] *= picture.options.brightness;
-        block.options = {picture.options.vertex_colors && !helpers ? 1.f : 0.f, picture.options.shade || !d.item->drawable->lit_by_vertices || helpers ? 1.f : 0.f, blending != Blending::Opaque ? 1.f : 0.f,
+        block.options = {picture.options.vertex_colors && d.batch->lit_by_vertices && !helpers ? 1.f : 0.f, picture.options.shade || !d.batch->lit_by_vertices || helpers ? 1.f : 0.f, blending != Blending::Opaque ? 1.f : 0.f,
                          p.wireframe ? 1.f : 0.f};
         device_.set_uniforms(0, device_.upload(bytes_of(std::span<const ItemBlock>(&block, 1))));
         device_.set_texture(0, textured ? d.batch->texture.get() : white_.get(), sampler);

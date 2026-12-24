@@ -57,7 +57,7 @@ FrameDump::FrameDump(Executor& e, std::filesystem::path folder) : executor_(e), 
 void FrameDump::save_target(d3d9::TextureResource& t, uint32_t level, uint32_t layer, const std::string& name) {
     gpu::Texture* source = executor_.readable(t);
     if (!source || t.desc.kind == gpu::TextureKind::Tex3D) return;
-    if (t.desc.samples > 1) level = layer = 0;
+    if (samples_of(t) > 1) level = layer = 0;
     const uint32_t width = std::max(1u, t.desc.width >> level), height = std::max(1u, t.desc.height >> level);
     gpu::Format format = t.desc.format;
     gpu::Ref<gpu::Texture> copy;

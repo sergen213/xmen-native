@@ -28,11 +28,11 @@ struct Batch {
     gpu::Ref<gpu::Texture> texture;   // null: none
     Look look;
     std::uint32_t color = 0xffffffff;
+    bool lit_by_vertices = false;     // its vertices have colours; else a light from the camera shows the shape
 };
 struct Drawable {
     gpu::Ref<gpu::Buffer> vertices, indices;
     std::vector<Batch> batches;
-    bool lit_by_vertices = false;     // has colours for the vertices; else a light from the camera shows the shape
 };
 
 struct DrawItem {

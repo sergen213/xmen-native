@@ -245,7 +245,7 @@ private:
         }
         ImGui::SameLine();
         ImGui::SetNextItemWidth(app.unit() * 6);
-        ImGui::SliderFloat("##brightness", &look_.brightness, 0.5f, 6, "light %.1f", ImGuiSliderFlags_Logarithmic);
+        ImGui::DragFloat("##brightness", &look_.brightness, 0.01f, 0.5f, 6, "light %.1f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
         tip("Brightness of this view only. Many levels are dark.");
         ImGui::SameLine();
         if (ImGui::RadioButton("Move", !gizmo_.rotate)) gizmo_.rotate = false;
@@ -259,7 +259,7 @@ private:
         tip("Shows the selected thing, or the whole level (F)");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(app.unit() * 6);
-        ImGui::SliderFloat("##speed", &port_.speed, 0.5f, 100, "speed %.1f", ImGuiSliderFlags_Logarithmic);
+        ImGui::DragFloat("##speed", &port_.speed, 0.1f, 0.5f, 100, "speed %.1f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
         tip("Metres a second: hold the right mouse button and press W, A, S, D, Q or E");
         ImGui::SameLine();
         if (ImGui::Button("Add model...")) ImGui::OpenPopup("Add a model"), model_error_.clear();
@@ -275,7 +275,7 @@ private:
             row("Name");
             input_text("##name", model_name_);
             row("Scale");
-            ImGui::DragFloat("##scale", &model_scale_, 0.01f, 0.001f, 1000, "%.3f", ImGuiSliderFlags_Logarithmic);
+            ImGui::DragFloat("##scale", &model_scale_, 0.01f, 0.001f, 1000, "%.3f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
             row("Collision");
             ImGui::Combo("##collision", &model_collision_, "none\0box around it\0its own shape (convex models)\0");
             row("Scene");
@@ -499,7 +499,7 @@ private:
     void surfaces(App& app, const Scene& owner, const Geometry& g) {
         if (g.levels.empty()) return;
         const auto& mesh = g.levels[0];
-        ImGui::SeparatorText(std::format("{} levels of detail, {} vertices, {} triangles", g.levels.size(), mesh.positions.size(), mesh.faces.size()).c_str());
+        ImGui::SeparatorText(std::format("{} level{} of detail, {} vertices, {} triangles", g.levels.size(), g.levels.size() == 1 ? "" : "s", mesh.positions.size(), mesh.faces.size()).c_str());
         if (!mesh.shadow.empty()) text_muted(std::format("Shadow mesh with {} triangles", mesh.shadow[0].faces.size()));
         for (std::size_t slot = 0; slot < mesh.material_slots.size(); ++slot) {
             const auto number = mesh.material_slots[slot];
@@ -545,9 +545,6 @@ private:
                 for (const auto kind : kinds) {
                     const std::size_t n = count(scene, kind);
                     if (!n) continue;
-                    if (force && selected_[0].kind == kind) ImGui::SetNextItemOpen(true);
-                    else if (!wanted.empty()) ImGui::SetNextItemOpen(true);
-                    if (!ImGui::TreeNode(std::format("{} ({})", kind_name(kind), n).c_str())) continue;
                     auto& names = names_[{s, kind}];
                     if (names.second.size() != n || names.first != scene.versions[Scene::Instances] + scene.versions[Scene::Values]) {
                         names.first = scene.versions[Scene::Instances] + scene.versions[Scene::Values];
@@ -557,6 +554,9 @@ private:
                     std::vector<std::size_t> shown;
                     for (std::size_t i = 0; i < n; ++i)
                         if (wanted.empty() || lower(names.second[i]).find(wanted) != std::string::npos) shown.push_back(i);
+                    if (shown.empty()) continue;
+                    if (!wanted.empty() || (force && selected_[0].kind == kind)) ImGui::SetNextItemOpen(true);
+                    if (!ImGui::TreeNode(std::format("{0} ({1})###{0}", kind_name(kind), shown.size()).c_str())) continue;
                     ImGuiListClipper clip;
                     clip.Begin(int(shown.size()));
                     if (force && selected_[0].kind == kind)

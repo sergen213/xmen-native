@@ -25,8 +25,8 @@ uint64_t hash(std::string_view text) { // FNV-1a
 TargetFormats formats_of(const d3d9::Targets& t) {
     TargetFormats f;
     for (size_t n = 0; n < t.color.size(); ++n)
-        if (t.color[n]) { f.color[n] = t.color[n]->desc.format; f.samples = uint8_t(t.color[n]->desc.samples); }
-    if (t.depth) { f.depth = t.depth->desc.format; f.samples = uint8_t(t.depth->desc.samples); }
+        if (t.color[n]) { f.color[n] = t.color[n]->desc.format; f.samples = uint8_t(samples_of(*t.color[n])); }
+    if (t.depth) { f.depth = t.depth->desc.format; f.samples = uint8_t(samples_of(*t.depth)); }
     return f;
 }
 
@@ -51,7 +51,7 @@ PipelineCache::~PipelineCache() {
 
 void PipelineCache::set_device(gpu::Device* device) {
     for (auto& [key, entry] : programs_) { entry->program = {}; entry->failed = false; }
-    for (auto& p : pipelines_) { p->desc.program = nullptr; p->used_with.clear(); }
+    for (auto& p : pipelines_) { p->desc.program = nullptr; p->used_with.clear(); p->variants = {}; }
     warm_targets_.clear();
     zeros_ = {};
     const std::unique_lock lock(device_mutex_);
@@ -188,6 +188,22 @@ Pipeline* PipelineCache::get(d3d9::PipelineState& state, const d3d9::Draw& draw,
         ++created_;
     }
     return p;
+}
+
+const gpu::PipelineDesc* PipelineCache::variant(Pipeline& p, size_t number, std::string_view declarations, std::string_view code) {
+    Pipeline::Variant& v = p.variants[number];
+    if (v.program) return &v.desc;
+    if (v.failed) return nullptr;
+    const std::string text = shader::inject_epilogue(p.program->fragment->result.text, declarations, code), name = std::format("{} +{}", p.program->name, number);
+    v.program = device_->create_program({p.program->vertex->result.text, text, name.c_str()});
+    if (!v.program) {
+        v.failed = true;
+        log::warn(Cat::Renderer, "program {} was refused: {}", name, device_->last_error());
+        return nullptr;
+    }
+    v.desc = p.desc;
+    v.desc.program = v.program.get();
+    return &v.desc;
 }
 
 void PipelineCache::remember(const Pipeline& p, const TargetFormats& formats) {

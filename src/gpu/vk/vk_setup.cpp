@@ -247,6 +247,7 @@ bool VulkanDevice::pick_gpu(const DeviceDesc& d, std::string& error) {
     info_.max_texture_size = l.maxImageDimension2D;
     const VkSampleCountFlags samples = l.framebufferColorSampleCounts & l.framebufferDepthSampleCounts & l.framebufferStencilSampleCounts & l.sampledImageColorSampleCounts;
     for (const uint32_t n : {2u, 4u, 8u}) if (samples & n) info_.max_samples = n;
+    sample_counts_ = samples;
     VkPhysicalDeviceMemoryProperties memory;
     vk_.GetPhysicalDeviceMemoryProperties(gpu_, &memory);
     for (uint32_t i = 0; i < memory.memoryHeapCount; ++i)

@@ -14,6 +14,7 @@ guest thread                               render thread
 | `executor.cpp` | Resources, passes, draws, copies, queries |
 | `pipelines.cpp`, `keys.h` | Shader translation, programs, pipelines, the list of known pipelines on disk |
 | `present.cpp` | Scaling, black bars, the game's gamma ramp |
+| `enhance.cpp`, `enhanced/` | Connects the enhanced passes with the frames; the passes themselves |
 | `interpolate.cpp` | Pictures between two simulation steps |
 | `overlay.cpp` | Developer overlay (Dear ImGui, `third_party/imgui`) |
 | `dump.cpp`, `picture.cpp` | Frame dump, PNG |
@@ -27,6 +28,9 @@ and resolves the draws to GPU objects. `record()` then issues the pass.
   texture. If one did and the game discards the old content, the buffer gets new memory. Otherwise the pass ends.
 - A multisampled target is resolved once before it is sampled, copied or read.
 - A draw that samples the target it writes gets a copy of the target.
+- All targets of a pass get the same number of samples. The game combines the depth buffer, which may be multisampled without its
+  knowledge, with textures of its own. Unequal counts are invalid and made the NVIDIA driver report a GPU fault.
+- When the driver does not support a sample count, the next higher one is used, else the next lower one.
 - New render targets start black. Direct3D 9 leaves them undefined.
 
 ## Shaders and pipelines
@@ -41,12 +45,14 @@ data and never belongs in a bug report or the repository. A change of `PipelineD
   and runs at `background_fps` (30 when that is 0).
 - **Frame interpolation** (option, off in Classic) draws the newest step again and again with constants between the previous step and
   the newest one. The picture is always one step, 33 ms, behind the simulation. Nothing is extrapolated.
-  - Draws are matched by pipeline, buffers, index range, first texture and caller. Copies of one object are matched by order, or by
-    distance when their number changed.
+  - Draws are matched by pipeline, buffers, index range, first texture and caller. The game passes most meshes along with the draw, so
+    samples of the indices and texture coordinates stand in for the identity of a mesh. What is left over is compared again without
+    texture and pipeline, then without the samples. Among several copies of one object the nearest one is the partner, after the
+    camera's movement is taken out. In `Alk.AlkWOB`, while walking, 97 to 100 % of the 3D draws of most steps found their partner.
   - Vertex and pixel constants, fixed-function matrices, and positions of vertices that the game computes itself are blended.
   - Nothing is blended after a camera cut (the camera turned by more than 30 degrees, half of the objects moved by more than half
-    a screen half, or less than half of the draws were found again). Single objects that jump, or turn by more than 45 degrees in a
-    step, are not blended either. Draws without perspective, such as the HUD, are never blended.
+    a screen half, or less than half of the draws were found again). An object that jumps, or turns by more than 45 degrees in a step,
+    is not blended either. Draws without perspective, such as the HUD, are never blended.
   - The game gets its own picture when it reads a target back.
 
 ## Device loss
@@ -71,19 +77,22 @@ again afterwards. `analyse_scene()` finds the places.
 |---|---|
 | `frame_begins` | Nothing is drawn yet. The whole frame can be inspected, for example to draw a shadow map |
 | `opaque_done` | After the last draw that writes depth without blending: everything solid is in colour and depth |
+| `scene_pipeline` | For each blended 3D draw of the main scene; may return another pipeline (soft particles) |
+| `scene_shift` | Asked once after `frame_begins`: pixels added to the viewport of the 3D draws (temporal anti-aliasing) |
 | `scene_done` | After the last 3D draw, before the game's glow |
 | `before_hud` | After the glow; the next draw belongs to the HUD. Not called when the frame has no HUD |
 | `device_lost` | Drop every GPU object |
 
 A frame without 3D draws (menus, films, loading) only gets `frame_begins`; `ScenePoint::targets` is then null.
 
-- Colour and depth: `targets->color[0]` and `targets->depth`; `Executor::readable()` returns them resolved and ready to sample.
-- Camera: `frame->view` and `frame->projection` when `frame->has_camera`, as row vectors.
+- Colour and depth: `targets->color[0]` and `targets->depth`. `Executor::readable()` returns them resolved and ready to sample,
+  `Executor::lend()` returns the texture itself for reading and writing.
+- Camera: `ScenePoint::view` and `projection` when `has_camera`, as row vectors, at the moment that the picture shows.
 - Constants: read them from `ScenePoint::data`, not `Frame::data`; with interpolation only the former matches the picture.
 - 3D or 2D: `is_flat_draw()`. The rows of the object-to-clip matrix are in c10 to c13 of every vertex shader of the game.
 - What a `ReadTexture` command returns must not change.
 
-`RendererImpl::hooks_` holds the implementation; Classic has none. `apply_settings()` is the place to create or drop it.
+`Enhancer` (`enhance.cpp`) implements the hooks with `enhanced::Pipeline`. Classic and Classic Plus never call it.
 
 ## Developer tools
 - `dump_frame()` writes one frame: `frame.json`, the shaders, the targets after each pass and the textures.
@@ -95,3 +104,14 @@ A frame without 3D draws (menus, films, loading) only gets `frame_begins`; `Scen
 - `xmn_render_picture_tests`: pictures from Vulkan and OpenGL with software drivers, compared pixel by pixel. `LVP_ICD` names the
   lavapipe manifest when it is not installed system-wide.
 - `xmn_render_bench [draws] [frames]`: CPU time of the renderer without a driver.
+- `-DXMN_TRACY=ON` adds zones for the Tracy profiler (`profile.h`). Not built or tested so far.
+
+Provisional numbers from a Ryzen 9 5950X and a GeForce GTX 1080 Ti that other programs kept busy (load average 60 to 95):
+
+| What | Result |
+|---|---|
+| Renderer alone, 3000 draws (median) | 0.34 ms, 113 ns per draw |
+| Interpolation, 3000 draws (median) | 2.6 ms to match (once per step), 0.37 ms to blend (once per picture) |
+| `Alk.AlkWOB`, 1280x720, about 1040 draws, Vulkan | 2.6 ms CPU of the render thread including the driver, 0.9 ms GPU |
+| The same with OpenGL | 3.6 ms CPU, 5 to 8 ms GPU |
+| First picture of the level, OpenGL | 4.1 s without the list of known pipelines, 0.28 s with it |

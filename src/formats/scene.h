@@ -23,10 +23,10 @@ struct WalkGrid {
     Vec3 min, max; // y is the height range of the floor
     float cell = 0;
     std::uint32_t width = 0, depth = 0; // squares along x and z
-    std::vector<std::uint8_t> bits;     // row by row along x
+    std::vector<std::uint8_t> bits;     // column by column: all squares along z for x = 0, then x = 1
 
     bool walkable(std::uint32_t x, std::uint32_t z) const {
-        const std::size_t i = std::size_t{z} * width + x;
+        const std::size_t i = std::size_t{x} * depth + z;
         return bits[i / 8] >> (i % 8) & 1;
     }
 };

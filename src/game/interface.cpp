@@ -37,6 +37,8 @@ constexpr std::array kCovers{
 // Radar: Blipsize, screenRadius, diskScreenBlipLimit, diskCompassRadius, diskOverlayRadius, diskUnderlayRadius, IndicatorRadius.
 std::array g_radar_sizes{Tuning{0x8ddfe8}, Tuning{0x8de090}, Tuning{0x8de0a8}, Tuning{0x8de0c0}, Tuning{0x8de0d8}, Tuning{0x8de0f0}, Tuning{0x8de198}};
 
+Tuning g_radar_flashes{0x8de150};                 // MissileThreat.FlashPerSecond, 3
+
 guest::addr text(std::string_view s) {            // names for the game, kept for ever
     static std::map<std::string, guest::addr, std::less<>> kept;
     if (const auto it = kept.find(s); it != kept.end()) return it->second;
@@ -89,14 +91,15 @@ void interface_update() {
     const int width = global<int32_t>(at::window_width), height = global<int32_t>(at::window_height);
     Cells& c = cells();
     const Rect menu = menu_area(width, height);
-    c.menu_width = int32_t(std::lround(menu.width));
-    c.menu_height = int32_t(std::lround(menu.height));
 
     // Pause and other screens fill the canvas; only the display during play has a size to choose.
     const uint32_t sub = guest::on_guest_thread() ? sub_state() : 0;
     const double scale = fitting_hud_scale(width, height, options().hud_scale);
     const Size canvas = hud_canvas(width, height, sub == 1 || sub == 3 || sub == 4 ? scale : 1);
-    if (guest::on_guest_thread()) for (Tuning& t : g_radar_sizes) t.scale(float(scale));
+    if (guest::on_guest_thread()) {
+        for (Tuning& t : g_radar_sizes) t.scale(float(scale));
+        g_radar_flashes.scale(options().reduced_flashing ? 1.f / 3 : 1);
+    }
     if (canvas == g_canvas) return;
     const Size old = std::exchange(g_canvas, canvas);
     c.canvas_width = canvas.width;

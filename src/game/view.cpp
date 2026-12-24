@@ -63,6 +63,7 @@ void shake(guest::Call& c) {
 
 void describe_frame(d3d9::Frame& frame) {
     frame.step = step();
+    place_menu_draws(frame);
     const guest::addr view = global<uint32_t>(at::state) == 0 && !in_state("loading") ? view_of(global<guest::addr>(at::camera)) : 0;
     if (!view) return;
     frame.has_camera = true;

@@ -600,6 +600,71 @@ TEST_P(Draw, MultisamplingAndResolve) {
     EXPECT_NEAR(*read(second_depth.get()).at<float>(6, 1), 0.5f, 1e-6);
 }
 
+TEST_P(Draw, PassesThatDoNotFitTogetherAreLeftOut) {
+    if (dev().info().max_samples < 4) GTEST_SKIP() << "no multisampling";
+    Ref<Texture> color = make_target(8, 8), many = make_target(8, 8, Format::RGBA8, 4), depth = make_target(8, 8, Format::D24S8, 4), small = make_target(4, 4);
+    dev().clear_texture(color.get(), kBlue);
+    const auto refused = [&](const PassDesc& p) {
+        dev().begin_pass(p);
+        dev().clear_attachments(1, kGreen, true, 0, true, 0, {0, 0, 8, 8});
+        rectangle(-1, -1, 1, 1, kRed, 0.5f, {.depth_test = true, .depth_write = true});
+        dev().end_pass();
+        return near(pixel(color.get(), 1, 1), kBlue);
+    };
+    PassDesc p;
+    p.color[0] = {.texture = color.get(), .load = Load::Clear};
+    p.depth = {.texture = depth.get(), .load = Load::Clear};
+    EXPECT_TRUE(refused(p)) << "one sample with four";
+    p.depth = {};
+    p.color[1] = {.texture = many.get()};
+    EXPECT_TRUE(refused(p)) << "one sample with four, colour only";
+    p.color[1] = p.color[0];
+    EXPECT_TRUE(refused(p)) << "the same twice";
+    p.color[1] = {.texture = small.get(), .level = 3};
+    EXPECT_TRUE(refused(p)) << "a level that is not there";
+    p.color[1] = {};
+    p.color[0] = {.texture = many.get(), .load = Load::Clear, .resolve = small.get()};
+    EXPECT_TRUE(refused(p)) << "resolve to another size";
+    EXPECT_TRUE(refused({})) << "nothing at all";
+    begin(color.get());                           // and the next one works
+    rectangle(-1, -1, 1, 1, kRed);
+    dev().end_pass();
+    EXPECT_COLOR(pixel(color.get(), 1, 1), kRed);
+}
+
+TEST_P(Draw, TheSmallestAttachmentLimitsDrawing) {
+    Ref<Texture> large = make_target(16, 16), small = make_target(8, 4), depth = make_target(32, 32, Format::D24S8);
+    dev().clear_texture(large.get(), kBlue);
+    PassDesc p;
+    p.color[0] = {.texture = large.get()};
+    p.color[1] = {.texture = small.get(), .load = Load::Clear};
+    p.depth = {.texture = depth.get(), .load = Load::Clear};
+    dev().begin_pass(p);
+    dev().set_viewport({0, 0, 32, 32, 0, 1});
+    dev().set_scissor({-5, 0, 1000, 1000});
+    rectangle(-1, -1, 1, 1, kRed);
+    dev().set_scissor({20, 20, 4, 4});
+    rectangle(-1, -1, 1, 1, kGreen);
+    dev().end_pass();
+    const Image image = read(large.get());
+    EXPECT_COLOR(image.color(7, 3), kRed);
+    EXPECT_COLOR(image.color(8, 3), kBlue);
+    EXPECT_COLOR(image.color(7, 4), kBlue);
+}
+
+TEST_P(Draw, UnusualSampleCountsAreRoundedUpTogether) {
+    for (uint32_t n = 2; n <= dev().info().max_samples; n *= 2) {
+        Ref<Texture> color = make_target(4, 4, Format::RGBA16F, n), depth = make_target(4, 4, Format::D24S8, n), resolved = make_target(4, 4, Format::RGBA16F);
+        PassDesc p;
+        p.color[0] = {.texture = color.get(), .load = Load::Clear, .resolve = resolved.get()};
+        p.depth = {.texture = depth.get(), .load = Load::Clear};
+        dev().begin_pass(p);
+        rectangle(-1, -1, 1, 1, kRed, 0.5f, {.depth_test = true});
+        dev().end_pass();
+        EXPECT_COLOR(pixel(resolved.get(), 1, 1), kRed) << n;
+    }
+}
+
 TEST_P(Draw, SampleMaskAndAlphaToCoverage) {
     if (dev().info().max_samples < 4) GTEST_SKIP() << "no multisampling";
     Ref<Texture> color = make_target(8, 8, Format::RGBA8, 4), resolved = make_target(8, 8);

@@ -1,6 +1,6 @@
 # Camera, widescreen and interface geometry
 
-Read from the code of `444ddaa60ee7...` unless marked *hypothesis*; not yet confirmed at run time.
+Read from the code of `444ddaa60ee7...` unless marked *hypothesis*. The section "What the host does" has been tried in the game.
 
 ## In short
 - The 3D view is **already correct in widescreen**: vertical FOV fixed, more picture at the sides ("Hor+"). Nothing to patch for 16:9,
@@ -34,7 +34,8 @@ P[5]   = 1 / tan(fovy / 2),   P[0] = P[5] / aspect
 So the "FOV" of `Tuning.xml` is a nominal horizontal angle at 4:3. FOV 60 means 45 degrees vertically, and really 57.8 degrees
 horizontally at 4:3, 72.7 at 16:9.
 
-A FOV slider can hook 0x40e870(view, u16 fov) and change the value for the game camera only, or write the tuning values below.
+The game reads the FOV of its camera back in several places (transitions, scripts), so a changed value must not stay in the view. The host
+writes it before a picture and restores it afterwards.
 
 ### Culling frustum
 0x45bb00 computes the half sizes at distance 1 from the viewport size and `aspect * 0.75`:
@@ -98,13 +99,6 @@ step, and for the follow camera through its preset pointer.
   `screenmode="wide"` are chosen (0x40ab90), and movie subtitles move by +100. So left parts stay left, centred parts stay
   centred, right parts stay right.
 
-Suggested steps for a host (each an option, off in Classic):
-1. 16:9: set 0x85cdb0 to 1 before the first level is loaded. This is the original layout of the developers. *Not tried.*
-2. Other shapes: let 0x41f6c0 return `450 * W / H`, and replace the shifts 100 and 200 by `(width - 600) / 2` and `width - 600`. The constants
-   are 0x800a48 and 0x800b08, but other code uses them too, so replace the operands in 0x61a1a0 and 0x4d8ca4, not the constants. The
-   radar code compares with 1.3333 and 1.7778 (0x800ae8, 0x800af0): use the real ratio.
-3. Or keep the canvas 600x450 and draw the interface into a centred 4:3 rectangle.
-
 Marks above enemies are projected with the camera and then divided by the scale, so they need the same canvas width.
 
 ## Menus and mouse
@@ -124,3 +118,24 @@ by 1.33333.
 At 4:3 this gives a picture of 1.71:1 with bars above and below. The stream says 640x352 with pixel ratio 200:219, which is 1.66:1. At
 16:9 the same formula gives 2.28:1, a third too wide. Correction: hook 0x44af10 and return w and h so that, after the factor,
 w / h = 1.712, with w at most the window width and h at most the window height.
+
+## What the host does
+Checked with pictures at 4:3, 5:4, 16:9 and 21:9 (software OpenGL). At 4:3 every number below equals the original.
+
+- **Canvas.** Width 450 * W / H units and height 450 (narrower than 4:3: width 600 and more height), divided by the size of the display chosen
+  in the settings. When it is not 600x450, 0x85cdb0 is 1 and the constants behind it are replaced by the real numbers. At 16:9 this is the
+  layout of the developers.
+- **Parts.** 0x61a1a0 is replaced: parts keep their distance to the left, the middle or the right, and to the top, middle or bottom
+  (table in `src/game/interface.cpp`). When the window or the setting changes, the parts of the loaded screens move by the difference.
+- **Plain rectangles** that darken the display have 800x600 units and are made wider.
+- **Radar.** 96 units from the right and 81 from the bottom, as at 16:9; its sizes are tuning values and get the factor of the setting.
+- **Names of keys** on the pause screens (Beenox) are recognised by their position (0x4a14f2 and following) and placed in 640ths of the
+  window. Both numbers are replaced.
+- **Pause and other screens** always use the canvas without the setting. The setting stops where message boxes, 528 units, no longer fit.
+- **Menus.** Sidecar draws through 0x44b470 with a matrix, which now places the picture in a centred 4:3 area. The art of the menus is
+  wider than 640 units and fills 16:9 by itself. The key binding page draws from 0x624000 to 0x62a000 straight to the device; the
+  viewports of these draws are changed when the picture is handed to the renderer.
+- **Mouse.** The window procedure 0x623d20 gets positions stretched from the 4:3 area to the window; everything behind it is unchanged.
+- **Films** are as large as fits with 1.712:1. The film `intro` has a black frame of its own.
+- **Camera distance** multiplies tuning values: for Wolverine Distance, OffsetY, OffsetZ and the gimbal, for Nightcrawler
+  Preset 2.Distance, for Iceman FollowY, FollowZ and the two for turning and looking back.

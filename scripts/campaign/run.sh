@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Plays missions of the campaign with the autopilot, from the main menu of a fresh installation, without pictures and without a GPU.
+#   scripts/campaign/run.sh OUTPUT_DIR PART...      parts are the files of this folder without .txt, e.g. new-profile 01-StatueB
+# XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_SAVES: a folder with saved games to
+# start from. XMN_OPTIONS: more options for the program, e.g. --debug. Equal parts must give an equal OUTPUT_DIR/state.log.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+(($# >= 2)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
+out=$1; shift
+[[ ! -e $out/state.log ]] || { echo "$out already holds a run" >&2; exit 2; }
+mkdir -p "$out/data/saves"
+[[ -z ${XMN_SAVES-} ]] || cp -r "$XMN_SAVES/." "$out/data/saves/"
+{
+    echo "limit 300"
+    for part; do echo "log part $part"; cat "$here/$part.txt"; done
+    echo quit
+} > "$out/script.txt"
+SDL_AUDIO_DRIVER=dummy "${XMN:-$root/build/linux-release/src/app/xmen-native}" --skip-launcher --headless --no-pictures --lockstep --no-movies \
+    --render-size 640x480 --game-dir "${XMN_GAME_DIR:?the folder of your copy of the game}" --data-dir "$out/data" --config-dir "$out/config" \
+    --script "$out/script.txt" --output-dir "$out" --state-log "$out/state.log" ${XMN_OPTIONS-} > "$out/log.txt" 2>&1 < /dev/null && code=0 || code=$?
+grep -E 'script: |autopilot: .*(done|reached)|FAIL|error|warn' "$out/log.txt" | cut -c1-240 || true
+echo "exit status $code, $(wc -l < "$out/state.log") steps, state log $(sha256sum < "$out/state.log" | cut -c1-16)"
+exit "$code"

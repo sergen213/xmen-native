@@ -89,7 +89,7 @@ void rows(const char* title, const float* v, uint32_t count) {
     for (uint32_t n = 0; n < count; ++n, v += 4) ImGui::Text("%3u  %12.5g %12.5g %12.5g %12.5g", n, double(v[0]), double(v[1]), double(v[2]), double(v[3]));
     ImGui::TreePop();
 }
-bool can_show(const d3d9::TextureResource& t) { return t.gpu && t.desc.kind == gpu::TextureKind::Tex2D && t.desc.samples == 1 && t.desc.sampled && !gpu::is_depth(t.desc.format); }
+bool can_show(const d3d9::TextureResource& t) { return t.gpu && t.desc.kind == gpu::TextureKind::Tex2D && samples_of(t) == 1 && t.desc.sampled && !gpu::is_depth(t.desc.format); }
 void image(const d3d9::TextureResource& t, float width) {
     const float aspect = float(t.desc.height) / float(t.desc.width);
     ImGui::Image(ImTextureRef(ImTextureID(reinterpret_cast<uintptr_t>(t.gpu.get()))), {width, width * aspect});

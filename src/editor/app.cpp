@@ -64,7 +64,7 @@ App::App(Renderer& renderer, SDL_Window* window, const Options& options, fs::pat
 }
 
 bool App::settled() const {
-    return !loading_.valid() && pending_open_.empty() && std::ranges::all_of(tabs_, [](const auto& t) { return t->ready(); });
+    return !loading_.valid() && pending_open_.empty() && (tabs_.empty() || (!wanted_ && current_ && current_->ready())); // tabs behind it load when they are shown
 }
 
 void App::say(std::string message, bool error) {
@@ -93,7 +93,7 @@ void App::open(std::string_view what) {
                 return;
             }
         add_tab(open_level(*this, *level));
-        if (project_ && project_->state().level != level->name) project_->change("Open " + level->name, [&](ProjectState& s) { s.level = level->name; });
+        if (project_) project_->note_level(level->name);
         return;
     }
     if (const auto* item = library_->find(what)) return open_file(*item);

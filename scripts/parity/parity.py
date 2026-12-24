@@ -8,7 +8,8 @@
     scripts/parity/parity.py all NAME...
 
 Steps and pictures alternate in both programs and the clock moves 33 ms with each step, so equal input at equal steps must give
-equal runs. Results: .local/Reference/parity/NAME/{original,native}. XMN_NATIVE names the program (build/Reference/src/app/xmen-native).
+equal runs. Results: .local/Reference/parity/NAME/{original,native}, or another name of the folder from XMN_PARITY_VARIANT.
+XMN_PARITY_GPU=1 draws with the graphics card in both. XMN_NATIVE names the program (build/Reference/src/app/xmen-native).
 """
 import argparse
 import json
@@ -67,20 +68,28 @@ def make_input(name):
 
 def shots(name):
     run = RUNS[name]
-    return run.get("shots") or list(range(run["begin"], run["end"], 300))
+    return run["shots"] if "shots" in run else list(range(run["begin"], run["end"], 300))
+
+
+def script_steps(name):
+    """The pictures and draw lists of a run in the order of their steps."""
+    return sorted([(s, "shot") for s in shots(name)] + [(s, "trace") for s in RUNS[name].get("traces", [])])
 
 
 def original(name, raw):
     run, folder = RUNS[name], OUT / name
     text = [f"#@ arguments -noMovies -Level={run['level']}", "#@ clock steps", f"#@ input parity/{name}/input.txt",
             f"#@ trace_state {run.get('dumps', '')}".rstrip(), f"#@ like_native {0 if raw else 1}"]
-    for step in shots(name):
-        text += [f"at_step {step}", f"shot {step:05}.png"]
+    for step, what in script_steps(name):
+        # The dump of xmen-native can be one picture later, so the trace covers three.
+        text += [f"at_step {step} 3000", f"shot {step:05}.png" if what == "shot" else f"trace {step:05} 3"]
     text += [f"at_step {run['end']} 3000", "quit"]
     variant = os.environ.get("XMN_PARITY_VARIANT", "original-raw" if raw else "original")
     scenario = folder / f"{name}-{variant}.txt"
     scenario.write_text("\n".join(text) + "\n")
     environment = {**os.environ, "XMN_REF_OUT": "parity", "XMN_REF_SCREEN": f"{SCREEN[0]}x{SCREEN[1]}"}
+    if os.environ.get("XMN_PARITY_GPU"):
+        environment |= {"XMN_REF_GPU": "1", "XMN_REF_NAME": "gpu"}
     status = subprocess.run([ROOT / "scripts/reference/run.sh", scenario], cwd=ROOT, env=environment).returncode
     target = folder / variant
     shutil.rmtree(target, ignore_errors=True)
@@ -94,8 +103,8 @@ def native(name, pictures=True):
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
     script, last = ["limit 3000"], 0
-    for step in shots(name) if pictures else []:
-        script += [f"wait_steps {step - last}", f"shot {step:05}.png"]
+    for step, what in script_steps(name) if pictures else []:
+        script += [f"wait_steps {step - last}", f"shot {step:05}.png" if what == "shot" else f"dump draws{step:05}"]
         last = step + 6         # a shot in lockstep holds the game six steps later, see next_picture in src/app/script.cpp
     script += [f"wait_steps {run['end'] - last}", "quit"]
     (target / "script.txt").write_text("\n".join(script) + "\n")
@@ -107,6 +116,10 @@ def native(name, pictures=True):
                "--game-dir", ROOT / ".local/game/X-Men", "--data-dir", target / "data", "--config-dir", target / "config",
                "--renderer", "opengl", "--render-size", f"{SCREEN[0]}x{SCREEN[1]}", "--play-input", folder / "input.txt",
                "--script", target / "script.txt", "--output-dir", target]
+    if os.environ.get("XMN_PARITY_GPU"):
+        for name_ in ("LIBGL_ALWAYS_SOFTWARE", "__GLX_VENDOR_LIBRARY_NAME", "__EGL_VENDOR_LIBRARY_FILENAMES"):
+            environment.pop(name_, None)
+        command.insert(0, ROOT / "scripts/gpu.sh")
     if not pictures:
         command[command.index("--renderer"):command.index("--renderer") + 2] = ["--no-pictures"]
     with open(target / "log.txt", "w") as log:
@@ -199,11 +212,19 @@ def main():
     parser.add_argument("--raw", action="store_true")
     parser.add_argument("--state-only", action="store_true", help="native run without pictures, faster")
     parser.add_argument("--steps", type=int, help="end the runs at this step")
+    parser.add_argument("--shots", help="steps of the pictures, separated by commas")
+    parser.add_argument("--traces", help="steps at which both write their draw list, for compare_draws.py")
+    parser.add_argument("--dumps", help="steps at which both write the game's variables, 71 MB each")
     options = parser.parse_args()
     status = 0
     for name in options.names:
         if options.steps:
             RUNS[name]["end"] = options.steps
+        for key in ("shots", "traces"):
+            if getattr(options, key) is not None:
+                RUNS[name][key] = [int(s) for s in getattr(options, key).split(",") if s]
+        if options.dumps:
+            RUNS[name]["dumps"] = options.dumps
         if options.what in ("input", "all"):
             make_input(name)
         if options.what in ("original", "all"):

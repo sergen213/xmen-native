@@ -117,7 +117,7 @@ private:
                 Edit e;
                 e.kind = EditKind::XmlValue;
                 e.file = xml_, e.element = names_[n], e.name = key, e.value = edited_, e.before = before;
-                e.label = names_[n].substr(names_[n].rfind(" > ") == std::string::npos ? 0 : names_[n].rfind(" > ") + 3);
+                e.label = readable_selector(last_part(names_[n]));
                 if (edited_ == before) app.take_back(e);
                 else pending_ = std::move(e);
             }
@@ -142,7 +142,7 @@ private:
         // Tuning.xml and its relatives keep one value in each element; there the value gets a column of its own.
         if (!ImGui::BeginTable("values", 3, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable)) return;
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Element", 0, 0.5f), ImGui::TableSetupColumn("Value", 0, 0.2f), ImGui::TableSetupColumn("Others", 0, 0.3f);
+        ImGui::TableSetupColumn("Element", ImGuiTableColumnFlags_WidthStretch, 0.5f), ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.2f), ImGui::TableSetupColumn("Others", ImGuiTableColumnFlags_WidthStretch, 0.3f);
         ImGui::TableHeadersRow();
         ImGuiListClipper clip;
         clip.Begin(int(rows_.size()), ImGui::GetFrameHeightWithSpacing());
@@ -163,6 +163,7 @@ private:
                     else if (key == "value" && main == node.attributes.size()) main = a;
                     else others += std::format("{}={}  ", k, v);
                 }
+                if (!wanted.empty()) label = readable_selector(names_[n]); // the elements around it are not in the list
                 ImGui::AlignTextToFramePadding();
                 if (ImGui::Selectable(label.c_str(), n == chosen_, ImGuiSelectableFlags_AllowOverlap)) chosen_ = n;
                 ImGui::PopID();

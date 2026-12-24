@@ -1,0 +1,4 @@
+# The next mission has begun.
+wait_state play
+wait_steps 60
+state

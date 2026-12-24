@@ -37,6 +37,9 @@ void check_level(guest::Call& c) {
 void plan_guards(Plan& plan) {
     plan.before(0x406770, "8b44240c8b4c2408", "open file", &open_file);
     plan.before(0x48f830, "8b4424088d542480", "open Windows file", &open_windows_file);
+    // 0x48f940 asks for a completion call even when it waits for the data itself. That call comes with the next picture and then
+    // reports whatever request was made last, too early or twice. A read that waits gets a completion that does nothing.
+    plan.operand(0x48fa16, "68c0ed4800", place_code("c20c00"));
     plan.before(0x47f6e1, "8b1d14a17a00", "size of the saved game", &check_save_size);
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
 }

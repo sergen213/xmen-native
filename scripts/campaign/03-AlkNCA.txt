@@ -1,0 +1,70 @@
+# Alkali Lake, Nightcrawler: the spillway and two rooms. "run" is the number of steps he runs before a jump.
+wait_state play
+state
+wait_steps 60
+# Over the floating boards to the ramp; the water between them is electrified.
+auto goto 20.5 -37 470.8 within 0.6 steps 900
+auto jump 19.6 -35.7 460.8 within 2.5 run 4 steps 300
+auto goto 19.8 -35.7 458.6 within 0.6 steps 900
+auto jump 20.8 -35.5 452 within 2.5 run 4 steps 300
+auto goto 20.8 -35.7 449.7 within 0.6 steps 900
+auto jump 20.8 -35.5 443 within 2.5 run 4 steps 300
+auto goto 20.8 -35.7 439.2 within 0.6 steps 900
+auto jump 21 -35 432 within 2.5 run 4 steps 300
+# The two swing poles.
+auto goto 17.2 -38.5 417.9 within 0.6 steps 900
+auto jump 15 -41 412.1 within 1.5 run 2 steps 300
+wait_steps 60
+auto jump 14.2 -41 402.5 within 3 steps 300
+auto goto 14.4 -41 396.3 within 0.5 steps 600
+auto jump 14.7 -41 388.4 within 1.5 run 2 steps 300
+wait_steps 60
+auto jump 13.5 -41.6 377.5 within 3 steps 300
+# Slabs up to the curved pipe, and along it.
+auto goto 13.5 -41.5 372.5 within 1 steps 900
+auto goto 13.5 -41.5 367 within 1 steps 900
+auto goto 17.4 -41.5 358 within 0.8 steps 300
+auto goto 17.3 -41.5 351.6 within 0.7 steps 900
+auto jump 17.4 -43.9 348.4 within 1.6 steps 300
+auto jump 13.8 -46.4 349.5 within 1.6 steps 300
+auto goto 12 -46.4 353 within 0.7 steps 300
+auto jump 12 -48 355.7 within 1.2 steps 300
+auto goto 14.4 -48 358.5 within 0.6 steps 300
+auto goto 14.5 -48 367.5 within 0.6 steps 300
+auto goto 18.4 -48 371 within 0.8 steps 300
+auto goto 18.6 -48 381 within 0.8 steps 300
+# From pipe to pipe with teleports, and back along the red pipe.
+auto teleport 18.6 -47 399 within 4 steps 300
+auto goto 18.6 -47 413 within 0.8 steps 300
+auto teleport 21.7 -46.4 428 within 4 steps 300
+auto teleport 27 -47.3 433.7 within 4 steps 300
+auto teleport 27 -48 422 within 6 steps 300
+auto goto 27 -48.3 407 within 0.8 steps 300
+auto goto 27 -45.5 394 within 0.8 steps 300
+auto goto 27 -45.5 377 within 0.8 steps 300
+auto goto 26 -46.4 372 within 0.8 steps 300
+auto goto 26 -46.4 363.5 within 0.8 steps 300
+auto teleport 30 -47 345 within 6 steps 300
+# The first door. It opens some seconds after the button.
+auto use Button_DoorControl01 within 1.4 steps 900
+wait_steps 150
+auto goto 30 -46.8 334 within 0.6 steps 300
+auto goto 30 -46.8 332 within 0.4 steps 300
+auto goto 30 -46.8 326 within 1 steps 300
+# Three waves, then healing with the shadow, then the second door.
+auto fight with XXXY until complete DefeatEnemies01 steps 9000
+auto heal until complete SelfHeal steps 900
+auto wait until active UseButton02 steps 900
+auto use Button_DoorControl02 within 1.4 steps 900
+wait_steps 150
+# Along the corridor and down from the balcony into the second room.
+auto goto 15 -46.8 320.5 within 0.8 steps 300
+auto goto -4.5 -46.8 320.5 within 0.8 steps 600
+auto goto -4.5 -46.8 334 within 0.8 steps 600
+auto goto -4.5 -46.9 338.5 within 0.8 steps 300
+auto jump -4.5 -40.7 344 within 3.5 steps 600
+auto fight with XXXY until complete DefeatEnemies02 steps 9000
+auto wait until active UseButton03 steps 900
+auto use Button_DoorControl03 within 1.4 fighting until won steps 3000
+auto wait until won steps 600
+state

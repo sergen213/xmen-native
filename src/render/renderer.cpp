@@ -9,6 +9,7 @@
 #include "render/picture.h"
 #include "render/pipelines.h"
 #include "render/present.h"
+#include "render/profile.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <atomic>
@@ -184,7 +185,7 @@ private:
         slot = &r;
         redraw_ = true;
         wake_.notify_all();
-        answer_.wait_for(lock, std::chrono::seconds(10), [&] { return r.done || finished_; });
+        answer_.wait_for(lock, std::chrono::seconds(r.folder.empty() ? 10 : 60), [&] { return r.done || finished_; });
         slot = nullptr;
         return r.done;
     }
@@ -233,7 +234,7 @@ private:
     StepClock step_clock_;
     Pacer pacer_;
     std::unique_ptr<gpu::Device> device_;
-    Enhancer enhancer_{executor_};
+    Enhancer enhancer_{executor_, cache_};
     bool enhanced_ = false;                        // Classic never calls the enhancer
     Settings settings_now_;
     std::unique_ptr<Frame> previous_, current_;    // the last two steps, while something may draw them again
@@ -572,6 +573,7 @@ void RendererImpl::finish_picture(int64_t begun, bool game_frame) {
     const int64_t recorded = thread_cpu_ns();
     pacer_.wait(interval_);
     if (window) device_->present();
+    XMN_FRAME();
     const int64_t shown = now_ns();
 
     double gpu_ms = 0;

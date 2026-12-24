@@ -12,6 +12,7 @@
 #include <thread>
 #include <unordered_map>
 #include <vector>
+#include "gpu/checks.h"
 #include "gpu/gpu.h"
 #include "gpu/vk/vk_api.h"
 #include "gpu/vk/vk_shader.h"
@@ -351,6 +352,7 @@ private:
     std::string error_;
     bool lost_ = false, closing_ = false;
     int64_t lose_after_ = -1;                      // fault injection for tests
+    VkSampleCountFlags sample_counts_ = VK_SAMPLE_COUNT_1_BIT; // that colour and depth targets have in common
     VkFormat depth24_ = VK_FORMAT_D32_SFLOAT_S8_UINT;
 
     // Submissions are numbered by a timeline semaphore; an object may go when the submission that could use it last is complete.
@@ -445,6 +447,8 @@ private:
     VkPipeline bound_pipeline_ = VK_NULL_HANDLE;
     Viewport viewport_;
     VkRect2D scissor_{};
+    bool viewport_fits_ = false;
+    RefusalLog refusals_;
     std::array<float, 4> blend_constant_{};
     float bias_constant_ = 0, bias_slope_ = 0;
     uint8_t stencil_reference_ = 0;

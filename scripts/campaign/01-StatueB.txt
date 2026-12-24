@@ -1,0 +1,16 @@
+# Lady Liberty, Wolverine. The fight on the platform asks for 20 light and 20 heavy hits, then for healing.
+# Below, the way around the statue; the enemies there need not be beaten. Sabretooth waits at its end.
+wait_state play
+state
+auto fight with X until step 2 steps 3000
+auto fight with Y until step 3 steps 3000
+auto wait until step 4 steps 3000
+auto heal until step 5 steps 900
+auto goto trigger_set1 fighting steps 3000
+auto goto trigger_set02 fighting steps 3000
+auto goto trigger_set03 fighting steps 3000
+auto goto trigger_set04 fighting steps 3000
+auto goto trigger_set05 fighting steps 3000
+auto play until step 6 steps 2000
+auto play until won steps 9000
+state

@@ -291,31 +291,26 @@ void VulkanDevice::flush_barriers() {
 void VulkanDevice::begin_pass(const PassDesc& p) {
     if (pass_open_) { log::error(Cat::Renderer, "begin_pass inside a pass"); end_pass(); }
     if (lost_) return;
+    PassShape shape;
+    if (const std::string why = check_pass(p, shape); !why.empty()) { // draws and clears do nothing until the next begin_pass
+        refusals_.add(p.name, why);
+        return;
+    }
     pass_ = p;
     pass_key_ = {};
-    pass_size_ = {UINT32_MAX, UINT32_MAX};
-    uint32_t samples = 0;
-    const auto use = [&](Attachment& a, size_t slot, bool depth) {
-        VulkanTexture* t = vk(a.texture);
-        if (t && (!t->desc().target || is_depth(t->desc().format) != depth || a.level >= t->desc().levels)) {
-            log::error(Cat::Renderer, "pass \"{}\": attachment {} is no {} target", p.name ? p.name : "", slot / 2, depth ? "depth" : "colour");
-            t = nullptr;
-        }
-        a.texture = t;
-        if (!t || t->desc().samples == 1) a.resolve = nullptr;
+    pass_size_ = {shape.width, shape.height};
+    const auto use = [&](Attachment& a, size_t slot) {
+        if (!a.texture || a.texture->desc().samples == 1) a.resolve = nullptr;
         pass_textures_[slot] = Ref<Texture>(a.texture);
         pass_textures_[slot + 1] = Ref<Texture>(a.resolve);
-        if (!t) return uint8_t(0);
-        t->attached = true;
+        if (!a.texture) return uint8_t(0);
+        vk(a.texture)->attached = true;
         if (a.resolve) vk(a.resolve)->attached = true;
-        pass_size_ = {std::min(pass_size_.width, t->width(a.level)), std::min(pass_size_.height, t->height(a.level))};
-        samples = t->desc().samples;
-        return uint8_t(t->desc().format);
+        return uint8_t(a.texture->desc().format);
     };
-    for (uint32_t i = 0; i < kMaxTargets; ++i) pass_key_.color[i] = use(pass_.color[i], i * 2, false);
-    pass_key_.depth = use(pass_.depth, kMaxTargets * 2, true);
-    if (!samples) { log::error(Cat::Renderer, "pass \"{}\" without a target", p.name ? p.name : ""); return; }
-    pass_key_.samples = uint8_t(samples);
+    for (uint32_t i = 0; i < kMaxTargets; ++i) pass_key_.color[i] = use(pass_.color[i], i * 2);
+    pass_key_.depth = use(pass_.depth, kMaxTargets * 2);
+    pass_key_.samples = uint8_t(shape.samples);
     pass_.name = nullptr;                          // belongs to the caller
     pass_open_ = true;
     pass_started_ = depth_read_only_ = false;
@@ -468,10 +463,20 @@ void VulkanDevice::clear_attachments(uint32_t color_mask, std::array<float, 4> c
 }
 
 // ---- state ------------------------------------------------------------------------------------------
-void VulkanDevice::set_viewport(const Viewport& v) { viewport_ = v; viewport_dirty_ = true; }
+void VulkanDevice::set_viewport(const Viewport& v) {
+    viewport_ = v;
+    viewport_dirty_ = true;
+    // It may be larger than the targets, the scissor keeps drawing inside; but not larger than the hardware can count. NaN fails too.
+    const VkPhysicalDeviceLimits& l = properties_.limits;
+    const auto fits = [&](float at, float size, uint32_t most) { return size > 0 && size <= float(most) && at >= l.viewportBoundsRange[0] && at + size <= l.viewportBoundsRange[1]; };
+    viewport_fits_ = fits(v.x, v.width, l.maxViewportDimensions[0]) && fits(v.y, v.height, l.maxViewportDimensions[1]);
+}
 void VulkanDevice::set_scissor(const Rect& r) {
-    const int64_t x0 = std::max(r.x, 0), y0 = std::max(r.y, 0), x1 = std::max(x0, int64_t(r.x) + r.width), y1 = std::max(y0, int64_t(r.y) + r.height);
-    scissor_ = {{int32_t(x0), int32_t(y0)}, {uint32_t(std::min<int64_t>(x1, INT32_MAX) - x0), uint32_t(std::min<int64_t>(y1, INT32_MAX) - y0)}};
+    // Never beyond the smallest attachment: drawing outside the render area is undefined in Vulkan.
+    const int64_t right = pass_open_ ? int64_t(pass_size_.width) : INT32_MAX, bottom = pass_open_ ? int64_t(pass_size_.height) : INT32_MAX;
+    const int64_t x0 = std::clamp<int64_t>(r.x, 0, right), y0 = std::clamp<int64_t>(r.y, 0, bottom);
+    const int64_t x1 = std::clamp(int64_t(r.x) + r.width, x0, right), y1 = std::clamp(int64_t(r.y) + r.height, y0, bottom);
+    scissor_ = {{int32_t(x0), int32_t(y0)}, {uint32_t(x1 - x0), uint32_t(y1 - y0)}};
     scissor_dirty_ = true;
 }
 void VulkanDevice::set_stencil_reference(uint8_t v) { reference_dirty_ |= v != stencil_reference_; stencil_reference_ = v; }
@@ -739,7 +744,7 @@ void VulkanDevice::bind_vertex_buffers() {
 
 bool VulkanDevice::prepare_draw() {
     if (!pass_open_ || lost_ || !program_) return false;
-    if (!(viewport_.width > 0) || !(viewport_.height > 0) || !scissor_.extent.width || !scissor_.extent.height) return false;
+    if (!viewport_fits_ || !scissor_.extent.width || !scissor_.extent.height) return false;
     const auto& p = static_cast<const VulkanProgram&>(*program_.get());
     if (depth_read_only_ && writes_depth_) {
         if (rendering_) suspend_rendering();
@@ -886,7 +891,8 @@ void VulkanDevice::blit_texture(Texture* from, const Region& a, Texture* to, con
 void VulkanDevice::resolve_texture(Texture* from, Texture* to) {
     if (!from || !to || lost_) return;
     VulkanTexture &f = *vk(from), &t = *vk(to);
-    if (f.format != t.format || f.desc().width != t.desc().width || f.desc().height != t.desc().height || t.desc().samples > 1) { log::error(Cat::Renderer, "resolve_texture: the textures do not fit"); return; }
+    if (f.format != t.format || f.desc().width != t.desc().width || f.desc().height != t.desc().height || t.desc().samples > 1 ||
+        (f.desc().samples > 1 && is_depth(f.desc().format) && !(f.desc().target && t.desc().target))) { log::error(Cat::Renderer, "resolve_texture: the textures do not fit"); return; }
     if (f.desc().samples == 1) { copy_texture(from, {.width = f.width(), .height = f.height()}, to, {.width = f.width(), .height = f.height()}); return; }
     outside();
     if (!is_depth(f.desc().format)) {

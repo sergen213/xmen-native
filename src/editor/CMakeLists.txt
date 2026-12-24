@@ -21,3 +21,6 @@ target_link_libraries(xmn_editor PUBLIC xmn_inspect xmn_formats xmn_core xmn_sha
 add_executable(xmen-editor main.cpp)
 target_link_libraries(xmen-editor PRIVATE xmn_editor)
 install(TARGETS xmen-editor RUNTIME DESTINATION bin)
+include(GNUInstallDirs)
+install(FILES ${PROJECT_SOURCE_DIR}/packaging/xmen-editor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${PROJECT_SOURCE_DIR}/packaging/io.github.sergen213.XmenNative.Editor.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
