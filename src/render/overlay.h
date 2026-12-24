@@ -24,6 +24,8 @@ struct OverlayInput {
     bool interpolating = false;
     uint32_t pipelines_created = 0;
     std::string status;
+    gpu::ColorSpace space = gpu::ColorSpace::Srgb; // of the target
+    float white = 200;                             // cd/m2, for the other spaces
 };
 
 class Overlay {

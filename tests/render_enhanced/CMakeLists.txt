@@ -1,9 +1,9 @@
 # Hand-made scenes with known answers, on both interfaces; the harness is that of tests/gpu (software drivers unless
 # XMN_TEST_HARDWARE=1). XMN_FX_PICTURES=folder saves what the tests drew.
-set(sources scene.cpp geometry_test.cpp light_test.cpp grading_test.cpp anti_aliasing_test.cpp pipeline_test.cpp ../gpu/harness.cpp)
+set(sources scene.cpp geometry_test.cpp light_test.cpp grading_test.cpp anti_aliasing_test.cpp pipeline_test.cpp window_test.cpp ../gpu/harness.cpp)
 add_executable(xmn_render_enhanced_tests ${sources})
 target_include_directories(xmn_render_enhanced_tests PRIVATE ../gpu)
-target_link_libraries(xmn_render_enhanced_tests PRIVATE xmn_render_enhanced GTest::gtest)
+target_link_libraries(xmn_render_enhanced_tests PRIVATE xmn_render GTest::gtest)
 set(environment "")
 if(DEFINED ENV{LVP_ICD})
     set(environment LVP_ICD=$ENV{LVP_ICD})

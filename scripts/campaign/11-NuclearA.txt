@@ -1,0 +1,6 @@
+# Fission Plant, Iceman. Fires on the middle building; after each one Pyro sends raptors against reactor and cooling towers. Three rounds
+# with four, five and six fires. He shoots the raptors down first, because every building stands only a few hits.
+wait_state play
+state
+auto hunt until won steps 30000
+state

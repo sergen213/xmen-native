@@ -213,7 +213,7 @@ private:
         for (const Thing& t : w.things) if (t.is("xmenAIGiantSentinel") && t.serial > giant.serial) next = std::min(next, t.serial);
         Nodes n;
         for (const Thing& t : w.things) {
-            if (!t.is("xmenTargetableDestructible") || t.max_health != 75 || t.serial < giant.serial || t.serial > next || t.dead || t.health <= 0) continue;
+            if (!t.is("xmenTargetableDestructible") || length(t.position) > 10 || t.serial < giant.serial || t.serial > next || t.dead || t.health <= 0) continue;
             ++(t.position.z < 0 ? n.back : n.front);
             if (t.position.z < 0) n.top = t.position.y < -5;
             n.health += t.health;
@@ -224,7 +224,6 @@ private:
     bool to_station = true;
     float nodes_health = 0, own_health = 0;
     int nodes_left = 0;
-    uint32_t sided = 0;                           // the giant that "behind" is about
     bool behind = true;
     uint64_t aimed = 0;                           // step of the last hit or of the last look for a target
     std::vector<uint64_t> lasers;                 // each giant fires every 201 steps; when that hurt, or would have
@@ -241,19 +240,43 @@ private:
         }
     }
     void giants() {
+        const Vec here = w.player.position;
+        // Another giant in the line of fire draws the game's aim to its own nodes, which the nearer one covers with his body.
+        const auto disturbed = [&](const Thing& giant, float side) {
+            const Vec view = giant.axes.forward * -side;
+            for (const Thing& t : w.things) {
+                if (!t.is("xmenAIGiantSentinel") || t.dead || t.health <= 0 || t.serial == giant.serial) continue;
+                const Vec to = t.position - giant.position;
+                const Nodes n = nodes_of(t);
+                if (dot(to, view) > 0.7f * length(to) && length(to) < 200 && (dot(t.axes.forward, view) < 0 ? n.front : n.back)) return true;
+            }
+            return false;
+        };
         const Thing* giant = nullptr;
-        for (const Thing& t : w.things) if (t.is("xmenAIGiantSentinel") && !t.dead && t.health > 0 && (!giant || t.serial == prey || length(t.position - w.player.position) < length(giant->position - w.player.position))) { giant = &t; if (t.serial == prey) break; }
+        for (const Thing& t : w.things) if (t.is("xmenAIGiantSentinel") && !t.dead && t.health > 0 && t.serial == prey) giant = &t;
+        Nodes n;
+        if (giant) n = nodes_of(*giant);
+        const bool run_over = giant && !to_station && length(giant->position - here) < order.number("near", 45);
+        if (!giant || !(behind ? n.back : n.front) || run_over) {
+            float least = 1e9f;
+            giant = nullptr;
+            for (const Thing& t : w.things) {
+                if (!t.is("xmenAIGiantSentinel") || t.dead || t.health <= 0) continue;
+                const Nodes m = nodes_of(t);
+                for (const float side : {-1.f, 1.f}) {
+                    if (!(side < 0 ? m.back : m.front)) continue;
+                    const float cost = length(t.position + t.axes.forward * (side * 80) - here) + (disturbed(t, side) ? 150 : 0);
+                    if (cost < least) { least = cost; giant = &t; behind = side < 0; n = m; }
+                }
+            }
+            to_station = true;
+        }
         if (!giant) { plan = "waiting for a giant"; prey = 0; press(RB); return; }
         prey = giant->serial;
-        const Nodes n = nodes_of(*giant);
-        const Vec here = w.player.position, facing = giant->axes.forward;
-        // The side where he is, then the other one: past the giant is the shortest way to a new run.
-        if (prey != sided) { sided = prey; behind = dot(here - giant->position, facing) < 0; to_station = true; }
-        if (behind ? !n.back : !n.front) { behind = !behind; to_station = true; }
+        const Vec facing = giant->axes.forward;
         const Vec body = giant->position + Vec{0, behind && n.top ? -26.f : -order.number("height", 15), 0};
         const float side = behind ? -1.f : 1.f, far = order.number("far", 110), near = order.number("near", 45);
         const float distance = length(body - here), aside = dot(here - body, facing) * side / std::max(distance, 1.f); // 1: exactly on the right side
-        if (!to_station && distance < near && n.back && n.front) behind = !behind;
         if (aside < 0.75f || distance < near) to_station = true;
         const Vec station = body + facing * (side * far);
         if (to_station && length(station - here) < 12) to_station = false;

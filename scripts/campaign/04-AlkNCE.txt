@@ -39,7 +39,7 @@ auto hop -1 14 -27 within 2 steps 3000
 auto use Button_GeneratorC2 within 1.6 steps 900
 auto wait until active OpenExit steps 900
 # Back through the tunnel to the exit; the last guards wait there.
-auto fight with BXXXY leap 15 hunt 250 steps 8000
+auto fight with BXXXY leap 24 hunt 250 steps 8000
 auto heal steps 900
 auto hop 13 14 40 within 3 fighting steps 3000
 auto goto 14.9 13.9 80 within 2 fighting steps 3000

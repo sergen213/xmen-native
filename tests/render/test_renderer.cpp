@@ -7,6 +7,7 @@
 #include <SDL3/SDL_events.h>
 #include <algorithm>
 #include <filesystem>
+#include <format>
 #include <gtest/gtest.h>
 #include <thread>
 
@@ -144,6 +145,33 @@ TEST_F(RendererTest, FrozenFrameIsRepeatedAndHoldsTheGame) {
     EXPECT_TRUE(wait_for([&] { return submitted > held + 20; }));
     stop = true;
     game.join();
+}
+
+TEST_F(RendererTest, HdrIsUsedOnlyWhenAskedForAndOffered) {
+    for (const Preset preset : {Preset::Classic, Preset::Ultra})
+        for (const bool asked : {false, true}) for (const bool offered : {false, true}) {
+            SCOPED_TRACE(std::format("preset {} asked {} offered {}", int(preset), asked, offered));
+            auto& control = FakeControl::get();
+            control.reset();
+            control.hdr = offered;
+            scene = {};                            // the objects belong to one renderer
+            back = scene.target(64, 48);
+            mesh = scene.buffer(72);
+            flat = scene.flat(false);
+            solid = scene.solid();
+            created = false;
+            Settings s;
+            s.preset = preset;
+            s.hdr = asked;
+            open(s, true);
+            renderer->window_resized(100, 60);
+            for (uint64_t n = 1; n <= 5; ++n) submit(n, n);
+            EXPECT_TRUE(renderer->save_picture(folder / "w.png", true));
+            renderer.reset();
+            EXPECT_GT(control.presents, 0);
+            EXPECT_EQ(control.hdr_programs > 0, asked && offered);
+            EXPECT_EQ(control.violations, 0);
+        }
 }
 
 TEST_F(RendererTest, RepairsALostDevice) {

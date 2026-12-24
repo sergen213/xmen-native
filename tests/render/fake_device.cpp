@@ -39,7 +39,10 @@ void FakeDevice::on_draw(const char* name) {
 }
 gpu::Ref<gpu::Texture> FakeDevice::create_texture(const gpu::TextureDesc& d) { any("create_texture"); return new FakeTexture(d); }
 gpu::Ref<gpu::Buffer> FakeDevice::create_buffer(const gpu::BufferDesc& d) { any("create_buffer"); return new FakeBuffer(d); }
-gpu::Ref<gpu::Program> FakeDevice::create_program(const gpu::ProgramDesc&) { any("create_program"); ++statistics_.programs_created; return new gpu::Program; }
+gpu::Ref<gpu::Program> FakeDevice::create_program(const gpu::ProgramDesc& d) {
+    any("create_program");
+    if (std::string_view(d.name) == "hdr.frag" || std::string_view(d.name).contains("hdr")) ++FakeControl::get().hdr_programs;
+    ++statistics_.programs_created; return new gpu::Program; }
 void FakeDevice::begin_frame() {
     any("begin_frame");
     if (in_frame_) violation("begin_frame twice");
@@ -97,13 +100,15 @@ gpu::Texture* FakeDevice::acquire_backbuffer() { any("acquire"); return window_.
 
 namespace xmn::gpu {
 namespace {
-std::unique_ptr<Device> open(std::string& error) {
+std::unique_ptr<Device> open(const DeviceDesc& d, std::string& error) {
     auto& c = render::test::FakeControl::get();
     if (c.refuse > 0) { --c.refuse; error = "refused"; return nullptr; }
     ++c.devices;
-    return std::make_unique<render::test::FakeDevice>();
+    auto device = std::make_unique<render::test::FakeDevice>();
+    device->hdr = d.hdr && c.hdr;
+    return device;
 }
 } // namespace
-std::unique_ptr<Device> create_vulkan_device(const DeviceDesc&, std::string& e) { return open(e); }
-std::unique_ptr<Device> create_opengl_device(const DeviceDesc&, std::string& e) { return open(e); }
+std::unique_ptr<Device> create_vulkan_device(const DeviceDesc& d, std::string& e) { return open(d, e); }
+std::unique_ptr<Device> create_opengl_device(const DeviceDesc& d, std::string& e) { return open(d, e); }
 } // namespace xmn::gpu

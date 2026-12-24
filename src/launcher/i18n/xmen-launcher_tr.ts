@@ -1904,6 +1904,14 @@ The earlier folder is no longer there: %2</source>
         <translation>HDR ekranlarda daha parlak ışıklar. HDR açık bir masaüstü gerekir.</translation>
     </message>
     <message>
+        <source>Brightness of white</source>
+        <translation>Beyazın parlaklığı</translation>
+    </message>
+    <message>
+        <source>For texts, displays and the picture itself, in cd/m². Highlights of the improved picture go beyond it.</source>
+        <translation>Yazılar, göstergeler ve resmin kendisi için, cd/m² olarak. İyileştirilmiş resmin ışıkları bunun üzerine çıkar.</translation>
+    </message>
+    <message>
         <source>Field of view</source>
         <translation>Görüş alanı</translation>
     </message>

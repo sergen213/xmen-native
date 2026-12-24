@@ -14,9 +14,11 @@ struct FakeControl {                               // shared with the devices th
     std::atomic<int> devices{0}, presents{0}, frames{0}, violations{0};
     std::atomic<int> lose_after{-1};               // frames until the device is lost
     std::atomic<int> refuse{0};                    // devices that cannot be opened
+    std::atomic<int> hdr_programs{0};              // made for the light of HDR windows
+    std::atomic<bool> hdr{false};                  // windows are HDR10 when asked for
     std::atomic<uint64_t> texture_bytes{0}, buffer_bytes{0};
     static FakeControl& get() { static FakeControl c; return c; }
-    void reset() { devices = presents = frames = violations = 0; lose_after = -1; refuse = 0; texture_bytes = buffer_bytes = 0; }
+    void reset() { devices = presents = frames = violations = 0; lose_after = -1; refuse = hdr_programs = 0; hdr = false; texture_bytes = buffer_bytes = 0; }
 };
 
 struct FakeTexture final : gpu::Texture { explicit FakeTexture(const gpu::TextureDesc& d) : Texture(d) {} };
@@ -79,6 +81,9 @@ public:
     void present() override { ++FakeControl::get().presents; any("present"); }
     void set_vsync(bool) override { any("set_vsync"); }
     void window_resized(uint32_t, uint32_t) override {}
+    gpu::ColorSpace color_space() const override { return hdr ? gpu::ColorSpace::Hdr10 : gpu::ColorSpace::Srgb; }
+    float peak_nits() const override { return hdr ? 800 : 0; }
+    bool hdr = false;
     void begin_scope(const char*) override {}
     void end_scope() override {}
     const std::vector<gpu::Timing>& timings() const override { return timings_; }

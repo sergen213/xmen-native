@@ -252,6 +252,12 @@ None of these is proven to be a crash players see.
 5. **Level -1** from an unknown name is used as an index.
 6. Shared random generator 0x4bdf178: particles, artificial intelligence and presentation all advance it, so a different drawing order
    changes the behaviour of the game.
+7. **A level without a character** (proven, 0x4da5b3). The constructor 0x4da520 creates a character only for 0, 2 and 7. For any
+   other number it leaves the pointer at +0xd4 of the slot uninitialised and calls a function through it. Level 32, `Fes.Fes`, is the
+   front end of the console version and has no character, so 0x8bda00 stays 9. The way there: when the game was started with `-Level`
+   (0x8dd044 = 1), leaving a level opens the developers' list of levels (`Debug.pkg`) instead of the menu, and that list offers `Fes`.
+   The program without any change of `src/game` crashes at the same address with `-Level=Fes.Fes`. Not checked under Wine. In the
+   original, WinMain passes an empty command line, so players should not see the list (*reading of the code*).
 
 ## What the host changes
 `src/game` writes into the program after it is mapped. `src/game/code.h` compares the original bytes of all places first and refuses an
@@ -260,9 +266,11 @@ executable that differs. Every value that instructions read now is a cell in gue
 | Address | Change | Why |
 |---|---|---|
 | 0x448c30 | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
-| 0x4cb0cc | an unknown level name becomes level 0, which starts the menu | level -1 would index tables (5) |
+| 0x4cb0cc | an unknown level name, or `Fes.Fes`, becomes level 0, which starts the menu | level -1 would index tables (5); level 32 has no character (7) |
+| 0x612df6 | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
+| 0x4d5d7d | a character other than 0, 2 and 7 becomes Wolverine | the same (7), for levels of others |
 | 0x449875 | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
-| 0x449a29 | our function around the drawing of a picture | field of view, distance, materials |
+| 0x449a29 | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |

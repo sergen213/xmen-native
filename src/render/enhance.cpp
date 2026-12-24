@@ -16,13 +16,21 @@ void Enhancer::device_lost() {
     soft_ = replace_shadows_ = false;
 }
 
-void Enhancer::frame_begins(const ScenePoint& p) {
+void Enhancer::prepare() {
     if (!pipeline_) pipeline_ = std::make_unique<enhanced::Pipeline>(executor_.device());
-    if (std::exchange(changed_, false)) {
-        pipeline_->configure(graphics_);
-        if (graphics_.shadows == Shadows::Original) atlas_ = {};
-        if (!wants_materials()) materials_ = materials_resolved_ = {};
-    }
+    if (!std::exchange(changed_, false)) return;
+    pipeline_->configure(graphics_, headroom_);
+    if (graphics_.shadows == Shadows::Original) atlas_ = {};
+    if (!wants_materials()) materials_ = materials_resolved_ = {};
+}
+
+gpu::Texture* Enhancer::hdr_light(gpu::Texture* picture, float paper_white, const std::array<uint16_t, 768>* gamma) {
+    prepare();
+    return pipeline_->hdr_light(picture, paper_white, gamma);
+}
+
+void Enhancer::frame_begins(const ScenePoint& p) {
+    prepare();
     pipeline_->begin_picture();
     soft_ = replace_shadows_ = replace_ice_ = false;
     tiles_.clear();

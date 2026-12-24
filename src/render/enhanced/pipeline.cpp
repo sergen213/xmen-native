@@ -159,13 +159,13 @@ void Pipeline::scene_done(const SceneInput& in) {
     if (headroom_ > 1) shown_ = picture;
 }
 
-gpu::Texture* Pipeline::hdr_signal(gpu::Texture* picture, float paper_white, const std::array<uint16_t, 768>* gamma) {
+gpu::Texture* Pipeline::hdr_light(gpu::Texture* picture, float paper_white, const std::array<uint16_t, 768>* gamma) {
     if (!picture) return nullptr;
-    const Toolbox::Scope scope(tools_, "fx HDR signal");
+    const Toolbox::Scope scope(tools_, "fx HDR light");
     gpu::Texture* source = tools_.single(picture, picture_copy_, !picture->desc().sampled);
     if (!source) return nullptr;
     const uint32_t width = picture->desc().width, height = picture->desc().height;
-    tools_.shape(hdr_, "HDR signal", gpu::Format::RGB10A2, width, height, Toolbox::Use::Target);
+    tools_.shape(hdr_, "HDR light", gpu::Format::RGBA16F, width, height, Toolbox::Use::Target);
     if (gamma) {
         if (!gamma_) gamma_ = tools_.device.create_texture({.format = gpu::Format::RGBA16, .width = 256, .height = 1, .name = "gamma ramp"});
         std::array<uint16_t, 256 * 4> ramp;

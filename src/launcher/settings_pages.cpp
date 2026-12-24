@@ -4,6 +4,7 @@
 #include <QScreen>
 #include <QSlider>
 #include <SDL3/SDL.h>
+#include <cmath>
 #include "launcher/pages.h"
 
 namespace xmn::launcher {
@@ -174,6 +175,12 @@ QWidget* make_display_page(Context& context) {
     picture->add_row(P::tr("Size of displays and texts"), P::tr("Health, targets and hints in the game."), bind_slider(context, percent(&Settings::hud_scale), 50, 200, 10));
     picture->add_row("HDR", P::tr("Brighter highlights on HDR screens. Needs a desktop with HDR switched on."), bind_toggle(context, &Settings::hdr));
     page->body->addWidget(picture);
+    auto* white = new Card("HDR");
+    white->setObjectName("hdr");
+    white->add_row(P::tr("Brightness of white"), P::tr("For texts, displays and the picture itself, in cd/m². Highlights of the improved picture go beyond it."),
+                   bind_slider(context, Field<int>([](const Settings& s) { return int(std::lround(s.paper_white)); }, [](Settings& s, const int& v) { s.paper_white = v; }), 80, 500, 10));
+    follow(context, white, [&context, white] { white->setVisible(context.settings.get().hdr); });
+    page->body->addWidget(white);
 
     auto* camera = new Card(P::tr("Field of view"));
     camera->body->addWidget(text_label(P::tr("Every camera of the game keeps its own angle. 100% is that of the original; wide screens show more at the sides by themselves."), "muted"));

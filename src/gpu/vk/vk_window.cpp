@@ -31,6 +31,9 @@ bool VulkanDevice::create_surface() {
         int width = 0, height = 0;
         SDL_GetWindowSizeInPixels(d.window_, &width, &height);
         d.window_size_ = uint64_t(uint32_t(width)) << 32 | uint32_t(height);
+        const SDL_PropertiesID about = SDL_GetWindowProperties(d.window_);
+        d.peak_nits_ = SDL_GetBooleanProperty(about, SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN, false)
+                           ? 80 * SDL_GetFloatProperty(about, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1) * SDL_GetFloatProperty(about, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1) : 0;
     }, &call, true);
     if (!ran) error_ = std::format("no Vulkan surface for the window: {}", SDL_GetError());
     return ran && call.ok;
@@ -46,8 +49,8 @@ bool VulkanDevice::pick_surface_format() {
         return false;
     };
     if (hdr_) {
-        if (pick(VK_FORMAT_R16G16B16A16_SFLOAT, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT)) return true;
         if (pick(VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK_COLOR_SPACE_HDR10_ST2084_EXT)) return true;
+        if (pick(VK_FORMAT_R16G16B16A16_SFLOAT, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT)) return true;
         log::info(Cat::Renderer, "HDR: the display offers no such format");
     }
     // Not an sRGB format: the values of the shader reach the display unchanged.
@@ -138,12 +141,12 @@ bool VulkanDevice::create_swapchain() {
         if (!ok) { destroy_swapchain(); return false; }
     }
     if (surface_format_.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT && vk_.SetHdrMetadataEXT) {
-        VkHdrMetadataEXT data{.sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT}; // BT.2020, 1000 cd/m2
+        VkHdrMetadataEXT data{.sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT}; // BT.2020
         data.displayPrimaryRed = {0.708f, 0.292f};
         data.displayPrimaryGreen = {0.170f, 0.797f};
         data.displayPrimaryBlue = {0.131f, 0.046f};
         data.whitePoint = {0.3127f, 0.3290f};
-        data.maxLuminance = data.maxContentLightLevel = 1000;
+        data.maxLuminance = data.maxContentLightLevel = peak_nits_ > 0 ? peak_nits_ : 1000;
         data.maxFrameAverageLightLevel = 400;
         vk_.SetHdrMetadataEXT(device_, 1, &swapchain_, &data);
     }
@@ -203,6 +206,13 @@ void VulkanDevice::set_vsync(bool on) {
     if (on == vsync_) return;
     vsync_ = on;
     swapchain_stale_ = true;
+}
+ColorSpace VulkanDevice::color_space() const {
+    switch (surface_format_.colorSpace) {
+    case VK_COLOR_SPACE_HDR10_ST2084_EXT: return ColorSpace::Hdr10;
+    case VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT: return ColorSpace::ScRgb;
+    default: return ColorSpace::Srgb;
+    }
 }
 void VulkanDevice::window_resized(uint32_t width, uint32_t height) { window_size_ = uint64_t(width) << 32 | height; }
 } // namespace xmn::gpu

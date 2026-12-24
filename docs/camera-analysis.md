@@ -85,8 +85,8 @@ Others replace it for a time: spline, point, teleport, target and boss cameras, 
 trigger cameras of the level scripts. The script command `XMenCameraInterpolateFOV` (event at 0x7ab2d8) moves the FOV to a target.
 Cutscenes use `xmenAnimCamBehavior`; FOV is a channel named "FOV" of the director, 60 when missing (0x4d2550, 0x4d2940).
 
-*Hypothesis:* a change of the tuning values takes effect at once for Wolverine and Iceman, because their update reads the value every
-step, and for the follow camera through its preset pointer.
+A change of the tuning values has an effect at once for Iceman (observed), but not for the follow camera where the level sets its own
+distance (observed in Bridge.BridgeA and Alk.AlkNCA).
 
 ## In-game display
 - Manager [0x4aaf3ac]. Canvas size at +0x3e0 and +0x3e4, scale at +0x3d0 and +0x3d4. Callback 0x41eef0 computes, for every drawn frame,
@@ -137,5 +137,11 @@ Checked with pictures at 4:3, 5:4, 16:9 and 21:9 (software OpenGL). At 4:3 every
   viewports of these draws are changed when the picture is handed to the renderer.
 - **Mouse.** The window procedure 0x623d20 gets positions stretched from the 4:3 area to the window; everything behind it is unchanged.
 - **Films** are as large as fits with 1.712:1. The film `intro` has a black frame of its own.
-- **Camera distance** multiplies tuning values: for Wolverine Distance, OffsetY, OffsetZ and the gimbal, for Nightcrawler
-  Preset 2.Distance, for Iceman FollowY, FollowZ and the two for turning and looking back.
+- **Camera distance** moves the camera for the picture only, away from a point 1 unit above the player's feet, and puts it back
+  afterwards; the simulation does not notice. It applies while one of these behaviours is active: follow, spline, Wolverine, Iceman
+  flying, turning and looking back. A ray through the Havok world (0x6f5f20, collision filter 6, the one of the game's camera) stops it
+  0.4 units before a wall; after a wall or another camera it returns slowly. Multiplying the tuning values, the first attempt, worked
+  only for Iceman: the levels give the follow camera a distance of their own (+0x24, used when bit 2 of +0x1c is not set), and the
+  levels tried with Wolverine (Alk.AlkWOB, AlkWOC, Samurai.SamuraiA, MMold.MMoldWOA) use `xmenSplineCamBehavior`.
+- **Shaking** is multiplied in 0x5c76a0. The moved camera takes part in the simulation, so another value can change what happens next
+  (seen in Samurai.SamuraiA).

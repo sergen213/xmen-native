@@ -39,7 +39,7 @@ public:
     static std::unique_ptr<Renderer> create(const RendererDesc&, std::string& error); // starts the thread; waits until the device works
     ~Renderer() override = default;                   // stops the thread and releases the GPU
 
-    virtual void set_settings(const Settings&) = 0;   // applies at the next frame; everything except the api can change while running
+    virtual void set_settings(const Settings&) = 0;   // applies at the next frame; everything except the api and HDR can change while running
     virtual void window_resized(int width, int height) = 0; // pixels
     virtual void set_active(bool visible, bool focused) = 0; // hidden: stop presenting; unfocused: background_fps
     virtual PictureRect picture() const = 0;

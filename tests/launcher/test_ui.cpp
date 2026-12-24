@@ -374,6 +374,24 @@ TEST_F(Ui, OpeningEveryPageKeepsUnusualSettings) {
     ini.load(world.paths.config_file());
     EXPECT_EQ(ini.get("future.option"), "1");
 }
+TEST_F(Ui, BrightnessOfWhiteOnlyWithHdr) {
+    world.install();
+    open();
+    window->open_page(DisplayPage);
+    auto* card = window->findChild<QWidget*>("hdr");
+    ASSERT_TRUE(card);
+    EXPECT_FALSE(card->isVisible());
+    window->context().settings.change([](Settings& s) { s.hdr = true; });
+    EXPECT_TRUE(card->isVisible());
+    auto* slider = card->findChild<QSlider*>();
+    ASSERT_TRUE(slider);
+    EXPECT_EQ(slider->value(), 200);
+    slider->setValue(300);
+    window->context().settings.flush();
+    EXPECT_EQ(saved().paper_white, 300);
+    window->context().settings.change([](Settings& s) { s.hdr = false; });
+    EXPECT_FALSE(card->isVisible());
+}
 TEST_F(Ui, PresetsAndSingleSwitches) {
     world.install();
     open();

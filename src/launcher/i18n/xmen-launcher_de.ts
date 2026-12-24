@@ -1909,6 +1909,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Hellere Lichter auf HDR-Bildschirmen. Braucht einen Desktop mit eingeschaltetem HDR.</translation>
     </message>
     <message>
+        <source>Brightness of white</source>
+        <translation>Helligkeit von Weiß</translation>
+    </message>
+    <message>
+        <source>For texts, displays and the picture itself, in cd/m². Highlights of the improved picture go beyond it.</source>
+        <translation>Für Texte, Anzeigen und das Bild selbst, in cd/m². Lichter des verbesserten Bildes gehen darüber hinaus.</translation>
+    </message>
+    <message>
         <source>Field of view</source>
         <translation>Sichtfeld</translation>
     </message>

@@ -199,7 +199,8 @@ private:
     void process(std::unique_ptr<Frame>);
     void repeat();                                 // the held frame again, at a new moment or with other overlay settings
     void present(gpu::Texture* picture, const Frame*);
-    void compose(gpu::Texture* target);
+    void configure_enhancer();
+    void compose(gpu::Texture* target, gpu::ColorSpace);
     void execute_shown(bool replay);
     void apply_settings();
     void finish_picture(int64_t begun, bool game_frame);
@@ -259,6 +260,7 @@ bool RendererImpl::open_device(std::string& error) {
     d.window = desc_.window;
     d.cache_dir = desc_.cache_dir.string();
     d.vsync = settings_now_.vsync;
+    d.hdr = settings_now_.hdr;
     d.validation = desc_.validation;
     device_ = gpu::create_device(desc_.api, d, error);
     if (!device_) return false;
@@ -286,6 +288,7 @@ void RendererImpl::recover() {
     close_device();
     std::string error = "it was lost too often";
     if (losses_.size() <= size_t(kMaxLosses) && open_device(error)) {
+        configure_enhancer();
         if (window_now_width_ > 0) device_->window_resized(uint32_t(window_now_width_), uint32_t(window_now_height_));
         return;
     }
@@ -385,8 +388,8 @@ void RendererImpl::apply_settings() {
         const Graphics &g = settings_now_.graphics(), classic;
         enhanced_ = g.post_aa != classic.post_aa || g.contact_shadows || g.ambient_occlusion != classic.ambient_occlusion || g.reflections != classic.reflections ||
                     g.global_illumination != classic.global_illumination || g.volumetrics != classic.volumetrics || g.bloom > 0 || g.tone_map != classic.tone_map ||
-                    g.soft_particles || g.sharpening > 0;
-        enhancer_.configure(g);
+                    g.soft_particles || g.sharpening > 0 || g.shadows != classic.shadows || g.improved_ice;
+        configure_enhancer();
     }
     if (vsync_changed) device_->set_vsync(settings_now_.vsync);
     if (resized) device_->window_resized(uint32_t(std::max(window_now_width_, 0)), uint32_t(std::max(window_now_height_, 0)));
@@ -514,10 +517,22 @@ void RendererImpl::execute_shown(bool replay) {
 }
 
 // ---- presentation ------------------------------------------------------------------------------------------------
-void RendererImpl::compose(gpu::Texture* target) {
+void RendererImpl::configure_enhancer() {
+    float headroom = 1;
+    if (device_->color_space() != gpu::ColorSpace::Srgb) {
+        const float peak = device_->peak_nits() > 0 ? device_->peak_nits() : 1000; // what most HDR displays accept
+        headroom = std::clamp(peak / float(settings_now_.paper_white), 1.f, 16.f);
+    }
+    enhancer_.configure(settings_now_.graphics(), headroom);
+}
+
+void RendererImpl::compose(gpu::Texture* target, gpu::ColorSpace space) {
     const auto& t = target->desc();
     const int w = last_picture_ ? int(last_picture_->desc().width) : 0, h = last_picture_ ? int(last_picture_->desc().height) : 0;
-    presenter_.draw(*device_, last_picture_.get(), target, fit_picture(int(t.width), int(t.height), w, h), has_gamma_ ? &gamma_ : nullptr);
+    const std::array<uint16_t, 768>* gamma = has_gamma_ ? &gamma_ : nullptr;
+    gpu::Texture* picture = last_picture_.get();
+    if (space != gpu::ColorSpace::Srgb) picture = enhancer_.hdr_light(picture, float(settings_now_.paper_white), std::exchange(gamma, nullptr));
+    presenter_.draw(*device_, picture, target, fit_picture(int(t.width), int(t.height), w, h), gamma, space);
     if (!overlay_.visible() && !settings_now_.overlay) return;
     OverlayInput in;
     in.frame = current_.get();
@@ -527,6 +542,8 @@ void RendererImpl::compose(gpu::Texture* target) {
     in.gpu = device_->statistics();
     in.interpolation = interpolator_.report();
     in.interpolating = interpolating();
+    in.space = space;
+    in.white = float(settings_now_.paper_white);
     in.pipelines_created = cache_.created();
     {
         const std::lock_guard lock(mutex_);
@@ -552,7 +569,7 @@ void RendererImpl::present(gpu::Texture* picture, const Frame* frame) {
             if (!offscreen_ || int(offscreen_->desc().width) != width || int(offscreen_->desc().height) != height)
                 offscreen_ = device_->create_texture({.width = uint32_t(width), .height = uint32_t(height), .target = true, .name = "window picture"});
             source = offscreen_.get();
-            if (source) compose(source);
+            if (source) compose(source, gpu::ColorSpace::Srgb); // files hold ordinary pictures
         }
         Picture p;
         if (source) {
@@ -567,7 +584,7 @@ void RendererImpl::present(gpu::Texture* picture, const Frame* frame) {
 
 void RendererImpl::finish_picture(int64_t begun, bool game_frame) {
     gpu::Texture* window = desc_.window && visible_now_ ? device_->acquire_backbuffer() : nullptr;
-    if (window) compose(window);
+    if (window) compose(window, device_->color_space());
     executor_.forget_bindings();
     if (const int64_t start = now_ns(); cache_.warm_pending()) while (cache_.warm_one() && now_ns() - start < kWarmBudget) {}
     device_->end_scope();

@@ -1,0 +1,5 @@
+# Downtown Kowloon, Iceman. Fifteen sentinels, each within the time that starts again with the one before.
+wait_state play
+state
+auto hunt hail 1 until won steps 30000
+state

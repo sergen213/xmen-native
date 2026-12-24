@@ -229,6 +229,9 @@ struct DeviceInfo {
     uint64_t video_memory = 0;
     bool ray_query = false, compute = true, software = false;
 };
+// What the values in the window's picture mean. Srgb: as the game writes them. ScRgb: linear light, 1.0 = 80 cd/m2, may be larger.
+// Hdr10: PQ and BT.2020.
+enum class ColorSpace : uint8_t { Srgb, ScRgb, Hdr10 };
 struct Statistics {                                             // since begin_frame
     uint32_t draws = 0, passes = 0, pipelines_bound = 0, pipelines_created = 0, programs_created = 0;
     uint64_t uploaded_bytes = 0, video_memory_used = 0;
@@ -305,6 +308,8 @@ public:
     virtual Texture* acquire_backbuffer() = 0;
     virtual void present() = 0;                                 // after end_frame
     virtual void set_vsync(bool) = 0;
+    virtual ColorSpace color_space() const { return ColorSpace::Srgb; } // of the picture from acquire_backbuffer
+    virtual float peak_nits() const { return 0; }               // brightest highlight of the display; 0 = not known
     virtual void window_resized(uint32_t width, uint32_t height) = 0; // any thread; takes effect at the next acquire
 
     // Diagnostics. Scopes nest and become debug groups and GPU timings of the frame two or three frames ago.

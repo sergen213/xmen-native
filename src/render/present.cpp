@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace xmn::render {
 namespace {
@@ -14,7 +15,7 @@ void main() {
 }
 )";
 constexpr const char* kFragment = R"(
-layout(XMN_UBO(0), std140) uniform Present { vec4 size; ivec4 mode; }; // picture w, h, texels per pixel x, y; mode.y: ramp
+layout(XMN_UBO(0), std140) uniform Present { vec4 size; ivec4 mode; }; // picture w, h, texels per pixel x, y; mode.y: ramp, mode.z: space of the window
 layout(XMN_TEX(0)) uniform sampler2D picture;
 layout(XMN_TEX(1)) uniform sampler2D ramp;
 layout(location = 0) in vec2 uv;
@@ -31,10 +32,12 @@ vec3 scaled() {
         for (int x = first.x; x <= last.x; ++x) {
             vec2 part = min(high, vec2(x + 1, y + 1)) - max(low, vec2(x, y));
             float w = max(part.x, 0.0) * max(part.y, 0.0);
-            sum += w * pow(texelFetch(picture, ivec2(x, y), 0).rgb, vec3(2.2));
+            vec3 c = texelFetch(picture, ivec2(x, y), 0).rgb;
+            sum += w * (mode.z != 0 ? c : pow(c, vec3(2.2)));
             weights += w;
         }
-    return pow(sum / max(weights, 1e-6), vec3(1.0 / 2.2));
+    sum /= max(weights, 1e-6);
+    return mode.z != 0 ? sum : pow(sum, vec3(1.0 / 2.2));
 }
 void main() {
     vec3 c = scaled();
@@ -42,6 +45,7 @@ void main() {
         vec3 u = (clamp(c, 0.0, 1.0) * 255.0 + 0.5) / 256.0; // entry n lies at the centre of texel n
         c = vec3(textureLod(ramp, vec2(u.r, 0.5), 0.0).r, textureLod(ramp, vec2(u.g, 0.5), 0.0).g, textureLod(ramp, vec2(u.b, 0.5), 0.0).b);
     }
+    if (mode.z != 0) c = to_window(c, mode.z);
     color = vec4(c, 1.0);
 }
 )";
@@ -57,8 +61,11 @@ PictureRect fit_picture(int window_width, int window_height, int width, int heig
     return r;
 }
 
-void Presenter::draw(gpu::Device& device, gpu::Texture* picture, gpu::Texture* window, const PictureRect& r, const Ramp* ramp) {
-    if (!program_) program_ = device.create_program({kVertex, kFragment, "present"});
+void Presenter::draw(gpu::Device& device, gpu::Texture* picture, gpu::Texture* window, const PictureRect& r, const Ramp* ramp, gpu::ColorSpace space) {
+    if (!program_) {
+        const std::string fragment = std::string(kToWindow) + kFragment;
+        program_ = device.create_program({kVertex, fragment, "present"});
+    }
     if (ramp && (!table_ || ramp_ != *ramp)) {
         if (!table_) table_ = device.create_texture({.format = gpu::Format::RGBA16, .width = 256, .name = "gamma ramp"});
         ramp_ = *ramp;
@@ -76,6 +83,7 @@ void Presenter::draw(gpu::Device& device, gpu::Texture* picture, gpu::Texture* w
         struct { float size[4]; int32_t mode[4]; } block{{w, h, w / r.width, h / r.height}, {}};
         block.mode[0] = w == r.width && h == r.height ? 0 : w > r.width || h > r.height ? 2 : 1;
         block.mode[1] = ramp != nullptr;
+        block.mode[2] = int32_t(space);
         device.set_uniforms(0, device.upload(std::as_bytes(std::span(&block, 1))));
         device.set_texture(0, picture, {});
         device.set_texture(1, ramp ? table_.get() : nullptr, {});

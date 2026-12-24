@@ -18,15 +18,14 @@ private:
         const float distance = length(enemy.position - w.player.position);
         plan = std::format("fighting {} {:.0f}/{:.0f} at {:.1f} task {}", name_of(enemy.name), enemy.health, enemy.max_health, distance, enemy.task);
         if (distance > reach + 0.6f) {
-            approach(enemy.position, reach);
             rhythm = 0;
             // Straight to somebody who shoots, instead of through his fire; with "hunt" also to those who are too far away for that.
             const float leap = order.number("leap", 0);
             if (distance < order.number("hunt", 0) && (distance > leap || since_leap > 60 || hop_rest > 0)) {
-                pad = {};
                 seek(enemy.position);
                 return;
             }
+            approach(enemy.position, reach);
             if (distance > leap) return;
             if (since_leap++ % 16 < 2) press(B);
             return;
@@ -105,25 +104,51 @@ private:
         look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
         return false;
     }
-    // Hops; when no place is nearer, he goes on foot for a while, which also gets him down from an edge, and then hops anywhere else.
+    // Down from a perch: a jump well away from it, or he would catch hold of it again. Another direction each time, over floor that
+    // is connected with the goal.
+    int falling = 0, falls = 0;
+    Vec away{};
+    void fall(Vec goal) {
+        if (falling == 0) {
+            for (int i = 0; i < 8; ++i) {
+                const float angle = float(falls++ * 3 % 8) * 0.7854f;
+                away = {std::sin(angle), 0, std::cos(angle)};
+                Vec landing = w.player.position + away * 7;
+                landing.y = goal.y;
+                if (!grid.path(landing, goal).empty()) break;
+            }
+        }
+        walk(away);
+        if (falling > 1 && falling < 14) press(A);
+        if (++falling > 45) { falling = 0; hop_search = 0; }
+    }
+    // Hops; when no place is nearer, he goes on foot for a while or jumps down, and then hops anywhere else.
     int on_foot = 0;
     bool walked = false;
     void seek(Vec goal) {
-        if (hop_rest == 0 && hop_search > 200 && !walked && goal.y > w.player.position.y - 3) {
+        const float below = goal.y - w.player.position.y;
+        const int patience = below > 3 && flat_distance(goal, w.player.position) < 10 ? 30 : 200; // right above it only a jump helps
+        if (hop_rest > 0 || (hop_search <= patience && falling == 0) || walked || below < -3) { if (hop(goal)) walked = false; }
+        else if (below > 3 || falling > 0) { fall(goal); walked = falling == 0 && falls % 3 == 0; }
+        else {
             approach(goal, 1);
             if (++on_foot > 60) { on_foot = 0; hop_search = 0; walked = true; }
-        } else if (hop(goal)) walked = false;
+        }
     }
     // To a place at any height.
     void travel() {
         const Vec goal = *order.place;
-        while (!finished()) {
+        for (int close = 0; !finished();) {
             const Vec here = w.player.position;
             if (hop_rest == 0 && flat_distance(here, goal) < order.within && std::abs(here.y - goal.y) < 2) break;
             const Thing* e = order.fight && playing() && hop_rest == 0 ? nearest_enemy(std::min(order.radius, 25.f)) : nullptr;
             const bool near = std::abs(here.y - goal.y) < 2 && flat_distance(here, goal) < 6;
             if (e) attack(*e);
-            else if (playing() && near && hop_rest == 0) approach(goal, order.within);
+            else if (playing() && near && hop_rest == 0) {
+                // From a railing beside it he has to jump.
+                if (++close % 120 < 80) approach(goal, order.within);
+                else { walk(goal - here); if (close % 120 < 92) press(A); }
+            }
             else if (playing()) seek(goal);
             step();
         }

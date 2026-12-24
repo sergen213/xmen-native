@@ -10,12 +10,18 @@ namespace xmn::app::autopilot {
 namespace {
 constexpr int kStrikes = 1;                       // Thing::task: a blow is on its way
 constexpr int kStaggers = 28;                     // he has been hit
+constexpr int kGlows = 18;                        // the Silver Samurai charges his sword
 constexpr float kClaws = 2.0f;                    // reach
 
 // Somebody's usual blows. Fortitude: how much of it blocks them, which is the damage and twice the severe damage in the game's table of
 // attacks; whatever is stronger goes through the block unweakened. Reach in metres. Then the steps between which the blows of his
 // combination arrive, counted from the beginning of the task; measured.
-struct Style { std::string_view brain; float fortitude, reach; std::array<std::pair<int, int>, 3> blows; };
+struct Style {
+    std::string_view brain; float fortitude, reach; std::array<std::pair<int, int>, 3> blows;
+    // Patient: against him Wolverine does not strike while a combination runs, and takes quick attacks for the pause behind it. Fury: saves
+    // his own fury until so many percent of health are left. Rages: he heals and strikes through a block for some time, see run_from().
+    bool patient = false; float fury = 100; bool rages = false;
+};
 constexpr Style kStyles[] = {
     {"LabTech", 30, 2.6f, {{{6, 13}, {28, 36}, {45, 52}}}}, // guards with clubs
     {"SlicerEz", 10, 2.6f, {{{9, 20}, {32, 42}}}},
@@ -27,7 +33,9 @@ constexpr Style kStyles[] = {
     {"BruiserH", 50, 2.6f, {{{6, 13}, {28, 36}, {45, 52}}}},
     {"SldGrtWO", 10, 2.6f, {{{10, 19}}}},
     {"RLGruntWO", 10, 2.6f, {{{0, 8}}}},
-    {"LdyDeath", 20, 2.6f, {{{5, 30}}}},
+    {"LdyDeath", 20, 2.6f, {{{0, 24}}}},
+    {"SilvSam", 35, 3.5f, {{{6, 62}}}, true, 100, true},
+    {"SbrBoss", 50, 2.6f, {{{14, 62}}}, true, 14, true},
     {"Wind", 44, 2.6f, {{{5, 30}}}},
     {"", 10, 2.6f, {{{5, 30}}}},
 };
@@ -91,6 +99,14 @@ private:
         return true;
     }
     int evading = 0;
+    uint32_t raging = 0;                          // whose fury, his health a step ago, and until when it lasts
+    float raged = 0;
+    int rising = 0;
+    uint64_t rage_until = 0;
+    bool last_rage = false, running = false, was_furious = false;
+    uint64_t run_at = 0, no_run = 0;
+    float recovered = 0;                          // health a while ago
+    Vec middle;
     int leap = 0;                                 // steps since he jumped at somebody
     Vec place_was;
     bool leapt(const Thing& t) const { const int l = int(order.number("leap", 1)); return !w.power_on && t.task != kStaggers && (l > 1 || (l && t.brain.starts_with("Lancer"))); }
@@ -98,7 +114,7 @@ private:
     std::map<uint32_t, uint64_t> left_alone;
     uint32_t chased = 0;
     float closest = 0;
-    uint64_t closer_at = 0;
+    uint64_t closer_at = 0, fought_at = 0;
     bool ignored(const Thing& t) {
         const auto it = left_alone.find(t.address);
         if (it != left_alone.end() && w.step < it->second) return true;
@@ -136,8 +152,40 @@ private:
         if (changed) { pad.x = pad.y = 0; walk(d, 1); }
     }
     bool go(Vec goal, float within) override { const bool there = approach(goal, within); keep_off_fire(); return there; }
+    // The Silver Samurai's sword glows for eleven seconds and goes through a block. Sabretooth's fury lasts ten. He heals fast, faster than anybody can hurt him, and strikes through a block, so Wolverine keeps
+    // away meanwhile. Towards the end his fury does not stop any more. Only Wolverine's own fury impresses him then; in between Wolverine
+    // recovers by running, as long as that helps.
+    bool run_from(const Thing& t) {
+        if (t.address != raging) { raging = t.address; middle = w.player.position; rising = 0; }
+        else if (t.health > raged + 1.2f && t.health < raged + 4) {
+            if (++rising == 5 && w.step >= rage_until) { rage_until = w.step + 300; last_rage = t.health < t.max_health / 6; log("he is furious"); }
+        } else rising = 0;
+        if (t.task == kGlows && w.step >= rage_until) { rage_until = w.step + 335; log("his sword glows"); }
+        raged = t.health;
+        const float part = w.player.health / w.player.max_health;
+        const bool worn = w.power_on ? part < 0.1f : part < 0.25f || was_furious;
+        was_furious = w.power_on;
+        if (!running && worn && w.step >= no_run) { running = true; recovered = 0; run_at = w.step; }
+        else if (running && (w.step - run_at) % 60 == 59) {
+            if (w.player.health < recovered + 2) { running = false; no_run = w.step + 200; }
+            recovered = w.player.health;
+        }
+        if (!(last_rage && running) && (w.power_on || w.step >= rage_until)) return false;
+        const auto flat = [](Vec v) { const float l = std::hypot(v.x, v.z); return l > 1e-3f ? Vec{v.x / l, 0, v.z / l} : Vec{}; };
+        const Vec away = flat(w.player.position - t.position), out = flat(w.player.position - middle), aside{out.z, 0, -out.x};
+        const float far = flat_distance(w.player.position, middle) / 8;
+        plan = std::format("keeping away from {} at {:.1f} task {}", t.brain, length(t.position - w.player.position), t.task);
+        walk(away + aside * ((dot(away, aside) < 0 ? -1.f : 1.f) * std::min(far, 1.f)) + out * -(far * far), 1);
+        rhythm = 0;
+        closer_at = hit_at = w.step;
+        path.clear();
+        return true;
+    }
     void fight(const Thing& wanted) {
         watch();
+        // After a while without a fight, for example behind a cutscene, everybody may stand somewhere else.
+        if (w.step > fought_at + 30) { left_alone.clear(); chased = 0; }
+        fought_at = w.step;
         if (rest(order.number("rest", 85) / 100)) return;
         // Whoever strikes is dangerous. Early enough a blow of his own stops the other one; later he blocks.
         const Thing* target = &wanted;
@@ -152,7 +200,7 @@ private:
             }
         }
         int strikers = 0;
-        bool block = false;
+        bool block = false, still = false;
         for (const Thing& t : w.things) {
             const float d = length(t.position - w.player.position);
             const Style& s = style(t);
@@ -160,6 +208,7 @@ private:
             const int a = age(t), early = int(order.number("block", 0));
             if (order.numbers.contains("from")) { if (a >= order.number("from", 0) && a <= order.number("to", 60)) block = true; }
             else if (needed(t) <= g_fortitude) for (const auto& [from, to] : s.blows) if (to && a >= from - early && a <= to) block = true;
+            if (s.patient && a < s.blows[0].first) still = true;
             if (d < 2.6f && (!strikers++ || d < length(target->position - w.player.position))) target = &t;
         }
         // From the air he reaches over a lance, and the other one staggers.
@@ -176,9 +225,14 @@ private:
         }
         const Vec to = target->position - w.player.position;
         const float distance = length(to);
+        const Style& his = style(*target);
+        if (his.rages && run_from(*target)) return;
         plan = std::format("fighting {} {} {:.0f}/{:.0f} at {:.1f} task {}", name_of(target->name), target->brain, target->health, target->max_health, distance, target->task);
         // Blows that do not reach him keep Wolverine on his place, so after two seconds without a hit he walks up to him first.
         if (target->address != struck_at || target->health < its_health) { struck_at = target->address; its_health = target->health; hit_at = w.step; }
+        if (!w.power_on && w.power >= 99.5f && w.step >= rage_until && (last_rage || target->health <= target->max_health * his.fury / 100)) { if (beat % 10 < 2) press(LB); return; } // fury
+        if (block && !evading && !w.power_on) { plan += " blocking"; press(RB); rhythm = 0; path.clear(); return; }
+        if (still && !evading) { plan += " still"; rhythm = 0; return; }
         if (w.step - hit_at > 60) {
             if (distance < 1.1f || w.step - hit_at > 150) hit_at = w.step;
             approach(target->position, 1.0f);
@@ -199,13 +253,11 @@ private:
         if (leapt(*target) && !target->is("xmenDestructible") && distance > 1.4f && !block && age(*target) < 3) {
             leap = 1; place_was = w.player.position; walk(to); press(A); return;
         }
-        if (!w.power_on && w.power >= 99.5f) { if (beat % 10 < 2) press(LB); return; } // fury
-        if (!w.power_on && block) { plan += " blocking"; press(RB); rhythm = 0; return; }
         walk(to, distance > 1.2f ? 1.f : 0.5f);
         // In fury the heavy attack pins one enemy to the floor and wastes the time.
-        const char button = strikers > 1 && !w.power_on ? 'B' : w.power_on ? 'X' : order.buttons[blow % order.buttons.size()];
+        const char button = strikers > 1 && !w.power_on ? 'B' : w.power_on || his.patient ? 'X' : order.buttons[blow % order.buttons.size()];
         if (rhythm < 2) press(button);
-        if (++rhythm >= int(order.number("beat", 7))) { rhythm = 0; ++blow; }
+        if (++rhythm >= int(order.number("beat", his.patient ? 4 : 7))) { rhythm = 0; ++blow; }
     }
     // Some objects that a mission wants destroyed have no mark of their own; the objective's mark is on them.
     void play() override {
@@ -216,8 +268,17 @@ private:
                 if (const auto t = std::ranges::find_if(w.things, [&](const Thing& o) { return near(o, m.position); }); t != w.things.end()) return attack(*t);
             if (!nearest_enemy(std::min(order.radius, 25.f)) && rest(0.95f)) return;
         }
+        const bool somebody = nearest_enemy(order.radius) || std::ranges::any_of(w.marks, &game::Mark::objective);
+        // Some waves appear only when nobody stands at their places: after three seconds of peace he walks about.
+        idle = playing() && !somebody ? idle + 1 : 0;
+        if (idle > 90) {
+            const float angle = float((idle - 91) / 50) * 2.4f;
+            plan = "walking about";
+            return walk({std::cos(angle), 0, std::sin(angle)});
+        }
         Pilot::play();
     }
+    int idle = 0;
     // Fights as "fight" does, but does not wait for somebody whom he cannot reach.
     void clear() {
         for (int quiet = 0; !finished() && quiet < 30; step()) {
@@ -253,14 +314,49 @@ private:
             else plan = "waiting";
         }
     }
+    // A machine of several parts with a common beginning of their names. After each part that breaks it is under current for a while
+    // and hurts who stands at it: then he keeps away and fights who comes.
+    void dismantle() {
+        const auto part = [&](const Thing& t) { return t.is("xmenDestructible") && !t.dead && t.health > 0 && name_of(t.name).starts_with(order.target) && length(t.position - w.player.position) < std::min(order.radius, 25.f); };
+        int parts = int(std::ranges::count_if(w.things, part));
+        const int all = parts;
+        Vec middle;
+        for (const Thing& t : w.things) if (part(t)) middle = middle + t.position * (1.f / float(std::max(all, 1)));
+        uint64_t cool = 0;                        // until then it is under current
+        for (float health = w.player.health; !finished(); step()) {
+            watch();
+            if (!playing()) continue;
+            const int now = int(std::ranges::count_if(w.things, part));
+            if (now < parts) { log(std::format("{} parts left", now)); parts = now; cool = w.step + uint64_t(60 + 20 * (all - now)); }
+            if (!now) return;
+            const Thing* nearest = nullptr;
+            for (const Thing& t : w.things) if (part(t) && (!nearest || length(t.position - w.player.position) < length(nearest->position - w.player.position))) nearest = &t;
+            const float distance = flat_distance(nearest->position, w.player.position);
+            const Thing* foe = nearest_enemy(w.player.health < w.player.max_health / 2 ? 14 : 5);
+            const bool striker = foe != nullptr;
+            if (health - w.player.health > 5 && distance < 3 && !blows_near()) { cool = w.step + 60; log("it is under current"); }
+            health = w.player.health;
+            if (w.step >= cool && !striker) {
+                plan = std::format("dismantling {} at {:.1f}", name_of(nearest->name), distance);
+                if (distance > 1.7f) approach(nearest->position, 1.6f);
+                else { walk(nearest->position - w.player.position, 0.5f); if (rhythm < 2) press(X); if (++rhythm >= 7) rhythm = 0; }
+                continue;
+            }
+            const float off = flat_distance(w.player.position, middle);
+            if (w.step < cool && off < 5.2f && !blows_near()) { plan = "keeping off the current"; walk(w.player.position - middle); continue; }
+            if (const Thing* e = foe ? foe : nearest_enemy(12)) attack(*e);
+            else rest(0.95f);
+        }
+    }
     void own_order() override {
+        if (order.verb == "dismantle") return dismantle();
         if (order.verb == "duel") return duel();
         if (order.verb == "clear") return clear();
         if (order.verb == "heal") return heal();
         if (std::from_chars(order.target.data(), order.target.data() + order.target.size(), g_fortitude).ec != std::errc{}) throw Stop{"fortitude needs a number"};
     }
 };
-constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"clear", Takes::Nothing}, {"fortitude", Takes::Name}, {"duel", Takes::Place}};
+constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"clear", Takes::Nothing}, {"fortitude", Takes::Name}, {"duel", Takes::Place}, {"dismantle", Takes::Name}};
 constexpr std::string_view kNumbers[] = {"low", "evade", "from", "to", "block", "rest", "leap", "air", "beat"}; // blocks blows that began so many steps ago; heals below so many percent of health between fights
 } // namespace
 const Character wolverine{0, "Wolverine", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Wolverine>(s); }};

@@ -3,7 +3,7 @@
 //   begin_picture()                       before the first draw; jitter() is then the shift for the draws of the 3D scene
 //   opaque_done()   between the opaque and the blended draws: occlusion, contact shadows, bounced light, reflections
 //   scene_done()    before the interface: light in air, bloom, exposure and tone curve, anti-aliasing, sharpening
-//   hdr_signal()    after the interface, for HDR displays only
+//   hdr_light()     after the interface, for HDR displays only
 // All on the render thread, between begin_frame and end_frame, outside passes. With every option off nothing touches the device.
 // The bindings of textures, uniforms and storage are lost afterwards.
 #include "render/enhanced/ice.h"
@@ -36,7 +36,7 @@ public:
     void depth_changed(const SceneInput&);         // afterwards, when they wrote depth
 
     // The game's finished picture as PQ, BT.2020, in RGB10A2. gamma: Frame::gamma, or null.
-    gpu::Texture* hdr_signal(gpu::Texture* picture, float paper_white, const std::array<uint16_t, 768>* gamma);
+    gpu::Texture* hdr_light(gpu::Texture* picture, float paper_white, const std::array<uint16_t, 768>* gamma);
 
     std::vector<gpu::Timing> timings() const;      // of the passes, some frames ago
     const std::string& notes() const { return notes_; } // options that something simpler stands in for; empty: none

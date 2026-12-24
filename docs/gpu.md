@@ -47,7 +47,7 @@ passes.
 ### Window
 `create_device` and the replacement of a lost surface use `SDL_RunOnMainThread`; the rules under "Window and threads" apply here too.
 The format of the texture from `acquire_backbuffer` tells what the display expects: `BGRA8` or `RGBA8` sRGB-encoded values, and with
-`hdr` either `RGBA16F` (linear scRGB, 1.0 is 80 cd/m²) or `RGB10A2` (HDR10, PQ and BT.2020). Without `vsync` the order is mailbox,
+`hdr` either `RGB10A2` (HDR10, PQ and BT.2020) or `RGBA16F` (linear scRGB, 1.0 is 80 cd/m²); `color_space()` says which. Without `vsync` the order is mailbox,
 immediate, FIFO. A hidden window gives no picture within 100 ms; `acquire_backbuffer` then returns null, as it does when minimised.
 
 ### Wrong passes

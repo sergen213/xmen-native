@@ -50,6 +50,12 @@ void check_character(guest::Call& c) {
     log::error(log::Cat::Missions, "the level names no character that can be played ({}); it starts with Wolverine", c.r.eax);
     c.r.eax = 0;
 }
+// Closing the window during the film before a mission: the objects of the menu are deleted after the heap 0x4a56800, and marking one
+// as changed asks that heap for the first block of a list. Nobody reads the list any more.
+void check_heap(guest::Call& c) {
+    const guest::addr heap = global<guest::addr>(0x4ab1088 + 4);
+    if (global<guest::addr>(heap + 0x70) == 0) c.r.eip = 0x46b980; // no memory: the heap is gone; the end of the function
+}
 } // namespace
 
 void plan_guards(Plan& plan) {
@@ -62,5 +68,6 @@ void plan_guards(Plan& plan) {
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
     plan.before(0x612df6, "a3fcd98b00", "chosen level", &check_chosen_level);
     plan.before(0x4d5d7d, "a300da8b00", "character of the level", &check_character);
+    plan.before(0x46b952, "b98810ab04", "changed object", &check_heap);
 }
 } // namespace xmn::game

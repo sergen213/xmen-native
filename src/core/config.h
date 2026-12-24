@@ -104,6 +104,7 @@ struct Settings {
     int background_fps = 30;
     bool hidpi = true;                            // use every pixel of a scaled desktop
     bool hdr = false;                             // HDR output, when display and driver offer it
+    double paper_white = 200;                     // with HDR: brightness of white in the interface and the original picture, cd/m2
     int render_width = 0, render_height = 0;      // size of the game's picture; 0 = that of the window
     Aspect aspect = Aspect::Window;
     double hud_scale = 1.0;                       // 0.5 to 2

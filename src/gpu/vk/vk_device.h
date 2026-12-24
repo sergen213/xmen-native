@@ -225,6 +225,8 @@ public:
     Texture* acquire_backbuffer() override;
     void present() override;
     void set_vsync(bool) override;
+    ColorSpace color_space() const override;
+    float peak_nits() const override { return peak_nits_; }
     void window_resized(uint32_t width, uint32_t height) override;
 
     void begin_scope(const char* name) override;
@@ -476,6 +478,7 @@ private:
     SDL_Window* window_ = nullptr;
     VkSurfaceKHR surface_ = VK_NULL_HANDLE;
     VkSurfaceFormatKHR surface_format_{};
+    float peak_nits_ = 0;
     VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
     std::vector<Ref<Texture>> window_images_;
     std::vector<VkSemaphore> rendered_;            // one per image

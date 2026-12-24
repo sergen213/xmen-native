@@ -1,4 +1,5 @@
 #include "render/overlay.h"
+#include "render/present.h"
 #include "core/log.h"
 #include "render/clock.h"
 #include "render/pipelines.h"
@@ -21,7 +22,7 @@ constexpr const char* kVertex = R"(
 layout(location = 0) in vec2 position;
 layout(location = 1) in vec2 coordinates;
 layout(location = 2) in vec4 tint;
-layout(XMN_UBO(0), std140) uniform Screen { vec4 scale; };
+layout(XMN_UBO(0), std140) uniform Screen { vec4 scale; }; // z: space of the target, w: white in cd/m2
 layout(location = 0) out vec2 uv;
 layout(location = 1) out vec4 color;
 void main() {
@@ -32,10 +33,14 @@ void main() {
 )";
 constexpr const char* kFragment = R"(
 layout(XMN_TEX(0)) uniform sampler2D image;
+layout(XMN_UBO(0), std140) uniform Screen { vec4 scale; };
 layout(location = 0) in vec2 uv;
 layout(location = 1) in vec4 color;
 layout(location = 0) out vec4 result;
-void main() { result = color * texture(image, uv); }
+void main() {
+    result = color * texture(image, uv);
+    if (scale.z != 0.0) result.rgb = to_window(pow(result.rgb, vec3(2.2)) * scale.w / 80.0, int(scale.z));
+}
 )";
 
 const char* const kCompare[] = {"never", "<", "=", "<=", ">", "!=", ">=", "always"};
@@ -116,7 +121,7 @@ struct Overlay::Ui {
     void draws(const OverlayInput&, bool& frozen);
     void inspect(const d3d9::Frame&, const Draw&);
     void texture_list(const OverlayInput&);
-    void render(gpu::Device&, gpu::Texture* target);
+    void render(gpu::Device&, gpu::Texture* target, const OverlayInput&);
     void update_textures(gpu::Device&, ImDrawData&);
 };
 
@@ -230,7 +235,7 @@ void Overlay::draw(gpu::Device& device, gpu::Texture* target, const OverlayInput
     ImGui::End();
     if (visible()) u.build(in, frozen_);
     ImGui::Render();
-    u.render(device, target);
+    u.render(device, target, in);
     wants_mouse_ = io.WantCaptureMouse;
     wants_keyboard_ = io.WantTextInput;
 }
@@ -442,10 +447,10 @@ void Overlay::Ui::update_textures(gpu::Device& device, ImDrawData& data) {
     }
 }
 
-void Overlay::Ui::render(gpu::Device& device, gpu::Texture* target) {
+void Overlay::Ui::render(gpu::Device& device, gpu::Texture* target, const OverlayInput& in) {
     ImDrawData& data = *ImGui::GetDrawData();
     update_textures(device, data);
-    if (!program) program = device.create_program({kVertex, kFragment, "overlay"});
+    if (!program) program = device.create_program({kVertex, std::string(kToWindow) + kFragment, "overlay"});
     if (!program || data.TotalVtxCount == 0) return;
     gpu::PipelineDesc p;
     p.program = program.get();
@@ -455,7 +460,7 @@ void Overlay::Ui::render(gpu::Device& device, gpu::Texture* target) {
     p.attributes[2] = {2, 0, gpu::VertexFormat::UByte4N, offsetof(ImDrawVert, col)};
     p.strides[0] = sizeof(ImDrawVert);
     p.blend[0] = {.enable = true, .src = gpu::Blend::SrcAlpha, .dst = gpu::Blend::InvSrcAlpha, .src_alpha = gpu::Blend::One, .dst_alpha = gpu::Blend::InvSrcAlpha};
-    const std::array<float, 4> screen{2 / data.DisplaySize.x, 2 / data.DisplaySize.y, 0, 0};
+    const std::array<float, 4> screen{2 / data.DisplaySize.x, 2 / data.DisplaySize.y, float(in.space), in.white};
 
     struct List { gpu::Slice vertices, indices; };
     std::vector<List> lists;

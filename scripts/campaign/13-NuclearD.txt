@@ -1,0 +1,5 @@
+# Fire Serpent, Iceman. Hail from more than 50 m away, faster than the raptors can destroy the waste containers.
+wait_state play
+state
+auto hunt near 0 height 40 until won steps 12000
+state

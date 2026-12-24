@@ -12,7 +12,10 @@ namespace xmn::render {
 class Enhancer final : public Hooks {
 public:
     Enhancer(Executor& e, PipelineCache& c) : executor_(e), cache_(c) {}
-    void configure(const Graphics& g) { graphics_ = g; changed_ = true; }
+    // headroom: how much brighter than white highlights can be; 1 = no HDR.
+    void configure(const Graphics& g, float headroom = 1) { graphics_ = g; headroom_ = headroom; changed_ = true; }
+    // The finished picture for an HDR window, as linear light with 1.0 = 80 cd/m2. Also for pictures without enhancements.
+    gpu::Texture* hdr_light(gpu::Texture* picture, float paper_white, const std::array<uint16_t, 768>* gamma);
     void cut() { cut_ = true; }                    // the next picture has nothing in common with the last one
     std::string notes() const { return pipeline_ ? pipeline_->notes() : std::string(); }
 
@@ -25,6 +28,7 @@ public:
     void device_lost() override;
 
 private:
+    void prepare();                                // the pipeline, with the options of now
     bool describe(const ScenePoint&, enhanced::SceneInput&);
     void draw_shadow_maps(const ScenePoint&, bool draw); // false: only finds out where they would be
     void follow_lights(std::span<const enhanced::Light>);
@@ -35,6 +39,7 @@ private:
     PipelineCache& cache_;
     std::unique_ptr<enhanced::Pipeline> pipeline_;
     Graphics graphics_;
+    float headroom_ = 1;
     SceneReader scene_{&Executor::contents};
     RayScene rays_{&Executor::contents};
     struct Lamp { enhanced::Light light; float level = 0; bool seen = false; };

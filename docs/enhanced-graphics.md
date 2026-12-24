@@ -4,8 +4,7 @@
 `Graphics` in `src/core/config.h` switches each one. With every option off, as in Classic, no call reaches the device.
 
 **State:** connected to the game through `render::Enhancer` (`src/render/enhance.cpp`) and tested with recorded frames of seven levels and
-with short live runs. The interface, films, menus and black bars are not touched. Ray tracing has only run on a software driver. HDR
-output is not connected to the window.
+with short live runs. The interface, films, menus and black bars are not touched. Ray tracing has only run on a software driver.
 
 ## Order
 
@@ -14,7 +13,7 @@ output is not connected to the window.
 | `begin_picture()` | next picture; `jitter()` is the sub-pixel shift for the draws of the 3D scene (TAA only) |
 | `opaque_done()` | distance, normals, ambient occlusion, contact shadows, bounced light, reflections, then one blend into the scene |
 | `scene_done()` | TAA, light in the air, bloom, exposure and tone curve, SMAA or FXAA, sharpening, then the result into the scene |
-| `hdr_signal()` | the finished picture with the interface as PQ, BT.2020 |
+| `hdr_light()` | HDR windows only: the finished picture with the interface as linear light, 1.0 = 80 cd/m² |
 
 `SceneInput` holds colour, depth, camera, viewport as recorded (with Direct3D's half-pixel shift) and lights. One unit of the world is
 about one metre (`Tuning.xml`: running speed 5.95, camera distance 6.2); `SceneInput::metre` changes that.
@@ -68,6 +67,18 @@ game leaves out because the camera cannot see it is missing for rays too.
 
 Tested on lavapipe only. **Not tested on hardware**: the GTX 1080 Ti has no ray query. No speed is known.
 
+## HDR
+`display.hdr` asks for an HDR window (Vulkan only): HDR10 when the desktop offers it, else linear scRGB, else an ordinary one.
+`Device::color_space()` tells which one it is, `peak_nits()` how bright the display gets as far as the desktop says; 1000 cd/m² is
+assumed when it does not. A change needs a restart of the game.
+
+Every picture, also Classic, films and menus, goes through `hdr_light()`. White is `display.paper_white` (200 cd/m², 80 to 500). Only
+highlights of the 3D scene go beyond it, and only with a tone curve; not where the interface covers them. `Presenter` scales the light
+and writes it in the units of the window as the last step. With an ordinary window none of this runs. Saved pictures are ordinary ones.
+
+Tested in a private KWin session with software drivers: an HDR10 window shows the same picture as an ordinary one, up to 6 percent
+darker in the middle tones; the brightest parts are lower because that desktop has no HDR screen. **Not tested on an HDR display.**
+
 ## Pictures
 What Classic and the presets look like side by side:
 - Laboratory (`Alk.AlkWOB`): soft shadows that begin at the feet replace the hard black shapes; the metal floor mirrors the consoles faintly.
@@ -108,6 +119,5 @@ From others, MIT: SMAA (Jimenez et al., `smaa/LICENSE.txt`), RCAS (AMD FidelityF
 Krzysztof Narkowicz.
 
 ## Not done yet
-- HDR: `hdr_signal()` writes PQ, but nothing asks the window for its colour space, and the window prefers linear scRGB. Leave HDR off.
 - Motion of characters for TAA.
 - Ray tracing on hardware.

@@ -127,10 +127,6 @@ TEST_P(GradingTest, BloomSpreadsBrightThingsOnly) {
     }
 }
 
-float pq(float nits) {
-    const float y = std::pow(nits / 10000, 0.1593017578125f);
-    return std::pow((0.8359375f + 18.8515625f * y) / (1 + 18.6875f * y), 78.84375f);
-}
 TEST_P(GradingTest, HdrShowsHighlightsBrighterButNotTheInterface) {
     targets();
     Pipeline p(dev());
@@ -147,13 +143,13 @@ TEST_P(GradingTest, HdrShowsHighlightsBrighterButNotTheInterface) {
     begin(color.get(), gpu::Load::Load);           // the interface, white as well
     rectangle(-1, 0.5f, 1, 1, {0.8f, 0.8f, 0.8f, 1});
     dev().end_pass();
-    const Image got = read(p.hdr_signal(color.get(), 200, nullptr));
-    EXPECT_NEAR(got.color(50, 150)[1], pq(800), 0.004f) << "a highlight of the scene";
-    EXPECT_NEAR(got.color(250, 150)[1], pq(200 * to_light(128 / 255.f)), 0.004f);
-    EXPECT_NEAR(got.color(50, 20)[1], pq(200 * to_light(204 / 255.f)), 0.004f) << "interface";
+    const Image got = read(p.hdr_light(color.get(), 200, nullptr));
+    EXPECT_NEAR(got.color(50, 150)[1], 800 / 80.f, 0.05f) << "a highlight of the scene";
+    EXPECT_NEAR(got.color(250, 150)[1], 200 * to_light(128 / 255.f) / 80, 0.01f);
+    EXPECT_NEAR(got.color(50, 20)[1], 200 * to_light(204 / 255.f) / 80, 0.01f) << "interface";
     std::array<uint16_t, 768> half;
     for (size_t n = 0; n < half.size(); ++n) half[n] = uint16_t((n % 256) * 257 / 2);
-    EXPECT_NEAR(read(p.hdr_signal(color.get(), 200, &half)).color(250, 150)[1], pq(200 * to_light(64 / 255.f)), 0.004f) << "the game's gamma ramp";
+    EXPECT_NEAR(read(p.hdr_light(color.get(), 200, &half)).color(250, 150)[1], 200 * to_light(64 / 255.f) / 80, 0.01f) << "the game's gamma ramp";
 }
 XMN_GPU_TESTS(GradingTest);
 } // namespace

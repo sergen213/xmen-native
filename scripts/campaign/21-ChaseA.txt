@@ -1,0 +1,284 @@
+# Kowloon Highway, Iceman. Along the road through tunnels and courtyards to the headquarters in 150 seconds, then all the way back behind the
+# sentinel that carries the inhibitor, until hail brings it down.
+wait_state play
+state
+auto goto 762 -8 -160 within 7 speed 45 hail 1 nx 712 ny -8 nz -161 steps 900
+auto goto 712 -8 -161 within 7 speed 45 hail 1 nx 661 ny -8 nz -160 steps 900
+auto goto 661 -8 -160 within 7 speed 45 hail 1 nx 625 ny -8 nz -154 steps 900
+auto goto 625 -8 -154 within 7 speed 45 hail 1 nx 603 ny -8 nz -126 steps 900
+auto goto 603 -8 -126 within 7 speed 45 hail 1 nx 603 ny -8 nz -90 steps 900
+auto goto 603 -8 -90 within 7 speed 45 hail 1 nx 604 ny -8 nz -53 steps 900
+auto goto 604 -8 -53 within 7 speed 45 hail 1 nx 603 ny -8 nz -20 steps 900
+auto goto 603 -8 -20 within 7 speed 45 hail 1 nx 569 ny -8 nz 19 steps 900
+auto goto 569 -8 19 within 7 speed 45 hail 1 nx 542 ny -8 nz 29 steps 900
+auto goto 542 -8 29 within 7 speed 45 hail 1 nx 505 ny -8 nz 35 steps 900
+auto goto 505 -8 35 within 7 speed 45 hail 1 nx 467 ny -8 nz 37 steps 900
+auto goto 467 -8 37 within 7 speed 45 hail 1 nx 422 ny -8 nz 38 steps 900
+auto goto 422 -8 38 within 7 speed 45 hail 1 nx 384 ny -8 nz 35 steps 900
+auto goto 384 -8 35 within 7 speed 45 hail 1 nx 346 ny -8 nz 24 steps 900
+auto goto 346 -8 24 within 7 speed 45 hail 1 nx 320 ny -8 nz 7 steps 900
+auto goto 320 -8 7 within 7 speed 45 hail 1 nx 298 ny -8 nz -38 steps 900
+auto goto 298 -8 -38 within 7 speed 45 hail 1 nx 296 ny -8 nz -70 steps 900
+auto goto 296 -8 -70 within 7 speed 45 hail 1 nx 297 ny -8 nz -112 steps 900
+auto goto 297 -8 -112 within 7 speed 45 hail 1 nx 297 ny -8 nz -156 steps 900
+auto goto 297 -8 -156 within 7 speed 45 hail 1 nx 298 ny -8 nz -198 steps 900
+auto goto 298 -8 -198 within 7 speed 45 hail 1 nx 298 ny -8 nz -238 steps 900
+auto goto 298 -8 -238 within 7 speed 45 hail 1 nx 299 ny -8 nz -280 steps 900
+auto goto 299 -8 -280 within 7 speed 45 hail 1 nx 299 ny -8 nz -317 steps 900
+auto goto 299 -8 -317 within 7 speed 45 hail 1 nx 298 ny -8 nz -347 steps 900
+auto goto 298 -8 -347 within 7 speed 45 hail 1 nx 287 ny -8 nz -391 steps 900
+auto goto 287 -8 -391 within 7 speed 45 hail 1 nx 260 ny -8 nz -416 steps 900
+auto goto 260 -8 -416 within 7 speed 45 hail 1 nx 227 ny -8 nz -432 steps 900
+auto goto 227 -8 -432 within 7 speed 45 hail 1 nx 196 ny -8 nz -422 steps 900
+auto goto 196 -8 -422 within 7 speed 45 hail 1 nx 171 ny -8 nz -399 steps 900
+auto goto 171 -8 -399 within 7 speed 45 hail 1 nx 163 ny -8 nz -368 steps 900
+auto goto 163 -8 -368 within 7 speed 45 hail 1 nx 155 ny -8 nz -335 steps 900
+auto goto 155 -8 -335 within 7 speed 45 hail 1 nx 128 ny -8 nz -308 steps 900
+auto goto 128 -8 -308 within 7 speed 45 hail 1 nx 95 ny -8 nz -293 steps 900
+auto goto 95 -8 -293 within 7 speed 45 hail 1 nx 64 ny -8 nz -301 steps 900
+auto goto 64 -8 -301 within 7 speed 45 hail 1 nx 38 ny -8 nz -323 steps 900
+auto goto 38 -8 -323 within 7 speed 45 hail 1 nx 26 ny -8 nz -356 steps 900
+auto goto 26 -8 -356 within 7 speed 45 hail 1 nx 14 ny -8 nz -391 steps 900
+auto goto 14 -8 -391 within 7 speed 45 hail 1 nx -16 ny -8 nz -418 steps 900
+auto goto -16 -8 -418 within 7 speed 45 hail 1 nx -50 ny -8 nz -433 steps 900
+auto goto -50 -8 -433 within 7 speed 45 hail 1 nx -83 ny -8 nz -423 steps 900
+auto goto -83 -8 -423 within 7 speed 45 hail 1 nx -110 ny -8 nz -399 steps 900
+auto goto -110 -8 -399 within 7 speed 45 hail 1 nx -122 ny -8 nz -370 steps 900
+auto goto -122 -8 -370 within 7 speed 45 hail 1 nx -121 ny -8 nz -335 steps 900
+auto goto -121 -8 -335 within 7 speed 45 hail 1 nx -106 ny -8 nz -294 steps 900
+auto goto -106 -8 -294 within 7 speed 45 hail 1 nx -82 ny -8 nz -259 steps 900
+auto goto -82 -8 -259 within 7 speed 45 hail 1 nx -54 ny -8 nz -246 steps 900
+auto goto -54 -8 -246 within 7 speed 45 hail 1 nx -26 ny -8 nz -235 steps 900
+auto goto -26 -8 -235 within 7 speed 45 hail 1 nx 1 ny -8 nz -211 steps 900
+auto goto 1 -8 -211 within 7 speed 45 hail 1 nx 17 ny -8 nz -182 steps 900
+auto goto 17 -8 -182 within 7 speed 45 hail 1 nx 10 ny -8 nz -148 steps 900
+auto goto 10 -8 -148 within 7 speed 45 hail 1 nx -10 ny -8 nz -118 steps 900
+auto goto -10 -8 -118 within 7 speed 45 hail 1 nx -41 ny -8 nz -105 steps 900
+auto goto -41 -8 -105 within 7 speed 45 hail 1 nx -74 ny -8 nz -94 steps 900
+auto goto -74 -8 -94 within 7 speed 45 hail 1 nx -99 ny -8 nz -72 steps 900
+auto goto -99 -8 -72 within 7 speed 45 hail 1 nx -118 ny -8 nz -46 steps 900
+auto goto -118 -8 -46 within 7 speed 45 hail 1 nx -131 ny -8 nz 3 steps 900
+auto goto -131 -8 3 within 7 speed 45 hail 1 nx -156 ny -8 nz 24 steps 900
+auto goto -156 -8 24 within 7 speed 45 hail 1 nx -187 ny -8 nz 35 steps 900
+auto goto -187 -8 35 within 7 speed 45 hail 1 nx -220 ny -8 nz 28 steps 900
+auto goto -220 -8 28 within 7 speed 45 hail 1 nx -247 ny -8 nz 11 steps 900
+auto goto -247 -8 11 within 7 speed 45 hail 1 nx -263 ny -8 nz -38 steps 900
+auto goto -263 -8 -38 within 7 speed 45 hail 1 nx -264 ny -8 nz -71 steps 900
+auto goto -264 -8 -71 within 7 speed 45 hail 1 nx -264 ny -8 nz -112 steps 900
+auto goto -264 -8 -112 within 7 speed 45 hail 1 nx -263 ny -8 nz -156 steps 900
+auto goto -263 -8 -156 within 7 speed 45 hail 1 nx -263 ny -8 nz -198 steps 900
+auto goto -263 -8 -198 within 7 speed 45 hail 1 nx -263 ny -8 nz -237 steps 900
+auto goto -263 -8 -237 within 7 speed 45 hail 1 nx -262 ny -8 nz -277 steps 900
+auto goto -262 -8 -277 within 7 speed 45 hail 1 nx -262 ny -8 nz -313 steps 900
+auto goto -262 -8 -313 within 7 speed 45 hail 1 nx -263 ny -8 nz -343 steps 900
+auto goto -263 -8 -343 within 7 speed 45 hail 1 nx -279 ny -8 nz -399 steps 900
+auto goto -279 -8 -399 within 7 speed 45 hail 1 nx -304 ny -8 nz -419 steps 900
+auto goto -304 -8 -419 within 7 speed 45 hail 1 nx -332 ny -8 nz -432 steps 900
+auto goto -332 -8 -432 within 7 speed 45 hail 1 nx -364 ny -8 nz -426 steps 900
+auto goto -364 -8 -426 within 7 speed 45 hail 1 nx -388 ny -8 nz -399 steps 900
+auto goto -388 -8 -399 within 7 speed 45 hail 1 nx -408 ny -8 nz -368 steps 900
+auto goto -408 -8 -368 within 7 speed 45 hail 1 nx -412 ny -8 nz -336 steps 900
+auto goto -412 -8 -336 within 7 speed 45 hail 1 nx -438 ny -8 nz -312 steps 900
+auto goto -438 -8 -312 within 7 speed 45 hail 1 nx -472 ny -8 nz -296 steps 900
+auto goto -472 -8 -296 within 7 speed 45 hail 1 nx -505 ny -8 nz -308 steps 900
+auto goto -505 -8 -308 within 7 speed 45 hail 1 nx -532 ny -8 nz -332 steps 900
+auto goto -532 -8 -332 within 7 speed 45 hail 1 nx -548 ny -8 nz -388 steps 900
+auto goto -548 -8 -388 within 7 speed 45 hail 1 nx -577 ny -8 nz -417 steps 900
+auto goto -577 -8 -417 within 7 speed 45 hail 1 nx -612 ny -8 nz -434 steps 900
+auto goto -612 -8 -434 within 7 speed 45 hail 1 nx -645 ny -8 nz -419 steps 900
+auto goto -645 -8 -419 within 7 speed 45 hail 1 nx -672 ny -8 nz -392 steps 900
+auto goto -672 -8 -392 within 7 speed 45 hail 1 nx -684 ny -8 nz -340 steps 900
+auto goto -684 -8 -340 within 7 speed 45 hail 1 nx -704 ny -8 nz -307 steps 900
+auto goto -704 -8 -307 within 7 speed 45 hail 1 nx -720 ny -8 nz -272 steps 900
+auto goto -720 -8 -272 within 7 speed 45 hail 1 nx -709 ny -8 nz -235 steps 900
+auto goto -709 -8 -235 within 7 speed 45 hail 1 nx -692 ny -8 nz -200 steps 900
+auto goto -692 -8 -200 within 7 speed 45 hail 1 nx -686 ny -8 nz -152 steps 900
+auto goto -686 -8 -152 within 7 speed 45 hail 1 nx -704 ny -8 nz -113 steps 900
+auto goto -704 -8 -113 within 7 speed 45 hail 1 nx -724 ny -8 nz -72 steps 900
+auto goto -724 -8 -72 within 7 speed 45 hail 1 nx -723 ny -8 nz -39 steps 900
+auto goto -723 -8 -39 within 7 speed 45 hail 1 nx -726 ny -8 nz -8 steps 900
+auto goto -726 -8 -8 within 7 speed 45 hail 1 nx -757 ny -8 nz 30 steps 900
+auto goto -757 -8 30 within 7 speed 45 hail 1 nx -796 ny -8 nz 54 steps 900
+auto goto -796 -8 54 within 7 speed 45 hail 1 nx -830 ny -8 nz 40 steps 900
+auto goto -830 -8 40 within 7 speed 45 hail 1 nx -856 ny -8 nz 12 steps 900
+auto goto -856 -8 12 within 7 speed 45 hail 1 nx -865 ny -8 nz -40 steps 900
+auto goto -865 -8 -40 within 7 speed 45 hail 1 nx -866 ny -8 nz -73 steps 900
+auto goto -866 -8 -73 within 7 speed 45 hail 1 nx -866 ny -8 nz -115 steps 900
+auto goto -866 -8 -115 within 7 speed 45 hail 1 nx -865 ny -8 nz -160 steps 900
+auto goto -865 -8 -160 within 7 speed 45 hail 1 nx -865 ny -8 nz -200 steps 900
+auto goto -865 -8 -200 within 7 speed 45 hail 1 nx -864 ny -8 nz -248 steps 900
+auto goto -864 -8 -248 within 7 speed 45 hail 1 nx -864 ny -8 nz -292 steps 900
+auto goto -864 -8 -292 within 7 speed 45 hail 1 nx -865 ny -8 nz -328 steps 900
+auto goto -865 -8 -328 within 7 speed 45 hail 1 nx -880 ny -8 nz -384 steps 900
+auto goto -880 -8 -384 within 7 speed 45 hail 1 nx -905 ny -8 nz -404 steps 900
+auto goto -905 -8 -404 within 7 speed 45 hail 1 nx -936 ny -8 nz -416 steps 900
+auto goto -936 -8 -416 within 7 speed 45 hail 1 nx -968 ny -8 nz -418 steps 900
+auto goto -968 -8 -418 within 7 speed 45 hail 1 nx -1000 ny -8 nz -412 steps 900
+auto goto -1000 -8 -412 within 7 speed 45 hail 1 nx -1027 ny -8 nz -396 steps 900
+auto goto -1027 -8 -396 within 7 speed 45 hail 1 nx -1048 ny -8 nz -372 steps 900
+auto goto -1048 -8 -372 within 7 speed 45 hail 1 nx -1052 ny -8 nz -344 steps 900
+auto goto -1052 -8 -344 within 7 speed 45 hail 1 nx -1060 ny -8 nz -312 steps 900
+auto goto -1060 -8 -312 within 7 speed 45 hail 1 nx -1080 ny -8 nz -288 steps 900
+auto goto -1080 -8 -288 within 7 speed 45 hail 1 nx -1107 ny -8 nz -262 steps 900
+auto goto -1107 -8 -262 within 7 speed 45 hail 1 nx -1136 ny -8 nz -244 steps 900
+auto goto -1136 -8 -244 within 7 speed 45 hail 1 nx -1181 ny -8 nz -235 steps 900
+auto goto -1181 -8 -235 within 7 speed 45 hail 1 nx -1224 ny -8 nz -240 steps 900
+auto goto -1224 -8 -240 within 7 speed 45 hail 1 nx -1260 ny -8 nz -260 steps 900
+auto goto -1260 -8 -260 within 7 speed 45 hail 1 nx -1288 ny -8 nz -288 steps 900
+auto goto -1288 -8 -288 within 7 speed 45 hail 1 nx -1304 ny -8 nz -344 steps 900
+auto goto -1304 -8 -344 within 7 speed 45 hail 1 nx -1329 ny -8 nz -368 steps 900
+auto goto -1329 -8 -368 within 7 speed 45 hail 1 nx -1360 ny -8 nz -380 steps 900
+auto goto -1360 -8 -380 within 7 speed 45 hail 1 nx -1393 ny -8 nz -370 steps 900
+auto goto -1393 -8 -370 within 7 speed 45 hail 1 nx -1420 ny -8 nz -348 steps 900
+auto goto -1420 -8 -348 within 7 speed 45 hail 1 nx -1431 ny -8 nz -318 steps 900
+auto goto -1431 -8 -318 within 7 speed 45 hail 1 nx -1434 ny -8 nz -280 steps 900
+auto goto -1434 -8 -280 within 7 speed 45 hail 1 nx -1435 ny -8 nz -246 steps 900
+auto goto -1435 -8 -246 within 7 speed 45 hail 1 nx -1434 ny -8 nz -184 steps 900
+auto goto -1434 -8 -184 within 7 speed 45 hail 1 nx -1434 ny -8 nz -150 steps 900
+auto goto -1434 -8 -150 within 7 speed 45 hail 1 nx -1434 ny -8 nz -107 steps 900
+auto goto -1434 -8 -107 within 7 speed 45 hail 1 nx -1434 ny -8 nz -59 steps 900
+auto goto -1434 -8 -59 within 7 speed 45 hail 1 nx -1434 ny -8 nz -9 steps 900
+auto goto -1434 -8 -9 within 7 speed 45 hail 1 nx -1434 ny -8 nz 37 steps 900
+auto goto -1434 -8 37 within 7 speed 45 hail 1 nx -1434 ny -8 nz 76 steps 900
+auto goto -1434 -8 76 within 7 speed 45 hail 1 nx -1434 ny -8 nz 104 steps 900
+auto goto -1434 -8 104 within 7 speed 45 hail 1 steps 900
+auto goto -1434 -8 -9 within 8 speed 48 hail 1 follow 45 until won nx -1434 ny -8 nz -59 steps 900
+auto goto -1434 -8 -59 within 8 speed 48 hail 1 follow 45 until won nx -1434 ny -8 nz -107 steps 900
+auto goto -1434 -8 -107 within 8 speed 48 hail 1 follow 45 until won nx -1434 ny -8 nz -150 steps 900
+auto goto -1434 -8 -150 within 8 speed 48 hail 1 follow 45 until won nx -1434 ny -8 nz -184 steps 900
+auto goto -1434 -8 -184 within 8 speed 48 hail 1 follow 45 until won nx -1435 ny -8 nz -246 steps 900
+auto goto -1435 -8 -246 within 8 speed 48 hail 1 follow 45 until won nx -1434 ny -8 nz -280 steps 900
+auto goto -1434 -8 -280 within 8 speed 48 hail 1 follow 45 until won nx -1431 ny -8 nz -318 steps 900
+auto goto -1431 -8 -318 within 8 speed 48 hail 1 follow 45 until won nx -1420 ny -8 nz -348 steps 900
+auto goto -1420 -8 -348 within 8 speed 48 hail 1 follow 45 until won nx -1393 ny -8 nz -370 steps 900
+auto goto -1393 -8 -370 within 8 speed 48 hail 1 follow 45 until won nx -1360 ny -8 nz -380 steps 900
+auto goto -1360 -8 -380 within 8 speed 48 hail 1 follow 45 until won nx -1329 ny -8 nz -368 steps 900
+auto goto -1329 -8 -368 within 8 speed 48 hail 1 follow 45 until won nx -1304 ny -8 nz -344 steps 900
+auto goto -1304 -8 -344 within 8 speed 48 hail 1 follow 45 until won nx -1288 ny -8 nz -288 steps 900
+auto goto -1288 -8 -288 within 8 speed 48 hail 1 follow 45 until won nx -1260 ny -8 nz -260 steps 900
+auto goto -1260 -8 -260 within 8 speed 48 hail 1 follow 45 until won nx -1224 ny -8 nz -240 steps 900
+auto goto -1224 -8 -240 within 8 speed 48 hail 1 follow 45 until won nx -1181 ny -8 nz -235 steps 900
+auto goto -1181 -8 -235 within 8 speed 48 hail 1 follow 45 until won nx -1136 ny -8 nz -244 steps 900
+auto goto -1136 -8 -244 within 8 speed 48 hail 1 follow 45 until won nx -1107 ny -8 nz -262 steps 900
+auto goto -1107 -8 -262 within 8 speed 48 hail 1 follow 45 until won nx -1080 ny -8 nz -288 steps 900
+auto goto -1080 -8 -288 within 8 speed 48 hail 1 follow 45 until won nx -1060 ny -8 nz -312 steps 900
+auto goto -1060 -8 -312 within 8 speed 48 hail 1 follow 45 until won nx -1052 ny -8 nz -344 steps 900
+auto goto -1052 -8 -344 within 8 speed 48 hail 1 follow 45 until won nx -1048 ny -8 nz -372 steps 900
+auto goto -1048 -8 -372 within 8 speed 48 hail 1 follow 45 until won nx -1027 ny -8 nz -396 steps 900
+auto goto -1027 -8 -396 within 8 speed 48 hail 1 follow 45 until won nx -1000 ny -8 nz -412 steps 900
+auto goto -1000 -8 -412 within 8 speed 48 hail 1 follow 45 until won nx -968 ny -8 nz -418 steps 900
+auto goto -968 -8 -418 within 8 speed 48 hail 1 follow 45 until won nx -936 ny -8 nz -416 steps 900
+auto goto -936 -8 -416 within 8 speed 48 hail 1 follow 45 until won nx -905 ny -8 nz -404 steps 900
+auto goto -905 -8 -404 within 8 speed 48 hail 1 follow 45 until won nx -880 ny -8 nz -384 steps 900
+auto goto -880 -8 -384 within 8 speed 48 hail 1 follow 45 until won nx -865 ny -8 nz -328 steps 900
+auto goto -865 -8 -328 within 8 speed 48 hail 1 follow 45 until won nx -864 ny -8 nz -292 steps 900
+auto goto -864 -8 -292 within 8 speed 48 hail 1 follow 45 until won nx -864 ny -8 nz -248 steps 900
+auto goto -864 -8 -248 within 8 speed 48 hail 1 follow 45 until won nx -865 ny -8 nz -200 steps 900
+auto goto -865 -8 -200 within 8 speed 48 hail 1 follow 45 until won nx -865 ny -8 nz -160 steps 900
+auto goto -865 -8 -160 within 8 speed 48 hail 1 follow 45 until won nx -866 ny -8 nz -115 steps 900
+auto goto -866 -8 -115 within 8 speed 48 hail 1 follow 45 until won nx -866 ny -8 nz -73 steps 900
+auto goto -866 -8 -73 within 8 speed 48 hail 1 follow 45 until won nx -865 ny -8 nz -40 steps 900
+auto goto -865 -8 -40 within 8 speed 48 hail 1 follow 45 until won nx -856 ny -8 nz 12 steps 900
+auto goto -856 -8 12 within 8 speed 48 hail 1 follow 45 until won nx -830 ny -8 nz 40 steps 900
+auto goto -830 -8 40 within 8 speed 48 hail 1 follow 45 until won nx -796 ny -8 nz 54 steps 900
+auto goto -796 -8 54 within 8 speed 48 hail 1 follow 45 until won nx -757 ny -8 nz 30 steps 900
+auto goto -757 -8 30 within 8 speed 48 hail 1 follow 45 until won nx -726 ny -8 nz -8 steps 900
+auto goto -726 -8 -8 within 8 speed 48 hail 1 follow 45 until won nx -723 ny -8 nz -39 steps 900
+auto goto -723 -8 -39 within 8 speed 48 hail 1 follow 45 until won nx -724 ny -8 nz -72 steps 900
+auto goto -724 -8 -72 within 8 speed 48 hail 1 follow 45 until won nx -704 ny -8 nz -113 steps 900
+auto goto -704 -8 -113 within 8 speed 48 hail 1 follow 45 until won nx -686 ny -8 nz -152 steps 900
+auto goto -686 -8 -152 within 8 speed 48 hail 1 follow 45 until won nx -692 ny -8 nz -200 steps 900
+auto goto -692 -8 -200 within 8 speed 48 hail 1 follow 45 until won nx -709 ny -8 nz -235 steps 900
+auto goto -709 -8 -235 within 8 speed 48 hail 1 follow 45 until won nx -720 ny -8 nz -272 steps 900
+auto goto -720 -8 -272 within 8 speed 48 hail 1 follow 45 until won nx -704 ny -8 nz -307 steps 900
+auto goto -704 -8 -307 within 8 speed 48 hail 1 follow 45 until won nx -684 ny -8 nz -340 steps 900
+auto goto -684 -8 -340 within 8 speed 48 hail 1 follow 45 until won nx -672 ny -8 nz -392 steps 900
+auto goto -672 -8 -392 within 8 speed 48 hail 1 follow 45 until won nx -645 ny -8 nz -419 steps 900
+auto goto -645 -8 -419 within 8 speed 48 hail 1 follow 45 until won nx -612 ny -8 nz -434 steps 900
+auto goto -612 -8 -434 within 8 speed 48 hail 1 follow 45 until won nx -577 ny -8 nz -417 steps 900
+auto goto -577 -8 -417 within 8 speed 48 hail 1 follow 45 until won nx -548 ny -8 nz -388 steps 900
+auto goto -548 -8 -388 within 8 speed 48 hail 1 follow 45 until won nx -532 ny -8 nz -332 steps 900
+auto goto -532 -8 -332 within 8 speed 48 hail 1 follow 45 until won nx -505 ny -8 nz -308 steps 900
+auto goto -505 -8 -308 within 8 speed 48 hail 1 follow 45 until won nx -472 ny -8 nz -296 steps 900
+auto goto -472 -8 -296 within 8 speed 48 hail 1 follow 45 until won nx -438 ny -8 nz -312 steps 900
+auto goto -438 -8 -312 within 8 speed 48 hail 1 follow 45 until won nx -412 ny -8 nz -336 steps 900
+auto goto -412 -8 -336 within 8 speed 48 hail 1 follow 45 until won nx -408 ny -8 nz -368 steps 900
+auto goto -408 -8 -368 within 8 speed 48 hail 1 follow 45 until won nx -388 ny -8 nz -399 steps 900
+auto goto -388 -8 -399 within 8 speed 48 hail 1 follow 45 until won nx -364 ny -8 nz -426 steps 900
+auto goto -364 -8 -426 within 8 speed 48 hail 1 follow 45 until won nx -332 ny -8 nz -432 steps 900
+auto goto -332 -8 -432 within 8 speed 48 hail 1 follow 45 until won nx -304 ny -8 nz -419 steps 900
+auto goto -304 -8 -419 within 8 speed 48 hail 1 follow 45 until won nx -279 ny -8 nz -399 steps 900
+auto goto -279 -8 -399 within 8 speed 48 hail 1 follow 45 until won nx -263 ny -8 nz -343 steps 900
+auto goto -263 -8 -343 within 8 speed 48 hail 1 follow 45 until won nx -262 ny -8 nz -313 steps 900
+auto goto -262 -8 -313 within 8 speed 48 hail 1 follow 45 until won nx -262 ny -8 nz -277 steps 900
+auto goto -262 -8 -277 within 8 speed 48 hail 1 follow 45 until won nx -263 ny -8 nz -237 steps 900
+auto goto -263 -8 -237 within 8 speed 48 hail 1 follow 45 until won nx -263 ny -8 nz -198 steps 900
+auto goto -263 -8 -198 within 8 speed 48 hail 1 follow 45 until won nx -263 ny -8 nz -156 steps 900
+auto goto -263 -8 -156 within 8 speed 48 hail 1 follow 45 until won nx -264 ny -8 nz -112 steps 900
+auto goto -264 -8 -112 within 8 speed 48 hail 1 follow 45 until won nx -264 ny -8 nz -71 steps 900
+auto goto -264 -8 -71 within 8 speed 48 hail 1 follow 45 until won nx -263 ny -8 nz -38 steps 900
+auto goto -263 -8 -38 within 8 speed 48 hail 1 follow 45 until won nx -247 ny -8 nz 11 steps 900
+auto goto -247 -8 11 within 8 speed 48 hail 1 follow 45 until won nx -220 ny -8 nz 28 steps 900
+auto goto -220 -8 28 within 8 speed 48 hail 1 follow 45 until won nx -187 ny -8 nz 35 steps 900
+auto goto -187 -8 35 within 8 speed 48 hail 1 follow 45 until won nx -156 ny -8 nz 24 steps 900
+auto goto -156 -8 24 within 8 speed 48 hail 1 follow 45 until won nx -131 ny -8 nz 3 steps 900
+auto goto -131 -8 3 within 8 speed 48 hail 1 follow 45 until won nx -118 ny -8 nz -46 steps 900
+auto goto -118 -8 -46 within 8 speed 48 hail 1 follow 45 until won nx -99 ny -8 nz -72 steps 900
+auto goto -99 -8 -72 within 8 speed 48 hail 1 follow 45 until won nx -74 ny -8 nz -94 steps 900
+auto goto -74 -8 -94 within 8 speed 48 hail 1 follow 45 until won nx -41 ny -8 nz -105 steps 900
+auto goto -41 -8 -105 within 8 speed 48 hail 1 follow 45 until won nx -10 ny -8 nz -118 steps 900
+auto goto -10 -8 -118 within 8 speed 48 hail 1 follow 45 until won nx 10 ny -8 nz -148 steps 900
+auto goto 10 -8 -148 within 8 speed 48 hail 1 follow 45 until won nx 17 ny -8 nz -182 steps 900
+auto goto 17 -8 -182 within 8 speed 48 hail 1 follow 45 until won nx 1 ny -8 nz -211 steps 900
+auto goto 1 -8 -211 within 8 speed 48 hail 1 follow 45 until won nx -26 ny -8 nz -235 steps 900
+auto goto -26 -8 -235 within 8 speed 48 hail 1 follow 45 until won nx -54 ny -8 nz -246 steps 900
+auto goto -54 -8 -246 within 8 speed 48 hail 1 follow 45 until won nx -82 ny -8 nz -259 steps 900
+auto goto -82 -8 -259 within 8 speed 48 hail 1 follow 45 until won nx -106 ny -8 nz -294 steps 900
+auto goto -106 -8 -294 within 8 speed 48 hail 1 follow 45 until won nx -121 ny -8 nz -335 steps 900
+auto goto -121 -8 -335 within 8 speed 48 hail 1 follow 45 until won nx -122 ny -8 nz -370 steps 900
+auto goto -122 -8 -370 within 8 speed 48 hail 1 follow 45 until won nx -110 ny -8 nz -399 steps 900
+auto goto -110 -8 -399 within 8 speed 48 hail 1 follow 45 until won nx -83 ny -8 nz -423 steps 900
+auto goto -83 -8 -423 within 8 speed 48 hail 1 follow 45 until won nx -50 ny -8 nz -433 steps 900
+auto goto -50 -8 -433 within 8 speed 48 hail 1 follow 45 until won nx -16 ny -8 nz -418 steps 900
+auto goto -16 -8 -418 within 8 speed 48 hail 1 follow 45 until won nx 14 ny -8 nz -391 steps 900
+auto goto 14 -8 -391 within 8 speed 48 hail 1 follow 45 until won nx 26 ny -8 nz -356 steps 900
+auto goto 26 -8 -356 within 8 speed 48 hail 1 follow 45 until won nx 38 ny -8 nz -323 steps 900
+auto goto 38 -8 -323 within 8 speed 48 hail 1 follow 45 until won nx 64 ny -8 nz -301 steps 900
+auto goto 64 -8 -301 within 8 speed 48 hail 1 follow 45 until won nx 95 ny -8 nz -293 steps 900
+auto goto 95 -8 -293 within 8 speed 48 hail 1 follow 45 until won nx 128 ny -8 nz -308 steps 900
+auto goto 128 -8 -308 within 8 speed 48 hail 1 follow 45 until won nx 155 ny -8 nz -335 steps 900
+auto goto 155 -8 -335 within 8 speed 48 hail 1 follow 45 until won nx 163 ny -8 nz -368 steps 900
+auto goto 163 -8 -368 within 8 speed 48 hail 1 follow 45 until won nx 171 ny -8 nz -399 steps 900
+auto goto 171 -8 -399 within 8 speed 48 hail 1 follow 45 until won nx 196 ny -8 nz -422 steps 900
+auto goto 196 -8 -422 within 8 speed 48 hail 1 follow 45 until won nx 227 ny -8 nz -432 steps 900
+auto goto 227 -8 -432 within 8 speed 48 hail 1 follow 45 until won nx 260 ny -8 nz -416 steps 900
+auto goto 260 -8 -416 within 8 speed 48 hail 1 follow 45 until won nx 287 ny -8 nz -391 steps 900
+auto goto 287 -8 -391 within 8 speed 48 hail 1 follow 45 until won nx 298 ny -8 nz -347 steps 900
+auto goto 298 -8 -347 within 8 speed 48 hail 1 follow 45 until won nx 299 ny -8 nz -317 steps 900
+auto goto 299 -8 -317 within 8 speed 48 hail 1 follow 45 until won nx 299 ny -8 nz -280 steps 900
+auto goto 299 -8 -280 within 8 speed 48 hail 1 follow 45 until won nx 298 ny -8 nz -238 steps 900
+auto goto 298 -8 -238 within 8 speed 48 hail 1 follow 45 until won nx 298 ny -8 nz -198 steps 900
+auto goto 298 -8 -198 within 8 speed 48 hail 1 follow 45 until won nx 297 ny -8 nz -156 steps 900
+auto goto 297 -8 -156 within 8 speed 48 hail 1 follow 45 until won nx 297 ny -8 nz -112 steps 900
+auto goto 297 -8 -112 within 8 speed 48 hail 1 follow 45 until won nx 296 ny -8 nz -70 steps 900
+auto goto 296 -8 -70 within 8 speed 48 hail 1 follow 45 until won nx 298 ny -8 nz -38 steps 900
+auto goto 298 -8 -38 within 8 speed 48 hail 1 follow 45 until won nx 320 ny -8 nz 7 steps 900
+auto goto 320 -8 7 within 8 speed 48 hail 1 follow 45 until won nx 346 ny -8 nz 24 steps 900
+auto goto 346 -8 24 within 8 speed 48 hail 1 follow 45 until won nx 384 ny -8 nz 35 steps 900
+auto goto 384 -8 35 within 8 speed 48 hail 1 follow 45 until won nx 422 ny -8 nz 38 steps 900
+auto goto 422 -8 38 within 8 speed 48 hail 1 follow 45 until won nx 467 ny -8 nz 37 steps 900
+auto goto 467 -8 37 within 8 speed 48 hail 1 follow 45 until won nx 505 ny -8 nz 35 steps 900
+auto goto 505 -8 35 within 8 speed 48 hail 1 follow 45 until won nx 542 ny -8 nz 29 steps 900
+auto goto 542 -8 29 within 8 speed 48 hail 1 follow 45 until won nx 569 ny -8 nz 19 steps 900
+auto goto 569 -8 19 within 8 speed 48 hail 1 follow 45 until won nx 603 ny -8 nz -20 steps 900
+auto goto 603 -8 -20 within 8 speed 48 hail 1 follow 45 until won nx 604 ny -8 nz -53 steps 900
+auto goto 604 -8 -53 within 8 speed 48 hail 1 follow 45 until won nx 603 ny -8 nz -90 steps 900
+auto goto 603 -8 -90 within 8 speed 48 hail 1 follow 45 until won nx 603 ny -8 nz -126 steps 900
+auto goto 603 -8 -126 within 8 speed 48 hail 1 follow 45 until won nx 625 ny -8 nz -154 steps 900
+auto goto 625 -8 -154 within 8 speed 48 hail 1 follow 45 until won nx 661 ny -8 nz -160 steps 900
+auto goto 661 -8 -160 within 8 speed 48 hail 1 follow 45 until won nx 712 ny -8 nz -161 steps 900
+auto goto 712 -8 -161 within 8 speed 48 hail 1 follow 45 until won nx 762 ny -8 nz -160 steps 900
+auto goto 762 -8 -160 within 8 speed 48 hail 1 follow 45 until won nx 796 ny -8 nz -160 steps 900
+auto goto 796 -8 -160 within 8 speed 48 hail 1 follow 45 until won steps 900
+auto wait until won steps 300
+state

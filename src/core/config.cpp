@@ -71,7 +71,7 @@ template <class S, class V> void visit(S& s, V&& f) {
     f("display.renderer", s.renderer); f("display.window_mode", s.window_mode);
     f("display.width", s.width, 0, 16384); f("display.height", s.height, 0, 16384); f("display.display", s.display, 0, 64);
     f("display.vsync", s.vsync); f("display.fps_limit", s.fps_limit, 0, 1000); f("display.background_fps", s.background_fps, 1, 1000);
-    f("display.hidpi", s.hidpi); f("display.hdr", s.hdr);
+    f("display.hidpi", s.hidpi); f("display.hdr", s.hdr); f("display.paper_white", s.paper_white, 80, 500);
     f("display.render_width", s.render_width, 0, 16384); f("display.render_height", s.render_height, 0, 16384);
     f("display.aspect", s.aspect); f("display.hud_scale", s.hud_scale, 0.5, 2);
 
