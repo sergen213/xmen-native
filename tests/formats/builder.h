@@ -13,6 +13,7 @@ using Data = std::vector<std::uint8_t>;
 
 class Builder {
 public:
+    Builder() { data_.reserve(256); }             // also keeps GCC from seeing a copy to nowhere
     template <class T> Builder& put(T value) {
         const auto raw = std::bit_cast<std::array<std::uint8_t, sizeof(T)>>(value);
         data_.insert(data_.end(), raw.begin(), raw.end());

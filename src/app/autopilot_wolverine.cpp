@@ -53,7 +53,6 @@ private:
     uint64_t hit_at = 0;
     size_t blow = 0;
     int rhythm = 0;
-    uint64_t called = 0;                          // when Storm was asked last
     float last_health = 0;
     std::string last_state;
     std::map<uint32_t, uint64_t> struck;          // since when somebody strikes

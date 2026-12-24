@@ -42,7 +42,7 @@ std::atomic<uint32_t> g_cursor{0x7f00};
 std::array<std::atomic<bool>, 256> g_keys{}, g_toggles{};
 // The engine learns of Shift and Ctrl only from the flags of a mouse message (MK_SHIFT, MK_CONTROL).
 uint32_t mouse_flags(uint32_t buttons) { return buttons | (g_keys[0x10] ? 4u : 0u) | (g_keys[0x11] ? 8u : 0u); }
-constexpr uint32_t kDesktop = 0x10014, kWindow = kMainWindow;
+constexpr uint32_t kWindow = kMainWindow;
 
 uint32_t make_lparam(int32_t x, int32_t y) { return uint32_t(uint16_t(x)) | uint32_t(uint16_t(y)) << 16; }
 

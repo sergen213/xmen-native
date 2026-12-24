@@ -21,7 +21,7 @@ Shared& shared(Api api) {
     Shared& s = all[api == Api::OpenGL];
     if (!s.tried) {
         s.tried = true;
-        s.device = open_device(api, {.vsync = false, .validation = true}, s.error);
+        s.device = open_device(api, {.window = nullptr, .cache_dir = {}, .gpu = {}, .vsync = false, .validation = true}, s.error);
     }
     return s;
 }
@@ -183,7 +183,7 @@ Ref<Program> GpuTest::compute(std::string_view source) {
 }
 Image GpuTest::read(Texture* t, uint32_t level, uint32_t layer) {
     const TextureDesc& d = t->desc();
-    Image i{.width = std::max(1u, d.width >> level), .height = std::max(1u, d.height >> level), .format = d.format};
+    Image i{.bytes = {}, .width = std::max(1u, d.width >> level), .height = std::max(1u, d.height >> level), .format = d.format};
     const uint32_t depth = d.kind == TextureKind::Tex3D ? std::max(1u, d.depth >> level) : 1;
     i.bytes = dev().read_texture(t, {.level = level, .layer = layer, .width = i.width, .height = i.height, .depth = depth});
     const size_t blocks = is_compressed(d.format) ? size_t(i.width + 3) / 4 * ((i.height + 3) / 4) : size_t(i.width) * i.height;
