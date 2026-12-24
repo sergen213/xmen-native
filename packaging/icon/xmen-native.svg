@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123050"/><stop offset="0.6" stop-color="#3f7ba3"/><stop offset="1" stop-color="#f0b566"/></linearGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="120" height="120" rx="27"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="4" y="4" width="120" height="120" fill="url(#sky)"/>
+    <circle cx="88" cy="42" r="15" fill="#ffdf9e"/>
+    <!-- mountain with its shaded side -->
+    <path d="M4 104 L52 32 L76 68 L88 54 L124 104 V124 H4 Z" fill="#1c4465"/>
+    <path d="M52 32 L76 68 L64 104 L56 72 Z" fill="#12314c"/>
+    <path d="M52 32 L36 56 L45 53 L52 62 L58 54 L66 53 Z" fill="#eef5f9"/>
+    <!-- ice -->
+    <path d="M4 104 H124 V124 H4 Z" fill="#0f2438"/>
+    <path d="M70 124 L92 72 L100 124 Z" fill="#d5eaf4"/><path d="M92 72 L100 124 L114 124 Z" fill="#79aac4"/>
+    <path d="M52 124 L64 96 L70 124 Z" fill="#b4d5e5"/><path d="M64 96 L70 124 L80 124 Z" fill="#5f90ac"/>
+  </g>
+</svg>

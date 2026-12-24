@@ -1,0 +1,63 @@
+# Testing
+
+No check may open a window on your desktop or play sound. Results are PASS, FAIL, PARTIAL, BLOCKED or NOT TESTED.
+
+| Check | Needs | Command |
+|---|---|---|
+| Automated tests | nothing | `scripts/build.sh`, or `ctest --preset linux-release` |
+| Static analysis | clang-tidy | `scripts/analyse.sh` |
+| Self-test | nothing; more with the game | `xmen-native --self-test`, `--self-test-json FILE` |
+| Test scripts | the game | `xmen-native --headless --script FILE --output-dir DIR` |
+| Recorded input | the game | `--record-input FILE`, `--play-input FILE`, `--state-log FILE` |
+| Speed | the game | `--benchmark [SECONDS]`, `--benchmark-all-missions` |
+| Comparison with the original | the game, Wine | `scripts/reference/run.sh`, then `scripts/compare-shots.py` |
+| Clean system | bubblewrap, podman or docker | `packaging/smoke-test.sh IMAGE` |
+
+Set `XMN_GAME_DIR` to the folder of your copy for the automated tests that can use it. They are skipped without it.
+
+## Graphics
+
+Tests use Mesa's software drivers (`LIBGL_ALWAYS_SOFTWARE=1`, lavapipe). They prove what is drawn, not how fast. Programs that
+open a real graphics card go through `scripts/gpu.sh`, one at a time.
+
+`scripts/headless.sh` opens an invisible desktop (KWin with a virtual output) with its own D-Bus session and no sound device, and runs
+any program in it:
+
+```sh
+scripts/headless.sh --size 2560x1440 --scale 1.5 --shot-after 5:/tmp/window.png -- xmen-native --game-dir DIR
+```
+
+`--headless` of xmen-native is something else: no window at all.
+
+## Test scripts
+
+`src/app/script.h` lists the commands. A script waits for states and simulation steps, never for seconds, so a slow computer does not
+change its result. A mistake in a script is reported before the game starts. `scripts/tests/menu.txt` and `level.txt` are examples.
+
+```sh
+xmen-native --headless --no-movies --level Statue.StatueB --window-size=1280x720 \
+    --game-dir DIR --config-dir /tmp/c --data-dir /tmp/d --script scripts/tests/level.txt --output-dir /tmp/shots
+```
+
+Exit status: 0 the script ran to its end, 1 it failed or the game crashed, 2 wrong options or script.
+
+## Recorded input
+
+A recording is text: the number of the simulation step, then what the game got in it. While recording, input waits for the next step
+(at most 33 ms), so that playback gives it at the same moment. During playback the keyboard and mouse are ignored. Two runs of one
+recording should give equal `--state-log` files; where they differ, something depends on the clock.
+
+## Speed
+
+The simulation runs at a fixed 30.3 steps a second. `steps_per_second` must stay there at every picture rate; a different value is a
+defect, not speed. The pictures in between repeat the last step unless frame interpolation is on. Measure with a closed browser and
+`--vsync off`; numbers from a software driver mean nothing.
+
+## Sanitizers
+
+```sh
+scripts/build.sh --preset linux-asan        # also linux-ubsan
+scripts/build.sh --preset linux-tsan -- -DXMN_MODULES="core;formats;installer;audio;shader"
+```
+
+Sanitizers check our code only, not the original program. ThreadSanitizer cannot follow 32-bit code.

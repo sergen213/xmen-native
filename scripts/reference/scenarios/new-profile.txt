@@ -1,0 +1,17 @@
+#@ include boot
+# A new profile named LOGAN with its first save, up to the main menu.
+key Return
+wait 3000
+shot 04-name-empty.png
+text LOGAN
+shot 05-name.png
+# From the first letter: Up goes to the bottom row.
+click_part 0.588 0.677
+wait 2000
+shot 06-ask-save.png
+key Return
+wait 3000
+shot 07-saved.png
+key Return
+wait 7000
+shot 08-main-menu.png

@@ -1,0 +1,21 @@
+# Checks that find mistakes, not style. Run with scripts/analyse.sh.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-exception-escape,
+  -bugprone-random-generator-seed,
+  -bugprone-throwing-static-initialization,
+  clang-analyzer-*,
+  -clang-analyzer-core.FixedAddressDereference,
+  -clang-analyzer-optin.performance.Padding,
+  -clang-analyzer-security.insecureAPI.*,
+  performance-move-const-arg,
+  performance-unnecessary-copy-initialization,
+  performance-for-range-copy,
+  misc-unused-using-decls
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/src/(app|core|d3d9|formats|game|gpu|installer|launcher|render|runtime|shader|win32|audio)/'

@@ -1,0 +1,34 @@
+#@ include supplied-menu
+# Third mission, the first with Nightcrawler: Alkali Lake.
+key Up
+wait 2000
+key Up
+wait 2000
+shot 06-mission.png
+key Return
+wait 4000
+shot 07-briefing.png
+key Return
+wait 2500
+skip_files
+key Return
+wait_file cs40.sfd 120
+wait 4000
+shot 08-film.png
+key Escape
+wait_file director.xml 120
+wait 5000
+shot 09-start.png
+wait 8000
+shot 10-playable.png
+stats nightcrawler 60
+trace nightcrawler 1
+hold w 1200
+shot 11-forward.png
+key space
+wait 300
+shot 12-jump.png
+wait 1500
+key k
+wait 300
+shot 13-kick.png

@@ -1,0 +1,28 @@
+#pragma once
+#include <filesystem>
+#include <string>
+#include "app/input.h"
+#include "app/picture.h"
+#include "core/config.h"
+#include "core/paths.h"
+#include "d3d9/frame.h"
+#include "win32/host.h"
+
+namespace xmn::app {
+struct SessionOptions {
+    Settings settings;
+    Paths paths;
+    std::filesystem::path save_dir;
+    std::string engine_arguments;                     // for the game's own parser
+    Size screen;                                      // of the game's screen and picture
+    int refresh_rate = 60;
+    bool silent = false;                              // no sound device
+};
+win32::Options win32_options(const SessionOptions&);
+// Loads the player's executable with its library and starts it. One session per process.
+bool start_game(const SessionOptions&, win32::Host&, d3d9::FrameSink*, std::string& error);
+// Asks the game to end as Alt+F4 does; a game that does not react is stopped after `seconds`. Returns when it is gone.
+void end_game(int seconds = 15);
+// What the game does with keys right now. Any thread; Menu before it runs.
+InputMode input_mode();
+} // namespace xmn::app

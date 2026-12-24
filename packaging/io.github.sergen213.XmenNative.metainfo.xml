@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sergen213.XmenNative</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>X-Men: The Official Game Native</name>
+  <summary>Run your own copy of X-Men: The Official Game without Wine</summary>
+  <description>
+    <p>
+      A native Linux host for the 2006 action game X-Men: The Official Game. It runs the program from your own
+      copy of the game and replaces the Windows services it needs with native ones.
+    </p>
+    <p>
+      No game files are included. You need the original disc, an image of it or an installed copy of the game. The
+      launcher imports it on first start.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/sergen213/xmen-native</url>
+  <developer id="io.github.sergen213">
+    <name>xmen-native contributors</name>
+  </developer>
+  <launchable type="desktop-id">xmen-native.desktop</launchable>
+  <icon type="stock">xmen-native</icon>
+  <provides>
+    <binary>xmen-launcher</binary>
+    <binary>xmen-native</binary>
+  </provides>
+  <categories>
+    <category>Game</category>
+    <category>ActionGame</category>
+  </categories>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-fantasy">moderate</content_attribute>
+  </content_rating>
+</component>

@@ -1,0 +1,29 @@
+#@ include supplied-menu
+# Second mission, the first with Iceman: Liberty Island. It has no film before it.
+key Up
+wait 2000
+shot 06-mission.png
+key Return
+wait 4000
+shot 07-briefing.png
+key Return
+wait 2500
+skip_files
+key Return
+wait_file director.xml 120
+wait 8000
+shot 08-start.png
+stats iceman 60
+trace iceman 1
+hold w 1500
+shot 09-forward.png
+hold a 1000
+shot 10-left.png
+hold d 1000
+shot 11-right.png
+key j
+wait 200
+shot 12-ice-beam.png
+key i
+wait 1500
+shot 13-turn.png

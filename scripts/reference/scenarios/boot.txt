@@ -1,0 +1,11 @@
+#@ clock 16.6666667
+# Start to the profile list: intro film (ended with Escape), title, profile list.
+wait_file intro.sfd 120
+wait 4000
+shot 01-intro-film.png
+key Escape
+wait 6000
+shot 02-title.png
+key Return
+wait 8000
+shot 03-profiles.png

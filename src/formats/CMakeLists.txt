@@ -1,0 +1,3 @@
+add_library(xmn_formats STATIC
+    animation.cpp archive.cpp audio.cpp chunk.cpp image.cpp interface.cpp lzo.cpp mesh.cpp movie.cpp save.cpp scene.cpp texture.cpp
+    xbf.cpp xml.cpp)

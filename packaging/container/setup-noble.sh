@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Turns a plain Ubuntu 24.04 into the build environment of the distributed AppImage (glibc 2.39, GCC 14).
+# Run as root by the Containerfile and by build-in-container.sh. SDL3, CMake and Qt come from upstream because
+# 24.04 has none or older ones, libarchive because 24.04 builds it with many further libraries.
+# Every download is pinned by SHA-256 (hashes of the parts that need source code are in ../sources.json), the Ubuntu packages by the date of a snapshot.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+export DEBIAN_FRONTEND=noninteractive
+snapshot=20261222T000000Z
+sed -i -E "s|^URIs: .*|URIs: https://snapshot.ubuntu.com/ubuntu/$snapshot/|" /etc/apt/sources.list.d/ubuntu.sources
+# The base image has no certificates. apt checks the signature of the archive in any case.
+unverified=(-o Acquire::https::Verify-Peer=false -o Acquire::https::Verify-Host=false)
+apt-get "${unverified[@]}" update -qq
+apt-get "${unverified[@]}" install -y -qq --no-install-recommends ca-certificates
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends \
+    build-essential g++-14 ninja-build git pkg-config python3 curl ca-certificates p7zip-full file \
+    desktop-file-utils appstream librsvg2-bin libgtest-dev nlohmann-json3-dev libssl-dev zlib1g-dev \
+    libbz2-dev liblzma-dev libzstd-dev \
+    glslc glslang-tools spirv-tools libvulkan-dev libvulkan-memory-allocator-dev libegl-dev libgl-dev libgles-dev \
+    libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+    libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libdecor-0-dev libdrm-dev libgbm-dev \
+    libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libusb-1.0-0-dev \
+    libfontconfig1 libfreetype6 libglib2.0-0t64 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+    libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 \
+    libxcb-util1 libwayland-cursor0 libwayland-egl1
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+get() { curl --fail --silent --show-error --location --proto '=https' --retry 3 -o "$3" "$1"; echo "$2  $3" | sha256sum --check --quiet; }
+licence() { # name version licence
+    mkdir -p "/opt/licences/$1"
+    printf '{"name": "%s", "version": "%s", "licence": "%s"}\n' "$1" "$2" "$3" >"/opt/licences/$1/package.json"
+}
+
+get https://github.com/Kitware/CMake/releases/download/v4.4.6/cmake-4.4.6-linux-x86_64.tar.gz \
+    6d70949b8a8c62c17cab98491393f25c416928ef55dabd200082a3a62714fe2c cmake.tar.gz
+tar -xzf cmake.tar.gz -C /usr/local --strip-components=1 --no-same-owner
+
+get https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz \
+    9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3 sdl.tar.gz
+mkdir sdl && tar -xzf sdl.tar.gz -C sdl --strip-components=1 --no-same-owner
+cmake -S sdl -B sdl/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_INSTALL_LIBDIR=lib \
+    -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_STATIC=OFF >/dev/null
+cmake --build sdl/build >/dev/null
+cmake --install sdl/build >/dev/null
+licence SDL3 3.4.18 Zlib
+cp sdl/LICENSE.txt /opt/licences/SDL3/
+cp sdl/src/hidapi/LICENSE-bsd.txt /opt/licences/SDL3/hidapi-LICENSE-bsd.txt
+cp sdl/src/video/yuv2rgb/LICENSE /opt/licences/SDL3/yuv2rgb-LICENSE
+
+# ZIP, 7z, RAR, TAR and ISO 9660 with zlib, bzip2, xz and zstd; no libxml2 (and so no ICU), ACLs or encryption.
+get https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.xz \
+    eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950 libarchive.tar.xz
+mkdir libarchive && tar -xJf libarchive.tar.xz -C libarchive --strip-components=1 --no-same-owner
+off=()
+for part in OPENSSL MBEDTLS NETTLE LIBB2 LZ4 LZO LIBXML2 EXPAT WIN32_XMLLITE PCREPOSIX PCRE2POSIX ACL XATTR TAR CPIO CAT UNZIP TEST; do
+    off+=("-DENABLE_$part=OFF")
+done
+cmake -S libarchive -B libarchive/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
+    -DCMAKE_INSTALL_LIBDIR=lib -DENABLE_WERROR=OFF -DENABLE_ZLIB=ON -DENABLE_BZip2=ON -DENABLE_LZMA=ON -DENABLE_ZSTD=ON \
+    "${off[@]}" >/dev/null
+cmake --build libarchive/build >/dev/null
+cmake --install libarchive/build >/dev/null
+licence libarchive 3.8.12 BSD-2-Clause
+cp libarchive/COPYING /opt/licences/libarchive/
+
+# Official Qt binaries (built on RHEL 8, so they need less than 24.04 has).
+qt=https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_683/qt6_683/qt.qt6.683.linux_gcc_64/6.8.3-0-202503201345
+rhel=Linux-RHEL_8_10-GCC-Linux-RHEL_8_10-X86_64.7z
+mkdir -p /opt/qt/lib
+get "${qt}qtbase-$rhel" d8fe882cae71284a7ca906b70b42840376882fe96f22fce1ba5a7a70ceeec799 qtbase.7z
+get "${qt}qtwayland-$rhel" da40cc32c95aa9bf96fcf3e2bfe19055c93cc1ae297bd7cd3cf532aaef634cff qtwayland.7z
+get "${qt}qtsvg-$rhel" e330eb3abed3e0b9c9a278da971ec67306969f35020a3d54350a6ee86d57983d qtsvg.7z
+get "${qt}qttools-$rhel" a39477caa537743afb5575e5c65018a7d62e47ccf15a4e3444ecc43208ac1047 qttools.7z
+get "${qt}icu-linux-Rhel8.6-x86_64.7z" a2543496e1280c6fa348e0791def5026d5bde9e5749d9fc2244866ab0bee8aed icu.7z
+for part in qtbase qtwayland qtsvg qttools; do 7z x -y -bd -o/opt/qt "$part.7z" >/dev/null; done
+7z x -y -bd -o/opt/qt/lib icu.7z >/dev/null
+echo /opt/qt/lib >/etc/ld.so.conf.d/qt6.conf
+ln -sf /opt/qt/bin/qmake6 /usr/local/bin/qmake6
+ldconfig
+licence qt 6.8.3 LGPL-3.0-only
+# Licence texts from the matching sources (hashes as in ../sources.json), copyrights from the bill of materials.
+sources=https://download.qt.io/archive/qt/6.8/6.8.3/submodules
+get $sources/qtbase-everywhere-src-6.8.3.tar.xz 56001b905601bb9023d399f3ba780d7fa940f3e4861e496a7c490331f49e0b80 qtbase.tar.xz
+get $sources/qtwayland-everywhere-src-6.8.3.tar.xz 20fe385887d21190165a3180c17dcfc8b9a0e1da4ec76865b6334bdc709994b0 qtwayland.tar.xz
+get $sources/qtsvg-everywhere-src-6.8.3.tar.xz 35eb516460f00f264eb504baa253432384351cf23fb9980a5857190e8deef438 qtsvg.tar.xz
+for part in qtbase qtwayland qtsvg; do
+    tar -xJf $part.tar.xz -C /opt/licences/qt --no-same-owner --strip-components=2 --wildcards '*/LICENSES/*.txt'
+done
+rm -f /opt/licences/qt/{LicenseRef-Qt-Commercial,GFDL-*}.txt
+python3 "$here/qt_notices.py" /opt/qt/sbom >/opt/licences/qt/THIRD-PARTY.txt
+licence icu 73.2 Unicode-DFS-2016
+get https://raw.githubusercontent.com/unicode-org/icu/release-73-2/icu4c/LICENSE \
+    f3005e195ff74d8812cc1f182a1c446fab678d70a10e3dada497585befee5416 /opt/licences/icu/LICENSE
+apt-get clean
+rm -rf /var/lib/apt/lists/*

@@ -1,0 +1,12 @@
+find_package(GTest REQUIRED)
+include(GoogleTest)
+# Every tests/<module>/CMakeLists.txt is picked up when its module is built. Tests that need the user's game must GTEST_SKIP()
+# when XMN_GAME_DIR is unset, so the public suite runs without proprietary files.
+file(GLOB test_folders CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*/CMakeLists.txt)
+foreach(file IN LISTS test_folders)
+    get_filename_component(folder ${file} DIRECTORY)
+    get_filename_component(module ${folder} NAME)
+    if(TARGET xmn_${module})
+        add_subdirectory(${folder})
+    endif()
+endforeach()

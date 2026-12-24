@@ -1,0 +1,77 @@
+cmake_minimum_required(VERSION 3.30)
+project(xmen_native VERSION 0.1.0
+    DESCRIPTION "Native Linux host for X-Men: The Official Game (bring your own copy)"
+    HOMEPAGE_URL "https://github.com/sergen213/xmen-native"
+    LANGUAGES C CXX ASM)
+
+if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64"))
+    message(FATAL_ERROR "xmen-native runs the original 32-bit program on the processor itself and therefore needs Linux on x86-64")
+endif()
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Debug, Release or RelWithDebInfo" FORCE)
+endif()
+if((CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 14)
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 18))
+    message(FATAL_ERROR "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} is too old for the C++26 code here. "
+        "Use GCC 14 or Clang 18 or newer, for example with CC=gcc-14 CXX=g++-14")
+endif()
+
+set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF) # no modules here, and Ninja 1.13.2 can abort while scanning
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# The guest image is mapped at its fixed base 0x400000, so the host must never live there.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+include(CheckPIESupported)
+check_pie_supported()
+
+# In the order of their dependencies. Each src/<module> is a static library xmn_<module>; tests/<module> belongs to it.
+set(all_modules core formats saves installer runtime shader gpu render audio win32 d3d9 game app launcher)
+set(XMN_MODULES "${all_modules}" CACHE STRING "Modules to build, for work on a part of the project")
+option(XMN_BUILD_TESTS "Build automated tests" ON)
+option(XMN_BUILD_LAUNCHER "Build the Qt 6 launcher" ON)
+option(XMN_WERROR "Treat warnings as errors" OFF)
+
+set(modules ${XMN_MODULES})
+foreach(module IN LISTS modules)
+    if(NOT module IN_LIST all_modules)
+        message(FATAL_ERROR "XMN_MODULES: there is no module '${module}'. Known: ${all_modules}")
+    endif()
+endforeach()
+if(NOT XMN_BUILD_LAUNCHER)
+    list(REMOVE_ITEM modules launcher)
+endif()
+
+add_compile_options(-Wall -Wextra)
+if(XMN_WERROR)
+    add_compile_options(-Werror)
+endif()
+include_directories(${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}/generated)
+
+# XMN_GIT_DESCRIBE: set by packaging/build-in-container.sh, where git cannot see the repository.
+set(XMN_REVISION "$ENV{XMN_GIT_DESCRIBE}")
+if(NOT XMN_REVISION)
+    execute_process(COMMAND git describe --tags --match v[0-9]* --always --dirty WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE XMN_REVISION ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+endif()
+configure_file(cmake/version.h.in generated/version.h @ONLY)
+
+include(cmake/dependencies.cmake)
+if(XMN_BUILD_TESTS)
+    enable_testing()
+endif()
+
+foreach(module IN LISTS all_modules)
+    if(module IN_LIST modules AND EXISTS ${CMAKE_SOURCE_DIR}/src/${module}/CMakeLists.txt)
+        add_subdirectory(src/${module})
+    endif()
+endforeach()
+foreach(extra tools packaging)
+    if(EXISTS ${CMAKE_SOURCE_DIR}/${extra}/CMakeLists.txt)
+        add_subdirectory(${extra})
+    endif()
+endforeach()
+if(XMN_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

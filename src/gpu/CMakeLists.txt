@@ -1,0 +1,5 @@
+find_package(PkgConfig REQUIRED)
+add_library(xmn_gpu STATIC gpu.cpp)
+target_link_libraries(xmn_gpu PUBLIC SDL3::SDL3 xmn_core)
+add_subdirectory(vk)
+add_subdirectory(gl)

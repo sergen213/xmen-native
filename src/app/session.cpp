@@ -1,0 +1,87 @@
+#include "app/session.h"
+#include "core/log.h"
+#include "game/game.h"
+#include "game/settings_bridge.h"
+#include "installer/mods.h"
+#include "runtime/guest.h"
+#include "win32/input.h"
+#include "win32/sound.h"
+#include <atomic>
+#include <chrono>
+#include <thread>
+
+namespace fs = std::filesystem;
+namespace xmn::app {
+namespace {
+std::atomic<bool> g_loaded{false};                    // the executable is mapped, so its variables can be read
+}
+
+InputMode input_mode() {
+    if (!g_loaded.load(std::memory_order_acquire)) return InputMode::Menu;
+    const auto flag = [](guest::addr a) { return __atomic_load_n(guest::ptr<uint8_t>(a), __ATOMIC_RELAXED) != 0; };
+    if (flag(0x8e02ac)) return InputMode::Text;       // set while a name is typed
+    return flag(0x8e02d6) ? InputMode::Menu : InputMode::Play;
+}
+
+win32::Options win32_options(const SessionOptions& o) {
+    win32::Options w;
+    w.game_dir = o.settings.game_dir;
+    w.mod_dirs = mods::overlays(o.paths, o.settings);
+    w.overlay_dir = o.paths.data / "written";
+    w.documents_dir = o.save_dir;
+    w.registry_file = o.paths.config / "registry.reg";
+    w.screen_width = o.screen.width; w.screen_height = o.screen.height;
+    w.refresh_rate = o.refresh_rate;
+    w.master_volume = o.settings.master_volume; w.music_volume = o.settings.music_volume;
+    w.effects_volume = o.settings.effects_volume; w.voice_volume = o.settings.voice_volume;
+    w.audio_device = o.settings.audio_device;
+    return w;
+}
+
+bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sink, std::string& error) {
+    if (!guest::init_memory()) { error = "The memory below 4 GiB that the game needs is not available."; return false; }
+    const win32::Options w = win32_options(o);
+    std::error_code ec;
+    for (const fs::path& folder : {w.overlay_dir, w.documents_dir, w.registry_file.parent_path()}) {
+        fs::create_directories(folder, ec);
+        if (ec) { error = "Cannot create " + folder.string() + ": " + ec.message(); return false; }
+    }
+    for (const auto& m : w.mod_dirs) log::info(log::Cat::App, "mod folder {}", m.string());
+    if (o.silent) win32::set_sound_offline();
+    win32::install(w, host);
+    if (!o.silent) {
+        const int channels = o.settings.channels == Channels::Stereo ? 2 : o.settings.channels == Channels::Surround51 ? 6 : o.settings.channels == Channels::Surround71 ? 8 : 0;
+        win32::set_sound_device(o.settings.audio_device, channels);
+        win32::sound_mixer().set_headphones(o.settings.hrtf);
+    }
+    const Graphics& g = o.settings.graphics();
+    win32::input::configure(o.settings.preset == Preset::Classic ? win32::input::kClassic : win32::input::Options{});
+    d3d9::register_d3d9();
+    d3d9::set_sink(sink);
+    d3d9::set_options({.multisample = g.msaa, .max_anisotropy = g.anisotropy, .trilinear = g.texture_filter == TextureFilter::Trilinear});
+    game::write_settings(o.settings, o.screen.width, o.screen.height);
+
+    const auto load = [&](const char* name, bool dll) -> std::optional<guest::Module> {
+        const auto file = resolve_nocase(o.settings.game_dir, name);
+        if (!file) { error = std::string(name) + " was not found in " + o.settings.game_dir.string(); return std::nullopt; }
+        return guest::load_module(*file, dll, error);
+    };
+    if (!load("msvcr71.dll", true)) return false;
+    const auto program = load("Xmen.exe", false);
+    if (!program) return false;
+    if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
+    if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
+    g_loaded.store(true, std::memory_order_release);
+    return guest::start_main(*program, 0x100000, error);
+}
+
+void end_game(int seconds) {
+    using namespace std::chrono_literals;
+    if (win32::window_ready()) win32::post_close();
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(win32::window_ready() ? seconds : 0);
+    while (!guest::has_exited() && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(10ms);
+    if (guest::has_exited()) return;
+    log::warn(log::Cat::App, "the game did not end by itself and is stopped");
+    guest::request_exit(0);
+}
+} // namespace xmn::app

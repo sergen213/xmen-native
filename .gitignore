@@ -1,0 +1,14 @@
+/build*/
+/dist/
+/.local/
+/.references/
+/goal.md
+/*.zip
+/*.rar
+/*.7z
+/*.iso
+/*.pdf
+/*.exe
+compile_commands.json
+/.cache/
+__pycache__/

@@ -1,0 +1,8 @@
+# Starts the game, waits for the main menu, takes a picture and leaves.
+#   xmen-native --headless --no-movies --script scripts/tests/menu.txt --output-dir OUT
+limit 300
+wait_state menu
+wait_steps 90
+state
+shot menu.png
+quit

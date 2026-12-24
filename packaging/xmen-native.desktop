@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=X-Men: The Official Game Native
+GenericName=Action Game
+Comment=Play your own copy of X-Men: The Official Game without Wine
+Comment[de]=Die eigene Kopie von X-Men: The Official Game ohne Wine spielen
+Exec=xmen-launcher
+Icon=xmen-native
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=xmen;wolverine;iceman;nightcrawler;action;
+StartupNotify=true
+StartupWMClass=xmen-native

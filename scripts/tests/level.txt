@@ -1,0 +1,14 @@
+# Walks a few steps in a level.
+#   xmen-native --headless --no-movies --level Statue.StatueB --script scripts/tests/level.txt --output-dir OUT
+limit 600
+wait_state play
+wait_steps 90
+state
+shot start.png
+key W down
+wait_steps 60
+key W up
+wait_steps 15
+state
+shot walked.png
+quit
