@@ -29,7 +29,7 @@ test::Data level(int gap) {
 TEST(Autopilot, MistakesInOrdersAreFoundBeforeTheGameStarts) {
     for (const char* good : {"goto 1 -2.5 3 within 2 steps 90", "goto Door fighting until won", "goto objective", "fight with X.Y until complete Goal", "jump 1 2 3 run 4", "wait until step 2", "invincible"})
         EXPECT_EQ(problem(good), "") << good;
-    for (const char* bad : {"goto", "jump 1 2", "use", "sing", "wait", "play", "fight with Q", "goto 1 2 3 steps 0", "goto 1 2 3 near 4", "wait until state asleep", "wait until step x", "fight until"})
+    for (const char* bad : {"goto", "jump 1 2", "use", "sing", "wait", "play", "fight with Q", "goto 1 2 3 steps 0", "goto 1 2 3 banana 4", "wait until state asleep", "wait until step x", "fight until"})
         EXPECT_NE(problem(bad), "") << bad;
 }
 TEST(PathGrid, TheWayLeadsThroughTheGap) {
