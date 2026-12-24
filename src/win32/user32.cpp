@@ -34,6 +34,7 @@ std::map<uint32_t, Queue> g_queues;    // by guest thread id
 std::map<std::string, std::unique_ptr<Class>> g_classes;
 Window g_window;
 std::atomic<uint32_t> g_hwnd{0};
+std::atomic<bool> g_focused{true};
 uint32_t g_update = 0;                 // the window needs WM_PAINT
 uint32_t g_buttons = 0;
 int32_t g_mouse_x = 0, g_mouse_y = 0;
@@ -86,6 +87,8 @@ bool next(Queue& q, Msg* out, uint32_t lo, uint32_t hi, bool remove) {
 uint32_t PeekMessageA(Msg* out, uint32_t, uint32_t lo, uint32_t hi, uint32_t flags) {
     std::unique_lock k(g_mutex);
     Queue& q = g_queues[current_thread_id()];
+    // Without the focus the main loop 0x449ab0 only empties this queue, as fast as it can.
+    if (!g_focused && g_window.thread == current_thread_id() && q.posted.empty() && q.sent.empty()) g_cv.wait_for(k, std::chrono::milliseconds(10));
     run_sent(k, q);
     q.fresh = false;
     return next(q, out, lo, hi, flags & 1);
@@ -317,6 +320,7 @@ void post_text(std::string_view utf8) {
 }
 void post_control_char(uint32_t c) { post({g_hwnd, WM_CHAR, c, 1, now_ms(), g_mouse_x, g_mouse_y}); }
 void post_focus(bool focused) {
+    g_focused = focused;
     if (!focused) for (auto& k : g_keys) k = false;
     post({g_hwnd, WM_ACTIVATEAPP, focused, 0, now_ms(), 0, 0});
     post({g_hwnd, WM_ACTIVATE, focused, 0, now_ms(), 0, 0});
