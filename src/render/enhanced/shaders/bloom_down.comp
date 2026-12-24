@@ -8,7 +8,7 @@ layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target;
 vec3 at(vec2 uv) {
     vec3 c = textureLod(source, uv, 0.0).rgb;
 #ifdef FIRST
-    c = min(shining(c), 16.0);
+    c = min(shining(c), 2.5);         // the game lets bright things glow already
 #endif
     return c;
 }

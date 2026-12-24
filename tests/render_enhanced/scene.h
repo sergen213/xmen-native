@@ -31,7 +31,7 @@ public:
 
     SceneInput input(gpu::Texture* color, gpu::Texture* depth) const;
     void draw(gpu::Device&, gpu::Texture* color, gpu::Texture* depth, std::array<float, 2> jitter = {});
-    gpu::PipelineDesc pipeline(gpu::Device&);      // position and colour, depth test and write; the matrix is uniform block 0
+    gpu::PipelineDesc pipeline(gpu::Device&, bool depth_only = false); // position and colour, depth test and write; the matrix is uniform block 0
     void draw_quads(gpu::Device&, const std::vector<Quad>&, const gpu::PipelineDesc&);
 
     std::optional<Hit> cast(float x, float y) const; // through the centre of a pixel at whole numbers
@@ -41,7 +41,7 @@ public:
     float width = 0, height = 0;
 private:
     Vec3 eye_{};
-    gpu::Ref<gpu::Program> program_;
+    gpu::Ref<gpu::Program> program_, depth_program_;
 };
 void save_picture(gpu::Device&, gpu::Texture*, const char* name); // into $XMN_FX_PICTURES
 } // namespace xmn::render::enhanced::test

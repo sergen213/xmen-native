@@ -25,7 +25,7 @@ def read_trace(path, step):
     constants, pixel_constants, transforms = {}, {}, {}
     viewport = scissor = None
     draws, clears, copies, found = [], [], [], None
-    summary = None
+    summary, rubbish = None, False
     for line in path.read_text().splitlines():
         if line.startswith("# picture"):
             if found is not None:
@@ -41,6 +41,8 @@ def read_trace(path, step):
         part = head.split()
         method, arguments, caller = part[1].split(".")[1], [int(a, 16) for a in part[2:-1]], part[-1][1:]
         if method in ("SetVertexShaderConstantF", "SetPixelShaderConstantF"):
+            if method.startswith("SetV") and arguments[0] <= 30 < arguments[0] + arguments[2]:
+                rubbish = caller == "4899e2"
             target = constants if method.startswith("SetV") else pixel_constants
             for n in range(arguments[2]):
                 target[arguments[0] + n] = tuple(words[4 * n:4 * n + 4])
@@ -57,7 +59,7 @@ def read_trace(path, step):
         elif summary and method.startswith("Draw"):
             field = dict(re.findall(r"(\w+)=(\[[^\]]*\]|\S+)", summary))
             draws.append(dict(method=method, caller=caller, field=field, constants=dict(constants), pixel=dict(pixel_constants),
-                              viewport=viewport, scissor=scissor, transforms=dict(transforms), primitives=int(field["count"])))
+                              viewport=viewport, scissor=scissor, transforms=dict(transforms), primitives=int(field["count"]), rubbish=rubbish))
             summary = None
     return found, draws, clears, copies
 
@@ -74,6 +76,10 @@ class Mapping:
     def add(self, draw, one, two):
         if self.there.setdefault(one, two) != two or self.back.setdefault(two, one) != one:
             self.wrong.append((draw, one, two, self.there[one], self.back.get(two)))
+
+
+# Written from uninitialised stack memory at 0x4899e2 except for x and w, and read only as x and w: the light tables of the shaders.
+STACK_RUBBISH = {30 + n for n in range(8)}
 
 
 def close(a, b):
@@ -109,7 +115,7 @@ def compare(trace, folder, most=8):
         at = next((n for n, (a, b) in enumerate(zip(order, other_order)) if a != b), min(len(one), len(two)))
         problem("order", f"draw {at}: called from {order[at:at + 3]} / {other_order[at:at + 3]}")
 
-    maps = {name: Mapping(name) for name in ("texture", "shaders", "target", "cull", "depth function", "blend", "stencil", "topology", "vertex layout", "alpha function")}
+    maps = {name: Mapping(name) for name in ("texture", "shaders", "cull", "depth function", "blend", "stencil", "topology", "vertex layout", "alpha function")}
     compared = 0
     for n, (a, b) in enumerate(zip(one, two)):
         f = a["field"]
@@ -119,7 +125,9 @@ def compare(trace, folder, most=8):
             problem("count", f"draw {n}: {indices(primitive, a['primitives'])} / {b['count']}")
         maps["shaders"].add(n, (f["vs"], f["ps"], *(f[f"stage{i}"] for i in range(4) if f"stage{i}" in f), f["fog"][0]) if f["ps"] == "fixed" else (f["vs"], f["ps"], f["fog"][0]),
                             (b["program"],))
-        maps["target"].add(n, f["target"] + str(f["depth"]), json.dumps(frame["targets"][b["targets"]]["size"]) + str(frame["targets"][b["targets"]]["depth"] is not None))
+        size = "x".join(map(str, frame["targets"][b["targets"]]["size"]))
+        if f" {size} " not in f["target"] or (f["depth"] == "[none]") != (frame["targets"][b["targets"]]["depth"] is None):
+            problem("target", f"draw {n}: {f['target']} {f['depth']} / {frame['targets'][b['targets']]}")
         maps["cull"].add(n, f["cull"], b["cull"])
         layout = json.dumps([(x["location"], x["format"], x["offset"]) for x in b["attributes"]])
         maps["vertex layout"].add(n, f["vertex"] + f["vs"], layout + f["vs"])
@@ -137,7 +145,10 @@ def compare(trace, folder, most=8):
         if int(f["mask"], 16) != b["write_mask"]:
             problem("colour mask", f"draw {n}: {f['mask']} / {b['write_mask']}")
         s_on, _, stencil = f["stencil"].partition(":")
-        if (s_on != "0") != ("stencil" in b):
+        no_effect = s_on != "0" and re.match(r"(3,1,1,1,ref=0,|8,1,1,1,)", stencil)      # always passes and keeps the value
+        if no_effect:
+            pass
+        elif (s_on != "0") != ("stencil" in b):
             problem("stencil", f"draw {n}: {f['stencil']} / {b.get('stencil')}")
         elif s_on != "0":
             v, other = re.split(r"[,=]", stencil), b["stencil"]
@@ -146,7 +157,8 @@ def compare(trace, folder, most=8):
                 maps["stencil"].add(n, "operation" + x, f"operation{y}")
             if int(v[5], 16) != b["stencil_reference"] & 0xFFFFFFFF or int(v[7], 16) & 255 != other["read"] & 255 or int(v[9], 16) & 255 != other["write"] & 255:
                 problem("stencil numbers", f"draw {n}: {stencil} / {b['stencil_reference']} {other}")
-        if a["viewport"] and not all(close(x, y) for x, y in zip(a["viewport"], b["viewport"])):
+        # xmen-native moves the viewport by half a pixel, because Direct3D 9 has its pixel centres at whole numbers.
+        if a["viewport"] and not all(close(x, y) for x, y in zip(a["viewport"], [b["viewport"][0] - 0.5, b["viewport"][1] - 0.5, *b["viewport"][2:]])):
             problem("viewport", f"draw {n}: {a['viewport']} / {b['viewport']}")
         if f["scissor"] != "0" and a["scissor"] and a["scissor"] != b["scissor"]:
             problem("scissor", f"draw {n}: {a['scissor']} / {b['scissor']}")
@@ -162,7 +174,7 @@ def compare(trace, folder, most=8):
                 problem("texture size", f"draw {n} stage {i}: {textures[i][1:4]} / {size}")
         if "alpha" in b:
             t_on, _, test = f["test"].partition(":")
-            maps["alpha function"].add(n, test.split(",")[0] if t_on != "0" else "off", b["alpha"][0])
+            maps["alpha function"].add(n, test.split(",")[0] if t_on != "0" else "8", b["alpha"][0])
             if t_on != "0" and abs(int(test.split(",")[1]) / 255 - b["alpha"][1]) > 0.003 and abs(int(test.split(",")[1]) - b["alpha"][1]) > 0.003:
                 problem("alpha reference", f"draw {n}: {test} / {b['alpha']}")
         if "fog" in b:
@@ -177,7 +189,8 @@ def compare(trace, folder, most=8):
                 if words is None:
                     continue
                 compared += 1
-                if not all(close(real(w), v) for w, v in zip(words, value) if v is not None and abs(real(w)) < 1e30):
+                if not all(close(real(w), v) for i, (w, v) in enumerate(zip(words, value))
+                           if v is not None and abs(real(w)) < 1e30 and not (register in STACK_RUBBISH and i in (1, 2) and a["rubbish"])):
                     problem(f"vertex constant c{register}", f"draw {n}: {[round(real(w), 5) for w in words]} / {value}")
         if f["ps"] != "fixed" and "ps_float" in b:
             for register, value in enumerate(b["ps_float"]):

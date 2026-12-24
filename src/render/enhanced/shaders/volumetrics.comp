@@ -18,24 +18,29 @@ float visible(vec3 from, vec3 to, float noise) {
         vec2 at = mix(a, b, t);
         if (!inside_picture(at)) return 1.0;
         float before = 1.0 / mix(a_w, b_w, t) - texelFetch(distance_tex, ivec2(at) >> 2, 2).r;
+        if (length(to - mix(from, to, t)) < 0.7 * METRE) return 1.0;        // the housing of the lamp itself
         if (before > 0.05 * METRE && before < 1.5 * METRE) return 0.0;
     }
     return 1.0;
 }
-// Many lights of the game stand where no lamp is, to brighten a place. Air glows only around those that the picture shows as something
-// bright: the share of bright pixels close to the light.
-float shown(Light l) {
-    if (l.position.z <= 0.1 * METRE) return 0.0;
-    vec2 at = pixel_of(l.position.xyz);
-    float radius = max(0.35 * METRE / l.position.z * abs(frame.project.x), 5.0), bright = 0.0;
-    if (any(lessThan(at, vec2(-radius))) || any(greaterThan(at, frame.size.xy + radius))) return 0.0;
-    for (int i = 0; i < 16; ++i) {
-        float r = sqrt((float(i) + 0.5) / 16.0) * radius, a = float(i) * 2.39996323;
-        ivec2 q = inside(ivec2(at + vec2(cos(a), sin(a)) * r));
-        float z = texelFetch(distance_tex, q, 0).r;
-        if (abs(z - l.position.z) < 1.5 * METRE) bright += smoothstep(0.45, 0.8, most(texelFetch(scene_tex, q, 0).rgb));
+// Many lights of the game stand where no lamp is, to brighten a place, and the others only close to theirs. Air glows around what the
+// picture shows as bright near a light. xyz: the middle of that, w: how much there is.
+vec4 lamp_of(Light l) {
+    if (l.position.z <= 0.1 * METRE) return vec4(0.0);
+    vec2 at = pixel_of(l.position.xyz), sum = vec2(0.0);
+    float radius = max(1.1 * METRE / l.position.z * abs(frame.project.x), 5.0), bright = 0.0;
+    if (any(lessThan(at, vec2(-radius))) || any(greaterThan(at, frame.size.xy + radius))) return vec4(0.0);
+    for (int i = 0; i < 32; ++i) {
+        float r = sqrt((float(i) + 0.5) / 32.0) * radius, a = float(i) * 2.39996323;
+        vec2 q = at + vec2(cos(a), sin(a)) * r;
+        if (!inside_picture(q)) continue;
+        float z = texelFetch(distance_tex, ivec2(q), 0).r;
+        if (abs(z - l.position.z) > 2.0 * METRE) continue;
+        float b = smoothstep(0.55, 0.85, most(texelFetch(scene_tex, ivec2(q), 0).rgb));
+        bright += b;
+        sum += q * b;
     }
-    return smoothstep(0.1, 0.35, bright / 16.0);
+    return bright > 0.0 ? vec4(view_at(sum / bright, l.position.z), smoothstep(0.02, 0.1, bright / 32.0)) : vec4(0.0);
 }
 void main() {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
@@ -49,8 +54,9 @@ void main() {
         Light l = lights[i];
         float range = l.position.w;
         if (range <= 0.0) continue;
-        float weight = shown(l);
-        if (weight <= 0.0) continue;
+        vec4 lamp = lamp_of(l);
+        if (lamp.w <= 0.0) continue;
+        l.position.xyz = lamp.xyz;
         range = min(range, 6.0 * METRE);
         float middle = dot(l.position.xyz, view), off2 = dot(l.position.xyz, l.position.xyz) - middle * middle, half2 = range * range - off2;
         if (half2 <= 0.0) continue;
@@ -70,7 +76,7 @@ void main() {
             float phase = 0.8775 / pow(1.1225 - 0.7 * dot(view, to_light), 1.5);
             found += arrives * phase * (off * off + t * t) * visible(at, l.position.xyz, noise);
         }
-        sum += weight * found * (to - from) / (off * float(parameters.samples));
+        sum += lamp.w * found * (to - from) / (off * float(parameters.samples));
     }
     imageStore(target, p, vec4(sum * parameters.density / (4.0 * kPi * METRE), z));
 }

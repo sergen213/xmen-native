@@ -13,6 +13,10 @@ gpu::Texture* Occlusion::run(Toolbox& t, const Surfaces& s, AmbientOcclusion kin
         const struct alignas(16) { float radius; int samples; } p{0.9f * metre, 10};
         t.parameters(p);
         t.run(t.compute("ssao.comp"), rough_.get());
+    } else if (kind == AmbientOcclusion::RayTraced) {
+        const struct alignas(16) { float radius; int rays; } p{2.5f * metre, 4};
+        t.parameters(p);
+        t.run(t.compute("ray_occlusion.comp"), rough_.get());
     } else {
         const struct alignas(16) { float radius; int slices, steps; } p{1.6f * metre, 2, 4};
         t.parameters(p);

@@ -20,10 +20,12 @@ constexpr uint32_t kMostLights = 32;
 std::vector<GpuLight> sort_lights(const SceneInput&, const View&);
 gpu::Slice bind_lights(Toolbox&, std::span<const GpuLight>);
 
+void bind_rays(Toolbox&, const RayWorld&);         // the scene and storage slot 3
+
 // ---- opaque scene ------------------------------------------------------------------------------------
 class Occlusion {                                  // half size: open share, distance
 public:
-    gpu::Texture* run(Toolbox&, const Surfaces&, AmbientOcclusion, float metre);
+    gpu::Texture* run(Toolbox&, const Surfaces&, AmbientOcclusion, float metre); // RayTraced: after bind_rays()
 private:
     gpu::Ref<gpu::Texture> rough_, smooth_;
 };
@@ -49,7 +51,7 @@ private:
 };
 class Bounce {                                     // half size: light
 public:
-    gpu::Texture* run(Toolbox&, const Surfaces&, const Radiance&, gpu::Texture* motion, float metre);
+    gpu::Texture* run(Toolbox&, const Surfaces&, const Radiance&, gpu::Texture* motion, float metre, bool rays = false);
     void reset() { denoiser_.reset(); }
 private:
     gpu::Ref<gpu::Texture> rough_;
@@ -57,7 +59,7 @@ private:
 };
 class ScreenReflections {                          // half size: light * certainty, certainty
 public:
-    gpu::Texture* run(Toolbox&, const Surfaces&, const Radiance&, gpu::Texture* material, gpu::Texture* motion, float metre);
+    gpu::Texture* run(Toolbox&, const Surfaces&, const Radiance&, gpu::Texture* material, gpu::Texture* motion, float metre, bool rays = false);
     void reset() { denoiser_.reset(); }
 private:
     gpu::Ref<gpu::Texture> rough_;

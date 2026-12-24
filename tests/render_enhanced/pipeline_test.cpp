@@ -14,15 +14,24 @@ protected:
         scene.box({1.2f, 0, 4}, {1.5f, 0.3f, 4.3f}, {1, 1, 0.9f, 1});
         scene.lights = {{.kind = Light::Kind::Directional, .direction = {1, -1, 0.3f}, .color = {0.8f, 0.8f, 0.8f}},
                         {.kind = Light::Kind::Point, .position = {-1.5f, 2, 5}, .color = {3, 2, 1}, .range = 6}};
+        scene.box({-1.7f, 1.9f, 4.9f}, {-1.3f, 2.1f, 5.1f}, {1, 1, 1, 1}); // the lamp
         look(0);
     }
     void look(float x) { scene.look({x, 2, -1}, {x * 0.5f, 0.7f, 5}, kWidth, kHeight); }
+    void TearDown() override { material = {}; EnhancedTest::TearDown(); }
+    Ref<Texture> material;                         // everything mirrors a little
     void picture(Pipeline& p, bool cut = false) {
+        if (!material || material->desc().width != color->desc().width) {
+            material = make_target(color->desc().width, color->desc().height);
+            begin(material.get(), gpu::Load::Clear, {0.3f, 0.3f, 0, 1});
+            dev().end_pass();
+        }
         p.begin_picture();
         scene.draw(dev(), color.get(), depth.get(), p.jitter());
         SceneInput in = scene.input(color.get(), depth.get());
         in.jittered = true;
         in.cut = cut;
+        in.material = material.get();
         p.opaque_done(in);
         p.scene_done(in);
         EXPECT_EQ(dev().last_error(), "");
@@ -67,7 +76,8 @@ TEST_P(PipelineTest, EachOptionWorksAlone) {
         {"auto exposure", {.tone_map = ToneMap::Agx, .auto_exposure = true}}, {"fxaa", {.post_aa = PostAa::Fxaa}}, {"smaa", {.post_aa = PostAa::Smaa}},
         {"taa", {.post_aa = PostAa::Taa}}, {"sharpening", {.sharpening = 50}},
         {"tone curve", {.tone_map = ToneMap::Aces}, false}, {"exposure without a curve", {.exposure = 2, .auto_exposure = true}, false},
-        {"soft particles", {.soft_particles = true}, false}};
+        {"soft particles", {.soft_particles = true}, false}, {"ice without ice", {.improved_ice = true}, false},
+        {"shadows without characters", {.shadows = Shadows::High}, false}};
     for (const uint32_t samples : {1u, 4u}) {
         if (samples > dev().info().max_samples) continue;
         targets(samples);
@@ -84,7 +94,7 @@ TEST_P(PipelineTest, EachOptionWorksAlone) {
                 EXPECT_LT(d, 0.12f) << "still the same picture";
             } else EXPECT_EQ(after.bytes, before.bytes);
             if (samples == 1) save_picture(dev(), color.get(), (std::string("one-") + c.name).c_str());
-            EXPECT_EQ(p.scene_distance() != nullptr, c.g.soft_particles || c.g.ambient_occlusion != AmbientOcclusion::Off || c.g.contact_shadows ||
+            EXPECT_EQ(p.scene_distance() != nullptr, c.g.soft_particles || c.g.improved_ice || c.g.shadows != Shadows::Original || c.g.ambient_occlusion != AmbientOcclusion::Off || c.g.contact_shadows ||
                       c.g.reflections != Reflections::Off || c.g.global_illumination != GlobalIllumination::Off || c.g.volumetrics != Volumetrics::Off || c.g.post_aa == PostAa::Taa);
         }
     }
@@ -95,7 +105,7 @@ TEST_P(PipelineTest, PresetsRunWithMovingCameraAndNewSizes) {
     for (const Preset preset : {Preset::Low, Preset::Medium, Preset::High, Preset::Ultra, Preset::Cinematic}) {
         SCOPED_TRACE(name_of(preset));
         p.configure(graphics_of(preset));
-        EXPECT_EQ(p.notes().empty(), preset != Preset::Cinematic);
+        EXPECT_EQ(p.notes().empty(), preset != Preset::Cinematic || dev().ray_tracing() != nullptr);
         targets(graphics_of(preset).msaa > 1 ? std::min(4u, dev().info().max_samples) : 1); // software drivers know 1 and 4 only
         for (int n = 0; n < 3; ++n) { look(float(n) * 0.05f); picture(p); next_frame(); }
         save_picture(dev(), color.get(), std::string(name_of(preset)).c_str());

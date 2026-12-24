@@ -16,3 +16,8 @@ endforeach()
 # Measurement on the graphics card, not run by ctest: scripts/gpu.sh .../enhanced_bench vulkan 2560 1440
 add_executable(enhanced_bench enhanced_bench.cpp scene.cpp)
 target_link_libraries(enhanced_bench PRIVATE xmn_render_enhanced)
+
+# The part that reads the frames of the game; no GPU.
+add_executable(xmn_scene_reader_tests scene_reader_test.cpp ../shader/asm.cpp)
+target_link_libraries(xmn_scene_reader_tests PRIVATE xmn_render GTest::gtest_main)
+gtest_discover_tests(xmn_scene_reader_tests TEST_PREFIX render_enhanced.)

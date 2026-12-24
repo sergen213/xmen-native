@@ -21,7 +21,7 @@ void main() {
     if (gl_LocalInvocationIndex != 0u) return;
     for (int i = 1; i < 64; ++i) sum += sums[i];
     float average = sum.x / sum.y, middle = log2(luma(expand(vec3(0.15))));    // what most of the game's places have
-    float wanted = clamp((middle - average) * parameters.part, -parameters.most_stops, parameters.most_stops);
+    float wanted = clamp((middle - average) * parameters.part, -0.5 * parameters.most_stops, parameters.most_stops); // bright places stay bright
     exposure.measured = average;
     exposure.adapted = parameters.restart != 0 ? wanted : mix(wanted, exposure.adapted, exp(-frame.depth_scale.w * parameters.speed));
 }

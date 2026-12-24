@@ -1395,7 +1395,8 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*) {
     if (HMODULE runtime = GetModuleHandleA("msvcr71.dll")) {
         char path[MAX_PATH];
         GetModuleFileNameA(runtime, path, sizeof path);
-        event(format("C library %s", path));
+        const bool wines = !memcmp(reinterpret_cast<const char*>(runtime) + 0x40, "Wine builtin DLL", 16);
+        event(format("C library %s%s", path, wines ? ", Wine's own instead of the game's" : ""));
         hook_imports(runtime);
     }
     CreateThread(nullptr, 0, scenario, nullptr, 0, nullptr);

@@ -12,10 +12,12 @@ void Pipeline::configure(const Graphics& wanted, float headroom) {
         option = to;
         notes_ += notes_.empty() ? text : std::string("; ") + text;
     };
-    instead(g.ambient_occlusion, AmbientOcclusion::RayTraced, AmbientOcclusion::Gtao, "ambient occlusion: GTAO instead of rays");
-    instead(g.reflections, Reflections::RayTraced, Reflections::ScreenSpace, "reflections: screen space instead of rays");
-    instead(g.global_illumination, GlobalIllumination::RayTraced, GlobalIllumination::ScreenSpace, "global illumination: screen space instead of rays");
-    instead(g.shadows, Shadows::RayTraced, Shadows::Ultra, "shadows: shadow maps instead of rays");
+    if (!tools_.device.ray_tracing()) {
+        instead(g.ambient_occlusion, AmbientOcclusion::RayTraced, AmbientOcclusion::Gtao, "ambient occlusion: GTAO instead of rays");
+        instead(g.reflections, Reflections::RayTraced, Reflections::ScreenSpace, "reflections: screen space instead of rays");
+        instead(g.global_illumination, GlobalIllumination::RayTraced, GlobalIllumination::ScreenSpace, "global illumination: screen space instead of rays");
+        instead(g.shadows, Shadows::RayTraced, Shadows::Ultra, "shadows: shadow maps instead of rays");
+    }
     headroom_ = std::max(headroom, 1.f);
     if (g == options_) return;
     // Targets of passes that are now off go; the others keep their history unless their input changed.
@@ -97,7 +99,12 @@ void Pipeline::opaque_done(const SceneInput& in) {
     if (!opaque_active() || !prepare(in, true) || !distance_valid_) return;
     const bool contact = options_.contact_shadows && lights_ > 0;
     const bool bounce = options_.global_illumination != GlobalIllumination::Off, mirror = options_.reflections != Reflections::Off && in.material;
-    const bool occlusion = options_.ambient_occlusion != AmbientOcclusion::Off, shadows = options_.shadows != Shadows::Original && !in.shadows.empty() && in.shadow_atlas;
+    const bool occlusion = options_.ambient_occlusion != AmbientOcclusion::Off, rays = in.rays.scene != nullptr;
+    // Without rays in this picture the best of the others stands in.
+    const auto usable = [&](auto wanted, auto other) { return !rays && wanted == decltype(wanted)::RayTraced ? other : wanted; };
+    const Shadows shadow_kind = usable(options_.shadows, Shadows::Ultra);
+    const bool shadows = options_.shadows != Shadows::Original && !in.shadows.empty() && (in.shadow_atlas || shadow_kind == Shadows::RayTraced);
+    if (rays) bind_rays(tools_, in.rays);
     if (!contact && !bounce && !mirror && !occlusion && !shadows) return; // soft particles need the distance only
     surfaces_.find_normals(tools_);
     normals_valid_ = bool(surfaces_.normals);
@@ -105,12 +112,12 @@ void Pipeline::opaque_done(const SceneInput& in) {
     if (!scene || !normals_valid_) return;
 
     Lighting l;
-    if (occlusion) l.occlusion = occlusion_.run(tools_, surfaces_, options_.ambient_occlusion, in.metre);
+    if (occlusion) l.occlusion = occlusion_.run(tools_, surfaces_, usable(options_.ambient_occlusion, AmbientOcclusion::Gtao), in.metre);
     if (contact) l.contact = contact_.run(tools_, surfaces_, lights_, in.metre);
-    if (shadows) l.shadows = shadows_.run(tools_, surfaces_, in, now_, options_.shadows);
+    if (shadows) l.shadows = shadows_.run(tools_, surfaces_, in, now_, shadow_kind);
     if (bounce || mirror) radiance_.run(tools_, scene);
-    if (bounce) l.bounce = bounce_.run(tools_, surfaces_, radiance_, in.motion, in.metre);
-    if (mirror) l.reflections = reflections_.run(tools_, surfaces_, radiance_, in.material, in.motion, in.metre);
+    if (bounce) l.bounce = bounce_.run(tools_, surfaces_, radiance_, in.motion, in.metre, rays && options_.global_illumination == GlobalIllumination::RayTraced);
+    if (mirror) l.reflections = reflections_.run(tools_, surfaces_, radiance_, in.material, in.motion, in.metre, rays && options_.reflections == Reflections::RayTraced);
     apply_lighting(tools_, surfaces_, l, scene, in.material, in.color);
 }
 

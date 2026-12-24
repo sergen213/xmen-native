@@ -69,16 +69,17 @@ SceneInput Scene::input(gpu::Texture* color, gpu::Texture* depth) const {
     return in;
 }
 
-gpu::PipelineDesc Scene::pipeline(gpu::Device& d) {
-    if (!program_) program_ = d.create_program({R"(
+gpu::PipelineDesc Scene::pipeline(gpu::Device& d, bool depth_only) {
+    static const char* const vertex = R"(
         layout(XMN_UBO(0), std140) uniform Transform { mat4 view, projection; };
         layout(location = 0) in vec3 position;
         layout(location = 1) in vec4 color;
         layout(location = 0) out vec4 v_color;
-        void main() { v_color = color; gl_Position = projection * (view * vec4(position, 1.0)); })",
-        "layout(location = 0) in vec4 v_color; layout(location = 0) out vec4 oC0; void main() { oC0 = v_color; }", "test scene"});
+        void main() { v_color = color; gl_Position = projection * (view * vec4(position, 1.0)); })";
+    if (!program_) program_ = d.create_program({vertex, "layout(location = 0) in vec4 v_color; layout(location = 0) out vec4 oC0; void main() { oC0 = v_color; }", "test scene"});
+    if (!depth_program_) depth_program_ = d.create_program({vertex, "", "test scene, depth"});
     gpu::PipelineDesc p;
-    p.program = program_.get();
+    p.program = (depth_only ? depth_program_ : program_).get();
     p.attributes[0] = {0, 0, gpu::VertexFormat::Float3, 0};
     p.attributes[1] = {1, 0, gpu::VertexFormat::Float4, 12};
     p.attribute_count = 2;

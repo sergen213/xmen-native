@@ -37,6 +37,7 @@ struct SceneFacts {
     std::vector<enhanced::Light> lights;           // world space, each once
     std::vector<Shadow> shadows;
     bool shadows_complete = false;                 // every shadow volume found its character
+    std::vector<uint32_t> solid;                   // of the main scene, without the sky and what has holes in its texture
     std::vector<uint32_t> mirrors;                 // solid draws of the main scene with VertexFacts::mirrors
     std::vector<const d3d9::Draw*> ice;            // those of them that are ice
     enhanced::Fog fog;

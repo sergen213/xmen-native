@@ -76,7 +76,7 @@ TEST_P(GradingTest, TheMeterAdaptsSlowlyAndOnlyInPart) {
         return out;
     };
     ExposureMeter m;
-    const Ref<Texture> dark = plain(0.1f), middle = plain(0.42f), bright = plain(1);
+    const Ref<Texture> dark = plain(0.02f), middle = plain(0.15f), bright = plain(1);
     start(middle.get(), 1);
     m.run(*tools, middle.get());
     EXPECT_NEAR(state(m)[0], 0, 0.02f) << "a middle picture stays as it is";
@@ -84,20 +84,20 @@ TEST_P(GradingTest, TheMeterAdaptsSlowlyAndOnlyInPart) {
     const float first = state(m)[0];
     EXPECT_GT(first, 0);
     EXPECT_LT(first, 0.05f) << "one picture is a sixtieth of a second";
-    EXPECT_NEAR(state(m)[1], std::log2(aces_back(to_light(26 / 255.f))), 0.05f);
+    EXPECT_NEAR(state(m)[1], std::log2(std::max(aces_back(to_light(5 / 255.f)), 0.002f)), 0.05f);
     start(dark.get(), 1, 60);
     m.run(*tools, dark.get());
     EXPECT_GT(state(m)[0], 0.3f);
-    EXPECT_LE(state(m)[0], 0.8f);
+    EXPECT_LE(state(m)[0], 0.351f);
     m.run(*tools, bright.get());
-    EXPECT_NEAR(state(m)[0], -0.8f, 0.001f);
+    EXPECT_NEAR(state(m)[0], -0.175f, 0.001f) << "bright places stay bright";
     start(dark.get(), 1);
     m.reset();
     m.run(*tools, dark.get());
     EXPECT_GT(state(m)[0], 0.3f) << "starts adapted";
     // It reaches the picture.
     Grading g;
-    EXPECT_GT(read(g.run(*tools, surfaces, {.scene = dark.get(), .meter = &m})).color(9, 9)[0], 0.12f);
+    EXPECT_GT(read(g.run(*tools, surfaces, {.scene = dark.get(), .meter = &m})).color(9, 9)[0], 5.5f / 255);
 }
 
 TEST_P(GradingTest, BloomSpreadsBrightThingsOnly) {

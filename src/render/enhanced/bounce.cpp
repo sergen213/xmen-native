@@ -45,7 +45,7 @@ gpu::Texture* Denoiser::run(Toolbox& t, gpu::Texture* signal, const Surfaces& s,
     return result;
 }
 
-gpu::Texture* Bounce::run(Toolbox& t, const Surfaces& s, const Radiance& light, gpu::Texture* motion, float metre) {
+gpu::Texture* Bounce::run(Toolbox& t, const Surfaces& s, const Radiance& light, gpu::Texture* motion, float metre, bool rays) {
     const Toolbox::Scope scope(t, "fx global illumination");
     t.shape(rough_, "bounced light with noise", gpu::Format::RGBA16F, s.distance->desc().width / 2, s.distance->desc().height / 2);
     const struct alignas(16) { float radius; int slices, steps; } p{5.f * metre, 2, 6};
@@ -54,11 +54,16 @@ gpu::Texture* Bounce::run(Toolbox& t, const Surfaces& s, const Radiance& light, 
     t.read(1, s.normals.get());
     t.read(2, light.texture.get(), kLinearMips);
     t.write(0, rough_);
-    t.run(t.compute("bounce.comp"), rough_.get());
-    return rough_ ? denoiser_.run(t, rough_.get(), s, motion, {16, 1.5f, 3}) : nullptr;
+    if (rays) {
+        const struct alignas(16) { float reach; } q{12.f * metre};
+        t.parameters(q);
+        t.run(t.compute("ray_light.comp"), rough_.get());
+    } else t.run(t.compute("bounce.comp"), rough_.get());
+    // One ray for each pixel is far noisier than a search with many steps.
+    return rough_ ? denoiser_.run(t, rough_.get(), s, motion, rays ? Denoiser::How{32, 3.f, 5} : Denoiser::How{16, 1.5f, 3}) : nullptr;
 }
 
-gpu::Texture* ScreenReflections::run(Toolbox& t, const Surfaces& s, const Radiance& light, gpu::Texture* material, gpu::Texture* motion, float metre) {
+gpu::Texture* ScreenReflections::run(Toolbox& t, const Surfaces& s, const Radiance& light, gpu::Texture* material, gpu::Texture* motion, float metre, bool rays) {
     const Toolbox::Scope scope(t, "fx reflections");
     t.shape(rough_, "reflections with noise", gpu::Format::RGBA16F, s.distance->desc().width / 2, s.distance->desc().height / 2);
     const struct alignas(16) { float reach, thickness; int steps; } p{12.f * metre, 0.4f * metre, 32};
@@ -68,7 +73,11 @@ gpu::Texture* ScreenReflections::run(Toolbox& t, const Surfaces& s, const Radian
     t.read(2, light.texture.get(), kLinearMips);
     t.read(3, material);
     t.write(0, rough_);
-    t.run(t.compute("reflect.comp"), rough_.get());
+    if (rays) {
+        const struct alignas(16) { float reach; } q{30.f * metre};
+        t.parameters(q);
+        t.run(t.compute("ray_light.comp", "#define MIRROR\n"), rough_.get());
+    } else t.run(t.compute("reflect.comp"), rough_.get());
     // Reflections do not move with their surface, so the past is trusted for a short time only.
     return rough_ ? denoiser_.run(t, rough_.get(), s, motion, {6, 1.0f, 1}) : nullptr;
 }

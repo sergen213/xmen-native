@@ -42,6 +42,10 @@ constexpr uint32_t kMostShadows = 16;
 // Looks from the light at the sphere that holds everything that casts.
 ShadowTile make_shadow_tile(Vec3 light, Vec3 center, float radius, std::array<float, 4> area);
 
+// Solid geometry for ray tracing, in the shaders' view space. Null: this picture has none.
+struct RayWorld { gpu::AccelerationStructure* scene = nullptr; gpu::Slice colors; };
+constexpr uint8_t character_mask(size_t shadow) { return uint8_t(2u << shadow % 7); } // bit 0: everything else
+
 struct SceneInput {
     gpu::Texture* color = nullptr;                 // as the game draws it: display gamma. Read and written
     gpu::Texture* depth = nullptr;                 // may be multisampled. Read only
@@ -56,6 +60,7 @@ struct SceneInput {
     Fog fog;                                       // that the colours already contain
     std::span<const ShadowTile> shadows;           // of characters, drawn into shadow_atlas
     gpu::Texture* shadow_atlas = nullptr;          // depth
+    RayWorld rays;
     // Optional pictures of the size of `color`, from draws that are repeated with other shaders.
     gpu::Texture* motion = nullptr;                // RG: previous pixel position minus this one, for moving objects; both 0: nothing known
     gpu::Texture* material = nullptr;              // R: share of light mirrored at a right angle, G: roughness, A: 1 where known

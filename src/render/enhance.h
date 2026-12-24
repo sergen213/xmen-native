@@ -3,6 +3,7 @@
 #include "core/config.h"
 #include "render/enhanced/pipeline.h"
 #include "render/executor.h"
+#include "render/ray_scene.h"
 #include "render/scene.h"
 #include <memory>
 #include <string>
@@ -25,7 +26,7 @@ public:
 
 private:
     bool describe(const ScenePoint&, enhanced::SceneInput&);
-    void draw_shadow_maps(const ScenePoint&);
+    void draw_shadow_maps(const ScenePoint&, bool draw); // false: only finds out where they would be
     void follow_lights(std::span<const enhanced::Light>);
     void draw_ice(const enhanced::SceneInput&);
     gpu::Texture* draw_materials(const ScenePoint&, const enhanced::SceneInput&);
@@ -34,6 +35,7 @@ private:
     std::unique_ptr<enhanced::Pipeline> pipeline_;
     Graphics graphics_;
     SceneReader scene_{&Executor::contents};
+    RayScene rays_{&Executor::contents};
     struct Lamp { enhanced::Light light; float level = 0; bool seen = false; };
     std::vector<Lamp> lamps_;                      // the game names only the lights of what it draws; they fade in and out here
     std::vector<enhanced::Light> lights_;

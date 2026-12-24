@@ -10,6 +10,7 @@ using enhanced::Vec3;
 void Enhancer::device_lost() {
     pipeline_.reset();
     atlas_ = materials_ = materials_resolved_ = {};
+    rays_.clear();
     changed_ = true;
     soft_ = replace_shadows_ = false;
 }
@@ -63,11 +64,15 @@ bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
 
 // The characters once more, as seen from the lights that the game shadows them with. Its vertex shaders stay; only the four rows of
 // the matrix from object to clip space are other ones.
-void Enhancer::draw_shadow_maps(const ScenePoint& p) {
+void Enhancer::draw_shadow_maps(const ScenePoint& p, bool draw) {
     const SceneFacts& f = scene_.facts();
     const uint32_t size = enhanced::CharacterShadows::tile_size(graphics_.shadows), columns = f.shadows.size() > 4 ? 4 : f.shadows.size() > 1 ? 2 : 1;
     const uint32_t rows = (uint32_t(f.shadows.size()) + columns - 1) / columns, width = size * columns, height = size * rows;
     gpu::Device& device = executor_.device();
+    if (!draw) {
+        for (const SceneFacts::Shadow& s : f.shadows) tiles_.push_back(enhanced::make_shadow_tile(s.light, s.center, s.radius, {}));
+        return;
+    }
     if (!atlas_ || atlas_->desc().width < width || atlas_->desc().height < height)
         atlas_ = device.create_texture({.format = gpu::Format::D32F, .width = std::max(width, atlas_ ? atlas_->desc().width : 0), .height = std::max(height, atlas_ ? atlas_->desc().height : 0),
                                         .target = true, .name = "character shadows"});
@@ -144,6 +149,7 @@ gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::Scen
     device.begin_pass(pass);
     for (const uint32_t n : f.mirrors) {
         const d3d9::Draw& d = p.frame->draws[n];
+        if (caller::character(d.caller)) continue;  // too small and too round for what is on the screen to be of use
         auto* pipeline = static_cast<Pipeline*>(d.pipeline->render_data);
         if (!pipeline || !pipeline->program || !d.ps || leave_out(d)) continue;
         const bool constant = d.ps->info.float_constants > 1;  // the shader with the strength in c1.w
@@ -225,9 +231,18 @@ void Enhancer::draw_ice(const enhanced::SceneInput& in) {
 }
 
 void Enhancer::opaque_done(const ScenePoint& p) {
-    if (replace_shadows_) draw_shadow_maps(p);
+    const bool traces = graphics_.shadows == Shadows::RayTraced || graphics_.ambient_occlusion == AmbientOcclusion::RayTraced ||
+                        graphics_.reflections == Reflections::RayTraced || graphics_.global_illumination == GlobalIllumination::RayTraced;
+    enhanced::RayWorld rays;
+    if (traces && p.targets && p.has_camera) {
+        executor_.device().begin_scope("fx ray scene");
+        rays = rays_.build(executor_.device(), *p.frame, p.data, scene_, {p.view, p.projection});
+        executor_.device().end_scope();
+    }
+    if (replace_shadows_) draw_shadow_maps(p, !(rays.scene && graphics_.shadows == Shadows::RayTraced));
     enhanced::SceneInput in;
     if (!describe(p, in)) return;
+    in.rays = rays;
     if (graphics_.reflections != Reflections::Off) in.material = draw_materials(p, in);
     pipeline_->opaque_done(in);
     if (replace_ice_) draw_ice(in);

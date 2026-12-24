@@ -53,6 +53,13 @@ protected:
         surfaces.find_normals(*tools);
     }
     void next_frame() { dev().end_frame(); dev().begin_frame(); }
-    Color at(const Image& i, std::array<float, 2> pixel, int divide = 1) { return i.color(uint32_t(std::lround(pixel[0])) / uint32_t(divide), uint32_t(std::lround(pixel[1])) / uint32_t(divide)); }
+    Color at(const Image& i, std::array<float, 2> pixel, int divide = 1) {
+        const long x = std::lround(pixel[0]), y = std::lround(pixel[1]);
+        if (x < 0 || y < 0 || x / divide >= long(i.width) || y / divide >= long(i.height)) {
+            ADD_FAILURE() << "pixel " << x << ", " << y << " is outside of the picture";
+            return {};
+        }
+        return i.color(uint32_t(x / divide), uint32_t(y / divide));
+    }
 };
 } // namespace xmn::render::enhanced::test

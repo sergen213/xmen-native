@@ -111,7 +111,8 @@ if [ "$XMN_REF_INNER" = session ]; then
 fi
 
 # winebus and wineusb look for devices that the sandbox hides, for up to a minute.
-export WINEDLLOVERRIDES="winemenubuilder.exe,mscoree,mshtml,winebus.sys,wineusb.sys,winebth.sys=d"
+# msvcr71: the C runtime that the game brings along. Wine's own one rounds acos, sin and others differently.
+export WINEDLLOVERRIDES="msvcr71=n;winemenubuilder.exe,mscoree,mshtml,winebus.sys,wineusb.sys,winebth.sys=d"
 
 mkdir -p -m 1777 /tmp/.X11-unix
 Xwayland -displayfd 6 -geometry "$XMN_REF_SCREEN" -ac -noreset 6>/tmp/display 2>/tmp/xwayland.log &

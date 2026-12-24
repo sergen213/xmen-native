@@ -196,6 +196,7 @@ const SceneFacts& SceneReader::read(const Frame& frame, const Targets& targets, 
             const auto same = std::ranges::find_if(viewports, [&](const auto& v) { return std::memcmp(&v.first, &d.viewport, sizeof d.viewport) == 0; });
             if (same != viewports.end()) ++same->second; else viewports.emplace_back(d.viewport, 1);
         }
+        if (solid && !(d.ps ? d.pipeline->pixel_key : d.pipeline->fixed_pixel.common).alpha_test) facts_.solid.push_back(n);
         if (solid && caller::character(d.caller)) characters.push_back({n, world});
         if (solid && f.mirrors && d.texture_count > 1) {
             facts_.mirrors.push_back(n);
@@ -246,6 +247,7 @@ const SceneFacts& SceneReader::read(const Frame& frame, const Targets& targets, 
         for (const Solid& c : characters) if (near(c.world, s.world)) s.casters.push_back(c.draw);
     facts_.shadows_complete = !facts_.shadows.empty() && volumes == facts_.shadows.size() && std::ranges::none_of(facts_.shadows, [](const auto& s) { return s.casters.empty(); });
     if (const auto most = std::ranges::max_element(viewports, {}, [](const auto& v) { return v.second; }); most != viewports.end()) facts_.viewport = most->first;
+    std::erase_if(facts_.solid, [&](uint32_t n) { return frame.draws[n].viewport.min_depth != facts_.viewport.min_depth; }); // the sky
     if (const auto most = std::ranges::max_element(fogs, {}, [](const auto& k) { return k.second; }); most != fogs.end()) {
         const auto& q = *reinterpret_cast<const shader::DrawParams*>(data.data() + most->first);
         facts_.fog = {true, q.fog_start, q.fog_end, {q.fog_color[0], q.fog_color[1], q.fog_color[2]}};
