@@ -24,11 +24,15 @@ struct ExecuteStats {
 };
 
 // Where the enhanced renderer attaches; see docs/rendering.md. Called outside passes, between begin_frame and end_frame.
+struct FrameCamera { std::array<float, 16> view{}, projection{}; }; // row vectors, as D3DMATRIX
 struct ScenePoint {
     const d3d9::Frame* frame = nullptr;
     const d3d9::Targets* targets = nullptr;        // of the main scene
     uint32_t command = 0;                          // the first command that has not been executed
     std::span<const std::byte> data;               // replaces Frame::data (interpolated constants)
+    bool has_camera = false;                       // of the picture, which may lie between two steps of the game
+    std::array<float, 16> view{}, projection{};
+    gpu::Viewport viewport;                        // as recorded, of the scene's first draw
 };
 class Hooks {
 public:
@@ -37,6 +41,7 @@ public:
     virtual void opaque_done(const ScenePoint&) {} // everything solid is in colour and depth; particles and glass follow
     virtual void scene_done(const ScenePoint&) {}  // the last 3D draw is done; the game's own glow and the HUD follow
     virtual void before_hud(const ScenePoint&) {}  // the next draw belongs to the HUD
+    virtual std::array<float, 2> scene_shift() const { return {}; } // pixels, added to the viewport of the 3D draws of the main scene
     virtual void device_lost() {}                  // drop every gpu object
 };
 // Positions in Frame::commands, found by analyse_scene(); kNone where the frame has no such place.
@@ -53,6 +58,7 @@ public:
 
 struct ExecuteOptions {
     std::span<const std::byte> data;               // instead of Frame::data, same layout; empty: Frame::data
+    const FrameCamera* camera = nullptr;           // instead of the frame's own, when `data` was changed
     bool replay = false;                           // the frame was executed before: only pictures are drawn again
     bool wireframe = false;
     bool pass_timings = false;
@@ -77,6 +83,8 @@ public:
 
     // The colour or depth texture in a form that can be sampled: resolved, with pending clears done. Outside passes.
     gpu::Texture* readable(d3d9::TextureResource&);
+    // The texture itself for others to read and write, with pending clears done. Outside passes.
+    gpu::Texture* lend(d3d9::TextureResource&);
     // Draws a rectangle of a texture into a rectangle of a target. Outside passes.
     void draw_quad(gpu::Texture* from, const gpu::Region&, gpu::Texture* to, const gpu::Region&, gpu::Filter);
     void forget_bindings() { bound_ = {}; uniforms_ = {}; } // after somebody else used the device
@@ -118,7 +126,7 @@ private:
         std::array<gpu::Slice, 4> streams{};
         gpu::Slice indices;
         std::array<gpu::Texture*, 8> textures{};
-        uint32_t number = 0;                       // in Frame::draws
+        bool shifted = false;                      // Hooks::scene_shift() applies
     };
     struct Op { d3d9::CommandType type; uint32_t index; };       // Draw: prepared_; others: Frame::commands
     struct PendingClear {
@@ -189,6 +197,8 @@ private:
 
     // The pass that is being collected.
     uint64_t pass_ = 0;
+    const d3d9::TextureResource* scene_depth_ = nullptr; // of the main scene, when its draws are shifted
+    std::array<float, 2> shift_{};
     const d3d9::Targets* targets_ = nullptr;       // null: nothing to draw yet
     TargetFormats formats_;
     std::vector<Op> ops_;

@@ -23,6 +23,8 @@ void set_step_hook(void (*)(uint64_t step));
 // Steps and pictures alternate without waiting, and a manual clock (win32::set_manual_clock) advances by 33 ms per step:
 // the same input then gives the same run on every computer.
 void set_lockstep(bool);
+// In lockstep: one picture after so many steps, for runs that nobody watches. Part of what must be equal for equal runs.
+void set_picture_every(int steps);
 // The renderer shows each picture until the next one anyway, or makes its own in between: draw every step once and sleep until the next.
 void set_draw_steps_once(bool);
 

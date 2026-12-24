@@ -61,8 +61,13 @@ TEST(HudCanvas, NeverStretchesAndNeverLosesUnits) {
         EXPECT_GE(s.width, 600);
         EXPECT_GE(s.height, 450);
     }
-    EXPECT_EQ(hud_canvas(800, 600, 2), (Size{300, 225}));
+    EXPECT_EQ(hud_canvas(800, 600, 0.5), (Size{1200, 900}));
     EXPECT_EQ(hud_canvas(0, 0, 1), kCanvas);      // minimised
+}
+TEST(HudScale, StopsWhereMessagesNoLongerFit) {
+    EXPECT_EQ(fitting_hud_scale(1920, 1080, 1), 1);
+    EXPECT_EQ(fitting_hud_scale(1920, 1080, 0.7), 0.7);
+    for (const auto [w, h] : {std::pair(800, 600), {1920, 1080}, {1280, 1024}, {5120, 1440}}) EXPECT_GE(hud_canvas(w, h, fitting_hud_scale(w, h, 2)).width, 528) << w;
 }
 TEST(MenuArea, IsCentredFourToThree) {
     EXPECT_EQ(menu_area(800, 600), (Rect{0, 0, 800, 600}));

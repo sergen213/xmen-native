@@ -1,48 +1,52 @@
-#@ include new-profile
-# New game to the first playable mission: Lady Liberty, Wolverine.
+#@ include boot
+#@ save new-profile
+# With the profile LOGAN that new-profile made, to the first playable mission: Lady Liberty, Wolverine.
+key Return
+wait 14000
+shot 04-main-menu.png
 key Down
 wait 500
 key Up
 wait 500
 key Return
 wait 5000
-shot 09-mission-map.png
+shot 05-mission-map.png
 key Return
 wait 4000
-shot 10-briefing.png
+shot 06-briefing.png
 key Return
 wait 2500
-shot 11-difficulty.png
+shot 07-difficulty.png
 skip_files
 key Return
 wait_file cs10.sfd 120
 wait 6000
-shot 12-mission-film.png
+shot 08-mission-film.png
 key Escape
 wait_file director.xml 120
 wait 4000
-shot 13-start.png
+shot 09-start.png
 wait 3000
-shot 14-objective.png
+shot 10-objective.png
 wait 5000
-shot 15-playable.png
+shot 11-playable.png
 stats game 60
 trace game 1
 hold w 1000
-shot 16-forward.png
+shot 12-forward.png
 key j
 wait 200
-shot 17-quick-attack.png
+shot 13-quick-attack.png
 wait 1000
 key l
 wait 200
-shot 18-heavy-attack.png
+shot 14-heavy-attack.png
 wait 1000
 key space
 wait 300
-shot 19-jump.png
+shot 15-jump.png
 stats fight 60
 wait 1000
 key Escape
 wait 1500
-shot 20-pause.png
+shot 16-pause.png

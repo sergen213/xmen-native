@@ -5,5 +5,6 @@ target_include_directories(xmn_imgui SYSTEM PUBLIC ${imgui})
 target_compile_definitions(xmn_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS)
 target_compile_options(xmn_imgui PRIVATE -w)
 
-add_library(xmn_render STATIC renderer.cpp executor.cpp pipelines.cpp present.cpp interpolate.cpp picture.cpp dump.cpp overlay.cpp)
-target_link_libraries(xmn_render PUBLIC xmn_gpu xmn_shader xmn_core SDL3::SDL3 Threads::Threads PRIVATE xmn_imgui)
+add_subdirectory(enhanced)
+add_library(xmn_render STATIC renderer.cpp enhance.cpp executor.cpp pipelines.cpp present.cpp interpolate.cpp picture.cpp dump.cpp overlay.cpp)
+target_link_libraries(xmn_render PUBLIC xmn_gpu xmn_shader xmn_core SDL3::SDL3 Threads::Threads xmn_render_enhanced PRIVATE xmn_imgui)

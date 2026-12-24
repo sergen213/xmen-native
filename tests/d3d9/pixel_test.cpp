@@ -62,7 +62,7 @@ TEST(Pixels, ScreenCoordinatesHitWholePixels) {
         const Mem<Point2> fan({{30, 5, 0.5f, 1, kGreen, 0, 0}, {40, 5, 0.5f, 1, kGreen, 0, 0}, {40, 15, 0.5f, 1, kGreen, 0, 0}, {30, 15, 0.5f, 1, kGreen, 0, 0}});
         g(DrawPrimitiveUP, {TriangleFan, 2, fan, sizeof(Point2)});
         const Screen s = g.read();
-        for (const auto [x, c] : {std::pair{10u, kRed}, {30u, kGreen}}) {
+        for (const auto& [x, c] : {std::pair{10u, kRed}, {30u, kGreen}}) {
             EXPECT_EQ(s.at(x, 5), c); EXPECT_EQ(s.at(x + 9, 14), c);
             EXPECT_EQ(s.at(x - 1, 5), kBlack); EXPECT_EQ(s.at(x, 4), kBlack); EXPECT_EQ(s.at(x + 10, 14), kBlack); EXPECT_EQ(s.at(x + 9, 15), kBlack);
         }

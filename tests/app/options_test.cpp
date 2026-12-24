@@ -25,6 +25,10 @@ TEST_F(Options, MistakesAreNamed) {
     EXPECT_NE(parse({"--renderer=metal"}).error.find("vulkan"), std::string::npos);
     EXPECT_NE(parse({"--renderer"}).error.find("needs a value"), std::string::npos);
     EXPECT_NE(parse({"--headless=yes"}).error.find("takes no value"), std::string::npos);
+    EXPECT_NE(parse({"--no-pictures"}).error, "");
+    EXPECT_EQ(parse({"--headless", "--no-pictures"}).error, "");
+    EXPECT_NE(parse({"--picture-every", "4"}).error, "");
+    EXPECT_EQ(parse({"--lockstep", "--picture-every", "4"}).picture_every, 4);
     EXPECT_NE(parse({"--no-such-option"}).error, "");
     EXPECT_NE(parse({"--window-size=1920"}).error, "");
     EXPECT_NE(parse({"--window-size=1920x"}).error, "");

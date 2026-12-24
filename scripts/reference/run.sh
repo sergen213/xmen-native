@@ -47,7 +47,7 @@ create_game() {
 build_tools() {
     local source=$here/probe tools=$base/tools flags
     [ "$tools/launch.exe" -nt "$source/launch.cpp" ] && [ "$tools/probe.dll" -nt "$source/probe.cpp" ] &&
-        [ "$tools/probe.dll" -nt "$source/interfaces.py" ] && return
+        [ "$tools/probe.dll" -nt "$source/interfaces.py" ] && [ "$tools/probe.dll" -nt "$root/src/app/state_trace.h" ] && return
     mkdir -p "$tools"
     python3 "$source/interfaces.py" /usr/i686-w64-mingw32/include > "$tools/interfaces.inc"
     flags=(-std=c++23 -O2 -Wall -Wextra -Wno-cast-function-type -mstackrealign -static -I"$tools")
@@ -61,9 +61,14 @@ if [ -z "${XMN_REF_INNER:-}" ]; then
     flock -w 900 8 || { echo "reference: the prefix is in use" >&2; exit 1; }
     build_tools
     [ -d "$XMN_REF_GAME" ] || create_game
+    [ -d "$base/saves/supplied" ] || [ ! -d "$root/.local/extra/u-xtounl/Save" ] || {
+        mkdir -p "$base/saves"
+        cp -r "$root/.local/extra/u-xtounl/Save" "$base/saves/supplied"
+        chmod -R u+w "$base/saves/supplied"
+    }
     [[ $(sha256sum "$XMN_REF_GAME/Xmen.exe") == "$program_hash"* ]] ||
         { echo "reference: Xmen.exe is not the supplied program" >&2; exit 1; }
-    export XMN_REF_INNER=session XMN_REF_CWD=$PWD
+    export XMN_REF_INNER=session XMN_REF_CWD=$PWD XMN_REF_RUN=$$-$RANDOM
     wrapper=()
     if [ -n "${XMN_REF_GPU:-}" ]; then
         wrapper=("$root/scripts/gpu.sh")
@@ -73,7 +78,21 @@ if [ -z "${XMN_REF_INNER:-}" ]; then
     fi
     # A control group of its own: otherwise builds that run beside it in the same group starve the game.
     systemd-run --user --scope -q true 2>/dev/null && wrapper+=(systemd-run --user --scope -q)
-    exec "${wrapper[@]}" "$root/scripts/headless.sh" --size 2048x1200 -- "$0" "$@"
+    # Programs of the private session can outlive a run that is stopped from outside. Find them by the marker of this run.
+    finish() {
+        trap - EXIT INT TERM
+        set +e
+        local environ
+        for environ in /proc/[0-9]*/environ; do
+            grep -qzx "XMN_REF_RUN=$XMN_REF_RUN" "$environ" 2>/dev/null && kill -9 "$(basename "$(dirname "$environ")")" 2>/dev/null
+        done
+    }
+    trap finish EXIT
+    trap 'exit 143' INT TERM
+    status=0
+    "${wrapper[@]}" "$root/scripts/headless.sh" --size 2048x1200 -- "$0" "$@" 8>&- &
+    wait $! || status=$?
+    exit "$status"
 fi
 
 if [ "$XMN_REF_INNER" = session ]; then

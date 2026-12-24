@@ -9,7 +9,9 @@ namespace xmn::game {
 namespace {
 std::atomic<uint64_t> g_step{0};
 std::atomic<void (*)(uint64_t)> g_step_hook{nullptr};
-std::atomic<bool> g_lockstep{false};
+std::atomic<bool> g_lockstep{false}, g_draw_once{false};
+std::atomic<int> g_picture_every{1};
+int g_undrawn = 1;                                // steps since the last picture, in lockstep
 StepClock g_clock;
 int64_t g_start = 0, g_last_picture = 0;
 guest::addr g_animate = 0;
@@ -45,11 +47,11 @@ void decide(guest::Call& c) {
     g_clock.booked = global<uint32_t>(kBooked);   // set to 0 when the device was lost
     StepClock::Pass pass;
     if (g_lockstep) {
-        pass = g_clock.drawn ? StepClock::Pass::Step : StepClock::Pass::Picture;
-        g_clock.drawn = !g_clock.drawn;
+        pass = g_undrawn < (may_wait() ? g_picture_every.load() : 1) ? StepClock::Pass::Step : StepClock::Pass::Picture;
+        g_undrawn = pass == StepClock::Pass::Step ? g_undrawn + 1 : 0;
         if (pass == StepClock::Pass::Step) { g_clock.booked += 33; win32::advance_clock(33'000'000); }
     } else {
-        pass = g_clock.next(now, options().draw_once && may_wait());
+        pass = g_clock.next(now, (options().draw_once || g_draw_once) && may_wait());
     }
     if (pass == StepClock::Pass::Wait) {          // back to the message loop shortly before the step, so it gets the newest input
         const double ms = g_clock.due_in(now);
@@ -74,14 +76,16 @@ void draw_picture(guest::Call& c) {
     cells().material_rate = global<float>(0x4bdf174) * material_factor(double(now - g_last_picture) / 1e6);
     g_last_picture = now;
     cells().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
+    interface_update();
     const ViewForPicture view;
     c.r.eax = guest::call(0x422f30);
 }
 
+// 0x43e080(materials, float* matrix)
 void animate_materials(guest::Call& c) {
     uint32_t& random = global<uint32_t>(kRandom);
     std::swap(random, g_picture_random);
-    c.r.eax = guest::call(g_animate, {c.args[0]});
+    c.r.eax = guest::call(g_animate, {c.args[0], c.args[1]});
     std::swap(random, g_picture_random);
 }
 } // namespace
@@ -89,6 +93,8 @@ void animate_materials(guest::Call& c) {
 uint64_t step() { return g_step.load(std::memory_order_relaxed); }
 void set_step_hook(void (*hook)(uint64_t)) { g_step_hook = hook; }
 void set_lockstep(bool on) { g_lockstep = on; }
+void set_draw_steps_once(bool on) { g_draw_once = on; }
+void set_picture_every(int steps) { g_picture_every = std::max(steps, 1); }
 
 void plan_loop(Plan& plan) {
     plan.before(0x449875, "f30f1005486bab04", "game step", &decide);

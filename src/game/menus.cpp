@@ -22,6 +22,16 @@ void clip_menu(guest::Call& c) {
     const float x = r.width / float(global<int32_t>(at::window_width)), y = r.height / float(global<int32_t>(at::window_height));
     for (int i = 0; i < 4; ++i) edge[i] = int32_t(float(edge[i]) * (i & 1 ? y : x) + (i & 1 ? r.y : r.x) + 0.5f);
 }
+// The picture with the legal notices while the game starts: DrawPrimitiveUP(device, type, count, vertices, stride) over the whole window.
+void draw_start_picture(guest::Call& c) {
+    struct Vertex { float x, y, z, w; uint32_t color; float u, v; };
+    const Rect r = area();
+    Vertex* corner = guest::ptr<Vertex>(c.args[3]);
+    for (int i = 0; i < 4; ++i) {
+        corner[i].x = corner[i].x > 0 ? r.x + r.width : r.x;
+        corner[i].y = corner[i].y > 0 ? r.y + r.height : r.y;
+    }
+}
 void mouse_position(guest::Call&) {
     const Rect r = area();
     cells().mouse_x = global<int32_t>(0x8e02b4) - int32_t(r.x);
@@ -34,6 +44,7 @@ void plan_menus(Plan& plan) {
     plan.call(0x60f0a3, 0x44b470, "menu picture", &draw_menu_quad, 0);
     plan.call(0x60f788, 0x44b470, "menu text", &draw_menu_quad, 0);
     plan.before(0x60f346, "ff912c010000", "menu clipping", &clip_menu);
+    plan.before(0x42fbd1, "ff914c010000", "start picture", &draw_start_picture);
     // 0x615bc0 publishes the mouse as Mouse/PosX and PosY in units.
     plan.before(0x615bc0, "51a108038e00", "menu mouse", &mouse_position);
     plan.operand(0x615bf5, "db05b4028e00", address(c.mouse_x));

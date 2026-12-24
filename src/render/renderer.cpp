@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "render/clock.h"
 #include "render/dump.h"
+#include "render/enhance.h"
 #include "render/executor.h"
 #include "render/interpolate.h"
 #include "render/overlay.h"
@@ -232,7 +233,8 @@ private:
     StepClock step_clock_;
     Pacer pacer_;
     std::unique_ptr<gpu::Device> device_;
-    std::unique_ptr<Hooks> hooks_;                 // enhanced graphics; null in Classic
+    Enhancer enhancer_{executor_};
+    bool enhanced_ = false;                        // Classic never calls the enhancer
     Settings settings_now_;
     std::unique_ptr<Frame> previous_, current_;    // the last two steps, while something may draw them again
     bool matched_ = false;                         // interpolator_ knows previous_ and current_
@@ -267,7 +269,7 @@ void RendererImpl::close_device() {
     offscreen_ = {};
     presenter_.reset();
     overlay_.reset();
-    if (hooks_) hooks_->device_lost();
+    enhancer_.device_lost();
     executor_.set_device(nullptr);
     cache_.set_device(nullptr);
     device_.reset();
@@ -359,7 +361,7 @@ void RendererImpl::run() {
 }
 
 void RendererImpl::apply_settings() {
-    bool vsync_changed = false, resized = false, was_interpolating = interpolating();
+    bool vsync_changed = false, settings_changed = false, resized = false, was_interpolating = interpolating();
     bool focused;
     {
         const std::lock_guard lock(mutex_);
@@ -367,12 +369,21 @@ void RendererImpl::apply_settings() {
             vsync_changed = settings_.vsync != settings_now_.vsync;
             settings_now_ = settings_;
             settings_changed_ = false;
+            settings_changed = true;
         }
         resized = std::exchange(resized_, false);
         window_now_width_ = window_width_;
         window_now_height_ = window_height_;
         visible_now_ = visible_;
         focused = focused_;
+    }
+    if (settings_changed) {
+        // These options need passes of their own; the others are part of the game's draws or of the presentation.
+        const Graphics &g = settings_now_.graphics(), classic;
+        enhanced_ = g.post_aa != classic.post_aa || g.contact_shadows || g.ambient_occlusion != classic.ambient_occlusion || g.reflections != classic.reflections ||
+                    g.global_illumination != classic.global_illumination || g.volumetrics != classic.volumetrics || g.bloom > 0 || g.tone_map != classic.tone_map ||
+                    g.soft_particles || g.sharpening > 0;
+        enhancer_.configure(g);
     }
     if (vsync_changed) device_->set_vsync(settings_now_.vsync);
     if (resized) device_->window_resized(uint32_t(std::max(window_now_width_, 0)), uint32_t(std::max(window_now_height_, 0)));
@@ -454,6 +465,7 @@ void RendererImpl::repeat() {
 
 void RendererImpl::execute_shown(bool replay) {
     ExecuteOptions o;
+    FrameCamera camera;
     o.replay = replay;
     const bool smooth = interpolating() && previous_ && repeatable_;
     shown_position_ = 1;
@@ -463,12 +475,15 @@ void RendererImpl::execute_shown(bool replay) {
             interpolator_.prepare(*previous_, *current_);
             matched_ = true;
             const InterpolationReport& r = interpolator_.report();
+            if (r.cut) enhancer_.cut();
             log::trace(Cat::Renderer, "step {}: {} 3D draws, {} matched, {} blended, {} jumped{}", current_->step, r.solid, r.matched, r.blended, r.teleported, r.cut ? ", cut" : "");
         }
         shown_position_ = overlay_.frozen() ? 1 : step_clock_.position(now_ns());
         o.data = interpolator_.blend(shown_position_);
+        camera = interpolator_.camera(shown_position_);
+        o.camera = &camera;
     }
-    o.hooks = hooks_.get();
+    if (enhanced_) o.hooks = &enhancer_;
     overlay_.apply(o);
     o.pass_timings = overlay_.visible();
     std::unique_ptr<FrameDump> dump;

@@ -77,6 +77,11 @@ class ContentGate(unittest.TestCase):
         self.put("usr/bin/xmen-native", ELF + ORIGINAL)
         self.refused("data from the original file level1.zal")
 
+    def test_a_counting_table_proves_nothing(self):
+        (self.game / "level2.geo").write_bytes(bytes(range(256)))
+        self.put("usr/bin/xmen-native", ELF + bytes(range(256)))
+        self.assertEqual(self.problems(), [])
+
     def test_windows_program_inside_our_program(self):
         self.put("usr/bin/xmen-native", ELF + PE32)
         self.refused("32-bit Windows program")

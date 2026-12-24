@@ -10,7 +10,6 @@ namespace {
 guest::addr g_shake = 0;
 
 // ---- camera distance: tuning values of the cameras that follow a character ----
-struct Tuning { guest::addr where; float original = 0, written = 0; };
 std::array g_distances{
     Tuning{0x8d735c}, Tuning{0x8d7344}, Tuning{0x8d732c},                   // Wolverine: Distance, OffsetY, OffsetZ
     Tuning{0x8d7554}, Tuning{0x8d75b4}, Tuning{0x8d75cc},                   // Gimbal: Radius, OffsetY, OffsetZ
@@ -73,12 +72,7 @@ void describe_frame(d3d9::Frame& frame) {
 } // namespace
 
 void view_step() {
-    const auto factor = float(options().camera_distance);
-    for (Tuning& t : g_distances) {
-        float& value = global<float>(t.where);
-        if (value != t.written) t.original = value; // the game has (re)loaded Tuning.xml
-        value = t.written = t.original * factor;
-    }
+    for (Tuning& t : g_distances) t.scale(float(options().camera_distance));
 }
 
 // The game computes with its own angle and distance; only the picture gets the changed ones, so the simulation stays the same.

@@ -54,10 +54,12 @@ Diagnostics
   --benchmark-json FILE
   --list-missions
   --headless                    no window and no sound
+  --no-pictures                 with --headless: no graphics device either; nothing is drawn
   --script FILE                 run a test script (docs/testing.md)
   --output-dir DIR              where scripts put pictures
   --record-input FILE | --play-input FILE   input by simulation step
   --lockstep                    a clock that only the simulation moves, so that equal input gives equal runs; no sound
+  --picture-every N             with --lockstep: one picture after N steps, for faster runs
   --state-log FILE              one line about the game for every simulation step
   --dump-frame DIR              write everything one picture consists of
   --trace-api                   log every call of the game to Windows
@@ -191,11 +193,13 @@ CommandLine parse(const std::vector<std::string>& args, Paths& paths, Settings& 
         }
         else if (a == "--benchmark-json") c.json = in.value();
         else if (a == "--headless") c.headless = true;
+        else if (a == "--no-pictures") c.no_pictures = true;
         else if (a == "--script") c.script = in.value();
         else if (a == "--output-dir") c.output_dir = in.value();
         else if (a == "--record-input") c.record_input = in.value();
         else if (a == "--play-input") c.play_input = in.value();
         else if (a == "--lockstep") c.lockstep = true;
+        else if (a == "--picture-every") in.number(c.picture_every, 1, 1000);
         else if (a == "--state-log") c.state_log = in.value();
         else if (a == "--dump-frame") c.dump_frame = in.value();
         else if (a == "--trace-api") c.trace_api = true;
@@ -206,6 +210,9 @@ CommandLine parse(const std::vector<std::string>& args, Paths& paths, Settings& 
     }
     if (c.error.empty() && !log::set_level(s.log_level)) c.error = "unknown log level: " + s.log_level;
     if (c.error.empty() && !c.record_input.empty() && !c.play_input.empty()) c.error = "--record-input and --play-input exclude each other";
+    if (c.error.empty() && c.no_pictures && !c.headless) c.error = "--no-pictures needs --headless";
+    if (c.error.empty() && c.no_pictures && (c.task != Task::Play || !c.dump_frame.empty())) c.error = "--no-pictures excludes --benchmark and --dump-frame";
+    if (c.error.empty() && c.picture_every > 1 && !c.lockstep) c.error = "--picture-every needs --lockstep";
     if (c.safe_mode) {
         s.renderer = Backend::OpenGL; s.window_mode = WindowMode::Windowed; s.width = 1024; s.height = 768;
         s.render_width = s.render_height = 0; s.aspect = Aspect::Window; s.hud_scale = 1; s.hdr = false;

@@ -21,12 +21,24 @@ struct Cells {
     float detail_scale;                           // factor on the distance that chooses the level of detail
     float canvas_width, canvas_height, canvas_ratio;
     float centre_shift, right_shift;              // of the interface, against the 600 units of the original
+    float key_at_x[4], key_at_y[2], key_x[4];     // names of keys in the pause screens; see plan_interface
     int32_t menu_width, menu_height, mouse_x, mouse_y; // the 4:3 area of menus in pixels, and the mouse in it
     uint32_t zero;
     uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films, 0x18 game
 };
 Cells& cells();
 template <class T> uint32_t address(T& cell) { return guest::to_guest(&cell); }
+
+// A value of Tuning.xml that a setting multiplies.
+struct Tuning {
+    guest::addr where;
+    float original = 0, written = 0;
+    void scale(float factor) {
+        float& value = global<float>(where);
+        if (value != written) original = value;   // the game has (re)loaded the file
+        value = written = original * factor;
+    }
+};
 
 struct Options {                                  // what the hooks need of Settings
     Settings::Fov fov;
@@ -51,5 +63,6 @@ struct ViewForPicture { ViewForPicture(); ~ViewForPicture(); guest::addr view = 
 void frame_hook_install();
 void interface_update();                          // the window or a setting may have changed
 void state_step();
+uint32_t sub_state();                             // of state 0: 1 play, 2 debug menu, 3 message, 4 cutscene, 5 pause, 7 failed; else 0
 void set_arguments(std::string);
 } // namespace xmn::game

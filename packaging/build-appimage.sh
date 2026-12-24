@@ -79,7 +79,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1 # the tools need no FUSE this way (containers,
 # ---- programs --------------------------------------------------------------------------------------------
 if [[ -z $bin_dir ]]; then
     cmake -S "$root" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DXMN_BUILD_TESTS=OFF "${cmake_args[@]}"
-    cmake --build "$build"
+    cmake --build "$build" --target xmen-native xmen-launcher
 fi
 mkdir -p "$build" "$out"
 appdir=$build/AppDir
@@ -118,7 +118,8 @@ install -Dm644 "$root/LICENSE" "$licences/xmen-native/LICENSE"
 install -Dm644 -t "$licences/innoextract" "$build"/innoextract-1.9-linux/license/*
 install -Dm644 -t "$licences/compiled-in" "$root"/packaging/licences/compiled-in/*.txt
 install -Dm644 -t "$licences/appimage-runtime" "$root"/packaging/licences/appimage-runtime/*.txt
-install -Dm644 -t "$appdir/usr/share/doc/xmen-native" "$root"/{THIRD_PARTY_NOTICES,README}.md
+install -Dm644 -t "$appdir/usr/share/doc/xmen-native" "$root/THIRD_PARTY_NOTICES.md"
+[[ ! -f $root/README.md ]] || install -m644 -t "$appdir/usr/share/doc/xmen-native" "$root/README.md"
 
 # ---- checks ----------------------------------------------------------------------------------------------
 if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$root/packaging/xmen-native.desktop"; fi

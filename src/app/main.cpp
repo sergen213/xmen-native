@@ -1,8 +1,10 @@
+#include "app/autopilot.h"
 #include "app/diagnostics.h"
 #include "app/display.h"
 #include "app/options.h"
 #include "app/script.h"
 #include "app/session.h"
+#include "app/state_trace.h"
 #include "core/log.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
@@ -12,6 +14,7 @@
 #include "version.h"
 #include "win32/input.h"
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <atomic>
 #include <csignal>
 #include <fcntl.h>
@@ -54,7 +57,13 @@ std::vector<std::string> without_task(const std::vector<std::string>& args) {
 app::Input* g_input = nullptr;
 app::StepGate g_gate;
 std::ofstream g_state_log;
+void trace_state(uint64_t step) {
+    state_trace::write_step(uint32_t(step), [](state_trace::Addr o, uint32_t offset) {
+        return guest::thiscall(state_trace::at<uint32_t>(state_trace::at<uint32_t>(o) + offset), o); });
+}
 void before_step(uint64_t step) {
+    trace_state(step);
+    app::autopilot::observe(step);
     g_gate.arrive(step);
     g_input->before_step(step);
     if (g_state_log.is_open()) g_state_log << step << ' ' << game::describe_state() << '\n';
@@ -144,8 +153,8 @@ int main(int argc, char** argv) {
     if (cl.headless) {
         host = new app::SilentHost;
         win32::input::focus(true);                    // nobody else will say that the game may read its input
-        renderer = app::create_renderer(settings, paths, cl.validation, {}, error).release();
-        if (!renderer) return fail("No graphics driver works.\n" + error, false);
+        if (!cl.no_pictures) renderer = app::create_renderer(settings, paths, cl.validation, {}, error).release();
+        if (!renderer && !cl.no_pictures) return fail("No graphics driver works.\n" + error, false);
     } else {
         display = new app::Display(settings, paths, input);
         if (!display->open(cl.validation, error)) return fail("The window could not be opened.\n" + error, !unattended);
@@ -155,13 +164,17 @@ int main(int argc, char** argv) {
         display->on_resize([](app::Size s) { return game::change_resolution(s.width, s.height); });
         if (const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay()); m && m->refresh_rate > 0) o.refresh_rate = int(m->refresh_rate + 0.5f);
     }
-    if (settings.overlay) renderer->toggle_overlay();
+    if (settings.overlay && renderer) renderer->toggle_overlay();
     o.screen = app::game_size(settings, window);
     log::info(log::Cat::App, "the game's picture is {}x{}", o.screen.width, o.screen.height);
     if (!cl.record_input.empty() && !input.record(cl.record_input, o.screen.width, o.screen.height, error)) return fail(error, false);
     if (!cl.play_input.empty() && !input.play(cl.play_input, o.screen.width, o.screen.height, error)) return fail(error, false);
     if (!cl.state_log.empty()) { g_state_log.open(cl.state_log); if (!g_state_log) return fail("cannot write " + cl.state_log.string(), false); }
+    app::autopilot::set_game_dir(settings.game_dir);
     game::set_step_hook(before_step);
+    game::set_picture_every(cl.picture_every);
+    // The game chooses its key assignment by the controllers it finds at the start.
+    if (std::ranges::any_of(script, [](const app::ScriptLine& l) { return l.command == "pad" || l.command == "auto"; })) input.pad_connect(0, "Script");
     if (cl.lockstep && !script.empty()) g_gate.close();
     if (!app::start_game(o, *host, renderer, error)) { game::restore_settings(); return fail("The game could not be started.\n" + error, !unattended); }
 
@@ -171,7 +184,7 @@ int main(int argc, char** argv) {
         const auto stop = [&](const std::string& why) { std::cerr << "FAIL: " << why << '\n'; log::error(log::Cat::App, "{}", why); result = 1; };
         bool leave = unattended;
         if (!script.empty()) {
-            const auto r = app::run_script(script, cl.output_dir, input, *renderer, cl.lockstep ? &g_gate : nullptr);
+            const auto r = app::run_script(script, cl.output_dir, input, renderer, o.screen, cl.lockstep ? &g_gate : nullptr);
             if (!r.ok) stop("script " + r.error);
             leave = r.quit || !r.ok || cl.headless;
         }
@@ -216,7 +229,7 @@ int main(int argc, char** argv) {
 
     if (display) display->run([] { return !guest::has_exited(); });
     else while (!guest::has_exited()) {
-        if (renderer->lost()) { std::cerr << "FAIL: the graphics device was lost\n"; result = 1; guest::request_exit(1); }
+        if (renderer && renderer->lost()) { std::cerr << "FAIL: the graphics device was lost\n"; result = 1; guest::request_exit(1); }
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     director.join();

@@ -7,7 +7,7 @@ namespace xmn::game {
 namespace {
 std::mutex g_mutex;
 Options g_next, g_now;
-std::atomic<bool> g_changed{false}, g_draw_once{false};
+std::atomic<bool> g_changed{false};
 
 Options options_of(const Settings& s) {
     Options o;
@@ -33,14 +33,8 @@ const Options& options() {
     return g_now;
 }
 void apply(const Settings& s) {
-    Options o = options_of(s);
-    o.draw_once |= g_draw_once;
+    const Options o = options_of(s);
     { std::lock_guard l(g_mutex); g_next = o; }
-    g_changed = true;
-}
-void set_draw_steps_once(bool on) {
-    g_draw_once = on;
-    { std::lock_guard l(g_mutex); g_next.draw_once |= on; }
     g_changed = true;
 }
 

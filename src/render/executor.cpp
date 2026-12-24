@@ -265,6 +265,13 @@ gpu::Texture* Executor::readable(TextureResource& t) {
     return t.resolved.get();
 }
 
+gpu::Texture* Executor::lend(TextureResource& t) {
+    flush_clears(&t);
+    if (t.gpu) unbind(t.gpu.get());
+    t.resolved_current = false;
+    return t.gpu.get();
+}
+
 void Executor::draw_quad(gpu::Texture* from, const gpu::Region& a, gpu::Texture* to, const gpu::Region& b, gpu::Filter filter) {
     if (!quad_) quad_ = device_->create_program({kQuadVertex, kQuadFragment, "quad"});
     if (!quad_) return;
@@ -454,7 +461,7 @@ bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
     Prepared out;
     out.draw = &d;
     out.pipeline = &p->desc;
-    out.number = c.index;
+    out.shifted = scene_depth_ && t.depth == scene_depth_ && !is_flat_draw(frame, d);
     const uint32_t samplers = p->textures & ((1u << d.texture_count) - 1);
     // First only look: when the pass has to end here, nothing may have changed.
     if (!ops_.empty())
@@ -735,7 +742,7 @@ void Executor::record(Frame& frame) {
     const gpu::PipelineDesc* pipeline = nullptr;
     std::array<gpu::Slice, 4> streams{};
     gpu::Slice indices;
-    bool index32 = false, first = true;
+    bool index32 = false, first = true, shifted = false;
     const Draw* last = nullptr;
     static constexpr gpu::SamplerDesc no_sampler;
     for (const Op& op : ops_) {
@@ -751,7 +758,11 @@ void Executor::record(Frame& frame) {
         const Prepared& p = prepared_[op.index];
         const Draw& d = *p.draw;
         if (p.pipeline != pipeline) device_->set_pipeline(*(pipeline = p.pipeline));
-        if (first || std::memcmp(&d.viewport, &last->viewport, sizeof d.viewport) != 0) device_->set_viewport(d.viewport);
+        if (first || p.shifted != shifted || std::memcmp(&d.viewport, &last->viewport, sizeof d.viewport) != 0) {
+            gpu::Viewport v = d.viewport;
+            if ((shifted = p.shifted)) { v.x += shift_[0]; v.y += shift_[1]; }
+            device_->set_viewport(v);
+        }
         if (first || std::memcmp(&d.scissor, &last->scissor, sizeof d.scissor) != 0) device_->set_scissor(d.scissor);
         if (first || d.stencil_reference != last->stencil_reference) device_->set_stencil_reference(d.stencil_reference);
         if (first || d.blend_constant != last->blend_constant) device_->set_blend_constant(d.blend_constant);
@@ -806,11 +817,22 @@ void Executor::execute(Frame& frame, const ExecuteOptions& options) {
     upload(frame);
 
     SceneLayout scene;
-    ScenePoint point{&frame, nullptr, 0, {data_, frame.data.size()}};
+    ScenePoint point;
+    scene_depth_ = nullptr;
     if (options_.hooks) {
         scene = analyse_scene(frame);
-        if (scene.targets != kNone) point.targets = &frame.targets[scene.targets];
+        point.frame = &frame;
+        point.data = {data_, frame.data.size()};
+        point.has_camera = frame.has_camera;
+        point.view = options_.camera ? options_.camera->view : frame.view;
+        point.projection = options_.camera ? options_.camera->projection : frame.projection;
+        if (scene.targets != kNone) {
+            point.targets = &frame.targets[scene.targets];
+            point.viewport = frame.draws[frame.commands[scene.first].index].viewport;
+        }
         options_.hooks->frame_begins(point);
+        shift_ = options_.hooks->scene_shift();
+        if (point.targets && shift_ != std::array<float, 2>{}) scene_depth_ = point.targets->depth;
         bound_ = {}; uniforms_ = {};
     }
     const uint32_t end = uint32_t(frame.commands.size());

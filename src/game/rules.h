@@ -26,6 +26,8 @@ struct Rect { float x = 0, y = 0, width = 0, height = 0; bool operator==(const R
 // The in-game display places its parts on 600x450 units, which the game stretches to the window. Wider windows get a wider canvas.
 inline constexpr Size kCanvas{600, 450};
 Size hud_canvas(int width, int height, double hud_scale);
+// The wanted scale, or the largest with which the message boxes (528 units wide) still fit.
+double fitting_hud_scale(int width, int height, double wanted);
 // The largest 4:3 rectangle in the window, for menus made of 640x480 units.
 Rect menu_area(int width, int height);
 // Films have the shape they have at 4:3 (1.712:1), as large as fits.

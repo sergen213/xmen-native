@@ -5,6 +5,7 @@
 // frame's data change; the game's memory and the recorded frames stay as they are. The picture is therefore always one step
 // (33 ms) behind the simulation, which is the price of never guessing where things will go.
 #include "d3d9/frame.h"
+#include "render/executor.h"
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -23,6 +24,8 @@ public:
     void prepare(const d3d9::Frame& previous, const d3d9::Frame& current);
     // Data for ExecuteOptions::data; t = 0 previous step, 1 current step. Empty: use the frame's own data.
     std::span<const std::byte> blend(float t);
+    // The camera that belongs to the same moment. The draws blend object-to-clip matrices, so this blends its parts as well.
+    FrameCamera camera(float t) const;
     const InterpolationReport& report() const { return report_; }
 private:
     struct Block { uint32_t current, previous, floats; bool wraps; };

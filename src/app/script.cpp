@@ -1,4 +1,5 @@
 #include "app/script.h"
+#include "app/autopilot.h"
 #include "app/session.h"
 #include "core/log.h"
 #include "d3d9/frame.h"
@@ -24,7 +25,7 @@ struct Command { std::string_view name; int least, most; }; // words behind the 
 constexpr Command kCommands[] = {
     {"wait_steps", 1, 1}, {"wait_frames", 1, 1}, {"wait_state", 1, 1}, {"wait_not_state", 1, 1}, {"wait_stable", 1, 1}, {"limit", 1, 1},
     {"key", 1, 4}, {"text", 1, 99}, {"mouse", 2, 2}, {"look", 2, 2}, {"click", 0, 3}, {"pad", 1, 2}, {"shot", 1, 1}, {"window", 1, 1},
-    {"dump", 1, 1}, {"state", 0, 0}, {"log", 1, 99}, {"expect_state", 1, 1}, {"quit", 0, 0}};
+    {"dump", 1, 1}, {"state", 0, 0}, {"log", 1, 99}, {"expect_state", 1, 1}, {"auto", 1, 99}, {"quit", 0, 0}};
 
 std::vector<std::string> words(const std::string& text) {
     std::istringstream in(text);
@@ -79,6 +80,7 @@ bool parse_script(std::istream& in, std::vector<ScriptLine>& out, std::string& e
         }
         else if (l.command == "mouse") { if (!coordinate(w[0], 1, place) || !coordinate(w[1], 1, place)) return bad("expected two places, in pixels or percent"); }
         else if (l.command == "look") { if (!number(w[0], value) || !number(w[1], value)) return bad("expected two numbers"); }
+        else if (l.command == "auto") { if (std::string why; !autopilot::check(w, why)) return bad(why); }
         else if (l.command == "click") {
             const bool named = w.size() == 1 || w.size() == 3;
             if ((named && !mouse_button(w.back())) || (w.size() >= 2 && (!coordinate(w[0], 1, place) || !coordinate(w[1], 1, place)))) return bad("click [X Y] [left|right|middle]");
@@ -161,7 +163,7 @@ bool StepGate::wait_for(uint64_t step, int seconds) {
 }
 uint64_t StepGate::step() { std::lock_guard l(mutex_); return step_; }
 
-ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& folder, Input& input, render::Renderer& renderer, StepGate* gate) {
+ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& folder, Input& input, render::Renderer* renderer, Size screen, StepGate* gate) {
     struct Opener { StepGate* gate; ~Opener() { if (gate) gate->open(); } } opener{gate};
     std::error_code ec;
     fs::create_directories(folder, ec);
@@ -192,7 +194,7 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         saver.join();
         return ok;
     };
-    const auto save = [&](const fs::path& file, bool window) { return next_picture([&] { return renderer.save_picture(file, window); }); };
+    const auto save = [&](const fs::path& file, bool window) { return next_picture([&] { return renderer->save_picture(file, window); }); };
     // Pressed for two updates: the game reads its input once in each.
     const auto press = [&](Press p, const std::function<void(bool)>& set) {
         if (p == Press::Up) { set(false); return true; }
@@ -203,9 +205,9 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         return steps(2) && ok;
     };
     const auto place = [&](const std::string& x, const std::string& y) {
-        const auto r = renderer.picture();
+        if (renderer) screen = {renderer->picture().game_width, renderer->picture().game_height};
         int px = 0, py = 0;
-        if (r.game_width <= 0 || !coordinate(x, r.game_width, px) || !coordinate(y, r.game_height, py)) return false;
+        if (screen.width <= 0 || !coordinate(x, screen.width, px) || !coordinate(y, screen.height, py)) return false;
         input.pointer(px, py);
         return true;
     };
@@ -216,6 +218,7 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         const auto w = words(l.rest);
         const auto count = [&] { uint64_t n = 0; number(w[0], n); return n; };
         const std::string& op = l.command;
+        if (!renderer && (op == "shot" || op == "window" || op == "dump" || op == "wait_stable")) return failed("there are no pictures in this run");
         if (op == "wait_steps") { if (!steps(count())) return failed("the simulation stands still"); }
         else if (op == "wait_frames") {
             const uint64_t goal = d3d9::counters().frames + count();
@@ -275,7 +278,11 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
             fs::create_directories((folder / w[0]).parent_path(), ec);
             if (!save(folder / w[0], op == "window")) return failed("no picture was saved");
         }
-        else if (op == "dump") { if (!next_picture([&] { return renderer.dump_frame(folder / w[0]); })) return failed("nothing was written"); }
+        else if (op == "dump") { if (!next_picture([&] { return renderer->dump_frame(folder / w[0]); })) return failed("nothing was written"); }
+        else if (op == "auto") {
+            if (!gate) return failed("needs --lockstep");
+            if (const std::string why = autopilot::run(w, input, folder, [&] { return gate->wait_for(gate->step() + 1, limit); }); !why.empty()) return failed(why);
+        }
         else if (op == "state") log::info(log::Cat::App, "script: step {}: {}", game::step(), game::describe_state());
         else if (op == "log") log::info(log::Cat::App, "script: {}", l.rest);
         else if (op == "expect_state") { if (!game::in_state(w[0])) return failed("the game is in another state than " + w[0]); }

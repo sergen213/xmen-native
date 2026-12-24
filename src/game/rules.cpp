@@ -1,6 +1,7 @@
 #include "game/rules.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace xmn::game {
 StepClock::Pass StepClock::next(double now, bool draw_once) {
@@ -17,13 +18,20 @@ StepClock::Pass StepClock::next(double now, bool draw_once) {
 
 float material_factor(double elapsed_ms) { return float(std::clamp(elapsed_ms, 0.0, 100.0) * 60 / 1000); }
 
-Size hud_canvas(int width, int height, double hud_scale) {
-    if (width <= 0 || height <= 0) return kCanvas;
-    const double scale = std::clamp(hud_scale, 0.5, 2.0);
-    // A window narrower than 4:3 keeps the full width of the canvas and gets more height.
-    const double ratio = double(width) / height, w = std::max(600.0, 450 * ratio), h = std::max(450.0, 600 / ratio);
-    return {float(w / scale), float(h / scale)};
+namespace {
+// Of the 600x450 units, in a window of this shape. One narrower than 4:3 keeps the full width of the canvas and gets more height.
+std::pair<double, double> units(int width, int height) {
+    if (width <= 0 || height <= 0) return {600, 450};
+    const double ratio = double(width) / height;
+    return {std::max(600.0, 450 * ratio), std::max(450.0, 600 / ratio)};
 }
+} // namespace
+Size hud_canvas(int width, int height, double hud_scale) {
+    const auto [w, h] = units(width, height);
+    // In quarters, so that sums of positions stay exact: the game recognises some texts by their place (0x4a14f2).
+    return {float(std::round(w / hud_scale * 4) / 4), float(std::round(h / hud_scale * 4) / 4)};
+}
+double fitting_hud_scale(int width, int height, double wanted) { return std::clamp(wanted, 0.5, std::min(units(width, height).first / 540, 2.0)); }
 
 Rect menu_area(int width, int height) {
     const float w = float(std::min(double(width), height * 4.0 / 3)), h = float(std::min(double(height), width * 3.0 / 4));

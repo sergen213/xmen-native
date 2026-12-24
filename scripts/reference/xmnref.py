@@ -4,12 +4,17 @@
 A scenario is a text file with one command per line; the probe executes it inside the game's process, see
 docs/reference-baseline.md. Lines "#@ key value" at its top are for this program:
 
-    #@ save supplied|none|FOLDER     the saved game to start with (default none); FOLDER is below .local/Reference
+    #@ save none|supplied|NAME       the saved game to start with (default none): the one supplied with the game, or the
+                                     one that scenario NAME leaves behind (that scenario is played first if necessary)
     #@ set NAME=NUMBER               a DWORD below HKCU\\Software\\Activision\\X-Men The Official Game (key\\NAME allowed)
     #@ arguments TEXT                developer command line, for example -noMovies -Level=Alk.AlkWOB
     #@ screen default                leave width and height unset, as after an installation
     #@ pace MS                       at least this long between two pictures
     #@ clock MS                      simulated clock: this far with each picture; runs become repeatable
+    #@ clock steps                   steps and pictures alternate, as in xmen-native --lockstep
+    #@ input FILE                    a recording of xmen-native --record-input, below .local/Reference
+    #@ like_native 1                 animated materials as in xmen-native, see docs/parity.md
+    #@ trace_state [N,N...]          state.bin with one record per step, and all variables before these steps
     #@ include NAME                  the commands of another scenario come first
 """
 import json
@@ -70,9 +75,8 @@ def prepare(options):
     if not os.environ.get("XMN_REF_KEEP"):
         shutil.rmtree(folder.parent, ignore_errors=True)
         wine("reg", "delete", KEY, "/f")
-        source = options.get("save", "none")
-        if source != "none":
-            shutil.copytree(BASE / ("saves/supplied" if source == "supplied" else source), folder)
+        if options.get("save", "none") != "none":
+            shutil.copytree(BASE / "saves" / options["save"], folder)
     width, height = os.environ["XMN_REF_SCREEN"].split("x")
     screen = [rf"Profile0\width={width}", rf"Profile0\height={height}"] if options.get("screen") != "default" else []
     for entry in screen + options["set"]:
@@ -83,6 +87,9 @@ def prepare(options):
 
 def play(name, live=False):
     options, commands = ({"set": [], "save": os.environ.get("XMN_REF_SAVE", "none")}, []) if live else load(name)
+    save = options.get("save", "none")
+    if save not in ("none", "supplied") and not (BASE / "saves" / save).exists() and play(save):
+        return 1
     out = BASE / "captures" / os.environ.get("XMN_REF_OUT", "") / pathlib.Path(name).stem
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -96,12 +103,19 @@ def play(name, live=False):
     environment.setdefault("XMN_PROBE_CLOCK", options.get("clock", "0"))
     if live:
         environment["XMN_PROBE_FOLLOW"] = "1"
+    if "input" in options:
+        environment["XMN_PROBE_INPUT"] = windows(BASE / options["input"])
+    environment.setdefault("XMN_PROBE_LIKE_NATIVE", options.get("like_native", "0"))
+    if "trace_state" in options:
+        environment |= {"XMN_STATE_TRACE": windows(out / "state.bin"), "XMN_STATE_DUMP": options["trace_state"]}
     started = time.time()
     with open(out / "wine.log", "wb") as log:
         status = subprocess.run(["wine", windows(BASE / "tools/launch.exe"), windows(BASE / "tools/probe.dll"), "Xmen.exe"],
                                 cwd=GAME, env=environment, stdin=subprocess.DEVNULL, stdout=log, stderr=log).returncode
     if save_folder().exists():
         shutil.copytree(save_folder(), out / "Save")
+        if (HERE / "scenarios" / f"{name}.txt").exists() and status == 0 and options.get("save", "none") == "none":
+            shutil.copytree(save_folder(), BASE / "saves" / name, dirs_exist_ok=True)
     export = out / "settings.reg"
     wine("reg", "export", KEY, windows(export), "/y")
     events = (out / "events.log").read_text(errors="replace") if (out / "events.log").exists() else ""

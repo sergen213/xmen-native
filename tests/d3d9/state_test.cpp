@@ -85,7 +85,7 @@ TEST(State, ResetRestoresTheDefaults) {
         g(SetRenderState, {RS_LIGHTING, 0});
         g(BeginStateBlock);                                       // left open; Reset ends it
         Mem<PresentParameters> p;
-        *p = {.width = 100, .height = 80, .format = F_X8R8G8B8, .count = 1, .swap_effect = 1, .window = 5, .windowed = 1, .auto_depth = 0};
+        p->width = 100; p->height = 80; p->format = F_X8R8G8B8; p->count = p->swap_effect = p->windowed = 1; p->window = 5;
         ASSERT_EQ(g(Reset, {p}), D3D_OK);
         EXPECT_EQ(r.width, 100u); EXPECT_FALSE(r.fullscreen);
         EXPECT_EQ(render_state(g, RS_ZENABLE), 0u);               // no depth buffer

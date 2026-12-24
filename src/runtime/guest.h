@@ -36,6 +36,7 @@ void free(addr);
 size_t alloc_size(addr);
 addr alloc_pages(size_t bytes, bool executable = false, addr wanted = 0); // page granular, zeroed
 void free_pages(addr, size_t bytes);
+addr alloc_code(size_t bytes);                        // executable, never freed
 addr strdup(std::string_view);                        // NUL-terminated copy on the guest heap
 
 // Guest pointer with the guest's 4-byte layout, for use inside packed guest structs.
@@ -110,6 +111,7 @@ template <class T> T* host_of(addr object) { return reinterpret_cast<T*>(ref<Com
 struct Thread;                                          // one per guest thread
 uint32_t create_thread(addr entry, addr param, uint32_t stack_bytes, bool suspended, uint32_t* id); // returns a handle
 uint32_t current_thread_id();
+addr current_teb();                                     // of the calling guest thread
 uint32_t open_current_thread();                         // a new handle to the calling thread
 void set_x87_control(uint16_t);                         // for the calling thread, once the current host call returns
 uint32_t last_error();

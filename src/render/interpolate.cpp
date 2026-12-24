@@ -1,5 +1,4 @@
 #include "render/interpolate.h"
-#include "render/executor.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -72,8 +71,7 @@ constexpr Range kPixelRanges[] = {{~0u, true}};
 constexpr Range kFixedRanges[] = {{offsetof(shader::FixedVertex, texture) / 16, false}, {offsetof(shader::FixedVertex, ambient) / 16, true}, {~0u, false}};
 
 struct Key {
-    const d3d9::PipelineState* pipeline;
-    const void *vertices, *indices, *texture;
+    const void *pipeline, *vertices, *indices, *texture;
     uint64_t shape;
     uint32_t caller, first, count, base, targets;
     bool operator==(const Key&) const = default;
@@ -130,14 +128,20 @@ uint64_t shape_of(const Frame& f, const Draw& d) {
     return h;
 }
 
+// What has to be equal for two draws to be the same object. Animated textures change the texture, distance and light the pipeline,
+// lightning and trails the shape, so whatever finds no partner is compared again with less.
+enum class Match { Everything, Mesh, Size };
 // Addresses are compared, never followed.
-Key key_of(const Frame& f, const Draw& d) {
+Key key_of(const Frame& f, const Draw& d, Match match) {
     const auto& s = d.streams[0];
     const auto& t = f.targets[d.targets];
-    return {d.pipeline, s.buffer, d.indices.buffer, d.texture_count ? d.textures[0].texture : nullptr, s.buffer ? 0 : shape_of(f, d), d.caller,
-            s.buffer && (!d.indexed || d.indices.buffer) ? d.first : 0, d.count, s.buffer ? uint32_t(d.base_vertex) ^ s.offset : 0, t.width << 16 ^ t.height};
+    Key k{d.pipeline, s.buffer, d.indices.buffer, d.texture_count ? d.textures[0].texture : nullptr, s.buffer || match == Match::Size ? 0 : shape_of(f, d), d.caller,
+          s.buffer && (!d.indexed || d.indices.buffer) ? d.first : 0, d.count, s.buffer ? uint32_t(d.base_vertex) ^ s.offset : 0, t.width << 16 ^ t.height};
+    if (match != Match::Everything) { k.pipeline = d.vs; k.texture = nullptr; }
+    return k;
 }
-struct Pair { const Draw *a, *b; Matrix ma, mb; bool good = true; };
+struct Item { const Draw* draw; Matrix clip; bool taken = false; };
+struct Pair { const Draw *a, *b; Matrix ma, mb; };
 
 // The movement that most objects have in common comes from the camera, since most of a level stands still.
 std::optional<Matrix> common_movement(const std::vector<Pair>& pairs) {
@@ -160,6 +164,16 @@ std::optional<Matrix> common_movement(const std::vector<Pair>& pairs) {
     }
     if (votes < 3 || votes * 4 < samples.size()) return {};
     return *best;
+}
+
+// False for an object that turned too far or jumped. An object may follow the world (it stands still) or the camera (the sky, the
+// player); far from both is a jump.
+bool moves_smoothly(const Matrix& a, const Matrix& b, const std::optional<Matrix>& camera) {
+    if (std::min(cosine(a.row[0], b.row[0]), cosine(a.row[3], b.row[3])) < kTurnCosine) return false;
+    if (!camera) return true;
+    const Vec4 p = origin(a), q = origin(b), e = origin(*camera * a);
+    const double moved = std::min(std::hypot(p[0] - q[0], p[1] - q[1], p[3] - q[3]), std::hypot(e[0] - q[0], e[1] - q[1], e[3] - q[3]));
+    return moved <= kTeleport * std::max({std::abs(q[0]), std::abs(q[1]), std::abs(q[3])}) + 1e-3;
 }
 
 // Blend positions only when the mesh keeps its shape roughly: on average a vertex moves less than a quarter of the mesh's size.
@@ -188,46 +202,52 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
     vertices_.clear();
     report_ = {};
 
-    std::unordered_map<Key, std::vector<const Draw*>, KeyHash> earlier;
-    size_t solid_before = 0;
-    for (const Draw& d : previous.draws)
-        if (!is_flat_draw(previous, d)) { earlier[key_of(previous, d)].push_back(&d); ++solid_before; }
-    std::unordered_map<Key, std::vector<const Draw*>, KeyHash> later;
-    for (const Draw& d : current.draws)
-        if (!is_flat_draw(current, d)) { later[key_of(current, d)].push_back(&d); ++report_.solid; }
+    std::vector<Item> before, now;
+    for (const Draw& d : previous.draws) if (!is_flat_draw(previous, d)) before.push_back({&d, clip_matrix(previous, d)});
+    for (const Draw& d : current.draws) if (!is_flat_draw(current, d)) now.push_back({&d, clip_matrix(current, d)});
+    report_.solid = uint32_t(now.size());
 
     std::vector<Pair> pairs;
-    pairs.reserve(report_.solid);
-    const auto pair = [&](const Draw* a, const Draw* b) { pairs.push_back({a, b, clip_matrix(previous, *a), clip_matrix(current, *b)}); };
-    for (const auto& [key, now] : later)
-        if (const auto it = earlier.find(key); now.size() == 1 && it != earlier.end() && it->second.size() == 1) pair(it->second[0], now[0]);
-    const std::optional<Matrix> first_guess = common_movement(pairs);
-    // Several copies of one object. Their order says little, because the game sorts by distance and copies come and go: the
-    // partner is the copy that is nearest to where the camera's movement alone would have put it.
-    for (const auto& [key, now] : later) {
-        const auto it = earlier.find(key);
-        if (it == earlier.end() || (now.size() == 1 && it->second.size() == 1)) continue;
-        std::vector<const Draw*>& before = it->second;
-        if (now.size() > 64 && now.size() == before.size()) {
-            for (size_t n = 0; n < now.size(); ++n) pair(before[n], now[n]);
-            continue;
+    pairs.reserve(now.size());
+    const auto join = [&](Item& a, Item& b) { a.taken = b.taken = true; pairs.push_back({a.draw, b.draw, a.clip, b.clip}); };
+    std::optional<Matrix> camera;
+    const auto drop_jumps = [&] {
+        report_.teleported += uint32_t(std::erase_if(pairs, [&](const Pair& p) { return !moves_smoothly(p.ma, p.mb, camera); }));
+    };
+    struct Group { std::vector<Item*> before, now; };
+    std::unordered_map<Key, Group, KeyHash> groups;
+    struct Candidate { double distance; Item *a, *b; };
+    std::vector<Candidate> candidates;
+    for (const Match match : {Match::Everything, Match::Mesh, Match::Size}) {
+        groups.clear();
+        for (Item& i : now) if (!i.taken) groups[key_of(current, *i.draw, match)].now.push_back(&i);
+        for (Item& i : before)
+            if (!i.taken)
+                if (const auto g = groups.find(key_of(previous, *i.draw, match)); g != groups.end()) g->second.before.push_back(&i);
+        if (match == Match::Everything) {          // unique objects show how the camera moved
+            for (auto& [key, g] : groups) if (g.now.size() == 1 && g.before.size() == 1) join(*g.before[0], *g.now[0]);
+            camera = common_movement(pairs);
+            drop_jumps();
         }
-        std::vector<Vec4> places;
-        for (const Draw* d : before) { const Matrix m = clip_matrix(previous, *d); places.push_back(origin(first_guess ? *first_guess * m : m)); }
-        for (const Draw* d : now) {
-            const Vec4 q = origin(clip_matrix(current, *d));
-            size_t best = before.size();
-            double least = 0;
-            for (size_t n = 0; n < before.size(); ++n) {
-                if (!before[n]) continue;
-                const Vec4& p = places[n];
-                const double distance = std::hypot(p[0] - q[0], p[1] - q[1], p[3] - q[3]);
-                if (best == before.size() || distance < least) { best = n; least = distance; }
+        // Several copies of one object. Their order says little, because the game sorts by distance and copies come and go: the
+        // nearest ones belong together, as seen from where the camera's movement would have put them.
+        for (auto& [key, g] : groups) {
+            if (g.before.empty() || g.now.size() * g.before.size() > 65536) continue;
+            candidates.clear();
+            for (Item* a : g.before) {
+                if (a->taken) continue;
+                const Vec4 p = origin(a->clip), e = camera ? origin(*camera * a->clip) : p;
+                for (Item* b : g.now) {
+                    if (b->taken) continue;
+                    const Vec4 q = origin(b->clip);
+                    candidates.push_back({std::min(std::hypot(e[0] - q[0], e[1] - q[1], e[3] - q[3]), std::hypot(p[0] - q[0], p[1] - q[1], p[3] - q[3])), a, b});
+                }
             }
-            if (best == before.size()) break;
-            pair(before[best], d);
-            before[best] = nullptr;
+            std::ranges::stable_sort(candidates, {}, &Candidate::distance);
+            for (const Candidate& c : candidates)
+                if (!c.a->taken && !c.b->taken && moves_smoothly(c.a->clip, c.b->clip, camera)) join(*c.a, *c.b);
         }
+        if (match == Match::Everything && !camera && (camera = common_movement(pairs))) drop_jumps();
     }
     report_.matched = uint32_t(pairs.size());
     if (pairs.empty()) { report_.cut = true; return; }
@@ -249,17 +269,7 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         const auto forward = [](const Frame& f) { return Vec4{f.view[2], f.view[6], f.view[10], 0}; };
         turned = cosine(forward(previous), forward(current)) < kCutCosine;
     }
-    if (turned || (shifts.size() >= 3 && middle > kCutShift) || pairs.size() * 2 < std::max<size_t>(report_.solid, solid_before)) { report_.cut = true; return; }
-
-    // ---- objects that jump on their own
-    const std::optional<Matrix> camera = common_movement(pairs);
-    for (Pair& p : pairs) {
-        const double x = cosine(p.ma.row[0], p.mb.row[0]), w = cosine(p.ma.row[3], p.mb.row[3]);
-        if (std::min(x, w) < kTurnCosine) { p.good = false; continue; }
-        if (!camera) continue;
-        const Vec4 a = origin(*camera * p.ma), b = origin(p.mb);
-        if (std::hypot(a[0] - b[0], a[1] - b[1], a[3] - b[3]) > kTeleport * std::max(std::abs(b[3]), 1e-3)) { p.good = false; ++report_.teleported; }
-    }
+    if (turned || (shifts.size() >= 3 && middle > kCutShift) || pairs.size() * 2 < std::max(now.size(), before.size())) { report_.cut = true; return; }
 
     // ---- what to blend. Draws may share a block; it changes only when all of them agree on the partner.
     constexpr uint32_t untouched = ~0u, refused = ~0u - 1;
@@ -270,7 +280,7 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         p = p == untouched || p == from ? from : refused;
     };
     std::unordered_map<const Draw*, const Pair*> pair_of;
-    for (const Pair& p : pairs) if (p.good) pair_of.emplace(p.b, &p);
+    for (const Pair& p : pairs) pair_of.emplace(p.b, &p);
     const auto usable = [](uint32_t a, uint32_t b) { return a != kNone && b != kNone; };
     for (const Draw& d : current.draws) {
         const auto it = pair_of.find(&d);
@@ -293,7 +303,6 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         p = refused;                               // once per block
     };
     for (const Pair& p : pairs) {
-        if (!p.good) continue;
         const Draw &a = *p.a, &b = *p.b;
         ++report_.blended;
         const bool relative = b.vs && b.vs->info.float_constants >= 224;
@@ -339,6 +348,16 @@ std::span<const std::byte> Interpolator::blend(float t) {
             for (uint32_t c = 0; c < v.floats; ++c) o[c] = p[c] + (q[c] - p[c]) * t;
         }
     return scratch_;
+}
+
+FrameCamera Interpolator::camera(float t) const {
+    FrameCamera c{current_->view, current_->projection};
+    if (report_.cut || t >= 1 || !previous_->has_camera) return c;
+    for (size_t n = 0; n < 16; ++n) {
+        c.view[n] = std::lerp(previous_->view[n], c.view[n], t);
+        c.projection[n] = std::lerp(previous_->projection[n], c.projection[n], t);
+    }
+    return c;
 }
 
 // ---- time ----------------------------------------------------------------------------------------------------

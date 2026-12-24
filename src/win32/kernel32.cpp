@@ -259,6 +259,7 @@ uint32_t WaitForMultipleObjects(uint32_t n, const uint32_t* h, uint32_t all, uin
 // thread re-acquires the menu lock for whole frames and starves the window thread, which delays mouse input.
 struct CriticalSection { uint32_t debug, reserved, recursion, owner, next, serving; };
 static_assert(sizeof(CriticalSection) == 24);
+void wake_critical_section(CriticalSection* c) { syscall(SYS_futex, &c->serving, FUTEX_WAKE_PRIVATE, 1 << 30, nullptr, nullptr, 0); }
 void InitializeCriticalSection(CriticalSection* c) { *c = {}; }
 void DeleteCriticalSection(CriticalSection* c) { *c = {}; }
 void EnterCriticalSection(CriticalSection* c) {
@@ -275,7 +276,7 @@ void LeaveCriticalSection(CriticalSection* c) {
     if (--c->recursion) return;
     std::atomic_ref(c->owner).store(0, std::memory_order_relaxed);
     const uint32_t now = std::atomic_ref(c->serving).fetch_add(1, std::memory_order_seq_cst) + 1;
-    if (std::atomic_ref(c->next).load(std::memory_order_seq_cst) != now) syscall(SYS_futex, &c->serving, FUTEX_WAKE_PRIVATE, 1 << 30, nullptr, nullptr, 0);
+    if (std::atomic_ref(c->next).load(std::memory_order_seq_cst) != now) wake_critical_section(c);
 }
 int32_t InterlockedIncrement(int32_t* v) { return std::atomic_ref(*v).fetch_add(1) + 1; }
 int32_t InterlockedDecrement(int32_t* v) { return std::atomic_ref(*v).fetch_sub(1) - 1; }
@@ -284,10 +285,11 @@ int32_t InterlockedCompareExchange(int32_t* v, int32_t n, int32_t expected) { st
 
 std::mutex g_tls_mutex;
 uint32_t g_tls_next = 0;
-thread_local std::array<uint32_t, 64> t_tls{};
+// The slots are where Windows keeps them, in the thread's TEB, so that fast32.S can reach them.
+uint32_t& tls_slot(uint32_t i) { return ref<uint32_t>(current_teb() + 0xe10 + i * 4); }
 uint32_t TlsAlloc() { std::lock_guard l(g_tls_mutex); return g_tls_next < 64 ? g_tls_next++ : ~0u; }
-uint32_t TlsGetValue(uint32_t i) { set_last_error(0); return i < 64 ? t_tls[i] : 0; }
-uint32_t TlsSetValue(uint32_t i, uint32_t v) { if (i >= 64) return 0; t_tls[i] = v; return 1; }
+uint32_t TlsGetValue(uint32_t i) { set_last_error(0); return i < 64 ? tls_slot(i) : 0; }
+uint32_t TlsSetValue(uint32_t i, uint32_t v) { if (i >= 64) return 0; tls_slot(i) = v; return 1; }
 uint32_t TlsFree(uint32_t) { return 1; }
 
 // ---- time ------------------------------------------------------------------------------------------------
@@ -381,6 +383,30 @@ void set_clock_speed(double speed) { rebase_clock(); std::lock_guard l(g_clock_m
 uint32_t now_ms() { return uint32_t(clock_ns() / 1'000'000); }
 void queue_apc(addr routine, uint32_t a, uint32_t b, uint32_t c) { t_apcs.push_back({routine, a, b, c}); }
 
+extern "C" {
+extern const uint8_t xmn_kernel32_begin[], xmn_kernel32_end[], xmn_kernel32_get_last_error[], xmn_kernel32_set_last_error[], xmn_kernel32_tls_get[], xmn_kernel32_tls_set[],
+    xmn_kernel32_enter[], xmn_kernel32_leave[], xmn_kernel32_enter_slow[], xmn_kernel32_wake[];
+}
+namespace {
+// Replaces the thunks of the most frequent calls with guest code (fast32.S). A trace needs the thunks.
+void register_fast_calls() {
+    if (std::getenv("XMN_TRACE")) return;
+    const size_t size = size_t(xmn_kernel32_end - xmn_kernel32_begin);
+    const addr code = alloc_code(size);
+    if (!code) return;
+    std::memcpy(ptr(code), xmn_kernel32_begin, size);
+    const auto at = [&](const uint8_t* label) { return code + addr(label - xmn_kernel32_begin); };
+    ref<addr>(at(xmn_kernel32_enter_slow) + 1) = find_export("kernel32", "EnterCriticalSection");
+    ref<addr>(at(xmn_kernel32_wake) + 1) = stdcall_thunk<wake_critical_section>("wake critical section");
+    export_symbol("kernel32", "GetLastError", at(xmn_kernel32_get_last_error));
+    export_symbol("kernel32", "SetLastError", at(xmn_kernel32_set_last_error));
+    export_symbol("kernel32", "TlsGetValue", at(xmn_kernel32_tls_get));
+    export_symbol("kernel32", "TlsSetValue", at(xmn_kernel32_tls_set));
+    export_symbol("kernel32", "EnterCriticalSection", at(xmn_kernel32_enter));
+    export_symbol("kernel32", "LeaveCriticalSection", at(xmn_kernel32_leave));
+}
+} // namespace
+
 void register_kernel32() {
     constexpr const char* k = "kernel32";
     XMN_EXPORT(k, GetVersion); XMN_EXPORT(k, GetVersionExA); XMN_EXPORT(k, GetCommandLineA); XMN_EXPORT(k, GetCommandLineW); XMN_EXPORT(k, GetStartupInfoA); XMN_EXPORT(k, GetModuleHandleA); XMN_EXPORT(k, LoadLibraryA); XMN_EXPORT(k, FreeLibrary); XMN_EXPORT(k, GetProcAddress); XMN_EXPORT(k, GetModuleFileNameA);
@@ -395,6 +421,7 @@ void register_kernel32() {
     XMN_EXPORT(k, InterlockedIncrement); XMN_EXPORT(k, InterlockedDecrement); XMN_EXPORT(k, InterlockedExchange); XMN_EXPORT(k, InterlockedCompareExchange); XMN_EXPORT(k, TlsAlloc); XMN_EXPORT(k, TlsGetValue); XMN_EXPORT(k, TlsSetValue); XMN_EXPORT(k, TlsFree);
     XMN_EXPORT(k, QueryPerformanceFrequency); XMN_EXPORT(k, QueryPerformanceCounter); XMN_EXPORT(k, GetTickCount); XMN_EXPORT(k, GetLocalTime); XMN_EXPORT(k, GetSystemTime); XMN_EXPORT(k, SetSystemTime); XMN_EXPORT(k, SetLocalTime); XMN_EXPORT(k, GetTimeZoneInformation);
     XMN_EXPORT(k, FindResourceA); XMN_EXPORT(k, LoadResource); XMN_EXPORT(k, LockResource); XMN_EXPORT(k, SizeofResource); XMN_EXPORT(k, lstrlenA); XMN_EXPORT(k, lstrcmpiA); XMN_EXPORT(k, GetDriveTypeA); XMN_EXPORT(k, GetLogicalDrives); XMN_EXPORT(k, OutputDebugStringA);
+    register_fast_calls();
 }
 
 void install(const Options& o, Host& host) {

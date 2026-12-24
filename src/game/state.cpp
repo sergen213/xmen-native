@@ -42,16 +42,20 @@ void command_line(guest::Call& c) {
     c.args[1] = text;
 }
 void loading_screen(guest::Call&) { g_loading = true; }
+guest::addr game_data() { return global<uint32_t>(at::state) == 0 ? global<guest::addr>(at::state_table + 16) : 0; }
 } // namespace
+uint32_t sub_state() {
+    const guest::addr game = game_data(), sub = game ? global<guest::addr>(game + 8) : 0;
+    return sub ? global<uint32_t>(sub) : 0;
+}
 
 std::span<const Level> levels() { return kPublic; }
 void set_arguments(std::string s) { g_arguments = std::move(s); }
 
 void state_step() {
     g_loading = false;                            // levels load inside one step, so a new step means that is over
-    const guest::addr game = global<uint32_t>(at::state) == 0 ? global<guest::addr>(at::state_table + 16) : 0;
-    const guest::addr sub = game ? global<guest::addr>(game + 8) : 0;
-    g_sub_state = sub ? global<uint32_t>(sub) : 0;
+    const guest::addr game = game_data();
+    g_sub_state = sub_state();
     if (options().skip_intro && global<uint32_t>(at::state) == 6) global<float>(at::state_time) = 3; // seconds the start picture stays
 
     Player p;
@@ -67,6 +71,7 @@ void state_step() {
 
 namespace {
 std::string_view state_name() {
+    if (step() == 0) return "start";
     if (g_loading) return "loading";
     switch (global<uint32_t>(at::state)) {
     case 0:

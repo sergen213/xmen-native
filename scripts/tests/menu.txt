@@ -2,7 +2,8 @@
 #   xmen-native --headless --no-movies --script scripts/tests/menu.txt --output-dir OUT
 limit 300
 wait_state menu
-wait_steps 90
+# The title fades in and out first.
+wait_steps 400
 state
 shot menu.png
 quit

@@ -159,8 +159,10 @@ json to_json(const Quat& q) { return {q.x, q.y, q.z, q.w}; }
 namespace {
 json hex(Bytes data, std::size_t limit = 64) {
     std::string text;
-    for (const auto byte : data.first(std::min(limit, data.size()))) text += std::format("{:02x}", byte);
-    return data.size() > limit ? text + "..." : text;
+    const Bytes shown = data.first(std::min(limit, data.size()));
+    for (const auto byte : shown) text += std::format("{:02x}", byte);
+    if (data.size() > limit) text += "...";
+    return text;
 }
 
 json tags(const std::vector<std::uint32_t>& list) {

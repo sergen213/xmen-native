@@ -254,7 +254,7 @@ void Overlay::Ui::build(const OverlayInput& in, bool& frozen) {
                     std::array<float, 3> eye{};
                     for (size_t a = 0; a < 3; ++a) eye[a] = -(v[12] * v[a * 4] + v[13] * v[a * 4 + 1] + v[14] * v[a * 4 + 2]);
                     ImGui::Text("Position  %.3f  %.3f  %.3f", double(eye[0]), double(eye[1]), double(eye[2]));
-                    ImGui::Text("Forward   %.3f  %.3f  %.3f", double(v[2]), double(v[6]), double(v[10]));
+                    ImGui::Text("Forward   %.3f  %.3f  %.3f", double(v[2] * p[11]), double(v[6] * p[11]), double(v[10] * p[11])); // p[11]: 1 or -1, the side the camera looks to
                     if (p[5] != 0 && p[0] != 0) ImGui::Text("Field of view  %.1f x %.1f degrees", 2 * std::atan(1 / double(std::abs(p[0]))) * 57.29578, 2 * std::atan(1 / double(std::abs(p[5]))) * 57.29578);
                     rows("View", v.data(), 4);
                     rows("Projection", p.data(), 4);

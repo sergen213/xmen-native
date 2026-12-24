@@ -115,6 +115,11 @@ void fixed_vertex_key(shader::FixedVertexKey& k, const Declaration& d) {
         k.texcoord_transform[i] = uint8_t(k.pretransformed ? ttf >> 8 << 7 : (ttf & 7) | (ttf & 0x100 ? 0x80 : 0));
     }
 }
+void without_texture(uint8_t& op, uint8_t& arg1, uint8_t& arg2, uint8_t& arg0) {
+    constexpr uint8_t select1 = 2, select2 = 3, multiply_add = 25, lerp = 26, current = 1, texture = 2;
+    const bool needed = ((arg1 & 15) == texture && op != select2) || ((arg2 & 15) == texture && op != select1) || ((arg0 & 15) == texture && (op == multiply_add || op == lerp));
+    if (op > 1 && needed) { op = select1; arg1 = arg2 = arg0 = current; }
+}
 void pixel_keys(shader::PixelKey& k, shader::FixedPixelKey& fixed, uint16_t& samplers) {
     const State& s = g_device->state;
     const auto& rs = s.rs;
@@ -128,6 +133,10 @@ void pixel_keys(shader::PixelKey& k, shader::FixedPixelKey& fixed, uint16_t& sam
             st = {uint8_t(t[TSS_COLOROP]), uint8_t(t[TSS_COLORARG1]), uint8_t(t[TSS_COLORARG2]), uint8_t(t[TSS_COLORARG0]), uint8_t(t[TSS_ALPHAOP]), uint8_t(t[TSS_ALPHAARG1]), uint8_t(t[TSS_ALPHAARG2]), uint8_t(t[TSS_ALPHAARG0]),
                   (t[TSS_RESULTARG] & 15) == 5, s.textures[i] != nullptr};
             if (s.textures[i]) samplers = uint16_t(samplers | 1u << i);
+            else { // without a texture, an operation that needs it passes on what the stage before it made
+                without_texture(st.color_op, st.color_arg1, st.color_arg2, st.color_arg0);
+                without_texture(st.alpha_op, st.alpha_arg1, st.alpha_arg2, st.alpha_arg0);
+            }
         }
         fixed.specular = rs[RS_SPECULARENABLE];
     }
@@ -293,6 +302,13 @@ bool build_pipeline(uint32_t primitive, uint32_t user_stride) { // user_stride: 
     return true;
 }
 
+// A block that has the same content as the last one of its kind is shared: the game sets much state back and forth.
+uint32_t put_changed(uint32_t last, const void* block, size_t bytes) {
+    const auto& data = g_device->frame->data;
+    if (last != kNone && last + bytes <= data.size() && std::memcmp(data.data() + last, block, bytes) == 0) return last;
+    return put(block, bytes);
+}
+
 // ---- uniform blocks ---------------------------------------------------------------------------------------------------------
 void put_params(Draw& d) {
     const State& s = g_device->state;
@@ -332,7 +348,7 @@ void put_params(Draw& d) {
     p.viewport[0] = float(vp.x); p.viewport[1] = float(vp.y); p.viewport[2] = float(vp.width); p.viewport[3] = float(vp.height);
     p.viewport_depth[0] = vp.min_z; p.viewport_depth[1] = vp.max_z;
     p.viewport_depth[2] = d.vs && !d.vs->info.writes_point_size ? f(rs[RS_POINTSIZE]) : 1;
-    d.params = put(&p, sizeof p);
+    d.params = put_changed(d.params, &p, sizeof p);
 }
 void put_fixed_vertex(Draw& d) {
     const State& s = g_device->state;
@@ -368,7 +384,7 @@ void put_fixed_vertex(Draw& d) {
         o.attenuation[0] = l.attenuation0; o.attenuation[1] = l.attenuation1; o.attenuation[2] = l.attenuation2;
         o.cone[0] = std::cos(l.theta / 2); o.cone[1] = std::cos(l.phi / 2);
     }
-    d.fixed_vertex = put(&v, sizeof v);
+    d.fixed_vertex = put_changed(d.fixed_vertex, &v, sizeof v);
 }
 void put_ints(uint32_t& at, const std::array<std::array<int32_t, 4>, 16>& ints, uint32_t bools) {
     struct { std::array<std::array<int32_t, 4>, 16> i; uint32_t b[4]; } block{ints, {bools, 0, 0, 0}};
@@ -564,7 +580,7 @@ void discard(Frame& frame) {
 void set_sink(FrameSink* s) { g_sink = s; }
 void set_options(const FrontEndOptions& o) { std::lock_guard l(g_lock); g_options = o; if (g_device) g_device->dirty |= DirtyTextures; }
 void set_frame_hook(void (*hook)(Frame&)) { g_frame_hook = hook; }
-Counters counters() { std::lock_guard l(g_lock); return g_counters; }
+Counters counters() { Lock l(g_lock); return g_counters; }
 
 Command& add(CommandType t) { Command& c = g_device->frame->commands.emplace_back(); c.type = t; return c; }
 uint32_t put(const void* data, size_t bytes, size_t align) {

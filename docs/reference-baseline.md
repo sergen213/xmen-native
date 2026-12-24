@@ -44,12 +44,13 @@ One command per line; `#` starts a comment. Times in milliseconds, time limits i
 | `shot NAME.png`, `stats NAME N`, `trace NAME N` | Picture; statistics or trace over N pictures |
 | `peek ADDRESS BYTES`, `pace MS`, `quit` | Memory into the log; slower pictures; end |
 
-`#@` lines at the top: `include NAME`, `save none|supplied|FOLDER`, `set KEY\NAME=NUMBER` (registry), `arguments TEXT`,
+`#@` lines at the top: `include NAME`, `save none|supplied|SCENARIO` (the save that a scenario leaves behind),
+`set KEY\NAME=NUMBER` (registry), `arguments TEXT`,
 `clock MS`, `pace MS`, `screen default`.
 
 `clock 16.6666667` gives the game a clock that advances by one 60th of a second with each picture of the main thread, and the
 scenario acts only between two pictures. Runs then no longer depend on the speed of the machine. Films and loading still
-follow real time in part, so film pictures and the animation phase right after loading can differ; see Repeatability.
+follow real time in part, so film pictures can differ; see Repeatability.
 
 `arguments` feeds the program's developer command line, for example `-noMovies -Level=Statue.StatueB`. **Code:** the published
 `WinMain` (0x623EF0) passes an empty text to 0x449520 and ignores its real command line, but the parser still exists: 0x4496C7
@@ -110,7 +111,7 @@ x87 control word at library calls: 0x027F on the main thread before `CreateDevic
 | main | Everything, including all simulation and drawing |
 | 0x42FC60 | Loading picture: draws and presents about 60 times a second while the main thread loads |
 | 0x47CD60 (priority 2) | Sound streams: `Sleep(10)` loop, new one after each stop of the sound system |
-| 0x47F8E0, 0x47FA30 | Reading and writing of saved games |
+| 0x47F8E0, 0x47FA30, 0x47F9B0 | Saved games: check at the start, reading, writing; they talk to the main thread through message rings and `Sleep(16)` |
 
 ### Registry
 
@@ -142,12 +143,18 @@ Films end with **Escape**; Return does nothing there.
 | Step | Input | Remark |
 |---|---|---|
 | Intro film | Escape | Loading picture, title and disk check pass by themselves |
-| Profile list | Return on NEW, name, CREATE, Return, Return | Saves at once |
+| Profile list | Return on NEW, name, CREATE, Return, Return | Saves at once; an existing profile needs one Return |
 | Main menu | Return | Its entrance animation takes more than 10 s; keys in the first 3 s were ignored |
 | Mission map | Up and Down between rows, Left and Right in a row | Return opens the briefing |
 | Briefing, difficulty | Return, Return | Hero is preselected |
 | Mission film | Escape | Only some missions have one |
 | Mission | - | |
+
+Scenarios: `boot`, `new-profile`, `first-mission`, `supplied-menu`, `iceman`, `nightcrawler`, `two-pictures`, `cadence-wolverine`.
+Simulation steps since the start in `first-mission`: profile list 474, main menu complete 903, mission map 1099, briefing 1226,
+difficulty 1306, first picture with the objective 1606, player in control by 1848. Pictures at 1024x768
+(llvmpipe) and 1920x1080 (graphics card) are in `captures/` and `captures/1920x1080/`; `captures/repeat1` has the graphics
+card at 1024x768.
 
 | Mission | Character | Level | Film | First playable |
 |---|---|---|---|---|
@@ -245,7 +252,17 @@ for `GetCurrentPosition`. No effects, no notifications.
 
 ## Repeatability
 
-REPEATABILITY_RESULT
+`first-mission` was run twice on the graphics card with the simulated clock: 15 of 16 pictures were identical in every pixel,
+including 500 steps of fighting; only the film differed, since it follows real time. Two runs of `iceman` were identical for the
+first 10 of 13 pictures; the last three, more than 1780 steps after the start, showed the same scene with other wave and light
+phases (cause unknown).
+
+The same scenario on llvmpipe, at the same steps, differs from the graphics card by at most 4 of 255 in the menus. In the mission
+at most 0.01 % of the pixels differ by more than 16. Pictures of the native program can therefore be compared at equal
+simulation steps; the step of every picture is in `run.json`.
+
+One side effect of the simulated clock: with it, the main menu that follows the creation of a profile usually ignores all input
+(with the real clock it worked in 3 of 3 runs). `first-mission` therefore starts from the save that `new-profile` leaves behind.
 
 ## Limits
 

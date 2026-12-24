@@ -116,10 +116,11 @@ bool VulkanDevice::wait(uint64_t value) {
     if (lost_ || value <= completed_) return !lost_;
     const VkSemaphoreWaitInfo info{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, .semaphoreCount = 1, .pSemaphores = &timeline_, .pValues = &value};
     constexpr uint64_t second = 1'000'000'000;
+    const int limit = info_.software ? 600 : 30;   // a software driver compiles while it draws, perhaps on a busy machine
     VkResult r = vk_.WaitSemaphores(device_, &info, second);
     for (int i = 1; r == VK_TIMEOUT; ++i) {
-        if (i == 30) {                             // the kernel resets a hanging GPU much earlier
-            fail("the GPU did not finish within 30 seconds");
+        if (i == limit) {                          // the kernel resets a hanging GPU much earlier
+            fail(std::format("the GPU did not finish within {} seconds", limit));
             lost_ = true;
             return false;
         }

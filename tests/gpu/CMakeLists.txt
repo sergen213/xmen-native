@@ -13,7 +13,7 @@ endif()
 # One process per suite: a device is expensive to open, and a software driver uses every core. EXTRA are environment variables.
 function(xmn_gpu_suite name filter)
     add_test(NAME gpu_${name} COMMAND xmn_gpu_tests --gtest_filter=${filter})
-    set_tests_properties(gpu_${name} PROPERTIES ENVIRONMENT "${environment};${ARGN}" RESOURCE_LOCK gpu TIMEOUT 300)
+    set_tests_properties(gpu_${name} PROPERTIES ENVIRONMENT "${environment};${ARGN}" RESOURCE_LOCK gpu TIMEOUT 1200)
 endfunction()
 xmn_gpu_suite(vulkan "*/Vulkan")
 xmn_gpu_suite(opengl "-*/Vulkan")

@@ -27,7 +27,7 @@ TEST(Draws, DynamicBufferPieceByPiece) {
         g(SetFVF, {kFvf});
         g(SetStreamSource, {0, b, 0, sizeof(Vertex)});
         for (uint32_t n = 0; n < 4; ++n) {
-            write(b, n * 3 * sizeof(Vertex), row(3, float(100 * n)), n == 0 ? LOCK_DISCARD : n == 1 ? 0 : LOCK_NOOVERWRITE);
+            write(b, n * 3 * sizeof(Vertex), row(3, float(100 * n)), n == 0 ? uint32_t{LOCK_DISCARD} : n == 1 ? 0u : uint32_t{LOCK_NOOVERWRITE});
             EXPECT_EQ(g(DrawPrimitive, {TriangleList, n * 3, 1}), D3D_OK);
         }
         write(b, 0, row(3, 1000), LOCK_DISCARD);
@@ -114,7 +114,7 @@ TEST(Draws, IndexedWithBaseAndMinimum) {
         write(dynamic_ib, 4, order);
         g(SetFVF, {kFvf});
         for (const bool dynamic : {false, true}) {
-            const Com b = g.vertices(64 * sizeof(Vertex), dynamic ? kDynamic : USAGE_WRITEONLY, dynamic ? POOL_DEFAULT : POOL_MANAGED);
+            const Com b = g.vertices(64 * sizeof(Vertex), dynamic ? kDynamic : uint32_t{USAGE_WRITEONLY}, dynamic ? uint32_t(POOL_DEFAULT) : uint32_t(POOL_MANAGED));
             write(b, 0, row(64));
             g(SetStreamSource, {0, b, 2 * sizeof(Vertex), sizeof(Vertex)});
             for (const Com i : {ib, dynamic_ib}) {
@@ -398,6 +398,29 @@ TEST(Draws, DestinationAlphaOfTargetsWithoutAlpha) {
         g(GetBackBuffer, {0, 0, 0, back});
         g(SetRenderTarget, {0, *back});
         Com{*back}.release(); t.release();
+    });
+}
+
+// The first programs in every tutorial draw coloured triangles without a texture and leave the stages at MODULATE(TEXTURE, CURRENT).
+TEST(Draws, StagesWithoutATexturePassTheColourOn) {
+    on_guest([] {
+        Recorder r;
+        const Game g(r);
+        const Mem<Vertex> v(row(3));
+        g(SetFVF, {kFvf});
+        const auto stage = [&](uint32_t op, uint32_t arg1, uint32_t arg2) {
+            r.clear();
+            g(SetTextureStageState, {0, TSS_COLOROP, op}); g(SetTextureStageState, {0, TSS_COLORARG1, arg1}); g(SetTextureStageState, {0, TSS_COLORARG2, arg2});
+            g(DrawPrimitiveUP, {TriangleList, 1, v, sizeof(Vertex)});
+            return last(r, g).draws.at(0).pipeline->fixed_pixel.stages[0];
+        };
+        auto s = stage(4, 2, 1);                                   // MODULATE(TEXTURE, CURRENT)
+        EXPECT_EQ(s.color_op, 2u); EXPECT_EQ(s.color_arg1, 1u);
+        EXPECT_EQ(s.alpha_op, 2u); EXPECT_EQ(s.alpha_arg1, 1u);
+        s = stage(3, 2, 0);                                        // SELECTARG2(DIFFUSE) does not look at the texture
+        EXPECT_EQ(s.color_op, 3u); EXPECT_EQ(s.color_arg2, 0u);
+        s = stage(7, 3, 0x12);                                     // ADD(TFACTOR, 1 - TEXTURE)
+        EXPECT_EQ(s.color_op, 2u);
     });
 }
 

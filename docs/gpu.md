@@ -51,7 +51,7 @@ The format of the texture from `acquire_backbuffer` tells what the display expec
 immediate, FIFO. A hidden window gives no picture within 100 ms; `acquire_backbuffer` then returns null, as it does when minimised.
 
 ### Loss of the device
-After an error of the driver, or 30 seconds without progress, `lost()` is true. All calls stay harmless: reads return zeros, queries
+After an error of the driver, or 30 seconds without progress (10 minutes on a software driver), `lost()` is true. All calls stay harmless: reads return zeros, queries
 return 0, nothing is submitted. Make a new device.
 
 ## OpenGL

@@ -4,7 +4,7 @@ xmen-native is licensed under GPL-3.0 (see [LICENSE](LICENSE)). It contains no p
 
 ## Source of this tree
 
-The project was seeded from [pizza2-native](https://github.com/sergen213/pizza2-native), commit `a1599af`, GPL-3.0, by the same
+The project was seeded from [hooligans-native](https://github.com/sergen213/hooligans-native), commit `976872a`, GPL-3.0, by the same
 owner.
 
 ## Compiled into the programs
@@ -12,6 +12,9 @@ owner.
 | Component | Licence |
 |---|---|
 | [nlohmann/json](https://github.com/nlohmann/json) | MIT, © Niels Lohmann. Parts: © Björn Hoehrmann (MIT), © Florian Loitsch (MIT), © The Abseil Authors (Apache-2.0), © Evan Nemerson (CC0-1.0) |
+| [Dear ImGui](https://github.com/ocornut/imgui) | MIT, © Omar Cornut |
+| [SMAA](https://github.com/iryoku/smaa) | MIT, © Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro, Diego Gutierrez |
+| [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) (sharpening only) | MIT, © Advanced Micro Devices, Inc. |
 | [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) | MIT, © Advanced Micro Devices, Inc. |
 
 The full texts are in `packaging/licences/compiled-in`.
@@ -21,7 +24,9 @@ The full texts are in `packaging/licences/compiled-in`.
 | Component | Licence |
 |---|---|
 | [SDL 3](https://www.libsdl.org/) | Zlib |
-| [FFmpeg](https://ffmpeg.org/) (libavformat, libavcodec, libavutil) | LGPL-2.1-or-later. A build of a distribution can be GPL instead |
+| [shaderc](https://github.com/google/shaderc) | Apache-2.0 |
+| [glslang](https://github.com/KhronosGroup/glslang) (needed by shaderc) | BSD-3-Clause and others, see its licence text |
+| [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (needed by shaderc) | Apache-2.0 |
 | [Qt 6](https://www.qt.io/) (Widgets, Svg, Concurrent) | LGPL-3.0 |
 | [GLib](https://gitlab.gnome.org/GNOME/glib) (needed by Qt) | LGPL-2.1-or-later |
 | [OpenSSL](https://www.openssl.org/) | Apache-2.0 |
@@ -35,6 +40,7 @@ source code of the LGPL parts, into the image; `packaging/component-licences.jso
 
 | Component | Licence |
 |---|---|
+| [innoextract](https://constexpr.org/innoextract/) 1.9, a separate program in the AppImage | Zlib; the static build contains Boost, bzip2, xz, zlib |
 | [AppImage runtime](https://github.com/AppImage/type2-runtime) | MIT; contains libfuse (LGPL-2.1), squashfuse (BSD-2-Clause), musl (MIT), zstd (BSD-3-Clause), zlib, mimalloc (MIT). Texts in `packaging/licences/appimage-runtime` |
 
 ## Knowledge, no code

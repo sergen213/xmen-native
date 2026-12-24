@@ -92,7 +92,8 @@ Game::Game(FrameSink& sink, uint32_t width, uint32_t height, uint32_t depth_form
     set_options({});
     d3d.o = call(find_export("d3d9", "Direct3DCreate9"), {0x20});
     Mem<PresentParameters> p;
-    *p = {.width = width, .height = height, .format = F_X8R8G8B8, .count = 1, .swap_effect = 1, .windowed = 0, .auto_depth = depth_format != 0, .depth_format = depth_format};
+    p->width = width; p->height = height; p->format = F_X8R8G8B8; p->count = p->swap_effect = 1; // guest memory starts as zeros
+    p->auto_depth = depth_format != 0; p->depth_format = depth_format;
     Mem<addr> out;
     EXPECT_OK(d3d(16, {0, 1, 0x1234, 0x54, p, out}));
     device.o = *out;

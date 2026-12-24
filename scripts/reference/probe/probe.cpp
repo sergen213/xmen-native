@@ -5,7 +5,12 @@
 // Environment: XMN_PROBE_OUT (folder), XMN_PROBE_SCRIPT (scenario), XMN_PROBE_FOLLOW=1 (wait for more lines at the end),
 // XMN_PROBE_PACE=MS (at least this long between two pictures, to see whether game speed depends on the picture rate),
 // XMN_PROBE_CLOCK=MS (the program sees a clock that moves this far with each picture of its main thread, and the scenario
-// runs in step with the pictures: two runs then do the same thing),
+// runs in step with the pictures: two runs then do the same thing), or XMN_PROBE_CLOCK=steps (simulation steps and pictures
+// alternate and the clock moves 33 ms with each step: the same schedule as xmen-native --lockstep),
+// XMN_PROBE_INPUT=FILE (a recording of xmen-native --record-input; needs the clock "steps"),
+// XMN_PROBE_LIKE_NATIVE=1 (animated materials get their own random numbers and the rate of xmen-native, src/game/loop.cpp),
+// XMN_PROBE_WATCH=ADDRESS,FIRST,LAST (who writes a 32-bit variable in these steps, into watch.log),
+// XMN_STATE_TRACE, XMN_STATE_DUMP (src/app/state_trace.h),
 // XMN_PROBE_ARGUMENTS (command line for the program's own parser, which the published version no longer feeds).
 //
 // Files: events.log (first uses of everything), frames.csv (one line per Present), <name>.json (stats), <name>.trace,
@@ -19,6 +24,7 @@
 #include <dsound.h>
 #include <shlobj.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -28,6 +34,7 @@
 #include <string>
 #include <vector>
 #include "interfaces.inc"
+#include "../../../src/app/state_trace.h"
 
 namespace {
 using Words = uint32_t*;
@@ -40,6 +47,8 @@ volatile LONG frame;
 HWND window;
 DWORD main_thread;
 double clock_step;              // simulated clock: milliseconds per picture, 0 = the real clock
+bool by_steps;                  // steps and pictures alternate; the clock moves 33 ms with each step
+volatile DWORD steps_begun;     // passes of the main loop at 0x449840 that did a step
 volatile LONG clock_frames;     // pictures of the main thread
 constexpr uintptr_t TICKS = 0x04BDF17C;         // the program's count of simulation steps (0x424BF0)
 DWORD busy_thread;              // the probe itself is calling Direct3D
@@ -679,6 +688,52 @@ REPLACED(Input8A, CreateDevice, (IDirectInput8A* self, REFGUID g, IDirectInputDe
     if (SUCCEEDED(hr)) WATCH(*d, InputDevice8A);
     return hr;
 }
+// With the clock "steps" sounds play in simulated time as well, or the moment they end would depend on the speed of the
+// computer. The arithmetic is that of xmen-native: 48 output samples per millisecond, 32 bits of fraction.
+struct Playing { uint64_t bytes = 0, align = 1, at = 0, step = 0; double since = 0; DWORD rate = 0; bool playing = false, looping = false; };
+std::map<void*, Playing> sounds;
+double simulated();
+uint64_t sound_step(DWORD hz) { return uint64_t(std::llround(double(hz) / 48000 * 4294967296.0)); }
+Playing& advance(void* buffer) {
+    Playing& s = sounds[buffer];
+    const double now_ms = simulated();
+    const uint64_t frames = s.bytes / s.align;
+    if (s.playing && frames) {
+        s.at += uint64_t((now_ms - s.since) * 48 + 0.5) * s.step;
+        if (s.at >= frames << 32) { if (s.looping) s.at %= frames << 32; else s.at = 0, s.playing = false; }
+    }
+    s.since = now_ms;
+    return s;
+}
+REPLACED(SoundBuffer8, Play, (IDirectSoundBuffer8* self, DWORD a, DWORD b, DWORD flags), (self, a, b, flags))
+    if (by_steps) { Guard guard; Playing& s = advance(self); s.playing = true; s.looping = flags & 1; }
+    return hr;
+}
+REPLACED(SoundBuffer8, Stop, (IDirectSoundBuffer8* self), (self))
+    if (by_steps) { Guard guard; advance(self).playing = false; }
+    return hr;
+}
+REPLACED(SoundBuffer8, SetCurrentPosition, (IDirectSoundBuffer8* self, DWORD at), (self, at))
+    if (by_steps) { Guard guard; Playing& s = advance(self); s.at = at / s.align << 32; }
+    return hr;
+}
+REPLACED(SoundBuffer8, SetFrequency, (IDirectSoundBuffer8* self, DWORD hz), (self, hz))
+    if (by_steps) { Guard guard; Playing& s = advance(self); s.step = sound_step(hz ? hz : s.rate); }
+    return hr;
+}
+REPLACED(SoundBuffer8, GetStatus, (IDirectSoundBuffer8* self, DWORD* status), (self, status))
+    if (by_steps && status) { Guard guard; const Playing& s = advance(self); *status = s.playing ? s.looping ? 5 : 1 : 0; }
+    return hr;
+}
+REPLACED(SoundBuffer8, GetCurrentPosition, (IDirectSoundBuffer8* self, DWORD* play, DWORD* write), (self, play, write))
+    if (!by_steps) return hr;
+    Guard guard;
+    const Playing& s = advance(self);
+    const uint64_t frames = std::max<uint64_t>(s.bytes / s.align, 1), at = s.at >> 32;
+    if (play) *play = DWORD(at * s.align);
+    if (write) *write = DWORD((s.playing ? (at + 17) % frames : at) * s.align);
+    return hr;
+}
 void* watched_buffer(void* buffer) { if (buffer) WATCH(buffer, SoundBuffer8); return buffer; }
 REPLACED(Sound8, CreateSoundBuffer, (IDirectSound8* self, const DSBUFFERDESC* b, IDirectSoundBuffer** d, IUnknown* o), (self, b, d, o))
     const WAVEFORMATEX* w = b->lpwfxFormat;
@@ -686,6 +741,12 @@ REPLACED(Sound8, CreateSoundBuffer, (IDirectSound8* self, const DSBUFFERDESC* b,
     created("CreateSoundBuffer", text);
     static int count;
     if (count++ < 60) event(format("CreateSoundBuffer %s bytes=%lu -> %lx", text.c_str(), b->dwBufferBytes, hr));
+    if (SUCCEEDED(hr) && w) {
+        Guard guard;
+        Playing s;
+        s.bytes = b->dwBufferBytes; s.align = std::max<uint64_t>(w->nBlockAlign, 1); s.rate = w->nSamplesPerSec; s.step = sound_step(s.rate);
+        sounds[*d] = s;
+    }
     if (SUCCEEDED(hr)) watched_buffer(*d);
     return hr;
 }
@@ -699,6 +760,7 @@ REPLACED(SoundBuffer8, QueryInterface, (IDirectSoundBuffer8* self, REFIID g, voi
 }
 
 #define USE(type, name) replacements[find(#type "." #name)] = reinterpret_cast<void*>(&type##_##name##_new)
+HRESULT __stdcall InputDevice8A_GetDeviceState_new(IDirectInputDevice8A*, DWORD, void*);
 void register_replacements() {
     USE(Device, CreateTexture); USE(Device, CreateCubeTexture); USE(Device, CreateVolumeTexture); USE(Device, CreateVertexBuffer);
     USE(Device, CreateIndexBuffer); USE(Device, CreateRenderTarget); USE(Device, CreateDepthStencilSurface);
@@ -706,7 +768,9 @@ void register_replacements() {
     USE(Device, GetRenderTarget); USE(Device, GetDepthStencilSurface); USE(Device, GetBackBuffer); USE(Device, CreateVertexShader);
     USE(Device, CreatePixelShader); USE(Device, CreateVertexDeclaration); USE(Device, Reset); USE(Device, Present);
     USE(D3D, CreateDevice); USE(D3D, CheckDeviceFormat); USE(D3D, CheckDeviceMultiSampleType);
-    USE(Input8A, CreateDevice); USE(Sound8, CreateSoundBuffer); USE(SoundBuffer8, QueryInterface);
+    USE(InputDevice8A, GetDeviceState); USE(Input8A, CreateDevice); USE(Sound8, CreateSoundBuffer); USE(SoundBuffer8, QueryInterface);
+    USE(SoundBuffer8, Play); USE(SoundBuffer8, Stop); USE(SoundBuffer8, SetCurrentPosition); USE(SoundBuffer8, SetFrequency);
+    USE(SoundBuffer8, GetStatus); USE(SoundBuffer8, GetCurrentPosition);
 }
 
 // Imports ---------------------------------------------------------------------------------------------------------------
@@ -762,8 +826,152 @@ HOOK(BOOL, SetThreadPriority, (HANDLE h, int p)) {
 }
 std::map<const void*, unsigned> clock_callers;
 void clock_use(const void* caller) { Guard guard; if (clock_callers[caller]++ == 0) event("clock read first from " + where(caller)); if (collecting) current.add("clock callers", where(caller)); }
+uint32_t state_trace_call(void* object, uint32_t* method) {
+    return reinterpret_cast<uint32_t(__thiscall*)(void*)>(*method)(object);
+}
+
+// Input from a recording -------------------------------------------------------------------------------------------------
+struct Recorded { DWORD step; std::string kind; int v[7]; std::string text; };
+std::vector<Recorded> recording;
+size_t next_event;
+bool replaying;
+BYTE keyboard[256], buttons[8];
+double motion[3];
+POINT pointer;
+
+void load_recording(const char* path) {
+    FILE* file = fopen(path, "r");
+    char line[512];
+    if (!file) return event(format("cannot read %s", path));
+    for (int number = 0; fgets(line, sizeof line, file); ++number) {
+        if (number < 2) continue;                       // header, size of the screen
+        line[strcspn(line, "\r\n")] = 0;
+        Recorded r{};
+        char kind[32];
+        int used = 0;
+        if (sscanf(line, "%lu %31s%n", &r.step, kind, &used) != 2) continue;
+        r.kind = kind;
+        r.text = line[used] ? line + used + 1 : "";
+        sscanf(line + used, "%d %d %d %d %d %d %d", r.v, r.v + 1, r.v + 2, r.v + 3, r.v + 4, r.v + 5, r.v + 6);
+        recording.push_back(r);
+    }
+    fclose(file);
+    replaying = true;
+    event(format("recording with %u events", unsigned(recording.size())));
+}
+void deliver(DWORD step) {
+    for (; next_event < recording.size() && recording[next_event].step <= step; ++next_event) {
+        const Recorded& e = recording[next_event];
+        const int* v = e.v;
+        if (e.kind == "game_key") keyboard[v[0] & 255] = v[1] ? 0x80 : 0;
+        else if (e.kind == "game_button") buttons[v[0] & 7] = v[1] ? 0x80 : 0;
+        else if (e.kind == "game_motion") { motion[0] += v[0] / 1000.0; motion[1] += v[1] / 1000.0; }
+        else if (e.kind == "game_wheel") motion[2] += v[0] * 120 / 1000.0;
+        else if (e.kind == "key") PostMessageA(window, v[3] ? WM_KEYDOWN : WM_KEYUP, v[0], 1 | v[1] << 16 | v[2] << 24 | (v[3] ? 0 : 0xC0000000));
+        else if (e.kind == "text") for (char c : e.text) PostMessageA(window, WM_CHAR, BYTE(c), 1);
+        else if (e.kind == "pointer") { pointer = {v[0], v[1]}; PostMessageA(window, WM_MOUSEMOVE, 0, MAKELPARAM(v[0], v[1])); }
+        else if (e.kind == "button") {
+            static const UINT message[3][2] = {{WM_LBUTTONUP, WM_LBUTTONDOWN}, {WM_RBUTTONUP, WM_RBUTTONDOWN}, {WM_MBUTTONUP, WM_MBUTTONDOWN}};
+            PostMessageA(window, message[v[0] % 3][v[1] != 0], v[1] && !v[0] ? MK_LBUTTON : 0, MAKELPARAM(v[2], v[3]));
+        } else event("not replayed: " + e.kind);
+    }
+}
+REPLACED(InputDevice8A, GetDeviceState, (IDirectInputDevice8A* self, DWORD size, void* data), (self, size, data))
+    if (!replaying) return hr;
+    if (size == 256) memcpy(data, keyboard, 256);
+    else if (size == sizeof(DIMOUSESTATE2)) {
+        auto* m = static_cast<DIMOUSESTATE2*>(data);
+        LONG* axes[] = {&m->lX, &m->lY, &m->lZ};
+        for (int i = 0; i < 3; ++i) { *axes[i] = LONG(motion[i]); motion[i] -= *axes[i]; }
+        memcpy(m->rgbButtons, buttons, 8);
+    } else return hr;
+    return DI_OK;
+}
+
+// Writes to one variable, by a processor breakpoint --------------------------------------------------------------------
+DWORD watched, watch_first, watch_last;
+FILE* watch_log;
+constexpr DWORD kArm = 0xE0584D4E;
+bool in_program(DWORD a) { return a >= 0x401000 && a < 0x7AA000; }
+LONG CALLBACK on_watch(EXCEPTION_POINTERS* e) {
+    CONTEXT* c = e->ContextRecord;
+    const DWORD code = e->ExceptionRecord->ExceptionCode;
+    if (code == kArm) {
+        c->ContextFlags |= CONTEXT_DEBUG_REGISTERS;
+        c->Dr0 = watched; c->Dr6 = 0;
+        c->Dr7 = steps_begun >= watch_first && steps_begun <= watch_last ? 0x000D0001 : 0;      // write, four bytes
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    if (code != EXCEPTION_SINGLE_STEP || !(c->Dr6 & 1)) return EXCEPTION_CONTINUE_SEARCH;
+    fprintf(watch_log, "%lu %08lx after %06lx:", steps_begun, *reinterpret_cast<DWORD*>(watched), c->Eip);
+    const DWORD* stack = reinterpret_cast<DWORD*>(c->Esp);
+    for (int i = 0, found = 0; i < 400 && found < 10 && stack + i < static_cast<DWORD*>(reinterpret_cast<NT_TIB*>(NtCurrentTeb())->StackBase); ++i)
+        if (in_program(stack[i]) && *reinterpret_cast<BYTE*>(stack[i] - 5) == 0xE8) { fprintf(watch_log, " %06lx", stack[i]); ++found; }
+    fputc('\n', watch_log);
+    c->Dr6 = 0;
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+void watch_step() {
+    if (watched && steps_begun >= watch_first && steps_begun <= watch_last + 1) RaiseException(kArm, 0, 0, nullptr);
+}
+
+// The game's main loop asks for the time at the start of each pass, 0x449850. This answers so that steps and pictures alternate.
+uint32_t call_method(uint32_t object, uint32_t offset) {
+    return state_trace_call(reinterpret_cast<void*>(object), reinterpret_cast<uint32_t*>(*reinterpret_cast<uint32_t*>(object) + offset));
+}
+float material_rate;            // stands in for 0x4BDF174
+double loop_time() {
+    static bool step_next;
+    static double last_picture;
+    const float start = *reinterpret_cast<float*>(0x4AB6B48);
+    const double clock = 1000 + 33.0 * steps_begun;
+    if (start <= 0) return clock;
+    const DWORD booked = *reinterpret_cast<DWORD*>(0x49CF1FC);
+    if (step_next = !step_next; step_next) {                                // a picture now, a step in the next pass
+        const double passed = std::min(std::max(clock - last_picture, 0.0), 100.0);
+        material_rate = *reinterpret_cast<float*>(0x4BDF174) * float(passed * 60 / 1000);
+        last_picture = clock;
+        return double(start) + booked;
+    }
+    steps_begun = steps_begun + 1;
+    deliver(steps_begun);
+    { Guard guard; xmn::state_trace::write_step(steps_begun, call_method); }
+    watch_step();
+    return double(start) + booked + 34;
+}
+
+// 0x43E080 animates materials while pictures are drawn and takes random numbers for it from the generator of the simulation.
+using Animate = uint32_t(__cdecl*)(uint32_t, uint32_t);
+Animate animate_real;
+uint32_t __cdecl animate_new(uint32_t a, uint32_t b) {
+    static uint32_t own = 0xDEADBEEF;
+    auto& random = *reinterpret_cast<uint32_t*>(0x4BDF178);
+    std::swap(random, own);
+    const uint32_t result = animate_real(a, b);
+    std::swap(random, own);
+    return result;
+}
+void separate_animation() {
+    auto* entry = reinterpret_cast<uint8_t*>(0x43E080);
+    auto* rate = reinterpret_cast<uint8_t*>(0x43E0E6);
+    if (memcmp(entry, "\x55\x8b\xec\x83\xe4\xe0", 6) || memcmp(rate, "\xf3\x0f\x59\x05\x74\xf1\xbd\x04", 8)) return event("another program: animation not changed");
+    auto* copy = static_cast<uint8_t*>(VirtualAlloc(nullptr, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    auto jump = [](uint8_t* from, const void* to) { from[0] = 0xE9; const int32_t d = int32_t(uintptr_t(to) - uintptr_t(from) - 5); memcpy(from + 1, &d, 4); };
+    memcpy(copy, entry, 6);
+    jump(copy + 6, entry + 6);
+    animate_real = reinterpret_cast<Animate>(copy);
+    DWORD old;
+    VirtualProtect(entry, 0x80, PAGE_EXECUTE_READWRITE, &old);
+    jump(entry, reinterpret_cast<void*>(&animate_new));
+    entry[5] = 0x90;
+    const uint32_t cell = uint32_t(uintptr_t(&material_rate));
+    memcpy(rate + 4, &cell, 4);
+    VirtualProtect(entry, 0x80, old, &old);
+}
+
 // The simulated clock starts at 1000 s. While the main thread loops without a picture (loading, start), its reads move it.
 double simulated() {
+    if (by_steps) return 1000 + 33.0 * steps_begun;
     static LONG at, reads;
     static double extra;
     Guard guard;
@@ -775,7 +983,8 @@ HOOK(BOOL, QueryPerformanceCounter, (LARGE_INTEGER* t)) {
     ++frame_qpc;
     clock_use(CALLER);
     if (!clock_step) return QueryPerformanceCounter_real(t);
-    t->QuadPart = LONGLONG(simulated() / tick);
+    const bool main_loop = by_steps && CALLER == reinterpret_cast<void*>(0x449852) && GetCurrentThreadId() == main_thread;
+    t->QuadPart = LONGLONG(std::ceil((main_loop ? loop_time() : simulated()) / tick));
     return TRUE;
 }
 HOOK(DWORD, GetTickCount, ()) { ++frame_ticks; clock_use(CALLER); return clock_step ? DWORD(simulated()) : GetTickCount_real(); }
@@ -827,7 +1036,7 @@ HOOK(LONG, ChangeDisplaySettingsA, (DEVMODEA* m, DWORD f)) { event(m ? format("C
 HOOK(BOOL, SystemParametersInfoA, (UINT a, UINT b, PVOID c, UINT d)) { static int count; if (count++ < 12) event(format("SystemParametersInfo %x %u %p %u", a, b, c, d)); return SystemParametersInfoA_real(a, b, c, d); }
 HOOK(int, MessageBoxA, (HWND, LPCSTR t, LPCSTR c, UINT k)) { event(format("MessageBox \"%s\" \"%s\" type=%x (answered with OK)", c, t, k)); return IDOK; }
 HOOK(BOOL, SetCursorPos, (int x, int y)) { static int count; if (count++ < 6) event(format("SetCursorPos %d,%d from ", x, y) + where(CALLER)); return SetCursorPos_real(x, y); }
-HOOK(BOOL, GetCursorPos, (LPPOINT p)) { static int count; BOOL r = GetCursorPos_real(p); if (count++ < 6) event(format("GetCursorPos %ld,%ld from ", p->x, p->y) + where(CALLER)); return r; }
+HOOK(BOOL, GetCursorPos, (LPPOINT p)) { static int count; BOOL r = GetCursorPos_real(p); if (replaying) { *p = pointer; ClientToScreen(window, p); } if (count++ < 6) event(format("GetCursorPos %ld,%ld from ", p->x, p->y) + where(CALLER)); return r; }
 HOOK(BOOL, GetKeyboardState, (PBYTE p)) { static int count; if (count++ < 3) event("GetKeyboardState from " + where(CALLER)); return GetKeyboardState_real(p); }
 
 HOOK(HRESULT, DirectInput8Create, (HINSTANCE i, DWORD v, REFIID g, void** o, IUnknown* u)) {
@@ -1006,6 +1215,7 @@ bool run(const std::string& line) {
     event("> " + line);
     if (v == "wait") let_step(int(a), 0);
     else if (v == "frames") { LONG end = clock_frames + LONG(a); return wait_until(b ? b : 120, [&] { return clock_frames >= end; }); }
+    else if (v == "at_step") return wait_until(b ? b : 600, [&] { return steps_begun + 1 >= DWORD(a); });     // just before this step, with the clock "steps"
     else if (v == "steps") { DWORD end = *reinterpret_cast<DWORD*>(TICKS) + DWORD(a); return wait_until(b ? b : 120, [&] { return *reinterpret_cast<DWORD*>(TICKS) >= end; }); }
     else if (v == "move") { move_to(int(a), int(b)); let_step(50); }
     else if (v == "look") { mouse(MOUSEEVENTF_MOVE, int(a), int(b)); let_step(10, 1); }
@@ -1119,7 +1329,7 @@ DWORD WINAPI scenario(void*) {
 LONG CALLBACK fault(EXCEPTION_POINTERS* e) {
     static int count;
     DWORD code = e->ExceptionRecord->ExceptionCode;
-    if ((code >> 30) == 3 && code != 0xE06D7363 && count++ < 20)
+    if ((code >> 30) == 3 && code != 0xE06D7363 && code != 0xE0584D4E && count++ < 20)
         event(format("exception %lx at %s (%lx) eax=%lx ecx=%lx esp=%lx", code, where(e->ExceptionRecord->ExceptionAddress).c_str(),
                      e->ExceptionRecord->NumberParameters > 1 ? e->ExceptionRecord->ExceptionInformation[1] : 0, e->ContextRecord->Eax, e->ContextRecord->Ecx, e->ContextRecord->Esp));
     return EXCEPTION_CONTINUE_SEARCH;
@@ -1146,9 +1356,18 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*) {
     scenario_sleeps = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     picture_done = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     clock_step = getenv("XMN_PROBE_CLOCK") ? atof(getenv("XMN_PROBE_CLOCK")) : 0;
+    by_steps = getenv("XMN_PROBE_CLOCK") && !strcmp(getenv("XMN_PROBE_CLOCK"), "steps");
+    if (by_steps) clock_step = 33;
     register_replacements();
     AddVectoredExceptionHandler(1, fault);
+    if (const char* watch = getenv("XMN_PROBE_WATCH"); watch && sscanf(watch, "%lx,%lu,%lu", &watched, &watch_first, &watch_last) == 3) {
+        watch_log = fopen((out + "\\watch.log").c_str(), "w");
+        AddVectoredExceptionHandler(1, on_watch);
+    }
     hook_imports(GetModuleHandleA(nullptr));
+    if (const char* path = getenv("XMN_PROBE_INPUT"); path && *path) load_recording(path);
+    material_rate = 0;
+    if (const char* like = getenv("XMN_PROBE_LIKE_NATIVE"); like && *like == '1') separate_animation();
     if (const char* text = getenv("XMN_PROBE_ARGUMENTS"); text && *text) set_arguments(text);
     if (HMODULE runtime = GetModuleHandleA("msvcr71.dll")) {
         char path[MAX_PATH];

@@ -310,6 +310,7 @@ extern "C" uint32_t xmn_dispatch(Thread* t, Regs* r, uint32_t index) {
 }
 
 Thread* current() { return t_thread; }
+addr current_teb() { return t_thread ? addr(t_thread->teb) : 0; }
 uint32_t open_current_thread() { if (!t_thread) return 0; t_thread->object->retain(); return handles().add(t_thread->object); }
 void set_x87_control(uint16_t word) { if (t_thread) t_thread->guest_cw = word; }
 bool on_guest_thread() { return t_thread != nullptr; }

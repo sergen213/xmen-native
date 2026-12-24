@@ -9,10 +9,11 @@ namespace xmn::app {
 struct CommandLine {
     enum class Task { Play, Help, Version, Launcher, Installer, SelfTest, Diagnostics, ListVersions, ListMissions, Benchmark, BenchmarkAll };
     Task task = Task::Play;
-    bool skip_launcher = false, headless = false, safe_mode = false, trace_api = false, validation = false, lockstep = false;
+    bool skip_launcher = false, headless = false, safe_mode = false, trace_api = false, validation = false, lockstep = false, no_pictures = false;
     std::string level, character;                    // the engine's names: "Alk.AlkWOB", "Wolverine"
     bool no_movies = false;
     int benchmark_seconds = 20;
+    int picture_every = 1;                           // in lockstep
     // Files and folders; empty = not asked for.
     std::filesystem::path json, report, script, output_dir = ".", dump_frame, record_input, play_input, state_log;
     std::vector<std::string> installer_args;         // passed on to installer::run_cli

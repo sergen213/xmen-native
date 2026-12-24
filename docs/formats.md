@@ -198,7 +198,7 @@ ADPCM without block headers.
 - File: u32 offset, u32 size, u32 codec (always 6a), 8 bytes zero, name of the .wav\[64].
 - Codec (C `0x62da70`, `0x62db80`): IMA steps, start at 0/0, low nibble first. Stereo: low nibble left, high nibble right, one byte a frame. The
   game drops the last two samples of mono sounds.
-- Contents: 16,711 sounds; 16,522 mono, 189 stereo; 16 to 48.6 kHz. 565 have the loop flag. Loops often have odd rates (32,016 Hz) because the
+- Contents: 16,711 sounds; 16,522 mono, 189 stereo; 16 to 48.7 kHz. 565 have the loop flag. Loops often have odd rates (32,016 Hz) because the
   tool stretched them to whole blocks (**H**).
 - Tracks point to small `ZTRK` sequences, whose commands are not decoded. The hash of a track is that of the .wav name without `_01.wav`.
 

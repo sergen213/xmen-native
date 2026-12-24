@@ -155,6 +155,11 @@ def embedded_error(data, samples=()):
     return None
 
 
+def variety(window):
+    """Distinct values, or distinct steps between them if those are fewer: a table that only counts up is in many programs."""
+    return min(len(set(window)), len({(b - a) & 255 for a, b in zip(window, window[1:])}))
+
+
 def fingerprints(originals):
     """Up to eight varied 64-byte samples from every original, spread over the file."""
     result = []
@@ -165,8 +170,8 @@ def fingerprints(originals):
                 f.seek(size * (2 * part + 1) // 16 if size >= 1 << 16 else size // 3)
                 block = f.read(8192)
                 windows = (block[i:i + 64] for i in range(0, max(len(block) - 63, 0), 32))
-                best = max(windows, key=lambda w: len(set(w)), default=b"")
-                if len(set(best)) >= 16:
+                best = max(windows, key=variety, default=b"")
+                if variety(best) >= 16:
                     result.append((path.name, best))
     return result
 
