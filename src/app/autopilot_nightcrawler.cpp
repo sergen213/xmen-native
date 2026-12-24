@@ -21,8 +21,10 @@ private:
             rhythm = 0;
             // Straight to somebody who shoots, instead of through his fire; with "hunt" also to those who are too far away for that.
             const float leap = order.number("leap", 0);
-            if (distance < order.number("hunt", 0) && (distance > leap || since_leap > 60 || hop_rest > 0)) {
+            const bool beside = distance < 8 && std::abs(enemy.position.y - w.player.position.y) < 2;
+            if (distance < order.number("hunt", 0) && (hop_rest > 0 || (!beside && (distance > leap || since_leap > 60)))) {
                 seek(enemy.position);
+                if (hop_rest > 0) since_leap = 0;  // from the new place the attack may work again
                 return;
             }
             approach(enemy.position, reach);

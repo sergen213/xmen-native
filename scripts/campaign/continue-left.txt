@@ -1,0 +1,16 @@
+# As continue, but the branch to the left on the map; after 04-AlkNCE that is 05-AlkWOB instead of 09-AlkNCC.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 120
+key Left
+wait_steps 60
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return

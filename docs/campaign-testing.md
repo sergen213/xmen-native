@@ -41,6 +41,8 @@ Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of sc
 |---|---|
 | `goto X Y Z`, `goto NAME`, `goto objective` | walks or flies there; `objective` is the game's radar mark |
 | `jump X Y Z` | jumps there; `run N` runs N steps first |
+| `hop X Y Z` | Nightcrawler: goes to a place at any height by teleports, jumps and on foot |
+| `survey` | Nightcrawler: logs the places that he can teleport to from here |
 | `teleport X Y Z` | Nightcrawler: turns the camera until the game offers a target within `within` metres of the place |
 | `look X Y Z` | turns the camera |
 | `use NAME` | goes to a button and presses it |
@@ -57,6 +59,7 @@ Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of sc
 | `within M`, `radius M` | how close is close enough; how far away enemies matter |
 | `steps N` | the most that the order may take (1800, a minute); after that the run fails |
 | `with XXY` | buttons of the attack, `.` is a pause |
+| `leap M`, `hunt M` | Nightcrawler: teleports to enemies up to M metres away; hops after those up to M metres away |
 | `guard P` | Wolverine: blocks below P percent of health (70) |
 | `fighting` | deals with enemies on the way |
 | `until C` | `won`, `step N`, `active NAME`, `complete NAME`, `dead NAME`, `alive NAME`, `state S`, `health N`, `enemies N`. Several may be given; the first one ends the order |
@@ -85,13 +88,22 @@ must give equal files. `--picture-every N` changes how often the game draws, and
 with 8, `01-StatueB` stopped at step 7,523 without a way to the next place. The scripts are proven only with a picture after each step.
 
 ## Results
+A change to a character's tactics changes the course of his missions and their logs, but should not change whether they are won or what
+is saved; after one, play his missions again.
+
 | Mission | Script | Result |
 |---|---|---|
 | Statue.StatueB | `01-StatueB` | completed |
 | Statue.StatueA | `02-StatueA` | completed |
 | Alk.AlkNCA | `03-AlkNCA` | completed, and Alk.AlkNCE starts after it |
+| Alk.AlkNCE | `04-AlkNCE` | completed from the save after 03, twice with equal logs; Alk.AlkNCC and Alk.AlkWOB start after it |
 
-All in one run from a new profile on Hero, without `invincible`, twice with equal logs. The other missions are NOT TESTED.
+The first three in one run from a new profile on Hero, without `invincible`, twice with equal logs. The other missions are NOT TESTED.
+
+## The map's branches
+After 04-AlkNCE the map stands on 09-AlkNCC, and 05-AlkWOB is to its left; both can be played at once. That mission also gives two
+mutation points, so its menus need one more key: `next-mission-2`, or `next-mission-2-left` for the branch to the left. From a save,
+`continue` and `continue-left` do the same.
 
 ## Limits
 - A script is proven for one course of events. A change to the simulation, or to the order of its random numbers, can make it fail.

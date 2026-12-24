@@ -1,0 +1,20 @@
+# As next-mission, for a mission on Hero that gives two mutation points (04-AlkNCE); both go to health.
+wait_state menu
+wait_steps 120
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
