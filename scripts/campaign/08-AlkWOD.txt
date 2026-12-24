@@ -1,0 +1,9 @@
+# Lady Deathstrike, alone in the storm. Blocks her quick blows and answers with heavy ones.
+wait_state play
+wait_steps 1
+state
+auto fortitude 52
+auto goto -20 -18.3 11 within 2 steps 900
+auto goto -26 -18.3 20 within 3 steps 900
+auto fight with Y until won steps 9000
+state

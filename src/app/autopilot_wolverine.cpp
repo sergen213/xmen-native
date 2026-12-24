@@ -152,15 +152,15 @@ private:
         if (changed) { pad.x = pad.y = 0; walk(d, 1); }
     }
     bool go(Vec goal, float within) override { const bool there = approach(goal, within); keep_off_fire(); return there; }
-    // The Silver Samurai's sword glows for eleven seconds and goes through a block. Sabretooth's fury lasts ten. He heals fast, faster than anybody can hurt him, and strikes through a block, so Wolverine keeps
-    // away meanwhile. Towards the end his fury does not stop any more. Only Wolverine's own fury impresses him then; in between Wolverine
+    // The Silver Samurai's sword glows for eleven seconds and goes through a block. Sabretooth's fury lasts ten: he heals faster than
+    // anybody can hurt him, and strikes through a block. Wolverine keeps away meanwhile. Towards the end that fury does not stop any more. Only Wolverine's own fury impresses him then; in between Wolverine
     // recovers by running, as long as that helps.
     bool run_from(const Thing& t) {
         if (t.address != raging) { raging = t.address; middle = w.player.position; rising = 0; }
         else if (t.health > raged + 1.2f && t.health < raged + 4) {
             if (++rising == 5 && w.step >= rage_until) { rage_until = w.step + 300; last_rage = t.health < t.max_health / 6; log("he is furious"); }
         } else rising = 0;
-        if (t.task == kGlows && w.step >= rage_until) { rage_until = w.step + 335; log("his sword glows"); }
+        if (t.brain == "SilvSam" && t.task == kGlows && w.step >= rage_until) { rage_until = w.step + 335; log("his sword glows"); }
         raged = t.health;
         const float part = w.player.health / w.player.max_health;
         const bool worn = w.power_on ? part < 0.1f : part < 0.25f || was_furious;

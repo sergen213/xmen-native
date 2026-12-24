@@ -1,0 +1,72 @@
+# Two blocks of cells, each closed until everybody in it is beaten. The way between them crosses the hall over the pit.
+wait_state play
+wait_steps 2
+state
+auto fortitude 38
+auto fight steps 3000
+wait_steps 120
+auto destroy Destructible_DoorConsole01 steps 3000
+auto goto Trigger_SpawnCorridorA2 fighting steps 3000
+auto goto Trigger_SpawnCorridorA3 fighting steps 3000
+auto clear radius 20 steps 3000
+auto goto -34 -18.6 72.8 within 1 fighting steps 3000
+wait_steps 90
+auto goto Trigger_CloseCorridorA fighting steps 3000
+auto clear radius 20 steps 3000
+auto goto Trigger_CellBlockA fighting steps 4000
+auto goto Trigger_SpawnRoomA fighting steps 4000
+auto play until complete CellBlockA steps 9000
+auto heal steps 900
+state
+auto goto TriggerDoor_CellMainDoor06 fighting steps 4000
+auto goto Trigger_SpawnStairs fighting steps 4000
+auto goto Trigger_SpawnLanding fighting steps 4000
+auto clear radius 20 steps 3000
+auto goto -89 -24 72 within 1 fighting steps 4000
+auto clear radius 20 steps 3000
+auto goto -88.5 -24 94 within 1 fighting steps 4000
+auto goto -84 -24 94 within 1 fighting steps 600
+auto goto -84 -24 89.5 within 1 fighting steps 600
+auto goto -78 -24 84 within 1 fighting steps 600
+auto goto -57 -24 83.5 within 1 fighting steps 900
+auto goto Trigger_CloseMurderDoor fighting steps 600
+auto goto -42 -19.5 83.5 within 1 fighting steps 900
+auto goto Trigger_SpawnMurderHall within 1 fighting steps 4000
+auto fight steps 6000
+auto clear radius 20 steps 3000
+auto heal steps 900
+auto goto -42 -19.5 83.5 within 1 fighting steps 900
+auto goto -57 -24 83.5 within 1 fighting steps 900
+auto goto -78 -24 84 within 1 fighting steps 900
+auto goto -84 -24 89.5 within 1 fighting steps 600
+auto goto -84 -24 96 within 1 fighting steps 600
+auto goto -88.5 -24 97 within 1 fighting steps 600
+auto goto -90.5 -24 104 within 1 fighting steps 600
+auto clear radius 20 steps 3000
+auto goto -90 -21.5 112 within 1 fighting steps 600
+auto goto -84 -20 107 within 1 fighting steps 600
+auto goto TriggerDoor_CellMainDoor07 within 1 fighting steps 3000
+auto goto Trigger_CellBlockB fighting steps 900
+auto play until complete CellBlockB steps 9000
+auto heal steps 900
+state
+auto goto TriggerDoor_CellMainDoor03 fighting steps 3000
+auto goto Trigger_SpawnCorridorBA fighting steps 3000
+auto clear radius 12 steps 3000
+auto goto Trigger_SpawnMurderExit fighting steps 3000
+auto destroy Destructible_DoorPanel01 steps 3000
+wait_steps 60
+auto goto Trigger_ExitLevel fighting until won steps 3000
+auto wait until won steps 300
+state
+# One mutation point for blocking, which is full for now; next-mission spends the second on strength.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Return
+wait_steps 90
+key Left
+wait_steps 90
