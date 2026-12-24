@@ -1,0 +1,42 @@
+// Shadows of near things, which the game's shadows are too coarse for: from each pixel a short way through the depth buffer towards
+// the lights, at half size. A light darkens only its own share of the pixel's light, as far as that can be told from its strength and distance.
+#include "frame.glsl"
+#include "lights.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float reach, ambient; int steps, lights; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_TEX(1)) uniform sampler2D normal_tex;
+layout(XMN_IMG(0), rg16f) writeonly uniform image2D target; // light left, distance
+float blocked(vec3 from, vec3 to_light, float reach, float noise) {
+    vec3 end = from + to_light * reach;
+    if (end.z < from.z * 0.05) return 0.0;
+    vec2 a = pixel_of(from), b = pixel_of(end);
+    float a_w = 1.0 / from.z, b_w = 1.0 / end.z, thick = max(reach * 0.6, 0.05 * METRE);
+    int steps = clamp(int(max(abs(b.x - a.x), abs(b.y - a.y))), 1, parameters.steps);
+    for (int i = 0; i < steps; ++i) {
+        float t = (float(i) + noise) / float(steps);
+        vec2 at = mix(a, b, t);
+        if (!inside_picture(at)) return 0.0;
+        float ray = 1.0 / mix(a_w, b_w, t), before = ray - texelFetch(distance_tex, ivec2(at), 0).r;
+        if (before > ray * 0.002 + 0.004 * METRE && before < thick) return 1.0 - smoothstep(0.6, 1.0, t);
+    }
+    return 0.0;
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    float z = texelFetch(distance_tex, p, 1).r, fade = 1.0 - smoothstep(25.0, 40.0, z / METRE);
+    if (background(z) || fade <= 0.0) { imageStore(target, p, vec4(1.0, z, 0.0, 0.0)); return; }
+    vec3 here = view_at(vec2(p * 2) + 0.5, z), n = decode_normal(texelFetch(normal_tex, p * 2, 0).xy);
+    float all_light = parameters.ambient, dark = 0.0, noise = pattern(p);
+    vec3 from = here + n * (z * 0.0015 + 0.005 * METRE);
+    for (int i = 0; i < parameters.lights; ++i) {
+        vec3 to_light;
+        float strength = luma(light_at(lights[i], here, to_light)), facing = dot(n, to_light), away = lights[i].position.w > 0.0 ? length(lights[i].position.xyz - here) : 1e9;
+        if (strength <= 0.0 || facing <= 0.0) continue;
+        strength *= facing;
+        all_light += strength;
+        if (strength > 0.02 * all_light) dark += strength * blocked(from, to_light, min(parameters.reach, away), noise);
+    }
+    imageStore(target, p, vec4(1.0 - dark / all_light * fade, z, 0.0, 0.0));
+}

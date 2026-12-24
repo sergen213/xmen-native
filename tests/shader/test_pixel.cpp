@@ -122,8 +122,8 @@ TEST_F(Pixel, Texture1) {
     check("ps_1_1\ntex t2\nmov r0, t2", {0.5f, 0.2f, 0.3f, 0.75f}, in);
     in = inputs();
     in.textures[2] = {Texture::Coordinates, 1, {}}, in.key.dims = 1 << 4, in.key.projected = 1 << 2;
-    in.varyings.varyings[4] = {2, 1, 2, -3}; // a cube direction has no divisor
-    check("ps_1_1\ntex t2\nmov r0, t2", {2 / 3.f, 1 / 3.f, 2 / 3.f, 0.75f}, in, 0.002f);
+    in.varyings.varyings[4] = {1, 0.5f, 2, -3}; // a cube direction has no divisor
+    check("ps_1_1\ntex t2\nmov r0, t2", {1 / std::sqrt(5.25f), 0.5f / std::sqrt(5.25f), 2 / std::sqrt(5.25f), 0.75f}, in, 0.002f);
 }
 
 TEST_F(Pixel, Bump1) {
@@ -170,9 +170,9 @@ TEST_F(Pixel, Dependent1) {
     check(std::string("ps_1_1\ntex t0\ntexm3x3pad t1, t0\ntexm3x3pad t2, t0\ntexm3x3spec t3, t0, c0\n") + scale, reflected(kConst0), cube, 0.002f);
     check(std::string("ps_1_1\ntex t0\ntexm3x3pad t1, t0\ntexm3x3pad t2, t0\ntexm3x3vspec t3, t0\n") + scale, reflected({v[3][3], v[4][3], v[5][3], 0}), cube, 0.002f);
 
-    const PixelResult r = run("ps_1_3\ntex t0\ntexm3x2pad t2, t0\ntexm3x2depth t3, t0\nmov r0, t0");
-    EXPECT_NEAR(r.depth, b / c, 1e-5f);
     Scene zero = in;
+    zero.varyings.varyings[5] = {1, 1, 1, 0};
+    EXPECT_NEAR(run("ps_1_3\ntex t0\ntexm3x2pad t2, t0\ntexm3x2depth t3, t0\nmov r0, t0", zero).depth, b / (T0[0] + T0[1] + T0[2]), 1e-5f);
     zero.varyings.varyings[5] = {};
     EXPECT_NEAR(run("ps_1_3\ntex t0\ntexm3x2pad t2, t0\ntexm3x2depth t3, t0\nmov r0, t0", zero).depth, 1, 1e-6f);
 }
@@ -298,4 +298,14 @@ TEST_F(Pixel, AlphaTest) {
     in.draw.alpha_func = 7, in.draw.alpha_ref = 1;
     EXPECT_TRUE(run("ps_1_1\nadd r0, v0, v0", in).drawn);
     EXPECT_TRUE(translate_pixel(bytecode("ps_1_1\nmov r0, v0"), in.key).info.uses_discard);
+}
+
+TEST_F(Pixel, PointSprite) {
+    Scene in = inputs();
+    in.key.point_sprite = in.varyings.point = true;
+    const Vec4 corner{0.375f, 0.625f, 0.25f, 0.75f}; // pixel (1, 2) of 4: from the top left corner
+    check("ps_1_1\ntex t2\nmov r0, t2", corner, in);
+    check("ps_1_4\ntexld r2, t0\nmov r0, r2", corner, in);
+    check("ps_2_0\ndcl t1\ndcl_2d s2\ntexld r0, t1, s2\nmov oC0, r0", corner, in);
+    check("ps_3_0\ndcl_texcoord v0\ndcl_color v1\ndcl_2d s2\ntexld r0, v0, s2\nmov r0.w, v1.x\nmov oC0, r0", {0.375f, 0.625f, 0.25f, kColor0[0]}, in);
 }

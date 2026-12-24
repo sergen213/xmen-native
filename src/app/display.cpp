@@ -120,6 +120,8 @@ SDL_Window* Display::create_window(uint64_t flags, std::string& error) {
     }
     SDL_SetWindowMinimumSize(window_, 320, 240);
     SDL_SyncWindow(window_);                          // the compositor decides the size of a full-screen window
+    const auto patience = clock::now() + std::chrono::seconds(1);
+    while (settings_.window_mode != WindowMode::Windowed && !(SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) && clock::now() < patience) { SDL_PumpEvents(); SDL_Delay(5); }
     SDL_GetWindowSizeInPixels(window_, &width_, &height_);
     log::info(log::Cat::Renderer, "window {}x{} pixels on {}, scale {:.2f}", width_, height_, SDL_GetCurrentVideoDriver(), SDL_GetWindowDisplayScale(window_));
     return window_;
@@ -133,18 +135,9 @@ void Display::on_main(std::function<void()> f) {
     SDL_PushEvent(&e);
 }
 void Display::set_cursor(uint32_t cursor) { if (cursor_.exchange(cursor) != cursor) on_main([] {}); }
-// The game puts the pointer back on every pass of its loop: in the middle while playing, where the pointer is captured anyway,
-// and where it already is in menus. Only a real move there reaches the desktop.
-void Display::warp_mouse(int x, int y) {
-    if (input_mode() == InputMode::Play || input_.playing() || input_.pointer() == std::pair(x, y)) return;
-    on_main([this, x, y] {
-        if (captured_ || !focused_ || !renderer_) return;
-        double px, py;
-        to_window(renderer_->picture(), x, y, px, py);
-        const float density = SDL_GetWindowPixelDensity(window_);
-        SDL_WarpMouseInWindow(window_, float(px / density), float(py / density));
-    });
-}
+// The game puts the pointer somewhere on every pass of its loop: in the middle while playing, where the mouse is captured anyway,
+// and at least 10 pixels from the right and lower edge in menus. The desktop's pointer is left alone, or it could not leave the window.
+void Display::warp_mouse(int, int) {}
 int Display::message_box(std::string_view text, std::string_view caption, uint32_t flags) {
     const auto answer = std::make_shared<std::promise<int>>(); // the caller may give up first when the game is told to exit
     auto result = answer->get_future();
@@ -192,6 +185,7 @@ void Display::update_pointer() {
     const bool capture = focused_ && visible_ && mode == InputMode::Play && win32::window_ready();
     if (capture != captured_) {
         captured_ = capture;
+        log::debug(log::Cat::Input, "mouse {}", capture ? "captured" : "free");
         if (!SDL_SetWindowRelativeMouseMode(window_, capture)) log::warn(log::Cat::Input, "the mouse cannot be captured: {}", SDL_GetError());
         if (!capture && focused_) { // back in a menu: the pointer appears where the game has it
             const auto [x, y] = input_.pointer();
@@ -211,8 +205,8 @@ void Display::update_size() {
     resize_due_ = {};
     const Size size = game_size(settings_, window_size());
     if (size == game_size_ || width_ <= 0 || height_ <= 0) return;
-    game_size_ = size;
-    if (resized_) resized_(size);
+    if (!resized_ || resized_(size)) game_size_ = size;
+    else resize_due_ = clock::now() + std::chrono::milliseconds(400);
 }
 void Display::screenshot() {
     char name[64];
@@ -263,6 +257,7 @@ void Display::handle(const SDL_Event& e) {
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         SDL_GetWindowSizeInPixels(window_, &width_, &height_);
         renderer_->window_resized(width_, height_);
+        log::info(log::Cat::Renderer, "the window has {}x{} pixels now", width_, height_);
         resize_due_ = clock::now() + std::chrono::milliseconds(400);
         break;
     case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_RESTORED: case SDL_EVENT_WINDOW_SHOWN: case SDL_EVENT_WINDOW_MAXIMIZED:
@@ -299,6 +294,8 @@ void Display::run(const std::function<bool()>& keep_going) {
         std::vector<std::function<void()>> todo;
         { std::lock_guard l(tasks_mutex_); todo.swap(tasks_); }
         for (auto& f : todo) f();
+        // The original turns Wolverine's view against the stick and the others' with it.
+        pads_.mirror_camera(settings_.preset != Preset::Classic && character() == 0);
         pads_.update();
         update_pointer();
         update_size();

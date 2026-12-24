@@ -485,10 +485,12 @@ TEST_F(Controllers, DeadZoneSensitivityInversionAndBindings) {
     const int half = last.rx;
     s.stick_sensitivity = 2; g.set_settings(s);
     EXPECT_NEAR(std::abs(last.rx), 32767, 40); EXPECT_LT(std::abs(half), 25000);
+    EXPECT_GT(half, 0);                                           // the player looks where the stick points
+    g.mirror_camera(true); EXPECT_LT(last.rx, 0); g.mirror_camera(false);
     p.axis(SDL_GAMEPAD_AXIS_RIGHTX, 0); p.axis(SDL_GAMEPAD_AXIS_RIGHTY, -1); pump(g);
-    const int up = last.ry;
+    EXPECT_EQ(last.ry, 32767);
     s.invert_y = false; g.set_settings(s);
-    EXPECT_EQ(last.ry, -up); EXPECT_EQ(std::abs(up), 32767);
+    EXPECT_EQ(last.ry, -32767);
     p.press(SDL_GAMEPAD_BUTTON_SOUTH, true); pump(g);
     EXPECT_EQ(last.buttons, 1u << in::RB);
     p.press(SDL_GAMEPAD_BUTTON_BACK, true); pump(g); p.press(SDL_GAMEPAD_BUTTON_BACK, false); pump(g);
@@ -519,9 +521,4 @@ TEST_F(Controllers, EffectsReachTheMotorsAndStop) {
     g.focus(false);
     EXPECT_EQ(p.low, 0); EXPECT_EQ(p.high, 0);
     on_guest([&] { effect.release(); pad.release(); input.release(); });
-}
-TEST(PadBindings, MatchTheGamesRegistryCodes) {
-    const auto code = [](Action a) { return app::registry_code(*app::pad_target(kActions[size_t(a)])); };
-    EXPECT_EQ(code(Action::MoveForward), 0x30004u); EXPECT_EQ(code(Action::Jump), 0x30015u); EXPECT_EQ(code(Action::Claws), 0x30006u);
-    EXPECT_EQ(code(Action::CameraRight), 0x30008u); EXPECT_EQ(code(Action::Pause), 0x10001u);
 }

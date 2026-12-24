@@ -8,6 +8,7 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keyboard.h>
 #include <algorithm>
+#include <atomic>
 #include <charconv>
 #include <cmath>
 #include <chrono>
@@ -139,13 +140,59 @@ bool wait_until(const std::function<bool()>& done, int seconds) {
     return true;
 }
 
-ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& folder, Input& input, render::Renderer& renderer) {
+void StepGate::close() { std::lock_guard l(mutex_); closed_ = true; }
+void StepGate::open() { { std::lock_guard l(mutex_); closed_ = false; } changed_.notify_all(); }
+void StepGate::arrive(uint64_t step) {
+    std::unique_lock l(mutex_);
+    step_ = step;
+    changed_.notify_all();
+    while (closed_ && goal_ <= step_ && !guest::has_exited()) changed_.wait_for(l, std::chrono::milliseconds(100));
+}
+bool StepGate::wait_for(uint64_t step, int seconds) {
+    std::unique_lock l(mutex_);
+    goal_ = step;
+    changed_.notify_all();
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    while (step_ < step) {
+        if (guest::has_exited() || std::chrono::steady_clock::now() > end) return false;
+        changed_.wait_for(l, std::chrono::milliseconds(100));
+    }
+    return true;
+}
+uint64_t StepGate::step() { std::lock_guard l(mutex_); return step_; }
+
+ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& folder, Input& input, render::Renderer& renderer, StepGate* gate) {
+    struct Opener { StepGate* gate; ~Opener() { if (gate) gate->open(); } } opener{gate};
     std::error_code ec;
     fs::create_directories(folder, ec);
     int limit = 120;
     win32::input::PadState pad;
     bool pad_connected = false;
-    const auto steps = [&](uint64_t n) { const uint64_t goal = game::step() + n; return wait_until([&] { return game::step() >= goal; }, limit); };
+    const auto steps = [&](uint64_t n) {
+        if (gate) return gate->wait_for(gate->step() + n, limit);
+        const uint64_t goal = game::step() + n;
+        return wait_until([&] { return game::step() >= goal; }, limit);
+    };
+    const auto until = [&](const std::function<bool()>& done) {
+        if (!gate) return wait_until(done, limit);
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(limit);
+        while (!done()) if (std::chrono::steady_clock::now() > end || !gate->wait_for(gate->step() + 1, limit)) return false;
+        return true;
+    };
+    // The next picture. In lockstep the game may go on for exactly a few steps meanwhile, enough for one to come out.
+    const auto next_picture = [&](const std::function<bool()>& save) {
+        if (!gate) return save();
+        std::atomic<bool> done{false};
+        bool ok = false;
+        std::jthread saver([&] { ok = save(); done = true; });
+        const uint64_t goal = gate->step() + 6;
+        gate->wait_for(goal, limit);
+        for (int i = 0; !done && i < 2000 && !guest::has_exited(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if (!done) { log::warn(log::Cat::App, "script: a picture came late, this run is not repeatable"); gate->open(); }
+        saver.join();
+        return ok;
+    };
+    const auto save = [&](const fs::path& file, bool window) { return next_picture([&] { return renderer.save_picture(file, window); }); };
     // Pressed for two updates: the game reads its input once in each.
     const auto press = [&](Press p, const std::function<void(bool)>& set) {
         if (p == Press::Up) { set(false); return true; }
@@ -172,22 +219,22 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         if (op == "wait_steps") { if (!steps(count())) return failed("the simulation stands still"); }
         else if (op == "wait_frames") {
             const uint64_t goal = d3d9::counters().frames + count();
-            if (!wait_until([&] { return d3d9::counters().frames >= goal; }, limit)) return failed("no pictures");
+            if (!until([&] { return d3d9::counters().frames >= goal; })) return failed("no pictures");
         }
-        else if (op == "wait_state" || op == "wait_not_state") { if (!wait_until([&] { return game::in_state(w[0]) == (op == "wait_state"); }, limit)) return failed(w[0] + " did not come"); }
+        else if (op == "wait_state" || op == "wait_not_state") { if (!until([&] { return game::in_state(w[0]) == (op == "wait_state"); })) return failed(w[0] + " did not come"); }
         else if (op == "wait_stable") {
             const fs::path file = fs::temp_directory_path(ec) / std::format("xmn-stable-{}.png", ::getpid());
             const auto picture = [&] {
                 std::string bytes;
-                if (renderer.save_picture(file, false)) { std::ifstream in(file, std::ios::binary); bytes.assign(std::istreambuf_iterator<char>(in), {}); }
+                if (save(file, false)) { std::ifstream in(file, std::ios::binary); bytes.assign(std::istreambuf_iterator<char>(in), {}); }
                 return bytes;
             };
             std::string last = picture();
             uint64_t since = game::step();
-            const bool ok = wait_until([&] {
+            const bool ok = until([&] {
                 if (std::string now = picture(); now != last) { last = std::move(now); since = game::step(); }
                 return !last.empty() && game::step() >= since + count();
-            }, limit);
+            });
             fs::remove(file, ec);
             if (!ok) return failed("the picture keeps changing");
         }
@@ -226,9 +273,9 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         }
         else if (op == "shot" || op == "window") {
             fs::create_directories((folder / w[0]).parent_path(), ec);
-            if (!renderer.save_picture(folder / w[0], op == "window")) return failed("no picture was saved");
+            if (!save(folder / w[0], op == "window")) return failed("no picture was saved");
         }
-        else if (op == "dump") { if (!renderer.dump_frame(folder / w[0])) return failed("nothing was written"); }
+        else if (op == "dump") { if (!next_picture([&] { return renderer.dump_frame(folder / w[0]); })) return failed("nothing was written"); }
         else if (op == "state") log::info(log::Cat::App, "script: step {}: {}", game::step(), game::describe_state());
         else if (op == "log") log::info(log::Cat::App, "script: {}", l.rest);
         else if (op == "expect_state") { if (!game::in_state(w[0])) return failed("the game is in another state than " + w[0]); }

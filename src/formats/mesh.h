@@ -38,7 +38,7 @@ std::vector<std::array<std::uint16_t, 3>> strip_faces(const Strip&);
 
 // One level of detail ("TGPT" with the chunks behind it).
 struct Mesh {
-    std::uint16_t flags = 0; // bit 1: skinned
+    std::uint16_t flags = 0; // bit 1: skinned, bit 11: shadow mesh
     std::uint32_t checksum = 0;
     float distance = 0; // up to which the level is used
     std::vector<Vec3> positions;
@@ -54,6 +54,7 @@ struct Mesh {
     std::vector<std::uint16_t> material_slots;       // index in the materials of the .txr
     std::vector<Material> materials;                 // characters bring their own
     Skeleton skeleton;
+    std::vector<Mesh> shadow; // empty or one simple closed mesh without materials; that it is for the shadow is a guess
 };
 
 struct CollisionShape {

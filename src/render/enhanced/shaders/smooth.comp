@@ -1,0 +1,27 @@
+// Averages squares of 4 x 4 texels, which removes the pattern of the pass before, but not across the edges of things.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_TEX(0)) uniform sampler2D rough;
+#ifdef COLOR
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target; // light, distance
+#define DISTANCE a
+#else
+layout(XMN_IMG(0), rg16f) writeonly uniform image2D target;   // share, distance
+#define DISTANCE g
+#endif
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), size = imageSize(target);
+    if (any(greaterThanEqual(p, size))) return;
+    vec4 here = texelFetch(rough, p, 0), sum = vec4(0.0);
+    float z = here.DISTANCE, weights = 0.0;
+    if (background(z)) { imageStore(target, p, here); return; }
+    for (int y = -2; y < 2; ++y) for (int x = -2; x < 2; ++x) {
+        vec4 c = texelFetch(rough, clamp(p + ivec2(x, y), ivec2(0), size - 1), 0);
+        float w = max(1.0 - abs(c.DISTANCE - z) / z * 16.0, 0.0005);
+        sum += c * w;
+        weights += w;
+    }
+    sum /= weights;
+    sum.DISTANCE = z;
+    imageStore(target, p, sum);
+}

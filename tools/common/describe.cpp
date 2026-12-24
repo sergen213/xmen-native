@@ -201,6 +201,7 @@ json describe_geometry(const Geometry& g, const Names& names) {
         if (!m.uvs.empty()) parts += "uvs ";
         if (!m.weights.empty()) parts += "weights ";
         level["has"] = parts;
+        if (!m.shadow.empty()) level["shadow_faces"] = m.shadow[0].faces.size();
         level["bones"] = std::max(m.bone_pivots.size(), m.skeleton.bones.size());
         levels.push_back(std::move(level));
     }

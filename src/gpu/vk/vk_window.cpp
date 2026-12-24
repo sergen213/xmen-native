@@ -20,6 +20,22 @@ Format window_format(VkFormat f) {
 }
 } // namespace
 
+// SDL wants its window functions on the main thread, which has to pump events meanwhile (directly when this is the main thread).
+bool VulkanDevice::create_surface() {
+    struct Call { VulkanDevice* d; bool ok; } call{this, false};
+    const bool ran = SDL_RunOnMainThread([](void* p) {
+        Call& c = *static_cast<Call*>(p);
+        VulkanDevice& d = *c.d;
+        c.ok = SDL_Vulkan_CreateSurface(d.window_, d.instance_, nullptr, &d.surface_);
+        if (!c.ok) d.error_ = std::format("no Vulkan surface for the window: {}", SDL_GetError());
+        int width = 0, height = 0;
+        SDL_GetWindowSizeInPixels(d.window_, &width, &height);
+        d.window_size_ = uint64_t(uint32_t(width)) << 32 | uint32_t(height);
+    }, &call, true);
+    if (!ran) error_ = std::format("no Vulkan surface for the window: {}", SDL_GetError());
+    return ran && call.ok;
+}
+
 bool VulkanDevice::pick_surface_format() {
     uint32_t count = 0;
     vk_.GetPhysicalDeviceSurfaceFormatsKHR(gpu_, surface_, &count, nullptr);
@@ -62,8 +78,8 @@ bool VulkanDevice::create_swapchain() {
         destroy_swapchain();
         SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
         surface_ = VK_NULL_HANDLE;
-        if (!SDL_Vulkan_CreateSurface(window_, instance_, nullptr, &surface_) || !pick_surface_format()) {
-            fail(std::format("the window surface is gone: {}", SDL_GetError()));
+        if (!create_surface() || !pick_surface_format()) {
+            fail("the window surface is gone");
             lost_ = true;
             return false;
         }

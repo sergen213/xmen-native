@@ -59,7 +59,7 @@ void check_dictionary(const fs::path& path, Bytes data, std::map<std::string, Ke
         auto line = text.substr(0, end);
         text.remove_prefix(std::min(end + 1, text.size()));
         if (line.ends_with('\r')) line.remove_suffix(1);
-        if (line.find_first_not_of(" \t") == line.npos) continue;
+        if (line.find_first_not_of(" \t") == line.npos || line.starts_with("//")) continue;
         const auto equals = line.find('=');
         if (equals == line.npos) report.add(path.string(), "error", std::format("line {} has no =", number));
         else if (!keys.emplace(line.substr(0, equals)).second) report.add(path.string(), "warning", std::format("line {}: {} for the second time", number, line.substr(0, equals)));

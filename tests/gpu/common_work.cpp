@@ -9,7 +9,7 @@ namespace {
 class Work : public GpuTest {};
 XMN_GPU_TESTS(Work);
 
-constexpr Color kRed{1, 0, 0, 1}, kGreen{0, 1, 0, 1}, kBlue{0, 0, 1, 1}, kBlack{0, 0, 0, 1}, kNone{0, 0, 0, 0};
+constexpr Color kRed{1, 0, 0, 1}, kGreen{0, 1, 0, 1}, kBlue{0, 0, 1, 1}, kNone{0, 0, 0, 0};
 const char* const kUniformColor = "layout(XMN_UBO(2), std140) uniform Block { vec4 color; }; layout(location = 0) out vec4 o; void main() { o = color; }";
 
 TEST_P(Work, UploadsAreAlignedAndLarge) {

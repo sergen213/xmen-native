@@ -75,7 +75,7 @@ QString resource_name(installer::Resource r) {
 
 QString missing_text(const installer::MissingResource& m) {
     const QString files = T::tr("%n files are missing", nullptr, int(m.files.size()));
-    return m.required ? files + ". " + T::tr("The game cannot be played without them.") : files;
+    return m.required ? files + ". " + T::tr("The game cannot be played like this.") : files;
 }
 
 QString program_text(installer::Program p) {

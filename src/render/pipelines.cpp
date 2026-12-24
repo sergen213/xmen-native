@@ -245,12 +245,12 @@ bool PipelineCache::warm_one() {
             if (zeros_) device_->update_buffer(zeros_.get(), 0, std::vector<std::byte>(kZeroBytes));
         }
         if (ok && any && zeros_) {
-            // Drivers build the machine code at the first draw, so draw something that covers no pixel.
+            // Drivers build the machine code at the first draw, so draw a triangle without area.
             device_->begin_pass(pass);
             device_->set_pipeline(k.desc);
             for (uint32_t n = 0; n < k.desc.attribute_count; ++n) device_->set_vertex_buffer(k.desc.attributes[n].stream, zeros_.get(), 0);
             for (uint32_t n = 0; n < 6; ++n) device_->set_uniforms(n, {zeros_.get(), 0, 4096});
-            device_->set_scissor({0, 0, 0, 0});
+            device_->set_scissor({0, 0, 1, 1});
             device_->draw(0, 3);
             device_->end_pass();
         }

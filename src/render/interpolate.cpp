@@ -62,27 +62,122 @@ double cosine(const Vec4& a, const Vec4& b) {      // of the first three compone
     return aa > 0 && bb > 0 ? ab / std::sqrt(aa * bb) : 1;
 }
 
+// Registers (four floats) up to `end`; `wraps`: may hold values that run around, such as a texture's movement.
+struct Range { uint32_t end; bool wraps; };
+// From the names in the game's own shader texts: 10-13 object to clip space, 18-21 to world, 53-56 projection. Shaders with
+// relative addressing keep bones in the upper registers.
+constexpr Range kVertexRanges[] = {{10, true}, {14, false}, {18, true}, {22, false}, {53, true}, {57, false}, {~0u, true}};
+constexpr Range kSkinnedRanges[] = {{10, true}, {~0u, false}};
+constexpr Range kPixelRanges[] = {{~0u, true}};
+constexpr Range kFixedRanges[] = {{offsetof(shader::FixedVertex, texture) / 16, false}, {offsetof(shader::FixedVertex, ambient) / 16, true}, {~0u, false}};
+
 struct Key {
     const d3d9::PipelineState* pipeline;
     const void *vertices, *indices, *texture;
+    uint64_t shape;
     uint32_t caller, first, count, base, targets;
     bool operator==(const Key&) const = default;
 };
 struct KeyHash {
     size_t operator()(const Key& k) const {
         size_t h = 0;
-        for (const uint64_t v : {uint64_t(uintptr_t(k.pipeline)), uint64_t(uintptr_t(k.vertices)), uint64_t(uintptr_t(k.indices)), uint64_t(uintptr_t(k.texture)),
+        for (const uint64_t v : {uint64_t(uintptr_t(k.pipeline)), uint64_t(uintptr_t(k.vertices)), uint64_t(uintptr_t(k.indices)), uint64_t(uintptr_t(k.texture)), k.shape,
                                  uint64_t(k.caller) << 32 | k.first, uint64_t(k.count) << 32 | k.base, uint64_t(k.targets)})
             h = (h ^ v) * 0x9e3779b97f4a7c15ull, h ^= h >> 32;
         return h;
     }
 };
-// Addresses are compared, never followed. Vertices inside the frame have no identity of their own, so only their number counts.
+
+// Vertices of a draw that lie inside the frame's data; count = 0 when they do not.
+struct Span { uint32_t at = 0, stride = 0, count = 0; };
+Span vertices_of(const Frame& f, const Draw& d, uint32_t stream) {
+    if (stream >= d.stream_count || d.streams[stream].buffer) return {};
+    const uint32_t stride = d.pipeline->desc.strides[stream], count = d.indexed ? d.vertex_count : d.count;
+    const int64_t at = int64_t(d.streams[stream].offset) + (d.indexed ? int64_t(d.base_vertex) + d.min_vertex : int64_t(d.first)) * stride;
+    if (stride == 0 || count == 0 || at < 0 || at + int64_t(count) * stride > int64_t(f.data.size())) return {};
+    return {uint32_t(at), stride, count};
+}
+
+// The game passes most meshes along with the draw, so they have no identity. What stays the same when a mesh moves or bends is
+// how its vertices are connected and how the texture lies on it: a few samples of both tell meshes apart.
+uint64_t shape_of(const Frame& f, const Draw& d) {
+    uint64_t h = d.vertex_count;
+    const auto mix = [&](uint64_t v) { h = (h ^ v) * 0x9e3779b97f4a7c15ull; h ^= h >> 32; };
+    if (d.indexed && !d.indices.buffer) {
+        const uint32_t size = d.index32 ? 4 : 2;
+        for (uint32_t n = 0; n < 8; ++n) {
+            const uint64_t at = d.indices.offset + (uint64_t(d.first) + uint64_t(d.count - 1) * n / 7) * size;
+            uint32_t index = 0;
+            if (at + size <= f.data.size()) std::memcpy(&index, f.data.data() + at, size);
+            mix(index - d.min_vertex);
+        }
+    }
+    int coordinates = -1;
+    if (d.vs) { for (const shader::Input& i : d.vs->info.inputs) if (i.usage == shader::Usage::TexCoord && i.index == 0) coordinates = i.reg; }
+    else coordinates = shader::InTexCoord0;
+    const gpu::PipelineDesc& p = d.pipeline->desc;
+    for (uint32_t n = 0; n < p.attribute_count; ++n) {
+        const gpu::Attribute& a = p.attributes[n];
+        if (a.location != coordinates) continue;
+        const Span v = vertices_of(f, d, a.stream);
+        for (uint32_t k = 0; v.count && k < 8; ++k) {
+            uint64_t uv = 0;
+            const uint64_t at = v.at + uint64_t(v.count - 1) * k / 7 * v.stride + a.offset;
+            if (at + sizeof uv <= f.data.size()) std::memcpy(&uv, f.data.data() + at, sizeof uv);
+            mix(uv);
+        }
+    }
+    return h;
+}
+
+// Addresses are compared, never followed.
 Key key_of(const Frame& f, const Draw& d) {
     const auto& s = d.streams[0];
     const auto& t = f.targets[d.targets];
-    return {d.pipeline, s.buffer, d.indices.buffer, d.texture_count ? d.textures[0].texture : nullptr, d.caller, s.buffer && (!d.indexed || d.indices.buffer) ? d.first : 0, d.count,
-            s.buffer ? uint32_t(d.base_vertex) ^ s.offset : 0, t.width << 16 ^ t.height};
+    return {d.pipeline, s.buffer, d.indices.buffer, d.texture_count ? d.textures[0].texture : nullptr, s.buffer ? 0 : shape_of(f, d), d.caller,
+            s.buffer && (!d.indexed || d.indices.buffer) ? d.first : 0, d.count, s.buffer ? uint32_t(d.base_vertex) ^ s.offset : 0, t.width << 16 ^ t.height};
+}
+struct Pair { const Draw *a, *b; Matrix ma, mb; bool good = true; };
+
+// The movement that most objects have in common comes from the camera, since most of a level stands still.
+std::optional<Matrix> common_movement(const std::vector<Pair>& pairs) {
+    std::vector<Matrix> samples;
+    const size_t stride = std::max<size_t>(1, pairs.size() / 64);
+    for (size_t n = 0; n < pairs.size(); n += stride)
+        if (const auto inv = inverse(pairs[n].ma)) samples.push_back(pairs[n].mb * *inv);
+    const auto alike = [](const Matrix& a, const Matrix& b) {
+        for (int i = 0; i < 4; ++i) {
+            if (i == 2) continue;                  // depth follows from the rest
+            for (int j = 0; j < 4; ++j) if (std::abs(a.row[i][j] - b.row[i][j]) > 2e-3 * (1 + std::abs(a.row[i][j]))) return false;
+        }
+        return true;
+    };
+    size_t votes = 0;
+    const Matrix* best = nullptr;
+    for (const Matrix& m : samples) {
+        const size_t n = size_t(std::ranges::count_if(samples, [&](const Matrix& o) { return alike(m, o); }));
+        if (n > votes) { votes = n; best = &m; }
+    }
+    if (votes < 3 || votes * 4 < samples.size()) return {};
+    return *best;
+}
+
+// Blend positions only when the mesh keeps its shape roughly: on average a vertex moves less than a quarter of the mesh's size.
+bool keeps_shape(const float* before, const float* now, uint32_t stride, uint32_t count) {
+    std::array<float, 3> low{1e30f, 1e30f, 1e30f}, high{-1e30f, -1e30f, -1e30f};
+    double moved = 0;
+    for (uint32_t n = 0; n < count; ++n) {
+        float d = 0;
+        for (size_t c = 0; c < 3; ++c) {
+            low[c] = std::min(low[c], now[c]);
+            high[c] = std::max(high[c], now[c]);
+            d += std::abs(now[c] - before[c]);
+        }
+        moved += double(d);
+        before += stride / 4;
+        now += stride / 4;
+    }
+    return moved / count < 0.25 * double(high[0] - low[0] + high[1] - low[1] + high[2] - low[2]);
 }
 } // namespace
 
@@ -93,7 +188,6 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
     vertices_.clear();
     report_ = {};
 
-    struct Pair { const Draw *a, *b; Matrix ma, mb; bool good = true; };
     std::unordered_map<Key, std::vector<const Draw*>, KeyHash> earlier;
     size_t solid_before = 0;
     for (const Draw& d : previous.draws)
@@ -104,26 +198,34 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
 
     std::vector<Pair> pairs;
     pairs.reserve(report_.solid);
-    for (auto& [key, now] : later) {
+    const auto pair = [&](const Draw* a, const Draw* b) { pairs.push_back({a, b, clip_matrix(previous, *a), clip_matrix(current, *b)}); };
+    for (const auto& [key, now] : later)
+        if (const auto it = earlier.find(key); now.size() == 1 && it != earlier.end() && it->second.size() == 1) pair(it->second[0], now[0]);
+    const std::optional<Matrix> first_guess = common_movement(pairs);
+    // Several copies of one object. Their order says little, because the game sorts by distance and copies come and go: the
+    // partner is the copy that is nearest to where the camera's movement alone would have put it.
+    for (const auto& [key, now] : later) {
         const auto it = earlier.find(key);
-        if (it == earlier.end()) continue;
+        if (it == earlier.end() || (now.size() == 1 && it->second.size() == 1)) continue;
         std::vector<const Draw*>& before = it->second;
-        if (before.size() == now.size()) {         // several copies of one object: the game draws them in the same order
-            for (size_t n = 0; n < now.size(); ++n) pairs.push_back({before[n], now[n], clip_matrix(previous, *before[n]), clip_matrix(current, *now[n])});
+        if (now.size() > 64 && now.size() == before.size()) {
+            for (size_t n = 0; n < now.size(); ++n) pair(before[n], now[n]);
             continue;
         }
-        for (const Draw* d : now) {                // one came or went: the nearest one is the partner
-            const Matrix mb = clip_matrix(current, *d);
+        std::vector<Vec4> places;
+        for (const Draw* d : before) { const Matrix m = clip_matrix(previous, *d); places.push_back(origin(first_guess ? *first_guess * m : m)); }
+        for (const Draw* d : now) {
+            const Vec4 q = origin(clip_matrix(current, *d));
             size_t best = before.size();
             double least = 0;
             for (size_t n = 0; n < before.size(); ++n) {
                 if (!before[n]) continue;
-                const Vec4 p = origin(clip_matrix(previous, *before[n])), q = origin(mb);
+                const Vec4& p = places[n];
                 const double distance = std::hypot(p[0] - q[0], p[1] - q[1], p[3] - q[3]);
                 if (best == before.size() || distance < least) { best = n; least = distance; }
             }
             if (best == before.size()) break;
-            pairs.push_back({before[best], d, clip_matrix(previous, *before[best]), mb});
+            pair(before[best], d);
             before[best] = nullptr;
         }
     }
@@ -149,30 +251,13 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
     }
     if (turned || (shifts.size() >= 3 && middle > kCutShift) || pairs.size() * 2 < std::max<size_t>(report_.solid, solid_before)) { report_.cut = true; return; }
 
-    // ---- the camera's own movement: what most draws have in common, since most of a level stands still
-    std::vector<Matrix> samples;
-    const size_t stride = std::max<size_t>(1, pairs.size() / 64);
-    for (size_t n = 0; n < pairs.size(); n += stride)
-        if (const auto inv = inverse(pairs[n].ma)) samples.push_back(pairs[n].mb * *inv);
-    const auto alike = [](const Matrix& a, const Matrix& b) {
-        for (int i = 0; i < 4; ++i) {
-            if (i == 2) continue;                  // depth follows from the rest
-            for (int j = 0; j < 4; ++j) if (std::abs(a.row[i][j] - b.row[i][j]) > 2e-3 * (1 + std::abs(a.row[i][j]))) return false;
-        }
-        return true;
-    };
-    size_t votes = 0;
-    Matrix camera;
-    for (const Matrix& m : samples) {
-        const size_t n = size_t(std::ranges::count_if(samples, [&](const Matrix& o) { return alike(m, o); }));
-        if (n > votes) { votes = n; camera = m; }
-    }
-    const bool camera_known = votes >= 3 && votes * 4 >= samples.size();
+    // ---- objects that jump on their own
+    const std::optional<Matrix> camera = common_movement(pairs);
     for (Pair& p : pairs) {
         const double x = cosine(p.ma.row[0], p.mb.row[0]), w = cosine(p.ma.row[3], p.mb.row[3]);
         if (std::min(x, w) < kTurnCosine) { p.good = false; continue; }
-        if (!camera_known) continue;
-        const Vec4 a = origin(camera * p.ma), b = origin(p.mb);
+        if (!camera) continue;
+        const Vec4 a = origin(*camera * p.ma), b = origin(p.mb);
         if (std::hypot(a[0] - b[0], a[1] - b[1], a[3] - b[3]) > kTeleport * std::max(std::abs(b[3]), 1e-3)) { p.good = false; ++report_.teleported; }
     }
 
@@ -194,30 +279,37 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         want(d.ps_float, a && usable(a->ps_float, d.ps_float) && a->ps_float_bytes == d.ps_float_bytes ? a->ps_float : refused);
         want(d.fixed_vertex, a && usable(a->fixed_vertex, d.fixed_vertex) ? a->fixed_vertex : refused);
     }
-    const auto take = [&](uint32_t at, uint32_t bytes) {
+    const auto take = [&](uint32_t at, uint32_t bytes, std::span<const Range> ranges) {
         if (at == kNone || bytes == 0) return;
         uint32_t& p = partner[at / 256];
-        if (p != untouched && p != refused && std::memcmp(previous.data.data() + p, current.data.data() + at, bytes) != 0) blocks_.push_back({at, p, bytes / 4});
+        if (p != untouched && p != refused && std::memcmp(previous.data.data() + p, current.data.data() + at, bytes) != 0) {
+            uint32_t begin = 0;
+            for (const Range& r : ranges) {
+                const uint32_t end = std::min(bytes / 16, r.end);
+                if (end > begin) blocks_.push_back({at + begin * 16, p + begin * 16, (end - begin) * 4, r.wraps});
+                begin = std::max(begin, end);
+            }
+        }
         p = refused;                               // once per block
     };
     for (const Pair& p : pairs) {
         if (!p.good) continue;
         const Draw &a = *p.a, &b = *p.b;
         ++report_.blended;
-        take(b.vs_float, b.vs_float_bytes);
-        take(b.ps_float, b.ps_float_bytes);
-        take(b.fixed_vertex, sizeof(shader::FixedVertex));
-        // Vertices that the game computes anew for each step (particles, trails, cloth).
-        const int s = b.pipeline->position_stream;
-        if (s < 0 || s >= b.stream_count || s >= a.stream_count || b.streams[s].buffer || a.streams[s].buffer) continue;
-        const uint32_t count = b.indexed ? b.vertex_count : b.count, before = a.indexed ? a.vertex_count : a.count;
+        const bool relative = b.vs && b.vs->info.float_constants >= 224;
+        take(b.vs_float, b.vs_float_bytes, relative ? std::span<const Range>(kSkinnedRanges) : kVertexRanges);
+        take(b.ps_float, b.ps_float_bytes, kPixelRanges);
+        take(b.fixed_vertex, sizeof(shader::FixedVertex), kFixedRanges);
+        // Vertices that the game computes itself for each step.
+        const int stream = b.pipeline->position_stream;
+        if (stream < 0) continue;
+        const Span to = vertices_of(current, b, uint32_t(stream)), from = vertices_of(previous, a, uint32_t(stream));
         const uint32_t size = b.pipeline->position_format == gpu::VertexFormat::Float3 ? 3 : b.pipeline->position_format == gpu::VertexFormat::Float4 ? 4 : 0;
-        const uint32_t step = b.pipeline->desc.strides[s];
-        if (count == 0 || count != before || size == 0 || step == 0) continue;
-        const auto start = [&](const Draw& d) { return int64_t(d.streams[s].offset) + (d.indexed ? int64_t(d.base_vertex) + d.min_vertex : int64_t(d.first)) * step + b.pipeline->position_offset; };
-        const int64_t to = start(b), from = start(a), extent = int64_t(count - 1) * step + size * 4;
-        if (to < 0 || from < 0 || to + extent > int64_t(current.data.size()) || from + extent > int64_t(previous.data.size())) continue;
-        vertices_.push_back({uint32_t(to), uint32_t(from), step, count, size});
+        if (to.count == 0 || to.count != from.count || size == 0) continue;
+        if (std::memcmp(current.data.data() + to.at, previous.data.data() + from.at, size_t(to.count) * to.stride) == 0) continue;
+        const uint32_t offset = b.pipeline->position_offset;
+        if (!keeps_shape(previous.at<float>(from.at + offset), current.at<float>(to.at + offset), to.stride, to.count)) continue;
+        vertices_.push_back({to.at + offset, from.at + offset, to.stride, to.count, size});
     }
     if (blocks_.empty() && vertices_.empty()) return;
     scratch_.resize(current.data.size());
@@ -235,7 +327,7 @@ std::span<const std::byte> Interpolator::blend(float t) {
         // Everything else is, matrices included: over one step the straight line between two positions is close to the arc.
         for (uint32_t n = 0; n < b.floats; ++n) {
             const float u = p[n], v = q[n], change = v - u;
-            const bool wraps = std::abs(change) > 0.75f && std::abs(u) <= 1.001f && std::abs(v) <= 1.001f;
+            const bool wraps = b.wraps && std::abs(change) > 0.75f && std::abs(u) <= 1.001f && std::abs(v) <= 1.001f;
             const float mixed = u + change * t;
             o[n] = wraps || !(std::abs(mixed) <= 3.4e38f) ? v : mixed;
         }

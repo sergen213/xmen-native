@@ -8,6 +8,11 @@ inline int64_t now_ns() { // CLOCK_MONOTONIC, as Frame::recorded_ns
     clock_gettime(CLOCK_MONOTONIC, &t);
     return t.tv_sec * 1'000'000'000ll + t.tv_nsec;
 }
+inline int64_t thread_cpu_ns() { // time this thread was running; unlike the clock, it does not count other programs
+    timespec t;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+    return t.tv_sec * 1'000'000'000ll + t.tv_nsec;
+}
 
 // Spaces pictures evenly. Deadlines follow each other at the exact interval, so one late picture does not shift the rest;
 // after a longer stall the count starts anew instead of catching up.

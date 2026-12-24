@@ -260,6 +260,11 @@ void MainWindow::take_command(int command) {
     const auto c = Gamepad::Command(command);
     const bool here = !wizard_ && FocusMover::scope() == this;
     if (c == Accept) return FocusMover::accept();
+    // Of buttons that exclude each other Qt lets Tab reach only the checked one, so the menu is walked here.
+    if (const auto at = std::ranges::find(nav_, QApplication::focusWidget()); here && c <= Down && at != nav_.end()) {
+        const auto next = at - nav_.begin() + (c == Down ? 1 : -1);
+        return next >= 0 && size_t(next) < nav_.size() ? nav_[size_t(next)]->setFocus(Qt::TabFocusReason) : void();
+    }
     if (c <= Right) return FocusMover::move(c);
     if (!here) return c == Back ? FocusMover::back() : void();
     if (c == Back) return nav_[size_t(page_)]->setFocus(Qt::TabFocusReason);

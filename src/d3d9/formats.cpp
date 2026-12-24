@@ -75,7 +75,7 @@ Layout level_layout(const FormatInfo& f, uint32_t w, uint32_t h) {
     l.slice = l.pitch * l.rows;
     return l;
 }
-uint32_t convert_rows(const FormatInfo& f, const std::byte* from, uint32_t pitch, uint32_t width, uint32_t height, uint32_t depth, uint32_t slice, std::vector<std::byte>& out) {
+uint32_t convert_rows(const FormatInfo& f, const std::byte* from, uint32_t pitch, uint32_t width, uint32_t height, uint32_t depth, uint32_t slice, Bytes& out) {
     const uint32_t rows = f.compressed ? (height + 3) / 4 : height;
     const uint32_t row_bytes = f.compressed ? (width + 3) / 4 * f.bytes : width * gpu::block_bytes(f.gpu);
     const size_t base = out.size();

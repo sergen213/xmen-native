@@ -21,9 +21,6 @@ struct PadTarget {
     bool operator==(const PadTarget&) const = default;
 };
 std::optional<PadTarget> pad_target(const ActionInfo&);
-// The binding as the game stores it in its registry value "Profile<n>\Controls\<character>\<ACTION>2": type in the upper half,
-// code in the lower. The defaults of the game (0x832ae0) are the targets above.
-uint32_t registry_code(const PadTarget&);
 
 class Gamepads {
 public:
@@ -45,6 +42,9 @@ public:
     bool handle(const SDL_Event&);                // true when the event was one of a controller
     void update();                                // once per loop: vibration
     void focus(bool);
+    // In the original the right stick turns the view of Wolverine (0 in [0x8bda00]) the wrong way round, unlike that of Nightcrawler and
+    // unlike the mouse. Call with true while he is played, except in the Classic profile.
+    void mirror_camera(bool);
     bool any() const { return active_ != 0; }
     SDL_GamepadType type() const;                 // of the controller in charge, for button pictures
 private:
@@ -64,7 +64,7 @@ private:
     Sink sink_;
     std::vector<Route> routes_;
     double dead_zone_[2]{}, trigger_dead_zone_ = 0, sensitivity_ = 1, vibration_ = 1;
-    bool invert_x_ = false, invert_y_ = false;
+    bool invert_x_ = false, invert_y_ = false, mirrored_ = false;
     bool open_ = false, focused_ = true;
     std::map<SDL_JoystickID, Pad> pads_;
     SDL_JoystickID active_ = 0;

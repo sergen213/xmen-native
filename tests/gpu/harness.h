@@ -65,9 +65,9 @@ protected:
     // Draws `t` over a new RGBA32F target of the given size and returns it.
     Image sample(Texture* t, const SamplerDesc&, uint32_t width, uint32_t height, std::string_view expression = "texture(t, uv)",
                  std::string_view type = "sampler2D", bool srgb = false);
+    uint64_t messages_ = 0;                       // that are allowed; TearDown compares
 private:
     Device* device_ = nullptr;
-    uint64_t messages_ = 0;
 };
 
 // Vertex shader of full_screen(): writes uv.

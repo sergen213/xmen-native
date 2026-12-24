@@ -104,6 +104,14 @@ uint8_t through_swizzle(const Source& o, uint8_t mask) {
     if (o.modifier == Mod::Dw) r |= 8;
     return r;
 }
+// Components that an instruction writes at all, whatever its mask says.
+uint8_t writable(Op op) {
+    switch (op) {
+    case Op::M4x3: case Op::M3x3: case Op::Crs: return 7;
+    case Op::M3x2: case Op::SinCos: case Op::Bem: return 3;
+    default: return kAll;
+    }
+}
 bool is_flow(Op op) {
     switch (op) {
     case Op::Call: case Op::CallNz: case Op::Loop: case Op::Ret: case Op::EndLoop: case Op::Label: case Op::Rep: case Op::EndRep: case Op::If:
@@ -153,6 +161,11 @@ private:
 
     bool pixel1() const { return !s.vertex && s.major == 1; }
     bool old_pixel() const { return !s.vertex && s.below(1, 4); } // 1.0 to 1.3: t registers hold results
+    unsigned dimension(unsigned sampler) const { // 0 2D, 1 cube, 2 volume; the declaration counts more than the key
+        const uint8_t declared_as = info.sampler_dims[sampler];
+        if (declared_as) return declared_as < 3 ? 0 : declared_as - 2u;
+        return s.vertex ? 0 : static_cast<unsigned>(key.dims >> 2 * sampler & 3);
+    }
     int slot(Reg type, unsigned index) const {
         if (type == Reg::Temp) return static_cast<int>(index);
         return type == Reg::Addr && old_pixel() ? static_cast<int>(32 + index) : -1;
@@ -193,11 +206,11 @@ private:
             if (pixel1()) return constants_used |= 1u << o.index, std::format("c{}", o.index);
             return std::format("{}[{}]", s.vertex ? "vc" : "pc", o.index);
         case Reg::Input:
-            if (o.relative.used) return relative_inputs = true, std::format("v[clamp({}, 0, 15)]", relative_index(o.relative, o.index));
+            if (o.relative.used) return std::format("v[clamp({}, 0, 15)]", relative_index(o.relative, o.index));
             if ((s.vertex || s.major == 3) && !(inputs_declared >> o.index & 1)) return "vec4(0.0, 0.0, 0.0, 1.0)";
             inputs_used |= 1u << o.index;
             if (!s.vertex && s.major < 3) varying(o.index, std::format("vec4 v{}", o.index));
-            return std::format("v{}", o.index);
+            return element('v', o.index, relative_inputs);
         case Reg::Addr:
             if (!old_pixel()) varying(2 + o.index, std::format("vec4 t{}", o.index));
             return std::format("t{}", o.index);
@@ -206,6 +219,10 @@ private:
         }
     }
     void varying(unsigned location, std::string declaration, bool centroid = false) {
+        if (key.point_sprite && location >= 2 && location < 10) {
+            if (varyings.try_emplace(location).second) locals += declaration + " = vec4(gl_PointCoord, 0.0, 1.0);\n";
+            return;
+        }
         varyings.try_emplace(location, std::format("{}{}in {}", key.flat && location < 2 ? "flat " : "", centroid ? "centroid " : "", declaration));
     }
     std::string coordinate(unsigned stage) { // texture coordinate of 1.0 to 1.3
@@ -539,8 +556,7 @@ Computed Translator::arithmetic(const Instruction& i, uint8_t mask) {
         const uint8_t m = i.op == Op::M4x4 || i.op == Op::M4x3 ? 15 : 7;
         std::array<std::string, 4> parts;
         for (unsigned n = 0; n < 4; ++n) {
-            parts[n] = "0.0";
-            if (!(mask >> n & 1) || n >= matrix_rows(i.op)) continue;
+            if (!(mask >> n & 1)) continue;
             parts[n] = dot(o[0], row(o[1], n), m);
             size_all = std::max(size_all, product(o[0], row(o[1], n), m).size);
         }
@@ -555,8 +571,7 @@ Computed Translator::arithmetic(const Instruction& i, uint8_t mask) {
     case Op::Crs: {
         const bool guarded = sum(S(0, 7), S(1, 7)) != Size::Ordinary;
         if (guarded) need(kCrossZ), size_all = Size::Infinite;
-        r.value = {pick(std::format("{}({}, {})", guarded ? "crossz" : "cross", source(o[0], 7).text, source(o[1], 7).text), mask & 7)};
-        if (mask & 8) r.value = {std::format("vec4({}, 0.0).{}", std::format("{}({}, {})", guarded ? "crossz" : "cross", source(o[0], 7).text, source(o[1], 7).text), kSwizzles[mask])};
+        r.value = {std::format("{}({}, {}){}{}", guarded ? "crossz" : "cross", source(o[0], 7).text, source(o[1], 7).text, mask == 7 ? "" : ".", mask == 7 ? "" : kSwizzles[mask])};
         break;
     }
     case Op::Sgn: r.value = {std::format("sign({})", source(o[0], mask).text)}; break;
@@ -571,7 +586,7 @@ Computed Translator::arithmetic(const Instruction& i, uint8_t mask) {
         break;
     case Op::SinCos: {
         const std::string x = source(o[0], kScalar).text;
-        r.value = compose(mask, {std::format("cos({})", x), std::format("sin({})", x), "0.0", "0.0"});
+        r.value = compose(mask, {std::format("cos({})", x), std::format("sin({})", x), "", ""});
         break;
     }
     case Op::Cnd: case Op::Cmp: {
@@ -587,8 +602,8 @@ Computed Translator::arithmetic(const Instruction& i, uint8_t mask) {
         uses_draw = true;
         const Expr matrix{std::format("draw.bump_matrix[{}]", i.dest.index)};
         const Expr a = source(o[0], 3), x = source(o[1], 1), y = source(o[1], 2);
-        const Expr sum = a + Expr{matrix.text + ".xy"} * x + Expr{matrix.text + ".zw"} * y;
-        r.value = mask == 3 ? sum : Expr{std::format("vec4({}, 0.0, 0.0).{}", sum.text, kSwizzles[mask])};
+        r.value = a + Expr{matrix.text + ".xy"} * x + Expr{matrix.text + ".zw"} * y;
+        if (mask != 3) r.value = {std::format("({}).{}", r.value.text, kSwizzles[mask])};
         break;
     }
     case Op::Dp2Add:
@@ -613,7 +628,7 @@ Computed Translator::arithmetic(const Instruction& i, uint8_t mask) {
 
 std::string Translator::sample(unsigned stage, const std::function<std::string(uint8_t)>& at, std::string_view function, const std::string& extra, bool projected) {
     samplers_used |= 1u << stage;
-    const unsigned dims = info.sampler_dims[stage] ? (info.sampler_dims[stage] < 3 ? 0 : info.sampler_dims[stage] - 2u) : s.vertex ? 0 : static_cast<unsigned>(key.dims >> 2 * stage & 3);
+    const unsigned dims = dimension(stage);
     const bool shadow = !s.vertex && !dims && key.shadow >> stage & 1;
     projected &= dims != 1; // the length of a cube direction does not matter
     const std::string where = at(projected ? kAll : dims || shadow ? 7 : 3);
@@ -630,7 +645,7 @@ Computed Translator::texture(const Instruction& i, uint8_t mask) {
         std::string t;
         if (i.op == Op::TexLdl) t = sample(stage, at, "textureLod", ", " + source(o[0], 8).text);
         else if (i.op == Op::TexLdd) {
-            const uint8_t m = info.sampler_dims[stage] > 2 ? 7 : 3;
+            const uint8_t m = dimension(stage) ? 7 : 3;
             t = sample(stage, at, "textureGrad", std::format(", {}, {}", source(o[2], m).text, source(o[3], m).text));
         } else if (s.vertex) t = sample(stage, at, "textureLod", ", 0.0");
         else if (i.control == kBias) t = sample(stage, at, "texture", ", " + source(o[0], 8).text);
@@ -1092,7 +1107,7 @@ std::string Translator::header() {
     if (uses_draw) out += kDrawBlock;
     for (unsigned n = 0; n < 16; ++n) {
         if (!(samplers_used >> n & 1)) continue;
-        const unsigned dims = info.sampler_dims[n] ? (info.sampler_dims[n] < 3 ? 0 : info.sampler_dims[n] - 2u) : s.vertex ? 0 : static_cast<unsigned>(key.dims >> 2 * n & 3);
+        const unsigned dims = dimension(n);
         const char* type = dims == 1 ? "samplerCube" : dims ? "sampler3D" : !s.vertex && key.shadow >> n & 1 ? "sampler2DShadow" : "sampler2D";
         out += std::format("layout(XMN_TEX({})) uniform {} {}s{};\n", s.vertex ? 16 + n : n, type, s.vertex ? "v" : "", n);
     }
@@ -1108,7 +1123,8 @@ std::string Translator::header() {
         out += "invariant gl_Position;\n";
         if (vertex_key.clip_planes) out += "out float gl_ClipDistance[6];\n";
     } else {
-        for (const auto& [location, declaration] : varyings) out += std::format("layout(location = {}) {};\n", location, declaration);
+        for (const auto& [location, declaration] : varyings)
+            if (!declaration.empty()) out += std::format("layout(location = {}) {};\n", location, declaration);
         for (unsigned n = 0; n < 4; ++n)
             if (info.color_outputs >> n & 1) out += std::format("layout(location = {0}) out vec4 oC{0};\n", n);
         if (s.major < 3 && info.color_outputs & 1) out += kFogFunction;
@@ -1247,6 +1263,9 @@ Result translate(std::span<const uint32_t> bytecode, bool vertex, const VertexKe
     Result r;
     if (!parse(bytecode, s, r.error)) return r;
     if (s.vertex != vertex) return r.error = vertex ? "not a vertex shader" : "not a pixel shader", r;
+    for (Instruction& i : s.code)
+        if (i.has_dest) i.dest.mask &= writable(i.op);
+    std::erase_if(s.code, [](const Instruction& i) { return i.has_dest && !i.dest.mask && writable(i.op) != kAll; });
     return Translator(s, v, p).run();
 }
 } // namespace

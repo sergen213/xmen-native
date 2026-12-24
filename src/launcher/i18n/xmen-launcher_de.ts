@@ -2,6 +2,173 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de">
 <context>
+    <name>ControlsPage</name>
+    <message>
+        <source>or a mouse button or the wheel here</source>
+        <translation>oder hier eine Maustaste oder das Mausrad</translation>
+    </message>
+    <message>
+        <source>Keep the present choice as well</source>
+        <translation>Bisherige Belegung zusätzlich behalten</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Press the new key. To stop, choose Cancel.</source>
+        <translation>Drücke die neue Taste. Mit „Abbrechen“ bleibt alles, wie es ist.</translation>
+    </message>
+    <message>
+        <source>Connect a controller to choose a button.</source>
+        <translation>Schließe einen Controller an, um eine Taste zu wählen.</translation>
+    </message>
+    <message>
+        <source>Press the new button or move a stick. Cancels in %1.</source>
+        <translation>Drücke die neue Taste oder bewege einen Stick. Abbruch in %1.</translation>
+    </message>
+    <message>
+        <source>Keys and buttons</source>
+        <translation>Tasten</translation>
+    </message>
+    <message>
+        <source>Choose a field to change it. The place of a key counts; it is named as on a US keyboard.</source>
+        <translation>Wähle ein Feld, um es zu ändern. Es zählt der Platz der Taste; benannt ist sie wie auf einer US-Tastatur.</translation>
+    </message>
+    <message>
+        <source>Wolverine</source>
+        <translation>Wolverine</translation>
+    </message>
+    <message>
+        <source>Keyboard and mouse</source>
+        <translation>Tastatur und Maus</translation>
+    </message>
+    <message>
+        <source>Controller</source>
+        <translation>Controller</translation>
+    </message>
+    <message>
+        <source>%1 is also used for: %2</source>
+        <translation>%1 ist auch belegt mit: %2</translation>
+    </message>
+    <message>
+        <source>All as in the original</source>
+        <translation>Alles wie im Original</translation>
+    </message>
+    <message>
+        <source>Controls</source>
+        <translation>Steuerung</translation>
+    </message>
+    <message>
+        <source>Camera and mouse</source>
+        <translation>Kamera und Maus</translation>
+    </message>
+    <message>
+        <source>Look around with the mouse</source>
+        <translation>Mit der Maus umsehen</translation>
+    </message>
+    <message>
+        <source>Wolverine and Nightcrawler, as in the original.</source>
+        <translation>Wolverine und Nightcrawler, wie im Original.</translation>
+    </message>
+    <message>
+        <source>Mouse speed</source>
+        <translation>Mausgeschwindigkeit</translation>
+    </message>
+    <message>
+        <source>On top of the setting in the game.</source>
+        <translation>Zusätzlich zur Einstellung im Spiel.</translation>
+    </message>
+    <message>
+        <source>Swap left and right</source>
+        <translation>Links und rechts vertauschen</translation>
+    </message>
+    <message>
+        <source>Swap up and down</source>
+        <translation>Oben und unten vertauschen</translation>
+    </message>
+    <message>
+        <source>Connected: %1</source>
+        <translation>Verbunden: %1</translation>
+    </message>
+    <message>
+        <source>No controller is connected.</source>
+        <translation>Kein Controller ist verbunden.</translation>
+    </message>
+    <message>
+        <source>Button names</source>
+        <translation>Namen der Tasten</translation>
+    </message>
+    <message>
+        <source>Automatic follows the connected controller.</source>
+        <translation>Automatisch richtet sich nach dem verbundenen Controller.</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>Camera speed</source>
+        <translation>Kamerageschwindigkeit</translation>
+    </message>
+    <message>
+        <source>Dead zone of the left stick</source>
+        <translation>Totzone des linken Sticks</translation>
+    </message>
+    <message>
+        <source>How far a stick moves before it counts. Raise it if the hero walks by himself.</source>
+        <translation>Wie weit sich ein Stick bewegt, bevor es zählt. Erhöhe sie, wenn der Held von selbst läuft.</translation>
+    </message>
+    <message>
+        <source>Dead zone of the right stick</source>
+        <translation>Totzone des rechten Sticks</translation>
+    </message>
+    <message>
+        <source>Dead zone of the triggers</source>
+        <translation>Totzone der Trigger</translation>
+    </message>
+    <message>
+        <source>Vibration</source>
+        <translation>Vibration</translation>
+    </message>
+    <message>
+        <source>0% switches it off.</source>
+        <translation>0 % schaltet sie aus.</translation>
+    </message>
+    <message>
+        <source>Test vibration</source>
+        <translation>Vibration testen</translation>
+    </message>
+    <message>
+        <source>This controller cannot vibrate.</source>
+        <translation>Dieser Controller kann nicht vibrieren.</translation>
+    </message>
+    <message>
+        <source>Keys of this program</source>
+        <translation>Tasten dieses Programms</translation>
+    </message>
+    <message>
+        <source>Performance display on or off</source>
+        <translation>Leistungsanzeige ein oder aus</translation>
+    </message>
+    <message>
+        <source>Full screen or window</source>
+        <translation>Vollbild oder Fenster</translation>
+    </message>
+    <message>
+        <source>Save a screenshot</source>
+        <translation>Bildschirmfoto speichern</translation>
+    </message>
+</context>
+<context>
     <name>DiagnosticsPage</name>
     <message>
         <source>Diagnostics</source>
@@ -222,16 +389,8 @@
         <translation>Erneut importieren…</translation>
     </message>
     <message>
-        <source>Replaces the imported game files. Saved games and settings stay.</source>
-        <translation>Ersetzt die importierten Spieldateien. Spielstände und Einstellungen bleiben.</translation>
-    </message>
-    <message>
         <source>Open game folder</source>
         <translation>Spielordner öffnen</translation>
-    </message>
-    <message>
-        <source>Open save folder</source>
-        <translation>Speicherordner öffnen</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -242,20 +401,16 @@
         <translation>Teile des Originalspiels</translation>
     </message>
     <message>
-        <source>Add missing parts…</source>
-        <translation>Fehlende Teile ergänzen…</translation>
-    </message>
-    <message>
-        <source>Takes only what is missing from another original of yours.</source>
-        <translation>Übernimmt nur das Fehlende aus einem anderen Original von dir.</translation>
-    </message>
-    <message>
         <source>Add or change</source>
         <translation>Hinzufügen oder wechseln</translation>
     </message>
     <message>
         <source>Import…</source>
         <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>From a disc, disc image, archive, installer or folder. Existing imports are kept.</source>
+        <translation>Von Disc, Disc-Abbild, Archiv, Installationsprogramm oder Ordner. Vorhandene Importe bleiben erhalten.</translation>
     </message>
     <message>
         <source>Choose folder…</source>
@@ -278,12 +433,44 @@
         <translation>Diesen Computer durchsuchen</translation>
     </message>
     <message>
+        <source>Looks for copies in Steam, Wine, Lutris, Bottles and Heroic.</source>
+        <translation>Sucht Kopien in Steam, Wine, Lutris, Bottles und Heroic.</translation>
+    </message>
+    <message>
         <source>Other copies</source>
         <translation>Weitere Kopien</translation>
     </message>
     <message>
-        <source>Choose the folder that contains Hooligans.exe</source>
-        <translation>Ordner wählen, der Hooligans.exe enthält</translation>
+        <source>Choose the new folder for the game</source>
+        <translation>Neuen Ordner für das Spiel wählen</translation>
+    </message>
+    <message>
+        <source>Delete the imported game?</source>
+        <translation>Importiertes Spiel löschen?</translation>
+    </message>
+    <message>
+        <source>Forget this copy?</source>
+        <translation>Diese Kopie vergessen?</translation>
+    </message>
+    <message>
+        <source>The folder %1 is deleted. Your original, saved games and settings stay.</source>
+        <translation>Der Ordner %1 wird gelöscht. Dein Original, Spielstände und Einstellungen bleiben.</translation>
+    </message>
+    <message>
+        <source>It is only removed from the list. Its files are not touched.</source>
+        <translation>Sie wird nur aus der Liste entfernt. Ihre Dateien bleiben unberührt.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Vergessen</translation>
+    </message>
+    <message>
+        <source>Choose the folder that contains Xmen.exe</source>
+        <translation>Ordner mit Xmen.exe wählen</translation>
     </message>
     <message>
         <source>No other copy of the game was found.</source>
@@ -298,6 +485,10 @@
 The earlier folder is no longer there: %2</source>
         <translation>%1
 Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
+    </message>
+    <message>
+        <source>parts missing</source>
+        <translation>Teile fehlen</translation>
     </message>
     <message>
         <source>Folder: %1</source>
@@ -328,6 +519,18 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Der Launcher verwendet jetzt diese Kopie</translation>
     </message>
     <message>
+        <source>Files the game needs are missing</source>
+        <translation>Dateien, die das Spiel braucht, fehlen</translation>
+    </message>
+    <message>
+        <source>This version cannot be started</source>
+        <translation>Diese Version kann nicht gestartet werden</translation>
+    </message>
+    <message>
+        <source>The list below shows them. Import the game again from an original that has them.</source>
+        <translation>Die Liste unten zeigt sie. Importiere das Spiel erneut von einem Original, das sie enthält.</translation>
+    </message>
+    <message>
         <source>All files are in order</source>
         <translation>Alle Dateien sind in Ordnung</translation>
     </message>
@@ -337,6 +540,10 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
             <numerusform>%n Datei geprüft.</numerusform>
             <numerusform>%n Dateien geprüft.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The list below shows what is missing. Import the game again from an original that has it.</source>
+        <translation>Die Liste unten zeigt, was fehlt. Importiere das Spiel erneut von einem Original, das es enthält.</translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
@@ -354,28 +561,48 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>falsche Größe</translation>
     </message>
     <message>
+        <source>Stopped</source>
+        <translation>Abgebrochen</translation>
+    </message>
+    <message>
+        <source>Not every file was checked.</source>
+        <translation>Es wurden nicht alle Dateien geprüft.</translation>
+    </message>
+    <message>
+        <source>The game stays where it is</source>
+        <translation>Das Spiel bleibt, wo es ist</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
         <source>damaged</source>
         <translation>beschädigt</translation>
+    </message>
+    <message>
+        <source>Replaces the imported game files. Files you added, saved games and settings stay.</source>
+        <translation>Ersetzt die importierten Spieldateien. Von dir hinzugefügte Dateien, Spielstände und Einstellungen bleiben.</translation>
+    </message>
+    <message>
+        <source>Move…</source>
+        <translation>Verschieben…</translation>
+    </message>
+    <message>
+        <source>To another folder or drive. Every file is checked on the way.</source>
+        <translation>In einen anderen Ordner oder auf ein anderes Laufwerk. Jede Datei wird dabei geprüft.</translation>
+    </message>
+    <message>
+        <source>Delete…</source>
+        <translation>Löschen…</translation>
     </message>
     <message>
         <source>Import another original</source>
         <translation>Weiteres Original importieren</translation>
     </message>
     <message>
-        <source>From a disc image, CD-ROM, archive, installer or folder. Existing imports are kept.</source>
-        <translation>Aus Disc-Abbild, CD-ROM, Archiv, Installationsprogramm oder Ordner. Vorhandene Importe bleiben.</translation>
-    </message>
-    <message>
-        <source>Looks for copies in Wine, Lutris, Bottles and Heroic.</source>
-        <translation>Sucht nach Kopien in Wine, Lutris, Bottles und Heroic.</translation>
-    </message>
-    <message>
         <source>cannot be started</source>
         <translation>nicht startbar</translation>
-    </message>
-    <message>
-        <source>playable, parts missing</source>
-        <translation>spielbar, Teile fehlen</translation>
     </message>
     <message>
         <source>ready</source>
@@ -386,24 +613,8 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Importiert aus: %1</translation>
     </message>
     <message>
-        <source>The game program is missing</source>
-        <translation>Das Spielprogramm fehlt</translation>
-    </message>
-    <message>
-        <source>This edition cannot be started</source>
-        <translation>Diese Ausgabe kann nicht gestartet werden</translation>
-    </message>
-    <message>
-        <source>Import the USA edition, or add its program to this copy with “Add missing parts”.</source>
-        <translation>Importiere die USA-Ausgabe oder ergänze ihr Programm in dieser Kopie mit „Fehlende Teile ergänzen“.</translation>
-    </message>
-    <message>
         <source>The game can be played, but it is not complete</source>
         <translation>Das Spiel ist spielbar, aber nicht vollständig</translation>
-    </message>
-    <message>
-        <source>The list below shows what is missing. Add it from another original of yours.</source>
-        <translation>Die Liste unten zeigt, was fehlt. Ergänze es aus einem anderen Original von dir.</translation>
     </message>
     <message>
         <source>unreadable</source>
@@ -429,16 +640,8 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Importiere dein Original, um eine vollständige Kopie zu erhalten.</translation>
     </message>
     <message>
-        <source>Nothing was added</source>
-        <translation>Es wurde nichts ergänzt</translation>
-    </message>
-    <message>
         <source>Import cancelled; the installation is unchanged</source>
         <translation>Import abgebrochen; die Installation ist unverändert</translation>
-    </message>
-    <message>
-        <source>Reading every file…</source>
-        <translation>Alle Dateien werden gelesen…</translation>
     </message>
     <message>
         <source>Repair cancelled</source>
@@ -446,10 +649,301 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     </message>
 </context>
 <context>
+    <name>KeyNames</name>
+    <message>
+        <source>Space</source>
+        <translation>Leertaste</translation>
+    </message>
+    <message>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Esc</translation>
+    </message>
+    <message>
+        <source>Backspace</source>
+        <translation>Rücktaste</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Einfg</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Pos1</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Ende</translation>
+    </message>
+    <message>
+        <source>Page up</source>
+        <translation>Bild auf</translation>
+    </message>
+    <message>
+        <source>Page down</source>
+        <translation>Bild ab</translation>
+    </message>
+    <message>
+        <source>Left Ctrl</source>
+        <translation>Strg links</translation>
+    </message>
+    <message>
+        <source>Right Ctrl</source>
+        <translation>Strg rechts</translation>
+    </message>
+    <message>
+        <source>Left Shift</source>
+        <translation>Umschalt links</translation>
+    </message>
+    <message>
+        <source>Right Shift</source>
+        <translation>Umschalt rechts</translation>
+    </message>
+    <message>
+        <source>Left Alt</source>
+        <translation>Alt links</translation>
+    </message>
+    <message>
+        <source>Right Alt</source>
+        <translation>Alt rechts</translation>
+    </message>
+    <message>
+        <source>Left mouse button</source>
+        <translation>Linke Maustaste</translation>
+    </message>
+    <message>
+        <source>Right mouse button</source>
+        <translation>Rechte Maustaste</translation>
+    </message>
+    <message>
+        <source>Middle mouse button</source>
+        <translation>Mittlere Maustaste</translation>
+    </message>
+    <message>
+        <source>Mouse button 4</source>
+        <translation>Maustaste 4</translation>
+    </message>
+    <message>
+        <source>Mouse button 5</source>
+        <translation>Maustaste 5</translation>
+    </message>
+    <message>
+        <source>Wheel up</source>
+        <translation>Mausrad hoch</translation>
+    </message>
+    <message>
+        <source>Wheel down</source>
+        <translation>Mausrad runter</translation>
+    </message>
+    <message>
+        <source>Caps Lock</source>
+        <translation>Feststelltaste</translation>
+    </message>
+    <message>
+        <source>Keypad Enter</source>
+        <translation>Enter (Ziffernblock)</translation>
+    </message>
+    <message>
+        <source>Keypad %1</source>
+        <translation>%1 (Ziffernblock)</translation>
+    </message>
+    <message>
+        <source>Press left stick</source>
+        <translation>Linker Stick (drücken)</translation>
+    </message>
+    <message>
+        <source>Press right stick</source>
+        <translation>Rechter Stick (drücken)</translation>
+    </message>
+    <message>
+        <source>D-pad ↑</source>
+        <translation>Steuerkreuz ↑</translation>
+    </message>
+    <message>
+        <source>D-pad ↓</source>
+        <translation>Steuerkreuz ↓</translation>
+    </message>
+    <message>
+        <source>D-pad ←</source>
+        <translation>Steuerkreuz ←</translation>
+    </message>
+    <message>
+        <source>D-pad →</source>
+        <translation>Steuerkreuz →</translation>
+    </message>
+    <message>
+        <source>Left stick ↑</source>
+        <translation>L-Stick ↑</translation>
+    </message>
+    <message>
+        <source>Left stick ↓</source>
+        <translation>L-Stick ↓</translation>
+    </message>
+    <message>
+        <source>Left stick ←</source>
+        <translation>L-Stick ←</translation>
+    </message>
+    <message>
+        <source>Left stick →</source>
+        <translation>L-Stick →</translation>
+    </message>
+    <message>
+        <source>Right stick ↑</source>
+        <translation>R-Stick ↑</translation>
+    </message>
+    <message>
+        <source>Right stick ↓</source>
+        <translation>R-Stick ↓</translation>
+    </message>
+    <message>
+        <source>Right stick ←</source>
+        <translation>R-Stick ←</translation>
+    </message>
+    <message>
+        <source>Right stick →</source>
+        <translation>R-Stick →</translation>
+    </message>
+    <message>
+        <source>Move forward</source>
+        <translation>Vorwärts</translation>
+    </message>
+    <message>
+        <source>Move backward</source>
+        <translation>Rückwärts</translation>
+    </message>
+    <message>
+        <source>Move left</source>
+        <translation>Nach links</translation>
+    </message>
+    <message>
+        <source>Move right</source>
+        <translation>Nach rechts</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Springen</translation>
+    </message>
+    <message>
+        <source>Quick attack</source>
+        <translation>Schneller Angriff</translation>
+    </message>
+    <message>
+        <source>Heavy attack</source>
+        <translation>Starker Angriff</translation>
+    </message>
+    <message>
+        <source>Area attack</source>
+        <translation>Flächenangriff</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Blocken</translation>
+    </message>
+    <message>
+        <source>Fury</source>
+        <translation>Raserei</translation>
+    </message>
+    <message>
+        <source>Claws, heal</source>
+        <translation>Krallen, heilen</translation>
+    </message>
+    <message>
+        <source>Special</source>
+        <translation>Spezial</translation>
+    </message>
+    <message>
+        <source>Teammate</source>
+        <translation>Teamgefährte</translation>
+    </message>
+    <message>
+        <source>Camera up</source>
+        <translation>Kamera hoch</translation>
+    </message>
+    <message>
+        <source>Camera down</source>
+        <translation>Kamera runter</translation>
+    </message>
+    <message>
+        <source>Camera left</source>
+        <translation>Kamera links</translation>
+    </message>
+    <message>
+        <source>Camera right</source>
+        <translation>Kamera rechts</translation>
+    </message>
+    <message>
+        <source>Centre the camera</source>
+        <translation>Kamera zentrieren</translation>
+    </message>
+    <message>
+        <source>Start, confirm</source>
+        <translation>Start, bestätigen</translation>
+    </message>
+    <message>
+        <source>Pause, back</source>
+        <translation>Pause, zurück</translation>
+    </message>
+    <message>
+        <source>Iceman: ice beam. Nightcrawler: punch.</source>
+        <translation>Iceman: Eisstrahl. Nightcrawler: Schlag.</translation>
+    </message>
+    <message>
+        <source>Iceman: ice shield. Nightcrawler: kick.</source>
+        <translation>Iceman: Eisschild. Nightcrawler: Tritt.</translation>
+    </message>
+    <message>
+        <source>Iceman: hailstorm. Nightcrawler: teleport to the enemy.</source>
+        <translation>Iceman: Hagelsturm. Nightcrawler: Teleport zum Gegner.</translation>
+    </message>
+    <message>
+        <source>Iceman: lock the target. Nightcrawler: quick teleport.</source>
+        <translation>Iceman: Ziel erfassen. Nightcrawler: schneller Teleport.</translation>
+    </message>
+    <message>
+        <source>Iceman: brake. Nightcrawler: choose the target.</source>
+        <translation>Iceman: bremsen. Nightcrawler: Ziel wählen.</translation>
+    </message>
+    <message>
+        <source>Iceman: lock the camera.</source>
+        <translation>Iceman: Kamera fixieren.</translation>
+    </message>
+    <message>
+        <source>Iceman: turn round. Nightcrawler: shadow, heal.</source>
+        <translation>Iceman: umdrehen. Nightcrawler: Schatten, heilen.</translation>
+    </message>
+    <message>
+        <source>Iceman: look back.</source>
+        <translation>Iceman: zurückblicken.</translation>
+    </message>
+</context>
+<context>
     <name>MediaPicker</name>
     <message>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>The disc is in</source>
+        <translation>Die Disc ist eingelegt</translation>
+    </message>
+    <message>
+        <source>Choose where it is…</source>
+        <translation>Ort wählen…</translation>
+    </message>
+    <message>
+        <source>Disc %1 is needed</source>
+        <translation>Disc %1 wird gebraucht</translation>
+    </message>
+    <message>
+        <source>It has the file %1. Put it into the drive, or choose its image or folder.</source>
+        <translation>Auf ihr ist die Datei %1. Lege sie ein oder wähle ihr Abbild oder ihren Ordner.</translation>
     </message>
     <message>
         <source>Choose the disc image</source>
@@ -472,16 +966,20 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Installationsprogramm auswählen</translation>
     </message>
     <message>
-        <source>Original installer (%1)</source>
-        <translation>Original-Installationsprogramm (%1)</translation>
+        <source>Installers (%1)</source>
+        <translation>Installationsprogramme (%1)</translation>
+    </message>
+    <message>
+        <source>Put the first disc into the drive, wait a moment and try again.</source>
+        <translation>Lege die erste Disc ein, warte einen Moment und versuche es erneut.</translation>
+    </message>
+    <message>
+        <source>Disc in a drive</source>
+        <translation>Disc im Laufwerk</translation>
     </message>
     <message>
         <source>No disc with the game was found</source>
         <translation>Keine CD mit dem Spiel gefunden</translation>
-    </message>
-    <message>
-        <source>Put the CD-ROM into the drive, wait a moment and try again.</source>
-        <translation>Lege die CD-ROM ein, warte einen Moment und versuche es erneut.</translation>
     </message>
     <message>
         <source>From %1</source>
@@ -492,12 +990,12 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Disc-Abbild (ISO, BIN/CUE)…</translation>
     </message>
     <message>
-        <source>CD-ROM</source>
-        <translation>CD-ROM</translation>
-    </message>
-    <message>
         <source>Archive (ZIP, 7z, RAR)…</source>
         <translation>Archiv (ZIP, 7z, RAR)…</translation>
+    </message>
+    <message>
+        <source>Installer…</source>
+        <translation>Installationsprogramm…</translation>
     </message>
     <message>
         <source>Folder…</source>
@@ -509,124 +1007,204 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     </message>
 </context>
 <context>
-    <name>MultiplayerPage</name>
+    <name>ModsPage</name>
     <message>
-        <source>Multiplayer</source>
-        <translation>Mehrspieler</translation>
+        <source>Mods</source>
+        <translation>Mods</translation>
     </message>
     <message>
-        <source>The game connects computers on a local network. There is no internet lobby.</source>
-        <translation>Das Spiel verbindet Computer in einem lokalen Netzwerk. Eine Internet-Lobby gibt es nicht.</translation>
+        <source>Mods lay their files over those of the game. The game itself is never changed, so switching a mod off brings the original back.</source>
+        <translation>Mods legen ihre Dateien über die des Spiels. Das Spiel selbst wird nie verändert; ohne die Mod ist das Original wieder da.</translation>
     </message>
     <message>
-        <source>Only partly tested</source>
-        <translation>Nur teilweise getestet</translation>
+        <source>Use mods</source>
+        <translation>Mods verwenden</translation>
     </message>
     <message>
-        <source>In the game</source>
-        <translation>Im Spiel</translation>
+        <source>Off is the safe mode: the game starts with its original files only.</source>
+        <translation>Aus ist der abgesicherte Modus: Das Spiel startet nur mit seinen Originaldateien.</translation>
     </message>
     <message>
-        <source>Players</source>
-        <translation>Spieler</translation>
+        <source>New…</source>
+        <translation>Neu…</translation>
     </message>
     <message>
-        <source>Tested: two games on one computer, in the mode Last Man. Not tested: two real computers, three or four players, the other modes, and a match against the original game on Windows.</source>
-        <translation>Getestet: zwei Spiele auf einem Computer, in der Spielart Last Man. Nicht getestet: zwei echte Computer, drei oder vier Spieler, die anderen Spielarten und eine Partie gegen das Originalspiel unter Windows.</translation>
+        <source>Delete</source>
+        <translation>Löschen</translation>
     </message>
     <message>
-        <source>2 to 4, each on their own computer</source>
-        <translation>2 bis 4, jeder an einem eigenen Computer</translation>
+        <source>Profile</source>
+        <translation>Profil</translation>
     </message>
     <message>
-        <source>Maps</source>
-        <translation>Karten</translation>
+        <source>Each profile has its own choice and order of mods.</source>
+        <translation>Jedes Profil hat seine eigene Auswahl und Reihenfolge.</translation>
     </message>
     <message>
-        <source>Modes</source>
-        <translation>Spielarten</translation>
+        <source>Load order</source>
+        <translation>Ladereihenfolge</translation>
     </message>
     <message>
-        <source>Last Man, Strategic, The Cup, Drink It</source>
-        <translation>Last Man, Strategic, The Cup, Drink It</translation>
+        <source>Mods in their load order</source>
+        <translation>Mods in ihrer Ladereihenfolge</translation>
     </message>
     <message>
-        <source>Host a match</source>
-        <translation>Partie eröffnen</translation>
+        <source>When two mods have the same file, the lower one in the list wins.</source>
+        <translation>Haben zwei Mods dieselbe Datei, gilt die weiter unten in der Liste.</translation>
     </message>
     <message>
-        <source>Create a match in the multiplayer menu, choose map and mode, wait for the others and start.</source>
-        <translation>Erstelle im Mehrspielermenü eine Partie, wähle Karte und Spielart, warte auf die anderen und starte.</translation>
+        <source>Up</source>
+        <translation>Hoch</translation>
     </message>
     <message>
-        <source>Join a match</source>
-        <translation>Partie beitreten</translation>
+        <source>Down</source>
+        <translation>Runter</translation>
     </message>
     <message>
-        <source>Let the game search the local network, or add the address of the host by hand.</source>
-        <translation>Lass das Spiel im lokalen Netzwerk suchen oder trage die Adresse des Gastgebers von Hand ein.</translation>
+        <source>Sort by requirements</source>
+        <translation>Nach Abhängigkeiten sortieren</translation>
     </message>
     <message>
-        <source>Leave a match</source>
-        <translation>Partie verlassen</translation>
+        <source>Add archive…</source>
+        <translation>Archiv hinzufügen…</translation>
     </message>
     <message>
-        <source>With Escape. A player who disappears without leaving stops the match for the others, as in the original.</source>
-        <translation>Mit Escape. Verschwindet ein Spieler, ohne die Partie zu verlassen, bleibt sie für die anderen stehen, wie im Original.</translation>
+        <source>Add folder…</source>
+        <translation>Ordner hinzufügen…</translation>
     </message>
     <message>
-        <source>Name and club</source>
-        <translation>Name und Verein</translation>
+        <source>Delete mod…</source>
+        <translation>Mod löschen…</translation>
     </message>
     <message>
-        <source>Those of your player profile in the game.</source>
-        <translation>Die aus deinem Spielerprofil im Spiel.</translation>
+        <source>Open folder</source>
+        <translation>Ordner öffnen</translation>
     </message>
     <message>
-        <source>This computer</source>
-        <translation>Dieser Computer</translation>
+        <source>Selected mod</source>
+        <translation>Ausgewählte Mod</translation>
     </message>
     <message>
-        <source>Address</source>
-        <translation>Adresse</translation>
+        <source>New profile</source>
+        <translation>Neues Profil</translation>
     </message>
     <message>
-        <source>Firewall when you host</source>
-        <translation>Firewall als Gastgeber</translation>
+        <source>Name of the new profile. It starts as a copy of the present one.</source>
+        <translation>Name des neuen Profils. Es beginnt als Kopie des jetzigen.</translation>
     </message>
     <message>
-        <source>Allow incoming UDP, ports %1 to %2.</source>
-        <translation>Eingehendes UDP erlauben, Ports %1 bis %2.</translation>
+        <source>There is a profile with this name already</source>
+        <translation>Ein Profil mit diesem Namen gibt es schon</translation>
     </message>
     <message>
-        <source>Firewall when you join</source>
-        <translation>Firewall beim Beitreten</translation>
+        <source>Delete the profile “%1”?</source>
+        <translation>Profil „%1“ löschen?</translation>
     </message>
     <message>
-        <source>Allow incoming TCP from the computer of the host. The port is a different one every time.</source>
-        <translation>Eingehendes TCP vom Computer des Gastgebers erlauben. Der Port ist jedes Mal ein anderer.</translation>
+        <source>The mods stay on the disk.</source>
+        <translation>Die Mods bleiben auf der Festplatte.</translation>
+    </message>
+    <message>
+        <source>Choose the folder of the mod</source>
+        <translation>Ordner der Mod wählen</translation>
+    </message>
+    <message>
+        <source>Delete the mod “%1”?</source>
+        <translation>Mod „%1“ löschen?</translation>
+    </message>
+    <message>
+        <source>Its folder is deleted: %1</source>
+        <translation>Ihr Ordner wird gelöscht: %1</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>Es wurde nichts geändert</translation>
+    </message>
+    <message>
+        <source>The choice of mods could not be saved</source>
+        <translation>Die Auswahl der Mods konnte nicht gespeichert werden</translation>
+    </message>
+    <message>
+        <source>Left out: %1</source>
+        <translation>Ausgelassen: %1</translation>
+    </message>
+    <message>
+        <source>Left out: it needs “%1”, which is not there</source>
+        <translation>Ausgelassen: „%1“ wird gebraucht, fehlt aber</translation>
+    </message>
+    <message>
+        <source>Left out: it needs “%1”, which is off</source>
+        <translation>Ausgelassen: „%1“ wird gebraucht, ist aber aus</translation>
+    </message>
+    <message>
+        <source>Left out: it needs a newer version of “%1”</source>
+        <translation>Ausgelassen: eine neuere Version von „%1“ wird gebraucht</translation>
+    </message>
+    <message>
+        <source>Left out: it needs version %1 of this program</source>
+        <translation>Ausgelassen: Version %1 dieses Programms wird gebraucht</translation>
+    </message>
+    <message>
+        <source>Left out: it does not go together with “%1”</source>
+        <translation>Ausgelassen: verträgt sich nicht mit „%1“</translation>
+    </message>
+    <message>
+        <source>It should be below “%1”</source>
+        <translation>Sollte unter „%1“ stehen</translation>
+    </message>
+    <message>
+        <source>No mods yet. A mod for this program is a folder or archive with a file mod.json; docs/launcher.md describes it.</source>
+        <translation>Noch keine Mods. Eine Mod für dieses Programm ist ein Ordner oder Archiv mit einer Datei mod.json; docs/launcher.md beschreibt sie.</translation>
+    </message>
+    <message>
+        <source>By %1</source>
+        <translation>Von %1</translation>
     </message>
     <message numerus="yes">
-        <source>%n installed</source>
+        <source>%n files</source>
         <translation>
-            <numerusform>%n installiert</numerusform>
-            <numerusform>%n installiert</numerusform>
+            <numerusform>%n Datei</numerusform>
+            <numerusform>%n Dateien</numerusform>
         </translation>
     </message>
     <message>
-        <source>None installed</source>
-        <translation>Keine installiert</translation>
+        <source>Needs: %1</source>
+        <translation>Braucht: %1</translation>
     </message>
     <message>
-        <source>Not connected to a network</source>
-        <translation>Mit keinem Netzwerk verbunden</translation>
+        <source>and more</source>
+        <translation>und weitere</translation>
+    </message>
+    <message>
+        <source>%1: also in another mod, “%2” wins</source>
+        <translation>%1: auch in einer anderen Mod, es gilt „%2“</translation>
     </message>
 </context>
 <context>
     <name>PlayPage</name>
     <message>
-        <source>How it looks</source>
-        <translation>Aussehen</translation>
+        <source>Graphics</source>
+        <translation>Grafik</translation>
+    </message>
+    <message>
+        <source>Classic shows the original picture. The other presets improve it step by step.</source>
+        <translation>Klassisch zeigt das Originalbild. Die anderen Voreinstellungen verbessern es Schritt für Schritt.</translation>
+    </message>
+    <message>
+        <source>Skip the intro films</source>
+        <translation>Einführungsfilme überspringen</translation>
+    </message>
+    <message>
+        <source>Start the game directly</source>
+        <translation>Spiel direkt starten</translation>
+    </message>
+    <message>
+        <source>Skips this launcher. To see it again, start xmen-launcher with --launcher.</source>
+        <translation>Überspringt diesen Launcher. Mit xmen-launcher --launcher erscheint er wieder.</translation>
     </message>
     <message>
         <source>Play</source>
@@ -653,12 +1231,12 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Einige Spieldateien fehlen oder sind beschädigt.</translation>
     </message>
     <message>
-        <source>The game program is missing.</source>
-        <translation>Das Spielprogramm fehlt.</translation>
+        <source>Files the game needs are missing.</source>
+        <translation>Dateien, die das Spiel braucht, fehlen.</translation>
     </message>
     <message>
-        <source>The program of this edition cannot be started.</source>
-        <translation>Das Programm dieser Ausgabe kann nicht gestartet werden.</translation>
+        <source>This version of the program cannot be started.</source>
+        <translation>Diese Version des Programms kann nicht gestartet werden.</translation>
     </message>
     <message>
         <source>Import the game</source>
@@ -723,32 +1301,24 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Spielstände</translation>
     </message>
     <message>
-        <source>Import saves…</source>
-        <translation>Spielstände importieren…</translation>
-    </message>
-    <message>
-        <source>Open save folder</source>
-        <translation>Speicherordner öffnen</translation>
-    </message>
-    <message>
         <source>Your saves</source>
         <translation>Deine Spielstände</translation>
     </message>
     <message>
-        <source>Name</source>
-        <translation>Name</translation>
+        <source>Import…</source>
+        <translation>Importieren…</translation>
     </message>
     <message>
-        <source>Player</source>
-        <translation>Spieler</translation>
+        <source>Export…</source>
+        <translation>Exportieren…</translation>
     </message>
     <message>
-        <source>Saved</source>
-        <translation>Gespeichert</translation>
+        <source>Open folder</source>
+        <translation>Ordner öffnen</translation>
     </message>
     <message>
-        <source>No saved games yet. Play the game, or import saves from an earlier installation.</source>
-        <translation>Noch keine Spielstände. Spiele das Spiel oder importiere Spielstände aus einer früheren Installation.</translation>
+        <source>The game keeps up to four profiles together in one file, so import replaces them all. What you have now becomes a backup first.</source>
+        <translation>Das Spiel speichert bis zu vier Profile gemeinsam in einer Datei, daher ersetzt ein Import sie alle. Der jetzige Stand wird vorher gesichert.</translation>
     </message>
     <message>
         <source>Backups</source>
@@ -763,28 +1333,132 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Jetzt sichern</translation>
     </message>
     <message>
-        <source>Restore selected…</source>
-        <translation>Auswahl wiederherstellen…</translation>
+        <source>Restore…</source>
+        <translation>Wiederherstellen…</translation>
     </message>
     <message>
-        <source>Open backup folder</source>
-        <translation>Sicherungsordner öffnen</translation>
+        <source>Delete…</source>
+        <translation>Löschen…</translation>
     </message>
     <message>
-        <source>Save folder</source>
-        <translation>Speicherordner</translation>
+        <source>Folder and original settings</source>
+        <translation>Ordner und Einstellungen des Originals</translation>
     </message>
     <message>
-        <source>Change…</source>
-        <translation>Ändern…</translation>
+        <source>Change folder…</source>
+        <translation>Ordner ändern…</translation>
+    </message>
+    <message>
+        <source>Import settings…</source>
+        <translation>Einstellungen importieren…</translation>
+    </message>
+    <message>
+        <source>Settings of the original</source>
+        <translation>Einstellungen des Originals</translation>
+    </message>
+    <message>
+        <source>The game keeps key assignments and screen settings in the Windows registry. They can come from a Wine prefix or a file made with regedit.</source>
+        <translation>Das Spiel speichert Tastenbelegung und Bildeinstellungen in der Windows-Registrierung. Sie können aus einem Wine-Präfix oder einer mit regedit erstellten Datei kommen.</translation>
+    </message>
+    <message>
+        <source>Export the saves</source>
+        <translation>Spielstände exportieren</translation>
+    </message>
+    <message>
+        <source>ZIP archive (%1)</source>
+        <translation>ZIP-Archiv (%1)</translation>
+    </message>
+    <message>
+        <source>Your saves go back to %1. The present saves become a backup first.</source>
+        <translation>Deine Spielstände gehen auf den Stand vom %1 zurück. Die jetzigen werden vorher gesichert.</translation>
+    </message>
+    <message>
+        <source>Delete this backup?</source>
+        <translation>Diese Sicherung löschen?</translation>
+    </message>
+    <message>
+        <source>This cannot be undone.</source>
+        <translation>Das lässt sich nicht rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>That folder is never changed.</source>
+        <translation>Dieser Ordner wird nie verändert.</translation>
+    </message>
+    <message>
+        <source>%1, from %2</source>
+        <translation>%1, aus %2</translation>
+    </message>
+    <message>
+        <source>no profiles</source>
+        <translation>keine Profile</translation>
+    </message>
+    <message>
+        <source>Archive…</source>
+        <translation>Archiv…</translation>
+    </message>
+    <message>
+        <source>Folder…</source>
+        <translation>Ordner…</translation>
+    </message>
+    <message>
+        <source>Choose the folder with the saves</source>
+        <translation>Ordner mit den Spielständen wählen</translation>
+    </message>
+    <message>
+        <source>All profiles are replaced by those in %1. The present ones become a backup first.</source>
+        <translation>Alle Profile werden durch die in %1 ersetzt. Die jetzigen werden vorher gesichert.</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>Aus %1</translation>
+    </message>
+    <message>
+        <source>File…</source>
+        <translation>Datei…</translation>
+    </message>
+    <message>
+        <source>Choose the registry file</source>
+        <translation>Registrierungsdatei wählen</translation>
+    </message>
+    <message>
+        <source>Registry files (%1)</source>
+        <translation>Registrierungsdateien (%1)</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>No saves yet. Play the game, or import saves from an earlier installation.</source>
+        <translation>Noch keine Spielstände. Spiele das Spiel oder importiere Spielstände einer früheren Installation.</translation>
+    </message>
+    <message>
+        <source>The saves cannot be read: %1</source>
+        <translation>Die Spielstände sind nicht lesbar: %1</translation>
+    </message>
+    <message>
+        <source>Profiles: %1</source>
+        <translation>Profile: %1</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keine</translation>
+    </message>
+    <message>
+        <source>Last change: %1</source>
+        <translation>Letzte Änderung: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
     <message>
         <source>Use the standard folder</source>
         <translation>Standardordner verwenden</translation>
-    </message>
-    <message>
-        <source>Backup made</source>
-        <translation>Sicherung angelegt</translation>
     </message>
     <message>
         <source>Restore this backup?</source>
@@ -795,121 +1469,24 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Wiederherstellen</translation>
     </message>
     <message>
-        <source>Backup restored</source>
-        <translation>Sicherung wiederhergestellt</translation>
-    </message>
-    <message>
         <source>Nothing was changed</source>
         <translation>Es wurde nichts geändert</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n players</source>
-        <translation>
-            <numerusform>%n Spieler</numerusform>
-            <numerusform>%n Spieler</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n saves</source>
-        <translation>
-            <numerusform>%n Spielstand</numerusform>
-            <numerusform>%n Spielstände</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n damaged saves were left out:</source>
-        <translation>
-            <numerusform>%n beschädigter Spielstand wurde ausgelassen:</numerusform>
-            <numerusform>%n beschädigte Spielstände wurden ausgelassen:</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>The saves from before are kept in %1</source>
-        <translation>Die vorherigen Spielstände liegen in %1</translation>
     </message>
     <message>
         <source>Choose the save folder</source>
         <translation>Speicherordner wählen</translation>
     </message>
     <message>
-        <source>%1 (made automatically)</source>
-        <translation>%1 (automatisch angelegt)</translation>
-    </message>
-    <message>
-        <source>Mission</source>
-        <translation>Mission</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>Zustand</translation>
-    </message>
-    <message>
-        <source>Import takes over the players and saves of another game folder or backup. Saves belong to their players, so both are replaced together; what you have now is backed up first, and the source is only read.</source>
-        <translation>Der Import übernimmt Spieler und Spielstände aus einem anderen Spielordner oder einer Sicherung. Spielstände gehören zu ihren Spielern, deshalb wird beides zusammen ersetzt; der jetzige Stand wird vorher gesichert, und die Quelle wird nur gelesen.</translation>
-    </message>
-    <message>
-        <source>Choose the game folder or save folder to import from</source>
-        <translation>Spielordner oder Speicherordner für den Import auswählen</translation>
-    </message>
-    <message>
-        <source>Saves imported</source>
-        <translation>Spielstände importiert</translation>
-    </message>
-    <message>
         <source>Replace your saves?</source>
         <translation>Deine Spielstände ersetzen?</translation>
-    </message>
-    <message>
-        <source>Players and saves are replaced by those in %1. The present ones are backed up first.</source>
-        <translation>Spieler und Spielstände werden durch die in %1 ersetzt. Die jetzigen werden vorher gesichert.</translation>
     </message>
     <message>
         <source>Import</source>
         <translation>Importieren</translation>
     </message>
     <message>
-        <source>The backup was not made</source>
-        <translation>Die Sicherung wurde nicht angelegt</translation>
-    </message>
-    <message>
-        <source>Your saves go back to %1. The present saves are backed up first.</source>
-        <translation>Deine Spielstände gehen zurück auf %1. Die jetzigen werden vorher gesichert.</translation>
-    </message>
-    <message>
         <source>The save folder cannot be in the original game folder</source>
         <translation>Der Speicherordner darf nicht im Ordner des Originalspiels liegen</translation>
-    </message>
-    <message>
-        <source>That folder is never changed. To use the saves in it, choose Import saves.</source>
-        <translation>Dieser Ordner wird nie verändert. Wähle „Spielstände importieren“, um die Spielstände darin zu verwenden.</translation>
-    </message>
-    <message>
-        <source>%1 (%2): missions up to %3 of 11</source>
-        <translation>%1 (%2): Missionen bis %3 von 11</translation>
-    </message>
-    <message>
-        <source>no club name</source>
-        <translation>kein Vereinsname</translation>
-    </message>
-    <message>
-        <source>The player file cannot be read: %1</source>
-        <translation>Die Spielerdatei kann nicht gelesen werden: %1</translation>
-    </message>
-    <message>
-        <source>complete</source>
-        <translation>vollständig</translation>
-    </message>
-    <message>
-        <source>damaged</source>
-        <translation>beschädigt</translation>
-    </message>
-    <message>
-        <source>The game folder holds players and saves of its own. Import them to keep playing with them here.</source>
-        <translation>Der Spielordner enthält eigene Spieler und Spielstände. Importiere sie, um hier damit weiterzuspielen.</translation>
-    </message>
-    <message>
-        <source>There are no saves to back up</source>
-        <translation>Es gibt keine Spielstände zum Sichern</translation>
     </message>
 </context>
 <context>
@@ -924,16 +1501,8 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>Enhanced</source>
-        <translation>Verbessert</translation>
-    </message>
-    <message>
         <source>Classic</source>
         <translation>Klassisch</translation>
-    </message>
-    <message>
-        <source>The game as it was in 2002: 4:3 picture at 800&#xa0;×&#xa0;600, sharp pixels, its own pointer.</source>
-        <translation>Das Spiel wie im Jahr 2002: 4:3-Bild mit 800&#xa0;×&#xa0;600, scharfe Pixel, eigener Zeiger.</translation>
     </message>
     <message>
         <source>Display</source>
@@ -946,34 +1515,6 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>Picture</source>
         <translation>Bild</translation>
-    </message>
-    <message>
-        <source>Aspect ratio</source>
-        <translation>Seitenverhältnis</translation>
-    </message>
-    <message>
-        <source>Original 4:3</source>
-        <translation>Original 4:3</translation>
-    </message>
-    <message>
-        <source>Wide, fill the screen</source>
-        <translation>Breit, Bildschirm füllen</translation>
-    </message>
-    <message>
-        <source>Scaling</source>
-        <translation>Skalierung</translation>
-    </message>
-    <message>
-        <source>Sharp pixels</source>
-        <translation>Scharfe Pixel</translation>
-    </message>
-    <message>
-        <source>Smooth</source>
-        <translation>Weich</translation>
-    </message>
-    <message>
-        <source>Whole steps only</source>
-        <translation>Nur ganze Stufen</translation>
     </message>
     <message>
         <source>Window</source>
@@ -990,50 +1531,6 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>Exclusive full screen</source>
         <translation>Exklusives Vollbild</translation>
-    </message>
-    <message>
-        <source>Fills a wide screen, shows more of the city, smooth scaling and a pointer without delay. The rules stay the same.</source>
-        <translation>Füllt breite Bildschirme, zeigt mehr von der Stadt, weiche Skalierung und ein Zeiger ohne Verzögerung. Die Regeln bleiben gleich.</translation>
-    </message>
-    <message>
-        <source>Wide shows more to the left and right. The picture is never stretched.</source>
-        <translation>Breit zeigt links und rechts mehr. Das Bild wird nie verzerrt.</translation>
-    </message>
-    <message>
-        <source>%1 lines</source>
-        <translation>%1 Zeilen</translation>
-    </message>
-    <message>
-        <source>%1 lines (original)</source>
-        <translation>%1 Zeilen (Original)</translation>
-    </message>
-    <message>
-        <source>Game resolution</source>
-        <translation>Auflösung des Spiels</translation>
-    </message>
-    <message>
-        <source>More lines show more of the city; people, buttons and texts become smaller.</source>
-        <translation>Mehr Zeilen zeigen mehr von der Stadt; Personen, Knöpfe und Texte werden kleiner.</translation>
-    </message>
-    <message>
-        <source>How the game&apos;s picture is enlarged to the size of the screen.</source>
-        <translation>Wie das Bild des Spiels auf Bildschirmgröße vergrößert wird.</translation>
-    </message>
-    <message>
-        <source>Repair missing scenery</source>
-        <translation>Fehlende Kulissen ergänzen</translation>
-    </message>
-    <message>
-        <source>After loading a saved game, the original leaves out single buildings, benches or fences until you scroll away and back. This shows them at once. It changes neither the rules nor your saved games.</source>
-        <translation>Nach dem Laden eines Spielstands lässt das Original einzelne Gebäude, Bänke oder Zäune weg, bis du weg- und wieder zurückscrollst. Hiermit sind sie sofort zu sehen. Weder die Regeln noch deine Spielstände ändern sich.</translation>
-    </message>
-    <message>
-        <source>Window size</source>
-        <translation>Fenstergröße</translation>
-    </message>
-    <message>
-        <source>Full screen always uses the desktop resolution.</source>
-        <translation>Vollbild verwendet immer die Auflösung des Desktops.</translation>
     </message>
     <message>
         <source>Screen</source>
@@ -1108,6 +1605,366 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Diese Werte gelten zusätzlich zu den Lautstärken im Spiel.</translation>
     </message>
     <message>
+        <source>The original picture, unchanged, as large as your screen.</source>
+        <translation>Das Originalbild, unverändert, so groß wie dein Bildschirm.</translation>
+    </message>
+    <message>
+        <source>Classic Plus</source>
+        <translation>Klassisch Plus</translation>
+    </message>
+    <message>
+        <source>The original picture with smooth edges, sharp textures and fluid motion.</source>
+        <translation>Das Originalbild mit glatten Kanten, scharfen Texturen und flüssiger Bewegung.</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Niedrig</translation>
+    </message>
+    <message>
+        <source>A few improvements for older graphics cards.</source>
+        <translation>Einige Verbesserungen für ältere Grafikkarten.</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>Adds shading in corners, a soft glow and better ice.</source>
+        <translation>Dazu Schatten in Ecken, sanftes Leuchten und besseres Eis.</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <source>Adds reflections, light shafts and finer shadows.</source>
+        <translation>Dazu Spiegelungen, Lichtstrahlen und feinere Schatten.</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Ultra</translation>
+    </message>
+    <message>
+        <source>Adds indirect light. For strong graphics cards.</source>
+        <translation>Dazu indirektes Licht. Für starke Grafikkarten.</translation>
+    </message>
+    <message>
+        <source>Cinematic</source>
+        <translation>Kino</translation>
+    </message>
+    <message>
+        <source>Ray traced light and shadows, where the graphics card has them.</source>
+        <translation>Licht und Schatten mit Raytracing, wo die Grafikkarte es kann.</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Eigene</translation>
+    </message>
+    <message>
+        <source>Your own choice of the switches below.</source>
+        <translation>Deine eigene Auswahl der Schalter unten.</translation>
+    </message>
+    <message>
+        <source>Graphics</source>
+        <translation>Grafik</translation>
+    </message>
+    <message>
+        <source>Choose a preset, or change single switches. The rules of the game stay the same with every choice.</source>
+        <translation>Wähle eine Voreinstellung oder ändere einzelne Schalter. Die Spielregeln bleiben immer gleich.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Ray traced</source>
+        <translation>Raytracing</translation>
+    </message>
+    <message>
+        <source>Edges and textures</source>
+        <translation>Kanten und Texturen</translation>
+    </message>
+    <message>
+        <source>Multisampling</source>
+        <translation>Multisampling</translation>
+    </message>
+    <message>
+        <source>Smooths the edges of objects.</source>
+        <translation>Glättet die Kanten von Objekten.</translation>
+    </message>
+    <message>
+        <source>Edge smoothing of the finished picture</source>
+        <translation>Kantenglättung des fertigen Bildes</translation>
+    </message>
+    <message>
+        <source>Also catches edges inside textures. TAA uses several pictures and is the calmest in motion.</source>
+        <translation>Erfasst auch Kanten in Texturen. TAA nutzt mehrere Bilder und ist in Bewegung am ruhigsten.</translation>
+    </message>
+    <message>
+        <source>Texture filter</source>
+        <translation>Texturfilter</translation>
+    </message>
+    <message>
+        <source>As in the original</source>
+        <translation>Wie im Original</translation>
+    </message>
+    <message>
+        <source>Trilinear</source>
+        <translation>Trilinear</translation>
+    </message>
+    <message>
+        <source>Anisotropic filter</source>
+        <translation>Anisotroper Filter</translation>
+    </message>
+    <message>
+        <source>Keeps floors and walls sharp in the distance.</source>
+        <translation>Hält Böden und Wände in der Ferne scharf.</translation>
+    </message>
+    <message>
+        <source>Sharpening</source>
+        <translation>Schärfen</translation>
+    </message>
+    <message>
+        <source>Light and shadow</source>
+        <translation>Licht und Schatten</translation>
+    </message>
+    <message>
+        <source>Ray tracing needs Vulkan and a graphics card that supports it. Without them the next lower choice is used.</source>
+        <translation>Raytracing braucht Vulkan und eine passende Grafikkarte. Sonst gilt die nächstniedrigere Wahl.</translation>
+    </message>
+    <message>
+        <source>Shadows</source>
+        <translation>Schatten</translation>
+    </message>
+    <message>
+        <source>Contact shadows</source>
+        <translation>Kontaktschatten</translation>
+    </message>
+    <message>
+        <source>Small shadows where things touch.</source>
+        <translation>Kleine Schatten, wo sich Dinge berühren.</translation>
+    </message>
+    <message>
+        <source>Shading in corners</source>
+        <translation>Schatten in Ecken</translation>
+    </message>
+    <message>
+        <source>Ambient occlusion.</source>
+        <translation>Umgebungsverdeckung (Ambient Occlusion).</translation>
+    </message>
+    <message>
+        <source>Reflections</source>
+        <translation>Spiegelungen</translation>
+    </message>
+    <message>
+        <source>From the picture</source>
+        <translation>Aus dem Bild</translation>
+    </message>
+    <message>
+        <source>Indirect light</source>
+        <translation>Indirektes Licht</translation>
+    </message>
+    <message>
+        <source>Lit surfaces colour what is next to them.</source>
+        <translation>Beleuchtete Flächen färben ihre Umgebung.</translation>
+    </message>
+    <message>
+        <source>Light shafts and haze</source>
+        <translation>Lichtstrahlen und Dunst</translation>
+    </message>
+    <message>
+        <source>Brightness and glow</source>
+        <translation>Helligkeit und Leuchten</translation>
+    </message>
+    <message>
+        <source>Glow</source>
+        <translation>Leuchten</translation>
+    </message>
+    <message>
+        <source>In addition to that of the game.</source>
+        <translation>Zusätzlich zu dem des Spiels.</translation>
+    </message>
+    <message>
+        <source>Tone curve</source>
+        <translation>Tonwertkurve</translation>
+    </message>
+    <message>
+        <source>How bright light is brought into the range of the screen.</source>
+        <translation>Wie helles Licht in den Bereich des Bildschirms gebracht wird.</translation>
+    </message>
+    <message>
+        <source>%1 stops</source>
+        <translation>%1 Blendenstufen</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Belichtung</translation>
+    </message>
+    <message>
+        <source>Needs a tone curve.</source>
+        <translation>Braucht eine Tonwertkurve.</translation>
+    </message>
+    <message>
+        <source>Adapt to the scene</source>
+        <translation>An die Szene anpassen</translation>
+    </message>
+    <message>
+        <source>Like the eye, in dark corridors and in snow.</source>
+        <translation>Wie das Auge, in dunklen Gängen und im Schnee.</translation>
+    </message>
+    <message>
+        <source>Effects and motion</source>
+        <translation>Effekte und Bewegung</translation>
+    </message>
+    <message>
+        <source>Soft particles</source>
+        <translation>Weiche Partikel</translation>
+    </message>
+    <message>
+        <source>Smoke and sparks without hard edges at walls.</source>
+        <translation>Rauch und Funken ohne harte Kanten an Wänden.</translation>
+    </message>
+    <message>
+        <source>Better ice</source>
+        <translation>Besseres Eis</translation>
+    </message>
+    <message>
+        <source>Ice bends and reflects light.</source>
+        <translation>Eis bricht und spiegelt Licht.</translation>
+    </message>
+    <message>
+        <source>Fluid motion</source>
+        <translation>Flüssige Bewegung</translation>
+    </message>
+    <message>
+        <source>Draws pictures between two steps of the game. Its speed does not change.</source>
+        <translation>Zeichnet Bilder zwischen zwei Schritten des Spiels. Sein Tempo ändert sich nicht.</translation>
+    </message>
+    <message>
+        <source>Viewing distance</source>
+        <translation>Sichtweite</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>Auflösung</translation>
+    </message>
+    <message>
+        <source>Of the window, or of the screen in exclusive mode. Borderless always has the size of the desktop.</source>
+        <translation>Des Fensters oder, bei exklusivem Vollbild, des Bildschirms. Randlos ist immer so groß wie der Desktop.</translation>
+    </message>
+    <message>
+        <source>Full sharpness on scaled desktops</source>
+        <translation>Volle Schärfe auf skalierten Desktops</translation>
+    </message>
+    <message>
+        <source>Uses every pixel of the screen. Off draws fewer pixels and is faster.</source>
+        <translation>Nutzt jeden Bildpunkt. Aus zeichnet weniger Punkte und ist schneller.</translation>
+    </message>
+    <message>
+        <source>Shape of the picture</source>
+        <translation>Form des Bildes</translation>
+    </message>
+    <message>
+        <source>The picture is never stretched.</source>
+        <translation>Das Bild wird nie verzerrt.</translation>
+    </message>
+    <message>
+        <source>Fill the window</source>
+        <translation>Fenster ausfüllen</translation>
+    </message>
+    <message>
+        <source>4:3 with bars</source>
+        <translation>4:3 mit Balken</translation>
+    </message>
+    <message>
+        <source>16:9 with bars</source>
+        <translation>16:9 mit Balken</translation>
+    </message>
+    <message>
+        <source>Size of the window</source>
+        <translation>Größe des Fensters</translation>
+    </message>
+    <message>
+        <source>Drawn at</source>
+        <translation>Gezeichnet mit</translation>
+    </message>
+    <message>
+        <source>Smaller is faster. Larger than the window is smoother.</source>
+        <translation>Kleiner ist schneller. Größer als das Fenster ist glatter.</translation>
+    </message>
+    <message>
+        <source>Size of displays and texts</source>
+        <translation>Größe von Anzeigen und Texten</translation>
+    </message>
+    <message>
+        <source>Health, targets and hints in the game.</source>
+        <translation>Gesundheit, Ziele und Hinweise im Spiel.</translation>
+    </message>
+    <message>
+        <source>Brighter highlights on HDR screens. Needs a desktop with HDR switched on.</source>
+        <translation>Hellere Lichter auf HDR-Bildschirmen. Braucht einen Desktop mit eingeschaltetem HDR.</translation>
+    </message>
+    <message>
+        <source>Field of view</source>
+        <translation>Sichtfeld</translation>
+    </message>
+    <message>
+        <source>Every camera of the game keeps its own angle. 100% is that of the original; wide screens show more at the sides by themselves.</source>
+        <translation>Jede Kamera des Spiels behält ihren eigenen Winkel. 100 % ist der des Originals; breite Bildschirme zeigen von selbst mehr an den Seiten.</translation>
+    </message>
+    <message>
+        <source>Cutscenes</source>
+        <translation>Zwischensequenzen</translation>
+    </message>
+    <message>
+        <source>Camera distance</source>
+        <translation>Kameraabstand</translation>
+    </message>
+    <message>
+        <source>For the cameras that follow a character.</source>
+        <translation>Für die Kameras, die einer Figur folgen.</translation>
+    </message>
+    <message>
+        <source>Subtitles</source>
+        <translation>Untertitel</translation>
+    </message>
+    <message>
+        <source>As set in the game</source>
+        <translation>Wie im Spiel eingestellt</translation>
+    </message>
+    <message>
+        <source>Always on</source>
+        <translation>Immer an</translation>
+    </message>
+    <message>
+        <source>Always off</source>
+        <translation>Immer aus</translation>
+    </message>
+    <message>
+        <source>Camera shake</source>
+        <translation>Kamerawackeln</translation>
+    </message>
+    <message>
+        <source>Reduce flashing</source>
+        <translation>Blitze abschwächen</translation>
+    </message>
+    <message>
+        <source>Softens sudden changes of brightness. It cannot remove every flash.</source>
+        <translation>Mildert plötzliche Helligkeitswechsel. Nicht jeder Blitz lässt sich entfernen.</translation>
+    </message>
+    <message>
+        <source>The speed of the game does not depend on it.</source>
+        <translation>Das Tempo des Spiels hängt nicht davon ab.</translation>
+    </message>
+    <message>
+        <source>Voices</source>
+        <translation>Stimmen</translation>
+    </message>
+    <message>
         <source>Output</source>
         <translation>Ausgabe</translation>
     </message>
@@ -1128,148 +1985,28 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>%1 (nicht angeschlossen)</translation>
     </message>
     <message>
-        <source>Input</source>
-        <translation>Eingabe</translation>
+        <source>Stereo</source>
+        <translation>Stereo</translation>
     </message>
     <message>
-        <source>Mouse pointer</source>
-        <translation>Mauszeiger</translation>
+        <source>Speakers</source>
+        <translation>Lautsprecher</translation>
     </message>
     <message>
-        <source>Drawn by the game</source>
-        <translation>Vom Spiel gezeichnet</translation>
+        <source>3D sound for headphones</source>
+        <translation>3D-Ton für Kopfhörer</translation>
     </message>
     <message>
-        <source>Hardware pointer</source>
-        <translation>Hardware-Zeiger</translation>
-    </message>
-    <message>
-        <source>Pointer</source>
-        <translation>Zeiger</translation>
-    </message>
-    <message>
-        <source>The hardware pointer follows the mouse without delay. The game draws its own only as often as it draws a picture.</source>
-        <translation>Der Hardware-Zeiger folgt der Maus ohne Verzögerung. Das Spiel zeichnet seinen eigenen nur so oft wie das Bild.</translation>
-    </message>
-    <message>
-        <source>Keep the pointer in the window</source>
-        <translation>Zeiger im Fenster halten</translation>
-    </message>
-    <message>
-        <source>Helps with edge scrolling when there is a second screen.</source>
-        <translation>Hilft beim Scrollen am Rand, wenn es einen zweiten Bildschirm gibt.</translation>
-    </message>
-    <message>
-        <source>100% is the speed set in the game&apos;s own options.</source>
-        <translation>100 % ist die in den Optionen des Spiels eingestellte Geschwindigkeit.</translation>
-    </message>
-    <message>
-        <source>Use a controller</source>
-        <translation>Controller verwenden</translation>
-    </message>
-    <message>
-        <source>The right stick moves the pointer, the left stick scrolls the map. Mouse and keyboard keep working.</source>
-        <translation>Der rechte Stick bewegt den Zeiger, der linke verschiebt die Karte. Maus und Tastatur funktionieren weiter.</translation>
-    </message>
-    <message>
-        <source>Pointer speed</source>
-        <translation>Zeigergeschwindigkeit</translation>
-    </message>
-    <message>
-        <source>For the controller. The mouse follows your desktop settings.</source>
-        <translation>Für den Controller. Die Maus folgt den Einstellungen des Desktops.</translation>
-    </message>
-    <message>
-        <source>Keys of this program</source>
-        <translation>Tasten dieses Programms</translation>
-    </message>
-    <message>
-        <source>Performance display on or off</source>
-        <translation>Leistungsanzeige ein oder aus</translation>
-    </message>
-    <message>
-        <source>Full screen or window</source>
-        <translation>Vollbild oder Fenster</translation>
-    </message>
-    <message>
-        <source>Save a screenshot</source>
-        <translation>Bildschirmfoto speichern</translation>
-    </message>
-    <message>
-        <source>All other keys go to the game.</source>
-        <translation>Alle anderen Tasten gehen an das Spiel.</translation>
-    </message>
-    <message>
-        <source>Goes straight to the main menu.</source>
-        <translation>Führt direkt zum Hauptmenü.</translation>
-    </message>
-    <message>
-        <source>Moving around the city</source>
-        <translation>Bewegen in der Stadt</translation>
-    </message>
-    <message>
-        <source>Scroll at the screen edge</source>
-        <translation>Am Bildschirmrand scrollen</translation>
-    </message>
-    <message>
-        <source>Move the pointer to the edge to scroll.</source>
-        <translation>Bewege den Zeiger an den Rand, um zu scrollen.</translation>
-    </message>
-    <message>
-        <source>Scroll speed</source>
-        <translation>Scrolltempo</translation>
-    </message>
-    <message>
-        <source>Controller</source>
-        <translation>Controller</translation>
-    </message>
-    <message>
-        <source>Gameplay</source>
-        <translation>Spiel</translation>
-    </message>
-    <message>
-        <source>Saved games work with every setting on this page.</source>
-        <translation>Spielstände funktionieren mit jeder Einstellung auf dieser Seite.</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>Profil</translation>
+        <source>Lets you hear where a sound comes from, also from behind. Uses stereo.</source>
+        <translation>Lässt hören, woher ein Geräusch kommt, auch von hinten. Nutzt Stereo.</translation>
     </message>
     <message>
         <source>Comfort</source>
         <translation>Komfort</translation>
     </message>
-    <message>
-        <source>Skip the intro films</source>
-        <translation>Einführungsfilme überspringen</translation>
-    </message>
-    <message>
-        <source>Start</source>
-        <translation>Start</translation>
-    </message>
-    <message>
-        <source>Start the game directly</source>
-        <translation>Spiel direkt starten</translation>
-    </message>
-    <message>
-        <source>Skips this launcher. To see it again, start hooligans-launcher with --launcher.</source>
-        <translation>Überspringt diesen Launcher. Mit hooligans-launcher --launcher erscheint er wieder.</translation>
-    </message>
-    <message>
-        <source>Game language</source>
-        <translation>Spielsprache</translation>
-    </message>
-    <message>
-        <source>Set by your copy of the game. The language of this launcher does not change it.</source>
-        <translation>Wird von deiner Kopie des Spiels bestimmt. Die Sprache dieses Launchers ändert sie nicht.</translation>
-    </message>
 </context>
 <context>
     <name>Texts</name>
-    <message>
-        <source>CD-ROM</source>
-        <translation>CD-ROM</translation>
-    </message>
     <message>
         <source>Disc image (ISO)</source>
         <translation>Disc-Abbild (ISO)</translation>
@@ -1287,16 +2024,8 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Disc-Inhalt in einem Ordner</translation>
     </message>
     <message>
-        <source>Original installer</source>
-        <translation>Original-Installationsprogramm</translation>
-    </message>
-    <message>
         <source>Game folder</source>
         <translation>Spielordner</translation>
-    </message>
-    <message>
-        <source>Music tracks only</source>
-        <translation>Nur Musikstücke</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -1305,10 +2034,6 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
     <message>
         <source>The file or folder was not found</source>
         <translation>Die Datei oder der Ordner wurde nicht gefunden</translation>
-    </message>
-    <message>
-        <source>This kind of file is not known</source>
-        <translation>Diese Art von Datei ist nicht bekannt</translation>
     </message>
     <message>
         <source>This is not X-Men: The Official Game</source>
@@ -1323,24 +2048,12 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Es ist nicht genug Speicherplatz frei</translation>
     </message>
     <message>
-        <source>The game files could not be unpacked</source>
-        <translation>Die Spieldateien konnten nicht entpackt werden</translation>
-    </message>
-    <message>
         <source>Import cancelled</source>
         <translation>Import abgebrochen</translation>
     </message>
     <message>
         <source>The game files are incomplete or damaged</source>
         <translation>Die Spieldateien sind unvollständig oder beschädigt</translation>
-    </message>
-    <message>
-        <source>These files belong to another edition</source>
-        <translation>Diese Dateien gehören zu einer anderen Ausgabe</translation>
-    </message>
-    <message>
-        <source>This edition is already imported</source>
-        <translation>Diese Ausgabe ist bereits importiert</translation>
     </message>
     <message>
         <source>The files could not be read or written</source>
@@ -1355,16 +2068,40 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Der freie Speicherplatz wird geprüft</translation>
     </message>
     <message>
-        <source>Unpacking the archive</source>
-        <translation>Das Archiv wird entpackt</translation>
-    </message>
-    <message>
         <source>Copying the game files</source>
         <translation>Die Spieldateien werden kopiert</translation>
     </message>
     <message>
-        <source>Copying the music</source>
-        <translation>Die Musik wird kopiert</translation>
+        <source>Disc in a drive</source>
+        <translation>Disc im Laufwerk</translation>
+    </message>
+    <message>
+        <source>Setup files</source>
+        <translation>Installationsdateien</translation>
+    </message>
+    <message>
+        <source>Setup program</source>
+        <translation>Installationsprogramm</translation>
+    </message>
+    <message>
+        <source>This kind of file cannot be read</source>
+        <translation>Diese Art von Datei ist nicht lesbar</translation>
+    </message>
+    <message>
+        <source>A disc of the set is missing</source>
+        <translation>Eine Disc des Satzes fehlt</translation>
+    </message>
+    <message>
+        <source>A helper program is missing</source>
+        <translation>Ein Hilfsprogramm fehlt</translation>
+    </message>
+    <message>
+        <source>This game is already imported</source>
+        <translation>Dieses Spiel ist bereits importiert</translation>
+    </message>
+    <message>
+        <source>Unpacking</source>
+        <translation>Entpacken</translation>
     </message>
     <message>
         <source>Verifying every file</source>
@@ -1391,81 +2128,51 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Spieldaten</translation>
     </message>
     <message>
-        <source>Campaign levels</source>
-        <translation>Kampagnenlevel</translation>
+        <source>Levels</source>
+        <translation>Level</translation>
     </message>
     <message>
-        <source>Multiplayer maps</source>
-        <translation>Mehrspielerkarten</translation>
+        <source>Music and voices</source>
+        <translation>Musik und Stimmen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are missing</source>
+        <translation>
+            <numerusform>%n Datei fehlt</numerusform>
+            <numerusform>%n Dateien fehlen</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Team logos</source>
-        <translation>Vereinswappen</translation>
+        <source>The game cannot be played like this.</source>
+        <translation>So ist das Spiel nicht spielbar.</translation>
+    </message>
+    <message>
+        <source>The program in this copy was changed by third parties. It is used as you supplied it.</source>
+        <translation>Das Programm dieser Kopie wurde von Dritten verändert. Es wird so verwendet, wie du es bereitgestellt hast.</translation>
+    </message>
+    <message>
+        <source>This version of the program was never tried here. It is built like the known one, so it may work.</source>
+        <translation>Diese Version des Programms wurde hier nie erprobt. Sie ist wie die bekannte aufgebaut und könnte laufen.</translation>
+    </message>
+    <message>
+        <source>The program in this copy is built differently from the known one, for example because of copy protection, so it cannot be started here.</source>
+        <translation>Das Programm dieser Kopie ist anders aufgebaut als das bekannte, etwa wegen eines Kopierschutzes, und kann hier nicht gestartet werden.</translation>
+    </message>
+    <message>
+        <source>The game program is missing.</source>
+        <translation>Das Spielprogramm fehlt.</translation>
+    </message>
+    <message>
+        <source>Unknown version</source>
+        <translation>Unbekannte Version</translation>
     </message>
     <message>
         <source>Films</source>
         <translation>Filme</translation>
     </message>
     <message>
-        <source>Music</source>
-        <translation>Musik</translation>
-    </message>
-    <message>
-        <source>Original settings file</source>
-        <translation>Originale Einstellungsdatei</translation>
-    </message>
-    <message>
         <source>Manual</source>
         <translation>Handbuch</translation>
-    </message>
-    <message>
-        <source>Stand-ins or shortened files, as in RIP versions</source>
-        <translation>Platzhalter oder gekürzte Dateien, wie in RIP-Versionen</translation>
-    </message>
-    <message>
-        <source>Missing: the game cannot start without it</source>
-        <translation>Fehlt: Ohne es startet das Spiel nicht</translation>
-    </message>
-    <message numerus="yes">
-        <source>Missing: %n campaign levels cannot be played</source>
-        <translation>
-            <numerusform>Fehlt: %n Kampagnenlevel ist nicht spielbar</numerusform>
-            <numerusform>Fehlt: %n Kampagnenlevel sind nicht spielbar</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Missing: %n multiplayer maps cannot be played</source>
-        <translation>
-            <numerusform>Fehlt: %n Mehrspielerkarte ist nicht spielbar</numerusform>
-            <numerusform>Fehlt: %n Mehrspielerkarten sind nicht spielbar</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Missing: %n files</source>
-        <translation>
-            <numerusform>Fehlt: %n Datei</numerusform>
-            <numerusform>Es fehlen: %n Dateien</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Missing</source>
-        <translation>Fehlt</translation>
-    </message>
-    <message>
-        <source>The program of this edition is locked by the copy protection of its disc, so it cannot be started here. The program of the USA edition can.</source>
-        <translation>Das Programm dieser Ausgabe ist durch den Kopierschutz der CD gesperrt und kann hier nicht gestartet werden. Das Programm der USA-Ausgabe schon.</translation>
-    </message>
-    <message>
-        <source>The program in this copy was changed by somebody else. It is never used.</source>
-        <translation>Das Programm in dieser Kopie wurde von jemand anderem verändert. Es wird nie verwendet.</translation>
-    </message>
-    <message>
-        <source>The program of this copy is not known, so it cannot be started here.</source>
-        <translation>Das Programm dieser Kopie ist nicht bekannt und kann hier nicht gestartet werden.</translation>
-    </message>
-    <message>
-        <source>Unknown edition</source>
-        <translation>Unbekannte Ausgabe</translation>
     </message>
 </context>
 <context>
@@ -1532,8 +2239,40 @@ Connect the drive it is on and start again, or import the game below.</source>
 Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</translation>
     </message>
     <message>
+        <source>One .iso file for each disc. Discs that are named alike are found together.</source>
+        <translation>Eine .iso-Datei je Disc. Gleich benannte Discs werden zusammen gefunden.</translation>
+    </message>
+    <message>
+        <source>Choose the .cue file; its .bin file must lie beside it.</source>
+        <translation>Wähle die .cue-Datei; ihre .bin-Datei muss daneben liegen.</translation>
+    </message>
+    <message>
+        <source>Original discs</source>
+        <translation>Original-Discs</translation>
+    </message>
+    <message>
+        <source>Four CDs or one DVD. Start with the first disc; the launcher asks for the others.</source>
+        <translation>Vier CDs oder eine DVD. Beginne mit der ersten; der Launcher fragt nach den anderen.</translation>
+    </message>
+    <message>
+        <source>A ZIP, 7z, RAR or CAB file with the game, its setup or disc images.</source>
+        <translation>Eine ZIP-, 7z-, RAR- oder CAB-Datei mit dem Spiel, seiner Installation oder Disc-Abbildern.</translation>
+    </message>
+    <message>
+        <source>setup.exe of a disc or of GOG. It is read, not run.</source>
+        <translation>setup.exe einer Disc oder von GOG. Sie wird gelesen, nicht ausgeführt.</translation>
+    </message>
+    <message>
+        <source>Choose the folder that contains Xmen.exe</source>
+        <translation>Ordner mit Xmen.exe wählen</translation>
+    </message>
+    <message>
         <source>Search this computer</source>
         <translation>Diesen Computer durchsuchen</translation>
+    </message>
+    <message>
+        <source>Earlier imports, and copies in Steam, Wine, Lutris, Bottles and Heroic.</source>
+        <translation>Frühere Importe und Kopien in Steam, Wine, Lutris, Bottles und Heroic.</translation>
     </message>
     <message>
         <source>Back to the launcher</source>
@@ -1544,12 +2283,20 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Launcher ohne das Spiel öffnen</translation>
     </message>
     <message>
-        <source>Choose the folder that contains Hooligans.exe</source>
-        <translation>Ordner wählen, der Hooligans.exe enthält</translation>
+        <source>Files the game needs are missing. Import it again from an original that has them.</source>
+        <translation>Dateien, die das Spiel braucht, fehlen. Importiere es erneut von einem Original, das sie enthält.</translation>
     </message>
     <message>
         <source>Installer</source>
         <translation>Installer</translation>
+    </message>
+    <message>
+        <source>Add another disc…</source>
+        <translation>Weitere Disc hinzufügen…</translation>
+    </message>
+    <message>
+        <source>For sets of several discs. Without it the launcher asks when it needs one.</source>
+        <translation>Für Sätze aus mehreren Discs. Sonst fragt der Launcher, wenn er eine braucht.</translation>
     </message>
     <message>
         <source>Where to put the game</source>
@@ -1568,6 +2315,26 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Spiel importieren</translation>
     </message>
     <message>
+        <source>Languages of the texts: %1</source>
+        <translation>Sprachen der Texte: %1</translation>
+    </message>
+    <message>
+        <source>What is inside is known after unpacking.</source>
+        <translation>Was darin ist, zeigt sich nach dem Entpacken.</translation>
+    </message>
+    <message>
+        <source>This original can be imported, but not started</source>
+        <translation>Dieses Original kann importiert, aber nicht gestartet werden</translation>
+    </message>
+    <message>
+        <source>This original can be imported, but files the game needs are missing</source>
+        <translation>Dieses Original kann importiert werden, aber Dateien, die das Spiel braucht, fehlen</translation>
+    </message>
+    <message>
+        <source>Disc %1: %2</source>
+        <translation>Disc %1: %2</translation>
+    </message>
+    <message>
         <source>Import progress</source>
         <translation>Importfortschritt</translation>
     </message>
@@ -1578,6 +2345,10 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
     <message>
         <source>Open launcher</source>
         <translation>Launcher öffnen</translation>
+    </message>
+    <message>
+        <source>Replaces the imported game files. Files you added, saved games and settings stay.</source>
+        <translation>Ersetzt die importierten Spieldateien. Von dir hinzugefügte Dateien, Spielstände und Einstellungen bleiben.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -1600,36 +2371,12 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Disc-Abbild: ISO</translation>
     </message>
     <message>
-        <source>One .iso file. It holds no music, but you can add that later.</source>
-        <translation>Eine .iso-Datei. Sie enthält keine Musik, die lässt sich aber später ergänzen.</translation>
-    </message>
-    <message>
         <source>Disc image: BIN/CUE</source>
         <translation>Disc-Abbild: BIN/CUE</translation>
     </message>
     <message>
-        <source>Choose the .cue file; its .bin files must lie beside it.</source>
-        <translation>Wähle die .cue-Datei; ihre .bin-Dateien müssen daneben liegen.</translation>
-    </message>
-    <message>
-        <source>Original CD-ROM</source>
-        <translation>Original-CD-ROM</translation>
-    </message>
-    <message>
-        <source>Looks for the disc in the drives of this computer.</source>
-        <translation>Sucht die CD in den Laufwerken dieses Computers.</translation>
-    </message>
-    <message>
         <source>Archive</source>
         <translation>Archiv</translation>
-    </message>
-    <message>
-        <source>A ZIP, 7z or RAR file with a disc image or the game.</source>
-        <translation>Eine ZIP-, 7z- oder RAR-Datei mit einem Disc-Abbild oder dem Spiel.</translation>
-    </message>
-    <message>
-        <source>setup.exe of the original disc. It is read, not run.</source>
-        <translation>setup.exe der Original-CD. Sie wird gelesen, nicht ausgeführt.</translation>
     </message>
     <message>
         <source>Installed game</source>
@@ -1650,10 +2397,6 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
     <message>
         <source>Choose the folder with the extracted files</source>
         <translation>Ordner mit den entpackten Dateien auswählen</translation>
-    </message>
-    <message>
-        <source>Earlier imports, and copies in Wine, Lutris, Bottles and Heroic.</source>
-        <translation>Frühere Importe und Kopien in Wine, Lutris, Bottles und Heroic.</translation>
     </message>
     <message>
         <source>Verify an installation</source>
@@ -1711,28 +2454,12 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Dein Original</translation>
     </message>
     <message>
-        <source>Add another original…</source>
-        <translation>Weiteres Original hinzufügen…</translation>
-    </message>
-    <message>
-        <source>For parts that this one lacks, for example the music</source>
-        <translation>Für Teile, die diesem fehlen, zum Beispiel die Musik</translation>
-    </message>
-    <message>
         <source>Use it where it is</source>
         <translation>An Ort und Stelle verwenden</translation>
     </message>
     <message>
         <source>Nothing is copied. The folder must stay there, and it cannot be repaired from here.</source>
         <translation>Es wird nichts kopiert. Der Ordner muss dort bleiben und kann von hier nicht repariert werden.</translation>
-    </message>
-    <message>
-        <source>This holds only music</source>
-        <translation>Hier ist nur Musik enthalten</translation>
-    </message>
-    <message>
-        <source>Import the game first. The music can be added then.</source>
-        <translation>Importiere zuerst das Spiel. Danach lässt sich die Musik ergänzen.</translation>
     </message>
     <message>
         <source>Kind: %1</source>
@@ -1743,34 +2470,6 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Ort: %1</translation>
     </message>
     <message>
-        <source>Region: %1</source>
-        <translation>Region: %1</translation>
-    </message>
-    <message>
-        <source>Language: %1</source>
-        <translation>Sprache: %1</translation>
-    </message>
-    <message>
-        <source>Music tracks: %1 of %2</source>
-        <translation>Musikstücke: %1 von %2</translation>
-    </message>
-    <message>
-        <source>The edition is known after unpacking.</source>
-        <translation>Die Ausgabe steht erst nach dem Entpacken fest.</translation>
-    </message>
-    <message>
-        <source>Put these files next to the CUE file, then choose it again:</source>
-        <translation>Lege diese Dateien neben die CUE-Datei und wähle sie dann erneut:</translation>
-    </message>
-    <message>
-        <source>This copy cannot be started on its own</source>
-        <translation>Diese Kopie allein ist nicht startbar</translation>
-    </message>
-    <message>
-        <source>Its data can be imported. Add the USA edition with “Add another original” to play.</source>
-        <translation>Ihre Daten können importiert werden. Füge zum Spielen mit „Weiteres Original hinzufügen“ die USA-Ausgabe hinzu.</translation>
-    </message>
-    <message>
         <source>This original can be imported, but parts are missing</source>
         <translation>Dieses Original kann importiert werden, aber es fehlen Teile</translation>
     </message>
@@ -1779,24 +2478,12 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Dieses Original kann importiert werden</translation>
     </message>
     <message>
-        <source>Also from: %1 (%2)</source>
-        <translation>Außerdem aus: %1 (%2)</translation>
-    </message>
-    <message>
         <source>The game was not installed. Unfinished files were removed.</source>
         <translation>Das Spiel wurde nicht installiert. Unfertige Dateien wurden entfernt.</translation>
     </message>
     <message>
-        <source>Add missing parts…</source>
-        <translation>Fehlende Teile ergänzen…</translation>
-    </message>
-    <message>
         <source>Import again</source>
         <translation>Erneut importieren</translation>
-    </message>
-    <message>
-        <source>Replaces the imported game files. Saved games and settings stay.</source>
-        <translation>Ersetzt die importierten Spieldateien. Spielstände und Einstellungen bleiben.</translation>
     </message>
     <message>
         <source>Open log folder</source>
@@ -1809,10 +2496,6 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
     <message>
         <source>The files are here, but the game cannot be started yet</source>
         <translation>Die Dateien sind da, aber das Spiel kann noch nicht gestartet werden</translation>
-    </message>
-    <message>
-        <source>Next step: choose “Add missing parts” and pick your USA edition.</source>
-        <translation>Nächster Schritt: Wähle „Fehlende Teile ergänzen“ und dann deine USA-Ausgabe.</translation>
     </message>
     <message>
         <source>File: %1 (%2)</source>
@@ -1875,28 +2558,28 @@ Schließe das Laufwerk an und starte neu oder importiere das Spiel unten.</trans
         <translation>Installation</translation>
     </message>
     <message>
+        <source>Graphics</source>
+        <translation>Grafik</translation>
+    </message>
+    <message>
         <source>Display</source>
         <translation>Anzeige</translation>
+    </message>
+    <message>
+        <source>Controls</source>
+        <translation>Steuerung</translation>
     </message>
     <message>
         <source>Audio</source>
         <translation>Ton</translation>
     </message>
     <message>
-        <source>Input</source>
-        <translation>Eingabe</translation>
-    </message>
-    <message>
-        <source>Gameplay</source>
-        <translation>Spiel</translation>
-    </message>
-    <message>
         <source>Saves</source>
         <translation>Spielstände</translation>
     </message>
     <message>
-        <source>Multiplayer</source>
-        <translation>Mehrspieler</translation>
+        <source>Mods</source>
+        <translation>Mods</translation>
     </message>
     <message>
         <source>Diagnostics</source>

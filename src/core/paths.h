@@ -11,7 +11,9 @@ struct Paths {
     std::filesystem::path cache;  // $XDG_CACHE_HOME/xmen-native
     std::filesystem::path state;  // $XDG_STATE_HOME/xmen-native  (logs, diagnostics)
 
+    // Portable: a folder "xmen-native-data" next to the AppImage or the program holds all four and wins over everything.
     static Paths from_environment();
+    static Paths below(const std::filesystem::path& folder); // data, config, cache and state in one folder
     std::filesystem::path saves() const { return data / "saves"; }
     std::filesystem::path installs() const { return data / "installations"; }
     std::filesystem::path config_file() const { return config / "config.ini"; }

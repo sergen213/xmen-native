@@ -1,0 +1,9 @@
+#@ clock 16.6666667
+#@ arguments -noMovies -Level=Statue.StatueB
+#@ save supplied
+# Four successive pictures of a mission; two of them lie within one simulation step.
+wait_file director.xml 120
+wait 12000
+trace pictures 4
+hold w 1000
+trace moving 4

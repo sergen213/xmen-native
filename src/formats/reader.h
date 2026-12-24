@@ -20,6 +20,7 @@ template <class... A> std::unexpected<std::string> fail(std::format_string<A...>
     return std::unexpected(std::format(f, std::forward<A>(a)...));
 }
 
+// The y axis of the game points down.
 struct Vec3 {
     float x = 0, y = 0, z = 0;
 };

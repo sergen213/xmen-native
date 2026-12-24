@@ -36,13 +36,13 @@ struct Named { std::string_view action; PadTarget target; };
 constexpr PadTarget button(uint8_t b) { return {PadTarget::Kind::Button, b}; }
 constexpr PadTarget axis(uint8_t a, int8_t sign) { return {PadTarget::Kind::Axis, a, sign}; }
 using namespace win32::input;
-// The game's default bindings for an Xbox 360 controller. It has the camera turn against the stick; as actions are bound here and
-// not axes, that has no effect.
+// The game's default bindings for an Xbox 360 controller. "camera_right" here means that the player looks to the right, so the stick
+// passes unchanged. The game's own CAMERA_RIGHT moves the camera to the right around its target.
 constexpr Named kTargets[] = {
     {"move_forward", axis(AxisY, -1)}, {"move_backward", axis(AxisY, 1)}, {"move_left", axis(AxisX, -1)}, {"move_right", axis(AxisX, 1)},
     {"jump", button(A)}, {"area_attack", button(B)}, {"quick_attack", button(X)}, {"heavy_attack", button(Y)},
     {"fury", button(LB)}, {"block", button(RB)}, {"claws", axis(AxisZ, -1)}, {"special", axis(AxisZ, -1)}, {"teammate", axis(AxisZ, 1)},
-    {"camera_up", axis(AxisRy, 1)}, {"camera_down", axis(AxisRy, -1)}, {"camera_left", axis(AxisRx, 1)}, {"camera_right", axis(AxisRx, -1)},
+    {"camera_up", axis(AxisRy, -1)}, {"camera_down", axis(AxisRy, 1)}, {"camera_left", axis(AxisRx, -1)}, {"camera_right", axis(AxisRx, 1)},
     {"center_camera", button(RightStick)}, {"start", button(Start)},
 };
 } // namespace
@@ -52,12 +52,6 @@ std::optional<PadTarget> pad_target(const ActionInfo& a) {
     if (const auto s = SDL_GetScancodeFromName(std::string(a.game_key).c_str()))
         if (const auto dik = dik_code(s)) return PadTarget{PadTarget::Kind::Key, *dik};
     return std::nullopt;
-}
-uint32_t registry_code(const PadTarget& t) {
-    if (t.kind == PadTarget::Kind::Key) return 1u << 16 | t.index;                    // 1 = keyboard
-    const uint32_t first_controller = 3u << 16;
-    if (t.kind == PadTarget::Kind::Button) return first_controller | (0x15u + t.index);
-    return first_controller | (1u + 2u * t.index + (t.sign < 0 ? 1 : 0));
 }
 
 Gamepads::Gamepads(const Settings& s, Sink sink) : sink_(std::move(sink)) { set_settings(s); }
@@ -176,7 +170,7 @@ void Gamepads::send() {
             else if (r.target.kind == PadTarget::Kind::Button) out.buttons |= uint16_t(1u << r.target.index);
             else keys[r.target.index] = true;
         }
-        if (invert_x_) std::swap(axes[AxisRx][0], axes[AxisRx][1]);
+        if (invert_x_ != mirrored_) std::swap(axes[AxisRx][0], axes[AxisRx][1]);
         if (invert_y_) std::swap(axes[AxisRy][0], axes[AxisRy][1]);
         int32_t* to[] = {&out.x, &out.y, &out.z, &out.rx, &out.ry};
         for (size_t a = 0; a < kAxisCount; ++a) *to[a] = int32_t(std::lround((axes[a][0] - axes[a][1]) * 32767));
@@ -238,6 +232,11 @@ void Gamepads::focus(bool on) {
     focused_ = on;
     if (active_) send();
     if (!on) update();
+}
+void Gamepads::mirror_camera(bool on) {
+    if (mirrored_ == on) return;
+    mirrored_ = on;
+    if (active_) send();
 }
 SDL_GamepadType Gamepads::type() const {
     const auto p = pads_.find(active_);

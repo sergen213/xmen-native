@@ -34,8 +34,8 @@ public:
     void run(const std::function<bool()>& keep_going); // handles events until it returns false
     Size window_size() const { return {width_, height_}; } // physical pixels
     render::Renderer& renderer() { return *renderer_; }
-    // The window has kept another size for a moment, and the game's picture should follow it.
-    void on_resize(std::function<void(Size game)> f) { resized_ = std::move(f); }
+    // The window has kept another size for a moment, and the game's picture should follow it. Asked again while it returns false.
+    void on_resize(std::function<bool(Size game)> f) { resized_ = std::move(f); }
 
     // win32::Host, on the game's threads
     void set_cursor(uint32_t) override;
@@ -58,7 +58,7 @@ private:
     Gamepads pads_;
     SDL_Window* window_ = nullptr;
     std::unique_ptr<render::Renderer> renderer_;
-    std::function<void(Size)> resized_;
+    std::function<bool(Size)> resized_;
     int width_ = 0, height_ = 0;
     Size game_size_;
     bool focused_ = false, visible_ = true, told_focus_ = false;

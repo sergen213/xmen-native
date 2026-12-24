@@ -19,14 +19,19 @@ template <class T> void append(std::vector<std::uint8_t>& out, T value) {
     const auto raw = std::bit_cast<std::array<std::uint8_t, sizeof(T)>>(value);
     out.insert(out.end(), raw.begin(), raw.end());
 }
-void append(std::vector<std::uint8_t>& out, std::string_view text) { out.insert(out.end(), text.begin(), text.end()); }
+void append_text(std::vector<std::uint8_t>& out, std::string_view text) { out.insert(out.end(), text.begin(), text.end()); }
 } // namespace
 
-std::string Exporter::write(std::string_view name, std::string_view extension, Bytes data) {
+std::string safe_name(std::string_view name) {
     std::string safe;
     for (const char c : name) safe += (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_' ? c : '_';
     safe = safe.substr(0, 120);
     if (safe.empty() || safe[0] == '.') safe = "_" + safe;
+    return safe;
+}
+
+std::string Exporter::write(std::string_view name, std::string_view extension, Bytes data) {
+    const std::string safe = safe_name(name);
     const auto lower = [](std::string text) { // so that the export also works on file systems that ignore case
         for (auto& c : text) c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
         return text;
@@ -55,9 +60,9 @@ std::string Exporter::write_wav(std::string_view name, const Sound& sound, Bytes
     const auto size = static_cast<std::uint32_t>(samples.size() * 2);
     std::vector<std::uint8_t> out;
     out.reserve(44 + size);
-    append(out, "RIFF");
+    append_text(out, "RIFF");
     append(out, 36 + size);
-    append(out, "WAVEfmt ");
+    append_text(out, "WAVEfmt ");
     append(out, std::uint32_t{16});
     append(out, std::uint16_t{1});
     append(out, static_cast<std::uint16_t>(sound.channels));
@@ -65,7 +70,7 @@ std::string Exporter::write_wav(std::string_view name, const Sound& sound, Bytes
     append(out, sound.rate * sound.channels * 2);
     append(out, static_cast<std::uint16_t>(sound.channels * 2));
     append(out, std::uint16_t{16});
-    append(out, "data");
+    append_text(out, "data");
     append(out, size);
     const auto* raw = reinterpret_cast<const std::uint8_t*>(samples.data());
     out.insert(out.end(), raw, raw + size);
@@ -90,7 +95,7 @@ std::vector<std::uint8_t> encode_png(const Image& image) {
     const auto chunk = [&](std::string_view name, Bytes data) {
         append(out, std::byteswap(static_cast<std::uint32_t>(data.size())));
         const auto start = out.size();
-        append(out, name);
+        append_text(out, name);
         out.insert(out.end(), data.begin(), data.end());
         append(out, std::byteswap(static_cast<std::uint32_t>(crc32(0, &out[start], static_cast<uInt>(out.size() - start)))));
     };
@@ -119,7 +124,8 @@ void ObjWriter::add(std::string_view name, const Mesh& mesh, const std::function
             p = rotate(placement->rotation, p);
             p = {p.x + placement->position.x, p.y + placement->position.y, p.z + placement->position.z};
         }
-        std::format_to(out, "v {} {} {}", p.x, p.y, p.z);
+        // The game's y axis points down. Half a turn around x puts the model on its feet without mirroring it.
+        std::format_to(out, "v {} {} {}", p.x, -p.y, -p.z);
         if (!mesh.colors.empty()) {
             const auto c = mesh.colors[i];
             std::format_to(out, " {:.3f} {:.3f} {:.3f}", (c & 255) / 255.f, (c >> 8 & 255) / 255.f, (c >> 16 & 255) / 255.f);
@@ -129,7 +135,7 @@ void ObjWriter::add(std::string_view name, const Mesh& mesh, const std::function
     for (const auto& uv : mesh.uvs) std::format_to(out, "vt {} {}\n", uv[0], 1 - uv[1]);
     for (auto n : mesh.normals) {
         if (placement) n = rotate(placement->rotation, n);
-        std::format_to(out, "vn {} {} {}\n", n.x, n.y, n.z);
+        std::format_to(out, "vn {} {} {}\n", n.x, -n.y, -n.z);
     }
     for (std::size_t slot = 0; slot < 256; ++slot) {
         bool first = true;
@@ -161,12 +167,23 @@ std::string material_name(const Mesh& mesh, std::size_t slot, const Names& names
     return slot < mesh.material_slots.size() ? std::format("material_{}", mesh.material_slots[slot]) : std::format("slot_{}", slot);
 }
 
-std::string export_geometry(const Geometry& geometry, const Names& names, Exporter& out) {
+// Characters bring their materials and textures, so their models get a material library.
+std::string export_geometry(const Geometry& geometry, const std::vector<Texture>& textures, const Names& names, Exporter& out) {
     if (geometry.levels.empty()) return {};
-    ObjWriter obj;
     const Mesh& mesh = geometry.levels[0];
-    obj.add(utf8(geometry.name), mesh, [&](std::size_t slot) { return material_name(mesh, slot, names); });
-    return out.write_text(utf8(geometry.name), ".obj", obj.text());
+    const auto name = utf8(geometry.name);
+    std::string library;
+    for (std::size_t slot = 0; slot < mesh.materials.size(); ++slot) {
+        library += std::format("newmtl {}\n", material_name(mesh, slot, names));
+        const auto texture = std::ranges::find(textures, mesh.materials[slot].texture, &Texture::id);
+        if (texture != textures.end()) library += std::format("map_Kd {}.png\n", safe_name(utf8(texture->name)));
+    }
+    if (!library.empty())
+        if (auto error = out.write_text(name, ".mtl", library); !error.empty()) return error;
+    ObjWriter obj;
+    obj.add(name, mesh, [&](std::size_t slot) { return material_name(mesh, slot, names); });
+    const auto header = library.empty() ? std::string{} : std::format("mtllib {}.mtl\n", safe_name(name));
+    return out.write_text(name, ".obj", header + obj.text());
 }
 
 std::string animation_text(const Animation& animation, const Names& names) {
@@ -276,14 +293,14 @@ std::string export_resource(Kind kind, Bytes data, const Names& names, std::stri
     case Kind::Geometry: {
         const auto file = read_geometry_file(data);
         if (!file) return file.error();
-        each(file->geometry, [&](const Geometry& g) { return export_geometry(g, names, out); });
+        each(file->geometry, [&](const Geometry& g) { return export_geometry(g, {}, names, out); });
         break;
     }
     case Kind::Character: {
         const auto character = read_character(data);
         if (!character) return character.error();
         each(character->textures, [&](const Texture& t) { return export_texture(t, out); });
-        each(character->geometry, [&](const Geometry& g) { return export_geometry(g, names, out); });
+        each(character->geometry, [&](const Geometry& g) { return export_geometry(g, character->textures, names, out); });
         break;
     }
     case Kind::Animation: {

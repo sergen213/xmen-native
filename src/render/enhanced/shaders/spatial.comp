@@ -1,0 +1,27 @@
+// One step of a blur at half size that stays on the plane of each surface. Repeated with growing gaps between the texels.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { int gap; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D signal;
+layout(XMN_TEX(1)) uniform sampler2D distance_tex;
+layout(XMN_TEX(2)) uniform sampler2D normal_tex;
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), size = imageSize(target);
+    if (any(greaterThanEqual(p, size))) return;
+    vec4 sum = texelFetch(signal, p, 0);
+    float z = texelFetch(distance_tex, p, 1).r, weights = 1.0;
+    if (background(z)) { imageStore(target, p, sum); return; }
+    vec3 here = view_at(vec2(p * 2) + 0.5, z), n = decode_normal(texelFetch(normal_tex, p * 2, 0).xy);
+    float thin = 1.0 / (z * 0.004 * float(parameters.gap) + 0.01 * METRE);
+    for (int y = -2; y <= 2; ++y) for (int x = -2; x <= 2; ++x) {
+        if ((x | y) == 0 || abs(x) + abs(y) > 2) continue;
+        ivec2 q = p + ivec2(x, y) * parameters.gap;
+        if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size))) continue;
+        float away = dot(view_at(vec2(q * 2) + 0.5, texelFetch(distance_tex, q, 1).r) - here, n) * thin;
+        float w = exp(-float(x * x + y * y) * 0.3 - away * away);
+        sum += texelFetch(signal, q, 0) * w;
+        weights += w;
+    }
+    imageStore(target, p, sum / weights);
+}

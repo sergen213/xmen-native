@@ -280,7 +280,9 @@ Result<Geometry> read_geometry(Bytes tgeo) {
         } else if (name == tag("TGPT")) {
             auto mesh = read_mesh(data);
             if (!mesh) return located(mesh.error());
-            geometry.levels.push_back(std::move(*mesh));
+            // 0x447a00 joins such a mesh to the one before it.
+            const bool shadow = mesh->flags & 0x800 && !geometry.levels.empty();
+            (shadow ? geometry.levels.back().shadow : geometry.levels).push_back(std::move(*mesh));
         } else if (name == tag("HRBM")) {
             const auto bodies = split_chunks(data);
             if (!bodies) return located(bodies.error());

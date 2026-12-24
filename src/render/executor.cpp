@@ -815,16 +815,16 @@ void Executor::execute(Frame& frame, const ExecuteOptions& options) {
     }
     const uint32_t end = uint32_t(frame.commands.size());
     for (uint32_t n = 0; n < end;) {
-        if (options_.hooks && (n == scene.opaque_end || n == scene.hud)) {
+        if (options_.hooks && (n == scene.opaque_end || n == scene.scene_end || n == scene.hud)) {
             point.command = n;
             if (n == scene.opaque_end) options_.hooks->opaque_done(point);
+            if (n == scene.scene_end) options_.hooks->scene_done(point);
             if (n == scene.hud) options_.hooks->before_hud(point);
             for (uint32_t s = 0; s < bound_.size(); ++s) if (bound_[s].texture) device_->set_texture(s, nullptr, {});
             bound_ = {}; uniforms_ = {};
         }
         uint32_t stop = end;
-        if (scene.opaque_end > n) stop = std::min(stop, scene.opaque_end);
-        if (scene.hud > n) stop = std::min(stop, scene.hud);
+        for (const uint32_t border : {scene.opaque_end, scene.scene_end, scene.hud}) if (border > n) stop = std::min(stop, border);
         n = collect(frame, n, stop);
         record(frame);
     }
@@ -883,23 +883,26 @@ SceneLayout analyse_scene(const Frame& frame) {
     if (best == count.end() || *best == 0) return out;
     out.targets = uint32_t(best - count.begin());
 
-    // The border between opaque and blended draws that puts the fewest draws on the wrong side.
-    const auto blended = [&](const Draw& d) { return d.pipeline->desc.blend[0].enable || !d.pipeline->desc.depth_write; };
-    uint32_t last = kNone;
-    int wrong = 0, fewest = 0;
+    // The game draws the solid world, its blended surfaces, the shadows as one layer over both, the characters, then everything
+    // transparent. What is solid is therefore complete only after the last draw that writes depth without blending.
     for (uint32_t n = 0; n < frame.commands.size(); ++n) {
         const Command& c = frame.commands[n];
         if (c.type != CommandType::Draw || !solid[c.index] || same[frame.draws[c.index].targets] != out.targets) continue;
-        if (out.first == kNone) { out.first = n; out.opaque_end = n; }
-        wrong += blended(frame.draws[c.index]) ? 1 : -1;
-        if (wrong < fewest) { fewest = wrong; out.opaque_end = n + 1; }
-        last = n;
+        const gpu::PipelineDesc& p = frame.draws[c.index].pipeline->desc;
+        if (out.first == kNone) out.first = out.opaque_end = n;
+        if (p.depth_write && !p.blend[0].enable) out.opaque_end = n + 1;
+        out.scene_end = n + 1;
     }
-    for (uint32_t n = last + 1; n < frame.commands.size(); ++n) {
+    // The glow is laid over the scene as a 2D draw as well, but it reads a render target; the HUD reads ordinary textures.
+    for (uint32_t n = out.scene_end; n < frame.commands.size(); ++n) {
         const Command& c = frame.commands[n];
-        if (c.type != CommandType::Draw || solid[c.index]) continue;
-        const TextureResource* color = frame.targets[frame.draws[c.index].targets].color[0];
-        if (color == frame.back_buffer || color == frame.targets[out.targets].color[0]) { out.hud = n; break; }
+        if (c.type != CommandType::Draw) continue;
+        const Draw& d = frame.draws[c.index];
+        const TextureResource* color = frame.targets[d.targets].color[0];
+        if (color != frame.back_buffer && color != frame.targets[out.targets].color[0]) continue;
+        if (std::ranges::any_of(std::span(d.textures).first(d.texture_count), [](const auto& t) { return t.texture && is_target(t.texture); })) continue;
+        out.hud = n;
+        break;
     }
     return out;
 }

@@ -34,12 +34,13 @@ class Hooks {
 public:
     virtual ~Hooks() = default;
     virtual void frame_begins(const ScenePoint&) {}
-    virtual void opaque_done(const ScenePoint&) {} // all opaque draws of the main scene are in the targets
-    virtual void before_hud(const ScenePoint&) {}  // the 3D scene is complete, 2D draws follow
+    virtual void opaque_done(const ScenePoint&) {} // everything solid is in colour and depth; particles and glass follow
+    virtual void scene_done(const ScenePoint&) {}  // the last 3D draw is done; the game's own glow and the HUD follow
+    virtual void before_hud(const ScenePoint&) {}  // the next draw belongs to the HUD
     virtual void device_lost() {}                  // drop every gpu object
 };
 // Positions in Frame::commands, found by analyse_scene(); kNone where the frame has no such place.
-struct SceneLayout { uint32_t targets = d3d9::kNone, first = d3d9::kNone, opaque_end = d3d9::kNone, hud = d3d9::kNone; };
+struct SceneLayout { uint32_t targets = d3d9::kNone, first = d3d9::kNone, opaque_end = d3d9::kNone, scene_end = d3d9::kNone, hud = d3d9::kNone; };
 SceneLayout analyse_scene(const d3d9::Frame&);
 bool is_flat_draw(const d3d9::Frame&, const d3d9::Draw&); // 2D: menus, HUD, full-screen filters
 

@@ -25,7 +25,7 @@ public:
     std::span<const std::byte> blend(float t);
     const InterpolationReport& report() const { return report_; }
 private:
-    struct Block { uint32_t current, previous, floats; };
+    struct Block { uint32_t current, previous, floats; bool wraps; };
     struct Vertices { uint32_t current, previous, stride, count, floats; };
     std::vector<Block> blocks_;
     std::vector<Vertices> vertices_;

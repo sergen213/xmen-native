@@ -1,0 +1,2 @@
+add_library(xmn_game STATIC code.cpp films.cpp guards.cpp install.cpp interface.cpp loop.cpp menus.cpp rules.cpp settings_bridge.cpp state.cpp view.cpp)
+target_link_libraries(xmn_game PUBLIC xmn_runtime xmn_win32 xmn_d3d9 xmn_core)

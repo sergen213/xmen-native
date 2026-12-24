@@ -56,9 +56,9 @@ inline Data texture_file() {
 }
 
 // A square of two triangles with everything that a mesh can have.
-inline Data mesh(bool skinned) {
+inline Data mesh(bool skinned, std::uint16_t flags = 0) {
     Builder m;
-    m.chunk("TGPH", Builder().u16(skinned ? 2 : 1).u8(4).u8(0).u16(4).u16(2).u16(1).u16(0).u8(skinned ? 1 : 0).u8(0).u8(1).u8(0).u32(77));
+    m.chunk("TGPH", Builder().u16(flags | (skinned ? 2 : 1)).u8(4).u8(0).u16(4).u16(2).u16(1).u16(0).u8(skinned ? 1 : 0).u8(0).u8(1).u8(0).u32(77));
     m.chunk("TIVC", Builder().chunk("TIDA", Builder().u32(0xff0000ff).u32(0xff00ff00)).chunk("TII8", Builder().u8(0).u8(1).u8(1).u8(0)));
     m.chunk("TIVN", Builder().chunk("TIDA", Builder().floats({0, 0, 1})).chunk("TII6", Builder().zeros(8)));
     m.chunk("TGVU", Builder().floats({0, 0, 1, 0, 0, 1, 1, 1}));
@@ -76,7 +76,9 @@ inline Data geometry(std::string_view name, bool skinned) {
     Builder g;
     g.chunk("TGHD", Builder().floats({0, 0, 0, 1, 1, 0}).u32(id(name)).text(name, 32).u32(id(name)).u32(id(name)));
     g.chunk("TGTD", Builder().u32(id("PropDef")).u32(5)).chunk("TGFR", Builder().u16(0).u16(1));
-    g.bytes(packed(mesh(skinned))).chunk("TGLO", Builder().f32(250).f32(0).u32(77));
+    g.bytes(packed(mesh(skinned)));
+    if (skinned) g.bytes(packed(mesh(false, 0x800)));
+    g.chunk("TGLO", Builder().f32(250).f32(0).u32(77));
     if (skinned) g.bytes(chunk("TMTB", material("skin", "metal")));
     else g.chunk("TMT2", Builder().u16(0).u16(0xffff));
     Builder body;

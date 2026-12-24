@@ -56,6 +56,16 @@ TEST_F(Core, PathsIgnoreRelativeXdgVariables) {
     EXPECT_EQ(p.data, "/home/someone/.local/share/xmen-native");
     EXPECT_EQ(p.config_file(), "/etc/xdg-test/xmen-native/config.ini");
 }
+TEST_F(Core, PortableFolderBesideTheAppImage) {
+    ::setenv("APPIMAGE", (dir / "xmen.AppImage").c_str(), 1);
+    ::setenv("XDG_DATA_HOME", "/elsewhere", 1);
+    EXPECT_EQ(Paths::from_environment().data, "/elsewhere/xmen-native");
+    fs::create_directory(dir / "xmen-native-data");
+    const Paths p = Paths::from_environment();
+    EXPECT_EQ(p.data, dir / "xmen-native-data/data");
+    EXPECT_EQ(p.config_file(), dir / "xmen-native-data/config/config.ini");
+    ::unsetenv("APPIMAGE");
+}
 TEST_F(Core, SettingsRoundTripKeepsUnknownKeys) {
     const fs::path file = dir / "sub/config.ini";
     put(file, "[future]\noption = 7\nbroken line\n[launcher]\nlanguage = de\n");

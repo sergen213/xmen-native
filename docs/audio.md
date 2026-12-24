@@ -5,13 +5,14 @@ PipeWire, PulseAudio or ALSA.
 
 ## What the game does
 
-Read from the code of `Xmen.exe` 444ddaa60ee7 unless marked otherwise. Not yet compared with a recording of the original.
+Read from the code of `Xmen.exe` 444ddaa60ee7 and seen in runs of the game on this implementation. Not yet compared with a recording
+of the original under Windows or Wine.
 
 | User | Code | Buffers |
 |---|---|---|
 | ZSND banks (`.zsd`): effects | create `0x47a500`, start-up `0x47a000` | mono 16-bit at 32 kHz and odd rates near it; flags `0xb0` (3D, frequency, volume) with the "no virtualization" algorithm, or `0xe0` (pan instead of 3D) when 3D sound is off; at most 24 sounding, 256 kept, each released after 10 idle seconds |
-| ZSND streams (`.zss`): music, speech | create `0x47cfb0`, thread `0x47cd60` | flags `0xe0`, 64 KiB looping, refilled every 10 ms behind the play cursor in halves; up to 16 |
-| CRI Sofdec: films | `0x657290`, silent companion buffer `0x657080` | flags `0x100a0` (exact position, frequency, volume) plus pan; 64 KiB per channel; the film follows the play cursor |
+| ZSND streams (`.zss`): music, speech | create `0x47cfb0`, thread `0x47cd60` | flags `0xe0`, looping, refilled every 10 ms behind the play cursor in halves; the game makes two of 256 KiB per level, one stereo and one mono, and sets the rate for each sound |
+| CRI Sofdec: films | `0x657290`, silent companion buffer `0x657080` | flags `0x100e8` (exact position, frequency, volume, pan, software); 64 KiB per channel. Two at once: the intro plays two of its four audio tracks, which are identical there, so it is 6 dB louder than one and clips now and then |
 
 - Both DirectSound objects come from ordinal 11 (`DirectSoundCreate8`) and use the PRIORITY level.
 - The primary buffer is set to 44.1 kHz and released. A second one with 3D control gives the listener.
@@ -60,4 +61,12 @@ sequence-checked cells (`seqcell.h`).
 
 `tests/audio`: `test_audio` uses synthetic waves and a manual clock (pitch, loops, cursors, distance, cone and Doppler formulas,
 speakers, notifications, allocations, threads). `test_dsound` makes the COM calls of the game through 32-bit code without a device.
+
+With the real game (offline output, no window), the recorded output was compared with the decoded files:
+
+| Sound | Result |
+|---|---|
+| Music `mus_XmenTheme_cmb_lp_01.wav`, level Alk.AlkWOB, 28 s | correlation 1.0000 and no drift wherever nothing else plays; level 0.6847, exactly the -3.29 dB the game set |
+| Film `intro.sfd`, 10 s | both tracks at level 1.0 and 30 samples apart, without drift |
+
 Not tested: real devices, surround hardware, and listening.

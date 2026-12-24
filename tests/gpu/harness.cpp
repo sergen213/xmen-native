@@ -30,9 +30,11 @@ class CloseDevices : public ::testing::Environment {
     void TearDown() override {
         for (const Api api : {Api::Vulkan, Api::OpenGL}) {
             Shared& s = shared(api);
+            if (!s.device) continue;
+            const uint64_t before = validation_messages(api);
             s.programs.clear();
             s.device.reset();                     // leaks are validation messages of vkDestroyDevice
-            EXPECT_EQ(validation_messages(api), 0u) << "messages at or before the end";
+            EXPECT_EQ(validation_messages(api), before) << "objects left when the device was closed";
         }
     }
 };

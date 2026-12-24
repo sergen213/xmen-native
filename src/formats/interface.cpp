@@ -128,12 +128,14 @@ Result<Picture> read_package_picture(Bytes data) {
     const auto height = in.u32();
     const auto bits = in.u32();
     if (!in.ok() || width - 1 >= 4096 || height - 1 >= 4096 || (bits != 8 && bits != 32)) return fail("picture of {}x{}x{}", width, height, bits);
-    Picture picture{bits == 8 ? PixelFormat::Palette8 : PixelFormat::Bgra8, width, height, {}, {}};
+    Picture picture{bits == 8 ? PixelFormat::Palette8 : PixelFormat::Rgba8, width, height, {}, {}};
     in.seek(pixels);
     picture.pixels = in.array<std::uint8_t>(picture_size(picture.format, width, height));
     if (bits == 8) {
         in.seek(palette);
         picture.palette = in.array<std::uint32_t>(256);
+        // Red comes first here, blue in Picture.
+        for (auto& c : picture.palette) c = (c & 0xff00ff00) | (c >> 16 & 0xff) | (c & 0xff) << 16;
     }
     if (!in.ok()) return fail("picture of {}x{}x{} in {} bytes", width, height, bits, data.size());
     return picture;

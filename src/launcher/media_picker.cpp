@@ -4,6 +4,7 @@
 #include <QFileDialog>
 #include <QMenu>
 #include <QStandardPaths>
+#include <QTimer>
 
 namespace xmn::launcher {
 namespace {
@@ -50,7 +51,13 @@ void DiscPrompt::refresh() {
     // The same place can only hold another disc when it is a drive or a mounted disc.
     std::error_code ec;
     same_->setVisible(!std::filesystem::is_regular_file(first_, ec));
-    if (!isVisible()) { show(); (same_->isVisibleTo(this) ? same_ : choose_)->setFocus(); }
+    if (isVisible()) return;
+    show();
+    (same_->isVisibleTo(this) ? same_ : choose_)->setFocus();
+    QTimer::singleShot(0, this, [this] { // it may lie below the edge of a small window; the layout comes first
+        for (auto* p = parentWidget(); p; p = p->parentWidget())
+            if (auto* area = qobject_cast<QScrollArea*>(p)) { area->ensureWidgetVisible(this, 0, 20); break; }
+    });
 }
 
 void choose_image(QWidget* parent, const MediaChosen& chosen) {

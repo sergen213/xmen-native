@@ -1,6 +1,8 @@
 #include "asm.h"
 #include "check.h"
+#include "corpus.h"
 #include <gtest/gtest.h>
+#include <random>
 
 using namespace xmn::shader;
 using namespace xmn::shader::test;
@@ -137,4 +139,33 @@ TEST(Bytecode, Refuses) {
         EXPECT_FALSE(translate_vertex(bytecode(text), v).ok) << text;
     EXPECT_FALSE(translate_vertex(bytecode("ps_1_1\nmov r0, v0"), v).ok);
     EXPECT_FALSE(translate_vertex({}, v).ok);
+}
+
+// What the translator accepts must be GLSL that compiles, also for bytecode no assembler would write.
+TEST(Bytecode, AcceptedMeansValid) {
+    std::mt19937 random(3);
+    std::string error;
+    unsigned valid = 0;
+    for (const char* text : kCorpus) {
+        const auto original = bytecode(text);
+        for (int round = 0; round < 300; ++round) {
+            auto t = original;
+            for (unsigned edits = round ? 1 + random() % 3 : 0; edits; --edits) {
+                uint32_t& token = t[1 + random() % (t.size() - 1)];
+                if (token & 0x80000000u) token ^= 1u << (random() % 4 ? 11 + random() % 17 : random() % 3); // masks, swizzles and modifiers more than numbers
+                else if (random() % 2) token = t[1 + random() % (t.size() - 1)];
+            }
+            PixelKey key;
+            key.dims = random(), key.shadow = static_cast<uint16_t>(random()), key.projected = static_cast<uint16_t>(random()), key.alpha_test = round & 1, key.point_sprite = round & 2;
+            const bool vertex = t[0] >> 16 == 0xfffe;
+            const Result r = vertex ? translate_vertex(t, {.flat = false, .clip_planes = key.alpha_test}) : translate_pixel(t, key);
+            if (!r.ok) {
+                ASSERT_NE(round, 0) << r.error << "\n" << text;
+                continue;
+            }
+            ++valid;
+            ASSERT_TRUE(vertex ? to_spirv(r.text, {}, error) : to_spirv({}, r.text, error)) << error << disassemble(t);
+        }
+    }
+    EXPECT_GT(valid, 300u);
 }

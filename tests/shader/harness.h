@@ -32,6 +32,7 @@ struct PixelInput {
     std::array<Vec4, 16> varyings{};           // by location
     std::array<Vec4, 16> step{};               // change per pixel to the right, and half of it per pixel down
     float z = 0.5f;
+    bool point = false;                        // one point over the whole target instead of triangles
 };
 struct PixelResult {
     bool drawn = false;                        // false: discarded

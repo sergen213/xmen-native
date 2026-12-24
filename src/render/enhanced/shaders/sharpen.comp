@@ -1,0 +1,17 @@
+// AMD FidelityFX Super Resolution 1.0 (RCAS), condensed from the FidelityFX SDK's ffx_fsr1.h.
+// Copyright (C) 2024 Advanced Micro Devices, Inc. MIT licence, see THIRD_PARTY_NOTICES.md.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float sharpness; } parameters;  // 0..1
+layout(XMN_TEX(0)) uniform sampler2D source;
+layout(XMN_IMG(0), rgba8) writeonly uniform image2D target;
+vec3 at(ivec2 p) { return texelFetch(source, inside(p), 0).rgb; }
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    vec3 b = at(p - ivec2(0, 1)), d = at(p - ivec2(1, 0)), e = at(p), f = at(p + ivec2(1, 0)), h = at(p + ivec2(0, 1));
+    vec3 low = min(min(b, d), min(f, h)), high = max(max(b, d), max(f, h));
+    vec3 hit_low = low / max(4.0 * high, 1e-5), hit_high = (1.0 - high) / min(4.0 * low - 4.0, -1e-5), lobes = max(-hit_low, hit_high);
+    float lobe = max(-(0.25 - 1.0 / 16.0), min(most(lobes), 0.0)) * parameters.sharpness;
+    imageStore(target, p, vec4((lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0), 1.0));
+}

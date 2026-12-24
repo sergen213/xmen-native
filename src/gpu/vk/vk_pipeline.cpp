@@ -54,6 +54,7 @@ VkBlendFactor blend_factor(uint32_t f, bool alpha) {
     return VK_BLEND_FACTOR_ONE;
 }
 // bit 0 enable, 1..4 source, 5..8 destination, 9..12 and 13..16 for alpha, 17..19 and 20..22 operations, 23..26 write mask
+constexpr uint32_t kBlendEnable = 1, kBlendMask = 15u << 23, kBlendEquation = (1u << 23) - 2;
 uint32_t pack(const BlendTarget& b, bool written) {
     const uint32_t mask = written ? uint32_t(b.write_mask & 15) << 23 : 0; // a target without a shader output would get garbage
     if (!b.enable) return mask;
@@ -290,7 +291,8 @@ VkPipeline VulkanDevice::build_pipeline(const PipelineKey& k, VkShaderModule ver
         VK_DYNAMIC_STATE_STENCIL_WRITE_MASK, VK_DYNAMIC_STATE_STENCIL_REFERENCE, VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_PRIMITIVE_TOPOLOGY,
         VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE, VK_DYNAMIC_STATE_DEPTH_WRITE_ENABLE, VK_DYNAMIC_STATE_DEPTH_COMPARE_OP, VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE, VK_DYNAMIC_STATE_STENCIL_OP,
         VK_DYNAMIC_STATE_DEPTH_BIAS_ENABLE};
-    dynamic.push_back(features_.dynamic_input ? VK_DYNAMIC_STATE_VERTEX_INPUT_EXT : VK_DYNAMIC_STATE_VERTEX_INPUT_BINDING_STRIDE);
+    if (features_.dynamic_input) dynamic.push_back(VK_DYNAMIC_STATE_VERTEX_INPUT_EXT);
+    else if (v.streams) dynamic.push_back(VK_DYNAMIC_STATE_VERTEX_INPUT_BINDING_STRIDE);
     if (features_.dynamic_blend)
         dynamic.insert(dynamic.end(), {VK_DYNAMIC_STATE_COLOR_BLEND_ENABLE_EXT, VK_DYNAMIC_STATE_COLOR_BLEND_EQUATION_EXT, VK_DYNAMIC_STATE_COLOR_WRITE_MASK_EXT, VK_DYNAMIC_STATE_SAMPLE_MASK_EXT,
                                        VK_DYNAMIC_STATE_POLYGON_MODE_EXT, VK_DYNAMIC_STATE_ALPHA_TO_COVERAGE_ENABLE_EXT, VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT});
@@ -331,7 +333,9 @@ void VulkanDevice::apply_state() {
         const Format format = Format(pass_key_.depth);
         // Direct3D gives the offset as a depth; Vulkan counts in steps of the format. Without the extension the step of a floating
         // point buffer follows the depth of the triangle; 2^-24 is right for 0.5 to 1, where most of a scene is.
-        const float step = features_.bias_float ? 1.f : format == Format::D16 ? 0x1p16f : vk_format(format) == VK_FORMAT_D24_UNORM_S8_UINT ? 0x1p24f : features_.bias_unorm ? 0x1p23f : 0x1p24f;
+        // With bias_unorm the step is constant: 2^-24 measured on NVIDIA 580, 2^-23 (the mantissa) elsewhere.
+        const float step = features_.bias_float ? 1.f : format == Format::D16 ? 0x1p16f : vk_format(format) == VK_FORMAT_D24_UNORM_S8_UINT ? 0x1p24f
+                         : features_.bias_unorm && properties_.vendorID != 0x10de ? 0x1p23f : 0x1p24f;
         const bool enable = bias_constant_ != 0 || bias_slope_ != 0;
         vk_.CmdSetDepthBiasEnable(c, enable);
         if (features_.bias_float || features_.bias_unorm) {
@@ -381,22 +385,23 @@ void VulkanDevice::apply_state() {
             const VkSampleMask mask = pass_key_.samples > 1 ? s.sample_mask : ~0u;
             vk_.CmdSetSampleMaskEXT(c, VkSampleCountFlagBits(pass_key_.samples), &mask);
         }
-        if (all || s.blend != o.blend) {
-            std::array<VkBool32, kMaxTargets> enable;
-            std::array<VkColorBlendEquationEXT, kMaxTargets> equation;
-            std::array<VkColorComponentFlags, kMaxTargets> mask;
-            for (uint32_t i = 0; i < kMaxTargets; ++i) {
-                const VkPipelineColorBlendAttachmentState b = unpack(s.blend[i]);
-                enable[i] = b.blendEnable;
-                equation[i] = {b.srcColorBlendFactor, b.dstColorBlendFactor, b.colorBlendOp, b.srcAlphaBlendFactor, b.dstAlphaBlendFactor, b.alphaBlendOp};
-                mask[i] = b.colorWriteMask;
+        // Drivers take these calls seriously, so only what differs is sent. Targets outside the pass count as well: they may come later.
+        for (uint32_t i = 0; i < kMaxTargets; ++i) {
+            const uint32_t want = s.blend[i], have = o.blend[i];
+            if (!all && want == have) continue;
+            const VkPipelineColorBlendAttachmentState b = unpack(want);
+            if (all || (want ^ have) & kBlendEnable) vk_.CmdSetColorBlendEnableEXT(c, i, 1, &b.blendEnable);
+            if (all || (b.blendEnable && (want ^ o.equation[i]) & kBlendEquation)) {
+                const VkColorBlendEquationEXT equation{b.srcColorBlendFactor, b.dstColorBlendFactor, b.colorBlendOp, b.srcAlphaBlendFactor, b.dstAlphaBlendFactor, b.alphaBlendOp};
+                vk_.CmdSetColorBlendEquationEXT(c, i, 1, &equation);
+                o.equation[i] = want & kBlendEquation;
             }
-            vk_.CmdSetColorBlendEnableEXT(c, 0, kMaxTargets, enable.data());
-            vk_.CmdSetColorBlendEquationEXT(c, 0, kMaxTargets, equation.data());
-            vk_.CmdSetColorWriteMaskEXT(c, 0, kMaxTargets, mask.data());
+            if (all || (want ^ have) & kBlendMask) vk_.CmdSetColorWriteMaskEXT(c, i, 1, &b.colorWriteMask);
         }
     }
+    const auto equation = o.equation;
     o = s;
+    o.equation = equation;
     o.samples = pass_key_.samples;
     applied_valid_ = true;
 }
@@ -515,7 +520,10 @@ template <class F> void VulkanDevice::start_worker(F f) {
     worker_ = std::jthread([this, f](std::stop_token stop) { f(stop); worker_busy_ = false; });
 }
 void VulkanDevice::begin_warm_up() {
-    if (!warm_keys_.empty()) start_worker([this](std::stop_token stop) { warm_up(stop); });
+    start_worker([this](std::stop_token stop) {
+        if (!warm_keys_.empty()) warm_up(stop);
+        if (!stop.stop_requested()) compiler_->warm_up();
+    });
 }
 void VulkanDevice::save_now_and_then() {
     if (cache_dir_.empty() || worker_busy_ || pipelines_.size() == saved_pipelines_ || Clock::now() - last_save_ < std::chrono::seconds(30)) return;

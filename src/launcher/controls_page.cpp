@@ -9,7 +9,6 @@
 namespace xmn::launcher {
 namespace {
 struct P { Q_DECLARE_TR_FUNCTIONS(ControlsPage) };
-constexpr int kField = 210;  // width of a key field
 constexpr int kPatience = 8; // seconds the dialog waits for the controller
 
 struct Slots { std::string Binding::*first, Binding::*second; };
@@ -40,6 +39,24 @@ protected:
     void wheelEvent(QWheelEvent* e) override { if (const int y = e->angleDelta().y()) caught_(y > 0 ? "Wheel Up" : "Wheel Down"); }
 private:
     std::function<void(const char*)> caught_;
+};
+
+// A button that shows as much of its text as fits.
+class KeyField : public QPushButton {
+public:
+    KeyField() { setAutoDefault(true); setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed); }
+    void show_text(const QString& text) { full_ = text; fit(); }
+    QSize sizeHint() const override { return {210, QPushButton::sizeHint().height()}; }
+    QSize minimumSizeHint() const override { return {96, QPushButton::sizeHint().height()}; }
+protected:
+    void resizeEvent(QResizeEvent* e) override { QPushButton::resizeEvent(e); fit(); }
+private:
+    void fit() {
+        ensurePolished(); // the font that measures the text comes from the style sheet
+        setText(fontMetrics().elidedText(full_, Qt::ElideRight, width() - 36));
+        setToolTip(text() != full_ ? full_ : QString());
+    }
+    QString full_;
 };
 
 // Waits for one key or controller button.
@@ -135,7 +152,7 @@ QWidget* make_binding_table(Context& context) {
     grid->addWidget(text_label(P::tr("Wolverine"), "muted"), 0, 0);
     grid->addWidget(text_label(P::tr("Keyboard and mouse"), "muted"), 0, 1);
     grid->addWidget(text_label(P::tr("Controller"), "muted"), 0, 2);
-    struct Row { QLabel* shared; QPushButton *keys, *buttons; };
+    struct Row { QLabel* shared; KeyField *keys, *buttons; };
     std::vector<Row> rows;
     for (size_t i = 0; i < kActionCount; ++i) {
         const auto action = Action(i);
@@ -147,9 +164,8 @@ QWidget* make_binding_table(Context& context) {
         words->addWidget(row.shared);
         grid->addLayout(words, int(i) + 1, 0);
         const auto field = [&](bool pad) {
-            auto* b = button({});
+            auto* b = new KeyField;
             b->setObjectName((pad ? "button_" : "key_") + QString::fromStdString(std::string(kActions[i].name)));
-            b->setFixedWidth(kField);
             grid->addWidget(b, int(i) + 1, pad ? 2 : 1);
             QObject::connect(b, &QPushButton::clicked, b, [&context, b, action, pad] { (new BindDialog(b->window(), context, action, pad))->open(); });
             return b;
@@ -173,10 +189,8 @@ QWidget* make_binding_table(Context& context) {
                         if (o != i && (all[o].*s.first == name || all[o].*s.second == name)) shared << P::tr("%1 is also used for: %2").arg(label_of(context, name, pad), action_label(Action(o)));
                 }
                 auto* field = pad ? rows[i].buttons : rows[i].keys;
-                field->ensurePolished(); // the font that measures the text comes from the style sheet
                 const QString text = labels.isEmpty() ? QString("–") : labels.join(", ");
-                field->setText(field->fontMetrics().elidedText(text, Qt::ElideRight, kField - 36));
-                field->setToolTip(field->text() != text ? text : QString());
+                field->show_text(text);
                 field->setAccessibleName(QString("%1, %2: %3").arg(action_label(Action(i)), pad ? P::tr("Controller") : P::tr("Keyboard and mouse"), text));
             }
             rows[i].shared->setText(shared.join('\n'));

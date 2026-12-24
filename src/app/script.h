@@ -13,8 +13,10 @@
 //   shot FILE | window FILE | dump FOLDER     the game's picture, the whole window, everything of one picture
 //   state | log TEXT | expect_state NAME
 //   quit                                      ends the game as Alt+F4 does
+#include <condition_variable>
 #include <filesystem>
 #include <istream>
+#include <mutex>
 #include <string>
 #include "app/input.h"
 #include "render/renderer.h"
@@ -26,8 +28,23 @@ bool parse_script(std::istream&, std::vector<ScriptLine>&, std::string& error);
 bool pad_control(std::string_view name, double value, win32::input::PadState&); // false for an unknown name
 
 struct ScriptResult { bool ok = false, quit = false; std::string error; };
-// On a thread of its own; returns early when the game ends.
-ScriptResult run_script(const std::vector<ScriptLine>&, const std::filesystem::path& output_dir, Input&, render::Renderer&);
-// Waits until the simulation makes no progress towards `done` for `seconds`, or it returns true.
+
+// Holds the game at the start of a step while a script works, so that its input reaches the same step in every run.
+class StepGate {
+public:
+    void close();                                     // before the game starts
+    void open();                                      // for good: the script is over
+    void arrive(uint64_t step);                       // the game's thread, before each step; waits while the script is busy
+    bool wait_for(uint64_t step, int seconds);        // the script's thread: lets the game run until it is about to do this step
+    uint64_t step();
+private:
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    uint64_t step_ = 0, goal_ = 0;
+    bool closed_ = false;
+};
+// On a thread of its own; returns early when the game ends. gate: for runs in lockstep, else null.
+ScriptResult run_script(const std::vector<ScriptLine>&, const std::filesystem::path& output_dir, Input&, render::Renderer&, StepGate* gate);
+// Looks again and again; false when the time is over or the game has ended.
 bool wait_until(const std::function<bool()>& done, int seconds);
 } // namespace xmn::app

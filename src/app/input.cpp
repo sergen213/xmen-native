@@ -177,6 +177,7 @@ void Input::button(int number, bool down) {
     const uint32_t bit = 1u << index;
     const bool bound = mode_() == InputMode::Play && !bound_[size_t(control)].empty();
     press(control, std::nullopt, down);
+    log::debug(log::Cat::Input, "button {} {} at {},{}", number, down ? "down" : "up", x_, y_);
     if (index < 3 && bool(buttons_ & bit) != down) { buttons_ ^= bit; emit({Kind::Button, {index, down, x_, y_}, {}}); }
     if (down ? !bound && !(game_buttons_ & bit) : bool(game_buttons_ & bit)) { game_buttons_ ^= bit; emit({Kind::GameButton, {index, down}, {}}); }
 }

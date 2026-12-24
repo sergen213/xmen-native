@@ -2,10 +2,14 @@
 #@ save supplied
 # The supplied save game, up to the mission map; every mission is open there.
 key Return
-wait 7000
+wait 14000
 shot 04-main-menu.png
 stats menu 60
 trace menu 1
+key Down
+wait 500
+key Up
+wait 500
 key Return
 wait 5000
 shot 05-mission-map.png

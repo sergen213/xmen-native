@@ -8,7 +8,6 @@
 
 namespace xmn::d3d9 {
 namespace {
-using Lock = std::lock_guard<std::recursive_mutex>;
 addr g_d3d_vtable = 0, g_device_vtable = 0;
 Device& dev() { return *g_device; }
 uint32_t bits(float v) { return std::bit_cast<uint32_t>(v); }
@@ -27,6 +26,8 @@ void default_render_states(std::array<uint32_t, RS_COUNT>& rs, bool has_depth) {
 }
 } // namespace
 
+Light default_light() { Light d{}; d.type = 3; d.diffuse[0] = d.diffuse[1] = d.diffuse[2] = 1; d.direction[2] = 1; return d; }
+
 void release_state(State& s) {
     for (auto& t : s.textures) assign(t, static_cast<Texture*>(nullptr));
     for (auto& t : s.streams) assign(t.buffer, static_cast<Buffer*>(nullptr));
@@ -37,7 +38,8 @@ void release_state(State& s) {
 }
 void reset_state(State& s) {
     release_state(s);
-    s = State{};
+    std::destroy_at(&s);                             // in place: it is too large for a temporary
+    std::construct_at(&s);
     default_render_states(s.rs, g_device->auto_depth != nullptr);
     for (uint32_t i = 0; i < 8; ++i) {
         auto& t = s.tss[i];
@@ -82,10 +84,12 @@ uint32_t fix_present(PresentParameters& p) {
 }
 void set_single_precision() { if (!(dev().create_flags & 2)) guest::set_x87_control(0x7f); } // D3DCREATE_FPU_PRESERVE
 
+void stop_recording() { delete std::exchange(dev().recording, nullptr); allow_fast_calls(true); }
+
 uint32_t d_Release(ComObject* c) {
     Lock l(g_lock);
     const uint32_t n = c->refs ? --c->refs : 0;
-    if (!n) { log::info(Cat::Direct3D, "the game released the device"); release_state(dev().state); submit(false); }
+    if (!n) { log::info(Cat::Direct3D, "the game released the device"); stop_recording(); release_state(dev().state); submit(false); }
     return n;                                        // the host object stays: late releases of resources still need it
 }
 uint32_t d_QueryInterface(ComObject* c, const uint32_t* iid, addr* out) {
@@ -118,6 +122,7 @@ uint32_t Reset(ComObject*, PresentParameters* p) {
     if (const uint32_t hr = fix_present(*p)) return hr;
     Device& d = dev();
     d.present = *p;
+    stop_recording();
     make_back_buffers();
     reset_state(d.state);
     d.dirty = DirtyAll;
@@ -176,15 +181,20 @@ uint32_t CreateDepthStencilSurface(ComObject*, uint32_t w, uint32_t h, uint32_t 
 uint32_t CreateOffscreenPlainSurface(ComObject*, uint32_t w, uint32_t h, uint32_t format, uint32_t pool, addr* out, uint32_t) { Lock l(g_lock); return new_surface(w, h, format, 0, pool, 1, out); }
 
 // ---- copies ----------------------------------------------------------------------------------------------------------------------------
+bool inside(const Rect& r, const SubResource& s, uint32_t block = 1) { // whole blocks may stick out of small levels
+    return r.left >= 0 && r.top >= 0 && r.left < r.right && r.top < r.bottom && uint32_t(r.right) <= (s.width + block - 1) / block * block && uint32_t(r.bottom) <= (s.height + block - 1) / block * block;
+}
 uint32_t UpdateSurface(ComObject*, ComObject* from, const Rect* r, ComObject* to, const Point* p) {
     Lock l(g_lock);
     auto *a = object<Surface>(from), *b = object<Surface>(to);
-    if (!a || !b || a->texture->format.d3d != b->texture->format.d3d || !b->texture->resource) return D3DERR_INVALIDCALL;
+    if (!a || !b || a->texture->format.d3d != b->texture->format.d3d || a->texture->pool != POOL_SYSTEMMEM || b->texture->pool != POOL_DEFAULT) return D3DERR_INVALIDCALL;
     SubResource &s = a->sub(), &t = b->sub();
     const Rect src = r ? *r : Rect{0, 0, int32_t(s.width), int32_t(s.height)};
     const Point at = p ? *p : Point{0, 0};
-    // Shift the source so that both rectangles have the same origin, which is what upload() expects.
     const FormatInfo& f = a->texture->format;
+    if (!inside(src, s, f.compressed ? 4 : 1) || at.x < 0 || at.y < 0 || uint32_t(at.x) >= t.width || uint32_t(at.y) >= t.height) return D3DERR_INVALIDCALL;
+    if (f.compressed && ((src.left | src.top | at.x | at.y) & 3)) return D3DERR_INVALIDCALL;
+    // Shift the source so that both rectangles have the same origin, which is what upload() expects.
     const uint32_t bx = f.compressed ? uint32_t(src.left) / 4 * f.bytes : uint32_t(src.left) * f.bytes, by = f.compressed ? uint32_t(src.top) / 4 : uint32_t(src.top);
     const uint32_t tx = f.compressed ? uint32_t(at.x) / 4 * f.bytes : uint32_t(at.x) * f.bytes, ty = f.compressed ? uint32_t(at.y) / 4 : uint32_t(at.y);
     const addr memory = a->texture->memory(s) + by * s.layout.pitch + bx - ty * s.layout.pitch - tx;
@@ -195,9 +205,9 @@ uint32_t UpdateSurface(ComObject*, ComObject* from, const Rect* r, ComObject* to
 uint32_t UpdateTexture(ComObject*, ComObject* from, ComObject* to) {
     Lock l(g_lock);
     auto *a = object<Texture>(from), *b = object<Texture>(to);
-    if (!a || !b || a->type != b->type || a->format.d3d != b->format.d3d || !b->resource) return D3DERR_INVALIDCALL;
+    if (!a || !b || a->type != b->type || a->format.d3d != b->format.d3d || a->pool != POOL_SYSTEMMEM || b->pool != POOL_DEFAULT) return D3DERR_INVALIDCALL;
     uint32_t skip = 0;                                        // the source may have more detailed levels than the target
-    while (skip + 1 < a->levels && a->sub(skip, 0).width > b->width) ++skip;
+    while (skip + 1 < a->levels && (a->sub(skip, 0).width > b->width || a->sub(skip, 0).height > b->height)) ++skip;
     for (uint32_t f = 0; f < b->layers; ++f) for (uint32_t i = 0; i < b->levels && i + skip < a->levels; ++i) {
         SubResource& s = a->sub(i + skip, f);
         if (s.memory) upload(*b, i, f, {0, 0, s.width, s.height, 0, s.depth}, s.memory, s.layout, a->format);
@@ -215,6 +225,10 @@ uint32_t GetFrontBufferData(ComObject*, uint32_t, ComObject* to) {
     auto* b = object<Surface>(to);
     return b && read_back(*dev().back_buffer->texture, 0, 0, *b->texture, b->level, b->layer) ? D3D_OK : D3DERR_INVALIDCALL;
 }
+void changed_by_gpu(Surface& s) {
+    s.sub().gpu_newer = true;
+    render_target_done(*s.texture);
+}
 uint32_t StretchRect(ComObject*, ComObject* from, const Rect* r, ComObject* to, const Rect* q, uint32_t filter) {
     Lock l(g_lock);
     auto *a = object<Surface>(from), *b = object<Surface>(to);
@@ -222,12 +236,15 @@ uint32_t StretchRect(ComObject*, ComObject* from, const Rect* r, ComObject* to, 
     const auto region = [](Surface& s, const Rect* v) {
         const SubResource& u = s.sub();
         const Rect x = v ? *v : Rect{0, 0, int32_t(u.width), int32_t(u.height)};
-        return gpu::Region{s.level, s.layer, uint32_t(std::max(x.left, 0)), uint32_t(std::max(x.top, 0)), 0, uint32_t(std::min<int32_t>(x.right, int32_t(u.width)) - std::max(x.left, 0)), uint32_t(std::min<int32_t>(x.bottom, int32_t(u.height)) - std::max(x.top, 0)), 1};
+        return inside(x, u) ? gpu::Region{s.level, s.layer, uint32_t(x.left), uint32_t(x.top), 0, uint32_t(x.right - x.left), uint32_t(x.bottom - x.top), 1} : gpu::Region{};
     };
+    const gpu::Region source = region(*a, r), destination = region(*b, q);
+    if (!source.width || !destination.width || a == b) return D3DERR_INVALIDCALL;
     Command& c = add(CommandType::StretchRect);
     c.source = a->texture->resource; c.texture = b->texture->resource;
-    c.source_region = region(*a, r); c.region = region(*b, q);
+    c.source_region = source; c.region = destination;
     c.flags = filter >= 2;
+    changed_by_gpu(*b);
     return D3D_OK;
 }
 uint32_t ColorFill(ComObject*, ComObject* to, const Rect* r, uint32_t argb) {
@@ -235,10 +252,12 @@ uint32_t ColorFill(ComObject*, ComObject* to, const Rect* r, uint32_t argb) {
     auto* s = object<Surface>(to);
     if (!s || !s->texture->resource) return D3DERR_INVALIDCALL;
     const Rect x = r ? *r : Rect{0, 0, int32_t(s->sub().width), int32_t(s->sub().height)};
+    if (!inside(x, s->sub())) return D3DERR_INVALIDCALL;
     Command& c = add(CommandType::ColorFill);
     c.texture = s->texture->resource;
     c.region = {s->level, s->layer, uint32_t(x.left), uint32_t(x.top), 0, uint32_t(x.right - x.left), uint32_t(x.bottom - x.top), 1};
     c.color = {float(argb >> 16 & 255) / 255, float(argb >> 8 & 255) / 255, float(argb & 255) / 255, float(argb >> 24) / 255};
+    changed_by_gpu(*s);
     return D3D_OK;
 }
 
@@ -248,7 +267,12 @@ uint32_t SetRenderTarget(ComObject*, uint32_t i, ComObject* c) {
     Device& d = dev();
     auto* s = object<Surface>(c);
     if (i >= 4 || (!i && !s) || (s && !(s->texture->usage & USAGE_RENDERTARGET))) return D3DERR_INVALIDCALL;
-    if (d.targets[i] != s) { assign(d.targets[i], s); d.targets_index = kNone; d.dirty |= DirtyPipeline; }
+    if (d.targets[i] != s) {
+        if (d.targets[i]) render_target_done(*d.targets[i]->texture);
+        assign(d.targets[i], s);
+        d.targets_index = kNone;
+        d.dirty |= DirtyPipeline;
+    }
     if (!i) { // resets viewport and scissor to the whole target
         d.state.viewport = {0, 0, s->sub().width, s->sub().height, 0, 1};
         d.state.scissor = {0, 0, int32_t(s->sub().width), int32_t(s->sub().height)};
@@ -310,12 +334,13 @@ uint32_t SetRenderState(ComObject*, uint32_t i, uint32_t v) {
     return D3D_OK;
 }
 uint32_t GetRenderState(ComObject*, uint32_t i, uint32_t* v) { Lock l(g_lock); if (i >= RS_COUNT) return D3DERR_INVALIDCALL; *v = dev().state.rs[i]; return D3D_OK; }
+uint32_t dirty_of_stage(uint32_t i) { return (i >= TSS_BUMPENVMAT00 && i <= TSS_BUMPENVMAT11) || i == TSS_BUMPENVLSCALE || i == TSS_BUMPENVLOFFSET || i == TSS_CONSTANT ? DirtyParams : DirtyPipeline; }
 uint32_t SetTextureStageState(ComObject*, uint32_t stage, uint32_t i, uint32_t v) {
     Lock l(g_lock);
     if (stage >= 8 || i >= TSS_COUNT) return D3DERR_INVALIDCALL;
     if (auto* m = recorded()) m->tss[stage].set(i);
     uint32_t& s = target().tss[stage][i];
-    if (s != v) { s = v; touch((i >= TSS_BUMPENVMAT00 && i <= TSS_BUMPENVMAT11) || i == TSS_BUMPENVLSCALE || i == TSS_BUMPENVLOFFSET || i == TSS_CONSTANT ? DirtyParams : DirtyPipeline); }
+    if (s != v) { s = v; touch(dirty_of_stage(i)); }
     return D3D_OK;
 }
 uint32_t GetTextureStageState(ComObject*, uint32_t stage, uint32_t i, uint32_t* v) { Lock l(g_lock); if (stage >= 8 || i >= TSS_COUNT) return D3DERR_INVALIDCALL; *v = dev().state.tss[stage][i]; return D3D_OK; }
@@ -334,14 +359,7 @@ uint32_t SetTexture(ComObject*, uint32_t sampler, ComObject* c) {
     Lock l(g_lock);
     const int n = sampler_slot(sampler);
     if (n < 0) return D3DERR_INVALIDCALL;
-    if (auto* m = recorded()) m->textures.set(size_t(n));
-    Texture*& s = target().textures[size_t(n)];
-    auto* t = object<Texture>(c);
-    if (s == t) return D3D_OK;
-    // Only the kind of texture and whether there is one change the pixel stage.
-    const bool same_kind = s && t && s->type == t->type && s->format.depth == t->format.depth;
-    assign(s, t);
-    touch(same_kind ? uint32_t(DirtyTextures) : uint32_t(DirtyTextures | DirtyPipeline));
+    bind_texture(uint32_t(n), object<Texture>(c));
     return D3D_OK;
 }
 uint32_t GetTexture(ComObject*, uint32_t sampler, addr* out) {
@@ -360,14 +378,14 @@ void put_transform(uint32_t which, const Matrix& m) {
 uint32_t SetTransform(ComObject*, uint32_t which, const Matrix* m) { Lock l(g_lock); if (which >= 512) return D3DERR_INVALIDCALL; put_transform(which, *m); return D3D_OK; }
 uint32_t GetTransform(ComObject*, uint32_t which, Matrix* m) {
     Lock l(g_lock);
-    const auto it = dev().state.transforms.find(which);
-    if (it != dev().state.transforms.end()) *m = it->second; else { *m = {}; for (int i = 0; i < 4; ++i) m->m[i][i] = 1; }
+    if (which >= 512) return D3DERR_INVALIDCALL;
+    *m = dev().state.transforms[which];
     return D3D_OK;
 }
 uint32_t MultiplyTransform(ComObject* c, uint32_t which, const Matrix* m) {
     Lock l(g_lock);
     Matrix have, r;
-    GetTransform(c, which, &have);
+    if (const uint32_t hr = GetTransform(c, which, &have)) return hr;
     for (int i = 0; i < 4; ++i) for (int j = 0; j < 4; ++j) { r.m[i][j] = 0; for (int k = 0; k < 4; ++k) r.m[i][j] += m->m[i][k] * have.m[k][j]; }
     put_transform(which, r);
     return D3D_OK;
@@ -389,7 +407,7 @@ uint32_t LightEnable(ComObject*, uint32_t i, uint32_t on) {
     Lock l(g_lock);
     if (auto* r = recorded()) r->light_enabled[i] = true;
     State& s = target();
-    if (on && !s.lights.contains(i)) { Light d{}; d.type = 3; d.diffuse[0] = d.diffuse[1] = d.diffuse[2] = 1; d.direction[2] = 1; s.lights[i] = d; }
+    if (on) s.lights.try_emplace(i, default_light());
     s.light_enabled[i] = on != 0;
     touch(DirtyFixedVertex | DirtyPipeline);
     return D3D_OK;
@@ -428,7 +446,7 @@ void put_declaration(Declaration* d, uint32_t fvf) {
     s.fvf = fvf;
     if (s.declaration != d) { assign(s.declaration, d); touch(DirtyPipeline); }
 }
-uint32_t SetVertexDeclaration(ComObject*, ComObject* c) { Lock l(g_lock); auto* d = object<Declaration>(c); put_declaration(d, d ? d->fvf : 0); return D3D_OK; }
+uint32_t SetVertexDeclaration(ComObject*, ComObject* c) { Lock l(g_lock); bind_declaration(object<Declaration>(c)); return D3D_OK; }
 uint32_t GetVertexDeclaration(ComObject*, addr* out) { Lock l(g_lock); Declaration* d = dev().state.declaration; *out = 0; if (d) { obj_add_ref(d->com); *out = d->guest(); } return D3D_OK; }
 uint32_t SetFVF(ComObject*, uint32_t fvf) { Lock l(g_lock); if (fvf) put_declaration(declaration_for_fvf(fvf), fvf); return D3D_OK; }
 uint32_t GetFVF(ComObject*, uint32_t* fvf) { Lock l(g_lock); *fvf = dev().state.fvf; return D3D_OK; }
@@ -444,8 +462,8 @@ template <Kind K> uint32_t create_shader(const uint32_t* code, addr* out) {
 }
 uint32_t CreateVertexShader(ComObject*, const uint32_t* code, addr* out) { return create_shader<Kind::VertexShader>(code, out); }
 uint32_t CreatePixelShader(ComObject*, const uint32_t* code, addr* out) { return create_shader<Kind::PixelShader>(code, out); }
-uint32_t SetVertexShader(ComObject*, ComObject* c) { Lock l(g_lock); if (auto* m = recorded()) m->vs = true; auto* s = object<Shader>(c); if (target().vs != s) { assign(target().vs, s); touch(DirtyPipeline | DirtyVsFloat | DirtyVsInt | DirtyParams); } return D3D_OK; }
-uint32_t SetPixelShader(ComObject*, ComObject* c) { Lock l(g_lock); if (auto* m = recorded()) m->ps = true; auto* s = object<Shader>(c); if (target().ps != s) { assign(target().ps, s); touch(DirtyPipeline | DirtyPsFloat | DirtyPsInt); } return D3D_OK; }
+uint32_t SetVertexShader(ComObject*, ComObject* c) { Lock l(g_lock); bind_vertex_shader(object<Shader>(c)); return D3D_OK; }
+uint32_t SetPixelShader(ComObject*, ComObject* c) { Lock l(g_lock); bind_pixel_shader(object<Shader>(c)); return D3D_OK; }
 uint32_t give(Shader* s, addr* out) { *out = 0; if (s) { obj_add_ref(s->com); *out = s->guest(); } return D3D_OK; }
 uint32_t GetVertexShader(ComObject*, addr* out) { Lock l(g_lock); return give(dev().state.vs, out); }
 uint32_t GetPixelShader(ComObject*, addr* out) { Lock l(g_lock); return give(dev().state.ps, out); }
@@ -488,12 +506,7 @@ uint32_t GetPixelShaderConstantB(ComObject*, uint32_t f, uint32_t* v, uint32_t n
 uint32_t SetStreamSource(ComObject*, uint32_t i, ComObject* c, uint32_t offset, uint32_t stride) {
     Lock l(g_lock);
     if (i >= 16) return D3DERR_INVALIDCALL;
-    if (auto* m = recorded()) m->streams.set(i);
-    Stream& s = target().streams[i];
-    auto* b = object<Buffer>(c);
-    assign(s.buffer, b);
-    s.offset = offset;
-    if (b && s.stride != stride) { s.stride = stride; touch(DirtyPipeline); }
+    bind_stream(i, object<Buffer>(c), offset, stride);
     return D3D_OK;
 }
 uint32_t GetStreamSource(ComObject*, uint32_t i, addr* out, uint32_t* offset, uint32_t* stride) {
@@ -508,7 +521,7 @@ uint32_t GetStreamSource(ComObject*, uint32_t i, addr* out, uint32_t* offset, ui
 }
 uint32_t SetStreamSourceFreq(ComObject*, uint32_t i, uint32_t v) { Lock l(g_lock); if (i >= 16) return D3DERR_INVALIDCALL; if (auto* m = recorded()) m->frequencies.set(i); Stream& s = target().streams[i]; if (s.frequency != v) { s.frequency = v; touch(DirtyPipeline); } return D3D_OK; }
 uint32_t GetStreamSourceFreq(ComObject*, uint32_t i, uint32_t* v) { Lock l(g_lock); if (i >= 16) return D3DERR_INVALIDCALL; *v = dev().state.streams[i].frequency; return D3D_OK; }
-uint32_t SetIndices(ComObject*, ComObject* c) { Lock l(g_lock); if (auto* m = recorded()) m->indices = true; assign(target().indices, object<Buffer>(c)); return D3D_OK; }
+uint32_t SetIndices(ComObject*, ComObject* c) { Lock l(g_lock); bind_indices(object<Buffer>(c)); return D3D_OK; }
 uint32_t GetIndices(ComObject*, addr* out) { Lock l(g_lock); Buffer* b = dev().state.indices; *out = 0; if (b) { obj_add_ref(b->com); *out = b->guest(); } return D3D_OK; }
 uint32_t DrawRectPatch(ComObject*, uint32_t, const float*, const void*) { return D3DERR_INVALIDCALL; }
 uint32_t DrawTriPatch(ComObject*, uint32_t, const float*, const void*) { return D3DERR_INVALIDCALL; }
@@ -520,12 +533,13 @@ uint32_t CreateQuery(ComObject*, uint32_t type, addr* out) {
 }
 uint32_t CreateStateBlock(ComObject*, uint32_t type, addr* out) {
     Lock l(g_lock);
+    if (dev().recording || type < 1 || type > 3) { *out = 0; return D3DERR_INVALIDCALL; }
     auto* b = new StateBlock(type);
     b->capture(dev().state);
     return made(b->guest(), out);
 }
-uint32_t BeginStateBlock(ComObject*) { Lock l(g_lock); if (dev().recording) return D3DERR_INVALIDCALL; dev().recording = new StateBlock(0); return D3D_OK; }
-uint32_t EndStateBlock(ComObject*, addr* out) { Lock l(g_lock); if (!dev().recording) return D3DERR_INVALIDCALL; return made(std::exchange(dev().recording, nullptr)->guest(), out); }
+uint32_t BeginStateBlock(ComObject*) { Lock l(g_lock); if (dev().recording) return D3DERR_INVALIDCALL; dev().recording = new StateBlock(0); allow_fast_calls(false); return D3D_OK; }
+uint32_t EndStateBlock(ComObject*, addr* out) { Lock l(g_lock); *out = 0; if (!dev().recording) return D3DERR_INVALIDCALL; allow_fast_calls(true); return made(std::exchange(dev().recording, nullptr)->guest(), out); }
 
 // ---- swap chain object ----------------------------------------------------------------------------------------------------------------------
 uint32_t sc_Present(ComObject*, const Rect* a, const Rect* b, uint32_t w, uint32_t, uint32_t) { return Present(nullptr, a, b, w, 0); }
@@ -580,12 +594,14 @@ uint32_t CheckDeviceFormat(ComObject*, uint32_t, uint32_t, uint32_t, uint32_t us
     if (ok && f->depth && type != RTYPE_SURFACE && type != RTYPE_TEXTURE) ok = false;
     if (format == F_R8G8B8 && type != RTYPE_SURFACE) ok = false;  // no hardware ever had 24-bit textures
     if (ok && usage & 0x100000) ok = false;                      // vertex textures: no such card had them for these formats
+    if (ok && usage & 0x40000) ok = false;                       // sRGB writes: targets are never written with a conversion
     log::debug(Cat::Direct3D, "format {} type {} usage {:#x}: {}", format, type, usage, ok);
     return ok ? D3D_OK : D3DERR_NOTAVAILABLE;
 }
 uint32_t CheckDeviceMultiSampleType(ComObject*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t type, uint32_t* quality) {
     if (quality) *quality = 1;
-    return type <= 1 || type == 2 || type == 4 || type == 8 ? D3D_OK : D3DERR_NOTAVAILABLE;
+    const uint32_t most = g_sink ? g_sink->device_info().max_samples : 8;
+    return type <= 1 || ((type == 2 || type == 4 || type == 8) && type <= most) ? D3D_OK : D3DERR_NOTAVAILABLE;
 }
 uint32_t CheckDepthStencilMatch(ComObject*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t depth) { const FormatInfo* f = format_info(depth); return f && f->depth ? D3D_OK : D3DERR_NOTAVAILABLE; }
 uint32_t CheckDeviceFormatConversion(ComObject*, uint32_t, uint32_t, uint32_t, uint32_t) { return D3D_OK; }
@@ -607,9 +623,36 @@ addr Direct3DCreate9(uint32_t version) { log::info(Cat::Direct3D, "Direct3DCreat
 void DebugSetMute() {}
 } // namespace
 
+std::array<Matrix, 512> identities() {
+    static const auto all = [] { std::array<Matrix, 512> a{}; for (Matrix& m : a) for (int i = 0; i < 4; ++i) m.m[i][i] = 1; return a; }();
+    return all;
+}
+
+void bind_texture(uint32_t slot, Texture* t) {
+    if (auto* m = recorded()) m->textures.set(slot);
+    Texture*& s = target().textures[slot];
+    if (s == t) return;
+    // Only the kind of texture and whether there is one change the pixel stage.
+    const bool same_kind = s && t && s->type == t->type && s->format.depth == t->format.depth;
+    assign(s, t);
+    touch(same_kind ? uint32_t(DirtyTextures) : uint32_t(DirtyTextures | DirtyPipeline));
+}
+void bind_stream(uint32_t i, Buffer* b, uint32_t offset, uint32_t stride) {
+    if (auto* m = recorded()) m->streams.set(i);
+    Stream& s = target().streams[i];
+    if (!s.buffer != !b) touch(DirtyPipeline);       // inputs from streams without a buffer read a default value
+    assign(s.buffer, b);
+    s.offset = offset;
+    if (b && s.stride != stride) { s.stride = stride; touch(DirtyPipeline); }
+}
+void bind_indices(Buffer* b) { if (auto* m = recorded()) m->indices = true; assign(target().indices, b); }
+void bind_declaration(Declaration* d) { put_declaration(d, d ? d->fvf : 0); }
+void bind_vertex_shader(Shader* s) { if (auto* m = recorded()) m->vs = true; if (target().vs != s) { assign(target().vs, s); touch(DirtyPipeline | DirtyVsFloat | DirtyVsInt | DirtyParams); } }
+void bind_pixel_shader(Shader* s) { if (auto* m = recorded()) m->ps = true; if (target().ps != s) { assign(target().ps, s); touch(DirtyPipeline | DirtyPsFloat | DirtyPsInt); } }
+
 uint32_t device_add_ref(ComObject* c) { Lock l(g_lock); return ++c->refs; }
 addr create_device(const PresentParameters& p, uint32_t flags) {
-    if (!g_device) { g_device = new Device; new_frame(); }
+    if (!g_device) { g_device = new (guest::ptr(guest::alloc(sizeof(Device)))) Device; new_frame(); }
     Device& d = *g_device;
     d.present = p;
     d.create_flags = flags;
@@ -617,6 +660,7 @@ addr create_device(const PresentParameters& p, uint32_t flags) {
     if (!d.swap_chain) { d.swap_chain = new SwapChain; d.swap_chain->com->refs = 0; hold(d.swap_chain); }
     make_back_buffers();
     reset_state(d.state);
+    connect_fast_calls(d.state, dirty_of, dirty_of_stage);
     d.dirty = DirtyAll;
     if (g_sink) g_sink->video_mode(p.width, p.height, !p.windowed);
     win32::set_guest_window(int(p.width), int(p.height));
@@ -627,7 +671,7 @@ void fill_caps(uint32_t* c) {
     std::memset(c, 0, 304);
     c[0] = 1;
     c[2] = 0x20000; c[3] = 0xe0020000; c[4] = 0x320; c[5] = 0x80000001; c[6] = 1;
-    c[7] = 0x001bbef0; c[8] = 0x002ececc | 0x00020000 | 0x800 | 0x80;
+    c[7] = 0x001bbef0; c[8] = 0x000fcef2; // misc: no sRGB conversion after blending
     c[9] = 0x07732191;                                // raster: dither, z test, fog, mip bias, aniso, w fog, z fog, scissor, slope bias, depth bias, multisample toggle
     c[10] = 0xff; c[11] = 0x3fff; c[12] = 0x3fff; c[13] = 0xff; c[14] = 0x00084208; // z compare, blends, alpha compare, shade
     c[15] = 0x0001ec45;                               // texture: perspective, alpha, projected, cube, volume, mips; no power-of-two limit
@@ -674,7 +718,7 @@ StateBlock::StateBlock(uint32_t type) : Object(Kind::StateBlock) {
     }
 }
 StateBlock::~StateBlock() { release_state(state); }
-void StateBlock::take(State& to, const State& from, bool) {
+void StateBlock::take(State& to, const State& from) {
     for (size_t i = 0; i < RS_COUNT; ++i) if (mask.rs[i]) to.rs[i] = from.rs[i];
     for (size_t s = 0; s < 8; ++s) if (mask.tss[s].any()) for (size_t i = 0; i < TSS_COUNT; ++i) if (mask.tss[s][i]) to.tss[s][i] = from.tss[s][i];
     for (size_t s = 0; s < kSamplers; ++s) if (mask.samplers[s].any()) for (size_t i = 0; i < SS_COUNT; ++i) if (mask.samplers[s][i]) to.samplers[s][i] = from.samplers[s][i];
@@ -691,7 +735,7 @@ void StateBlock::take(State& to, const State& from, bool) {
     }
     to.vs_bool = (to.vs_bool & ~uint32_t(mask.vs_bool)) | (from.vs_bool & mask.vs_bool);
     to.ps_bool = (to.ps_bool & ~uint32_t(mask.ps_bool)) | (from.ps_bool & mask.ps_bool);
-    if (mask.transforms.any()) for (uint32_t i = 0; i < 512; ++i) if (mask.transforms[i]) { const auto it = from.transforms.find(i); if (it != from.transforms.end()) to.transforms[i] = it->second; else to.transforms.erase(i); }
+    if (mask.transforms.any()) for (uint32_t i = 0; i < 512; ++i) if (mask.transforms[i]) to.transforms[i] = from.transforms[i];
     for (const auto& [i, v] : mask.lights) if (const auto it = from.lights.find(i); it != from.lights.end()) to.lights[i] = it->second;
     for (const auto& [i, v] : mask.light_enabled) if (const auto it = from.light_enabled.find(i); it != from.light_enabled.end()) to.light_enabled[i] = it->second;
     for (size_t i = 0; i < 6; ++i) if (mask.clip_planes >> i & 1) to.clip_planes[i] = from.clip_planes[i];
@@ -703,8 +747,13 @@ void StateBlock::take(State& to, const State& from, bool) {
     if (mask.viewport) to.viewport = from.viewport;
     if (mask.scissor) to.scissor = from.scissor;
 }
-void StateBlock::capture(const State& from) { take(state, from, false); }
-void StateBlock::apply() { take(g_device->state, state, true); g_device->dirty = DirtyAll; }
+void StateBlock::capture(const State& from) { take(state, from); }
+void StateBlock::apply() {
+    State& s = g_device->state;
+    take(s, state);
+    for (const auto& [i, on] : mask.light_enabled) if (s.light_enabled.contains(i)) s.lights.try_emplace(i, default_light());
+    g_device->dirty = DirtyAll;
+}
 
 void register_d3d9() {
     using guest::make_vtable;
@@ -713,18 +762,20 @@ void register_d3d9() {
     set_vtable(Kind::SwapChain, make_vtable(std::array{M(query_interface), M(obj_add_ref), M(obj_release), M(sc_Present), M(sc_GetFrontBufferData), M(sc_GetBackBuffer), M(sc_GetRasterStatus), M(sc_GetDisplayMode), M(get_device), M(sc_GetPresentParameters)}));
     g_d3d_vtable = make_vtable(std::array{M(o_QueryInterface), M(o_AddRef), M(o_Release), M(RegisterSoftwareDevice), M(GetAdapterCount), M(GetAdapterIdentifier), M(GetAdapterModeCount), M(EnumAdapterModes), M(GetAdapterDisplayMode),
         M(CheckDeviceType), M(CheckDeviceFormat), M(CheckDeviceMultiSampleType), M(CheckDepthStencilMatch), M(CheckDeviceFormatConversion), M(o_GetDeviceCaps), M(GetAdapterMonitor), M(CreateDevice)});
+    const std::array<addr, 12> fast = make_fast_calls({M(SetRenderState), M(SetTextureStageState), M(SetSamplerState), M(SetTransform), M(SetVertexShaderConstantF), M(SetPixelShaderConstantF), M(SetTexture), M(SetStreamSource),
+        M(SetIndices), M(SetVertexDeclaration), M(SetVertexShader), M(SetPixelShader)});
     g_device_vtable = make_vtable(std::array{
         M(d_QueryInterface), M(device_add_ref), M(d_Release), M(TestCooperativeLevel), M(GetAvailableTextureMem), M(EvictManagedResources), M(GetDirect3D), M(GetDeviceCaps), M(GetDisplayMode), M(GetCreationParameters),
         M(SetCursorProperties), M(SetCursorPosition), M(ShowCursor), M(CreateAdditionalSwapChain), M(GetSwapChain), M(GetNumberOfSwapChains), M(Reset), M(Present), M(GetBackBuffer), M(GetRasterStatus),
         M(SetDialogBoxMode), M(SetGammaRamp), M(GetGammaRamp), M(CreateTexture), M(CreateVolumeTexture), M(CreateCubeTexture), M(CreateVertexBuffer), M(CreateIndexBuffer), M(CreateRenderTarget), M(CreateDepthStencilSurface),
         M(UpdateSurface), M(UpdateTexture), M(GetRenderTargetData), M(GetFrontBufferData), M(StretchRect), M(ColorFill), M(CreateOffscreenPlainSurface), M(SetRenderTarget), M(GetRenderTarget), M(SetDepthStencilSurface),
-        M(GetDepthStencilSurface), M(BeginScene), M(EndScene), M(Clear), M(SetTransform), M(GetTransform), M(MultiplyTransform), M(SetViewport), M(GetViewport), M(SetMaterial),
-        M(GetMaterial), M(SetLight), M(GetLight), M(LightEnable), M(GetLightEnable), M(SetClipPlane), M(GetClipPlane), M(SetRenderState), M(GetRenderState), M(CreateStateBlock),
-        M(BeginStateBlock), M(EndStateBlock), M(SetClipStatus), M(GetClipStatus), M(GetTexture), M(SetTexture), M(GetTextureStageState), M(SetTextureStageState), M(GetSamplerState), M(SetSamplerState),
+        M(GetDepthStencilSurface), M(BeginScene), M(EndScene), M(Clear), fast[3], M(GetTransform), M(MultiplyTransform), M(SetViewport), M(GetViewport), M(SetMaterial),
+        M(GetMaterial), M(SetLight), M(GetLight), M(LightEnable), M(GetLightEnable), M(SetClipPlane), M(GetClipPlane), fast[0], M(GetRenderState), M(CreateStateBlock),
+        M(BeginStateBlock), M(EndStateBlock), M(SetClipStatus), M(GetClipStatus), M(GetTexture), fast[6], M(GetTextureStageState), fast[1], M(GetSamplerState), fast[2],
         M(ValidateDevice), M(SetPaletteEntries), M(GetPaletteEntries), M(SetCurrentTexturePalette), M(GetCurrentTexturePalette), M(SetScissorRect), M(GetScissorRect), M(SetSoftwareVertexProcessing), M(GetSoftwareVertexProcessing), M(SetNPatchMode),
-        guest::make_thunk("GetNPatchMode", &GetNPatchMode, 4), M(DrawPrimitive), M(DrawIndexedPrimitive), M(DrawPrimitiveUP), M(DrawIndexedPrimitiveUP), M(ProcessVertices), M(CreateVertexDeclaration), M(SetVertexDeclaration), M(GetVertexDeclaration), M(SetFVF),
-        M(GetFVF), M(CreateVertexShader), M(SetVertexShader), M(GetVertexShader), M(SetVertexShaderConstantF), M(GetVertexShaderConstantF), M(SetVertexShaderConstantI), M(GetVertexShaderConstantI), M(SetVertexShaderConstantB), M(GetVertexShaderConstantB),
-        M(SetStreamSource), M(GetStreamSource), M(SetStreamSourceFreq), M(GetStreamSourceFreq), M(SetIndices), M(GetIndices), M(CreatePixelShader), M(SetPixelShader), M(GetPixelShader), M(SetPixelShaderConstantF),
+        guest::make_thunk("GetNPatchMode", &GetNPatchMode, 4), M(DrawPrimitive), M(DrawIndexedPrimitive), M(DrawPrimitiveUP), M(DrawIndexedPrimitiveUP), M(ProcessVertices), M(CreateVertexDeclaration), fast[9], M(GetVertexDeclaration), M(SetFVF),
+        M(GetFVF), M(CreateVertexShader), fast[10], M(GetVertexShader), fast[4], M(GetVertexShaderConstantF), M(SetVertexShaderConstantI), M(GetVertexShaderConstantI), M(SetVertexShaderConstantB), M(GetVertexShaderConstantB),
+        fast[7], M(GetStreamSource), M(SetStreamSourceFreq), M(GetStreamSourceFreq), fast[8], M(GetIndices), M(CreatePixelShader), fast[11], M(GetPixelShader), fast[5],
         M(GetPixelShaderConstantF), M(SetPixelShaderConstantI), M(GetPixelShaderConstantI), M(SetPixelShaderConstantB), M(GetPixelShaderConstantB), M(DrawRectPatch), M(DrawTriPatch), M(DeletePatch), M(CreateQuery)});
     guest::export_symbol("d3d9", "Direct3DCreate9", M(Direct3DCreate9));
     guest::export_symbol("d3d9", "DebugSetMute", M(DebugSetMute));

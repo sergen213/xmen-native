@@ -1,0 +1,27 @@
+// Normals of the visible surfaces from their distances. 1 / distance is linear across a plane on the screen, so of the two
+// neighbours on each axis the one is used that continues the line of its own neighbour to this pixel: it lies on the same surface.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_IMG(0), rg16f) writeonly uniform image2D target;
+float z_at(ivec2 p) { return texelFetch(distance_tex, inside(p), 0).r; }
+vec3 along(ivec2 p, ivec2 axis, vec3 here) {
+    float a1 = z_at(p - axis), a2 = z_at(p - axis * 2), b1 = z_at(p + axis), b2 = z_at(p + axis * 2), c = 1.0 / here.z;
+    float ea = abs(2.0 / a1 - 1.0 / a2 - c), eb = abs(2.0 / b1 - 1.0 / b2 - c);
+    ivec2 at = p * axis, last = ivec2(frame.size.xy) * axis - 1;
+    if (at.x + at.y < 1) ea = 1e9;
+    if (at.x + at.y >= max(last.x, last.y)) eb = 1e9;
+    return ea < eb ? here - view_at(vec2(p - axis) + 0.5, a1) : view_at(vec2(p + axis) + 0.5, b1) - here;
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    float z = z_at(p);
+    if (background(z)) { imageStore(target, p, vec4(0.0)); return; }
+    vec3 here = view_at(vec2(p) + 0.5, z);
+    vec3 n = cross(along(p, ivec2(1, 0), here), along(p, ivec2(0, 1), here));
+    float length2 = dot(n, n);
+    n = length2 > 0.0 ? n * inversesqrt(length2) : vec3(0.0, 0.0, -1.0);
+    if (dot(n, here) > 0.0) n = -n;                 // what is seen faces the camera
+    imageStore(target, p, vec4(encode_normal(n), 0.0, 0.0));
+}

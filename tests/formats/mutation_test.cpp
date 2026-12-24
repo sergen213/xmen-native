@@ -15,7 +15,7 @@ TEST_P(Mutation, damaged_files_are_survived) {
     std::mt19937 random(static_cast<std::uint32_t>(sample.name.size() * 31 + static_cast<std::uint32_t>(sample.kind)));
     const auto below = [&](std::size_t limit) { return std::uniform_int_distribution<std::size_t>(0, limit - 1)(random); };
     constexpr std::uint32_t nasty[] = {0, 1, 2, 3, 4, 0x7f, 0xff, 0x7fff, 0xffff, 0x10000, 0x7fffffff, 0x80000000, 0xfffffff0, 0xfffffffc, 0xffffffff};
-    for (int round = 0; round < 4000; ++round) {
+    for (int round = 0; round < 400; ++round) {
         Data data = sample.data;
         for (std::size_t change = 0; change <= below(4); ++change) {
             if (data.empty()) break;

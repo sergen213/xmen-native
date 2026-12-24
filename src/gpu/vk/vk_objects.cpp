@@ -261,8 +261,7 @@ Ref<Buffer> VulkanDevice::create_buffer(const BufferDesc& d) {
     // The descriptor of a uniform block always covers uniform_range_ bytes behind the dynamic offset.
     const uint64_t size = (d.size + 3) / 4 * 4 + (d.uniform ? uniform_range_ : 0);
     Ref<Buffer> b = make_buffer(size, 0, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, 0, 0, d.name);
-    if (b) static_cast<VulkanBuffer*>(b.get())->desc_ = d;
-    if (b) static_cast<VulkanBuffer*>(b.get())->desc_.name = "";
+    if (b) static_cast<VulkanBuffer*>(b.get())->describe(d);
     return b;
 }
 
@@ -292,7 +291,7 @@ std::byte* UploadRing::allocate(uint64_t size, Slice& out) {
         c.buffer = device_.make_buffer(capacity + device_.uniform_range_, 0, VMA_MEMORY_USAGE_AUTO, VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
                                        device_local_ ? VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT : 0, "upload");
         if (!c.buffer) { chunks_.pop_back(); return nullptr; }
-        static_cast<VulkanBuffer*>(c.buffer.get())->desc_.size = capacity;
+        static_cast<VulkanBuffer*>(c.buffer.get())->describe({.size = capacity});
     }
     const uint64_t at = (c.used + kAlignment - 1) / kAlignment * kAlignment;
     c.used = at + size;

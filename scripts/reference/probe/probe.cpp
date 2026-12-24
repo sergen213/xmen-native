@@ -5,7 +5,8 @@
 // Environment: XMN_PROBE_OUT (folder), XMN_PROBE_SCRIPT (scenario), XMN_PROBE_FOLLOW=1 (wait for more lines at the end),
 // XMN_PROBE_PACE=MS (at least this long between two pictures, to see whether game speed depends on the picture rate),
 // XMN_PROBE_CLOCK=MS (the program sees a clock that moves this far with each picture of its main thread, and the scenario
-// runs in step with the pictures: two runs then do the same thing).
+// runs in step with the pictures: two runs then do the same thing),
+// XMN_PROBE_ARGUMENTS (command line for the program's own parser, which the published version no longer feeds).
 //
 // Files: events.log (first uses of everything), frames.csv (one line per Present), <name>.json (stats), <name>.trace,
 // totals.json, shaders/*.bin, *.bmp
@@ -903,6 +904,27 @@ void hook_imports(HMODULE module) {
     }
 }
 
+// Command line ----------------------------------------------------------------------------------------------------------
+// The program still has its developer command line (-noMovies, -Level=Alk.AlkWOB, ...) but WinMain hands an empty text to
+// the function that splits it (0x448C30, called at 0x4496C7 with the buffer as its argument). This fills the buffer.
+char arguments[250];
+extern "C" __attribute__((used)) void __cdecl fill_arguments(char* buffer) { strcpy(buffer, arguments); }
+extern "C" void split_with_arguments();
+asm(".globl _split_with_arguments\n_split_with_arguments:\n pusha\n pushf\n pushl 0x28(%esp)\n call _fill_arguments\n addl $4, %esp\n popf\n popa\n pushl $0x448C30\n ret\n");
+
+void set_arguments(const char* text) {
+    auto* call = reinterpret_cast<uint8_t*>(0x4496C7);
+    int32_t offset;
+    memcpy(&offset, call + 1, 4);
+    if (*call != 0xE8 || uintptr_t(call) + 5 + offset != 0x448C30) return event("another program: the command line is not passed on");
+    snprintf(arguments, sizeof arguments, "%s", text);
+    DWORD old;
+    VirtualProtect(call, 5, PAGE_EXECUTE_READWRITE, &old);
+    offset = int32_t(uintptr_t(&split_with_arguments) - uintptr_t(call) - 5);
+    memcpy(call + 1, &offset, 4);
+    VirtualProtect(call, 5, old, &old);
+}
+
 // Scenario --------------------------------------------------------------------------------------------------------------
 int client_x(int x) { POINT p{x, 0}; ClientToScreen(window, &p); return p.x; }
 int client_y(int y) { POINT p{0, y}; ClientToScreen(window, &p); return p.y; }
@@ -926,6 +948,13 @@ WORD key_code(const std::string& name) {
     if (name[0] == 'F' && atoi(name.c_str() + 1)) return WORD(VK_F1 + atoi(name.c_str() + 1) - 1);
     return 0;
 }
+void let_step(int ms, int count = 5);
+void check_focus() {            // without the keyboard focus the game drops its DirectInput devices
+    HWND front = GetForegroundWindow();
+    if (front == window) return;
+    event(format("focus was at %p instead of %p, taken back: %d", front, window, SetForegroundWindow(window)));
+    let_step(200);
+}
 void key(WORD code, bool down) {
     INPUT i{};
     i.type = INPUT_KEYBOARD;
@@ -939,7 +968,7 @@ void wait_pictures(LONG count) {            // simulated clock only
     SetEvent(scenario_sleeps);
     while (clock_frames < scenario_until) WaitForSingleObject(picture_done, 100);
 }
-void let_step(int ms, int count = 5) {      // at least this long and at least this many pictures, 3 s at most
+void let_step(int ms, int count) {          // at least this long and at least this many pictures, 3 s at most
     if (stepping()) return wait_pictures(std::max(LONG(ms / clock_step), LONG(count)));
     LONG first = frame;
     double start = now();
@@ -985,7 +1014,7 @@ bool run(const std::string& line) {
         move_to(int(a), int(b));
         let_step(v == "click" ? 200 : 50);
         if (v != "up") mouse(right ? MOUSEEVENTF_RIGHTDOWN : middle ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_LEFTDOWN);
-        if (v == "click") let_step(100);
+        if (v == "click") let_step(400);       // after a short click on CREATE the main menu ignored all input
         if (v != "down") mouse(right ? MOUSEEVENTF_RIGHTUP : middle ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_LEFTUP);
         let_step(v == "click" ? 200 : 20);
     } else if (v == "click_part") {                     // click at a fraction of the picture's width and height
@@ -1001,6 +1030,7 @@ bool run(const std::string& line) {
     } else if (v == "key" || v == "hold" || v == "press" || v == "release") {
         WORD code = key_code(first);
         if (!code) { event("unknown key"); return false; }
+        check_focus();
         if (v != "release") key(code, true);
         if (v == "key" || v == "hold") let_step(v == "hold" ? int(b) : 80);
         if (v != "press") key(code, false);
@@ -1119,6 +1149,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*) {
     register_replacements();
     AddVectoredExceptionHandler(1, fault);
     hook_imports(GetModuleHandleA(nullptr));
+    if (const char* text = getenv("XMN_PROBE_ARGUMENTS"); text && *text) set_arguments(text);
     if (HMODULE runtime = GetModuleHandleA("msvcr71.dll")) {
         char path[MAX_PATH];
         GetModuleFileNameA(runtime, path, sizeof path);

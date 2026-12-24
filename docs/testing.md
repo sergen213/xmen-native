@@ -44,8 +44,8 @@ Exit status: 0 the script ran to its end, 1 it failed or the game crashed, 2 wro
 ## Recorded input
 
 A recording is text: the number of the simulation step, then what the game got in it. While recording, input waits for the next step
-(at most 33 ms), so that playback gives it at the same moment. During playback the keyboard and mouse are ignored. Two runs of one
-recording should give equal `--state-log` files; where they differ, something depends on the clock.
+(at most 33 ms), so that playback gives it at the same moment. During playback the keyboard and mouse are ignored. With `--lockstep`
+the clock of the game moves only with its steps; then two runs of one recording must give equal `--state-log` files.
 
 ## Speed
 

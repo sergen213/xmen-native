@@ -1,5 +1,5 @@
 # Dear ImGui, unchanged; only the developer overlay uses it. imgui_demo.cpp is left out.
-set(imgui ${CMAKE_SOURCE_DIR}/third_party/imgui)
+set(imgui ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/imgui)
 add_library(xmn_imgui STATIC ${imgui}/imgui.cpp ${imgui}/imgui_draw.cpp ${imgui}/imgui_tables.cpp ${imgui}/imgui_widgets.cpp)
 target_include_directories(xmn_imgui SYSTEM PUBLIC ${imgui})
 target_compile_definitions(xmn_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS)

@@ -196,7 +196,7 @@ TEST_P(Textures, AddressModes) {
     EXPECT_COLOR(at(Address::Border, "1.25", 0xff000000), kBlack);
     EXPECT_COLOR(at(Address::Border, "1.25", 0xffffffff), kWhite);
     const Color custom = at(Address::Border, "-0.25", 0x80ff0040);
-    if (!near(custom, kWhite) && !near(custom, kBlack) && !near(custom, kNone)) EXPECT_COLOR(custom, {1, 0, 0.251f, 0.502f});
+    EXPECT_TRUE(near(custom, {1, 0, 0.251f, 0.502f}) || near(custom, kWhite) || near(custom, kBlack) || near(custom, kNone));
 }
 
 TEST_P(Textures, FiltersLevelsAndBias) {

@@ -65,7 +65,7 @@ int main(int count, char** arguments) {
         }
     // Raw noise behind a valid version
     for (unsigned round = 0; round < rounds; ++round) {
-        std::vector<uint32_t> t{(round & 1 ? 0xfffe0000u : 0xffff0000u) | (1 + random() % 3) << 8 | random() % 5};
+        std::vector<uint32_t> t{static_cast<uint32_t>((round & 1 ? 0xfffe0000u : 0xffff0000u) | (1 + random() % 3) << 8 | random() % 5)};
         for (unsigned n = random() % 40; n; --n) t.push_back(random() % 4 ? random() % 0x62 | (random() & 0x0f000000) : random() | 0x80000000u);
         t.push_back(0xffff);
         feed(t, random());

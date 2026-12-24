@@ -63,6 +63,7 @@ private:
 class VulkanBuffer final : public Buffer {
 public:
     VulkanBuffer(VulkanDevice& d, const BufferDesc& b) : Buffer(b), device(d) { desc_.name = ""; }
+    void describe(BufferDesc d) { d.name = ""; desc_ = d; } // what the caller asked for; the real buffer may be larger
     VulkanDevice& device;
     VkBuffer buffer = VK_NULL_HANDLE;
     VmaAllocation memory = VK_NULL_HANDLE;
@@ -126,6 +127,7 @@ enum PipelineFlags : uint8_t { kWireframe = 1, kDepthClamp = 2, kAlphaToCoverage
 // State that is set by commands. The one in the command buffer is compared with the one that is wanted.
 struct DynamicState {
     std::array<uint32_t, kMaxTargets> blend{};     // packed BlendTarget
+    std::array<uint32_t, kMaxTargets> equation{};  // of `blend`, only in the applied state: kept while blending is off
     uint32_t sample_mask = 0;
     uint8_t samples = 0, topology = 0, cull = 0, flags = 0;
     bool depth_test = false, depth_write = false, stencil = false;
@@ -323,6 +325,7 @@ private:
     void mark_bound_buffers();
 
     // ---- vk_window.cpp
+    bool create_surface();
     bool pick_surface_format();
     bool create_swapchain();
     void destroy_swapchain();

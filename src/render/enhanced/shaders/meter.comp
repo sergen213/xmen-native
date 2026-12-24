@@ -1,0 +1,27 @@
+// Average brightness of the picture, as the eye judges it, and the slow adaptation to it. The artists chose how bright each place
+// is, so only a part of the difference to a middle picture is made up, and never more than `most_stops`.
+#include "frame.glsl"
+#include "tone.glsl"
+#define EXPOSURE_ACCESS
+#include "exposure.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float part, most_stops, speed; int restart; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D scene_tex;
+shared vec2 sums[64];
+void main() {
+    // 64 x 64 places, 8 x 8 in each invocation.
+    vec2 sum = vec2(0.0);
+    for (int i = 0; i < 64; ++i) {
+        vec2 uv = (vec2(ivec2(gl_LocalInvocationID.xy) * 8 + ivec2(i & 7, i >> 3)) + 0.5) / 64.0, off = uv * 2.0 - 1.0;
+        float w = 1.0 - 0.7 * clamp(dot(off, off) * 0.5, 0.0, 1.0);
+        sum += vec2(log2(max(luma(expand(textureLod(scene_tex, uv, 0.0).rgb)), 0.002)), 1.0) * w;
+    }
+    sums[gl_LocalInvocationIndex] = sum;
+    barrier();
+    if (gl_LocalInvocationIndex != 0u) return;
+    for (int i = 1; i < 64; ++i) sum += sums[i];
+    float average = sum.x / sum.y, middle = log2(luma(expand(vec3(0.42))));
+    float wanted = clamp((middle - average) * parameters.part, -parameters.most_stops, parameters.most_stops);
+    exposure.measured = average;
+    exposure.adapted = parameters.restart != 0 ? wanted : mix(wanted, exposure.adapted, exp(-frame.depth_scale.w * parameters.speed));
+}

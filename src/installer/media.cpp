@@ -221,6 +221,8 @@ void recognise(Medium& m, const Context& context) {
     if (!m.cabinet) {
         if (!loose) {
             const bool program = std::ranges::any_of(m.discs, [](const Disc& d) { return shallowest(d.tree->files, ascii_lower(kExeName)) != nullptr; });
+            const bool saves = std::ranges::any_of(m.discs, [](const Disc& d) { return shallowest(d.tree->files, "data.dat") != nullptr; });
+            if (saves) throw Failure(Error::NotTheGame, "These are saved games, not the game. Import them on the Saves page, or with --import-saves.");
             throw Failure(Error::NotTheGame, program ? "There is only a program file here, not the game. Choose the installed game, its discs, or an archive with all of its files."
                                                      : "X-Men: The Official Game was not found here.");
         }

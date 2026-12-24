@@ -1,0 +1,56 @@
+// Joins a noisy half-size signal with that of the pictures before, along the motion of the surface. What was hidden before starts anew.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float longest, clamp_width; int valid, has_motion; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D signal;
+layout(XMN_TEX(1)) uniform sampler2D last_signal;
+layout(XMN_TEX(2)) uniform sampler2D last_memory;
+layout(XMN_TEX(3)) uniform sampler2D distance_tex;
+layout(XMN_TEX(4)) uniform sampler2D motion_tex;
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target;
+layout(XMN_IMG(1), rg16f) writeonly uniform image2D memory;   // pictures joined, distance
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), size = imageSize(target);
+    if (any(greaterThanEqual(p, size))) return;
+    vec4 now = texelFetch(signal, p, 0);
+    float z = texelFetch(distance_tex, p, 1).r, age = 0.0;
+    if (parameters.valid != 0 && !background(z)) {
+        vec2 pixel = vec2(p * 2) + 0.5;
+        vec3 here = view_at(pixel, z);
+        vec4 h = frame.previous_pixel * vec4(here, 1.0);
+        vec2 before = h.xy / max(h.w, 1e-4);
+        float expected = h.w;
+        if (parameters.has_motion != 0) {
+            vec2 moved = texelFetch(motion_tex, p * 2, 0).xy;
+            if (any(notEqual(moved, vec2(0.0)))) { before = pixel + moved; expected = z; }
+        }
+        vec2 at = (before - 0.5) * 0.5, base = floor(at), f = at - base;
+        vec4 sum = vec4(0.0);
+        float weights = 0.0, ages = 0.0;
+        for (int i = 0; i < 4 && h.w > 0.0; ++i) {
+            ivec2 o = ivec2(i & 1, i >> 1), q = ivec2(base) + o;
+            if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size))) continue;
+            vec2 m = texelFetch(last_memory, q, 0).rg, b = mix(1.0 - f, f, vec2(o));
+            if (abs(m.g - expected) > 0.05 * expected + 0.05 * METRE) continue;
+            float w = b.x * b.y;
+            sum += texelFetch(last_signal, q, 0) * w;
+            ages += m.r * w;
+            weights += w;
+        }
+        if (weights > 0.05) {
+            vec4 past = sum / weights, mean = vec4(0.0), square = vec4(0.0);
+            for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) {
+                vec4 c = texelFetch(signal, clamp(p + ivec2(x, y), ivec2(0), size - 1), 0);
+                mean += c;
+                square += c * c;
+            }
+            mean /= 9.0;
+            vec4 limit = sqrt(max(square / 9.0 - mean * mean, 0.0)) * parameters.clamp_width + 0.02;
+            vec4 held = clamp(past, mean - limit, mean + limit);
+            age = min(ages / weights * (1.0 - clamp(length((held - past).rgb) * 2.0, 0.0, 0.7)), parameters.longest);
+            now = mix(held, now, 1.0 / (age + 1.0));
+        }
+    }
+    imageStore(target, p, now);
+    imageStore(memory, p, vec4(age + 1.0, z, 0.0, 0.0));
+}

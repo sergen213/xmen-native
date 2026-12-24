@@ -131,10 +131,7 @@ std::string export_level(const Level& level, const Names& names, std::string_vie
         if (t.levels.empty()) continue;
         const auto file = std::format("{}_{:07x}", utf8(t.name), t.id);
         if (auto error = out.write_png(file, t.levels[0]); !error.empty()) return error;
-        std::string safe = file; // as Exporter writes it
-        for (auto& c : safe)
-            if (!std::isalnum(static_cast<unsigned char>(c)) && c != '.' && c != '-' && c != '_') c = '_';
-        pictures[t.id] = safe + ".png";
+        pictures[t.id] = safe_name(file) + ".png";
     }
     std::string library;
     for (std::size_t i = 0; i < level.textures.materials.size(); ++i) {
@@ -181,8 +178,11 @@ int main(int argc, char** argv) {
     Arguments files = *arguments;
     if (const auto all = collect_files(arguments->inputs)) {
         files.inputs.clear();
-        for (const auto& path : *all)
-            if (lower_extension(path) == ".zit" || std::ranges::find(arguments->inputs, path) != arguments->inputs.end()) files.inputs.push_back(path);
+        for (const auto& path : *all) {
+            const bool named = std::ranges::find(arguments->inputs, path) != arguments->inputs.end();
+            const auto file = named || lower_extension(path) != ".zit" ? Result<MappedFile>(std::unexpected("")) : MappedFile::open(path);
+            if (named || (file && identify(file->bytes(), path) == Kind::Scene)) files.inputs.push_back(path); // characters use .zit too
+        }
     }
     const bool one_file = files.inputs.size() == 1;
     return for_each_file(files, [&](const fs::path& path, Bytes data) -> Result<json> {

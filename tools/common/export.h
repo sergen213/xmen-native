@@ -27,7 +27,7 @@ private:
 
 std::vector<std::uint8_t> encode_png(const formats::Image&);
 
-// Wavefront OBJ text. Models can share one file; the placement moves them into the world.
+// Wavefront OBJ text with the y axis up. Models can share one file; the placement moves them into the world.
 class ObjWriter {
 public:
     void add(std::string_view name, const formats::Mesh&, const std::function<std::string(std::size_t slot)>& material, const formats::Instance* placement = nullptr);
@@ -38,6 +38,9 @@ private:
     std::size_t positions_ = 0, uvs_ = 0, normals_ = 0;
 };
 formats::Vec3 rotate(const formats::Quat&, const formats::Vec3&);
+
+// The file name that Exporter gives to a name.
+std::string safe_name(std::string_view name);
 
 // Writes the pictures, models, sounds or raw parts that the resource holds.
 std::string export_resource(Kind, Bytes, const Names&, std::string_view name, Exporter&);

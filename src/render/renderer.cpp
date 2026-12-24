@@ -9,6 +9,7 @@
 #include "render/pipelines.h"
 #include "render/present.h"
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -33,6 +34,12 @@ constexpr int kMaxLosses = 3;
 bool answers_the_game(const Frame& f) {
     for (const auto& c : f.commands) if (c.type == CommandType::ReadTexture || c.type == CommandType::QueryBegin) return true;
     return false;
+}
+
+bool draws_something(const Frame& f) {
+    return !f.draws.empty() || std::ranges::any_of(f.commands, [](const auto& c) {
+        return c.type == CommandType::Clear || c.type == CommandType::StretchRect || c.type == CommandType::ColorFill;
+    });
 }
 
 class RendererImpl final : public Renderer {
@@ -225,6 +232,7 @@ private:
     StepClock step_clock_;
     Pacer pacer_;
     std::unique_ptr<gpu::Device> device_;
+    std::unique_ptr<Hooks> hooks_;                 // enhanced graphics; null in Classic
     Settings settings_now_;
     std::unique_ptr<Frame> previous_, current_;    // the last two steps, while something may draw them again
     bool matched_ = false;                         // interpolator_ knows previous_ and current_
@@ -259,6 +267,7 @@ void RendererImpl::close_device() {
     offscreen_ = {};
     presenter_.reset();
     overlay_.reset();
+    if (hooks_) hooks_->device_lost();
     executor_.set_device(nullptr);
     cache_.set_device(nullptr);
     device_.reset();
@@ -400,23 +409,24 @@ void RendererImpl::drop_history() {
 
 void RendererImpl::process(std::unique_ptr<Frame> frame) {
     device_->begin_frame();
-    const int64_t begun = now_ns();
+    const int64_t begun = thread_cpu_ns();
     device_->begin_scope("frame");
-    const bool keep = keeps_frames();
+    const bool keep = keeps_frames(), part = !frame->presents;
+    const bool draws = !part || draws_something(*frame);
     // What the previous frame destroyed was kept for repeating it; nobody will do that any more.
-    executor_.release_held();
+    if (draws) executor_.release_held();
     executor_.hold_destroys(keep);
     if (!keep) drop_history();
 
-    if (!frame->presents) {
+    if (part) {                                    // the game waits for a result in the middle of a picture, or loads something
         executor_.execute(*frame, {});
         queries_ = executor_.poll_queries(false);
         device_->end_scope();
         device_->end_frame();
-        partial_ = true;
-        repeatable_ = false;
-        // The list may have destroyed what it drew with, but no later picture repeats it.
-        executor_.release_held();
+        if (draws) {                               // the frame that follows is only the rest of its picture
+            partial_ = true;
+            repeatable_ = false;
+        }
         give_back(std::move(frame));
         return;
     }
@@ -435,7 +445,7 @@ void RendererImpl::process(std::unique_ptr<Frame> frame) {
 
 void RendererImpl::repeat() {
     device_->begin_frame();
-    const int64_t begun = now_ns();
+    const int64_t begun = thread_cpu_ns();
     device_->begin_scope("frame");
     if (current_ && repeatable_) execute_shown(true);
     else present(last_picture_.get(), nullptr);
@@ -449,10 +459,16 @@ void RendererImpl::execute_shown(bool replay) {
     shown_position_ = 1;
     if (smooth) {
         if (!replay && answers_the_game(*current_)) { executor_.execute(*current_, o); o.replay = true; } // the game must see its own picture
-        if (!matched_) { interpolator_.prepare(*previous_, *current_); matched_ = true; }
+        if (!matched_) {
+            interpolator_.prepare(*previous_, *current_);
+            matched_ = true;
+            const InterpolationReport& r = interpolator_.report();
+            log::trace(Cat::Renderer, "step {}: {} 3D draws, {} matched, {} blended, {} jumped{}", current_->step, r.solid, r.matched, r.blended, r.teleported, r.cut ? ", cut" : "");
+        }
         shown_position_ = overlay_.frozen() ? 1 : step_clock_.position(now_ns());
         o.data = interpolator_.blend(shown_position_);
     }
+    o.hooks = hooks_.get();
     overlay_.apply(o);
     o.pass_timings = overlay_.visible();
     std::unique_ptr<FrameDump> dump;
@@ -538,7 +554,7 @@ void RendererImpl::finish_picture(int64_t begun, bool game_frame) {
     device_->end_scope();
     const gpu::Statistics g = device_->statistics();
     device_->end_frame();
-    const int64_t recorded = now_ns();
+    const int64_t recorded = thread_cpu_ns();
     pacer_.wait(interval_);
     if (window) device_->present();
     const int64_t shown = now_ns();

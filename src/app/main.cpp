@@ -10,7 +10,7 @@
 #include "installer/installer.h"
 #include "runtime/guest.h"
 #include "version.h"
-#include "win32/sound.h"
+#include "win32/input.h"
 #include <SDL3/SDL.h>
 #include <atomic>
 #include <csignal>
@@ -52,8 +52,10 @@ std::vector<std::string> without_task(const std::vector<std::string>& args) {
 
 // What happens before every update of the simulation, on the game's thread.
 app::Input* g_input = nullptr;
+app::StepGate g_gate;
 std::ofstream g_state_log;
 void before_step(uint64_t step) {
+    g_gate.arrive(step);
     g_input->before_step(step);
     if (g_state_log.is_open()) g_state_log << step << ' ' << game::describe_state() << '\n';
 }
@@ -116,6 +118,7 @@ int main(int argc, char** argv) {
     o.save_dir = settings.save_dir.empty() ? paths.saves() : settings.save_dir;
     o.engine_arguments = app::engine_arguments(cl);
     o.silent = cl.headless;
+    o.lockstep = cl.lockstep;
     std::error_code ec;
     const fs::path saves = fs::weakly_canonical(o.save_dir, ec), original = fs::weakly_canonical(settings.game_dir, ec);
     if (std::ranges::mismatch(original, saves).in1 == original.end())
@@ -140,6 +143,7 @@ int main(int argc, char** argv) {
     app::Size window{settings.width > 0 ? settings.width : 1280, settings.height > 0 ? settings.height : 720};
     if (cl.headless) {
         host = new app::SilentHost;
+        win32::input::focus(true);                    // nobody else will say that the game may read its input
         renderer = app::create_renderer(settings, paths, cl.validation, {}, error).release();
         if (!renderer) return fail("No graphics driver works.\n" + error, false);
     } else {
@@ -148,7 +152,7 @@ int main(int argc, char** argv) {
         window = display->window_size();
         renderer = &display->renderer();
         host = display;
-        display->on_resize([](app::Size s) { game::change_resolution(s.width, s.height); });
+        display->on_resize([](app::Size s) { return game::change_resolution(s.width, s.height); });
         if (const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay()); m && m->refresh_rate > 0) o.refresh_rate = int(m->refresh_rate + 0.5f);
     }
     if (settings.overlay) renderer->toggle_overlay();
@@ -158,6 +162,7 @@ int main(int argc, char** argv) {
     if (!cl.play_input.empty() && !input.play(cl.play_input, o.screen.width, o.screen.height, error)) return fail(error, false);
     if (!cl.state_log.empty()) { g_state_log.open(cl.state_log); if (!g_state_log) return fail("cannot write " + cl.state_log.string(), false); }
     game::set_step_hook(before_step);
+    if (cl.lockstep && !script.empty()) g_gate.close();
     if (!app::start_game(o, *host, renderer, error)) { game::restore_settings(); return fail("The game could not be started.\n" + error, !unattended); }
 
     // Scripts, recordings and measurements run beside the game; the main thread stays with the window.
@@ -166,7 +171,7 @@ int main(int argc, char** argv) {
         const auto stop = [&](const std::string& why) { std::cerr << "FAIL: " << why << '\n'; log::error(log::Cat::App, "{}", why); result = 1; };
         bool leave = unattended;
         if (!script.empty()) {
-            const auto r = app::run_script(script, cl.output_dir, input, *renderer);
+            const auto r = app::run_script(script, cl.output_dir, input, *renderer, cl.lockstep ? &g_gate : nullptr);
             if (!r.ok) stop("script " + r.error);
             leave = r.quit || !r.ok || cl.headless;
         }

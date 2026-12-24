@@ -1,0 +1,55 @@
+#pragma once
+// Shared by the parts of src/game. All of it runs on the game's main thread unless noted.
+#include "game/code.h"
+#include "game/game.h"
+#include "game/rules.h"
+#include "runtime/guest.h"
+#include <atomic>
+
+namespace xmn::game {
+// ---- places in Xmen.exe; docs/engine.md ----
+namespace at {
+inline constexpr guest::addr state = 0x8bdd3c, state_table = 0x822e30, state_time = 0x8bdd60, level = 0x8bd9fc, character = 0x8bda00;
+inline constexpr guest::addr window_width = 0x838578, window_height = 0x83857c;
+inline constexpr guest::addr camera = 0x8bdd48, interface = 0x4aaf3ac, wide_layout = 0x85cdb0, one = 0x800944;
+} // namespace at
+template <class T> T& global(guest::addr a) { return guest::ref<T>(a); }
+
+// Numbers of ours that patched instructions read; one block of guest memory.
+struct Cells {
+    float material_rate;                          // replaces 0x4bdf174 in 0x43e0e6
+    float detail_scale;                           // factor on the distance that chooses the level of detail
+    float canvas_width, canvas_height, canvas_ratio;
+    float centre_shift, right_shift;              // of the interface, against the 600 units of the original
+    int32_t menu_width, menu_height, mouse_x, mouse_y; // the 4:3 area of menus in pixels, and the mouse in it
+    uint32_t zero;
+    uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films, 0x18 game
+};
+Cells& cells();
+template <class T> uint32_t address(T& cell) { return guest::to_guest(&cell); }
+
+struct Options {                                  // what the hooks need of Settings
+    Settings::Fov fov;
+    double camera_distance = 1, draw_distance = 1, hud_scale = 1;
+    int screen_shake = 100;
+    bool draw_once = false, skip_intro = false, reduced_flashing = false;
+    Subtitles subtitles = Subtitles::Game;
+};
+const Options& options();                         // as of the last pass of the main loop
+
+// Each part adds its changes to the plan and may be called once per pass, step or picture.
+void plan_loop(Plan&);
+void plan_view(Plan&);
+void plan_interface(Plan&);
+void plan_menus(Plan&);
+void plan_films(Plan&);
+void plan_state(Plan&);
+void plan_guards(Plan&);
+
+void view_step();                                 // before a step: tuning values of the cameras
+struct ViewForPicture { ViewForPicture(); ~ViewForPicture(); guest::addr view = 0; uint16_t fov = 0, scaled = 0; float far_plane = 0; };
+void frame_hook_install();
+void interface_update();                          // the window or a setting may have changed
+void state_step();
+void set_arguments(std::string);
+} // namespace xmn::game

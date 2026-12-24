@@ -106,11 +106,10 @@ Result fixed_vertex(const FixedVertexKey& k) {
     const unsigned weights = k.pretransformed || k.vertex_blend == 255 ? 0 : std::min<unsigned>(k.vertex_blend, 3);
     const bool blended = !k.pretransformed && (weights || (k.indexed_blend && k.vertex_blend));
     const bool indexed = blended && k.indexed_blend;
-    bool generates_normal = false, generates_position = false, sphere = false;
+    bool generates_normal = false, sphere = false;
     if (!k.pretransformed)
         for (const uint8_t t : k.texcoord_index) {
             generates_normal |= t >> 4 == kCameraNormal || t >> 4 == kCameraReflection || t >> 4 == kSphere;
-            generates_position |= t >> 4 >= kCameraPosition;
             sphere |= t >> 4 == kSphere;
         }
     const bool needs_normal = (lit && lights) || generates_normal;
@@ -401,12 +400,14 @@ Result fixed_pixel(const FixedPixelKey& k) {
     const char* flat = k.common.flat ? "flat " : "";
     out += std::format("\nlayout(location = 0) {0}in vec4 v0;\nlayout(location = 1) {0}in vec4 v1;\n", flat);
     for (unsigned n = 0; n < 8; ++n)
-        if (coordinates >> n & 1) out += std::format("layout(location = {}) in vec4 T{};\n", 2 + n, n);
+        if (coordinates >> n & 1 && !k.common.point_sprite) out += std::format("layout(location = {}) in vec4 T{};\n", 2 + n, n);
     out += "layout(location = 0) out vec4 oC0;\n";
     out += kFogFunction;
     if (k.common.alpha_test) out += kAlphaFunction;
     out += "\nvoid main() {\n";
     if (temp) out += "    vec4 temp = vec4(0.0);\n";
+    for (unsigned n = 0; n < 8; ++n)
+        if (coordinates >> n & 1 && k.common.point_sprite) out += std::format("    vec4 T{} = vec4(gl_PointCoord, 0.0, 1.0);\n", n);
     out += body;
     out += k.specular ? std::format("    vec3 color = clamp({}.rgb + v1.rgb, 0.0, 1.0);\n    oC0 = vec4(fogged(color), {}.a);\n", current, current)
                       : std::format("    oC0 = vec4(fogged({0}.rgb), {0}.a);\n", current);

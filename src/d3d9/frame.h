@@ -13,6 +13,7 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace xmn::d3d9 {
@@ -110,7 +111,7 @@ enum class CommandType : uint8_t {
 };
 struct Command {
     CommandType type{};
-    uint8_t flags = 0;                            // Clear: D3DCLEAR_*; UpdateBuffer: 1 = old content is not needed; StretchRect: 1 = linear
+    uint8_t flags = 0;                            // Clear: D3DCLEAR_*; UpdateBuffer: 1 = the whole buffer is replaced; StretchRect: 1 = linear
     uint32_t index = 0;                           // Draw: Frame::draws. Clear: Frame::targets. Marker: value
     TextureResource* texture = nullptr;           // target of the operation
     TextureResource* source = nullptr;
@@ -124,13 +125,23 @@ struct Command {
     std::promise<std::vector<std::byte>>* result = nullptr; // ReadTexture: rows tightly packed in the gpu format
 };
 
+// Growing does not write zeros first: a picture has megabytes of data, and all of it gets overwritten.
+template <class T> struct Uninitialized : std::allocator<T> {
+    template <class U> struct rebind { using other = Uninitialized<U>; };
+    template <class U, class... A> void construct(U* p, A&&... a) {
+        if constexpr (sizeof...(A) == 0) ::new (static_cast<void*>(p)) U;
+        else ::new (static_cast<void*>(p)) U(std::forward<A>(a)...);
+    }
+};
+using Bytes = std::vector<std::byte, Uninitialized<std::byte>>;
+
 struct Frame {
     uint64_t number = 0;                          // counts Present calls
     uint64_t step = 0;                            // simulation step of the game that this picture shows
     bool presents = false;                        // false: a partial list, submitted because the game waits for a result
     TextureResource* back_buffer = nullptr;
     int64_t recorded_ns = 0;                      // CLOCK_MONOTONIC at Present
-    std::vector<std::byte> data;
+    Bytes data;
     std::vector<Targets> targets;
     std::vector<Draw> draws;
     std::vector<Command> commands;

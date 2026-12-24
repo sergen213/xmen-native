@@ -119,9 +119,6 @@ bool VulkanDevice::start(const DeviceDesc& d, std::string& error) {
             const VkSemaphoreCreateInfo binary{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
             if (!check(vk_.CreateSemaphore(device_, &binary, nullptr, &s), "vkCreateSemaphore")) return false;
         }
-        int width = 0, height = 0;
-        SDL_GetWindowSizeInPixels(window_, &width, &height);
-        window_size_ = uint64_t(uint32_t(width)) << 32 | uint32_t(height);
         if (!pick_surface_format()) { error = "the window offers no pixel format that can be used"; return false; }
     }
     open_pipeline_cache();
@@ -193,8 +190,7 @@ bool VulkanDevice::make_instance(const DeviceDesc& d, std::string& error) {
         messenger.pNext = nullptr;
         vk_.CreateDebugUtilsMessengerEXT(instance_, &messenger, nullptr, &messenger_);
     }
-    if (window_ && !SDL_Vulkan_CreateSurface(window_, instance_, nullptr, &surface_)) { error = std::format("no Vulkan surface for the window: {}", SDL_GetError()); return false; }
-    return true;
+    return !window_ || create_surface();
 }
 
 // ---- graphics card ----------------------------------------------------------------------------------
@@ -342,7 +338,8 @@ bool VulkanDevice::make_device(std::string& error) {
     f12.bufferDeviceAddress = features_.rays;
     f13 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = f13.pNext};
     f13.dynamicRendering = f13.synchronization2 = VK_TRUE;
-    f13.maintenance4 = VK_TRUE;                       // required by Vulkan 1.3; lets stages differ in unused outputs
+    // The next three are required of every Vulkan 1.3 driver. maintenance4 lets stages differ in unused outputs, demote is `discard`.
+    f13.maintenance4 = f13.shaderDemoteToHelperInvocation = f13.shaderTerminateInvocation = VK_TRUE;
     f.pNext = nullptr;
     chain(f, f11);
     chain(f, f12);

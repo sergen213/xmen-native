@@ -55,10 +55,12 @@ public:
     Hash128 key(Stage, std::string_view source) const;
     // Any thread. Empty on failure, with the compiler's messages in `error`. Line numbers are those of `source`.
     std::vector<uint32_t> compile(Stage, std::string_view source, const char* name, std::string& error);
+    // The first translation of a process takes some hundred milliseconds, which would be seen when all shaders so far came from the disk.
+    void warm_up();
     // From the disk only; any thread.
     std::vector<uint32_t> cached(const Hash128&) const;
 private:
-    std::vector<uint32_t> translate(Stage, std::string_view source, const char* name, const Hash128&, std::string& error);
+    std::vector<uint32_t> translate(Stage, std::string_view source, const char* name, std::string& error);
     std::string preamble(Stage) const;
     std::filesystem::path file(const Hash128&) const;
     std::filesystem::path dir_;

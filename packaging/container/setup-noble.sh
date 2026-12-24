@@ -17,7 +17,7 @@ apt-get install -y -qq --no-install-recommends \
     build-essential g++-14 ninja-build git pkg-config python3 curl ca-certificates p7zip-full file \
     desktop-file-utils appstream librsvg2-bin libgtest-dev nlohmann-json3-dev libssl-dev zlib1g-dev \
     libbz2-dev liblzma-dev libzstd-dev \
-    glslc glslang-tools spirv-tools libvulkan-dev libvulkan-memory-allocator-dev libegl-dev libgl-dev libgles-dev \
+    libshaderc-dev libvulkan-dev libvulkan-memory-allocator-dev libegl-dev libgl-dev libgles-dev \
     libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
     libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libdecor-0-dev libdrm-dev libgbm-dev \
     libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libusb-1.0-0-dev \

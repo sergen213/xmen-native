@@ -1,5 +1,9 @@
 #@ include new-profile
 # New game to the first playable mission: Lady Liberty, Wolverine.
+key Down
+wait 500
+key Up
+wait 500
 key Return
 wait 5000
 shot 09-mission-map.png
@@ -30,7 +34,7 @@ key j
 wait 200
 shot 17-quick-attack.png
 wait 1000
-key k
+key l
 wait 200
 shot 18-heavy-attack.png
 wait 1000

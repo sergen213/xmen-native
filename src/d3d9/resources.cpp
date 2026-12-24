@@ -8,7 +8,6 @@ namespace xmn::d3d9 {
 std::recursive_mutex g_lock;
 Counters g_counters;
 namespace {
-using Lock = std::lock_guard<std::recursive_mutex>;
 std::atomic<uint32_t> g_next_id{1};
 addr g_vtables[size_t(Kind::Count)][8]{};
 
@@ -111,6 +110,9 @@ void upload(Texture& to, uint32_t level, uint32_t layer, const Box& b, addr memo
     if (!to.resource || !memory || b.right <= b.left || b.bottom <= b.top) return;
     SubResource& s = to.sub(level, layer);
     Box box = b;
+    box.right = std::min(box.right, from.compressed ? ~0u : s.width);
+    box.bottom = std::min(box.bottom, from.compressed ? ~0u : s.height);
+    if (box.right <= box.left || box.bottom <= box.top) return;
     if (from.compressed) { box.left &= ~3u; box.top &= ~3u; box.right = std::min((box.right + 3) & ~3u, s.width); box.bottom = std::min((box.bottom + 3) & ~3u, s.height); }
     const uint32_t w = box.right - box.left, h = box.bottom - box.top, d = std::max(box.back - box.front, 1u);
     const std::byte* src = guest::ptr<std::byte>(memory) + size_t(box.front) * layout.slice + (from.compressed ? size_t(box.top / 4) * layout.pitch + size_t(box.left / 4) * from.bytes : size_t(box.top) * layout.pitch + size_t(box.left) * from.bytes);
@@ -118,7 +120,9 @@ void upload(Texture& to, uint32_t level, uint32_t layer, const Box& b, addr memo
     data.resize((data.size() + 15) & ~size_t(15));
     const uint32_t at = uint32_t(data.size());
     const uint32_t pitch = convert_rows(from, src, layout.pitch, w, h, d, layout.slice, data);
-    if (!level && !layer && w == s.width && h == s.height) to.resource->content_hash = hash_bytes(guest::ptr<std::byte>(memory), layout.slice);
+    const bool whole = w == s.width && h == s.height && d == s.depth;
+    if (whole) s.gpu_newer = false;
+    if (whole && !level && !layer && !to.resource->dynamic) to.resource->content_hash = hash_bytes(data.data() + at, data.size() - at);
     Command& c = add(CommandType::UpdateTexture);
     c.texture = to.resource;
     c.region = {level, layer, box.left, box.top, box.front, w, h, d};
@@ -208,11 +212,15 @@ uint32_t lock_sub(Texture& t, uint32_t level, uint32_t layer, const Box* box, ui
     if (level >= t.levels || layer >= t.layers) return D3DERR_INVALIDCALL;
     SubResource& s = t.sub(level, layer);
     if (s.locked) return D3DERR_INVALIDCALL;
+    const Box b = box ? *box : Box{0, 0, s.width, s.height, 0, s.depth};
+    const uint32_t right = t.format.compressed ? (s.width + 3) & ~3u : s.width, bottom = t.format.compressed ? (s.height + 3) & ~3u : s.height;
+    if (b.left > b.right || b.top > b.bottom || b.front > b.back || b.right > right || b.bottom > bottom || b.back > s.depth) return D3DERR_INVALIDCALL;
     const addr memory = t.memory(s);
     if (!memory) return E_OUTOFMEMORY;
-    if (t.usage & USAGE_RENDERTARGET && t.pool == POOL_DEFAULT && !(flags & LOCK_DISCARD)) read_back(t, level, layer, t, level, layer);
-    const Box b = box ? *box : Box{0, 0, s.width, s.height, 0, s.depth};
-    if (b.left > b.right || b.top > b.bottom || b.right > ((s.width + 3) & ~3u) || b.bottom > ((s.height + 3) & ~3u) || b.back > s.depth) return D3DERR_INVALIDCALL;
+    if (((t.usage & USAGE_RENDERTARGET && t.pool == POOL_DEFAULT) || s.gpu_newer) && !(flags & LOCK_DISCARD)) {
+        read_back(t, level, layer, t, level, layer);
+        s.gpu_newer = false;
+    }
     s.locked = true;
     s.lock_writes = !(flags & LOCK_READONLY);
     s.dirty = b;
@@ -329,7 +337,6 @@ uint32_t b_Lock(ComObject* c, uint32_t offset, uint32_t bytes, addr* out, uint32
     if (!(flags & LOCK_READONLY)) {
         b->dirty_low = std::min(b->dirty_low, offset);
         b->dirty_high = std::max(b->dirty_high, offset + bytes);
-        if (flags & LOCK_DISCARD) b->discard = true;
     }
     *out = b->memory + offset;
     return D3D_OK;
@@ -340,14 +347,15 @@ uint32_t b_Unlock(ComObject* c) {
     if (!b->locks) return D3DERR_INVALIDCALL;
     if (--b->locks || b->dirty_low >= b->dirty_high) return D3D_OK;
     ++b->version;
-    if (b->resource) {
+    b->written = g_device->frame_number;
+    if (!b->dynamic) {
         const uint32_t at = put(guest::ptr(b->memory + b->dirty_low), b->dirty_high - b->dirty_low, 16);
         Command& u = add(CommandType::UpdateBuffer);
         u.buffer = b->resource;
         u.region.x = b->dirty_low; u.data = at; u.bytes = b->dirty_high - b->dirty_low;
-        u.flags = b->discard;
+        u.flags = u.bytes == b->size;                // DISCARD does not count: Direct3D ignores it for buffers that are not dynamic
     }
-    b->dirty_low = ~0u; b->dirty_high = 0; b->discard = false;
+    b->dirty_low = ~0u; b->dirty_high = 0;
     return D3D_OK;
 }
 uint32_t b_GetType(ComObject* c) { return object<Buffer>(c)->index ? RTYPE_INDEXBUFFER : RTYPE_VERTEXBUFFER; }
@@ -368,16 +376,21 @@ uint32_t sh_GetFunction(ComObject* c, void* out, uint32_t* bytes) {
     *bytes = n;
     return D3D_OK;
 }
-uint32_t sb_Capture(ComObject* c) { Lock l(g_lock); object<StateBlock>(c)->capture(g_device->state); return D3D_OK; }
-uint32_t sb_Apply(ComObject* c) { Lock l(g_lock); object<StateBlock>(c)->apply(); return D3D_OK; }
+uint32_t sb_Capture(ComObject* c) { Lock l(g_lock); if (g_device->recording) return D3DERR_INVALIDCALL; object<StateBlock>(c)->capture(g_device->state); return D3D_OK; }
+uint32_t sb_Apply(ComObject* c) { Lock l(g_lock); if (g_device->recording) return D3DERR_INVALIDCALL; object<StateBlock>(c)->apply(); return D3D_OK; }
 
 uint32_t q_GetType(ComObject* c) { return object<Query>(c)->type; }
 uint32_t q_GetDataSize(ComObject* c) { switch (object<Query>(c)->type) { case 10: case 12: return 8; default: return 4; } }
 uint32_t q_Issue(ComObject* c, uint32_t flags) {
     Lock l(g_lock);
     auto* q = object<Query>(c);
+    if (flags & 2 && q->type != 9) return D3DERR_INVALIDCALL;
+    if (q->type == 9 && q->state == Query::Issued && !q->resource->ready) { // the renderer still has to answer the last one; that must not look like the new answer
+        add(CommandType::DestroyQuery).query = q->resource;
+        q->resource = new QueryResource;
+        q->resource->id = g_next_id++;
+    }
     if (flags & 2) { // BEGIN
-        if (q->type != 9) return D3DERR_INVALIDCALL;
         q->resource->ready = false;
         add(CommandType::QueryBegin).query = q->resource;
         q->state = Query::Building;
@@ -388,7 +401,7 @@ uint32_t q_Issue(ComObject* c, uint32_t flags) {
             add(CommandType::QueryEnd).query = q->resource;
         }
         q->state = Query::Issued;
-        q->end_frame = g_device->frame->number;
+        q->end_frame = g_device->frame_serial;
     }
     return D3D_OK;
 }
@@ -399,7 +412,7 @@ uint32_t q_GetData(ComObject* c, void* out, uint32_t bytes, uint32_t flags) {
     uint64_t value = 1;                              // events: the picture will be finished in order anyway
     if (q->type == 9 && q->state == Query::Issued) {
         if (!q->resource->ready) {
-            if (flags & 1 && q->end_frame == g_device->frame->number) { submit(false); q->end_frame = ~0ull; }
+            if (flags & 1 && q->end_frame == g_device->frame_serial) submit(false);
             if (g_sink && !guest::has_exited()) return S_FALSE;
         }
         value = q->resource->samples;
@@ -415,10 +428,29 @@ uint32_t q_GetData(ComObject* c, void* out, uint32_t bytes, uint32_t flags) {
 Buffer::Buffer(bool i, uint32_t n, uint32_t u, uint32_t f, uint32_t p)
     : Object(i ? Kind::IndexBuffer : Kind::VertexBuffer), index(i), size(n), usage(u), format(f), pool(p), memory(guest::alloc(n)), dynamic(u & USAGE_DYNAMIC || p == POOL_SYSTEMMEM) {
     ++g_counters.buffers;
-    if (dynamic) return;
+    written = g_device->frame_number;
+    if (!dynamic) create_resource();
+}
+void Buffer::create_resource() {
     resource = new BufferResource;
-    resource->id = g_next_id++; resource->size = n; resource->index = i; resource->index32 = f == F_INDEX32;
+    resource->id = g_next_id++; resource->size = size; resource->index = index; resource->index32 = format == F_INDEX32;
     add(CommandType::CreateBuffer).buffer = resource;
+}
+bool on_gpu(Buffer& b) {
+    if (!b.dynamic) return true;
+    if (b.locks) return false;                       // the game may be writing at this moment
+    if (b.resource && b.resource_version == b.version) return true;
+    if (g_device->frame_number < b.written + b.patience) return false;
+    if (!b.resource) b.create_resource();
+    Command& u = add(CommandType::UpdateBuffer);
+    u.buffer = b.resource;
+    u.flags = 1;
+    u.bytes = b.size;
+    const uint32_t at = put(guest::ptr(b.memory), b.size, 16);
+    u.data = at;
+    b.resource_version = b.version;
+    b.patience = std::min(b.patience * 2, 1000u);
+    return true;
 }
 Buffer::~Buffer() {
     if (resource) add(CommandType::DestroyBuffer).buffer = resource;

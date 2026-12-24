@@ -25,7 +25,14 @@ bool equal_ascii_nocase(std::string_view a, std::string_view b) {
 }
 } // namespace
 
+Paths Paths::below(const fs::path& folder) { return {folder / "data", folder / "config", folder / "cache", folder / "state"}; }
+
 Paths Paths::from_environment() {
+    // Inside an AppImage the program lies in a read-only mount; $APPIMAGE names the file the user started.
+    std::error_code ec;
+    const char* image = std::getenv("APPIMAGE");
+    const fs::path program = image && image[0] == '/' ? fs::path(image) : fs::read_symlink("/proc/self/exe", ec);
+    if (const fs::path portable = program.parent_path() / "xmen-native-data"; program.is_absolute() && fs::is_directory(portable, ec)) return below(portable);
     return {xdg("XDG_DATA_HOME", ".local/share"), xdg("XDG_CONFIG_HOME", ".config"), xdg("XDG_CACHE_HOME", ".cache"), xdg("XDG_STATE_HOME", ".local/state")};
 }
 

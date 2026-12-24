@@ -3,6 +3,7 @@
   "libglib2.0-0t64": "LGPL-2.1-or-later",
   "liblzma5": "LicenseRef-Public-Domain",
   "libpcre2-8-0": "BSD-3-Clause WITH PCRE2-exception",
+  "libshaderc1": "Apache-2.0",
   "libssl3t64": "Apache-2.0",
   "libxcb-cursor0": "MIT",
   "libxcb-icccm4": "MIT",

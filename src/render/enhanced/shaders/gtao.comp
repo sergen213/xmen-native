@@ -1,0 +1,46 @@
+// Ambient occlusion at half size: on both sides of a few directions, the highest horizon in the depth buffer limits the open part
+// of the hemisphere (GTAO, Jimenez et al., "Practical Realtime Strategies for Accurate Indirect Occlusion").
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float radius; int slices, steps; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_TEX(1)) uniform sampler2D normal_tex;
+layout(XMN_IMG(0), rg16f) writeonly uniform image2D target; // open share, distance
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    float z = texelFetch(distance_tex, p, 1).r;
+    if (background(z)) { imageStore(target, p, vec4(1.0, z, 0.0, 0.0)); return; }
+    vec2 pixel = vec2(p * 2) + 0.5;
+    vec3 here = view_at(pixel, z), n = decode_normal(texelFetch(normal_tex, p * 2, 0).xy), v = normalize(-here);
+    float reach = parameters.radius, wide = reach / z * abs(frame.project.x), seen = clamp(wide / 6.0 - 0.3, 0.0, 1.0);
+    if (seen <= 0.0) { imageStore(target, p, vec4(1.0, z, 0.0, 0.0)); return; }
+    wide = min(wide, frame.size.y * 0.25);
+    float turn = pattern(p), shift = fract(turn * 7.0 + 0.2), open = 0.0;
+    here -= here * 0.0005;                          // against the rounding of the depth buffer
+    for (int i = 0; i < parameters.slices; ++i) {
+        float angle = (float(i) + turn) * kPi / float(parameters.slices);
+        vec2 on_screen = vec2(cos(angle), sin(angle));
+        vec3 direction = vec3(on_screen.x, -on_screen.y, 0.0), plane = direction - dot(direction, v) * v, axis = normalize(cross(plane, v));
+        vec3 projected = n - axis * dot(n, axis);
+        float share = max(length(projected), 1e-4), cosine = clamp(dot(projected, v) / share, 0.0, 1.0);
+        float tilt = sign(dot(plane, projected)) * acos(cosine);
+        for (int side = 0; side < 2; ++side) {
+            float low = cos(tilt + (side == 0 ? 0.5 : -0.5) * kPi), horizon = low;
+            for (int s = 0; s < parameters.steps; ++s) {
+                float t = (float(s) + shift) / float(parameters.steps);
+                t = t * t * wide + 2.0;
+                vec2 at = pixel + on_screen * (side == 0 ? t : -t);
+                if (!inside_picture(at)) break;
+                int level = clamp(int(log2(t) - 3.0), 0, 4);
+                ivec2 texel = min(ivec2(at) >> level, textureSize(distance_tex, level) - 1);
+                vec3 to = view_at(vec2(texel << level) + 0.5, texelFetch(distance_tex, texel, level).r) - here;
+                float far = length(to), counts = clamp(2.0 - 2.0 * far / reach, 0.0, 1.0);
+                horizon = max(horizon, mix(low, dot(to, v) / max(far, 1e-5), counts));
+            }
+            float h = (side == 0 ? 1.0 : -1.0) * acos(clamp(horizon, -1.0, 1.0));
+            open += share * 0.25 * (cosine + 2.0 * h * sin(tilt) - cos(2.0 * h - tilt));
+        }
+    }
+    imageStore(target, p, vec4(mix(1.0, clamp(open / float(parameters.slices), 0.0, 1.0), seen), z, 0.0, 0.0));
+}

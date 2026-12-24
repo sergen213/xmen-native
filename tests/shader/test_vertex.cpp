@@ -101,6 +101,7 @@ TEST_F(Vertex, Arithmetic11) {
         {"m3x4 r0, v1, c10", {A[0], 2 * A[1], 3 * A[2], A[0] + A[1] + A[2]}},
         {"mov r0, v2\nm3x3 r0.xyz, v1, c10", {A[0], 2 * A[1], 3 * A[2], B[3]}},
         {"mov r0, v2\nm3x2 r0.xy, v1, c10", {A[0], 2 * A[1], B[2], B[3]}},
+        {"mov r0, v2\nm3x3 r0, v1, c10", {A[0], 2 * A[1], 3 * A[2], B[3]}}, // writes three components, whatever the mask
         {"mov r0, v1\nm3x3 r0.xyz, r0, c10", {A[0], 2 * A[1], 3 * A[2], A[3]}}, // source and destination are the same
         {"def c50, 0.1, 0.2, 0.3, 0.4\nadd r0, c50, c50.x", {0.2f, 0.3f, 0.4f, 0.5f}},
         {"def c50, 2, 2, 2, 2\ndef c51, 3, 3, 3, 3\nmad r0, c50, c51, c50", all(8)},

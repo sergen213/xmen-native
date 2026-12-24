@@ -1,0 +1,51 @@
+// One bounce of light from what is on the screen, at half size. Walks out like gtao.comp; whatever rises above the horizon so far
+// adds the light it sends, weighted by the angle it newly covers.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float radius; int slices, steps; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_TEX(1)) uniform sampler2D normal_tex;
+layout(XMN_TEX(2)) uniform sampler2D radiance_tex;
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target; // light, distance
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    float z = texelFetch(distance_tex, p, 1).r;
+    if (background(z)) { imageStore(target, p, vec4(0.0, 0.0, 0.0, z)); return; }
+    vec2 pixel = vec2(p * 2) + 0.5;
+    vec3 here = view_at(pixel, z), n = decode_normal(texelFetch(normal_tex, p * 2, 0).xy), v = normalize(-here);
+    float reach = parameters.radius, wide = min(reach / z * abs(frame.project.x), frame.size.y * 0.4);
+    float turn = still_noise(vec2(p) + float(frame.counts.x & 63u) * 5.588238), shift = fract(turn * 7.0 + float(frame.counts.x & 63u) * 0.618034);
+    vec3 light = vec3(0.0);
+    here -= here * 0.0005;
+    for (int i = 0; i < parameters.slices; ++i) {
+        float angle = (float(i) + turn) * kPi / float(parameters.slices);
+        vec2 on_screen = vec2(cos(angle), sin(angle));
+        vec3 direction = vec3(on_screen.x, -on_screen.y, 0.0), plane = direction - dot(direction, v) * v, axis = normalize(cross(plane, v));
+        vec3 projected = n - axis * dot(n, axis);
+        float tilt = sign(dot(plane, projected)) * acos(clamp(dot(projected, v) / max(length(projected), 1e-4), 0.0, 1.0));
+        for (int side = 0; side < 2; ++side) {
+            float horizon = cos(tilt + (side == 0 ? 0.5 : -0.5) * kPi);
+            for (int s = 0; s < parameters.steps; ++s) {
+                float t = (float(s) + shift) / float(parameters.steps);
+                t = t * t * wide + 2.0;
+                vec2 at = pixel + on_screen * (side == 0 ? t : -t);
+                if (!inside_picture(at)) break;
+                int level = clamp(int(log2(t) - 3.0), 0, 4);
+                ivec2 texel = min(ivec2(at) >> level, textureSize(distance_tex, level) - 1), source = texel << level;
+                float hit_z = texelFetch(distance_tex, texel, level).r;
+                if (background(hit_z)) continue;
+                vec3 to = view_at(vec2(source) + 0.5, hit_z) - here;
+                float far = length(to);
+                to /= max(far, 1e-5);
+                float c = dot(to, v);
+                if (c <= horizon) continue;
+                float turned_here = clamp(-dot(decode_normal(texelFetch(normal_tex, source, 0).xy), to) * 4.0, 0.0, 1.0); // light leaves on the front side only
+                vec3 sent = textureLod(radiance_tex, at * frame.size.zw, max(float(level) - 1.0, 0.0)).rgb;
+                light += sent * (c - horizon) * clamp(dot(n, to), 0.0, 1.0) * turned_here * clamp(2.0 - 2.0 * far / reach, 0.0, 1.0);
+                horizon = c;
+            }
+        }
+    }
+    imageStore(target, p, vec4(light / float(parameters.slices), z));
+}

@@ -17,6 +17,7 @@ struct SessionOptions {
     Size screen;                                      // of the game's screen and picture
     int refresh_rate = 60;
     bool silent = false;                              // no sound device
+    bool lockstep = false;                            // time moves with the simulation only
 };
 win32::Options win32_options(const SessionOptions&);
 // Loads the player's executable with its library and starts it. One session per process.
@@ -25,4 +26,5 @@ bool start_game(const SessionOptions&, win32::Host&, d3d9::FrameSink*, std::stri
 void end_game(int seconds = 15);
 // What the game does with keys right now. Any thread; Menu before it runs.
 InputMode input_mode();
+int character();                                      // the engine's number of the character played, 0 Wolverine; -1 before the game runs
 } // namespace xmn::app

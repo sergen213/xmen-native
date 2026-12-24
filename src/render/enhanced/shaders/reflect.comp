@@ -1,0 +1,55 @@
+// Reflections of what is on the screen, at half size: a walk through the depth buffer along the mirrored view.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_UBO(1), std140) uniform Parameters { float reach, thickness; int steps; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_TEX(1)) uniform sampler2D normal_tex;
+layout(XMN_TEX(2)) uniform sampler2D radiance_tex;
+layout(XMN_TEX(3)) uniform sampler2D material_tex;
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target; // light * certainty, certainty
+#include "mirror.glsl"
+float behind(vec2 at, float ray) { return ray - texelFetch(distance_tex, ivec2(at), 0).r; }
+vec4 reflected(ivec2 p) {
+    float z = texelFetch(distance_tex, p, 1).r;
+    if (background(z)) return vec4(0.0);
+    vec2 pixel = vec2(p * 2) + 0.5;
+    vec3 here = view_at(pixel, z), n = decode_normal(texelFetch(normal_tex, p * 2, 0).xy);
+    vec2 mirror = mirror_of(p * 2, z, n);
+    if (mirror.x <= 0.0) return vec4(0.0);
+    vec3 r = reflect(normalize(here), n);
+    float reach = parameters.reach, tolerance = z * 0.001 + 0.003 * METRE;
+    vec3 start = here + n * tolerance * 2.0, end = start + r * reach;
+    if (end.z < start.z * 0.05) { reach *= (start.z * 0.95) / (start.z - end.z); end = start + r * reach; } // not behind the camera
+    vec2 a = pixel_of(start), b = pixel_of(end);
+    float a_w = 1.0 / start.z, b_w = 1.0 / end.z, before = 0.0, noise = still_noise(vec2(p) + float(frame.counts.x & 63u) * 5.588238);
+    if (max(abs(b.x - a.x), abs(b.y - a.y)) < 1.0) return vec4(0.0);
+    for (int i = 0; i < parameters.steps; ++i) {
+        float t = (float(i) + noise) / float(parameters.steps);
+        t = t * (0.3 + 0.7 * t);
+        vec2 at = mix(a, b, t);
+        if (!inside_picture(at)) return vec4(0.0);
+        float ray = 1.0 / mix(a_w, b_w, t);
+        if (behind(at, ray) > tolerance) {
+            float low = before, high = t;
+            for (int k = 0; k < 5; ++k) {
+                float middle = 0.5 * (low + high);
+                if (behind(mix(a, b, middle), 1.0 / mix(a_w, b_w, middle)) > tolerance) high = middle; else low = middle;
+            }
+            at = mix(a, b, high);
+            ray = 1.0 / mix(a_w, b_w, high);
+            if (behind(at, ray) > parameters.thickness + ray * 0.01) { before = t; continue; } // passes behind a thing
+            float length_part = clamp(length(view_at(at, ray) - start) / parameters.reach, 0.0, 1.0);
+            vec2 uv = at * frame.size.zw, edge = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - uv);
+            float front = smoothstep(0.1, -0.1, dot(decode_normal(texelFetch(normal_tex, ivec2(at), 0).xy), r));
+            float sure = edge.x * edge.y * front * (1.0 - smoothstep(0.6, 1.0, length_part));
+            float blur = log2(1.0 + mirror.y * length_part * parameters.reach / ray * abs(frame.project.x) * 0.25);
+            return vec4(min(textureLod(radiance_tex, uv, blur).rgb, 8.0), 1.0) * sure;
+        }
+        before = t;
+    }
+    return vec4(0.0);
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (all(lessThan(p, imageSize(target)))) imageStore(target, p, reflected(p));
+}

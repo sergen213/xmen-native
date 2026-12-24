@@ -62,7 +62,7 @@ QLineEdit:focus { border: 2px solid @focus; padding: 7px 9px; }
 QTableWidget, QListWidget, QPlainTextEdit { background: @surface; alternate-background-color: @window; border: 1px solid @border; border-radius: 8px; }
 QTableWidget:focus, QListWidget:focus, QPlainTextEdit:focus { border: 2px solid @focus; }
 QTableWidget::item, QListWidget::item { padding: 7px 8px; }
-QTableWidget::item:selected, QListWidget::item:selected { background: @accent; color: @on_accent; }
+QTableWidget::item:selected, QListWidget::item:selected { background: @border; color: @text; border-left: 4px solid @accent; }
 QHeaderView::section { background: @window; color: @muted; border: none; border-bottom: 1px solid @border; padding: 7px 8px; font-weight: 600; }
 QPlainTextEdit { font-family: monospace; font-size: 13px; }
 
@@ -141,6 +141,7 @@ QIcon icon(const QString& name, const QColor& color) {
         svg.render(&painter);
         painter.end();
         out.addPixmap(pixmap);
+        out.addPixmap(pixmap, QIcon::Selected); // or Qt tints it in a selected row
     }
     return out;
 }

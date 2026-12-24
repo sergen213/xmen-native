@@ -9,7 +9,7 @@ namespace xmn::app {
 struct CommandLine {
     enum class Task { Play, Help, Version, Launcher, Installer, SelfTest, Diagnostics, ListVersions, ListMissions, Benchmark, BenchmarkAll };
     Task task = Task::Play;
-    bool skip_launcher = false, headless = false, safe_mode = false, trace_api = false, validation = false;
+    bool skip_launcher = false, headless = false, safe_mode = false, trace_api = false, validation = false, lockstep = false;
     std::string level, character;                    // the engine's names: "Alk.AlkWOB", "Wolverine"
     bool no_movies = false;
     int benchmark_seconds = 20;

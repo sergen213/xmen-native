@@ -55,7 +55,7 @@ zlib: zlib|zlib-ng-compat
 JSON: nlohmann-json
 Vulkan headers: vulkan-headers
 Vulkan memory allocator: vulkan-memory-allocator
-shader compiler: shaderc|glslang
+shader compiler: shaderc
 OpenGL headers: libglvnd
 unit tests: gtest
 archives: libarchive'
@@ -89,7 +89,7 @@ zlib: zlib1g-dev
 JSON: nlohmann-json3-dev
 Vulkan headers: libvulkan-dev
 Vulkan memory allocator: libvulkan-memory-allocator-dev
-shader compiler: glslc|glslang-tools
+shader compiler: libshaderc-dev
 OpenGL headers: libgl-dev
 OpenGL headers: libegl-dev
 unit tests: libgtest-dev
@@ -125,7 +125,7 @@ zlib: zlib-ng-compat-devel|zlib-devel
 JSON: json-devel
 Vulkan headers: vulkan-headers
 Vulkan memory allocator: VulkanMemoryAllocator-devel
-shader compiler: glslc|glslang
+shader compiler: libshaderc-devel
 OpenGL headers: libglvnd-devel
 unit tests: gtest-devel
 archives: libarchive-devel'

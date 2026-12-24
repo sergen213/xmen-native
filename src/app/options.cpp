@@ -57,6 +57,7 @@ Diagnostics
   --script FILE                 run a test script (docs/testing.md)
   --output-dir DIR              where scripts put pictures
   --record-input FILE | --play-input FILE   input by simulation step
+  --lockstep                    a clock that only the simulation moves, so that equal input gives equal runs; no sound
   --state-log FILE              one line about the game for every simulation step
   --dump-frame DIR              write everything one picture consists of
   --trace-api                   log every call of the game to Windows
@@ -78,7 +79,7 @@ struct Arguments {
 
     bool next(std::string& out) {
         if (at >= list.size()) return false;
-        if (list[at].second && error.empty()) error = list[at - 1].first + " takes no value";
+        if (list[at].second) { error = list[at - 1].first + " takes no value"; return false; }
         out = list[at++].first;
         return true;
     }
@@ -194,6 +195,7 @@ CommandLine parse(const std::vector<std::string>& args, Paths& paths, Settings& 
         else if (a == "--output-dir") c.output_dir = in.value();
         else if (a == "--record-input") c.record_input = in.value();
         else if (a == "--play-input") c.play_input = in.value();
+        else if (a == "--lockstep") c.lockstep = true;
         else if (a == "--state-log") c.state_log = in.value();
         else if (a == "--dump-frame") c.dump_frame = in.value();
         else if (a == "--trace-api") c.trace_api = true;

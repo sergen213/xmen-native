@@ -1,0 +1,99 @@
+// The main loop: one step or one picture per pass (0x449840), and what depends on the number of pictures.
+#include "core/log.h"
+#include "game/internal.h"
+#include "win32/host.h"
+#include <chrono>
+#include <thread>
+
+namespace xmn::game {
+namespace {
+std::atomic<uint64_t> g_step{0};
+std::atomic<void (*)(uint64_t)> g_step_hook{nullptr};
+std::atomic<bool> g_lockstep{false};
+StepClock g_clock;
+int64_t g_start = 0, g_last_picture = 0;
+guest::addr g_animate = 0;
+uint32_t g_picture_random = 0xdeadbeef;           // for animated materials; the game's own generator belongs to the simulation
+
+constexpr guest::addr kBooked = 0x49cf1fc, kDue = 0x4ab6b44, kStart = 0x4ab6b48, kRandom = 0x4bdf178;
+constexpr guest::addr kDecide = 0x449a00, kLeave = 0x449aa5;
+
+// Films are decoded once per pass, and the loading threads share the device with this one.
+bool may_wait() {
+    if (global<uint32_t>(0x4aaf464) || global<uint32_t>(at::state) == 4) return false;
+    const guest::addr films = global<guest::addr>(0x4aadd48) ? global<guest::addr>(0x4aadd4c) : 0;
+    return !films || !global<guest::addr>(films);
+}
+
+void begin_step() {
+    const uint64_t n = ++g_step;
+    interface_update();
+    view_step();
+    state_step();
+    if (const auto hook = g_step_hook.load()) hook(n);
+}
+
+// Inside 0x449840, where it has read the counter and is about to compute the time. Only the arithmetic is replaced: the original
+// keeps the time in 32 bit floats, which lose whole milliseconds after some hours.
+void decide(guest::Call& c) {
+    if (global<float>(kStart) <= 0) {             // first pass: the original stores its start
+        g_start = win32::clock_ns();
+        g_clock = {global<uint32_t>(kBooked)};
+        return;
+    }
+    const double now = double(win32::clock_ns() - g_start) / 1e6;
+    g_clock.booked = global<uint32_t>(kBooked);   // set to 0 when the device was lost
+    StepClock::Pass pass;
+    if (g_lockstep) {
+        pass = g_clock.drawn ? StepClock::Pass::Step : StepClock::Pass::Picture;
+        g_clock.drawn = !g_clock.drawn;
+        if (pass == StepClock::Pass::Step) { g_clock.booked += 33; win32::advance_clock(33'000'000); }
+    } else {
+        pass = g_clock.next(now, options().draw_once && may_wait());
+    }
+    if (pass == StepClock::Pass::Wait) {          // back to the message loop shortly before the step, so it gets the newest input
+        const double ms = g_clock.due_in(now);
+        if (ms > 0.05) std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(std::min(ms, 33.0)));
+        c.r.eip = kLeave;
+        return;
+    }
+    const bool step = pass == StepClock::Pass::Step;
+    global<uint32_t>(kBooked) = g_clock.booked;
+    global<uint8_t>(kDue) = step;
+    global<float>(0x49cf200) = global<float>(0x800c94);
+    float* locals = reinterpret_cast<float*>(c.args); // esp
+    locals[2] = float(now);
+    locals[3] = global<float>(0x800c94);
+    c.r.eax = g_clock.booked;
+    c.r.eip = kDecide;
+    if (step) begin_step();
+}
+
+void draw_picture(guest::Call& c) {
+    const int64_t now = win32::clock_ns();
+    cells().material_rate = global<float>(0x4bdf174) * material_factor(double(now - g_last_picture) / 1e6);
+    g_last_picture = now;
+    cells().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
+    const ViewForPicture view;
+    c.r.eax = guest::call(0x422f30);
+}
+
+void animate_materials(guest::Call& c) {
+    uint32_t& random = global<uint32_t>(kRandom);
+    std::swap(random, g_picture_random);
+    c.r.eax = guest::call(g_animate, {c.args[0]});
+    std::swap(random, g_picture_random);
+}
+} // namespace
+
+uint64_t step() { return g_step.load(std::memory_order_relaxed); }
+void set_step_hook(void (*hook)(uint64_t)) { g_step_hook = hook; }
+void set_lockstep(bool on) { g_lockstep = on; }
+
+void plan_loop(Plan& plan) {
+    plan.before(0x449875, "f30f1005486bab04", "game step", &decide);
+    plan.call(0x449a29, 0x422f30, "game picture", &draw_picture, 0);
+    plan.instead(0x43e080, "558bec83e4e0", "animate materials", &animate_materials, 0, &g_animate);
+    plan.operand(0x43e0e6, "f30f590574f1bd04", address(cells().material_rate));
+}
+} // namespace xmn::game

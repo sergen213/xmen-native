@@ -1,0 +1,11 @@
+#@ arguments -noMovies -Level=Statue.StatueB
+#@ save supplied
+# Straight into the first mission with the real clock, to measure frame times. Run it with XMN_REF_GPU=1.
+wait_file director.xml 120
+wait 12000
+shot 01.png
+stats still 300
+trace still 4
+hold w 1500
+shot 02.png
+wait 1000

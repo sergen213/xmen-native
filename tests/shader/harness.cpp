@@ -28,7 +28,7 @@ namespace {
     X(PFNGLGETNAMEDBUFFERSUBDATAPROC, GetNamedBufferSubData) X(PFNGLDELETEBUFFERSPROC, DeleteBuffers) X(PFNGLBINDBUFFERBASEPROC, BindBufferBase) \
     X(PFNGLCREATEVERTEXARRAYSPROC, CreateVertexArrays) X(PFNGLBINDVERTEXARRAYPROC, BindVertexArray) X(PFNGLVERTEXATTRIB4FVPROC, VertexAttrib4fv) \
     X(PFNGLDRAWARRAYSPROC, DrawArrays) X(PFNGLENABLEPROC, Enable) X(PFNGLDISABLEPROC, Disable) X(PFNGLGETERRORPROC, GetError) \
-    X(PFNGLCLIPCONTROLPROC, ClipControl) X(PFNGLVIEWPORTPROC, Viewport) X(PFNGLCREATEFRAMEBUFFERSPROC, CreateFramebuffers) \
+    X(PFNGLCLIPCONTROLPROC, ClipControl) X(PFNGLFRONTFACEPROC, FrontFace) X(PFNGLPOINTPARAMETERIPROC, PointParameteri) X(PFNGLVIEWPORTPROC, Viewport) X(PFNGLCREATEFRAMEBUFFERSPROC, CreateFramebuffers) \
     X(PFNGLNAMEDFRAMEBUFFERTEXTUREPROC, NamedFramebufferTexture) X(PFNGLNAMEDFRAMEBUFFERDRAWBUFFERSPROC, NamedFramebufferDrawBuffers) \
     X(PFNGLNAMEDFRAMEBUFFERREADBUFFERPROC, NamedFramebufferReadBuffer) \
     X(PFNGLBINDFRAMEBUFFERPROC, BindFramebuffer) X(PFNGLCLEARBUFFERFVPROC, ClearBufferfv) X(PFNGLREADPIXELSPROC, ReadPixels) X(PFNGLDEPTHFUNCPROC, DepthFunc) \
@@ -71,6 +71,9 @@ std::string start() {
     gl.CreateVertexArrays(1, &array);
     gl.BindVertexArray(array);
     gl.ClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE);
+    gl.FrontFace(GL_CW); // as gpu.h wants it: the front is clockwise on the screen
+    gl.PointParameteri(GL_POINT_SPRITE_COORD_ORIGIN, GL_LOWER_LEFT); // window rows run downwards here, so this is the top left corner
+    gl.Enable(GL_PROGRAM_POINT_SIZE);
     GLuint color[4], depth;
     gl.CreateFramebuffers(1, &framebuffer);
     gl.CreateTextures(GL_TEXTURE_2D, 4, color);
@@ -245,10 +248,10 @@ bool run_pixel(const std::string& text, const PixelInput& in, const Bindings& b,
             body += std::format("    vary{0} = (value[{0}] + step_[{0}] * offset){1};\n", n, n == 10 ? ".xy" : "");
         }
         // The value is reached at the centre of the pixel that is read back.
-        return std::format("uniform vec4 value[16], step_[16];\nuniform float z;\n{}void main() {{\n"
+        return std::format("uniform vec4 value[16], step_[16];\nuniform float z, point;\n{}void main() {{\n"
                            "    vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);\n"
                            "    float offset = (corner.x * {}.0 - {}.5) + 0.5 * (corner.y * {}.0 - {}.5);\n{}"
-                           "    gl_Position = vec4(corner.x * 2.0 - 1.0, 1.0 - corner.y * 2.0, z, 1.0);\n}}\n", outputs, kSize, kX, kSize, kY, body);
+                           "    gl_Position = vec4(corner.x * 2.0 - 1.0, 1.0 - corner.y * 2.0, z, 1.0);\n    gl_PointSize = {}.0;\n    if (point != 0.0) gl_Position.xy = vec2(0.0);\n}}\n", outputs, kSize, kX, kSize, kY, body, kSize);
     }();
     const GLuint program = link(vertex, text, {}, error);
     if (!program) return false;
@@ -265,7 +268,8 @@ bool run_pixel(const std::string& text, const PixelInput& in, const Bindings& b,
         gl.ProgramUniform4fv(program, gl.GetUniformLocation(program, "value"), 16, in.varyings[0].data());
         gl.ProgramUniform4fv(program, gl.GetUniformLocation(program, "step_"), 16, in.step[0].data());
         gl.ProgramUniform1f(program, gl.GetUniformLocation(program, "z"), in.z);
-        gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        gl.ProgramUniform1f(program, gl.GetUniformLocation(program, "point"), in.point);
+        gl.DrawArrays(in.point ? GL_POINTS : GL_TRIANGLE_STRIP, 0, in.point ? 1 : 4);
         for (int n = 0; n < 4; ++n) {
             gl.NamedFramebufferReadBuffer(framebuffer, GL_COLOR_ATTACHMENT0 + static_cast<GLenum>(n));
             gl.ReadPixels(kX, kY, 1, 1, GL_RGBA, GL_FLOAT, out.color[n].data());

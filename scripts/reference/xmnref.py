@@ -6,7 +6,7 @@ docs/reference-baseline.md. Lines "#@ key value" at its top are for this program
 
     #@ save supplied|none|FOLDER     the saved game to start with (default none); FOLDER is below .local/Reference
     #@ set NAME=NUMBER               a DWORD below HKCU\\Software\\Activision\\X-Men The Official Game (key\\NAME allowed)
-    #@ arguments TEXT                command line of the game, for example -noMovies -Level=Alk.AlkWOB
+    #@ arguments TEXT                developer command line, for example -noMovies -Level=Alk.AlkWOB
     #@ screen default                leave width and height unset, as after an installation
     #@ pace MS                       at least this long between two pictures
     #@ clock MS                      simulated clock: this far with each picture; runs become repeatable
@@ -92,13 +92,13 @@ def play(name, live=False):
     environment = {**os.environ, "XMN_PROBE_OUT": windows(out), "XMN_PROBE_SCRIPT": windows(script)}
     environment.setdefault("WINEDEBUG", "-all")
     environment.setdefault("XMN_PROBE_PACE", options.get("pace", "0"))
+    environment.setdefault("XMN_PROBE_ARGUMENTS", options.get("arguments", ""))
     environment.setdefault("XMN_PROBE_CLOCK", options.get("clock", "0"))
     if live:
         environment["XMN_PROBE_FOLLOW"] = "1"
     started = time.time()
     with open(out / "wine.log", "wb") as log:
-        status = subprocess.run(["wine", windows(BASE / "tools/launch.exe"), windows(BASE / "tools/probe.dll"), "Xmen.exe",
-                                 *options.get("arguments", os.environ.get("XMN_REF_ARGUMENTS", "")).split()],
+        status = subprocess.run(["wine", windows(BASE / "tools/launch.exe"), windows(BASE / "tools/probe.dll"), "Xmen.exe"],
                                 cwd=GAME, env=environment, stdin=subprocess.DEVNULL, stdout=log, stderr=log).returncode
     if save_folder().exists():
         shutil.copytree(save_folder(), out / "Save")

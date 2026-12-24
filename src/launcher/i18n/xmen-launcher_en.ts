@@ -36,60 +36,22 @@
     </message>
 </context>
 <context>
-    <name>MultiplayerPage</name>
+    <name>ModsPage</name>
     <message numerus="yes">
-        <source>%n installed</source>
+        <source>%n files</source>
         <translation>
-            <numerusform>%n installed</numerusform>
-            <numerusform>%n installed</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>SavesPage</name>
-    <message numerus="yes">
-        <source>%n players</source>
-        <translation>
-            <numerusform>%n player</numerusform>
-            <numerusform>%n players</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n saves</source>
-        <translation>
-            <numerusform>%n save</numerusform>
-            <numerusform>%n saves</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n damaged saves were left out:</source>
-        <translation>
-            <numerusform>%n damaged save was left out:</numerusform>
-            <numerusform>%n damaged saves were left out:</numerusform>
+            <numerusform>%n file</numerusform>
+            <numerusform>%n files</numerusform>
         </translation>
     </message>
 </context>
 <context>
     <name>Texts</name>
     <message numerus="yes">
-        <source>Missing: %n campaign levels cannot be played</source>
+        <source>%n files are missing</source>
         <translation>
-            <numerusform>Missing: %n campaign level cannot be played</numerusform>
-            <numerusform>Missing: %n campaign levels cannot be played</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Missing: %n multiplayer maps cannot be played</source>
-        <translation>
-            <numerusform>Missing: %n multiplayer map cannot be played</numerusform>
-            <numerusform>Missing: %n multiplayer maps cannot be played</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Missing: %n files</source>
-        <translation>
-            <numerusform>Missing: %n file</numerusform>
-            <numerusform>Missing: %n files</numerusform>
+            <numerusform>%n file is missing</numerusform>
+            <numerusform>%n files are missing</numerusform>
         </translation>
     </message>
 </context>

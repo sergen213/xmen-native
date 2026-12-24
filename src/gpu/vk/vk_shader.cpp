@@ -169,6 +169,7 @@ std::filesystem::path ShaderCompiler::file(const Hash128& h) const { return dir_
 std::vector<uint32_t> ShaderCompiler::cached(const Hash128& h) const {
     if (dir_.empty()) return {};
     const std::string data = read_checked(file(h));
+    if (data.empty()) return {};
     std::vector<uint32_t> code(data.size() / 4);
     std::memcpy(code.data(), data.data(), code.size() * 4);
     return code;
@@ -183,7 +184,10 @@ std::vector<uint32_t> ShaderCompiler::compile(Stage stage, std::string_view sour
         busy_.insert(h);
     }
     std::vector<uint32_t> code = cached(h);
-    if (code.empty()) code = translate(stage, source, name, h, error);
+    if (code.empty()) {
+        code = translate(stage, source, name, error);
+        if (!code.empty() && !dir_.empty()) write_checked(file(h), {reinterpret_cast<const char*>(code.data()), code.size() * 4});
+    }
     {
         const std::lock_guard lock(mutex_);
         busy_.erase(h);
@@ -193,7 +197,12 @@ std::vector<uint32_t> ShaderCompiler::compile(Stage stage, std::string_view sour
     return code;
 }
 
-std::vector<uint32_t> ShaderCompiler::translate(Stage stage, std::string_view source, const char* name, const Hash128& h, std::string& error) {
+void ShaderCompiler::warm_up() {
+    std::string error;
+    translate(Stage::Vertex, "void main() { gl_Position = vec4(0); }", "warm-up", error);
+}
+
+std::vector<uint32_t> ShaderCompiler::translate(Stage stage, std::string_view source, const char* name, std::string& error) {
     if (!compiler_) { error = "shaderc could not be started"; return {}; }
     const std::string text = preamble(stage) + std::string(source);
     const std::string tag = std::string(name && *name ? name : "shader") + (stage == Stage::Vertex ? ".vert" : stage == Stage::Fragment ? ".frag" : ".comp");
@@ -208,7 +217,6 @@ std::vector<uint32_t> ShaderCompiler::translate(Stage stage, std::string_view so
     if (result && shaderc_result_get_compilation_status(result) == shaderc_compilation_status_success) {
         code.resize(shaderc_result_get_length(result) / 4);
         std::memcpy(code.data(), shaderc_result_get_bytes(result), code.size() * 4);
-        if (!dir_.empty()) write_checked(file(h), {reinterpret_cast<const char*>(code.data()), code.size() * 4});
     } else {
         error = result ? shaderc_result_get_error_message(result) : "shaderc ran out of memory";
     }

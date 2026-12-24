@@ -23,6 +23,8 @@ InputMode input_mode() {
     return flag(0x8e02d6) ? InputMode::Menu : InputMode::Play;
 }
 
+int character() { return g_loaded.load(std::memory_order_acquire) ? int(__atomic_load_n(guest::ptr<uint32_t>(0x8bda00), __ATOMIC_RELAXED)) : -1; }
+
 win32::Options win32_options(const SessionOptions& o) {
     win32::Options w;
     w.game_dir = o.settings.game_dir;
@@ -47,9 +49,9 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
         if (ec) { error = "Cannot create " + folder.string() + ": " + ec.message(); return false; }
     }
     for (const auto& m : w.mod_dirs) log::info(log::Cat::App, "mod folder {}", m.string());
-    if (o.silent) win32::set_sound_offline();
+    if (o.silent || o.lockstep) win32::set_sound_offline();
     win32::install(w, host);
-    if (!o.silent) {
+    if (!o.silent && !o.lockstep) {
         const int channels = o.settings.channels == Channels::Stereo ? 2 : o.settings.channels == Channels::Surround51 ? 6 : o.settings.channels == Channels::Surround71 ? 8 : 0;
         win32::set_sound_device(o.settings.audio_device, channels);
         win32::sound_mixer().set_headphones(o.settings.hrtf);
@@ -71,6 +73,10 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     if (!program) return false;
     if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
+    if (o.lockstep) win32::set_manual_clock(true);
+    game::set_lockstep(o.lockstep);
+    // Without pictures in between there is nothing to repeat: the renderer makes its own.
+    game::set_draw_steps_once(g.frame_interpolation);
     g_loaded.store(true, std::memory_order_release);
     return guest::start_main(*program, 0x100000, error);
 }

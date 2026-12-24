@@ -1,0 +1,25 @@
+// Depth buffer to distance along the view axis. Coarser levels hold one real sample each, that of the first pixel of their
+// block, so positions stay exact. Half-size passes work on the pixels of level 1.
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+#ifdef MULTISAMPLED
+layout(XMN_TEX(0)) uniform sampler2DMS depth_tex;
+#else
+layout(XMN_TEX(0)) uniform sampler2D depth_tex;
+#endif
+layout(XMN_IMG(0), r32f) writeonly uniform image2D level0;
+layout(XMN_IMG(1), r32f) writeonly uniform image2D level1;
+layout(XMN_IMG(2), r32f) writeonly uniform image2D level2;
+layout(XMN_IMG(3), r32f) writeonly uniform image2D level3;
+layout(XMN_IMG(4), r32f) writeonly uniform image2D level4;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(level0)))) return;
+    float d = texelFetch(depth_tex, p, 0).r;
+    vec4 z = vec4(d >= 1.0 ? kBackground : min(frame.depth_scale.x / min(d - frame.depth_scale.y, -1e-9), 49000.0));
+    imageStore(level0, p, z);
+    if (all(equal(p & 1, ivec2(0)))) imageStore(level1, p >> 1, z);     // outside the image: ignored
+    if (all(equal(p & 3, ivec2(0)))) imageStore(level2, p >> 2, z);
+    if (all(equal(p & 7, ivec2(0)))) imageStore(level3, p >> 3, z);
+    if (all(equal(p & 15, ivec2(0)))) imageStore(level4, p >> 4, z);
+}

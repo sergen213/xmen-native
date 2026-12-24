@@ -448,6 +448,7 @@ TEST_F(Ui, ControllerMovesThroughTheLauncher) {
     open();
     ASSERT_TRUE(QTest::qWaitForWindowActive(window.get()));
     ASSERT_TRUE(QTest::qWaitFor([&] { return window->context().gamepad.connected(); }));
+    QTest::qWait(50); // what is down at the first look does not count
     const auto press = [&](SDL_GamepadButton b) {
         SDL_SetJoystickVirtualButton(stick, b, true);
         QTest::qWait(50);

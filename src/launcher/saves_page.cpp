@@ -4,6 +4,7 @@
 #include <QFileDialog>
 #include <QListWidget>
 #include <QMenu>
+#include <QTimeZone>
 #include "installer/prefixes.h"
 #include "installer/saves.h"
 #include "launcher/media_picker.h"
@@ -151,8 +152,9 @@ private:
         list_->clear();
         for (const auto& b : backups_) {
             const QString name = qs(b.folder.parent_path().filename());
-            const auto made = QDateTime::fromString(name.left(15), "yyyyMMdd-HHmmss").toLocalTime();
-            list_->addItem(tr("%1: %2").arg(made.isValid() ? QLocale().toString(made, QLocale::ShortFormat) : name, names_of(b).isEmpty() ? tr("no profiles") : names_of(b)));
+            auto made = QDateTime::fromString(name.left(15), "yyyyMMdd-HHmmss");
+            made.setTimeZone(QTimeZone::UTC);
+            list_->addItem(tr("%1: %2").arg(made.isValid() ? QLocale().toString(made.toLocalTime(), QLocale::ShortFormat) : name, names_of(b).isEmpty() ? tr("no profiles") : names_of(b)));
         }
         fit_height(list_, int(backups_.size()), std::max(34, list_->sizeHintForRow(0)), 0, 5);
         list_->setVisible(!backups_.empty());

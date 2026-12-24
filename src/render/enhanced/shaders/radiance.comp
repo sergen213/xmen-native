@@ -1,0 +1,13 @@
+// Half-size picture as light, for the passes that ask what a surface sends out.
+#include "frame.glsl"
+#include "tone.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_TEX(0)) uniform sampler2D scene_tex;
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 4; ++i) sum += min(shining(texelFetch(scene_tex, inside(p * 2 + ivec2(i & 1, i >> 1)), 0).rgb), 16.0);
+    imageStore(target, p, vec4(sum * 0.25, 1.0));
+}

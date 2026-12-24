@@ -14,6 +14,13 @@ namespace xmn::d3d9 {
 using guest::ComObject;
 using log::Cat;
 extern std::recursive_mutex g_lock;
+// Every host function that a guest calls holds this. It first assigns what the guest-side setters left behind (fast.cpp), so
+// host code always sees the state as if every call had come to the host.
+void take_changes();
+struct Lock {
+    explicit Lock(std::recursive_mutex& m) : guard(m) { take_changes(); }
+    std::lock_guard<std::recursive_mutex> guard;
+};
 extern FrameSink* g_sink;
 extern FrontEndOptions g_options;
 
@@ -41,6 +48,7 @@ struct SubResource {                         // one level of one face; for volum
     Layout layout;
     addr memory = 0;                         // guest copy, made at the first lock
     bool locked = false, lock_writes = false;
+    bool gpu_newer = false;                  // StretchRect or ColorFill changed it; the next lock has to read it back
     Box dirty{};                             // of the current lock
     Object* view = nullptr;                  // Surface or Volume handed out for it
 };
@@ -72,14 +80,21 @@ struct Volume final : Object {
 struct Buffer final : Object {
     Buffer(bool index, uint32_t size, uint32_t usage, uint32_t format, uint32_t pool);
     ~Buffer() override;
+    void create_resource();
     bool index;
     uint32_t size, usage, format, pool;      // format: FVF or D3DFMT_INDEX16/32
     addr memory;
     uint32_t locks = 0, dirty_low = ~0u, dirty_high = 0;
-    bool dynamic, discard = false;
-    BufferResource* resource = nullptr;      // null for dynamic buffers: draws take their data from guest memory
+    bool dynamic;
+    BufferResource* resource = nullptr;
     uint32_t version = 1;
-    struct Cached { uint64_t frame = ~0ull; uint32_t version = 0, low = 0, high = 0, data = 0; } cached;
+    // Draws copy what they need of a dynamic buffer from guest memory. But the game declares nearly all buffers dynamic and
+    // writes most of them once, so one that stays unchanged for some pictures gets a resource, which counts while the
+    // versions agree. Every time that turns out wrong, the buffer has to prove itself for longer.
+    uint32_t resource_version = 0;
+    uint64_t written = 0;                    // Device::frame_number of the last write
+    uint32_t patience = 3;                   // in pictures
+    struct Cached { uint64_t frame = 0; uint32_t version = 0, low = 0, high = 0, data = 0; } cached;
 };
 struct Declaration final : Object {
     explicit Declaration(std::vector<VertexElement> e);
@@ -104,6 +119,7 @@ struct SwapChain final : Object { SwapChain() : Object(Kind::SwapChain) {} };
 
 struct Stream { Buffer* buffer = nullptr; uint32_t offset = 0, stride = 0, frequency = 1; };
 constexpr uint32_t kSamplers = 20;           // 16 pixel + 4 vertex
+std::array<Matrix, 512> identities();
 struct State {
     std::array<uint32_t, RS_COUNT> rs{};
     std::array<std::array<uint32_t, TSS_COUNT>, 8> tss{};
@@ -121,7 +137,7 @@ struct State {
     std::array<std::array<float, 4>, 224> ps_float{};
     std::array<std::array<int32_t, 4>, 16> ps_int{};
     uint32_t ps_bool = 0;
-    std::map<uint32_t, Matrix> transforms;
+    std::array<Matrix, 512> transforms = identities();
     Material material{};
     std::map<uint32_t, Light> lights;
     std::map<uint32_t, bool> light_enabled;
@@ -154,10 +170,10 @@ struct StateBlock final : Object {
     void capture(const State& from);
     void apply();
 private:
-    void take(State& to, const State& from, bool dirty);
+    void take(State& to, const State& from);
 };
 
-struct Device {
+struct Device { // lies in guest memory, where the guest-side setters write into `state`
     addr com = 0;
     PresentParameters present{};
     uint32_t create_flags = 0;
@@ -173,6 +189,7 @@ struct Device {
     std::map<uint32_t, Declaration*> fvf_declarations;
     std::unique_ptr<Frame> frame;
     uint64_t frame_number = 0;
+    uint64_t frame_serial = 0;               // counts partial lists too: a recycled Frame can have the same address and number
     uint32_t targets_index = kNone;          // in the frame, for the current targets
     Draw draw;                               // the last draw: parts that did not change are reused
     std::array<uint32_t, 256> palette{};
@@ -188,7 +205,9 @@ void new_frame();
 void submit(bool presents);                  // hands the frame over and starts another one
 Command& add(CommandType);
 uint32_t put(const void* data, size_t bytes, size_t align = 256); // into Frame::data
+void render_target_done(Texture&);           // the game stops drawing into it
 uint32_t current_targets();
+bool on_gpu(Buffer&);                        // the resource has the current content; may create it
 uint32_t draw_primitive(uint32_t type, uint32_t start, uint32_t count);
 uint32_t draw_indexed(uint32_t type, int32_t base, uint32_t min, uint32_t vertices, uint32_t start, uint32_t count);
 uint32_t draw_up(uint32_t type, uint32_t count, const void* vertices, uint32_t stride);
@@ -196,6 +215,19 @@ uint32_t draw_indexed_up(uint32_t type, uint32_t min, uint32_t vertices, uint32_
 uint32_t clear(uint32_t count, const Rect* rects, uint32_t flags, uint32_t color, float z, uint32_t stencil);
 Declaration* declaration_for_fvf(uint32_t fvf);
 uint32_t fvf_size(uint32_t fvf);
+
+// ---- setters shared by the host calls and take_changes() (device.cpp), guest-side calls (fast.cpp) ----------------------
+void bind_texture(uint32_t slot, Texture*);
+void bind_stream(uint32_t stream, Buffer*, uint32_t offset, uint32_t stride);
+void bind_indices(Buffer*);
+void bind_declaration(Declaration*);
+void bind_vertex_shader(Shader*);
+void bind_pixel_shader(Shader*);
+// Takes the thunks of SetRenderState, SetTextureStageState, SetSamplerState, SetTransform, Set{Vertex,Pixel}ShaderConstantF,
+// SetTexture, SetStreamSource, SetIndices, SetVertexDeclaration, SetVertexShader, SetPixelShader and returns what replaces them.
+std::array<addr, 12> make_fast_calls(const std::array<addr, 12>& thunks);
+void connect_fast_calls(State&, uint32_t (*render_state_dirty)(uint32_t), uint32_t (*stage_state_dirty)(uint32_t));
+void allow_fast_calls(bool);                 // off while a state block is recorded
 
 // ---- resources (resources.cpp) -------------------------------------------------------------------------------------
 void upload(Texture&, uint32_t level, uint32_t layer, const Box&, addr memory, const Layout&, const FormatInfo& from);

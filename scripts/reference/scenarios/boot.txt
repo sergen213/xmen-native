@@ -1,11 +1,10 @@
 #@ clock 16.6666667
-# Start to the profile list: intro film (ended with Escape), title, profile list.
+# Start to the profile list. The intro film is ended with Escape; title and disk check pass by themselves.
 wait_file intro.sfd 120
 wait 4000
 shot 01-intro-film.png
 key Escape
-wait 6000
+wait 2500
 shot 02-title.png
-key Return
-wait 8000
+wait 6000
 shot 03-profiles.png

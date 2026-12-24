@@ -1,0 +1,37 @@
+// Half the size, from 13 places (Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare"). FIRST: from the
+// picture, only what is brighter than a well lit surface; single bright pixels count less, or they would flicker.
+#include "frame.glsl"
+#include "tone.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(XMN_TEX(0)) uniform sampler2D source;
+layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target;
+vec3 at(vec2 uv) {
+    vec3 c = textureLod(source, uv, 0.0).rgb;
+#ifdef FIRST
+    c = min(shining(c), 16.0);
+#endif
+    return c;
+}
+float weight(vec3 c) {
+#ifdef FIRST
+    return 1.0 / (1.0 + most(c));
+#else
+    return 1.0;
+#endif
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), size = imageSize(target);
+    if (any(greaterThanEqual(p, size))) return;
+    vec2 uv = (vec2(p) + 0.5) / vec2(size), t = 1.0 / vec2(textureSize(source, 0));
+    vec3 a = at(uv + t * vec2(-2, -2)), b = at(uv + t * vec2(0, -2)), c = at(uv + t * vec2(2, -2)), d = at(uv + t * vec2(-2, 0)), e = at(uv),
+         f = at(uv + t * vec2(2, 0)), g = at(uv + t * vec2(-2, 2)), h = at(uv + t * vec2(0, 2)), i = at(uv + t * vec2(2, 2));
+    vec3 q0 = (at(uv + t * vec2(-1, -1)) + at(uv + t * vec2(1, -1)) + at(uv + t * vec2(-1, 1)) + at(uv + t)) * 0.25;
+    vec3 q1 = (a + b + d + e) * 0.25, q2 = (b + c + e + f) * 0.25, q3 = (d + e + g + h) * 0.25, q4 = (e + f + h + i) * 0.25;
+    float w0 = weight(q0) * 4.0, w1 = weight(q1), w2 = weight(q2), w3 = weight(q3), w4 = weight(q4);
+    vec3 sum = (q0 * w0 + q1 * w1 + q2 * w2 + q3 * w3 + q4 * w4) / (w0 + w1 + w2 + w3 + w4);
+#ifdef FIRST
+    float low = expand(vec3(0.72)).g, high = expand(vec3(0.95)).g;
+    sum *= smoothstep(low, high, most(sum));
+#endif
+    imageStore(target, p, vec4(sum, 1.0));
+}
