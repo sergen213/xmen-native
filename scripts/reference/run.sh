@@ -13,6 +13,7 @@
 #   XMN_REF_KEEP=1        keep settings and saves of the run before
 #   XMN_REF_SAVE=NAME     saved game for a live session, like "#@ save" in a scenario
 #   XMN_REF_NAME=NAME     another working copy and prefix (.local/Reference/NAME), for a parallel run
+#   XMN_REF_RECORD=FILE   records what the private sink plays: raw 32 bit floats, stereo, 48000 Hz; below .local/Reference
 #   XMN_REF_NO_AUDIO=1    no sound device; otherwise the sound ends in a private null sink
 #   XMN_REF_OUT=FOLDER    subfolder of .local/Reference/captures for the results
 #   XMN_PROBE_PACE=MS     at least this long between two pictures
@@ -120,6 +121,7 @@ for _ in {1..400}; do [ -s /tmp/display ] && break; sleep 0.05; done
 [ -s /tmp/display ] || { cat /tmp/xwayland.log >&2; echo "reference: no X server" >&2; exit 77; }
 DISPLAY=:$(tr -d '\n' < /tmp/display)
 export DISPLAY
+export XMN_REF_WAYLAND=$WAYLAND_DISPLAY      # for "exec" with xmen-native
 unset WAYLAND_DISPLAY
 
 # A private PipeWire whose only device is a null sink. The policy profile keeps WirePlumber off real hardware.
@@ -137,6 +139,10 @@ if [ -z "${XMN_REF_NO_AUDIO:-}" ] && command -v pipewire-pulse >/dev/null; then
         sleep 0.05
     done
     [ -n "$ready" ] || { cat /tmp/pipewire.log >&2; echo "reference: no sound server" >&2; exit 77; }
+fi
+
+if [ -n "${XMN_REF_RECORD:-}" ]; then
+    parec -d xmnref.monitor --format=float32le --rate=48000 --channels=2 --latency-msec=20 > "$XMN_REF_RECORD" 2>/dev/null &
 fi
 
 if [ ! -f "$WINEPREFIX/system.reg" ]; then

@@ -46,11 +46,17 @@ One command per line; `#` starts a comment. Times in milliseconds, time limits i
 
 `#@` lines at the top: `include NAME`, `save none|supplied|SCENARIO` (the save that a scenario leaves behind),
 `set KEY\NAME=NUMBER` (registry), `arguments TEXT`,
-`clock MS`, `pace MS`, `screen default`.
+`clock MS`, `clock steps`, `pace MS`, `screen default`, `input FILE`, `trace_state [N,...]`, `like_native 1`, `fix_particles 1`.
 
 `clock 16.6666667` gives the game a clock that advances by one 60th of a second with each picture of the main thread, and the
 scenario acts only between two pictures. Runs then no longer depend on the speed of the machine. Films and loading still
 follow real time in part, so film pictures can differ; see Repeatability.
+
+`clock steps` is the schedule of `xmen-native --lockstep`: one simulation step, one picture, and 33 ms more on the clock with
+each step. DirectSound's play positions then follow this clock too. With it, `input FILE` plays a recording made by `--record-input`,
+`at_step N SECONDS` waits for a step, and `trace_state` writes `state.bin`, one record per step (`src/app/state_trace.h`); a list of
+steps adds all variables of the program (71 MB each). The last two options remove known differences, see [parity.md](parity.md).
+`XMN_PROBE_WATCH=ADDRESS,FIRST,LAST` logs who writes a variable in these steps; `XMN_REF_RECORD=FILE` records the sound.
 
 `arguments` feeds the program's developer command line, for example `-noMovies -Level=Statue.StatueB`. **Code:** the published
 `WinMain` (0x623EF0) passes an empty text to 0x449520 and ignores its real command line, but the parser still exists: 0x4496C7
@@ -263,6 +269,16 @@ simulation steps; the step of every picture is in `run.json`.
 
 One side effect of the simulated clock: with it, the main menu that follows the creation of a profile usually ignores all input
 (with the real clock it worked in 3 of 3 runs). `first-mission` therefore starts from the save that `new-profile` leaves behind.
+
+## Faults of Wine that look like faults of the game
+
+- **C runtime:** Wine replaces `msvcr71.dll` by its own version, which rounds some functions differently in the last bit. After
+  1300 steps that moved the player. `run.sh` now forces the file that comes with the game (`msvcr71=n`). Pictures and logs from
+  before 24 December 2026, 13:20 were made with Wine's version.
+- **Resting particles** (light shafts, haze) are not drawn, on llvmpipe and on the graphics card: their vertex shader computes
+  `rsq(0) * 0`. `fix_particles 1` shows them.
+- **llvmpipe only:** in Iceman's first mission characters, the statue and the ground are black. The graphics card draws them
+  correctly, so Iceman's reference pictures must come from there (`XMN_REF_GPU=1 XMN_REF_NAME=gpu`). Cause not looked for.
 
 ## Limits
 

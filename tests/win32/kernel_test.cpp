@@ -192,7 +192,7 @@ TEST(Files, SavesKeepTheirPreviousGeneration) {
             const uint32_t h = k32("CreateFileA", {guest::strdup(path), 0x40000000, 0, 0, 2, 0, 0});
             ASSERT_NE(h, 0xffffffffu);
             k32("WriteFile", {h, guest::strdup(content), uint32_t(std::strlen(content)), alloc(4), 0});
-            if (content[0] == 's') EXPECT_EQ(read_file(path), "first"); // the old file is in place until the new one is complete
+            if (content[0] == 's') { EXPECT_EQ(read_file(path), "first"); } // the old file is in place until the new one is complete
             k32("CloseHandle", {h});
         }
         EXPECT_EQ(read_file(path), "second");

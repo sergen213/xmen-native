@@ -61,7 +61,7 @@ void move_parts(Size from, Size to) {
     if (!manager) return;
     for (const Part& p : kParts) {
         const guest::addr screen = find(manager, p.screen);
-        for (const auto [axis, distance] : {std::pair(".Position.x", p.x * (to.width - from.width)), std::pair(".Position.y", p.y * (to.height - from.height))}) {
+        for (const auto& [axis, distance] : {std::pair(".Position.x", p.x * (to.width - from.width)), std::pair(".Position.y", p.y * (to.height - from.height))}) {
             if (distance == 0) continue;
             if (const guest::addr property = find(screen, std::string(p.name) + axis)) set_number(property, number(property) + distance);
         }

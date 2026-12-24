@@ -1,0 +1,62 @@
+# Does xmen-native do what the original does?
+
+Both programs get the same recorded input on the same schedule (one step, one picture, 33 ms). Then their state, pictures and draw
+lists are compared at equal steps. The original runs under Wine, see [reference-baseline.md](reference-baseline.md).
+
+```bash
+scripts/parity/parity.py all wolverine iceman nightcrawler menus films
+scripts/parity/parity.py native wolverine --state-only      # 10 s, enough after a change that does not touch the pictures
+scripts/parity/parity.py original iceman --traces 1480 --shots 1500 --dumps 1356
+scripts/parity/compare_draws.py .local/Reference/parity/iceman/original/01480.trace .local/Reference/parity/iceman/native/draws01480
+```
+
+Results are in `.local/Reference/parity/NAME`. `XMN_NATIVE` names another program, `XMN_PARITY_GPU=1` uses the graphics card.
+Iceman's original must run on the graphics card. Classic mode, 1024x768, OpenGL, no mods.
+
+## Result of 24 December 2026
+
+| Run | State | Pictures: largest share of pixels that differ by more than 16 of 255 | Draw lists | |
+|---|---|---|---|---|
+| Wolverine, `Statue.StatueB`, 2999 steps | player, camera, health and all objects bit-equal; random generator differs in one step (A) | 0.001 % (9 pictures) | equal, 236 and 220 draws | PASS |
+| Iceman, `Statue.StatueA`, 2999 steps | bit-equal | 0.13 % (9 pictures) (B) | equal, 119 and 135 draws | PASS |
+| Nightcrawler, `Alk.AlkNCA`, 2999 steps | bit-equal | 0.001 % (9 pictures) | equal, 109 and 170 draws | PASS |
+| New profile, save, mission map, briefing, difficulty, first mission, 1999 steps | bit-equal | below 0.001 %, 0.31 % in three pictures (C) (12 pictures) | not compared | PASS |
+| Start with films, 682 steps | bit-equal | 2 of 255 at most in two of the film pictures; 1.6 % at step 480 (D) | not compared | PARTIAL |
+| Sound of a mission, `Alk.AlkWOB`, 50 s | loudness over 5 s equal within 0.1 dB, over 0.1 s within 1.7 dB in 95 % of the time | | | PASS |
+| Sound of the intro film | loudness over 2 s within 1.1 dB (E) | | | PARTIAL |
+
+The input of the missions is random but fixed: walking, camera, jumps and attacks from step 300 on. "State" is the update counter, the
+random generator (0x4BDF178), game state, level, time step, health, player position, camera matrix and the position of every object.
+The random generator is the most sensitive sign: one more or one fewer draw anywhere changes it for good. "Draw lists" means order
+and caller of the draws, primitives, shaders, about 4000 to 7600 vertex shader constants, blending, depth, stencil, alpha test,
+culling, fog, viewport, and which texture is used where with its size. Contents of vertex buffers and textures are only
+covered by the pictures.
+
+## Differences and their causes
+
+- **A, sound thread.** The game draws two random numbers when a sound starts or ends (0x466C1A, 0x467563). When that happens depends on
+  its own streaming thread, which runs in real time in the original. In one run it was step 210, in another step 2564, always for
+  one step. The original differs from itself in the same way. `--lockstep` has no such race any more.
+- **B, leaves.** Single pixels at the edges of alpha-tested leaves. Not examined further.
+- **C, mouse pointer.** Until the first mouse event the pointer is where the private X screen has it, at the top left; `xmen-native`
+  puts it in the middle.
+- **D, film picture.** Presumably one film picture earlier or later; films are decoded in real time in the original. **Hypothesis.**
+- **E, two film voices.** The game plays two equal tracks at full level and starts them one after the other. In the recordings they were
+  30.0 ms apart in the original and 16.0 ms in `xmen-native`. This gives a different comb filter and explains the small difference in
+  loudness. The distance depends on the picture rate.
+- **Animated materials** (scrolling, flicker) are changed on purpose: they follow real time and have their own random numbers
+  (`src/game/loop.cpp`). The reference does the same with `like_native 1`; `--raw` leaves it alone.
+- **Vertex shader registers c30 to c37**, y and z: the original sends uninitialised stack memory (0x4899E2). No shader reads it.
+- **Alpha test.** `xmen-native` rounds alpha to 8 bits before the test, Wine does not. No visible effect was found.
+
+Three differences were faults of the reference, not of `xmen-native`: Wine's own C runtime, resting particles that Wine
+does not draw, and black objects on llvmpipe. They are described in [reference-baseline.md](reference-baseline.md).
+
+## Limits
+
+- One mission per character, 100 seconds each. Boss fights, Danger Room, and saving during a mission are not covered.
+- Windows itself was not available. "Original" always means the original program on Wine.
+- Pictures of `xmen-native` are step-exact only with the software renderer. There a `shot` shows the picture two steps back; on the
+  graphics card the distance varied between pictures.
+- The Vulkan renderer and Enhanced mode were not compared here.
+- The sound recordings are single runs on a loaded machine (load average about 90).

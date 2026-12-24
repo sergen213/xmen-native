@@ -12,19 +12,20 @@ std::array<float, 2> TemporalAa::jitter(uint64_t picture) {
     };
     return {halton(picture % 8 + 1, 2), halton(picture % 8 + 1, 3)};
 }
-gpu::Texture* TemporalAa::run(Toolbox& t, gpu::Texture* scene, const Surfaces& s, gpu::Texture* motion) {
+gpu::Texture* TemporalAa::run(Toolbox& t, gpu::Texture* scene, const Surfaces& s, gpu::Texture* motion, gpu::Texture* material) {
     const Toolbox::Scope scope(t, "fx temporal anti-aliasing");
     bool fresh = false;
     for (auto& h : history_) fresh |= t.shape(h, "history", gpu::Format::RGBA16F, scene->desc().width, scene->desc().height);
     const int last = now_;
     now_ ^= 1;
-    const struct alignas(16) { float steady; int valid, has_motion; } p{0.1f, valid_ && !fresh && t.frame().counts[3], motion != nullptr};
+    const struct alignas(16) { float steady; int valid, has_motion, has_material; } p{0.1f, valid_ && !fresh && t.frame().counts[3], motion != nullptr, material != nullptr};
     valid_ = true;
     t.parameters(p);
-    t.read(0, scene);
+    t.read(0, scene, kLinear);
     t.read(1, history_[last].get(), kLinear);
     t.read(2, s.distance.get());
     t.read(3, motion);
+    t.read(4, material);
     t.write(0, history_[now_]);
     t.run(t.compute("taa.comp"), scene);
     return history_[now_].get();

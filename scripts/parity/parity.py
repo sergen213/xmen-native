@@ -39,9 +39,31 @@ RUNS = {
 }
 
 
+def tap(step, key, code):
+    """A key of the menus, as a window message and in DirectInput: virtual key and scan code."""
+    return [f"{step} key {key} {code} 0 1 0", f"{step} game_key {code} 1", f"{step + 3} key {key} {code} 0 0 0", f"{step + 3} game_key {code} 0"]
+
+
+ENTER = (13, 28)
+RUNS["menus"] = dict(level=None, end=2000, shots=[150, 300, 400, 429, 490, 590, 890, 1050, 1190, 1290, 1500, 1900], events=[
+    *tap(320, *ENTER),                                                   # the first, empty profile
+    *(e for n, (letter, code) in enumerate([("L", 38), ("O", 24), ("G", 34), ("A", 30), ("N", 49)])
+      for e in (*tap(402 + 5 * n, ord(letter), code), f"{402 + 5 * n} text {letter}")),
+    "430 pointer 602 520", "432 button 0 1 602 520", "435 button 0 0 602 520",
+    *tap(500, *ENTER), *tap(600, *ENTER),                                # save, go on
+    *tap(910, *ENTER), *tap(1070, *ENTER), *tap(1200, *ENTER), *tap(1300, *ENTER)])     # mission map, briefing, difficulty, start
+RUNS["films"] = dict(level=None, end=700, shots=[120, 240, 360, 480, 600, 690], events=[], films=True)
+
+
 def make_input(name):
     """Held and tapped keys at random, from a fixed seed; the format is that of --record-input."""
     run = RUNS[name]
+    folder = OUT / name
+    folder.mkdir(parents=True, exist_ok=True)
+    if "events" in run:
+        lines = sorted(run["events"], key=lambda e: int(e.split()[0])) + [f"{run['end']} game_key 57 0"]
+        (folder / "input.txt").write_text(f"xmen-native-input 1\nscreen {SCREEN[0]} {SCREEN[1]}\n" + "\n".join(lines) + "\n")
+        return
     rng = random.Random(run["seed"])
     events = []
     step, hold, tap = run["begin"], run["hold"].split(), run["tap"].split()
@@ -61,8 +83,6 @@ def make_input(name):
             lines.append(f"{at} game_key {key} {press}")
         down[key] = count
     lines.append(f"{run['end']} game_key 57 0")
-    folder = OUT / name
-    folder.mkdir(parents=True, exist_ok=True)
     (folder / "input.txt").write_text(f"xmen-native-input 1\nscreen {SCREEN[0]} {SCREEN[1]}\n" + "\n".join(lines) + "\n")
 
 
@@ -78,7 +98,8 @@ def script_steps(name):
 
 def original(name, raw):
     run, folder = RUNS[name], OUT / name
-    text = [f"#@ arguments -noMovies -Level={run['level']}", "#@ clock steps", f"#@ input parity/{name}/input.txt",
+    arguments = " ".join(([] if run.get("films") else ["-noMovies"]) + ([f"-Level={run['level']}"] if run["level"] else []))
+    text = [*([f"#@ arguments {arguments}"] if arguments else []), "#@ clock steps", f"#@ input parity/{name}/input.txt",
             f"#@ trace_state {run.get('dumps', '')}".rstrip(), f"#@ like_native {0 if raw else 1}", f"#@ fix_particles {0 if raw else 1}"]
     for step, what in script_steps(name):
         # Both programs answer a few pictures early or late; compare_draws.py takes the picture of the same step.
@@ -113,7 +134,8 @@ def native(name, pictures=True):
     environment = {**os.environ, "XMN_STATE_TRACE": str(target / "state.bin"), "XMN_STATE_DUMP": run.get("dumps", ""),
                    "SDL_AUDIO_DRIVER": "dummy", "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa",
                    "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/50_mesa.json"}
-    command = [program, "--skip-launcher", "--headless", "--classic", "--no-mods", "--lockstep", "--no-movies", "--level", run["level"],
+    command = [program, "--skip-launcher", "--headless", "--classic", "--no-mods", "--lockstep",
+               *([] if run.get("films") else ["--no-movies"]), *(["--level", run["level"]] if run["level"] else []),
                "--game-dir", ROOT / ".local/game/X-Men", "--data-dir", target / "data", "--config-dir", target / "config",
                "--renderer", "opengl", "--render-size", f"{SCREEN[0]}x{SCREEN[1]}", "--play-input", folder / "input.txt",
                "--script", target / "script.txt", "--output-dir", target]

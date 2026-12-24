@@ -194,7 +194,11 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         saver.join();
         return ok;
     };
-    const auto save = [&](const fs::path& file, bool window) { return next_picture([&] { return renderer->save_picture(file, window); }); };
+    const auto save = [&](const fs::path& file, bool window) { 
+        // In lockstep the picture of the step that the script stands at, however many older ones the renderer still has to draw.
+        const uint64_t from = gate ? d3d9::counters().frames : 0;
+        return next_picture([&, from] { return renderer->save_picture(file, window, from); });
+    };
     // Pressed for two updates: the game reads its input once in each.
     const auto press = [&](Press p, const std::function<void(bool)>& set) {
         if (p == Press::Up) { set(false); return true; }

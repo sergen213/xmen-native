@@ -99,6 +99,7 @@ TEST(VertexFacts, FindsConstantsByWhatTheShaderDoesWithThem) {
     const VertexFacts volume = read_vertex_shader(code(kVolume));
     EXPECT_EQ(volume.clip, 3);
     EXPECT_EQ(volume.volume_light, 0);
+    EXPECT_EQ(volume.volume_limit, 1 * 4 + 3);
     const VertexFacts skin = read_vertex_shader(code(kSkin));
     EXPECT_EQ(skin.clip, 5);
     EXPECT_TRUE(skin.skinned);
@@ -230,7 +231,11 @@ TEST(SceneReader, ShadowsFindTheirCharacterAndItsSize) {
     EXPECT_FLOAT_EQ(f.shadows[0].radius, std::ceil(std::sqrt(2.f) * 1.1f * 8) / 8);
 
     b.frame.draws[1].caller = b.frame.draws[0].caller = caller::kWorld; // the character is not drawn
-    EXPECT_FALSE(b.read(r).shadows_complete) << "then the game's own shadows have to stay";
+    const SceneFacts& alone = b.read(r);
+    ASSERT_EQ(alone.shadows.size(), 1u);
+    EXPECT_TRUE(alone.shadows_complete);
+    EXPECT_TRUE(alone.shadows[0].casters.empty());
+    EXPECT_EQ(alone.shadows[0].volume, 3u) << "its own shape casts the shadow";
 }
 
 TEST(ReadMesh, BendsVerticesAndUnrollsStrips) {
@@ -259,15 +264,25 @@ TEST(ReadMesh, BendsVerticesAndUnrollsStrips) {
     p.attribute_count = 4;
     p.strides[0] = sizeof(V);
     RayMesh m;
-    ASSERT_TRUE(read_mesh(b.frame, d, {b.frame.data.data(), b.frame.data.size()}, true, nullptr, m));
+    ASSERT_TRUE(read_mesh(b.frame, d, {b.frame.data.data(), b.frame.data.size()}, 4, nullptr, m));
     EXPECT_EQ(m.indices, (std::vector<uint32_t>{0, 1, 2, 2, 3, 1}));
     const std::vector<float> want{10, 0, 0, 11, 0, 0, 12, 1, 0, 21, 1, 0};
     ASSERT_EQ(m.positions.size(), want.size());
     for (size_t n = 0; n < want.size(); ++n) EXPECT_NEAR(m.positions[n], want[n], 1e-4f) << n;
     EXPECT_NEAR(m.color[0], 0.5f, 0.01f);
     EXPECT_EQ(m.color[2], 0);
+    // Shadow volumes: no indices, one bone, whatever the weights say.
+    d3d9::Draw volume = d;
+    volume.indexed = false;
+    volume.first = 1;
+    volume.count = 4;
+    volume.vertex_count = 0;
+    RayMesh n;
+    ASSERT_TRUE(read_mesh(b.frame, volume, {b.frame.data.data(), b.frame.data.size()}, 1, nullptr, n));
+    EXPECT_EQ(n.indices, (std::vector<uint32_t>{0, 1, 2, 1, 2, 3}));
+    EXPECT_EQ(n.positions, (std::vector<float>{10, 0, 0, 11, 0, 0, 10, 1, 0, 11, 1, 0}));
     d.vertex_count = 2; // indices outside of the vertices
-    EXPECT_FALSE(read_mesh(b.frame, d, {b.frame.data.data(), b.frame.data.size()}, true, nullptr, m));
+    EXPECT_FALSE(read_mesh(b.frame, d, {b.frame.data.data(), b.frame.data.size()}, 4, nullptr, m));
 }
 
 TEST(SceneReader, TakesTheViewportOfTheWorldNotOfTheSky) {

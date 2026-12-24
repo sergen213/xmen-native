@@ -7,8 +7,8 @@
 
 namespace xmn::render {
 struct RayMesh { std::vector<float> positions; std::vector<uint32_t> indices; enhanced::Vec3 color{1, 1, 1}; }; // object space, triangles; average vertex colour
-// False when the draw holds something this cannot read. constants: of the vertex shader; skinned: bends the vertices with their bones.
-bool read_mesh(const d3d9::Frame&, const d3d9::Draw&, std::span<const std::byte> data, bool skinned, SceneReader::Contents, RayMesh&);
+// False when the draw holds something this cannot read. follows: how many bones bend a vertex; 0, 1 (shadow volumes) or 4 (characters).
+bool read_mesh(const d3d9::Frame&, const d3d9::Draw&, std::span<const std::byte> data, int follows, SceneReader::Contents, RayMesh&);
 
 class RayScene {
 public:

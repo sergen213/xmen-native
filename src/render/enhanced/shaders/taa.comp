@@ -2,11 +2,12 @@
 // the colours around the pixel and dropped where the surface was hidden.
 #include "frame.glsl"
 layout(local_size_x = 8, local_size_y = 8) in;
-layout(XMN_UBO(1), std140) uniform Parameters { float steady; int valid, has_motion; } parameters;
+layout(XMN_UBO(1), std140) uniform Parameters { float steady; int valid, has_motion, has_material; } parameters;
 layout(XMN_TEX(0)) uniform sampler2D scene_tex;
 layout(XMN_TEX(1)) uniform sampler2D history_tex;       // a: distance
 layout(XMN_TEX(2)) uniform sampler2D distance_tex;
 layout(XMN_TEX(3)) uniform sampler2D motion_tex;
+layout(XMN_TEX(4)) uniform sampler2D material_tex;
 layout(XMN_IMG(0), rgba16f) writeonly uniform image2D target;
 vec3 to_ycocg(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 to_rgb(vec3 y) { return vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }
@@ -41,10 +42,14 @@ void main() {
         }
         mean /= 9.0;
         vec3 spread = sqrt(max(square / 9.0 - mean * mean, 0.0));
+        bool alone = parameters.has_material != 0 && texelFetch(material_tex, nearest, 0).b > 0.25;
         vec2 at = vec2(nearest) + 0.5, motion = previous_at(view_at(at, low)) - (at - frame.jitter.xy);
-        if (parameters.has_motion != 0) { vec2 moved = texelFetch(motion_tex, nearest, 0).xy; if (any(notEqual(moved, vec2(0.0)))) motion = moved; }
+        if (parameters.has_motion != 0) { vec2 moved = texelFetch(motion_tex, nearest, 0).xy; if (any(notEqual(moved, vec2(0.0)))) { motion = moved; alone = false; } }
         vec2 before = vec2(p) + 0.5 + motion;
-        if (inside_picture(before)) {
+        if (alone) {
+            // A character: its past is elsewhere. Only the shift of this picture is taken back, or it would tremble.
+            now = textureLod(scene_tex, (vec2(p) + 0.5 + frame.jitter.xy) * frame.size.zw, 0.0).rgb;
+        } else if (inside_picture(before)) {
             vec3 past = to_ycocg(history_at(before)), limit = spread * 1.25 + 0.002, off = past - mean;
             float over = max(max(abs(off.x) / limit.x, abs(off.y) / limit.y), abs(off.z) / limit.z);
             if (over > 1.0) past = mean + off / over;

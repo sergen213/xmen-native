@@ -48,7 +48,8 @@ public:
     virtual bool lost() const = 0;                    // device loss that could not be repaired
 
     // Waits for the next presented picture and saves it as PNG: the game's back buffer, or the whole window.
-    virtual bool save_picture(const std::filesystem::path&, bool window) = 0;
+    // from: the first picture that will do, as counted by d3d9::counters().frames; older ones may still be waiting.
+    virtual bool save_picture(const std::filesystem::path&, bool window, uint64_t from = 0) = 0;
     // Writes the next frame's command list, shaders, state and target pictures into a folder (developer tool, --dump-frame).
     virtual bool dump_frame(const std::filesystem::path& folder) = 0;
 

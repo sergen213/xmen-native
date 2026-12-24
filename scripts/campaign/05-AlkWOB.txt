@@ -1,0 +1,6 @@
+# The Laboratory, Wolverine. Storm needs time to switch off four transformers, one after the other. He keeps the guards away from her
+# and destroys each transformer within the 22 seconds in which it is dead; else four more waves come first.
+wait_state play
+state
+auto play until won steps 16000
+state

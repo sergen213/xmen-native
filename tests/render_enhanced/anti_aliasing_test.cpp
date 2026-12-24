@@ -105,6 +105,35 @@ TEST_P(AntiAliasing, TemporalFilterFollowsTheCamera) {
     }
 }
 
+TEST_P(AntiAliasing, WhatMovesByItselfHasNoGhost) {
+    // Stripes that change places between two pictures: every old colour also stands next to the pixel, so the limit alone keeps it.
+    const auto stripes = [&](int phase) {
+        scene.quads.resize(1);
+        for (int n = -60; n < 60; ++n) if ((n + phase) & 1) scene.quad({n * 0.1f, -4, 8}, {n * 0.1f + 0.1f, -4, 8}, {n * 0.1f + 0.1f, 4, 8}, {n * 0.1f, 4, 8}, {0.9f, 0.9f, 0.9f, 1});
+        scene.draw(dev(), color.get(), depth.get());
+    };
+    targets();
+    scene.look({0, 0, 0}, {0, 0, 5}, kWidth, kHeight);
+    const View view = make_view(scene.input(color.get(), depth.get()));
+    std::vector<uint8_t> blue(size_t(kWidth) * kHeight * 4, 255);
+    const Ref<Texture> alive = make_texture(kWidth, kHeight, Format::RGBA8, std::as_bytes(std::span(blue)));
+    for (const bool marked : {false, true}) {
+        TemporalAa taa;
+        gpu::Texture* t = nullptr;
+        for (int n = 0; n < 2; ++n) {
+            stripes(n);
+            tools->frame(make_frame(scene.input(color.get(), depth.get()), view, n ? view : View{}, {}));
+            surfaces.find_distance(*tools, depth.get());
+            t = taa.run(*tools, color.get(), surfaces, nullptr, marked ? alive.get() : nullptr);
+            next_frame();
+        }
+        const Image now = read(color.get()), got = read(t);
+        float worst = 0;
+        for (uint32_t x = 60; x < 260; ++x) worst = std::max(worst, std::abs(now.color(x, 100)[0] - got.color(x, 100)[0]));
+        if (marked) EXPECT_LT(worst, 0.01f); else EXPECT_GT(worst, 0.03f) << "then this test shows nothing";
+    }
+}
+
 TEST_P(AntiAliasing, WhatWasHiddenLeavesNoTrail) {
     targets();
     TemporalAa taa;

@@ -117,7 +117,8 @@ private:
 
 class TemporalAa {
 public:
-    gpu::Texture* run(Toolbox&, gpu::Texture* scene, const Surfaces&, gpu::Texture* motion);
+    // material: where its blue says that things move by themselves and `motion` does not tell how, the past is not used.
+    gpu::Texture* run(Toolbox&, gpu::Texture* scene, const Surfaces&, gpu::Texture* motion, gpu::Texture* material = nullptr);
     void reset() { valid_ = false; }
     static std::array<float, 2> jitter(uint64_t picture); // in pixels, -0.5 to 0.5
 private:

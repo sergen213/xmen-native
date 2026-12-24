@@ -9,26 +9,22 @@ namespace xmn::game {
 namespace {
 guest::addr g_shake = 0;
 
-// ---- camera distance: tuning values of the cameras that follow a character ----
-std::array g_distances{
-    Tuning{0x8d735c}, Tuning{0x8d7344}, Tuning{0x8d732c},                   // Wolverine: Distance, OffsetY, OffsetZ
-    Tuning{0x8d7554}, Tuning{0x8d75b4}, Tuning{0x8d75cc},                   // Gimbal: Radius, OffsetY, OffsetZ
-    Tuning{0x8d66f0},                                                       // Nightcrawler: Camera.Follow.Preset 2.Distance
-    Tuning{0x8d70d4}, Tuning{0x8d70ec}, Tuning{0x8d711c}, Tuning{0x8d7134}, // Iceman: Fly.LowSpeed and HighSpeed.FollowY, FollowZ
-    Tuning{0x8d70a4}, Tuning{0x8d717c},                                     // Fly180.MovementZ, FlyReverse.FollowZ
-};
-
 guest::addr view_of(guest::addr camera) {
     const guest::addr node = camera ? global<guest::addr>(camera + 0x20) : 0;
     return node ? global<guest::addr>(node + 0x38) : 0;
 }
 
+// Table of virtual functions of the active behaviour, which names its class.
+guest::addr behaviour_of(guest::addr camera) {
+    const uint8_t depth = global<uint8_t>(camera + 0xf4);
+    const guest::addr behaviour = depth ? global<guest::addr>(camera + 0xd0 + 4 * depth) : 0;
+    return behaviour ? global<guest::addr>(behaviour) : 0;
+}
+
 double fov_factor(guest::addr camera) {
     const Settings::Fov& f = options().fov;
     if (in_state("cutscene")) return f.cinematic;
-    const uint8_t depth = global<uint8_t>(camera + 0xf4);
-    const guest::addr behaviour = depth ? global<guest::addr>(camera + 0xd0 + 4 * depth) : 0;
-    switch (behaviour ? global<guest::addr>(behaviour) : 0) {
+    switch (behaviour_of(camera)) {
     case 0x7ac33c: return f.cinematic;            // xmenAnimCamBehavior
     case 0x7ca914: return f.wolverine;
     case 0x7c89d0: case 0x7c8a48: case 0x7c8ad8: case 0x7c8c08: return f.iceman;
@@ -40,6 +36,66 @@ double fov_factor(guest::addr camera) {
     case 7: return f.iceman;
     default: return 1;
     }
+}
+
+// ---- camera distance ----
+using Point = std::array<float, 3>;
+bool follows_player(guest::addr camera) {
+    if (const uint32_t sub = sub_state(); sub != 1 && sub != 3) return false;
+    switch (behaviour_of(camera)) {
+    case 0x7c7384: case 0x7c8d40: case 0x7ca914:  // xmenFollowCamBehavior, xmenSplineCamBehavior, xmenWolverineCamBehavior
+    case 0x7c89d0: case 0x7c8a48: case 0x7c8ad8: case 0x7c8c08: return true; // Iceman, Fly180, Fly, FlyReverse
+    default: return false;
+    }
+}
+// How far one can go from one point towards another, 0 to 1, before something is in the way that also stops the game's own camera.
+float free_way(const Point& from, const Point& to) {
+    struct Ray { std::array<float, 4> from, to; uint32_t shape_filter, filter, unused[2]; }; // hkWorldRayCastInput
+    const guest::addr world = guest::call(0x41d7e0);
+    if (!world) return 0;
+    static const guest::addr ray = guest::alloc(sizeof(Ray)), hits = guest::alloc(0x1a0);
+    global<Ray>(ray) = {{from[0], from[1], from[2], 0}, {to[0], to[1], to[2], 0}, 0, 6, {}}; // 6: collision filter of the camera (0x5c3011)
+    guest::thiscall(0x52c180, hits);              // hkAllRayHitCollector
+    guest::thiscall(0x6f5f20, world, {ray, hits}); // hkWorld::castRay
+    const guest::addr first = global<guest::addr>(hits + 0x10);
+    float way = 1;
+    for (uint32_t i = 0; i < global<uint32_t>(hits + 0x14); ++i) way = std::min(way, global<float>(first + 0x30 * i + 0x14));
+    guest::thiscall(0x52c1f0, hits);
+    return way;
+}
+Point place_of(guest::addr view) { return {global<float>(view + 0xf0), global<float>(view + 0xf4), global<float>(view + 0xf8)}; }
+// What 0x40ee10 does for a new place with the same direction.
+void set_place(guest::addr view, const Point& p) {
+    for (int axis = 0; axis < 3; ++axis) {
+        global<float>(view + 0xf0 + 4 * axis) = p[axis];
+        const float* direction = guest::ptr<float>(view + 0xc0 + 16 * axis);
+        global<float>(view + 0xb0 + 4 * axis) = -(p[0] * direction[0] + p[1] * direction[1] + p[2] * direction[2]);
+    }
+    global<uint32_t>(view + 0xc) |= 0x80;
+    global<uint32_t>(view + 0x180) = 0;           // inverse and others are computed again when needed
+}
+// The factor in use follows the wanted one, so other cameras take over without a jump.
+float g_distance = 1;
+bool move_away(guest::addr camera, guest::addr view, double elapsed_ms) {
+    const bool follows = follows_player(camera);
+    const float wanted = follows ? float(options().camera_distance) : 1;
+    g_distance = std::abs(wanted - g_distance) < 0.002f ? wanted : std::lerp(wanted, g_distance, float(std::exp(-std::min(elapsed_ms, 200.0) / 150)));
+    const guest::addr player = follows && g_distance != 1 ? guest::call(0x5cd600, {0}) : 0;
+    const guest::addr feet = player ? guest::thiscall(global<guest::addr>(global<guest::addr>(player) + 0x34), player) : 0;
+    if (!feet) return false;
+    const Point eye = place_of(view), centre{global<float>(feet), global<float>(feet + 4) + 1, global<float>(feet + 8)};
+    Point back{eye[0] - centre[0], eye[1] - centre[1], eye[2] - centre[2]};
+    const float length = std::hypot(back[0], back[1], back[2]);
+    if (length < 0.5f || length > 40) return false; // a camera far away shows a place, not the player
+    float further = length * (g_distance - 1);
+    for (float& b : back) b /= length;
+    const auto along = [&](float way) { return Point{eye[0] + back[0] * way, eye[1] + back[1] * way, eye[2] + back[2] * way}; };
+    if (constexpr float kSpace = 0.4f; further > 0) {
+        further = std::max(free_way(eye, along(further + kSpace)) * (further + kSpace) - kSpace, 0.f);
+        g_distance = 1 + further / length;        // from a wall it grows again slowly
+    }
+    set_place(view, along(further));
+    return true;
 }
 
 // xmenShakeCamBehaviorModifier: camera, behaviour, dt, position*, matrix*, fov*
@@ -73,12 +129,8 @@ void describe_frame(d3d9::Frame& frame) {
 }
 } // namespace
 
-void view_step() {
-    for (Tuning& t : g_distances) t.scale(float(options().camera_distance));
-}
-
 // The game computes with its own angle and distance; only the picture gets the changed ones, so the simulation stays the same.
-ViewForPicture::ViewForPicture() {
+ViewForPicture::ViewForPicture(double elapsed_ms) {
     const guest::addr camera = global<uint32_t>(at::state) == 0 ? global<guest::addr>(at::camera) : 0;
     view = view_of(camera);
     if (!view) return;
@@ -86,11 +138,14 @@ ViewForPicture::ViewForPicture() {
     far_plane = global<float>(view + 0x44);
     global<uint16_t>(view + 0x48) = scaled = scaled_fov(fov, fov_factor(camera));
     global<float>(view + 0x44) = std::min(far_plane * float(std::max(options().draw_distance, 1.0)), std::max(far_plane, 10000.f));
+    place = place_of(view);
+    moved = move_away(camera, view, elapsed_ms);
 }
 ViewForPicture::~ViewForPicture() {
     if (!view) return;
     global<uint16_t>(view + 0x48) = fov;
     global<float>(view + 0x44) = far_plane;
+    if (moved) set_place(view, place);
 }
 void frame_hook_install() { d3d9::set_frame_hook(&describe_frame); }
 

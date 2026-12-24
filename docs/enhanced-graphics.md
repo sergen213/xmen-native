@@ -3,8 +3,9 @@
 `src/render/enhanced` is a library of passes over `gpu::Device` (Vulkan and OpenGL). `Pipeline` runs them around the game's own draws;
 `Graphics` in `src/core/config.h` switches each one. With every option off, as in Classic, no call reaches the device.
 
-**State:** tested with hand-made scenes only. No recorded frame of the game has gone through these passes yet, so strengths and
-distances are first guesses. What is still missing is listed at the end.
+**State:** connected to the game through `render::Enhancer` (`src/render/enhance.cpp`) and tested with recorded frames of seven levels and
+with short live runs. The interface, films, menus and black bars are not touched. Ray tracing has only run on a software driver. HDR
+output is not connected to the window.
 
 ## Order
 
@@ -33,35 +34,67 @@ about one metre (`Tuning.xml`: running speed 5.95, camera distance 6.2); `SceneI
 | SSAO, GTAO | Depth, normals; half size; 0.9 m and 1.6 m | Knows nothing off the screen or behind things. The game's colours contain ambient and direct light together: bright pixels are assumed to be lit directly and get less |
 | Contact shadows | Depth and up to four lights; half size; 0.35 m | Nothing without lights in `SceneInput`. The share of a light is estimated from its strength against a fixed ambient light |
 | Bounced light (GI) | The opaque picture as light, depth, normals; half size; 5 m; joined over 16 pictures | Only what is on the screen gives light. The colour of a surface is guessed from its lit colour, so dark corners receive too little |
-| Reflections | Depth, the opaque picture; half size; 12 m | **Guess:** the game gives no roughness. Only even, level floors within 35 m reflect, 4 percent at a right angle. A `material` picture replaces the guess |
-| Light in the air | Lights with a position, depth; a quarter of the size | Uniform dust. Low: no shadows. High: shadows of things on the screen. A sun is left out until there are shadow maps |
+| Reflections | Depth, the opaque picture; half size; 12 m | The game gives no roughness. Only what the `material` picture marks reflects, with one roughness for all |
+| Light in the air | Lights with a position, depth; a quarter of the size | Uniform dust, only near lamps that are seen. Low: no shadows. High: shadows of things on the screen. A sun is left out |
 | Bloom | The finished scene, from about 72 percent brightness | In addition to the game's own glow |
 | Tone curve (ACES, AgX) | The inverse curve turns display colours into light, the curve turns them back | Alone it changes nothing (at most 1 of 255). It shapes what other passes add |
-| Exposure | Option; automatic: log average of the picture, centre first | Works only with a tone curve. Makes up 35 percent of the difference to a middle picture, at most 0.8 stops |
+| Exposure | Option; automatic: log average of the picture, centre first | Works only with a tone curve. Makes up 25 percent of the difference to a middle picture, at most 0.35 stops brighter or 0.175 darker |
 | FXAA, SMAA | Colour | SMAA is version 1x, preset High |
-| TAA | Sub-pixel shift, depth, both cameras | Moving things need a `motion` picture; without it they are only limited to the colours around them |
+| TAA | Sub-pixel shift, depth, both cameras | Characters are left out; other moving things are limited to the colours around them |
 | Sharpening | RCAS of FSR 1 | |
 | Soft particles | `scene_distance()` and a few lines at the end of the game's pixel shader (`soft_particles.h`) | Not for unusual blend equations; then the draw stays as it is |
 | HDR | Highlights of the tone curve above 70 percent | Needs a tone curve. The gain vanishes where the interface covers the scene, also under translucent parts |
 
-Ray traced choices fall back to GTAO and the screen-space passes.
+## What comes from the game
+`SceneReader` (`src/render/scene.cpp`) reads each vertex shader once and finds out which constants hold the matrix, lights and eye.
+Nothing depends on fixed register numbers.
+
+| Thing | Source | Limits |
+|---|---|---|
+| Lights | Constants of the lit draws, moved to world space, each once | The game names only lights of what it draws; they fade in within 0.25 s and out within 1 s. Many are invisible fill lights, so air glows only where something bright is seen near the lamp |
+| Fog | Parameters of the draws | Darkening a surface leaves the fog in front of it alone |
+| Character shadows | The light in the game's shadow volumes, one tile of a shadow map for each character | Only characters cast: the light of the levels is painted into them already. The game's volumes are left out. A character that is not drawn, or fades, casts from the shape of its volume, which is a little simpler |
+| Shiny surfaces | Draws that the artists gave a mirrored picture, with the strength from the texture | Nothing else reflects. Characters do not |
+| Ice | Draws with the known ice textures (by content) | Refraction shows the solid scene only, not other transparent things |
+| What moves by itself | The character draws, in blue of the `material` picture | TAA uses no earlier pictures there, so characters have no ghost; their edges are as smooth as MSAA makes them |
+
+The world's y axis points down.
+
+## Ray tracing
+`RayScene` builds the geometry from the solid draws: still meshes once, characters bent on the CPU for each picture. With `ray_query`,
+`RayTraced` replaces ambient occlusion, character shadows, reflections and bounced light; without it `notes()` names the stand-ins.
+What a ray meets has the colour of the picture where it is on the screen, else the average vertex colour of its mesh. Geometry that the
+game leaves out because the camera cannot see it is missing for rays too.
+
+Tested on lavapipe only. **Not tested on hardware**: the GTX 1080 Ti has no ray query. No speed is known.
+
+## Pictures
+What Classic and the presets look like side by side:
+- Laboratory (`Alk.AlkWOB`): soft shadows that begin at the feet replace the hard black shapes; the metal floor mirrors the consoles faintly.
+- Old tunnels (`Alk.AlkNCA`): lamps have a small glow in the dust, the picture is a little brighter.
+- Statue (`Statue.StatueB`): boards darken where characters stand; the lit canvas and the night sky keep their colours.
+- Garden (`Samurai.SamuraiA`): darker corners between the bamboo; blades and lanterns glow slightly more.
+- Power plant (`Nuclear.NuclearA`): the bright sky makes exposure darken the picture by about a tenth.
+- Tunnel (`Chase.ChaseA`): fog and the blue trail stay as they are; the ice slide bends the ground behind it.
 
 ## Speed
-GTX 1080 Ti, 2560 x 1440, `enhanced_bench`, averages of 60 pictures of a small scene. Median and range of three
-runs while other programs used the graphics card too; one earlier run under heavy load gave twice the time for every pass.
+GTX 1080 Ti, Vulkan, 2560 x 1440, recorded frames drawn 60 times, average of the last 30, sum of the enhanced passes. The computer was
+busy with other work.
 
-| Preset | Vulkan | OpenGL | Largest passes on Vulkan (ms) |
+| Frame, samples | Medium | High | Ultra |
 |---|---|---|---|
-| Low | 0.32 ms (0.29 to 0.32) | 0.34 ms (0.31 to 0.36) | FXAA 0.15, depth 0.11, store 0.06 |
-| Medium | 1.64 ms (1.57 to 1.64) | 1.64 ms (1.63 to 1.93) | SMAA 0.36, bloom 0.32, ambient occlusion 0.24 |
-| High | 3.20 ms (3.08 to 3.21) | 3.25 ms (3.24 to 3.29) | reflections 0.56, ambient occlusion 0.38, SMAA 0.34 |
-| Ultra | 5.32 ms (5.32 to 5.56) | 5.56 ms (5.37 to 5.71) | global illumination 1.32, reflections 0.58, volumetric light 0.54 |
+| `Alk.AlkWOB`, 2 | 2.53 ms | 3.84 ms | 6.11 ms |
+| `Alk.AlkWOB`, 4 | 2.32 ms | 3.93 ms | 6.12 ms |
+| `Samurai.SamuraiA`, 2 | 2.07 ms | 3.63 ms | 5.54 ms |
+| `Statue.StatueB`, 2 | 1.96 ms | 3.20 ms | 5.02 ms |
 
-The aim was 4 ms for High and 8 ms for Ultra. The scene has one sun and eight lamps; contact shadows and light in the air depend on how many there are.
+The aim is 4 ms for High and 8 ms for Ultra. An earlier run gave 4.63 ms for High with 4 samples, so the margin of High is small.
+Largest passes of Ultra: bounced light 1.4, character shadows 1.0, light in the air 0.5, reflections 0.5. The shadow maps themselves
+take 0.05 ms. OpenGL was measured with a made-up scene only and was at most 5 percent slower.
 
 ## Tests
 `tests/render_enhanced` draws rectangles with a camera like the game's, casts rays through them on the CPU, and compares distance,
-normals, the place of reflections, light in the air (against the integral), tone curves, PQ values and edges (against 64 samples a
+normals, the place of reflections, shadows (against the geometry), light in the air (against the integral), rays, tone curves, PQ values and edges (against 64 samples a
 pixel). Each option is also tested alone, with and without multisampling. Both interfaces, software drivers. `LVP_ICD` names lavapipe's
 manifest; `XMN_FX_PICTURES=folder` saves the pictures.
 
@@ -75,5 +108,6 @@ From others, MIT: SMAA (Jimenez et al., `smaa/LICENSE.txt`), RCAS (AMD FidelityF
 Krzysztof Narkowicz.
 
 ## Not done yet
-Real shadow maps, improved ice, ray tracing, lights read from the game's constants, motion and material pictures from the recorded
-draws. All need recorded frames. `Pipeline` is not connected to `render::Hooks` yet.
+- HDR: `hdr_signal()` writes PQ, but nothing asks the window for its colour space, and the window prefers linear scRGB. Leave HDR off.
+- Motion of characters for TAA.
+- Ray tracing on hardware.

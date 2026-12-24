@@ -16,6 +16,7 @@ struct VertexFacts {
     bool skinned = false;
     bool mirrors = false;                          // the second texture is a picture of the surroundings, looked up by reflection
     int16_t volume_light = -1;                     // of shadow volumes: where the light stands, in object space
+    int16_t volume_limit = -1;                     // float in the constants (register * 4 + part) that decides what is stretched; very low: nothing
 };
 VertexFacts read_vertex_shader(std::span<const uint32_t> code);
 
@@ -32,11 +33,12 @@ struct SceneFacts {
         Rows world{};
         enhanced::Vec3 light{}, center{};          // world space
         float radius = 1.4f;                       // of a sphere around the character
-        std::vector<uint32_t> casters;             // in Frame::draws
+        uint32_t volume = 0;                       // its first draw
+        std::vector<uint32_t> casters;             // in Frame::draws; empty: only the volume shows its shape
     };
     std::vector<enhanced::Light> lights;           // world space, each once
     std::vector<Shadow> shadows;
-    bool shadows_complete = false;                 // every shadow volume found its character
+    bool shadows_complete = false;                 // every shadow volume could be read
     std::vector<uint32_t> solid;                   // of the main scene, without the sky and what has holes in its texture
     std::vector<uint32_t> mirrors;                 // solid draws of the main scene with VertexFacts::mirrors
     std::vector<const d3d9::Draw*> ice;            // those of them that are ice

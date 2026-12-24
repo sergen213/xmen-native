@@ -22,7 +22,7 @@ VertexFacts read_vertex_shader(std::span<const uint32_t> code) {
     std::map<uint16_t, uint16_t> x_rows, products;   // temporary -> constant of its last `dp4 r.x, v, c`; matrix it is the product of
     VertexFacts::LightRegisters light;
     bool open = false, compares = false;
-    int16_t behind_light = -1;
+    int16_t behind_light = -1, limit = -1;
     for (const shader::Instruction& i : s.code) {
         for (unsigned n = 0; n < i.source_count; ++n) out.skinned |= i.source[n].type == Reg::Const && i.source[n].relative.used;
         const auto &a = i.source[0], &b = i.source[1];
@@ -38,7 +38,10 @@ VertexFacts read_vertex_shader(std::span<const uint32_t> code) {
             if (i.dest.type == Reg::RastOut && i.dest.index == 0 && a.type == Reg::Temp)
                 if (const auto m = products.find(a.index); m != products.end()) out.clip = int16_t(m->second);
             break;
-        case Op::Slt: compares = true; break;
+        case Op::Slt:
+            compares = true;
+            if (constant(b)) limit = int16_t(b.index * 4 + (b.swizzle & 3));
+            break;
         case Op::Add:
             if (constant(a) && a.modifier == Mod::None && b.type == Reg::Temp && b.modifier == Mod::Neg) {
                 light = {Light::Kind::Point, -1, int16_t(a.index), -1, -1};
@@ -63,7 +66,7 @@ VertexFacts read_vertex_shader(std::span<const uint32_t> code) {
         default: break;
         }
     }
-    if (out.skinned && compares && out.lights.empty()) out.volume_light = behind_light;
+    if (out.skinned && compares && out.lights.empty()) out.volume_light = behind_light, out.volume_limit = limit;
     return out;
 }
 
@@ -98,7 +101,7 @@ Vec3 transform(const Rows& m, const float* p, double w) {
 }
 bool near(const Vec3& a, const Vec3& b, float by) { return std::abs(a[0] - b[0]) < by && std::abs(a[1] - b[1]) < by && std::abs(a[2] - b[2]) < by; }
 bool near(const Rows& a, const Rows& b) {
-    for (int n = 0; n < 12; ++n) if (std::abs(a[n] - b[n]) > (n % 4 == 3 ? 0.05 : 0.01)) return false;
+    for (int n = 0; n < 12; ++n) if (std::abs(a[n] - b[n]) > 0.05) return false;
     return true;
 }
 // The game does not say what is made of ice, but its textures have names. These are the numbers TextureResource::content_hash gives
@@ -178,13 +181,14 @@ const SceneFacts& SceneReader::read(const Frame& frame, const Targets& targets, 
         Rows world;
         if (f.clip < 0 || !object_to_world(d, data, world)) continue;
         if (d.caller == caller::kShadowVolume) {
-            if (f.volume_light < 0 || uint32_t(f.volume_light) >= registers) { ++volumes; continue; }
+            if (f.volume_light < 0 || uint32_t(f.volume_light) >= registers || f.volume_limit < 0 || uint32_t(f.volume_limit) >= registers * 4) { ++volumes; continue; }
             const Vec3 light = transform(world, c + f.volume_light * 4, 1);
             const auto same = std::ranges::find_if(facts_.shadows, [&](const SceneFacts::Shadow& s) { return near(s.world, world) && near(s.light, light, 0.01f); });
             if (same == facts_.shadows.end()) {
                 SceneFacts::Shadow& s = facts_.shadows.emplace_back();
                 s.world = world;
                 s.light = light;
+                s.volume = n;
                 measure(frame, d, data, s);
                 ++volumes;
             }
@@ -243,9 +247,10 @@ const SceneFacts& SceneReader::read(const Frame& frame, const Targets& targets, 
             else for (int k = 0; k < 3; ++k) same->color[k] = std::max(same->color[k], l.color[k]);  // the game fades lamps for each object
         }
     }
+    // The game draws some shadows without the character: when it fades, or when only its shadow could be in the picture.
     for (SceneFacts::Shadow& s : facts_.shadows)
         for (const Solid& c : characters) if (near(c.world, s.world)) s.casters.push_back(c.draw);
-    facts_.shadows_complete = !facts_.shadows.empty() && volumes == facts_.shadows.size() && std::ranges::none_of(facts_.shadows, [](const auto& s) { return s.casters.empty(); });
+    facts_.shadows_complete = !facts_.shadows.empty() && volumes == facts_.shadows.size();
     if (const auto most = std::ranges::max_element(viewports, {}, [](const auto& v) { return v.second; }); most != viewports.end()) facts_.viewport = most->first;
     std::erase_if(facts_.solid, [&](uint32_t n) { return frame.draws[n].viewport.min_depth != facts_.viewport.min_depth; }); // the sky
     if (const auto most = std::ranges::max_element(fogs, {}, [](const auto& k) { return k.second; }); most != fogs.end()) {

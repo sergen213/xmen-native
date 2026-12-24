@@ -4,6 +4,7 @@
 #include "game/game.h"
 #include "game/rules.h"
 #include "runtime/guest.h"
+#include <array>
 #include <atomic>
 
 namespace xmn::d3d9 { struct Frame; }
@@ -58,8 +59,15 @@ void plan_films(Plan&);
 void plan_state(Plan&);
 void plan_guards(Plan&);
 
-void view_step();                                 // before a step: tuning values of the cameras
-struct ViewForPicture { ViewForPicture(); ~ViewForPicture(); guest::addr view = 0; uint16_t fov = 0, scaled = 0; float far_plane = 0; };
+struct ViewForPicture {
+    explicit ViewForPicture(double elapsed_ms);   // since the last picture
+    ~ViewForPicture();
+    guest::addr view = 0;
+    uint16_t fov = 0, scaled = 0;
+    float far_plane = 0;
+    std::array<float, 3> place{};
+    bool moved = false;
+};
 void frame_hook_install();
 void place_menu_draws(d3d9::Frame&);
 void interface_update();                          // the window or a setting may have changed

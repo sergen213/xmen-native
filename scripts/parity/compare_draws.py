@@ -48,6 +48,8 @@ def read_trace(path, step):
                 target[arguments[0] + n] = tuple(words[4 * n:4 * n + 4])
         elif method == "SetTransform":
             transforms[arguments[0]] = words
+        elif method == "SetRenderTarget" and arguments[0] == 0:
+            viewport = None                     # Direct3D sets it to the whole target
         elif method == "SetViewport":
             viewport = words[:4] + [real(words[4]), real(words[5])]
         elif method == "SetScissorRect":
@@ -71,10 +73,11 @@ def indices(primitive, count):
 class Mapping:
     """Checks that two sets of names stand for the same things."""
     def __init__(self, name):
+        self.many = name == "vertex shader"     # a shader has one program for each set of outputs that is needed
         self.name, self.there, self.back, self.wrong = name, {}, {}, []
 
     def add(self, draw, one, two):
-        if self.there.setdefault(one, two) != two or self.back.setdefault(two, one) != one:
+        if self.there.setdefault(one, two) != two or (self.back.setdefault(two, one) != one and not self.many):
             self.wrong.append((draw, one, two, self.there[one], self.back.get(two)))
 
 
@@ -115,16 +118,20 @@ def compare(trace, folder, most=8):
         at = next((n for n, (a, b) in enumerate(zip(order, other_order)) if a != b), min(len(one), len(two)))
         problem("order", f"draw {at}: called from {order[at:at + 3]} / {other_order[at:at + 3]}")
 
-    maps = {name: Mapping(name) for name in ("texture", "shaders", "cull", "depth function", "blend", "stencil", "topology", "vertex layout", "alpha function")}
-    compared = 0
+    maps = {name: Mapping(name) for name in ("texture", "vertex shader", "cull", "depth function", "blend", "stencil", "topology", "vertex layout", "alpha function")}
+    compared, pixel_programs = 0, {}
     for n, (a, b) in enumerate(zip(one, two)):
         f = a["field"]
         primitive = int(f["primitive"])
         maps["topology"].add(n, primitive, b["topology"])
         if indices(primitive, a["primitives"]) != b["count"]:
             problem("count", f"draw {n}: {indices(primitive, a['primitives'])} / {b['count']}")
-        maps["shaders"].add(n, (f["vs"], f["ps"], *(f[f"stage{i}"] for i in range(4) if f"stage{i}" in f), f["fog"][0]) if f["ps"] == "fixed" else (f["vs"], f["ps"], f["fog"][0]),
-                            (b["program"],))
+        vertex_program, pixel_program = b["program"].split()
+        maps["vertex shader"].add(n, vertex_program, f["vs"])
+        stages = f["ps"] if f["ps"] != "fixed" else " ".join(f[f"stage{i}"] for i in range(4) if f"stage{i}" in f)
+        variant = f"{stages} fog {f['fog'][0]} test {f['test'][0] != '0' and f['test'][2] != '8'} textures {[i for i in range(4) if f'tex{i}' in f]}"
+        if pixel_programs.setdefault(variant, pixel_program) != pixel_program:       # one program may serve several variants
+            problem("pixel program", f"draw {n}: {variant} is {pixel_program}, before {pixel_programs[variant]}")
         size = "x".join(map(str, frame["targets"][b["targets"]]["size"]))
         if f" {size} " not in f["target"] or (f["depth"] == "[none]") != (frame["targets"][b["targets"]]["depth"] is None):
             problem("target", f"draw {n}: {f['target']} {f['depth']} / {frame['targets'][b['targets']]}")

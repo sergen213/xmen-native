@@ -51,11 +51,11 @@ TEST(MaterialFactor, GivesTheSameSpeedAtEveryPictureRate) {
 }
 
 TEST(HudCanvas, IsTheOriginalAtFourToThree) {
-    for (const auto [w, h] : {std::pair(640, 480), {800, 600}, {1024, 768}, {1600, 1200}, {2560, 1920}}) EXPECT_EQ(hud_canvas(w, h, 1), kCanvas) << w;
+    for (const auto& [w, h] : {std::pair(640, 480), {800, 600}, {1024, 768}, {1600, 1200}, {2560, 1920}}) EXPECT_EQ(hud_canvas(w, h, 1), kCanvas) << w;
 }
 TEST(HudCanvas, IsTheWideLayoutOfTheGameAtSixteenToNine) { EXPECT_EQ(hud_canvas(1920, 1080, 1), (Size{800, 450})); }
 TEST(HudCanvas, NeverStretchesAndNeverLosesUnits) {
-    for (const auto [w, h] : {std::pair(1280, 1024), {1920, 1200}, {2560, 1080}, {5120, 1440}, {1080, 1920}}) {
+    for (const auto& [w, h] : {std::pair(1280, 1024), {1920, 1200}, {2560, 1080}, {5120, 1440}, {1080, 1920}}) {
         const Size s = hud_canvas(w, h, 1);
         EXPECT_NEAR(w / s.width, h / s.height, 1e-3) << w;
         EXPECT_GE(s.width, 600);
@@ -67,7 +67,7 @@ TEST(HudCanvas, NeverStretchesAndNeverLosesUnits) {
 TEST(HudScale, StopsWhereMessagesNoLongerFit) {
     EXPECT_EQ(fitting_hud_scale(1920, 1080, 1), 1);
     EXPECT_EQ(fitting_hud_scale(1920, 1080, 0.7), 0.7);
-    for (const auto [w, h] : {std::pair(800, 600), {1920, 1080}, {1280, 1024}, {5120, 1440}}) EXPECT_GE(hud_canvas(w, h, fitting_hud_scale(w, h, 2)).width, 528) << w;
+    for (const auto& [w, h] : {std::pair(800, 600), {1920, 1080}, {1280, 1024}, {5120, 1440}}) EXPECT_GE(hud_canvas(w, h, fitting_hud_scale(w, h, 2)).width, 528) << w;
 }
 TEST(MenuArea, IsCentredFourToThree) {
     EXPECT_EQ(menu_area(800, 600), (Rect{0, 0, 800, 600}));
@@ -78,7 +78,7 @@ TEST(FilmSize, KeepsItsShapeAndFits) {
     EXPECT_NEAR(film_size(1024, 768).width, 1024, 0.01);
     EXPECT_NEAR(film_size(1024, 768).height, 768 * 0.73 * 1.06667, 0.01);
     EXPECT_NEAR(film_size(640, 480).height, 480 * 0.73, 0.01);
-    for (const auto [w, h] : {std::pair(1280, 1024), {1920, 1080}, {3440, 1440}, {1080, 1920}}) {
+    for (const auto& [w, h] : {std::pair(1280, 1024), {1920, 1080}, {3440, 1440}, {1080, 1920}}) {
         const Size s = film_size(w, h);
         EXPECT_NEAR(s.width / s.height, 1.712, 0.002);
         EXPECT_LE(s.width, float(w));

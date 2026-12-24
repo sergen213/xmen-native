@@ -30,7 +30,6 @@ bool may_wait() {
 void begin_step() {
     const uint64_t n = ++g_step;
     interface_update();
-    view_step();
     state_step();
     if (const auto hook = g_step_hook.load()) hook(n);
 }
@@ -73,11 +72,12 @@ void decide(guest::Call& c) {
 
 void draw_picture(guest::Call& c) {
     const int64_t now = win32::clock_ns();
-    cells().material_rate = global<float>(0x4bdf174) * material_factor(double(now - g_last_picture) / 1e6);
+    const double elapsed = double(now - g_last_picture) / 1e6;
+    cells().material_rate = global<float>(0x4bdf174) * material_factor(elapsed);
     g_last_picture = now;
     cells().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
     interface_update();
-    const ViewForPicture view;
+    const ViewForPicture view(elapsed);
     c.r.eax = guest::call(0x422f30);
 }
 

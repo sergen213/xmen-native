@@ -5,9 +5,10 @@
 namespace xmn::render {
 using namespace d3d9;
 
-bool read_mesh(const Frame& frame, const Draw& d, std::span<const std::byte> data, bool skinned, SceneReader::Contents contents, RayMesh& out) {
+bool read_mesh(const Frame& frame, const Draw& d, std::span<const std::byte> data, int follows, SceneReader::Contents contents, RayMesh& out) {
     const gpu::PipelineDesc& p = d.pipeline->desc;
-    if (!d.indexed || (p.topology != gpu::Topology::TriangleStrip && p.topology != gpu::Topology::Triangles) || !d.vertex_count || d.count < 3) return false;
+    if ((p.topology != gpu::Topology::TriangleStrip && p.topology != gpu::Topology::Triangles) || d.count < 3) return false;
+    const uint32_t vertex_count = d.indexed ? d.vertex_count : d.count, lowest = d.indexed ? d.min_vertex : 0;
     int place = -1, color = -1, weights = -1, bones = -1;
     for (int n = 0; n < p.attribute_count; ++n) {
         const gpu::Attribute& a = p.attributes[n];
@@ -17,29 +18,31 @@ bool read_mesh(const Frame& frame, const Draw& d, std::span<const std::byte> dat
         if (a.location == 1 && a.format == gpu::VertexFormat::Color) weights = a.offset;
         if (a.location == 13 && a.format == gpu::VertexFormat::Short4) bones = a.offset;
     }
-    if (place < 0 || (skinned && (weights < 0 || bones < 0 || d.vs_float == kNone))) return false;
+    if (place < 0 || (follows && (bones < 0 || (follows > 1 && weights < 0) || d.vs_float == kNone))) return false;
     const auto bytes = [&](const StreamBinding& b) -> std::span<const std::byte> {
         const std::span<const std::byte> all = b.buffer ? contents ? contents(*b.buffer) : std::span<const std::byte>() : std::span<const std::byte>(frame.data);
         return b.offset <= all.size() ? all.subspan(b.offset) : std::span<const std::byte>();
     };
-    const std::span<const std::byte> vertices = bytes(d.streams[0]), indices = bytes(d.indices);
+    const std::span<const std::byte> vertices = bytes(d.streams[0]), indices = d.indexed ? bytes(d.indices) : std::span<const std::byte>();
     const uint32_t stride = p.strides[0], index_size = d.index32 ? 4 : 2;
-    const int64_t first = (int64_t(d.base_vertex) + d.min_vertex) * stride;
-    if (!stride || first < 0 || uint64_t(first) + uint64_t(d.vertex_count) * stride > vertices.size() || (uint64_t(d.first) + d.count) * index_size > indices.size()) return false;
+    const int64_t first = (d.indexed ? int64_t(d.base_vertex) + d.min_vertex : int64_t(d.first)) * stride;
+    if (!stride || !vertex_count || first < 0 || uint64_t(first) + uint64_t(vertex_count) * stride > vertices.size()) return false;
+    if (d.indexed && (uint64_t(d.first) + d.count) * index_size > indices.size()) return false;
 
-    out.positions.resize(size_t(d.vertex_count) * 3);
+    out.positions.resize(size_t(vertex_count) * 3);
     const float* constants = d.vs_float != kNone ? reinterpret_cast<const float*>(data.data() + d.vs_float) : nullptr;
     uint64_t sum[3]{};
-    for (uint32_t n = 0; n < d.vertex_count; ++n) {
+    for (uint32_t n = 0; n < vertex_count; ++n) {
         const std::byte* v = vertices.data() + first + uint64_t(n) * stride;
         float at[3];
         std::memcpy(at, v + place, sizeof at);
         float* to = &out.positions[size_t(n) * 3];
         if (color >= 0) for (int c = 0; c < 3; ++c) sum[c] += uint8_t(v[color + 2 - c]);
-        if (!skinned) { std::copy_n(at, 3, to); continue; }
+        if (!follows) { std::copy_n(at, 3, to); continue; }
         int16_t bone[4];
         std::memcpy(bone, v + bones, sizeof bone);
-        const uint8_t weight[4]{uint8_t(v[weights + 2]), uint8_t(v[weights + 1]), uint8_t(v[weights]), uint8_t(v[weights + 3])}; // stored blue first
+        uint8_t weight[4]{255, 0, 0, 0};               // shadow volumes: one bone
+        if (follows > 1) for (int k = 0; k < 4; ++k) weight[k] = uint8_t(v[weights + (k == 3 ? 3 : 2 - k)]); // stored blue first
         for (int k = 0; k < 4; ++k) {
             if (!weight[k]) continue;
             if (bone[k] < 0 || uint32_t(bone[k] + 3) * 16 > d.vs_float_bytes) return false;
@@ -47,18 +50,19 @@ bool read_mesh(const Frame& frame, const Draw& d, std::span<const std::byte> dat
             for (int r = 0; r < 3; ++r) { const float* m = constants + (bone[k] + r) * 4; to[r] += w * (m[0] * at[0] + m[1] * at[1] + m[2] * at[2] + m[3]); }
         }
     }
-    if (color >= 0) for (int c = 0; c < 3; ++c) out.color[size_t(c)] = float(double(sum[c]) / d.vertex_count / 255);
+    if (color >= 0) for (int c = 0; c < 3; ++c) out.color[size_t(c)] = float(double(sum[c]) / vertex_count / 255);
 
     const auto index = [&](uint32_t n) {
+        if (!d.indexed) return n;
         uint32_t i = 0;
         std::memcpy(&i, indices.data() + (uint64_t(d.first) + n) * index_size, index_size);
-        return i - d.min_vertex;
+        return i - lowest;
     };
     const bool strip = p.topology == gpu::Topology::TriangleStrip;
     for (uint32_t n = 0; n + 2 < d.count; n += strip ? 1 : 3) {
         const uint32_t a = index(n), b = index(n + 1), c = index(n + 2);
         if (a == b || b == c || a == c) continue;  // joins the strips of a mesh
-        if (std::max({a, b, c}) >= d.vertex_count) return false;
+        if (std::max({a, b, c}) >= vertex_count) return false;
         out.indices.insert(out.indices.end(), {a, b, c}); // rays do not care about the winding
     }
     return !out.indices.empty();
@@ -90,7 +94,9 @@ enhanced::RayWorld RayScene::build(gpu::Device& device, const Frame& frame, std:
     std::vector<gpu::RayInstance> instances;
     std::vector<std::array<float, 4>> colors;
     std::vector<gpu::Ref<gpu::AccelerationStructure>> fresh; // of this picture only
-    for (const uint32_t n : facts.solid) {
+    std::vector<uint32_t> draws = facts.solid;
+    for (const SceneFacts::Shadow& s : facts.shadows) if (s.casters.empty()) draws.push_back(s.volume);
+    for (const uint32_t n : draws) {
         const Draw& d = frame.draws[n];
         const VertexFacts& f = reader.of(*d.vs);
         Rows world;
@@ -103,14 +109,14 @@ enhanced::RayWorld RayScene::build(gpu::Device& device, const Frame& frame, std:
             auto known = meshes_.find(key);
             if (known == meshes_.end()) {
                 RayMesh m;
-                known = meshes_.emplace(key, read_mesh(frame, d, data, false, contents_, m) ? make(device, m, false) : Mesh{}).first;
+                known = meshes_.emplace(key, read_mesh(frame, d, data, 0, contents_, m) ? make(device, m, false) : Mesh{}).first;
             }
             known->second.used = picture_;
             i.geometry = known->second.structure.get();
             color = known->second.color;
         } else {
             RayMesh m;
-            if (!read_mesh(frame, d, data, f.skinned, contents_, m)) continue;
+            if (!read_mesh(frame, d, data, !f.skinned ? 0 : f.volume_light >= 0 ? 1 : 4, contents_, m)) continue;
             i.geometry = fresh.emplace_back(make(device, m, true).structure).get();
             color = m.color;
         }
@@ -124,7 +130,7 @@ enhanced::RayWorld RayScene::build(gpu::Device& device, const Frame& frame, std:
         i.id = uint32_t(colors.size());
         i.mask = 1;
         for (size_t s = 0; s < facts.shadows.size(); ++s)
-            if (std::ranges::contains(facts.shadows[s].casters, n)) i.mask = enhanced::character_mask(s);
+            if (std::ranges::contains(facts.shadows[s].casters, n) || (facts.shadows[s].casters.empty() && facts.shadows[s].volume == n)) i.mask = enhanced::character_mask(s);
         instances.push_back(i);
         colors.push_back({color[0], color[1], color[2], 1});
     }

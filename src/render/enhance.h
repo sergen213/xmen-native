@@ -30,6 +30,7 @@ private:
     void follow_lights(std::span<const enhanced::Light>);
     void draw_ice(const enhanced::SceneInput&);
     gpu::Texture* draw_materials(const ScenePoint&, const enhanced::SceneInput&);
+    bool wants_materials() const { return graphics_.reflections != Reflections::Off || graphics_.post_aa == PostAa::Taa; }
     Executor& executor_;
     PipelineCache& cache_;
     std::unique_ptr<enhanced::Pipeline> pipeline_;
@@ -43,7 +44,8 @@ private:
     gpu::Ref<gpu::Texture> atlas_, materials_, materials_resolved_;
     bool changed_ = true, cut_ = true;
     bool soft_ = false;                            // the distance of the scene is bound for soft particles
-    bool replace_shadows_ = false, replace_ice_ = false;
+    bool replace_shadows_ = false, replace_ice_ = false, kept_shadows_ = false;
+    gpu::Texture* material_ = nullptr;             // of this picture
     std::array<float, 2> shift_{};
     int64_t last_ns_ = 0;
     double seconds_ = 1.0 / 60;

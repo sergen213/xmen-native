@@ -1,4 +1,5 @@
 #include "render/enhance.h"
+#include "core/log.h"
 #include "render/clock.h"
 #include <algorithm>
 #include <cmath>
@@ -20,17 +21,21 @@ void Enhancer::frame_begins(const ScenePoint& p) {
     if (std::exchange(changed_, false)) {
         pipeline_->configure(graphics_);
         if (graphics_.shadows == Shadows::Original) atlas_ = {};
-        if (graphics_.reflections == Reflections::Off) materials_ = materials_resolved_ = {};
+        if (!wants_materials()) materials_ = materials_resolved_ = {};
     }
     pipeline_->begin_picture();
     soft_ = replace_shadows_ = replace_ice_ = false;
     tiles_.clear();
+    material_ = nullptr;
     const bool scene = p.targets && p.has_camera;
     // Moved draws are only of use when scene_done() puts the pictures together again.
     shift_ = scene ? pipeline_->jitter() : std::array<float, 2>{};
     if (scene) {
         const SceneFacts& f = scene_.read(*p.frame, *p.targets, p.data, {p.view, p.projection});
         replace_shadows_ = graphics_.shadows != Shadows::Original && f.shadows_complete && f.shadows.size() <= enhanced::kMostShadows;
+        const bool original = graphics_.shadows != Shadows::Original && !f.shadows.empty() && !replace_shadows_;
+        if (original != kept_shadows_) log::debug(log::Cat::Renderer, "picture {}: {}, {} shadows, matched: {}", p.frame->number, original ? "the game's own shadows stay" : "shadows are replaced again", f.shadows.size(), f.shadows_complete);
+        kept_shadows_ = original;
         replace_ice_ = graphics_.improved_ice && !f.ice.empty();
     }
     const int64_t now = now_ns();
@@ -58,6 +63,7 @@ bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
     in.lights = lights_;
     in.fog = f.fog;
     in.shadows = tiles_;
+    in.material = material_;
     in.shadow_atlas = tiles_.empty() ? nullptr : atlas_.get();
     return in.color && in.depth;
 }
@@ -90,13 +96,17 @@ void Enhancer::draw_shadow_maps(const ScenePoint& p, bool draw) {
         const std::array<float, 4> area{float(uint32_t(n) % columns * size), float(uint32_t(n) / columns * size), float(size), float(size)};
         tiles_.push_back(enhanced::make_shadow_tile(s.light, s.center, s.radius, area));
         const enhanced::Matrix& m = tiles_.back().clip_from_world;
-        for (const uint32_t c : s.casters) {
+        const bool volume = s.casters.empty();
+        for (const uint32_t c : volume ? std::span<const uint32_t>(&s.volume, 1) : std::span<const uint32_t>(s.casters)) {
             const d3d9::Draw& d = p.frame->draws[c];
             auto* pipeline = static_cast<Pipeline*>(d.pipeline->render_data);
             const gpu::PipelineDesc* desc = pipeline && pipeline->program ? cache_.depth_only(*pipeline) : nullptr;
             if (!desc) continue;
             constants.assign(p.data.begin() + d.vs_float, p.data.begin() + d.vs_float + d.vs_float_bytes);
-            float* rows4 = reinterpret_cast<float*>(constants.data()) + scene_.of(*d.vs).clip * 4;
+            const VertexFacts& facts = scene_.of(*d.vs);
+            float* const values = reinterpret_cast<float*>(constants.data());
+            if (volume) values[facts.volume_limit] = -1e30f; // not stretched it is the character itself
+            float* rows4 = values + facts.clip * 4;
             for (int r = 0; r < 4; ++r)
                 for (int k = 0; k < 4; ++k) {
                     double sum = k == 3 ? m[size_t(12 + r)] : 0;
@@ -131,7 +141,8 @@ void Enhancer::draw_shadow_maps(const ScenePoint& p, bool draw) {
 // texture (or a constant) says how much of it shows.
 gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::SceneInput& in) {
     const SceneFacts& f = scene_.facts();
-    if (f.mirrors.empty()) return nullptr;
+    const bool taa = graphics_.post_aa == PostAa::Taa;
+    if (f.mirrors.empty() && !taa) return nullptr;
     gpu::Device& device = executor_.device();
     const gpu::TextureDesc& like = in.color->desc();
     const auto shape = [&](gpu::Ref<gpu::Texture>& t, uint32_t samples) {
@@ -147,14 +158,14 @@ gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::Scen
     pass.color[0] = {.texture = materials_.get(), .load = gpu::Load::Clear, .resolve = materials_resolved_.get()};
     pass.depth = {.texture = in.depth};
     device.begin_pass(pass);
-    for (const uint32_t n : f.mirrors) {
+    const auto draw = [&](uint32_t n, bool moves) {
         const d3d9::Draw& d = p.frame->draws[n];
-        if (caller::character(d.caller)) continue;  // too small and too round for what is on the screen to be of use
         auto* pipeline = static_cast<Pipeline*>(d.pipeline->render_data);
-        if (!pipeline || !pipeline->program || !d.ps || leave_out(d)) continue;
-        const bool constant = d.ps->info.float_constants > 1;  // the shader with the strength in c1.w
-        const gpu::PipelineDesc* desc = cache_.variant(*pipeline, constant ? 4 : 3, "", constant ? "    oC0 = vec4(c1.w * 0.3, 0.3, 0.0, 1.0);\n" : "    oC0 = vec4(t0.w * 0.3, 0.3, 0.0, 1.0);\n");
-        if (!desc) continue;
+        if (!pipeline || !pipeline->program || (!d.ps && !moves) || leave_out(d)) return;
+        const bool constant = !moves && d.ps->info.float_constants > 1;  // the shader with the strength in c1.w
+        const gpu::PipelineDesc* desc = moves ? cache_.variant(*pipeline, 7, "", "    oC0 = vec4(0.0, 1.0, 1.0, 1.0);\n")
+                                       : constant ? cache_.variant(*pipeline, 4, "", "    oC0 = vec4(c1.w * 0.3, 0.3, 0.0, 1.0);\n") : cache_.variant(*pipeline, 3, "", "    oC0 = vec4(t0.w * 0.3, 0.3, 0.0, 1.0);\n");
+        if (!desc) return;
         gpu::PipelineDesc again = *desc;
         again.blend = {};
         again.stencil = again.alpha_to_coverage = again.depth_write = false;
@@ -166,7 +177,10 @@ gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::Scen
         device.set_viewport(v);
         device.set_scissor(d.scissor);
         executor_.draw_again(d, again);
-    }
+    };
+    // Characters do not mirror: too small and too round for what is on the screen to be of use. But they move by themselves.
+    if (graphics_.reflections != Reflections::Off) for (const uint32_t n : f.mirrors) if (!caller::character(p.frame->draws[n].caller)) draw(n, false);
+    if (taa) for (const uint32_t n : f.solid) if (caller::character(p.frame->draws[n].caller)) draw(n, true);
     device.end_pass();
     device.end_scope();
     return materials_resolved_ ? materials_resolved_.get() : materials_.get();
@@ -243,7 +257,7 @@ void Enhancer::opaque_done(const ScenePoint& p) {
     enhanced::SceneInput in;
     if (!describe(p, in)) return;
     in.rays = rays;
-    if (graphics_.reflections != Reflections::Off) in.material = draw_materials(p, in);
+    if (wants_materials()) in.material = material_ = draw_materials(p, in);
     pipeline_->opaque_done(in);
     if (replace_ice_) draw_ice(in);
     gpu::Texture* distance = graphics_.soft_particles ? pipeline_->scene_distance() : nullptr;

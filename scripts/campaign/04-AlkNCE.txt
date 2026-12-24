@@ -1,0 +1,52 @@
+# Alkali Lake, Nightcrawler: the generator room. y points down: the floor is at 14, the scaffolds are at 0.
+wait_state play
+state
+wait_steps 30
+# Through the tunnel. Its light beams raise the alarm; two guards come. Then everybody in the hall, or they shoot at him all the way.
+auto goto Trigger_Text_Pickup within 2 steps 1500
+auto goto 14.9 13.9 70 within 1 steps 1500
+auto fight with BXXXY leap 25 radius 30 steps 1500
+auto heal steps 900
+auto goto 14.9 13.9 46 within 1 steps 1500
+auto fight with BXXXY leap 15 hunt 80 steps 4000
+auto heal steps 900
+auto hop 18 -0.2 -24 within 2 steps 3000
+auto goto 17.5 0 -36 within 1 steps 600
+# The control room: two waves, then the security system.
+auto use Button_SecurityRoomDoor within 1.4 steps 600
+auto wait until complete ReachSecRoom steps 300
+auto goto 16.5 0 -44 within 1 steps 600
+auto goto 10 0 -46 within 1.5 steps 600
+auto fight with BXXXY leap 25 until active DisableSecurity steps 200
+auto fight with BXXXY leap 25 radius 30 steps 3000
+auto heal steps 900
+auto use Button_SecuritySystem within 1.4 steps 900
+auto wait until complete DisableSecurity steps 600
+# The guards who come now, then the first generator's console on the catwalk.
+auto wait until state play steps 900
+auto goto 10 0 -46 within 1.5 steps 600
+auto goto 16.5 0 -44.5 within 0.8 steps 600
+auto goto 16.8 0 -38 within 1 steps 600
+auto fight with BXXXY leap 15 hunt 80 steps 4000
+auto heal steps 900
+auto hop -3 6.5 23 within 1.5 steps 3000
+auto use Button_GeneratorC1 within 1.6 steps 600
+# The second one stands on the floor.
+auto wait until state play steps 900
+auto fight with BXXXY leap 15 hunt 80 steps 4000
+auto heal steps 900
+auto hop -1 14 -27 within 2 steps 3000
+auto use Button_GeneratorC2 within 1.6 steps 900
+auto wait until active OpenExit steps 900
+# Back through the tunnel to the exit; the last guards wait there.
+auto fight with BXXXY leap 15 hunt 250 steps 8000
+auto heal steps 900
+auto hop 13 14 40 within 3 fighting steps 3000
+auto goto 14.9 13.9 80 within 2 fighting steps 3000
+auto goto 0 13.9 116 within 2 fighting steps 3000
+auto goto -18 13.9 136 within 2 fighting steps 3000
+auto fight with BXXXY leap 25 hunt 60 steps 3000
+auto heal steps 900
+auto use Button_ExitDoor within 1.6 steps 900
+auto wait until won steps 900
+state

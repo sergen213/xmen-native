@@ -63,7 +63,7 @@ struct SceneInput {
     RayWorld rays;
     // Optional pictures of the size of `color`, from draws that are repeated with other shaders.
     gpu::Texture* motion = nullptr;                // RG: previous pixel position minus this one, for moving objects; both 0: nothing known
-    gpu::Texture* material = nullptr;              // R: share of light mirrored at a right angle, G: roughness, A: 1 where known
+    gpu::Texture* material = nullptr;              // R: share of light mirrored at a right angle, G: roughness, B: 1 on what moves by itself, A: 1 where known
 };
 
 // Uniform block 0 of every shader (shaders/frame.glsl). "View space" there is x right, y up, z = distance along the view axis,

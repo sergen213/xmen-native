@@ -134,7 +134,7 @@ void Pipeline::scene_done(const SceneInput& in) {
     if (!scene) return;
     gpu::Texture* picture = scene;
 
-    if (taa && distance_valid_) picture = taa_.run(tools_, picture, surfaces_, in.motion);
+    if (taa && distance_valid_) picture = taa_.run(tools_, picture, surfaces_, in.motion, in.material);
     GradeInput grade;
     if (air && distance_valid_ && lights_) grade.fog = air_.run(tools_, surfaces_, scene, options_.volumetrics, lights_);
     if (options_.bloom > 0 && picture) {

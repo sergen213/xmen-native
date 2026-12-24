@@ -77,6 +77,7 @@ again afterwards. `analyse_scene()` finds the places.
 |---|---|
 | `frame_begins` | Nothing is drawn yet. The whole frame can be inspected, for example to draw a shadow map |
 | `opaque_done` | After the last draw that writes depth without blending: everything solid is in colour and depth |
+| `leave_out` | For each draw, once its pipeline exists: true and it is not drawn (the game's own shadows and ice, when something replaces them) |
 | `scene_pipeline` | For each blended 3D draw of the main scene; may return another pipeline (soft particles) |
 | `scene_shift` | Asked once after `frame_begins`: pixels added to the viewport of the 3D draws (temporal anti-aliasing) |
 | `scene_done` | After the last 3D draw, before the game's glow |
@@ -90,6 +91,7 @@ A frame without 3D draws (menus, films, loading) only gets `frame_begins`; `Scen
 - Camera: `ScenePoint::view` and `projection` when `has_camera`, as row vectors, at the moment that the picture shows.
 - Constants: read them from `ScenePoint::data`, not `Frame::data`; with interpolation only the former matches the picture.
 - 3D or 2D: `is_flat_draw()`. The rows of the object-to-clip matrix are in c10 to c13 of every vertex shader of the game.
+- `Executor::draw_again()` repeats a draw of the frame with another pipeline and, if wanted, other vertex constants (shadow maps, materials, ice).
 - What a `ReadTexture` command returns must not change.
 
 `Enhancer` (`enhance.cpp`) implements the hooks with `enhanced::Pipeline`. Classic and Classic Plus never call it.

@@ -146,9 +146,10 @@ public:
     const gpu::DeviceInfo& info() const override { return info_; }
     bool lost() const override { return lost_; }
 
-    bool save_picture(const std::filesystem::path& path, bool window) override {
+    bool save_picture(const std::filesystem::path& path, bool window, uint64_t from) override {
         Request r;
         r.window = window;
+        r.from = from;
         return ask(picture_request_, r) && save_png(r.picture, path);
     }
     bool dump_frame(const std::filesystem::path& folder) override {
@@ -165,7 +166,7 @@ public:
     }
 
 private:
-    struct Request { bool window = false, done = false, ok = false; std::filesystem::path folder; Picture picture; };
+    struct Request { bool window = false, done = false, ok = false; uint64_t from = 0; std::filesystem::path folder; Picture picture; };
 
     // Waits until the render thread did something. SDL creates OpenGL contexts on the main thread, so that thread keeps serving SDL.
     template <class P> void wait_for(P done) {
@@ -222,6 +223,7 @@ private:
     bool settings_changed_ = true, resized_ = false, redraw_ = false, visible_ = true, focused_ = true;
     int window_width_ = 0, window_height_ = 0, game_width_ = 0, game_height_ = 0, picture_width_ = 0, picture_height_ = 0;
     FrameStats stats_, last_;
+    uint64_t last_number_ = 0;                        // render thread: the game picture shown last
     Request *picture_request_ = nullptr, *dump_request_ = nullptr;
     std::mutex request_mutex_;                     // one request at a time
 
@@ -533,14 +535,15 @@ void RendererImpl::compose(gpu::Texture* target) {
     overlay_.draw(*device_, target, in);
 }
 
-void RendererImpl::present(gpu::Texture* picture, const Frame*) {
+void RendererImpl::present(gpu::Texture* picture, const Frame* frame) {
     last_picture_ = picture;
+    if (frame) last_number_ = frame->number;
     Request* request;
     int width = window_now_width_, height = window_now_height_;
     {
         const std::lock_guard lock(mutex_);
         if (picture) { picture_width_ = int(picture->desc().width); picture_height_ = int(picture->desc().height); }
-        request = picture && picture_request_ && !picture_request_->done ? picture_request_ : nullptr;
+        request = picture && picture_request_ && !picture_request_->done && last_number_ >= picture_request_->from ? picture_request_ : nullptr;
     }
     if (request) {
         gpu::Texture* source = picture;
