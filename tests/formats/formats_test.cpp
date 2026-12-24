@@ -223,11 +223,33 @@ TEST(Mesh, reads_a_character) {
     ASSERT_EQ(hero->geometry.at(0).levels.size(), 1u);
     const auto& m = hero->geometry[0].levels[0];
     EXPECT_EQ(m.shadow.at(0).faces.size(), 2u);
+    EXPECT_EQ(m.shadow[0].weights.at(0)[0].bone, 1); // of the skeleton of the drawn mesh
     EXPECT_EQ(m.distance, 250); // of the mesh, not of its shadow
-    EXPECT_EQ(m.weights.at(3)[0].weight, 255);
-    EXPECT_EQ(m.bone_pivots.size(), 1u);
+    // Positions 1 and 2 in the second list, which holds the bones 2 and 1.
+    EXPECT_EQ(m.weights.at(3)[0].weight, 200);
+    EXPECT_EQ(m.weights[3][0].bone, 1);
+    EXPECT_EQ(m.weights[3][1].bone, 0);
+    EXPECT_EQ(m.weights[3][2].bone, 0); // without weight
+    EXPECT_EQ(m.bone_pivots.size(), 2u);
     EXPECT_EQ(m.materials.at(0).id, name_hash("skin"));
     EXPECT_EQ(hero->skipped, std::vector<std::uint32_t>{tag("HRDM")});
+}
+
+TEST(Mesh, skin_without_lists_names_the_bones) {
+    const auto read = [](std::uint8_t bone) {
+        Builder weights;
+        for (int i = 0; i < 3; ++i) weights.u8(bone).u8(255).zeros(6);
+        Builder m;
+        m.chunk("TGPH", Builder().u16(2).u8(4).u8(0).u16(3).u16(1).u16(1).u16(0).u8(2).u8(0).u8(1).u8(0).u32(1));
+        m.chunk("TGVP", Builder().zeros(36)).chunk("TGVI", weights).chunk("TGFP", Builder().u16(0).u16(0).u16(1).u16(2));
+        m.chunk("TGFM", Builder().u8(0).u8(0).u16(3).u16(0).u16(1).u16(2).u16(0));
+        return read_geometry_file(form(chunk("TGEO", Builder().chunk("TGHD", Builder().zeros(68)).chunk("TGPT", m))));
+    };
+    const auto file = read(2);
+    ASSERT_READ(file);
+    EXPECT_EQ(file->geometry[0].levels.at(0).weights.at(2)[0].bone, 1);
+    EXPECT_FALSE(read(0));
+    EXPECT_FALSE(read(3));
 }
 
 TEST(Animation, reads_tracks_and_events) {
@@ -310,6 +332,8 @@ TEST(Scene, reads_objects) {
     EXPECT_EQ(scene->attachments.at(0).parent, name_hash("box_1"));
     EXPECT_EQ(scene->lights.at(0).outer_angle, 45);
     EXPECT_EQ(scene->lights[0].color, 0xffff8000u);
+    EXPECT_EQ(scene->lights[0].range, 12);
+    EXPECT_EQ(scene->lights[0].strength, 2);
     EXPECT_EQ(scene->splines.at(0).points.at(0).out.z, 6);
     const auto& nodes = scene->graphs.at(0).nodes; // the first node has parameters behind it
     EXPECT_EQ(nodes.at(0).type, name_hash("pickup"));

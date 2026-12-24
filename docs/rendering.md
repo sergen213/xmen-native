@@ -110,8 +110,8 @@ Provisional numbers from a Ryzen 9 5950X and a GeForce GTX 1080 Ti that other pr
 
 | What | Result |
 |---|---|
-| Renderer alone, 3000 draws (median) | 0.34 ms, 113 ns per draw |
-| Interpolation, 3000 draws (median) | 2.6 ms to match (once per step), 0.37 ms to blend (once per picture) |
+| Renderer alone, 3000 draws (median) | 0.37 ms, 122 ns per draw |
+| Interpolation, 3000 draws (median) | 2.5 ms to match (once per step), 0.43 ms to blend (once per picture) |
 | `Alk.AlkWOB`, 1280x720, about 1040 draws, Vulkan | 2.6 ms CPU of the render thread including the driver, 0.9 ms GPU |
 | The same with OpenGL | 3.6 ms CPU, 5 to 8 ms GPU |
 | First picture of the level, OpenGL | 4.1 s without the list of known pipelines, 0.28 s with it |

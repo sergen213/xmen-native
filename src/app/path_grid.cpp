@@ -12,11 +12,7 @@ bool PathGrid::add(std::span<const std::byte> file) {
     for (const auto& g : *grids) {
         if (g.cell <= 0 || !g.width || !g.depth) continue;
         Grid n{{g.min.x, g.min.y, g.min.z}, {g.max.x, g.max.y, g.max.z}, g.cell, int(g.width), int(g.depth), std::vector<uint8_t>(size_t(g.width) * g.depth), squares_};
-        // One bit for each square, column by column along z; the other order gives stripes on every grid that is not square.
-        for (uint32_t z = 0; z < g.depth; ++z) for (uint32_t x = 0; x < g.width; ++x) {
-            const size_t bit = size_t(x) * g.depth + z;
-            n.free[size_t(z) * g.width + x] = g.bits[bit / 8] >> (bit % 8) & 1;
-        }
+        for (uint32_t z = 0; z < g.depth; ++z) for (uint32_t x = 0; x < g.width; ++x) n.free[size_t(z) * g.width + x] = g.walkable(x, z);
         squares_ += int(n.free.size());
         grids_.push_back(std::move(n));
     }

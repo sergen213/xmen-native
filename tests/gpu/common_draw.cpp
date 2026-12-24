@@ -652,9 +652,10 @@ TEST_P(Draw, TheSmallestAttachmentLimitsDrawing) {
     EXPECT_COLOR(image.color(7, 4), kBlue);
 }
 
-TEST_P(Draw, UnusualSampleCountsAreRoundedUpTogether) {
-    for (uint32_t n = 2; n <= dev().info().max_samples; n *= 2) {
+TEST_P(Draw, UnusualSampleCountsAreReplacedTogether) {
+    for (uint32_t n = 2; n <= 16; n *= 2) {
         Ref<Texture> color = make_target(4, 4, Format::RGBA16F, n), depth = make_target(4, 4, Format::D24S8, n), resolved = make_target(4, 4, Format::RGBA16F);
+        EXPECT_EQ(color->desc().samples, depth->desc().samples);
         PassDesc p;
         p.color[0] = {.texture = color.get(), .load = Load::Clear, .resolve = resolved.get()};
         p.depth = {.texture = depth.get(), .load = Load::Clear};

@@ -70,8 +70,6 @@ struct World {
 };
 // Only on the game's thread, in the step hook. Asks the game's own read functions; changes nothing.
 World read_world();
-// What the player sees and how he stands, without the list of things; cheap enough for every step.
-World read_player();
 // State of the game's random numbers. Characters, particles and camera all draw from them, so two runs that differ anywhere
 // differ here a few steps later. Game's thread.
 uint32_t random_state();

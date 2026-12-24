@@ -21,7 +21,7 @@ using game::World, game::Thing, game::Vec;
 using enum win32::input::PadButton;
 
 // ---- shared between the game's thread and the script's; the step gate keeps them from running at the same time ----
-std::atomic<bool> g_watch{false};
+std::atomic<bool> g_watch{false}, g_invincible{false};
 World g_world;
 double g_read_ms = 0;
 uint64_t g_reads = 0;
@@ -124,7 +124,7 @@ bool parse(const std::vector<std::string>& w, Order& o, std::string& error) {
         if (!more()) return bad("expected the name of an object");
         o.target = w[i++];
     } else if (o.verb == "play") o.fight = true;
-    else if (o.verb != "fight" && o.verb != "wait" && o.verb != "heal" && !o.place) return bad("there is no such order");
+    else if (o.verb != "fight" && o.verb != "wait" && o.verb != "heal" && o.verb != "invincible") return bad("there is no such order");
     while (more()) {
         const std::string option = w[i++];
         if (option == "fighting") { o.fight = true; continue; }
@@ -485,6 +485,7 @@ bool check(const std::vector<std::string>& words, std::string& error) {
     return parse(words, o, error);
 }
 void observe(uint64_t) {
+    if (g_invincible) game::set_invincible(true);
     if (!g_watch) return;
     const auto start = std::chrono::steady_clock::now();
     g_world = game::read_world();
@@ -494,6 +495,11 @@ void observe(uint64_t) {
 std::string run(const std::vector<std::string>& words, Input& input, const fs::path& output, const std::function<bool()>& next) {
     Order order;
     if (std::string why; !parse(words, order, why)) return why;
+    if (order.verb == "invincible") {
+        g_invincible = true;
+        log::warn(log::Cat::App, "PARTIAL: the character cannot die from here on; this run proves no mission");
+        return "";
+    }
     g_watch = true;
     struct Off { ~Off() { g_watch = false; } } off;
     input.pad_connect(0, "Autopilot");

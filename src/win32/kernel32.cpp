@@ -12,6 +12,8 @@
 #include <sys/syscall.h>
 #include <thread>
 #include <unistd.h>
+#include <chrono>
+#include <condition_variable>
 #include <utility>
 #include <vector>
 
@@ -160,8 +162,91 @@ addr LocalAlloc(uint32_t flags, uint32_t n) { return alloc(n, flags & 0x40); }
 uint32_t LocalFree(addr p) { guest::free(p); return 0; }
 
 // ---- threads and synchronisation -----------------------------------------------------------------------
+// With a manual clock the game's own threads take turns with its main thread: a thread that sleeps goes on when the main thread has
+// moved the time that far (a step, or a Sleep or wait of its own), and the main thread waits until it sleeps again or has ended.
+// Otherwise a run would depend on how far the sound and save threads get in real time.
+class Turns {
+public:
+    uint32_t create(addr entry, addr param, uint32_t stack, bool suspended, uint32_t* id) {
+        std::unique_lock l(mutex_);
+        uint32_t own = 0;
+        const uint32_t h = create_thread(entry, param, stack, suspended, &own);
+        if (id) *id = own;
+        if (!h) return h;
+        const auto it = workers_.try_emplace(own, h, entry, suspended).first;
+        if (!suspended) settle(l, it);
+        return h;
+    }
+    bool is_worker() { std::lock_guard l(mutex_); return workers_.contains(current_thread_id()); }
+    void sleep(uint32_t ms) {
+        std::unique_lock l(mutex_);
+        Worker& w = workers_.at(current_thread_id());
+        rest(l, w, time_ + int64_t(std::max(ms, 1u)) * 1'000'000);
+    }
+    void idle(bool on) {
+        std::lock_guard l(mutex_);
+        Worker& w = workers_.at(current_thread_id());
+        w.due = kNever;
+        w.idle = on;
+        changed_.notify_all();
+    }
+    void advance(int64_t ns) {
+        std::unique_lock l(mutex_);
+        const int64_t end = time_ + ns;
+        for (;;) {
+            auto next = workers_.end();
+            for (auto it = workers_.begin(); it != workers_.end();) {
+                if (it->second.object->signaled()) { it = workers_.erase(it); continue; }
+                if (it->second.idle && it->second.due <= end && (next == workers_.end() || it->second.due < next->second.due)) next = it;
+                ++it;
+            }
+            if (next == workers_.end()) break;
+            time_ = std::max(time_, next->second.due);
+            next->second.idle = false;
+            changed_.notify_all();
+            settle(l, next);
+        }
+        time_ = end;
+    }
+    void end_terminated() {
+        std::unique_lock l(mutex_);
+        for (auto it = workers_.begin(); it != workers_.end(); ++it) {
+            if (!it->second.object->terminated || it->second.due == kNever) continue;
+            it->second.idle = false;
+            changed_.notify_all();
+            settle(l, it);
+        }
+    }
+private:
+    static constexpr int64_t kNever = INT64_MAX;
+    struct Worker {
+        Worker(uint32_t h, addr e, bool suspended) : object(handles().as<ThreadObject>(h)), entry(e), idle(suspended) {}
+        decltype(handles().as<ThreadObject>(0)) object; addr entry; int64_t due = kNever; bool idle;
+    };
+    using Workers = std::map<uint32_t, Worker>;
+    void rest(std::unique_lock<std::mutex>& l, Worker& w, int64_t due) {
+        w.due = due; w.idle = true;
+        changed_.notify_all();
+        while (w.idle && !has_exited() && !w.object->terminated) changed_.wait_for(l, std::chrono::milliseconds(20));
+        w.idle = false;
+    }
+    void settle(std::unique_lock<std::mutex>& l, Workers::iterator it) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (!it->second.idle && !it->second.object->signaled() && !has_exited()) {
+            changed_.wait_for(l, std::chrono::microseconds(200));
+            if (std::chrono::steady_clock::now() > end) { log::warn(Cat::Compat, "the thread at {:#x} does not come to rest; this run may not repeat", it->second.entry); return; }
+        }
+    }
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    Workers workers_;
+    int64_t time_ = 0;
+};
+Turns& turns() { static Turns& t = *new Turns; return t; }
+
 uint32_t CreateThread(uint32_t, uint32_t stack, addr entry, addr param, uint32_t flags, uint32_t* id) {
     log::debug(Cat::Compat, "thread at {} from {}", describe(entry), describe(caller_address()));
+    if (g_clock_manual) return turns().create(entry, param, stack ? stack : 0x100000, flags & 4, id);
     return create_thread(entry, param, stack ? stack : 0x100000, flags & 4, id);
 }
 uint32_t ResumeThread(uint32_t h) { auto t = handles().as<ThreadObject>(h); return t ? t->resume() : ~0u; }
@@ -178,7 +263,11 @@ uint32_t real_ms(uint32_t ms) { return ms == ~0u || g_clock_speed == 1 ? ms : ui
 uint32_t SleepEx(uint32_t ms, uint32_t alertable) {
     check_terminated();
     if (alertable && run_apcs()) return 0xc0;
-    if (g_clock_manual) { ms = std::min(ms, 1u); }              // time stands still; let other threads run
+    if (g_clock_manual) {
+        if (turns().is_worker()) { turns().sleep(ms); check_terminated(); }
+        else turns().advance(int64_t(std::max(ms, 1u)) * 1'000'000); // a loop of Sleep(0) must get past the sleep of the thread it waits for
+        return 0;
+    }
     ms = real_ms(ms);
     if (!ms) { sched_yield(); return 0; }
     if (ms > 50) { const std::array<uint32_t, 0> none{}; wait_objects(none, false, ms); return 0; } // interruptible at exit
@@ -240,20 +329,29 @@ uint32_t TerminateThread(uint32_t h, uint32_t) {
     log::debug(Cat::Compat, "TerminateThread of thread {:#x} from {}", t->id, describe(caller_address()));
     t->terminated = true;
     wake_all_waiters();
+    if (g_clock_manual) turns().end_terminated();
     return 1;
 }
 uint32_t SetEvent(uint32_t h) { auto e = handles().as<EventObject>(h); if (!e) return 0; e->set(); return 1; }
 uint32_t ResetEvent(uint32_t h) { auto e = handles().as<EventObject>(h); if (!e) return 0; e->reset(); return 1; }
+uint32_t wait_in_turn(std::span<const uint32_t> hs, bool all, uint32_t ms) {
+    if (turns().is_worker()) { turns().idle(true); const uint32_t r = wait_objects(hs, all, ms); turns().idle(false); return r; }
+    for (uint32_t waited = 0;; ++waited) {
+        const uint32_t r = wait_objects(hs, all, waited < 2000 ? 0 : 1); // after two seconds of their time also give real time
+        if (r != 258 || waited >= ms || has_exited()) return r;
+        turns().advance(1'000'000);
+    }
+}
 uint32_t WaitForSingleObjectEx(uint32_t h, uint32_t ms, uint32_t alertable) {
     check_terminated();
     if (alertable && run_apcs()) return 0xc0;
     uint32_t result;
-    { const ThreadRef r(h); result = wait_objects({&r.handle, 1}, false, real_ms(ms)); }
+    { const ThreadRef r(h); result = g_clock_manual ? wait_in_turn({&r.handle, 1}, false, ms) : wait_objects({&r.handle, 1}, false, real_ms(ms)); }
     check_terminated();
     return result;
 }
 uint32_t WaitForSingleObject(uint32_t h, uint32_t ms) { return WaitForSingleObjectEx(h, ms, 0); }
-uint32_t WaitForMultipleObjects(uint32_t n, const uint32_t* h, uint32_t all, uint32_t ms) { return wait_objects({h, n}, all, real_ms(ms)); }
+uint32_t WaitForMultipleObjects(uint32_t n, const uint32_t* h, uint32_t all, uint32_t ms) { return g_clock_manual ? wait_in_turn({h, n}, all, ms) : wait_objects({h, n}, all, real_ms(ms)); }
 
 // A fair ticket lock. Windows 2000 handed critical sections over in arrival order; with an unfair lock the drawing
 // thread re-acquires the menu lock for whole frames and starves the window thread, which delays mouse input.
@@ -378,7 +476,7 @@ namespace {
 void rebase_clock() { const int64_t now = clock_ns(); std::lock_guard l(g_clock_mutex); g_clock_base = now; g_clock_since = monotonic_ns(); }
 } // namespace
 void set_manual_clock(bool on) { rebase_clock(); std::lock_guard l(g_clock_mutex); g_clock_manual = on; }
-void advance_clock(int64_t ns) { std::lock_guard l(g_clock_mutex); g_clock_base += ns; }
+void advance_clock(int64_t ns) { { std::lock_guard l(g_clock_mutex); g_clock_base += ns; } turns().advance(ns); }
 void set_clock_speed(double speed) { rebase_clock(); std::lock_guard l(g_clock_mutex); g_clock_speed = speed; }
 uint32_t now_ms() { return uint32_t(clock_ns() / 1'000'000); }
 void queue_apc(addr routine, uint32_t a, uint32_t b, uint32_t c) { t_apcs.push_back({routine, a, b, c}); }

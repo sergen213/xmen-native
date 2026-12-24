@@ -50,6 +50,13 @@ The format of the texture from `acquire_backbuffer` tells what the display expec
 `hdr` either `RGBA16F` (linear scRGB, 1.0 is 80 cd/m²) or `RGB10A2` (HDR10, PQ and BT.2020). Without `vsync` the order is mailbox,
 immediate, FIFO. A hidden window gives no picture within 100 ms; `acquire_backbuffer` then returns null, as it does when minimised.
 
+### Wrong passes
+Both backends check every pass (`src/gpu/checks.h`), because hardware does not: attachments with different sample counts have already
+caused a fault of the graphics card (Xid 13). Such a pass, and one with a wrong format, level, layer or resolve target, is left out with
+all its draws and named once in the log. Attachments may differ in size; drawing is limited to the smallest. Pipelines take formats and
+sample count from the pass, so they cannot differ from it. A sample count that the driver lacks becomes the nearest one it has;
+`desc().samples` tells the real one.
+
 ### Loss of the device
 After an error of the driver, or 30 seconds without progress (10 minutes on a software driver), `lost()` is true. All calls stay harmless: reads return zeros, queries
 return 0, nothing is submitted. Make a new device.

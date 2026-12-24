@@ -36,7 +36,7 @@ Result<std::vector<Strip>> read_strips(Bytes data, std::size_t vertices) {
     Reader in(data);
     while (in.remaining()) {
         Strip strip;
-        in.skip(1);
+        strip.palette = in.u8() / 4;
         strip.slot = in.u8();
         const auto count = in.u16();
         strip.indices = in.array<std::uint16_t>(count);
@@ -50,7 +50,39 @@ Result<std::vector<Strip>> read_strips(Bytes data, std::size_t vertices) {
     return strips;
 }
 
-Result<Mesh> read_mesh(Bytes tgpt) {
+// The file stores for each influence a position, from 1, in the list of the strip that draws the vertex. Meshes without lists store the
+// number of the bone, also from 1. Turns both into indices of bones.
+std::string resolve_bones(Mesh& mesh, std::size_t bones) {
+    for (auto& palette : mesh.palettes)
+        for (auto& bone : palette)
+            if (bone-- == 0 || bone >= bones) return std::format("a list has a bone outside of the {} bones", bones);
+    constexpr int none = -1;
+    std::vector<int> used(mesh.weights.size(), none);
+    for (const auto& strip : mesh.strips) {
+        if (!mesh.palettes.empty() && strip.palette >= mesh.palettes.size())
+            return std::format("bone list {} of {}", strip.palette, mesh.palettes.size());
+        for (const auto index : strip.indices) {
+            // The shadow of one character draws a few vertices with two lists, so with two bones. The first strip decides.
+            int& palette = used[index & 0x3fff];
+            if (palette == none) palette = strip.palette;
+        }
+    }
+    for (std::size_t v = 0; v < mesh.weights.size(); ++v)
+        for (auto& [bone, weight] : mesh.weights[v]) {
+            if (weight == 0 || (used[v] == none && !mesh.palettes.empty())) { // no effect, or a vertex that no strip draws
+                bone = 0;
+                continue;
+            }
+            const auto* list = mesh.palettes.empty() ? nullptr : &mesh.palettes[static_cast<std::size_t>(used[v])];
+            const std::size_t limit = list ? list->size() : bones;
+            if (bone == 0 || bone > limit) return std::format("vertex {} uses bone {} of {}", v, bone, limit);
+            bone = list ? (*list)[bone - 1u] : static_cast<std::uint8_t>(bone - 1);
+        }
+    return {};
+}
+
+// A shadow mesh uses the bones of the drawn mesh before it; its own count only says how many of them.
+Result<Mesh> read_mesh(Bytes tgpt, std::size_t drawn_bones = 0) {
     const auto parts = split_chunks(tgpt);
     if (!parts) return std::unexpected(parts.error());
     const Chunk* header = parts->find(tag("TGPH"));
@@ -134,6 +166,8 @@ Result<Mesh> read_mesh(Bytes tgpt) {
         if (std::ranges::max(face.vertex) >= vertices) return fail("face index {} of {} vertices", std::ranges::max(face.vertex), vertices);
     for (const auto& strip : mesh.strips)
         if (slots && strip.slot >= slots) return fail("material slot {} of {}", strip.slot, slots);
+    if (!mesh.weights.empty())
+        if (const auto error = resolve_bones(mesh, mesh.flags & 0x800 ? std::max(bones, drawn_bones) : bones); !error.empty()) return fail("TGVI: {}", error);
     return mesh;
 }
 
@@ -278,7 +312,7 @@ Result<Geometry> read_geometry(Bytes tgeo) {
             geometry.type = body.u32();
             geometry.parameters = body.array<std::uint8_t>(body.remaining());
         } else if (name == tag("TGPT")) {
-            auto mesh = read_mesh(data);
+            auto mesh = read_mesh(data, geometry.levels.empty() ? 0 : geometry.levels.back().bone_pivots.size());
             if (!mesh) return located(mesh.error());
             // 0x447a00 joins such a mesh to the one before it.
             const bool shadow = mesh->flags & 0x800 && !geometry.levels.empty();

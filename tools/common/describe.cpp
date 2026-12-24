@@ -438,7 +438,7 @@ Result<json> describe(Kind kind, Bytes data, const Names& names, bool detail) {
             out["attachment_list"] = list_of(s.attachments, point);
             out["light_list"] = list_of(s.lights, [&](const Light& l) {
                 return json{{"name", names(l.id)}, {"flags", std::format("0x{:08x}", l.flags)}, {"position", to_json(l.position)}, {"direction", to_json(l.direction)},
-                            {"inner", l.inner_angle}, {"outer", l.outer_angle}, {"color", std::format("#{:08x}", std::byteswap(l.color))}, {"intensity", l.intensity}};
+                            {"inner", l.inner_angle}, {"outer", l.outer_angle}, {"color", std::format("#{:08x}", std::byteswap(l.color))}, {"range", l.range}, {"strength", l.strength}};
             });
             out["spline_list"] = list_of(s.splines, [&](const Spline& p) { return json{{"name", names(p.id)}, {"points", p.points.size()}, {"start", p.points.empty() ? json() : to_json(p.points[0].position)}}; });
             out["navigation_list"] = list_of(s.graphs, [&](const NavigationGraph& g) {

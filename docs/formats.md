@@ -105,10 +105,10 @@ A compressed entry is a bare LZO1X stream. This agrees with the ZDIR notes of Wa
 | `TGFN` | normal of each face |
 | `TIVN` `TIVC` `TIVU` `TIFN` | the same as `TIDA` (table) + `TII8` or `TII6` (indices of 8 or 16 bits, padded) |
 | `TGFP` | faces of 8 bytes: u8 material slot, u8 edge flags, 3 u16 vertices |
-| `TGFM` | strips: u8 0, u8 slot, u16 count, u16 indices, padded to 4 |
-| `TGVI` | four pairs (u8 bone, u8 weight) for each vertex; the weights sum to 255 |
+| `TGFM` | strips: u8 4 x number of the bone list, u8 slot, u16 count, u16 indices, padded to 4 |
+| `TGVI` | four pairs (u8 bone, u8 weight) for each vertex; the weights sum to 255. The bone is a position, from 1, in the bone list of the strip that draws the vertex; in meshes without lists it is the number of the bone, from 1 (B: only so the vertices lie near their bones). The reader turns both into skeleton indices. |
 | `TGPB` | u32 number from 1, pivot of the bone in the model |
-| `TGBP` | bones that each strip uses: u16 count, then u16 count + u8 bones |
+| `TGBP` | bone lists of the strips: u16 count, then u16 count + u8 numbers of bones from 1. The lists of a shadow mesh number the bones of the drawn mesh before it (B). In the shadow of `NPC.SilvSam` strips with different lists share a few vertices, which then follow two neighbouring bones; the reader keeps the bone of the first strip. |
 | `MOBO` | skeleton |
 | `TGFE`, `TGFT` | edge tables, not decoded |
 
@@ -165,7 +165,7 @@ the other seven also have real `0d 0a` pairs. The parser reports them and does n
 | `SDST` | texts of the scripts (B), not decoded |
 | `SPLN` | spline: id at 04, u32 count at 0c, from 14: point, in and out handle, flags (40 bytes each) (B) |
 | `SDNP` | navigation graph (C `0x436470`): u16 version 2 or 3, u16 nodes, u16 links, u16 second links; nodes of 52 bytes, each followed by as many bytes of values as its word at 20 says; then the links as u16 |
-| `ZLIT` > `LITO` | light: id, flags, position at 10, direction at 1c, angles at 2c and 30, colour at 38, strength at 3c (B; strength H) |
+| `ZLIT` > `LITO` | light: id, flags, position at 10, direction at 1c, angles at 2c and 30, range in metres at 28, colour at 38, a counter at 3c, strength at 40, negative takes light away (C `0x4617e0`; range and strength also tried in the game) |
 | `ZPVS` > `PVSO` | visibility: id, box, u32 count, from 34 ids of the volumes that can be seen (B) |
 | `WSMC` > `WSMO` | force: id, acceleration at 08 (B) |
 | `ZPEF` > `ZPED` | particle system: id at 08, geometry 14, name 1c, force 108; the other values are not named yet; `MTL2` material |
@@ -179,7 +179,8 @@ Many instances of a level refer to geometry of another scene of the same level (
 
 "ZXBF", u16 1, u16 1, u32 size rounded up to 4, u32 1, u32 offset of the root. Element: name hash, offset of the parent, u16 children, u16
 attributes, offset of the list of children (u32 offsets), offset of the attributes (name hash, offset of the text). Text between
-elements and comments are lost. The game reads the .xbf. All 874 pairs with a readable .xml have equal elements, names and values;
+elements and comments are lost. The loader takes this form when a file starts with "ZXBF", but the program opens the .xml names: a traced level start
+opened 55 .xml and no .xbf. To change the game, change the .xml. All 874 pairs with a readable .xml have equal elements, names and values;
 only white space inside values was shortened.
 
 ## .zst: texts (B)

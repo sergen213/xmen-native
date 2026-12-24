@@ -13,14 +13,14 @@ The left side has the levels in the order of the campaign, and all files with a 
 | Textures, interface packages | Pictures with channels and smaller levels, export as PNG |
 | Sounds | List, wave form, playback, export as WAV |
 | `.xml`, `.xbf` | Values with search, the text, and the compiled form |
-| Shaders (`shaders/`) | The instructions, and the GLSL that `xmen-native` makes of them; also what an edited text would become |
+| Shaders (`shaders/`) | The text, the instructions, and the GLSL that `xmen-native` makes of them |
 | Movies, saves, others | What the readers know about them, and the bytes |
 | Frame of the game | A folder written by the script command `dump` of `xmen-native`: draws, passes, textures, programs |
 
 Levels look as in the game, but without its moving lights, shadows, glow and particles.
 
 ## Changing
-The first change asks for a project folder. All changes can be undone, are listed at the lower right, and are saved every 20 seconds as
+The first change asks for a project folder. All changes can be undone, are listed at the lower right, and are saved every few seconds as
 a recovery copy beside the project.
 
 | Change | Notes |

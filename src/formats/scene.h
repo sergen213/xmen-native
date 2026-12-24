@@ -47,7 +47,8 @@ struct Light {
     Vec3 position, direction;
     float inner_angle = 0, outer_angle = 0; // degrees
     std::uint32_t color = 0;                // red in the low byte
-    float intensity = 0;
+    float range = 0;                        // metres
+    float strength = 0;                     // negative: takes light away
 };
 struct Spline {
     struct Point {

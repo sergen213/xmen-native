@@ -31,6 +31,7 @@ struct Influence {
 struct Strip {
     std::uint8_t slot = 0;
     std::vector<std::uint16_t> indices; // with the engine's flags, see strip_faces
+    std::uint8_t palette = 0;           // index in Mesh::palettes
 };
 // The triangles that a strip draws. Strips whose first index has bit 15 say for each index whether it draws a triangle (bit 15
 // clear) and whether that triangle is turned (bit 14); the others alternate as usual.
@@ -50,7 +51,7 @@ struct Mesh {
     std::vector<Face> faces;
     std::vector<Strip> strips;
     std::vector<Vec3> bone_pivots;                   // in model space
-    std::vector<std::vector<std::uint8_t>> palettes; // bones that each strip uses
+    std::vector<std::vector<std::uint8_t>> palettes; // lists of bones (index in the skeleton) for the strips
     std::vector<std::uint16_t> material_slots;       // index in the materials of the .txr
     std::vector<Material> materials;                 // characters bring their own
     Skeleton skeleton;

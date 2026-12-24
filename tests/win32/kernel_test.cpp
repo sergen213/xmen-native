@@ -3,6 +3,7 @@
 #include "runtime/sync.h"
 #include "win32/host.h"
 #include "win32/internal.h"
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -119,6 +120,33 @@ TEST(Kernel32, SemaphoresAndTermination) {
         EXPECT_EQ(k32("WaitForSingleObject", {t, 10000}), 0u);
     });
 }
+std::atomic<int> g_rounds;
+void count_rounds() { for (;;) { ++g_rounds; k32("Sleep", {10}); } }
+TEST(Kernel32, ThreadsTakeTurnsWithAManualClock) {
+    on_guest([] {
+        const addr f = alloc_code(16), t = stdcall_thunk<count_rounds>("count_rounds");
+        const uint8_t c[] = {0xb8, uint8_t(t), uint8_t(t >> 8), uint8_t(t >> 16), uint8_t(t >> 24), 0xff, 0xd0, 0xc2, 4, 0}; // mov eax,t; call eax; ret 4
+        std::memcpy(ptr(f), c, sizeof c);
+        g_rounds = 0;
+        win32::set_manual_clock(true);
+        const uint32_t h = k32("CreateThread", {0, 0, f, 0, 0, 0});
+        EXPECT_EQ(g_rounds, 1);                 // it has run up to its first Sleep
+        win32::advance_clock(33'000'000);
+        EXPECT_EQ(g_rounds, 4);                 // at 10, 20 and 30 ms
+        win32::advance_clock(33'000'000);
+        EXPECT_EQ(g_rounds, 7);
+        for (int i = 0; i < 3; ++i) k32("Sleep", {0});
+        EXPECT_EQ(g_rounds, 7);
+        k32("Sleep", {0});                      // the time stands still, but a loop that polls the other thread gets on
+        EXPECT_EQ(g_rounds, 8);
+        k32("TerminateThread", {h, 0});
+        EXPECT_EQ(k32("WaitForSingleObject", {h, 1000}), 0u);
+        EXPECT_EQ(g_rounds, 8);
+        k32("CloseHandle", {h});
+        win32::set_manual_clock(false);
+    });
+}
+
 TEST(Files, ModsShadowTheInstallationAndWritesGoToTheOverlay) {
     on_guest([] {
         EXPECT_EQ(read_file("assets\\one.xml"), "changed");

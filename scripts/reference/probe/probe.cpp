@@ -9,6 +9,7 @@
 // alternate and the clock moves 33 ms with each step: the same schedule as xmen-native --lockstep),
 // XMN_PROBE_INPUT=FILE (a recording of xmen-native --record-input; needs the clock "steps"),
 // XMN_PROBE_LIKE_NATIVE=1 (animated materials get their own random numbers and the rate of xmen-native, src/game/loop.cpp),
+// XMN_PROBE_FIX_PARTICLES=1 (shows the particles that Wine loses, see Device_DrawIndexedPrimitiveUP_new),
 // XMN_PROBE_WATCH=ADDRESS,FIRST,LAST (who writes a 32-bit variable in these steps, into watch.log),
 // XMN_STATE_TRACE, XMN_STATE_DUMP (src/app/state_trace.h),
 // XMN_PROBE_ARGUMENTS (command line for the program's own parser, which the published version no longer feeds).
@@ -621,6 +622,7 @@ void after_present() {
         }
     }
     if (trace && --trace_left == 0) { fclose(trace); trace = nullptr; SetEvent(request.done); }
+    if (trace) fprintf(trace, "# picture %lu\n", steps_begun + 1);    // with the clock "steps" one step comes before the next picture
     if (requested && !request.stats.empty()) {
         current = {};
         draws_per_frame.clear();
@@ -633,6 +635,7 @@ void after_present() {
     if (requested && !request.trace.empty()) {
         trace = fopen((out + "\\" + request.trace + ".trace").c_str(), "w");
         trace_left = request.count;
+        if (trace) fprintf(trace, "# picture %lu\n", steps_begun + 1);
         request.trace.clear();
         InterlockedExchange(&requested, 0);
     }
@@ -759,10 +762,29 @@ REPLACED(SoundBuffer8, QueryInterface, (IDirectSoundBuffer8* self, REFIID g, voi
     return hr;
 }
 
+// Particles that stand still have the normal 0, and their vertex shader computes rsq(0) * 0. Direct3D 9 hardware gives 0; Wine's
+// OpenGL shaders give "not a number" and the particle is not drawn. A normal that is almost 0 shows it.
+bool fix_particles;
+using DrawIndexedUP = HRESULT(__stdcall*)(IDirect3DDevice9*, D3DPRIMITIVETYPE, UINT, UINT, UINT, const void*, D3DFORMAT, const void*, UINT);
+HRESULT __stdcall Device_DrawIndexedPrimitiveUP_new(IDirect3DDevice9* self, D3DPRIMITIVETYPE type, UINT first, UINT count, UINT primitives,
+                                                    const void* indices, D3DFORMAT format, const void* vertices, UINT stride) {
+    static const int id = find("Device.DrawIndexedPrimitiveUP");
+    const auto draw = real<DrawIndexedUP>(self, id, Device_FIRST);
+    if (!fix_particles || __builtin_return_address(0) != reinterpret_cast<void*>(0x46E9BA) || (stride != 0x20 && stride != 0x24))
+        return draw(self, type, first, count, primitives, indices, format, vertices, stride);
+    std::vector<uint8_t> copy(static_cast<const uint8_t*>(vertices), static_cast<const uint8_t*>(vertices) + (first + count) * stride);
+    for (size_t at = 0; at < copy.size(); at += stride) {
+        auto* normal = reinterpret_cast<float*>(copy.data() + at + 12);
+        if (normal[0] == 0 && normal[1] == 0 && normal[2] == 0) normal[0] = 1e-15f;
+    }
+    return draw(self, type, first, count, primitives, indices, format, copy.data(), stride);
+}
+
+
 #define USE(type, name) replacements[find(#type "." #name)] = reinterpret_cast<void*>(&type##_##name##_new)
 HRESULT __stdcall InputDevice8A_GetDeviceState_new(IDirectInputDevice8A*, DWORD, void*);
 void register_replacements() {
-    USE(Device, CreateTexture); USE(Device, CreateCubeTexture); USE(Device, CreateVolumeTexture); USE(Device, CreateVertexBuffer);
+    USE(Device, CreateTexture); USE(Device, DrawIndexedPrimitiveUP); USE(Device, CreateCubeTexture); USE(Device, CreateVolumeTexture); USE(Device, CreateVertexBuffer);
     USE(Device, CreateIndexBuffer); USE(Device, CreateRenderTarget); USE(Device, CreateDepthStencilSurface);
     USE(Device, CreateOffscreenPlainSurface); USE(Device, CreateQuery); USE(Device, CreateStateBlock); USE(Device, GetSwapChain);
     USE(Device, GetRenderTarget); USE(Device, GetDepthStencilSurface); USE(Device, GetBackBuffer); USE(Device, CreateVertexShader);
@@ -1368,6 +1390,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*) {
     if (const char* path = getenv("XMN_PROBE_INPUT"); path && *path) load_recording(path);
     material_rate = 0;
     if (const char* like = getenv("XMN_PROBE_LIKE_NATIVE"); like && *like == '1') separate_animation();
+    if (const char* fix = getenv("XMN_PROBE_FIX_PARTICLES")) fix_particles = *fix == '1';
     if (const char* text = getenv("XMN_PROBE_ARGUMENTS"); text && *text) set_arguments(text);
     if (HMODULE runtime = GetModuleHandleA("msvcr71.dll")) {
         char path[MAX_PATH];

@@ -275,25 +275,6 @@ void apply(Blob& r, const LightChange& c) {
 }
 } // namespace
 
-Result<std::vector<LightReach>> read_light_reach(Bytes dat) {
-    const auto top = read_parts(dat, tag("FORM"));
-    if (!top) return std::unexpected(top.error());
-    std::vector<LightReach> out;
-    for (const auto& part : *top) {
-        if (part.tag != tag("ZLIT")) continue;
-        const auto lights = read_parts(part.data);
-        if (!lights) return std::unexpected(lights.error());
-        for (const auto& light : *lights) {
-            if (light.tag != tag("LITO")) continue;
-            LightReach r;
-            r.range = Reader(light.data, 40).f32();
-            r.strength = Reader(light.data, 64).f32();
-            out.push_back(r);
-        }
-    }
-    return out;
-}
-
 std::string change_instance(Blob& ins, Target t, const InstanceChange& c) {
     return edit_record(ins, instance_place, "object", t, Action::Change, [&](Blob& r) { apply(r, c); });
 }

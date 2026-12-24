@@ -1,0 +1,109 @@
+# Campaign tests
+
+The autopilot plays missions with a pad, as a player would, and shows that they can be completed by their own goals. It reads the
+level's state and never writes to it. Runs need no GPU, no sound and no window.
+
+| Part | Where |
+|---|---|
+| What the game's memory says about the level | `src/game/world.h` |
+| Orders, steering, fighting | `src/app/autopilot.h`, `src/app/autopilot.cpp` |
+| Ways over the level's walk grids | `src/app/path_grid.h` |
+| Scripts and their runner | `scripts/campaign/` |
+
+## Run
+```
+XMN=build/linux-release/src/app/xmen-native XMN_GAME_DIR=/path/to/X-Men \
+    scripts/campaign/run.sh /tmp/run1 new-profile 01-StatueB next-mission 02-StatueA next-mission 03-AlkNCA next-mission arrive
+```
+`new-profile` goes from the main menu to the first mission, `next-mission` from "Mission Complete" through the upgrade, saving, map,
+briefing and difficulty to the next one, and `arrive` waits until that one has begun. The last line gives the result:
+
+| Result | Meaning |
+|---|---|
+| PASS | Every order was done. A mission counts as completed only if its script waits for `won` |
+| PARTIAL | As PASS, but the script used `auto invincible`. It proves no mission. Exit status 3 |
+| FAIL | An order was not done. `stopped.txt` in the output folder describes the level at that moment |
+
+`XMN_SAVES=FOLDER` starts from saved games, for example `data/saves` of an earlier run; `XMN_OPTIONS=--debug` logs every step.
+`--level Alk.AlkNCA` is good for trying things out, but it skips the menus and gives other health, so it proves less.
+
+## Orders
+Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of scripts are in `src/app/script.h`.
+
+| Order | Does |
+|---|---|
+| `goto X Y Z`, `goto NAME`, `goto objective` | walks, flies or climbs there; `objective` is the game's radar mark |
+| `jump X Y Z` | jumps there; `run N` runs N steps first |
+| `teleport X Y Z` | Nightcrawler: turns the camera until the game offers a target within `within` metres of the place |
+| `look X Y Z` | turns the camera |
+| `use NAME` | goes to a button and presses it |
+| `destroy NAME` | attacks one object |
+| `fight` | attacks enemies until none is left, or until the condition |
+| `heal` | Wolverine and Nightcrawler: heals while standing still |
+| `play` | fights, and follows the radar marks when there is nobody to fight. Needs `until` |
+| `wait` | waits. Needs `until` |
+| `dump FILE` | writes everything that is known about the level |
+| `invincible` | the character cannot die from here on; the run is PARTIAL |
+
+| Option | Meaning |
+|---|---|
+| `within M`, `radius M` | how close is close enough; how far away enemies matter |
+| `steps N` | the most that the order may take (1800, a minute); after that the run fails |
+| `with XXY` | buttons of the attack, `.` is a pause |
+| `guard P` | blocks below P percent of health (70) |
+| `fighting` | deals with enemies on the way |
+| `until C` | `won`, `step N`, `active NAME`, `complete NAME`, `dead NAME`, `alive NAME`, `state S`, `health N`, `enemies N`. Several may be given; the first one ends the order |
+
+## Write a script for a mission
+1. Read the level's logic in the game's own files: the director file of the level names triggers, buttons, waves and goals, and the
+   order in which they start each other. A script may name them, but it must not contain text of those files.
+2. Start the level with `--level` and `auto dump FILE`. The file lists goals, marks and all objects with positions.
+3. Go on one order at a time. After a failure, `stopped.txt` and `--debug` say where the character was and what he tried.
+4. End with `auto wait until won`. The core state `failed` follows a victory too, so it proves nothing.
+5. Run it after `new-profile` or from a saved game, on the difficulty the game proposes (Hero), then twice more, and compare the logs.
+
+What helped so far:
+- y points down. Positions are metres.
+- A door may open some seconds after its button; wait before walking.
+- Grids cover floors only. For pipes, ledges, boards and corridors without a grid, give the places in between.
+- Nightcrawler jumps about 7 m far and 3 m high, and teleports up to 20 m. Iceman climbs and dives at 45 degrees at most.
+- Blocking all the time stops some lessons from counting hits.
+- Hints that stop the game are answered on the way, unless the order waits for `state message`.
+
+## Repeatable runs
+In `--lockstep` the clock moves only with the steps, and the game's own threads (sound, saves, loading picture) take turns with the
+main thread. Before that, two runs differed after some thousand steps, because the threads got further when the machine was less busy.
+`state.log` has one line for each step with state, level, character, health, position and the game's random number; two equal scripts
+must give equal files. `--picture-every N` changes how often the game draws, so it is part of what must be equal.
+
+## Results
+| Mission | Script | Result |
+|---|---|---|
+| Statue.StatueB | `01-StatueB` | completed |
+| Statue.StatueA | `02-StatueA` | completed |
+| Alk.AlkNCA | `03-AlkNCA` | completed, and Alk.AlkNCE starts after it |
+
+All in one run from a new profile on Hero, without `invincible`, twice with equal logs. The other missions are NOT TESTED.
+
+## Limits
+- The runs draw no pictures, so they say nothing about how a mission looks.
+- They do not cover films (`--no-movies`), keyboard and mouse, or other difficulties.
+- `World` has no hint texts, checkpoints, or special lists for pickups and doors; these appear in `things` with their class and place.
+- The menu parts count steps, so they depend on `--no-movies` and on the picture size of `run.sh`.
+
+## Addresses
+Found in the program with the checksum in `docs/research.md`. They were checked by playing: positions, goals and marks agree with
+what the character meets.
+
+| What | Where |
+|---|---|
+| level `L` | [[0x822e40] + 0xc] |
+| objects by class | [`L` + 0x38]: list of (class, list of (name, object, serial)); in a list the items are at +0, their number at +8 |
+| object | name hash +0xc, serial +0x10; position by virtual function +0x34, matrix by +0x38 |
+| radar marks | 0x8ddbb8, their number at 0x8dddb8; kinds: 1 enemy, 2 aimed at, 3 mission object or button, 5 friend |
+| character of the computer | team +0x514, definition +0x4d0, task [[+0x4e4] + 4] |
+| Wolverine | fury +0xf30 (0 to 100), active +0xf34, "can heal" 0x5db6d0 |
+| Nightcrawler | list of teleport targets +0xf74; its current target +0x20, the place of that +0xc0 |
+| goals | [0x8cad90]; hash 0x4250e05 complete, 0x4588ea5 active |
+| invincibility of the original | 0x8d7680 |
+| random numbers | 0x4bdf178 |

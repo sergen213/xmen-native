@@ -145,6 +145,7 @@ private:
         ImGui::SetNextItemWidth(app.unit() * 14);
         const std::string now = player.get() ? (player.get()->name.empty() ? leaf_part(player.file) : leaf_part(player.file) + ": " + tools::utf8(player.get()->name)) : "no animation";
         if (ImGui::BeginCombo("##animation", now.c_str(), ImGuiComboFlags_HeightLarge)) {
+            if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
             input_text("##filter", animation_filter_, 0, "Search");
             const std::string wanted = lower(animation_filter_);
             if (ImGui::Selectable("no animation")) player = {};
@@ -161,7 +162,7 @@ private:
                 auto list = data ? read_animation_file(data->bytes) : fail("{}", data.error());
                 if (list) player.list = std::move(*list);
                 else app.say(player.file + ": " + list.error(), true);
-                time_ = 0;
+                time_ = 0, place_camera_ = true;
             }
             ImGui::EndCombo();
         }

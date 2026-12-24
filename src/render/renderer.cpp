@@ -30,8 +30,8 @@ namespace {
 constexpr size_t kWaitingFrames = 1, kSpareFrames = 6;
 constexpr int64_t kWarmBudget = 2'000'000;         // per picture, for pipelines of earlier runs
 constexpr int64_t kIdleBudget = 8'000'000;         // while no frame is waiting
-constexpr int64_t kLossWindow = 60'000'000'000;    // more than kMaxLosses in this time: give up
-constexpr int kMaxLosses = 3;
+constexpr int64_t kLossWindow = 600'000'000'000;   // A picture that crashes the driver does so again after every recovery, about every 30 s:
+constexpr int kMaxLosses = 1;                     // one new start in ten minutes, then no picture rather than a fault loop
 
 bool answers_the_game(const Frame& f) {
     for (const auto& c : f.commands) if (c.type == CommandType::ReadTexture || c.type == CommandType::QueryBegin) return true;

@@ -119,8 +119,10 @@ void VulkanDevice::collect_garbage() {
 // ---- textures ---------------------------------------------------------------------------------------
 Ref<Texture> VulkanDevice::create_texture(const TextureDesc& wanted) {
     TextureDesc d = wanted;
-    // The next count that all targets can have (lavapipe has 4, but not 2), as OpenGL does; desc() tells the real one.
+    // The nearest count that all targets can have (lavapipe has 4 and 8, but not 2); desc() tells the real one.
+    d.samples = std::min(d.samples, info_.max_samples);
     while (d.samples > 1 && d.samples < info_.max_samples && !(sample_counts_ & d.samples)) d.samples *= 2;
+    if (wanted.samples > 1) log::debug(Cat::Renderer, "target {}x{} format {}: {} samples wanted, {} used", d.width, d.height, int(d.format), wanted.samples, d.samples);
     const VkFormat format = vk_format(d.format);
     const auto refuse = [&](std::string_view why) {
         fail(std::format("texture \"{}\" {}x{}x{}, {} levels, {} samples, format {}: {}", d.name ? d.name : "", d.width, d.height, d.depth, d.levels, d.samples, int(d.format), why));

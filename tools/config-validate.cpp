@@ -20,7 +20,7 @@ struct Report {
 
 std::string_view as_text(Bytes data) { return {reinterpret_cast<const char*>(data.data()), data.size()}; }
 
-// The game reads the .xbf. A pair that differs means that somebody changed only one of the two.
+// The game opens the .xml. A pair that differs means that somebody changed only one of the two.
 void check_xbf(const fs::path& path, Bytes data, Report& report) {
     ++report.xbf;
     const auto compiled = read_xbf(data);

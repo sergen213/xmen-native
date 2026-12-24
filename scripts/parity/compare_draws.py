@@ -73,7 +73,7 @@ class Mapping:
 
     def add(self, draw, one, two):
         if self.there.setdefault(one, two) != two or self.back.setdefault(two, one) != one:
-            self.wrong.append((draw, one, two, self.there[one], self.back[two]))
+            self.wrong.append((draw, one, two, self.there[one], self.back.get(two)))
 
 
 def close(a, b):
@@ -121,7 +121,8 @@ def compare(trace, folder, most=8):
                             (b["program"],))
         maps["target"].add(n, f["target"] + str(f["depth"]), json.dumps(frame["targets"][b["targets"]]["size"]) + str(frame["targets"][b["targets"]]["depth"] is not None))
         maps["cull"].add(n, f["cull"], b["cull"])
-        maps["vertex layout"].add(n, f["vertex"], json.dumps([(x["location"], x["format"], x["offset"]) for x in b["attributes"]]) + f["vs"])
+        layout = json.dumps([(x["location"], x["format"], x["offset"]) for x in b["attributes"]])
+        maps["vertex layout"].add(n, f["vertex"] + f["vs"], layout + f["vs"])
         z = f["z"].split(",")
         if (z[0] != "0") != b["depth_test"] or (z[0] != "0" and (z[1] != "0") != b["depth_write"]):
             problem("depth", f"draw {n}: {f['z']} / {b['depth_test']},{b['depth_write']}")
@@ -185,7 +186,7 @@ def compare(trace, folder, most=8):
                     problem(f"pixel constant c{register}", f"draw {n}: {[round(real(w), 5) for w in words]} / {value}")
     for m in maps.values():
         for draw, x, y, was, back in m.wrong:
-            problem(m.name, f"draw {draw}: {x} is {y}, but was {was}; {y} was {back}")
+            problem(m.name, f"draw {draw}: {x} is {y}, before {was}; {y} was {back}")
     print(f"  {compared} vertex shader constants compared; {', '.join(f'{len(m.there)} {m.name}' for m in maps.values())}")
     for kind, count in problems.most_common():
         print(f"  {kind}: {count} different")

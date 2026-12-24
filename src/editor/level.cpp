@@ -189,12 +189,7 @@ std::string read_file(Scene& s, Scene::File kind, Overlay& overlay) {
         return error;
     }
     case Scene::Instances: return take(read_instance_file(data->bytes), s.instances);
-    case Scene::Values: {
-        auto error = take(read_scene_data(data->bytes), s.data);
-        if (error.empty()) error = take(read_light_reach(data->bytes), s.light_reach);
-        s.light_reach.resize(s.data.lights.size());
-        return error;
-    }
+    case Scene::Values: return take(read_scene_data(data->bytes), s.data);
     case Scene::Navigation: return take(read_navigation_file(data->bytes), s.grids);
     case Scene::Animations: return take(read_animation_file(data->bytes), s.animations);
     default: return {};

@@ -152,12 +152,10 @@ TEST(Scene, LightsWithTheSameIdAreToldApart) {
     EXPECT_EQ(data->lights[1].inner_angle, 30);
     EXPECT_EQ(data->lights[1].outer_angle, 90);
     EXPECT_EQ(data->lights[1].color, 0xff0000ffu);
-    const auto reach = read_light_reach(file);
-    ASSERT_TRUE(reach);
-    EXPECT_EQ((*reach)[0].range, 4);
-    EXPECT_EQ((*reach)[0].strength, 1.5f);
-    EXPECT_EQ((*reach)[1].range, 5);
-    EXPECT_EQ((*reach)[1].strength, 2);
+    EXPECT_EQ(data->lights[0].range, 4);
+    EXPECT_EQ(data->lights[0].strength, 1.5f);
+    EXPECT_EQ(data->lights[1].range, 5);
+    EXPECT_EQ(data->lights[1].strength, 2);
     EXPECT_EQ(data->points.size(), 1u);
     EXPECT_EQ(data->skipped.size(), 1u); // chunks that nobody understands stay
 }

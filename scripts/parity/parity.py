@@ -79,10 +79,10 @@ def script_steps(name):
 def original(name, raw):
     run, folder = RUNS[name], OUT / name
     text = [f"#@ arguments -noMovies -Level={run['level']}", "#@ clock steps", f"#@ input parity/{name}/input.txt",
-            f"#@ trace_state {run.get('dumps', '')}".rstrip(), f"#@ like_native {0 if raw else 1}"]
+            f"#@ trace_state {run.get('dumps', '')}".rstrip(), f"#@ like_native {0 if raw else 1}", f"#@ fix_particles {0 if raw else 1}"]
     for step, what in script_steps(name):
-        # The dump of xmen-native can be one picture later, so the trace covers three.
-        text += [f"at_step {step} 3000", f"shot {step:05}.png" if what == "shot" else f"trace {step:05} 3"]
+        # Both programs answer a few pictures early or late; compare_draws.py takes the picture of the same step.
+        text += [f"at_step {step} 3000", f"shot {step:05}.png"] if what == "shot" else [f"at_step {step - 4} 3000", f"trace {step:05} 5"]
     text += [f"at_step {run['end']} 3000", "quit"]
     variant = os.environ.get("XMN_PARITY_VARIANT", "original-raw" if raw else "original")
     scenario = folder / f"{name}-{variant}.txt"

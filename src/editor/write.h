@@ -100,9 +100,6 @@ struct LightChange {
     std::optional<float> inner_angle, outer_angle, range, strength;
     std::optional<std::uint32_t> color;
 };
-// Two numbers of each light of a .dat that formats::Light does not have, in the order of formats::SceneData::lights.
-struct LightReach { float range = 0, strength = 0; }; // range in metres
-Result<std::vector<LightReach>> read_light_reach(Bytes dat);
 std::string change_light(Blob& dat, Target, const LightChange&);
 std::string remove_light(Blob& dat, Target);
 std::string copy_light(Blob& dat, Target, std::string_view name, const LightChange&);

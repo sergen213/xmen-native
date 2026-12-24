@@ -42,7 +42,6 @@ struct Scene {
     std::vector<std::vector<Body>> bodies;
     formats::InstanceFile instances;
     formats::SceneData data;
-    std::vector<LightReach> light_reach;        // of data.lights
     std::vector<formats::WalkGrid> grids;
     std::vector<formats::Animation> animations;
     std::unordered_map<std::uint32_t, std::size_t> geometry_index, texture_index;

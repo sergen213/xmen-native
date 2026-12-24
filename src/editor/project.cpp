@@ -181,7 +181,7 @@ Result<std::unique_ptr<Project>> Project::create(const fs::path& folder, const P
     fs::create_directories(folder, error);
     if (error) return fail("{} cannot be created: {}", folder.string(), error.message());
     auto project = std::make_unique<Project>();
-    project->folder_ = folder;
+    project->folder_ = fs::absolute(folder).lexically_normal();
     project->state_ = state;
     if (auto problem = project->save(); !problem.empty()) return std::unexpected(problem);
     return project;
@@ -192,7 +192,7 @@ Result<std::unique_ptr<Project>> Project::open(const fs::path& folder) {
     auto saved = state_from_file(folder / project_name);
     if (!saved) return std::unexpected(saved.error());
     auto project = std::make_unique<Project>();
-    project->folder_ = folder;
+    project->folder_ = fs::absolute(folder).lexically_normal();
     project->state_ = project->saved_ = std::move(*saved);
     const fs::path autosave = folder / autosave_name;
     if (fs::exists(autosave, error))

@@ -14,6 +14,7 @@ docs/reference-baseline.md. Lines "#@ key value" at its top are for this program
     #@ clock steps                   steps and pictures alternate, as in xmen-native --lockstep
     #@ input FILE                    a recording of xmen-native --record-input, below .local/Reference
     #@ like_native 1                 animated materials as in xmen-native, see docs/parity.md
+    #@ fix_particles 1               show the resting particles that Wine loses, as on Direct3D 9 hardware
     #@ trace_state [N,N...]          state.bin with one record per step, and all variables before these steps
     #@ include NAME                  the commands of another scenario come first
 """
@@ -106,6 +107,7 @@ def play(name, live=False):
     if "input" in options:
         environment["XMN_PROBE_INPUT"] = windows(BASE / options["input"])
     environment.setdefault("XMN_PROBE_LIKE_NATIVE", options.get("like_native", "0"))
+    environment.setdefault("XMN_PROBE_FIX_PARTICLES", options.get("fix_particles", "0"))
     if "trace_state" in options:
         environment |= {"XMN_STATE_TRACE": windows(out / "state.bin"), "XMN_STATE_DUMP": options["trace_state"]}
     started = time.time()

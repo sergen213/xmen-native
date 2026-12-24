@@ -397,7 +397,7 @@ private:
             surfaces(app, owner, owner.geometry.geometry[found.index]);
             return;
         }
-        case Pick::Kind::Light: light_fields(app, p, s.data.lights[p.index], s.light_reach[p.index]); break;
+        case Pick::Kind::Light: light_fields(app, p, s.data.lights[p.index]); break;
         case Pick::Kind::Point: {
             const auto& point = s.data.points[p.index];
             row("Kind", hash(point.type));
@@ -464,10 +464,10 @@ private:
         ImGui::TreePop();
     }
 
-    void light_fields(App& app, const Pick& p, const Light& light, const LightReach& reach) {
+    void light_fields(App& app, const Pick& p, const Light& light) {
         place_fields(app, p, false);
         // A copy that follows the sliders; the project gets it when the mouse is released.
-        if (!light_edit_ || light_pick_ != p) light_edit_ = light, reach_edit_ = reach, light_pick_ = p;
+        if (!light_edit_ || light_pick_ != p) light_edit_ = light, light_pick_ = p;
         Light& l = *light_edit_;
         bool done = false, active = false;
         const auto after = [&] { done |= ImGui::IsItemDeactivatedAfterEdit(), active |= ImGui::IsItemActive(); };
@@ -475,8 +475,8 @@ private:
         ImVec4 c = color4(l.color);
         if (ImGui::ColorEdit3("##color", &c.x)) l.color = (from_color4(&c.x) & 0xffffff) | (l.color & 0xff000000);
         after();
-        row("Strength"), ImGui::DragFloat("##strength", &reach_edit_.strength, 0.01f, 0, 1000, "%.3f"), after();
-        row("Range"), ImGui::DragFloat("##range", &reach_edit_.range, 0.05f, 0, 10000, "%.2f m"), after();
+        row("Strength"), ImGui::DragFloat("##strength", &l.strength, 0.01f, -1000, 1000, "%.3f"), after();
+        row("Range"), ImGui::DragFloat("##range", &l.range, 0.05f, 0, 10000, "%.2f m"), after();
         row("Direction"), ImGui::DragFloat3("##direction", &l.direction.x, 0.01f, -1, 1, "%.3f"), after();
         row("Inner angle"), ImGui::DragFloat("##inner", &l.inner_angle, 0.5f, 0, 180, "%.1f"), after();
         row("Outer angle"), ImGui::DragFloat("##outer", &l.outer_angle, 0.5f, 0, 180, "%.1f"), after();
@@ -484,8 +484,8 @@ private:
         if (done) {
             Edit e = edit_of(app, p);
             if (l.color != light.color) e.color = l.color;
-            if (reach_edit_.strength != reach.strength) e.strength = reach_edit_.strength;
-            if (reach_edit_.range != reach.range) e.range = reach_edit_.range;
+            if (l.strength != light.strength) e.strength = l.strength;
+            if (l.range != light.range) e.range = l.range;
             if (l.inner_angle != light.inner_angle) e.inner_angle = l.inner_angle;
             if (l.outer_angle != light.outer_angle) e.outer_angle = l.outer_angle;
             if (length(l.direction - light.direction) > 0 && length(l.direction) > 0) e.direction = unit(l.direction);
@@ -601,7 +601,6 @@ private:
     std::uint32_t wanted_id_ = 0;
     Vec3 angles_;
     std::optional<Light> light_edit_;
-    LightReach reach_edit_;
     Pick light_pick_;
     std::uint32_t material_color_ = 0;
     std::size_t material_slot_ = 0;

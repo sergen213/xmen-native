@@ -420,14 +420,26 @@ std::vector<Vec3> layout(const Model& model) {
 
 Box ModelView::bounds(const Model& model, const ModelOptions& o) {
     if (model.geometry.empty()) return {{-1, -1, -1}, {1, 1, 1}};
-    if (!o.all) return model.geometry[std::min(o.geometry, model.geometry.size() - 1)].bounds;
     Box all{{1e30f, 1e30f, 1e30f}, {-1e30f, -1e30f, -1e30f}};
-    const auto places = layout(model);
-    for (std::size_t i = 0; i < model.geometry.size(); ++i) {
-        const Vec3 low = model.geometry[i].bounds.min + places[i], high = model.geometry[i].bounds.max + places[i];
+    const auto add = [&](const Vec3& low, const Vec3& high) {
         all.min = {std::min(all.min.x, low.x), std::min(all.min.y, low.y), std::min(all.min.z, low.z)};
         all.max = {std::max(all.max.x, high.x), std::max(all.max.y, high.y), std::max(all.max.z, high.z)};
+    };
+    if (!o.all) {
+        const std::size_t g = std::min(o.geometry, model.geometry.size() - 1);
+        const Box& rest = model.geometry[g].bounds;
+        const Skeleton* skeleton = o.pose ? model.skeleton(g, 0) : nullptr;
+        if (!skeleton || skeleton->bones.empty()) return rest;
+        const float skin = length(rest.max - rest.min) / 12; // around the bones
+        for (const auto& bone : bone_places(*skeleton, *o.pose)) {
+            const Vec3 p = bone.point({});
+            add(p - Vec3{skin, skin, skin}, p + Vec3{skin, skin, skin});
+        }
+        return all;
     }
+    const auto places = layout(model);
+    for (std::size_t i = 0; i < model.geometry.size(); ++i)
+        add(model.geometry[i].bounds.min + places[i], model.geometry[i].bounds.max + places[i]);
     return all;
 }
 

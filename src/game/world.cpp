@@ -116,7 +116,7 @@ int mission_step(addr level) {
     return -1;
 }
 
-World read(bool everything) {
+World read() {
     World w;
     w.step = step();
     w.state = [] {
@@ -152,7 +152,6 @@ World read(bool everything) {
         const auto required = [](const Goal& g) { return g.required && g.mission(); };
         w.won = std::ranges::any_of(w.goals, required) && std::ranges::all_of(w.goals, [&](const Goal& g) { return !required(g) || g.complete(); });
     }
-    if (!everything) return w;
 
     std::unordered_map<addr, int> marked;
     static const addr place = guest::alloc(16);
@@ -183,8 +182,7 @@ World read(bool everything) {
 }
 } // namespace
 
-World read_world() { return read(true); }
-World read_player() { return read(false); }
+World read_world() { return read(); }
 uint32_t random_state() { return global<uint32_t>(0x4bdf178); }
 
 const Thing* World::find(uint32_t name) const {

@@ -3,6 +3,7 @@
 #   scripts/campaign/run.sh OUTPUT_DIR PART...      parts are the files of this folder without .txt, e.g. new-profile 01-StatueB
 # XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_SAVES: a folder with saved games to
 # start from. XMN_OPTIONS: more options for the program, e.g. --debug. Equal parts must give an equal OUTPUT_DIR/state.log.
+# Ends with PASS (0), FAIL, or PARTIAL (3): every order was done, but with "auto invincible", which proves no mission.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 (($# >= 2)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
@@ -18,6 +19,9 @@ mkdir -p "$out/data/saves"
 SDL_AUDIO_DRIVER=dummy "${XMN:-$root/build/linux-release/src/app/xmen-native}" --skip-launcher --headless --no-pictures --lockstep --no-movies \
     --render-size 640x480 --game-dir "${XMN_GAME_DIR:?the folder of your copy of the game}" --data-dir "$out/data" --config-dir "$out/config" \
     --script "$out/script.txt" --output-dir "$out" --state-log "$out/state.log" ${XMN_OPTIONS-} > "$out/log.txt" 2>&1 < /dev/null && code=0 || code=$?
-grep -E 'script: |autopilot: .*(done|reached)|FAIL|error|warn' "$out/log.txt" | cut -c1-240 || true
-echo "exit status $code, $(wc -l < "$out/state.log") steps, state log $(sha256sum < "$out/state.log" | cut -c1-16)"
+grep -E 'script: |autopilot: .*(done|reached)|FAIL|PARTIAL|error|warn' "$out/log.txt" | cut -c1-240 || true
+result=PASS
+((code == 0)) || result=FAIL
+if ((code == 0)) && grep -q 'PARTIAL:' "$out/log.txt"; then result=PARTIAL code=3; fi
+echo "$result: exit status $code, $(wc -l < "$out/state.log") steps, state log $(sha256sum < "$out/state.log" | cut -c1-16)"
 exit "$code"

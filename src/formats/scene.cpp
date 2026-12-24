@@ -131,12 +131,13 @@ Result<Light> read_light(Bytes data) {
     in.skip(8);
     light.position = in.get<Vec3>();
     light.direction = in.get<Vec3>();
-    in.skip(4);
+    light.range = in.f32();
     light.inner_angle = in.f32();
     light.outer_angle = in.f32();
     in.skip(4);
     light.color = in.u32();
-    light.intensity = in.f32();
+    in.skip(4); // a number that counts up in the file
+    light.strength = in.f32();
     if (!in.ok()) return fail("{} bytes are too few", data.size());
     return light;
 }

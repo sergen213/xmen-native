@@ -536,7 +536,9 @@ bool GlDevice::check_allocation(const char* what) {
     return false;
 }
 
-Ref<Texture> GlDevice::create_texture(const TextureDesc& d) {
+Ref<Texture> GlDevice::create_texture(const TextureDesc& wanted) {
+    TextureDesc d = wanted;
+    d.samples = std::min(d.samples, info_.max_samples); // as the Vulkan backend: the nearest count there is, desc() tells it
     const char* name = d.name ? d.name : "";
     const FormatInfo f = format_info(d.format);
     const uint32_t largest = std::max(d.width, d.height);

@@ -58,18 +58,20 @@ inline Data texture_file() {
 // A square of two triangles with everything that a mesh can have.
 inline Data mesh(bool skinned, std::uint16_t flags = 0) {
     Builder m;
-    m.chunk("TGPH", Builder().u16(flags | (skinned ? 2 : 1)).u8(4).u8(0).u16(4).u16(2).u16(1).u16(0).u8(skinned ? 1 : 0).u8(0).u8(1).u8(0).u32(77));
+    m.chunk("TGPH", Builder().u16(flags | (skinned ? 2 : 1)).u8(4).u8(0).u16(4).u16(2).u16(1).u16(0).u8(skinned ? (flags & 0x800 ? 1 : 2) : 0).u8(0).u8(1).u8(0).u32(77));
     m.chunk("TIVC", Builder().chunk("TIDA", Builder().u32(0xff0000ff).u32(0xff00ff00)).chunk("TII8", Builder().u8(0).u8(1).u8(1).u8(0)));
     m.chunk("TIVN", Builder().chunk("TIDA", Builder().floats({0, 0, 1})).chunk("TII6", Builder().zeros(8)));
     m.chunk("TGVU", Builder().floats({0, 0, 1, 0, 0, 1, 1, 1}));
     m.chunk("TGVP", Builder().floats({0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0}));
     if (skinned) {
         Builder weights;
-        for (int i = 0; i < 4; ++i) weights.u8(0).u8(255).zeros(6);
-        m.chunk("TGVI", weights).chunk("TGPB", Builder().u32(1).floats({0, 0, 0})).chunk("TGBP", Builder().u16(1).u16(1).u8(0).u8(0));
+        for (int i = 0; i < 4; ++i) weights.u8(1).u8(200).u8(2).u8(55).u8(9).u8(0).zeros(2);
+        m.chunk("TGVI", weights);
+        if (!(flags & 0x800)) m.chunk("TGPB", Builder().u32(1).floats({0, 0, 0})).chunk("TGPB", Builder().u32(2).floats({0, 1, 0}));
+        m.chunk("TGBP", Builder().u16(2).u16(1).u8(1).u16(2).u8(2).u8(1).u8(0));
     }
     m.chunk("TGFP", Builder().u8(0).u8(0x33).u16(0).u16(1).u16(2).u8(0).u8(0x33).u16(2).u16(1).u16(3));
-    m.chunk("TGFM", Builder().u8(0).u8(0).u16(4).u16(0).u16(1).u16(2).u16(3));
+    m.chunk("TGFM", Builder().u8(skinned ? 4 : 0).u8(0).u16(4).u16(0).u16(1).u16(2).u16(3));
     return chunk("TGPT", m);
 }
 inline Data geometry(std::string_view name, bool skinned) {
@@ -77,7 +79,7 @@ inline Data geometry(std::string_view name, bool skinned) {
     g.chunk("TGHD", Builder().floats({0, 0, 0, 1, 1, 0}).u32(id(name)).text(name, 32).u32(id(name)).u32(id(name)));
     g.chunk("TGTD", Builder().u32(id("PropDef")).u32(5)).chunk("TGFR", Builder().u16(0).u16(1));
     g.bytes(packed(mesh(skinned)));
-    if (skinned) g.bytes(packed(mesh(false, 0x800)));
+    if (skinned) g.bytes(packed(mesh(true, 0x800))); // says one bone, uses both of the drawn mesh
     g.chunk("TGLO", Builder().f32(250).f32(0).u32(77));
     if (skinned) g.bytes(chunk("TMTB", material("skin", "metal")));
     else g.chunk("TMT2", Builder().u16(0).u16(0xffff));
@@ -158,7 +160,7 @@ inline Data scene_data() {
     Builder s;
     s.chunk("SDPT", Builder().u32(48).u32(0).u32(id("spot")).u32(0).u32(0).floats({1, 2, 3, 0, 0, 0, 1}).u32(id("Pickup")).u32(3));
     s.chunk("SDDA", Builder().u32(44).u32(id("hand")).u32(id("box_1")).u32(id("Root")).floats({4, 5, 6, 0, 0, 0, 1}));
-    s.bytes(chunk("ZLIT", chunk("LITO", Builder().u32(id("lamp")).u32(1).zeros(8).floats({1, 2, 3, 0, -1, 0, 0, 30, 45, 0}).u32(0xffff8000).f32(2).zeros(32))));
+    s.bytes(chunk("ZLIT", chunk("LITO", Builder().u32(id("lamp")).u32(1).zeros(8).floats({1, 2, 3, 0, -1, 0, 12, 30, 45, 0}).u32(0xffff8000).u32(7).f32(2).zeros(28))));
     s.chunk("SPLN", Builder().u16(56).u16(1).u32(id("path")).u32(0).u32(1).u32(2).floats({1, 2, 3, 0, 0, 0, 4, 5, 6}).u32(1));
     Builder graph;
     graph.u16(3).u16(2).u16(2).u16(0);
