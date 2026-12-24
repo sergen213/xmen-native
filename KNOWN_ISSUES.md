@@ -24,5 +24,7 @@
 ## Not tested
 - AMD and Intel graphics, Steam Deck, HDR screens, surround sound, real game controllers
 - Real discs, InstallShield installers, sets of several discs
+- Loading a save made here in the original program
+- Windows wider than 21:9
 - Languages other than English
 - Distributions other than Arch and Ubuntu 24.04

@@ -11,11 +11,11 @@ planned next ([docs/architecture-decisions.md](docs/architecture-decisions.md)).
 
 ## Features
 - Import from an installed folder, ZIP, RAR, 7z, ISO, BIN/CUE or several discs, with verification and repair
-- Vulkan and OpenGL; every window shape from 4:3 to 32:9 without stretched menus, with the field of view of each camera kept
+- Vulkan and OpenGL; window shapes from 5:4 to 21:9 tested, without stretched menus, with the field of view of each camera kept
 - Classic picture, unchanged, or an enhanced one: anti-aliasing, better filtering, ambient occlusion, reflections, bloom, tone
   mapping, and smooth motion between the game's 30 steps per second
 - Keyboard, mouse and game controllers with rumble and free bindings; several controllers and hot plug
-- Saves of the original program work here and the other way round; every save keeps its previous version
+- Saves in the original's own format: those of the original program can be imported; every save keeps its previous version
 - Mods as separate folders; the installation is never changed
 - An editor and inspectors for levels, models, animations, textures, sound and saves
 
