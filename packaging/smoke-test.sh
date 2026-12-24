@@ -6,7 +6,7 @@
 #   --system ubuntu-24.04|leap-15.6   system in the box (default: ubuntu-24.04). openSUSE Leap 15.6 has glibc 2.38, the
 #                   oldest that an image from build-in-container.sh supports
 #   --media PATH    your disc image, archive or game folder. The test then imports it, verifies the installation, runs the
-#                   self-test on it, and starts the menu and a level without a display (scripts/tests/{menu,level}.txt)
+#                   self-test on it, and starts the menu and a level without a display, and lets the editor draw that level (scripts/tests/{menu,level}.txt)
 #   --out DIR       where pictures and logs go  (default: build/smoke-test)
 #
 # Always checked: the programs find their libraries, --version works, 32-bit code runs, Vulkan and OpenGL draw with Mesa's
@@ -84,6 +84,7 @@ for program in $bin/* /tmp/squashfs-root/usr/lib/qt6/plugins/*/*.so; do
 done
 echo "PASS all libraries resolve"
 /image.AppImage --version
+/image.AppImage --editor --version
 echo "PASS --version"
 status=0
 timeout 8 /tmp/squashfs-root/AppRun >/out/launcher.log 2>&1 || status=$?
@@ -125,6 +126,14 @@ play() { # name, pictures, arguments
 }
 play menu menu
 play level "start walked" --level=Statue.StatueB
+game=$(sed -n "s/^  directory: //p" /out/list.log | head -1)
+for renderer in vulkan opengl; do
+    status=0
+    timeout 600 /image.AppImage --editor --game-dir "$game" --render-level Statue.StatueB --renderer $renderer --size 1280x720 --out "/out/editor-$renderer.png" >"/out/editor-$renderer.log" 2>&1 || status=$?
+    [ $status = 0 ] || { tail -20 "/out/editor-$renderer.log"; fail "editor with $renderer, exit status $status"; }
+    [ "$(stat -c %s "/out/editor-$renderer.png")" -gt 20000 ] || fail "editor with $renderer: the picture is empty"
+done
+echo "PASS the editor draws a level with Vulkan and OpenGL"
 [ "$(state)" = "$before" ] || fail "the installation was changed"
 echo "PASS the installation is untouched; look at the pictures as well"
 '

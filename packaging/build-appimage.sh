@@ -3,7 +3,7 @@
 #
 # Usage: packaging/build-appimage.sh [options]
 #   --build-dir DIR    CMake build directory             (default: build/appimage)
-#   --bin-dir DIR      package xmen-native and xmen-launcher from DIR instead of building
+#   --bin-dir DIR      package xmen-native, xmen-launcher and xmen-editor from DIR instead of building
 #   --out DIR          where the image goes              (default: dist)
 #   --version V        override the version in the file name
 #   --originals DIR    media or extracted game for the content gate, repeatable
@@ -39,6 +39,7 @@ if ((!${#originals[@]})); then
 fi
 
 app_id=io.github.sergen213.XmenNative
+programs=(xmen-native xmen-launcher xmen-editor)
 if [[ -z $version ]]; then
     version=$(sed -nE 's/^project\(xmen_native VERSION ([0-9.]+).*/\1/p' "$root/CMakeLists.txt")
     [[ -n $version ]] || die "no project version in CMakeLists.txt"
@@ -79,12 +80,12 @@ export APPIMAGE_EXTRACT_AND_RUN=1 # the tools need no FUSE this way (containers,
 # ---- programs --------------------------------------------------------------------------------------------
 if [[ -z $bin_dir ]]; then
     cmake -S "$root" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DXMN_BUILD_TESTS=OFF "${cmake_args[@]}"
-    cmake --build "$build" --target xmen-native xmen-launcher
+    cmake --build "$build" --target "${programs[@]}"
 fi
 mkdir -p "$build" "$out"
 appdir=$build/AppDir
 rm -rf "$appdir"
-for program in xmen-native xmen-launcher; do
+for program in "${programs[@]}"; do
     if [[ -n $bin_dir ]]; then file=$bin_dir/$program
     else file=$(find "$build/src" -type f -name "$program" -perm -u+x -print -quit); fi
     [[ -x $file ]] || die "$program was not built"
@@ -100,7 +101,8 @@ install -Dm755 "$build/innoextract-1.9-linux/bin/amd64/innoextract" "$appdir/usr
 # ---- desktop files, icon, notices ------------------------------------------------------------------------
 install -m755 "$root/packaging/AppRun" "$appdir/AppRun"
 install -Dm644 "$root/packaging/xmen-native.desktop" "$appdir/usr/share/applications/xmen-native.desktop"
-install -Dm644 "$root/packaging/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.appdata.xml"
+install -Dm644 "$root/packaging/xmen-editor.desktop" "$appdir/usr/share/applications/xmen-editor.desktop"
+for id in "$app_id" "$app_id.Editor"; do install -Dm644 "$root/packaging/$id.metainfo.xml" "$appdir/usr/share/metainfo/$id.appdata.xml"; done
 icon=$root/packaging/icon/xmen-native.svg
 install -Dm644 "$icon" "$appdir/usr/share/icons/hicolor/scalable/apps/xmen-native.svg"
 ln -s usr/share/applications/xmen-native.desktop "$appdir/xmen-native.desktop"
@@ -122,9 +124,9 @@ install -Dm644 -t "$appdir/usr/share/doc/xmen-native" "$root/THIRD_PARTY_NOTICES
 [[ ! -f $root/README.md ]] || install -m644 -t "$appdir/usr/share/doc/xmen-native" "$root/README.md"
 
 # ---- checks ----------------------------------------------------------------------------------------------
-if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$root/packaging/xmen-native.desktop"; fi
-if command -v appstreamcli >/dev/null; then appstreamcli validate --no-net "$root/packaging/$app_id.metainfo.xml" >&2; fi
-for program in xmen-native xmen-launcher; do # the loader must accept the patched files
+if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$root"/packaging/*.desktop; fi
+if command -v appstreamcli >/dev/null; then appstreamcli validate --no-net "$root"/packaging/*.metainfo.xml >&2; fi
+for program in "${programs[@]}"; do # the loader must accept the patched files
     if ldd "$appdir/usr/bin/$program" | grep 'not found' >&2; then die "$program has unresolved libraries"; fi
 done
 mapfile -t elf < <(find "$appdir/usr" -type f \( -path '*/bin/*' -o -name '*.so*' \) ! -name '*.conf')

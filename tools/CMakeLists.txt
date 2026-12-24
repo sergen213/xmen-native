@@ -9,6 +9,7 @@ foreach(tool asset-info archive-inspect texture-inspect mesh-inspect animation-i
         config-validate)
     add_executable(xmen-${tool} ${tool}.cpp)
     target_link_libraries(xmen-${tool} PRIVATE xmn_inspect)
+    install(TARGETS xmen-${tool} RUNTIME DESTINATION bin)
 endforeach()
 
 if(XMN_BUILD_TESTS)

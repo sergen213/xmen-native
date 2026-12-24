@@ -164,12 +164,10 @@ bool StepGate::wait_for(uint64_t step, int seconds) {
 uint64_t StepGate::step() { std::lock_guard l(mutex_); return step_; }
 
 ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& folder, Input& input, render::Renderer* renderer, Size screen, StepGate* gate) {
-    struct Opener { StepGate* gate; ~Opener() { if (gate) gate->open(); } } opener{gate};
     std::error_code ec;
     fs::create_directories(folder, ec);
     int limit = 120;
     win32::input::PadState pad;
-    bool pad_connected = false;
     const auto steps = [&](uint64_t n) {
         if (gate) return gate->wait_for(gate->step() + n, limit);
         const uint64_t goal = game::step() + n;
@@ -181,23 +179,23 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
         while (!done()) if (std::chrono::steady_clock::now() > end || !gate->wait_for(gate->step() + 1, limit)) return false;
         return true;
     };
-    // The next picture. In lockstep the game may go on for exactly a few steps meanwhile, enough for one to come out.
-    const auto next_picture = [&](const std::function<bool()>& save) {
-        if (!gate) return save();
+    // In lockstep the game is held, so the newest picture is the one after the last finished step, the state that "state" reports.
+    // The render thread may still have it before it; it is counted, so that no older one can take its place.
+    const auto save = [&](const fs::path& file, bool window) {
+        const uint64_t drawn = d3d9::counters().frames;
+        if (gate && !drawn) return false;
+        return renderer->save_picture(file, window, gate ? drawn - 1 : 0);
+    };
+    // A dump needs a picture that is drawn anew, so in lockstep the game goes on for a few steps meanwhile, always equally many.
+    const auto dump = [&](const fs::path& target) {
+        if (!gate) return renderer->dump_frame(target);
         std::atomic<bool> done{false};
         bool ok = false;
-        std::jthread saver([&] { ok = save(); done = true; });
-        const uint64_t goal = gate->step() + 6;
-        gate->wait_for(goal, limit);
-        for (int i = 0; !done && i < 2000 && !guest::has_exited(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        if (!done) { log::warn(log::Cat::App, "script: a picture came late, this run is not repeatable"); gate->open(); }
-        saver.join();
+        std::jthread writer([&] { ok = renderer->dump_frame(target); done = true; });
+        gate->wait_for(gate->step() + 6, limit);
+        while (!done && !guest::has_exited()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        writer.join();
         return ok;
-    };
-    const auto save = [&](const fs::path& file, bool window) { 
-        // In lockstep the picture of the step that the script stands at, however many older ones the renderer still has to draw.
-        const uint64_t from = gate ? d3d9::counters().frames : 0;
-        return next_picture([&, from] { return renderer->save_picture(file, window, from); });
     };
     // Pressed for two updates: the game reads its input once in each.
     const auto press = [&](Press p, const std::function<void(bool)>& set) {
@@ -273,7 +271,6 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
             if (!press(Press::Tap, [&](bool down) { input.button(button, down); })) return failed("the simulation stands still");
         }
         else if (op == "pad") {
-            if (!std::exchange(pad_connected, true)) { input.pad_connect(0, "Script"); input.pad_state(0, pad); }
             double value = 0;
             if (w.size() == 2 && number(w[1], value)) { pad_control(w[0], value, pad); input.pad_state(0, pad); }
             else if (!press(w.size() < 2 || w[1] == "tap" ? Press::Tap : w[1] == "down" ? Press::Down : Press::Up, [&](bool down) { pad_control(w[0], down, pad); input.pad_state(0, pad); })) return failed("the simulation stands still");
@@ -282,7 +279,7 @@ ScriptResult run_script(const std::vector<ScriptLine>& script, const fs::path& f
             fs::create_directories((folder / w[0]).parent_path(), ec);
             if (!save(folder / w[0], op == "window")) return failed("no picture was saved");
         }
-        else if (op == "dump") { if (!next_picture([&] { return renderer->dump_frame(folder / w[0]); })) return failed("nothing was written"); }
+        else if (op == "dump") { if (!dump(folder / w[0])) return failed("nothing was written"); }
         else if (op == "auto") {
             if (!gate) return failed("needs --lockstep");
             if (const std::string why = autopilot::run(w, input, folder, [&] { return gate->wait_for(gate->step() + 1, limit); }); !why.empty()) return failed(why);

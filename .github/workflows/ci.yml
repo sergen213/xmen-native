@@ -78,7 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck desktop-file-utils appstream
-      - run: shellcheck packaging/*.sh packaging/container/*.sh packaging/AppRun scripts/*.sh scripts/tests/*.sh
+      - run: shellcheck packaging/*.sh packaging/container/*.sh packaging/AppRun scripts/*.sh scripts/tests/*.sh scripts/campaign/*.sh
       - name: Lint the workflows
         run: |
           curl --fail --silent --show-error --location --retry 3 -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz

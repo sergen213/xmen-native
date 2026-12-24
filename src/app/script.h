@@ -10,9 +10,10 @@
 //   click [X Y] [left|right|middle]
 //   pad NAME [down|up|tap] | pad AXIS VALUE   a, b, x, y, leftshoulder, rightshoulder, back, start, leftstick, rightstick, dpup...;
 //                                             leftx, lefty, rightx, righty (-1 to 1), lefttrigger, righttrigger (0 to 1)
-//   shot FILE | window FILE | dump FOLDER     the game's picture, the whole window, everything of one picture
+//   shot FILE | window FILE | dump FOLDER     the game's picture, the whole window, everything of one picture. In lockstep a shot
+//                                             shows the last finished step, the one that "state" describes, and takes no step
 //   state | log TEXT | expect_state NAME
-//   auto ...                                  the autopilot plays; commands in autopilot.h, needs --lockstep
+//   auto ...                                  the autopilot plays; orders in docs/campaign-testing.md, needs --lockstep
 //   quit                                      ends the game as Alt+F4 does
 #include <condition_variable>
 #include <filesystem>
@@ -45,7 +46,8 @@ private:
     uint64_t step_ = 0, goal_ = 0;
     bool closed_ = false;
 };
-// On a thread of its own; returns early when the game ends. renderer: null in a run without pictures. gate: for runs in lockstep, else null.
+// On a thread of its own; returns early when the game ends. renderer: null in a run without pictures. gate: for runs in lockstep, else null;
+// the game is still held afterwards, until the caller opens the gate.
 ScriptResult run_script(const std::vector<ScriptLine>&, const std::filesystem::path& output_dir, Input&, render::Renderer*, Size screen, StepGate* gate);
 // Looks again and again; false when the time is over or the game has ended.
 bool wait_until(const std::function<bool()>& done, int seconds);

@@ -47,8 +47,6 @@ source code of the LGPL parts, into the image; `packaging/component-licences.jso
 
 - The reader for InstallShield cabinets was written for this project with format knowledge from
   [unshield](https://github.com/twogood/unshield) (MIT, © 2003 David Eriksson).
-- Facts about the game's behaviour on Windows come from the issue trackers of
-  [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw) (MIT) and [DDrawCompat](https://github.com/narzoul/DDrawCompat) (0BSD), see
-  [docs/external-research.md](docs/external-research.md).
+- Other projects that were read are listed in [THIRD_PARTY.md](THIRD_PARTY.md) and [docs/research.md](docs/research.md).
 
 If code from another project is added, it is listed here first, with commit, file and licence.

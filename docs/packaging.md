@@ -20,16 +20,27 @@ cd build/linux-release && cpack                                   # portable arc
 The version in the file name is that of CMake on a release tag, otherwise `<version>-dev.<commit>`, with `-dirty` for uncommitted
 changes. The same commit gives the same file times in the image.
 
+## What is where
+
+| Program | AppImage | Portable archive, `cmake --install` | What it is |
+|---|---|---|---|
+| `xmen-native` | yes | yes | the game |
+| `xmen-launcher` | yes | yes | import, settings, saves, mods |
+| `xmen-editor` | yes, with `--editor` | yes | [editor for levels and mods](editor.md) |
+| `innoextract` | yes | no | reads GOG installers for the importer; the host's own is preferred |
+| `xmen-*-inspect`, `xmen-asset-info`, `xmen-config-validate` | no | yes | command-line inspectors of the game's files, for developers |
+
 ## AppImage
 
-Contents: `xmen-native`, `xmen-launcher`, `innoextract` (reads GOG installers; the host's own is preferred), SDL 3, Qt 6 with the
+Contents: the programs above, SDL 3, Qt 6 with the
 Wayland, xcb and offscreen platforms, libarchive in a small build of our own, OpenSSL's libcrypto, zlib and what these need, menu
 entry, AppStream data, icon, licence texts and `bundled-libraries.json`.
 
 Taken from the host: C and C++ runtime, graphics drivers and loaders, X11 and Wayland client libraries, sound, D-Bus, fontconfig
 and freetype.
 
-Without arguments, or with `--launcher`, the image starts the launcher. Everything else goes to `xmen-native`. No library path is
+Without arguments, or with `--launcher`, the image starts the launcher; `--editor` starts the editor with all options behind it, for
+example `--editor --list-levels`. Everything else goes to `xmen-native`. No library path is
 exported to child programs.
 
 `build-in-container.sh` uses podman, docker or bubblewrap, in this order. Bubblewrap needs no daemon and no root: the script unpacks
@@ -38,7 +49,8 @@ needs more than glibc 2.38 or the C++ runtime of GCC 14.
 
 ## Portable archive
 
-It holds the programs without libraries: the system must have those of [building.md](building.md). `innoextract` is not in it.
+It holds the programs without libraries: the system must have those of [building.md](building.md), and its glibc and C++ runtime must be
+as new as those of the computer that made the archive.
 
 ## Content gate
 

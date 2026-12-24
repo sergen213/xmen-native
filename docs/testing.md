@@ -9,6 +9,7 @@ No check may open a window on your desktop or play sound. Results are PASS, FAIL
 | Self-test | nothing; more with the game | `xmen-native --self-test`, `--self-test-json FILE` |
 | Test scripts | the game | `xmen-native --headless --script FILE --output-dir DIR` |
 | Recorded input | the game | `--record-input FILE`, `--play-input FILE`, `--state-log FILE` |
+| Real window and mouse | the game, KWin | `scripts/headless.sh --size 1600x1000 -- scripts/tests/window.sh BUILD_DIR GAME_DIR`, `scripts/tests/real-input.sh` |
 | Speed | the game | `--benchmark [SECONDS]`, `--benchmark-all-missions` |
 | Comparison with the original | the game, Wine | `scripts/reference/run.sh`, then `scripts/compare-shots.py` |
 | Clean system | bubblewrap, podman or docker | `packaging/smoke-test.sh IMAGE` |
@@ -40,6 +41,18 @@ xmen-native --headless --no-movies --level Statue.StatueB --window-size=1280x720
 ```
 
 Exit status: 0 the script ran to its end, 1 it failed or the game crashed, 2 wrong options or script.
+
+| Option | Use |
+|---|---|
+| `--lockstep` | The clock moves only with the steps, so equal input gives equal runs, whatever the computer. No sound |
+| `--no-pictures` | With `--headless`: no graphics device at all. `shot`, `window`, `dump` and `wait_stable` fail |
+| `--picture-every N` | With `--lockstep`: one picture after N steps. Faster, but the game draws random numbers for its pictures, so the run is another one |
+
+In lockstep the game is held while the script works. A `shot` then shows the last finished step, the one that `state` describes, on
+every driver, and takes no step. Without `--lockstep` it shows the picture that comes next.
+
+`auto` orders let the autopilot play, see [campaign-testing.md](campaign-testing.md). They need `--lockstep`, and no option of a normal
+start leads to them. `XMN_STATE_TRACE` and `XMN_STATE_DUMP` ([parity.md](parity.md)) are likewise read in lockstep only.
 
 ## Recorded input
 

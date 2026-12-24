@@ -20,7 +20,7 @@ printf 'limit 600\nwait_state menu\nwait_steps 200\nlog READY\n' >"$work/script"
 "$program" --game-dir "$game" --config-dir "$work/c" --data-dir "$work/d" --log-level debug --borderless --no-movies \
     --script "$work/script" --output-dir "$work" "$@" 2>"$work/log" &
 pid=$!
-fail() { echo "real-input: $*" >&2; tail -${XMN_LINES:-15} "$work/log" >&2; kill -TERM $pid 2>/dev/null; wait $pid; exit 1; }
+fail() { echo "real-input: $*" >&2; tail -n "${XMN_LINES:-15}" "$work/log" >&2; kill -TERM $pid 2>/dev/null; wait $pid; exit 1; }
 until grep -q 'script: READY' "$work/log"; do
     kill -0 $pid 2>/dev/null || fail "the program ended early"
     sleep 0.2

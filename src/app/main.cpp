@@ -7,8 +7,8 @@
 #include "app/state_trace.h"
 #include "core/log.h"
 #include "game/game.h"
-#include "game/world.h"
 #include "game/settings_bridge.h"
+#include "game/world.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
 #include "runtime/guest.h"
@@ -58,7 +58,10 @@ std::vector<std::string> without_task(const std::vector<std::string>& args) {
 app::Input* g_input = nullptr;
 app::StepGate g_gate;
 std::ofstream g_state_log;
+bool g_lockstep = false;
+// For scripts/parity. Only in lockstep, so that a variable left in the environment does nothing to a normal game.
 void trace_state(uint64_t step) {
+    if (!g_lockstep) return;
     state_trace::write_step(uint32_t(step), [](state_trace::Addr o, uint32_t offset) {
         return guest::thiscall(state_trace::at<uint32_t>(state_trace::at<uint32_t>(o) + offset), o); });
 }
@@ -123,6 +126,8 @@ int main(int argc, char** argv) {
         if (!in || !app::parse_script(in, script, problem)) { std::cerr << cl.script.string() << ": " << problem << '\n'; return 2; }
     }
 
+    if (!cl.lockstep && std::ranges::any_of(script, [](const app::ScriptLine& l) { return l.command == "auto"; })) { std::cerr << "\"auto\" in a script needs --lockstep\n"; return 2; }
+
     app::SessionOptions o;
     o.settings = settings; o.paths = paths;
     o.save_dir = settings.save_dir.empty() ? paths.saves() : settings.save_dir;
@@ -147,6 +152,7 @@ int main(int argc, char** argv) {
     std::string error;
     auto& input = *new app::Input(settings, app::input_mode);
     g_input = &input;
+    g_lockstep = cl.lockstep;
     app::Display* display = nullptr;
     render::Renderer* renderer = nullptr;
     win32::Host* host = nullptr;
@@ -183,11 +189,14 @@ int main(int argc, char** argv) {
     std::atomic<int> result{0};
     std::thread director([&] {
         const auto stop = [&](const std::string& why) { std::cerr << "FAIL: " << why << '\n'; log::error(log::Cat::App, "{}", why); result = 1; };
-        bool leave = unattended;
+        bool leave = unattended, asked = false;
         if (!script.empty()) {
             const auto r = app::run_script(script, cl.output_dir, input, renderer, o.screen, cl.lockstep ? &g_gate : nullptr);
             if (!r.ok) stop("script " + r.error);
             leave = r.quit || !r.ok || cl.headless;
+            // Asked while it is held, the game ends after this very step, so that equal runs also end equally.
+            if (leave && !benchmark && cl.play_input.empty() && cl.dump_frame.empty()) asked = app::ask_game_to_end();
+            g_gate.open();
         }
         if (!cl.play_input.empty()) {
             while (!input.playback_ended() && !guest::has_exited()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -199,9 +208,11 @@ int main(int argc, char** argv) {
             else if (!renderer->dump_frame(cl.dump_frame)) stop("the picture was not written");
         }
         if (benchmark && !result) {
+            // After what is still loaded once the state is there: in the menu the title comes first.
             const char* place = cl.level.empty() ? "menu" : "play";
-            const uint64_t start = game::step();
-            if (script.empty() && !(app::wait_until([&] { return game::in_state(place); }, 180) && app::wait_until([&] { return game::step() >= start + 60; }, 60)))
+            const uint64_t settle = cl.level.empty() ? 400 : 60;
+            uint64_t start = 0;
+            if (script.empty() && !(app::wait_until([&] { start = game::step(); return game::in_state(place); }, 180) && app::wait_until([&] { return game::step() >= start + settle; }, 120)))
                 stop(std::string("the game did not reach the ") + place + " state: " + game::describe_state());
             else {
                 app::Benchmark b;
@@ -225,7 +236,7 @@ int main(int argc, char** argv) {
             leave = true;
         }
         // A headless run without anything to do goes on until it is told to stop.
-        if (leave && (benchmark || !script.empty() || !cl.play_input.empty() || !cl.dump_frame.empty())) app::end_game();
+        if (leave && (benchmark || !script.empty() || !cl.play_input.empty() || !cl.dump_frame.empty())) app::wait_for_end(asked || app::ask_game_to_end());
     });
 
     if (display) display->run([] { return !guest::has_exited(); });

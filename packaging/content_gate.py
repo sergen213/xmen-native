@@ -33,12 +33,12 @@ MAX_TOTAL = 320 << 20
 # path pattern -> kind of content
 ALLOWED = [(re.compile(p), kind) for p, kind in [
     (r"AppRun", "script"),
-    (r"usr/bin/(xmen-native|xmen-launcher|innoextract)", "elf"),
+    (r"usr/bin/(xmen-native|xmen-launcher|xmen-editor|innoextract)", "elf"),
     (r"usr/bin/qt\.conf", "text"),
     (r"usr/lib/[A-Za-z0-9_+.-]+\.so(\.[0-9]+)*", "elf"),
     (r"usr/lib/qt6/plugins/[a-z-]+/[A-Za-z0-9_-]+\.so", "elf"),
-    (r"(usr/share/applications/)?xmen-native\.desktop", "text"),
-    (rf"usr/share/metainfo/{re.escape(APP_ID)}\.(metainfo|appdata)\.xml", "text"),
+    (r"(usr/share/applications/)?xmen-native\.desktop|usr/share/applications/xmen-editor\.desktop", "text"),
+    (rf"usr/share/metainfo/{re.escape(APP_ID)}(\.Editor)?\.(metainfo|appdata)\.xml", "text"),
     (r"(\.DirIcon|xmen-native\.(svg|png)|usr/share/icons/hicolor/[a-z0-9]+/apps/xmen-native\.(svg|png))", "icon"),
     (r"usr/share/licenses/[A-Za-z0-9_+./-]+", "text"),
     (r"usr/share/doc/xmen-native/[A-Za-z0-9_-]+\.(md|txt|json)", "text"),

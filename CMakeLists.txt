@@ -44,6 +44,10 @@ if(NOT XMN_BUILD_LAUNCHER)
 endif()
 
 add_compile_options(-Wall -Wextra)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    # The tables of known files and of shader texts take Clang more steps at compile time than it allows by default.
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fconstexpr-steps=100000000>)
+endif()
 if(XMN_WERROR)
     add_compile_options(-Werror)
 endif()

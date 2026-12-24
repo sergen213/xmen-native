@@ -81,11 +81,14 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     return guest::start_main(*program, 0x100000, error);
 }
 
-void end_game(int seconds) {
-    using namespace std::chrono_literals;
-    if (win32::window_ready()) win32::post_close();
-    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(win32::window_ready() ? seconds : 0);
-    while (!guest::has_exited() && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(10ms);
+bool ask_game_to_end() {
+    if (!win32::window_ready()) return false;
+    win32::post_close();
+    return true;
+}
+void wait_for_end(bool asked, int seconds) {
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(asked ? seconds : 0);
+    while (!guest::has_exited() && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(10));
     if (guest::has_exited()) return;
     log::warn(log::Cat::App, "the game did not end by itself and is stopped");
     guest::request_exit(0);

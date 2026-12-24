@@ -22,8 +22,10 @@ struct SessionOptions {
 win32::Options win32_options(const SessionOptions&);
 // Loads the player's executable with its library and starts it. One session per process.
 bool start_game(const SessionOptions&, win32::Host&, d3d9::FrameSink*, std::string& error);
-// Asks the game to end as Alt+F4 does; a game that does not react is stopped after `seconds`. Returns when it is gone.
-void end_game(int seconds = 15);
+// Asks the game to end as Alt+F4 does. False when it has no window yet that could be closed.
+bool ask_game_to_end();
+// Returns when the game is gone. One that was not asked, or does not react within `seconds`, is stopped.
+void wait_for_end(bool asked, int seconds = 15);
 // What the game does with keys right now. Any thread; Menu before it runs.
 InputMode input_mode();
 int character();                                      // the engine's number of the character played, 0 Wolverine; -1 before the game runs

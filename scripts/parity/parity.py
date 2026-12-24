@@ -102,8 +102,7 @@ def original(name, raw):
     text = [*([f"#@ arguments {arguments}"] if arguments else []), "#@ clock steps", f"#@ input parity/{name}/input.txt",
             f"#@ trace_state {run.get('dumps', '')}".rstrip(), f"#@ like_native {0 if raw else 1}", f"#@ fix_particles {0 if raw else 1}"]
     for step, what in script_steps(name):
-        # Both programs answer a few pictures early or late; compare_draws.py takes the picture of the same step.
-        # A shot of xmen-native shows the picture two steps back, the last one that its render thread finished.
+        # Both programs write a draw list a few pictures early or late; compare_draws.py takes the picture of the same step.
         text += [f"at_step {step - 2} 3000", f"shot {step:05}.png"] if what == "shot" else [f"at_step {step - 4} 3000", f"trace {step:05} 5"]
     text += [f"at_step {run['end']} 3000", "quit"]
     variant = os.environ.get("XMN_PARITY_VARIANT", "original-raw" if raw else "original")
@@ -126,8 +125,11 @@ def native(name, pictures=True):
     target.mkdir(parents=True)
     script, last = ["limit 3000"], 0
     for step, what in script_steps(name) if pictures else []:
-        script += [f"wait_steps {step - last}", f"shot {step:05}.png" if what == "shot" else f"dump draws{step:05}"]
-        last = step + 6         # a shot in lockstep holds the game six steps later, see next_picture in src/app/script.cpp
+        # The original answers with the picture it presents after the step it was asked in; a shot of xmen-native shows the step
+        # before the one it is held at. So the native run is asked one step earlier than NAME says, the original two.
+        at = step - 1 if what == "shot" else step
+        script += [f"wait_steps {at - last}", f"shot {step:05}.png" if what == "shot" else f"dump draws{step:05}"]
+        last = at if what == "shot" else step + 6     # a dump lets the game go on for six steps, see src/app/script.cpp
     script += [f"wait_steps {run['end'] - last}", "quit"]
     (target / "script.txt").write_text("\n".join(script) + "\n")
     program = os.environ.get("XMN_NATIVE", ROOT / "build/Reference/src/app/xmen-native")

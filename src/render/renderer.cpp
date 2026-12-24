@@ -560,7 +560,7 @@ void RendererImpl::present(gpu::Texture* picture, const Frame* frame) {
     {
         const std::lock_guard lock(mutex_);
         if (picture) { picture_width_ = int(picture->desc().width); picture_height_ = int(picture->desc().height); }
-        request = picture && picture_request_ && !picture_request_->done && last_number_ >= picture_request_->from ? picture_request_ : nullptr;
+        request = picture && picture_request_ && !picture_request_->done && last_number_ >= picture_request_->from && (!picture_request_->from || shown_position_ >= 1) ? picture_request_ : nullptr;
     }
     if (request) {
         gpu::Texture* source = picture;

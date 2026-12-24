@@ -114,7 +114,7 @@ def common_licences(notices):
 def main():
     appdir = Path(sys.argv[1]).resolve(strict=True)
     patchelf = os.environ.get("PATCHELF", "patchelf")
-    binaries = [appdir / "usr/bin" / name for name in ("xmen-native", "xmen-launcher")]
+    binaries = [appdir / "usr/bin" / name for name in ("xmen-native", "xmen-launcher", "xmen-editor")]
     library_dir, plugin_dir = appdir / "usr/lib", appdir / "usr/lib/qt6/plugins"
     library_dir.mkdir(parents=True, exist_ok=True)
 

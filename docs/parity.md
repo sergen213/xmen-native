@@ -56,7 +56,8 @@ does not draw, and black objects on llvmpipe. They are described in [reference-b
 
 - One mission per character, 100 seconds each. Boss fights, Danger Room, and saving during a mission are not covered.
 - Windows itself was not available. "Original" always means the original program on Wine.
-- Pictures of `xmen-native` are step-exact only with the software renderer. There a `shot` shows the picture two steps back; on the
-  graphics card the distance varied between pictures.
+- The pictures above were made with the software renderer. A `shot` in lockstep is step-exact on the graphics card too: two runs of
+  the Wolverine mission on a GTX 1080 Ti gave bit-equal pictures at eight steps. Against the original, the largest share of pixels that
+  differ by more than 16 of 255 was 0.007 % for Wolverine, 0.010 % for Nightcrawler (9 pictures each) and 0.31 % in the menus (C).
 - The Vulkan renderer and Enhanced mode were not compared here.
 - The sound recordings are single runs on a loaded machine (load average about 90).
