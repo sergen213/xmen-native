@@ -133,7 +133,7 @@ private:
     // Dialogs
     struct Pending { std::string text; Edit edit; int gesture; };
     std::optional<Pending> pending_edit_;
-    bool ask_new_ = false, ask_quit_ = false, quit_ = false, ask_settings_ = false, ask_recovery_ = false, ask_about_ = false, ask_place_ = false;
+    bool ask_new_ = false, ask_quit_ = false, quit_ = false, ask_settings_ = false, ask_recovery_ = false, ask_about_ = false;
     std::string form_folder_, form_id_ = "my-mod", form_name_ = "My mod", form_error_, form_place_;
     ProjectState form_state_;
     std::mutex answers_mutex_;

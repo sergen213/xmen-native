@@ -194,7 +194,22 @@ const gpu::PipelineDesc* PipelineCache::variant(Pipeline& p, size_t number, std:
     Pipeline::Variant& v = p.variants[number];
     if (v.program) return &v.desc;
     if (v.failed) return nullptr;
-    const std::string text = shader::inject_epilogue(p.program->fragment->result.text, declarations, code), name = std::format("{} +{}", p.program->name, number);
+    return make_variant(p, v, number, shader::inject_epilogue(p.program->fragment->result.text, declarations, code));
+}
+const gpu::PipelineDesc* PipelineCache::depth_only(Pipeline& p) {
+    constexpr size_t number = 5;
+    Pipeline::Variant& v = p.variants[number];
+    if (v.program) return &v.desc;
+    if (v.failed) return nullptr;
+    std::string text = p.program->fragment->result.text;
+    for (size_t at; (at = text.find(") out vec4 oC")) != text.npos;) {
+        const size_t begin = text.rfind("layout(", at);
+        text.erase(begin, at + 6 - begin);         // leaves ` vec4 oC0;`, an ordinary variable
+    }
+    return make_variant(p, v, number, text);
+}
+const gpu::PipelineDesc* PipelineCache::make_variant(Pipeline& p, Pipeline::Variant& v, size_t number, const std::string& text) {
+    const std::string name = std::format("{} +{}", p.program->name, number);
     v.program = device_->create_program({p.program->vertex->result.text, text, name.c_str()});
     if (!v.program) {
         v.failed = true;

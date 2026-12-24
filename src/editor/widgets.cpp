@@ -141,7 +141,10 @@ Vec3 to_degrees(const Quat& in) {
     constexpr float k = 180 / std::numbers::pi_v<float>;
     const float s = std::clamp(2 * (q.w * q.y - q.z * q.x), -1.f, 1.f);
     if (std::abs(s) > 0.99999f) return {0, std::copysign(90.f, s), 2 * std::atan2(q.z, q.w) * k * 1.f};
-    return {std::atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)) * k, std::asin(s) * k, std::atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)) * k};
+    Vec3 d{std::atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)) * k, std::asin(s) * k, std::atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)) * k};
+    // The same turn has two descriptions; "0 150 0" reads better than "180 30 180".
+    if (std::abs(d.x) > 90 && std::abs(d.z) > 90) d = {d.x - std::copysign(180.f, d.x), std::copysign(180.f, d.y) - d.y, d.z - std::copysign(180.f, d.z)};
+    return d;
 }
 Quat from_degrees(const Vec3& d) {
     constexpr float k = std::numbers::pi_v<float> / 180;

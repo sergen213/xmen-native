@@ -12,7 +12,7 @@ if(absent)
 endif()
 
 list(TRANSFORM needed PREPEND xmn_)
-add_library(xmn_app STATIC autopilot.cpp path_grid.cpp diagnostics.cpp display.cpp gamepad.cpp input.cpp keys.cpp options.cpp script.cpp session.cpp)
+add_library(xmn_app STATIC autopilot.cpp autopilot_iceman.cpp autopilot_nightcrawler.cpp autopilot_wolverine.cpp path_grid.cpp diagnostics.cpp display.cpp gamepad.cpp input.cpp keys.cpp options.cpp script.cpp session.cpp)
 target_link_libraries(xmn_app PUBLIC ${needed} SDL3::SDL3 nlohmann_json::nlohmann_json)
 add_executable(xmen-native main.cpp)
 target_link_libraries(xmen-native PRIVATE xmn_app)

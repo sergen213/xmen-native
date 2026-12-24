@@ -6,7 +6,7 @@ target_compile_definitions(xmn_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMG
 target_compile_options(xmn_imgui PRIVATE -w)
 
 add_subdirectory(enhanced)
-add_library(xmn_render STATIC renderer.cpp enhance.cpp executor.cpp pipelines.cpp present.cpp interpolate.cpp picture.cpp dump.cpp overlay.cpp)
+add_library(xmn_render STATIC renderer.cpp enhance.cpp scene.cpp executor.cpp pipelines.cpp present.cpp interpolate.cpp picture.cpp dump.cpp overlay.cpp)
 target_link_libraries(xmn_render PUBLIC xmn_gpu xmn_shader xmn_core SDL3::SDL3 Threads::Threads xmn_render_enhanced PRIVATE xmn_imgui)
 
 option(XMN_TRACY "Zones for the Tracy profiler (needs an installed Tracy client)" OFF)

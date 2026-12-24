@@ -44,6 +44,7 @@ public:
     virtual std::array<float, 2> scene_shift() const { return {}; } // pixels, added to the viewport of the 3D draws of the main scene
     // Another pipeline for a blended 3D draw of the main scene; null: the ordinary one.
     virtual const gpu::PipelineDesc* scene_pipeline(Pipeline&, const d3d9::Draw&) { return nullptr; }
+    virtual bool leave_out(const d3d9::Draw&) { return false; } // for every draw: true when something of the enhanced picture replaces it
     virtual void device_lost() {}                  // drop every gpu object
 };
 // Positions in Frame::commands, found by analyse_scene(); kNone where the frame has no such place.
@@ -89,6 +90,10 @@ public:
     gpu::Texture* lend(d3d9::TextureResource&);
     // Draws a rectangle of a texture into a rectangle of a target. Outside passes.
     void draw_quad(gpu::Texture* from, const gpu::Region&, gpu::Texture* to, const gpu::Region&, gpu::Filter);
+    // For hooks: a draw of the frame that is being executed once more, inside a pass and with a viewport of the caller. vs_float
+    // takes the place of the recorded constants of the vertex shader when it has a buffer. The draw must have been drawn before.
+    void draw_again(const d3d9::Draw&, const gpu::PipelineDesc&, const gpu::Slice& vs_float = {});
+    static std::span<const std::byte> contents(const d3d9::BufferResource&); // as last filled by the game; empty when it was never drawn with
     void forget_bindings() { bound_ = {}; uniforms_ = {}; } // after somebody else used the device
     void answer_with_nothing(d3d9::Frame&);        // the device is gone: fulfil promises and queries
 

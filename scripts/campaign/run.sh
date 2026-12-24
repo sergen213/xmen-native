@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Plays missions of the campaign with the autopilot, from the main menu of a fresh installation, without pictures and without a GPU.
 #   scripts/campaign/run.sh OUTPUT_DIR PART...      parts are the files of this folder without .txt, e.g. new-profile 01-StatueB
-# XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_SAVES: a folder with saved games to
-# start from. XMN_OPTIONS: more options for the program, e.g. --debug. Equal parts must give an equal OUTPUT_DIR/state.log.
+# XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_SAVES: saved games to start from,
+# as the OUTPUT_DIR of an earlier run or a copy of its data/saves; then the first part is "continue" instead of "new-profile". XMN_OPTIONS: more options for the program, e.g. --debug. Equal parts must give an equal OUTPUT_DIR/state.log.
 # Ends with PASS (0), FAIL, or PARTIAL (3): every order was done, but with "auto invincible", which proves no mission.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -10,7 +10,12 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_
 out=$1; shift
 [[ ! -e $out/state.log ]] || { echo "$out already holds a run" >&2; exit 2; }
 mkdir -p "$out/data/saves"
-[[ -z ${XMN_SAVES-} ]] || cp -r "$XMN_SAVES/." "$out/data/saves/"
+if [[ -n ${XMN_SAVES-} ]]; then
+    saves=$XMN_SAVES
+    [[ ! -d $saves/data/saves ]] || saves=$saves/data/saves
+    [[ -f $saves/Save/Data.Dat ]] || { echo "no saved games in $XMN_SAVES" >&2; exit 2; }
+    cp -r "$saves/." "$out/data/saves/"
+fi
 {
     echo "limit 300"
     for part; do echo "log part $part"; cat "$here/$part.txt"; done

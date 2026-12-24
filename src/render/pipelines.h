@@ -55,7 +55,7 @@ struct Pipeline {
     std::vector<TargetFormats> used_with;
     // The same with lines added to the fragment stage; by the number given to variant().
     struct Variant { gpu::Ref<gpu::Program> program; gpu::PipelineDesc desc; bool failed = false; };
-    std::array<Variant, 3> variants;
+    std::array<Variant, 6> variants;             // 0 to 2 soft particles, 3 and 4 material pictures, 5 depth only
 };
 
 class PipelineCache {
@@ -72,6 +72,8 @@ public:
     Pipeline* get(d3d9::PipelineState&, const d3d9::Draw&, const TargetFormats&);
     // Render thread. Null when the shader cannot be changed this way; the caller then uses the ordinary pipeline.
     const gpu::PipelineDesc* variant(Pipeline&, size_t number, std::string_view declarations, std::string_view code);
+    // Render thread. For passes that write depth only: the same without its colour output; what it discards stays discarded.
+    const gpu::PipelineDesc* depth_only(Pipeline&);
     // Render thread, between begin_frame and end_frame, outside passes: builds one combination of an earlier run.
     // False when nothing is left.
     bool warm_one();
@@ -93,6 +95,7 @@ private:
     ProgramEntry* program(StageText*, StageText*);
     bool compile(ProgramEntry&);
     void remember(const Pipeline&, const TargetFormats&);
+    const gpu::PipelineDesc* make_variant(Pipeline&, Pipeline::Variant&, size_t number, const std::string& fragment);
     void load();
     std::string serialize() const;
     void work();

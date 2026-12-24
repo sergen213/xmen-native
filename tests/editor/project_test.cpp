@@ -1,6 +1,7 @@
 #include "samples.h"
 
 #include "core/paths.h"
+#include "editor/app.h"
 #include "editor/math.h"
 #include "editor/picture.h"
 #include "editor/project.h"
@@ -244,6 +245,19 @@ TEST(Camera, PicturePlacesAndRaysAgree) {
     const float w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
     EXPECT_NEAR((m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12]) / w * 0.5f + 0.5f, x, 1e-4f);
     EXPECT_NEAR(0.5f - (m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]) / w * 0.5f, y, 1e-4f);
+}
+
+TEST(Math, ShownAnglesDescribeTheSameTurn) {
+    for (int x = -180; x <= 180; x += 30)
+        for (int y = -180; y <= 180; y += 30)
+            for (int z = -180; z <= 180; z += 30) {
+                const Quat q = from_degrees({float(x), float(y), float(z)}), again = from_degrees(to_degrees(q));
+                EXPECT_NEAR(std::abs(q.x * again.x + q.y * again.y + q.z * again.z + q.w * again.w), 1, 1e-4f) << x << ' ' << y << ' ' << z;
+            }
+    const Vec3 shown = to_degrees(from_degrees({0, 150, 0})); // not 180 30 180
+    EXPECT_NEAR(shown.x, 0, 0.01f);
+    EXPECT_NEAR(shown.y, 150, 0.01f);
+    EXPECT_NEAR(shown.z, 0, 0.01f);
 }
 } // namespace
 } // namespace xmn::editor

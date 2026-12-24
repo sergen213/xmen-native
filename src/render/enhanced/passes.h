@@ -14,7 +14,7 @@ struct Surfaces {
     void find_normals(Toolbox&);
 };
 
-struct GpuLight { float position[4], color[4], direction[4]; }; // shaders/lights.glsl
+struct GpuLight { float position[4], color[4], direction[4], falloff[4]; }; // shaders/lights.glsl
 // The lights in view space, strongest at the camera first; sets storage slot 0.
 constexpr uint32_t kMostLights = 32;
 std::vector<GpuLight> sort_lights(const SceneInput&, const View&);
@@ -63,8 +63,15 @@ private:
     gpu::Ref<gpu::Texture> rough_;
     Denoiser denoiser_;
 };
+class CharacterShadows {                           // full size: light left, distance
+public:
+    gpu::Texture* run(Toolbox&, const Surfaces&, const SceneInput&, const View&, Shadows);
+    static uint32_t tile_size(Shadows s) { return s == Shadows::Medium ? 512 : s == Shadows::High ? 1024 : 2048; }
+private:
+    gpu::Ref<gpu::Texture> rough_, smooth_;
+};
 struct Lighting {                                  // null = off
-    gpu::Texture *occlusion = nullptr, *contact = nullptr, *bounce = nullptr, *reflections = nullptr;
+    gpu::Texture *occlusion = nullptr, *contact = nullptr, *bounce = nullptr, *reflections = nullptr, *shadows = nullptr;
 };
 // Blends the changes into `target`, whose resolved copy is `scene`.
 void apply_lighting(Toolbox&, const Surfaces&, const Lighting&, gpu::Texture* scene, gpu::Texture* material, gpu::Texture* target);

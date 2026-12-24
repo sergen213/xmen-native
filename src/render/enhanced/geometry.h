@@ -17,10 +17,30 @@ struct Light {
     Kind kind = Kind::Point;
     Vec3 position{};                               // world space
     Vec3 direction{0, -1, 0};                      // the way the light travels; Directional and Spot
-    Vec3 color{1, 1, 1};                           // linear; at a distance of one metre for Point and Spot
+    Vec3 color{1, 1, 1};                           // linear, before it fades
+    // Point and Spot: colour / (x + y d + z d^2), never above the colour, with d = distance - core, in units of the world.
+    Vec3 falloff{0, 0, 1};
+    float core = 0;
     float range = 10;                              // nothing is lit beyond
     float inner = 0.9f, outer = 0.8f;              // cosines of the cone of a Spot
 };
+
+struct Fog {                                       // linear, by distance along the view axis; display colour, as the game mixes it
+    bool enabled = false;
+    float start = 0, end = 1;
+    Vec3 color{};
+};
+
+// A shadow map in a square of an atlas. Depth 0 to 1 from the light, as Direct3D has it.
+struct ShadowTile {
+    Matrix clip_from_world{};                      // row vectors: world * M, for the draws that cast
+    std::array<float, 4> area{};                   // in the atlas: x, y, width, height in pixels
+    Vec3 light{}, center{};                        // world space
+    float radius = 1, near = 0, far = 1;           // of what casts; distances along the axis of the light
+};
+constexpr uint32_t kMostShadows = 16;
+// Looks from the light at the sphere that holds everything that casts.
+ShadowTile make_shadow_tile(Vec3 light, Vec3 center, float radius, std::array<float, 4> area);
 
 struct SceneInput {
     gpu::Texture* color = nullptr;                 // as the game draws it: display gamma. Read and written
@@ -33,6 +53,9 @@ struct SceneInput {
     float metre = 1;                               // length of a metre in units of the world
     Vec3 up{0, 1, 0};
     std::span<const Light> lights;
+    Fog fog;                                       // that the colours already contain
+    std::span<const ShadowTile> shadows;           // of characters, drawn into shadow_atlas
+    gpu::Texture* shadow_atlas = nullptr;          // depth
     // Optional pictures of the size of `color`, from draws that are repeated with other shaders.
     gpu::Texture* motion = nullptr;                // RG: previous pixel position minus this one, for moving objects; both 0: nothing known
     gpu::Texture* material = nullptr;              // R: share of light mirrored at a right angle, G: roughness, A: 1 where known
@@ -49,6 +72,8 @@ struct alignas(16) FrameBlock {
     float previous_pixel[16]{};                    // view space to (pixel * w, unused, w) of the picture before
     float jitter[4]{};                             // in pixels, of this picture
     float up[4]{};                                 // in view space; w: 1 = there is a material picture
+    float fog[4]{};                                // distance where it starts, 1 / (end - start); 0, 0: none
+    float fog_color[4]{};
     uint32_t counts[4]{};                          // number of the picture, lights, tone curve, 1 = `previous_pixel` is valid
 };
 
@@ -62,5 +87,6 @@ struct View {
 View make_view(const SceneInput&);
 // `before` may be invalid. jitter: that of this picture, already part of what was drawn.
 FrameBlock make_frame(const SceneInput&, const View& now, const View& before, std::array<float, 2> jitter);
+bool invert_affine(const std::array<double, 16>&, std::array<double, 16>& out); // last column (0, 0, 0, 1); false when singular
 bool is_cut(const View& now, const View& before, float metre);
 } // namespace xmn::render::enhanced

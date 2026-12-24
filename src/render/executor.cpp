@@ -294,6 +294,36 @@ gpu::Texture* Executor::lend(TextureResource& t) {
     return t.gpu.get();
 }
 
+std::span<const std::byte> Executor::contents(const BufferResource& b) {
+    if (!b.render_data) return {};
+    return static_cast<const BufferData*>(b.render_data)->content;
+}
+
+void Executor::draw_again(const Draw& d, const gpu::PipelineDesc& pipeline, const gpu::Slice& vs_float) {
+    device_->set_pipeline(pipeline);
+    if (defaults_) device_->set_vertex_buffer(d3d9::kDefaultStream, defaults_.get(), 0);
+    for (uint32_t s = 0; s < std::min<uint32_t>(d.stream_count, uint32_t(d.streams.size())); ++s) {
+        const d3d9::StreamBinding& b = d.streams[s];
+        const gpu::Slice from = b.buffer ? gpu::Slice{b.buffer->gpu.get(), b.offset, 0} : slice(b.offset, 0);
+        if (!from.buffer) return;
+        device_->set_vertex_buffer(s, from.buffer, from.offset);
+    }
+    const std::array<std::pair<uint32_t, uint32_t>, 6> blocks{{{d.vs_float, d.vs_float_bytes}, {d.vs_int, kIntBlock}, {d.ps_float, d.ps_float_bytes},
+        {d.ps_int, kIntBlock}, {d.params, sizeof(shader::DrawParams)}, {d.fixed_vertex, sizeof(shader::FixedVertex)}}};
+    for (uint32_t n = 0; n < blocks.size(); ++n)
+        if (n == 0 && vs_float.buffer) device_->set_uniforms(0, vs_float);
+        else if (blocks[n].first != kNone) device_->set_uniforms(n, slice(blocks[n].first, blocks[n].second));
+    for (uint32_t n = 0; n < d.texture_count; ++n) {
+        const TextureResource* t = d.textures[n].texture;
+        device_->set_texture(n, t && !is_target(t) ? t->gpu.get() : nullptr, d.textures[n].sampler, d.textures[n].srgb);
+    }
+    if (!d.indexed) { device_->draw(d.first, d.count, d.instances); return; }
+    const gpu::Slice indices = d.indices.buffer ? gpu::Slice{d.indices.buffer->gpu.get(), d.indices.offset, 0} : slice(d.indices.offset, 0);
+    if (!indices.buffer) return;
+    device_->set_index_buffer(indices.buffer, indices.offset, d.index32);
+    device_->draw_indexed(d.first, d.count, d.base_vertex, d.instances);
+}
+
 void Executor::draw_quad(gpu::Texture* from, const gpu::Region& a, gpu::Texture* to, const gpu::Region& b, gpu::Filter filter) {
     if (!quad_) quad_ = device_->create_program({kQuadVertex, kQuadFragment, "quad"});
     if (!quad_) return;
@@ -499,6 +529,7 @@ void Executor::open(const Targets& t) {
 bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
     const Draw& d = frame.draws[c.index];
     if (d.count == 0 || d.instances == 0 || c.index >= options_.draw_limit) return true;
+    if (options_.hooks && options_.hooks->leave_out(d)) return true;
     const Targets& t = frame.targets[d.targets];
     if (targets_ != &t) {
         if (targets_ && !(*targets_ == t)) return false;

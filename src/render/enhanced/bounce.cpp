@@ -74,9 +74,9 @@ gpu::Texture* ScreenReflections::run(Toolbox& t, const Surfaces& s, const Radian
 }
 
 void apply_lighting(Toolbox& t, const Surfaces& s, const Lighting& l, gpu::Texture* scene, gpu::Texture* material, gpu::Texture* target) {
-    if (!l.occlusion && !l.contact && !l.bounce && !l.reflections) return;
+    if (!l.occlusion && !l.contact && !l.bounce && !l.reflections && !l.shadows) return;
     const Toolbox::Scope scope(t, "fx lighting");
-    const struct alignas(16) { float occlusion, contact, bounce, reflections; } p{l.occlusion ? 1.f : 0.f, l.contact ? 0.8f : 0.f, l.bounce ? 1.f : 0.f, l.reflections ? 1.f : 0.f};
+    const struct alignas(16) { float occlusion, contact, bounce, reflections, shadows; } p{l.occlusion ? 1.f : 0.f, l.contact ? 0.8f : 0.f, l.bounce ? 1.f : 0.f, l.reflections ? 1.f : 0.f, l.shadows ? 1.f : 0.f};
     t.parameters(p);
     t.read(0, s.distance.get());
     t.read(1, s.normals.get());
@@ -86,6 +86,7 @@ void apply_lighting(Toolbox& t, const Surfaces& s, const Lighting& l, gpu::Textu
     t.read(5, l.contact);
     t.read(6, l.bounce);
     t.read(7, l.reflections);
+    t.read(8, l.shadows);
     const gpu::BlendTarget blend{.enable = true, .src = gpu::Blend::One, .dst = gpu::Blend::SrcAlpha, .write_mask = 7};
     t.draw(t.graphics("screen.vert", "light.frag"), target, &blend);
 }

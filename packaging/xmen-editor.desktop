@@ -10,4 +10,4 @@ Terminal=false
 Categories=Game;
 Keywords=xmen;mod;level;texture;editor;
 StartupNotify=true
-StartupWMClass=io.github.sergen213.XmenNative.Editor
+StartupWMClass=xmen-editor

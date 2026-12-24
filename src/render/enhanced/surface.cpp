@@ -46,6 +46,8 @@ std::vector<GpuLight> sort_lights(const SceneInput& in, const View& view) {
         else {
             turn(l.position, r.light.position, true);
             r.light.position[3] = l.range;
+            for (int c = 0; c < 3; ++c) r.light.falloff[c] = l.falloff[c];
+            r.light.falloff[3] = l.core;
             const float* p = r.light.position;
             if (p[2] < -l.range) continue;         // lights nothing in front of the camera
             // Measured a little ahead of the camera, where the player's character is.

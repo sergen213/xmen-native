@@ -248,7 +248,7 @@ int run_shot(const Options& o, const fs::path& game) {
 
 int run_window(const Options& o, const fs::path& game) {
     if (o.task == Options::Task::UiShot) return run_shot(o, game);
-    SDL_SetAppMetadata("X-Men Editor", nullptr, "io.github.sergen213.XmenNative.Editor");
+    SDL_SetAppMetadata("X-Men Editor", nullptr, "xmen-editor");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "no window is possible: " << SDL_GetError() << '\n';
         return 1;

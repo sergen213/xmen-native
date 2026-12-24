@@ -6,7 +6,8 @@ level's state and never writes to it. Runs need no GPU, no sound and no window.
 | Part | Where |
 |---|---|
 | What the game's memory says about the level | `src/game/world.h` |
-| Orders, steering, fighting | `src/app/autopilot.h`, `src/app/autopilot.cpp` |
+| Orders, waits, menus' hints, walking: shared by all characters | `src/app/autopilot_core.h`, `src/app/autopilot.cpp` |
+| Steering and fighting of one character | `src/app/autopilot_wolverine.cpp`, `..._nightcrawler.cpp`, `..._iceman.cpp` |
 | Ways over the level's walk grids | `src/app/path_grid.h` |
 | Scripts and their runner | `scripts/campaign/` |
 
@@ -24,15 +25,21 @@ briefing and difficulty to the next one, and `arrive` waits until that one has b
 | PARTIAL | As PASS, but the script used `auto invincible`. It proves no mission. Exit status 3 |
 | FAIL | An order was not done. `stopped.txt` in the output folder describes the level at that moment |
 
-`XMN_SAVES=FOLDER` starts from saved games, for example `data/saves` of an earlier run; `XMN_OPTIONS=--debug` logs every step.
+`XMN_SAVES=FOLDER` starts from saved games, with `continue` as the first part instead of `new-profile`. The folder is the output folder
+of an earlier run, so a mission can be tried again without playing the ones before it. After the last part of a chain, give
+`next-mission`: it buys, saves and starts the next one; `XMN_OPTIONS=--debug` logs every step.
 `--level Alk.AlkNCA` is good for trying things out, but it skips the menus and gives other health, so it proves less.
+
+## Core and characters
+Every script depends on the shared part, so it changes only after an agreement, and then the results below are run again. What is
+special to a character is an override of `Pilot` in his own file. New orders and numeric options go into his `kVerbs` and `kNumbers`.
 
 ## Orders
 Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of scripts are in `src/app/script.h`.
 
 | Order | Does |
 |---|---|
-| `goto X Y Z`, `goto NAME`, `goto objective` | walks, flies or climbs there; `objective` is the game's radar mark |
+| `goto X Y Z`, `goto NAME`, `goto objective` | walks or flies there; `objective` is the game's radar mark |
 | `jump X Y Z` | jumps there; `run N` runs N steps first |
 | `teleport X Y Z` | Nightcrawler: turns the camera until the game offers a target within `within` metres of the place |
 | `look X Y Z` | turns the camera |
@@ -50,7 +57,7 @@ Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of sc
 | `within M`, `radius M` | how close is close enough; how far away enemies matter |
 | `steps N` | the most that the order may take (1800, a minute); after that the run fails |
 | `with XXY` | buttons of the attack, `.` is a pause |
-| `guard P` | blocks below P percent of health (70) |
+| `guard P` | Wolverine: blocks below P percent of health (70) |
 | `fighting` | deals with enemies on the way |
 | `until C` | `won`, `step N`, `active NAME`, `complete NAME`, `dead NAME`, `alive NAME`, `state S`, `health N`, `enemies N`. Several may be given; the first one ends the order |
 
@@ -74,7 +81,8 @@ What helped so far:
 In `--lockstep` the clock moves only with the steps, and the game's own threads (sound, saves, loading picture) take turns with the
 main thread. Before that, two runs differed after some thousand steps, because the threads got further when the machine was less busy.
 `state.log` has one line for each step with state, level, character, health, position and the game's random number; two equal scripts
-must give equal files. `--picture-every N` changes how often the game draws, so it is part of what must be equal.
+must give equal files. `--picture-every N` changes how often the game draws, and with it the random numbers and the course of a fight:
+with 8, `01-StatueB` stopped at step 7,523 without a way to the next place. The scripts are proven only with a picture after each step.
 
 ## Results
 | Mission | Script | Result |
@@ -86,14 +94,14 @@ must give equal files. `--picture-every N` changes how often the game draws, so 
 All in one run from a new profile on Hero, without `invincible`, twice with equal logs. The other missions are NOT TESTED.
 
 ## Limits
+- A script is proven for one course of events. A change to the simulation, or to the order of its random numbers, can make it fail.
 - The runs draw no pictures, so they say nothing about how a mission looks.
 - They do not cover films (`--no-movies`), keyboard and mouse, or other difficulties.
 - `World` has no hint texts, checkpoints, or special lists for pickups and doors; these appear in `things` with their class and place.
 - The menu parts count steps, so they depend on `--no-movies` and on the picture size of `run.sh`.
 
 ## Addresses
-Found in the program with the checksum in `docs/research.md`. They were checked by playing: positions, goals and marks agree with
-what the character meets.
+Found in the program that `AGENTS.md` names by its checksum, and used by the runs above.
 
 | What | Where |
 |---|---|

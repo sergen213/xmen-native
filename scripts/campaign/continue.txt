@@ -1,0 +1,12 @@
+# From the main menu to the next mission of a saved profile (XMN_SAVES): profile, mission map, briefing, difficulty Hero.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 180
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return

@@ -1,0 +1,61 @@
+// Shadows of characters from their shadow maps. The further the shadow falls behind what casts it, the softer it is (PCSS, Fernando).
+#include "frame.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+struct Tile {
+    mat4 atlas;             // view space to the clip space of the light
+    vec4 light;             // view space; w: distance of the near plane
+    vec4 center;            // of what casts; w: distance of the far plane
+    vec4 area;              // in the atlas, in pixels
+};
+layout(XMN_UBO(1), std140) uniform Parameters { int count, blockers, taps; float softness; vec4 texel; Tile tiles[16]; } parameters;
+layout(XMN_TEX(0)) uniform sampler2D distance_tex;
+layout(XMN_TEX(1)) uniform sampler2D normal_tex;
+layout(XMN_TEX(2)) uniform sampler2D atlas_tex;
+layout(XMN_IMG(0), rg16f) writeonly uniform image2D target; // light left, distance
+float shadow(Tile t, vec3 p, vec3 n, float noise) {
+    vec3 to_light = t.light.xyz - p;
+    float away = length(to_light), facing = dot(n, to_light) / away;
+    if (facing <= 0.0) return 0.0;                              // the light does not reach this side; the game has shaded it already
+    float behind = away - t.center.w;
+    float fade = (1.0 - smoothstep(3.0, 7.0, behind / METRE)) * smoothstep(0.0, 0.3, facing);
+    if (fade <= 0.0) return 0.0;
+    vec4 q = t.atlas * vec4(p + n * (0.012 * METRE + 0.03 * METRE * (1.0 - facing)), 1.0);
+    if (q.w <= t.light.w * 0.5) return 0.0;
+    vec2 at = vec2(q.x, -q.y) / q.w;
+    if (any(greaterThan(abs(at), vec2(1.0)))) return 0.0;
+    float near = t.light.w, far = t.center.w;
+    float scale = 0.5 * length(vec3(t.atlas[0][0], t.atlas[1][0], t.atlas[2][0])) / q.w;    // of a length at p, as part of the tile
+    vec2 low = t.area.xy + 1.0, high = t.area.xy + t.area.zw - 1.0, middle = t.area.xy + (at * 0.5 + 0.5) * t.area.zw;
+    float spin = noise * 6.2831853, blocker = 0.0, found = 0.0;
+    float radius = parameters.softness * 0.35;
+    if (parameters.blockers > 0) {
+        float search = parameters.softness * scale * t.area.z;
+        for (int i = 0; i < parameters.blockers; ++i) {
+            float r = sqrt((float(i) + 0.5) / float(parameters.blockers)), a = float(i) * 2.39996323 + spin;
+            float d = texelFetch(atlas_tex, ivec2(clamp(middle + vec2(cos(a), sin(a)) * r * search, low, high)), 0).r;
+            float z = near * far / (far - d * (far - near));
+            if (d < 1.0 && z < q.w - 0.02 * METRE) { blocker += z; found += 1.0; }
+        }
+        if (found == 0.0) return 0.0;
+        blocker /= found;
+        radius = parameters.softness * clamp((q.w - blocker) / blocker * 2.0, 0.06, 1.0);
+    }
+    float size = max(radius * scale * t.area.z, 1.0), dark = 0.0;
+    for (int i = 0; i < parameters.taps; ++i) {
+        float r = sqrt((float(i) + 0.5) / float(parameters.taps)), a = float(i) * 2.39996323 + spin;
+        float d = texelFetch(atlas_tex, ivec2(clamp(middle + vec2(cos(a), sin(a)) * r * size, low, high)), 0).r;
+        float z = near * far / (far - d * (far - near));
+        dark += d < 1.0 && z < q.w - 0.01 * METRE ? 1.0 : 0.0;
+    }
+    return dark / float(parameters.taps) * fade;
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(target)))) return;
+    float z = texelFetch(distance_tex, p, 0).r, dark = 0.0;
+    if (background(z)) { imageStore(target, p, vec4(1.0, z, 0.0, 0.0)); return; }
+    vec3 here = view_at(vec2(p) + 0.5, z), n = decode_normal(texelFetch(normal_tex, p, 0).xy);
+    float noise = pattern(p);
+    for (int i = 0; i < parameters.count; ++i) dark = max(dark, shadow(parameters.tiles[i], here, n, noise));
+    imageStore(target, p, vec4(1.0 - dark, z, 0.0, 0.0));
+}

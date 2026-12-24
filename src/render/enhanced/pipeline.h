@@ -54,6 +54,7 @@ private:
     Surfaces surfaces_;
     Occlusion occlusion_;
     ContactShadows contact_;
+    CharacterShadows shadows_;
     Radiance radiance_;
     Bounce bounce_;
     ScreenReflections reflections_;

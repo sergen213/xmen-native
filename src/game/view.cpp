@@ -68,6 +68,7 @@ void describe_frame(d3d9::Frame& frame) {
     if (!view) return;
     frame.has_camera = true;
     std::copy_n(guest::ptr<float>(view + 0x80), 16, frame.view.begin());
+    for (size_t n = 0; n < 16; ++n) if (n % 4 == 1 || n % 4 == 2) frame.view[n] = -frame.view[n]; // the engine's y points down and z forward; Direct3D gets both turned round
     std::copy_n(guest::ptr<float>(view + 0x3a0), 16, frame.projection.begin());
 }
 } // namespace

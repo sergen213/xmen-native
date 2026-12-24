@@ -1,18 +1,43 @@
 #include "render/enhance.h"
 #include "render/clock.h"
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 
 namespace xmn::render {
+using enhanced::Vec3;
+
+void Enhancer::device_lost() {
+    pipeline_.reset();
+    atlas_ = materials_ = materials_resolved_ = {};
+    changed_ = true;
+    soft_ = replace_shadows_ = false;
+}
+
 void Enhancer::frame_begins(const ScenePoint& p) {
     if (!pipeline_) pipeline_ = std::make_unique<enhanced::Pipeline>(executor_.device());
-    if (std::exchange(changed_, false)) pipeline_->configure(graphics_);
+    if (std::exchange(changed_, false)) {
+        pipeline_->configure(graphics_);
+        if (graphics_.shadows == Shadows::Original) atlas_ = {};
+        if (graphics_.reflections == Reflections::Off) materials_ = materials_resolved_ = {};
+    }
     pipeline_->begin_picture();
-    soft_ = false;
+    soft_ = replace_shadows_ = false;
+    tiles_.clear();
+    const bool scene = p.targets && p.has_camera;
     // Moved draws are only of use when scene_done() puts the pictures together again.
-    shift_ = p.targets && p.has_camera ? pipeline_->jitter() : std::array<float, 2>{};
+    shift_ = scene ? pipeline_->jitter() : std::array<float, 2>{};
+    if (scene) {
+        const SceneFacts& f = scene_.read(*p.frame, *p.targets, p.data, {p.view, p.projection});
+        replace_shadows_ = graphics_.shadows != Shadows::Original && f.shadows_complete && f.shadows.size() <= enhanced::kMostShadows;
+    }
     const int64_t now = now_ns();
     if (last_ns_) seconds_ = std::clamp(double(now - last_ns_) / 1e9, 1e-4, 0.25);
     last_ns_ = now;
+}
+
+bool Enhancer::leave_out(const d3d9::Draw& d) {
+    return replace_shadows_ && (d.caller == caller::kShadowVolume || d.caller == caller::kShadowOverlay);
 }
 
 bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
@@ -20,16 +45,129 @@ bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
     in.color = executor_.lend(*p.targets->color[0]);
     in.depth = executor_.lend(*p.targets->depth);
     in.camera = {p.view, p.projection};
-    in.viewport = p.viewport;
     in.jittered = shift_ != std::array<float, 2>{};
     in.cut = cut_;
     in.seconds = seconds_;
+    in.up = {0, -1, 0};                            // the y axis of the world points down
+    const SceneFacts& f = scene_.facts();
+    in.viewport = f.viewport.width > 0 ? f.viewport : p.viewport;
+    in.lights = f.lights;
+    in.fog = f.fog;
+    in.shadows = tiles_;
+    in.shadow_atlas = tiles_.empty() ? nullptr : atlas_.get();
     return in.color && in.depth;
 }
 
+// The characters once more, as seen from the lights that the game shadows them with. Its vertex shaders stay; only the four rows of
+// the matrix from object to clip space are other ones.
+void Enhancer::draw_shadow_maps(const ScenePoint& p) {
+    const SceneFacts& f = scene_.facts();
+    const uint32_t size = enhanced::CharacterShadows::tile_size(graphics_.shadows), columns = f.shadows.size() > 4 ? 4 : f.shadows.size() > 1 ? 2 : 1;
+    const uint32_t rows = (uint32_t(f.shadows.size()) + columns - 1) / columns, width = size * columns, height = size * rows;
+    gpu::Device& device = executor_.device();
+    if (!atlas_ || atlas_->desc().width < width || atlas_->desc().height < height)
+        atlas_ = device.create_texture({.format = gpu::Format::D32F, .width = std::max(width, atlas_ ? atlas_->desc().width : 0), .height = std::max(height, atlas_ ? atlas_->desc().height : 0),
+                                        .target = true, .name = "character shadows"});
+    if (!atlas_) return;
+    device.begin_scope("fx shadow maps");
+    gpu::PassDesc pass;
+    pass.name = "shadow maps";
+    pass.depth = {.texture = atlas_.get(), .load = gpu::Load::Clear};
+    // Constants first: uploads belong outside the pass.
+    struct Cast { const d3d9::Draw* draw; const gpu::PipelineDesc* desc; gpu::Slice constants; size_t tile; };
+    std::vector<Cast> casts;
+    std::vector<std::byte> constants;
+    for (size_t n = 0; n < f.shadows.size(); ++n) {
+        const SceneFacts::Shadow& s = f.shadows[n];
+        const std::array<float, 4> area{float(uint32_t(n) % columns * size), float(uint32_t(n) / columns * size), float(size), float(size)};
+        tiles_.push_back(enhanced::make_shadow_tile(s.light, s.center, s.radius, area));
+        const enhanced::Matrix& m = tiles_.back().clip_from_world;
+        for (const uint32_t c : s.casters) {
+            const d3d9::Draw& d = p.frame->draws[c];
+            auto* pipeline = static_cast<Pipeline*>(d.pipeline->render_data);
+            const gpu::PipelineDesc* desc = pipeline && pipeline->program ? cache_.depth_only(*pipeline) : nullptr;
+            if (!desc) continue;
+            constants.assign(p.data.begin() + d.vs_float, p.data.begin() + d.vs_float + d.vs_float_bytes);
+            float* rows4 = reinterpret_cast<float*>(constants.data()) + scene_.of(*d.vs).clip * 4;
+            for (int r = 0; r < 4; ++r)
+                for (int k = 0; k < 4; ++k) {
+                    double sum = k == 3 ? m[size_t(12 + r)] : 0;
+                    for (int j = 0; j < 3; ++j) sum += double(m[size_t(j * 4 + r)]) * s.world[size_t(j * 4 + k)];
+                    rows4[r * 4 + k] = float(sum);
+                }
+            casts.push_back({&d, desc, device.upload(constants), n});
+        }
+    }
+    device.begin_pass(pass);
+    size_t last = ~size_t(0);
+    for (const Cast& c : casts) {
+        if (c.tile != last) {
+            const auto& a = tiles_[last = c.tile].area;
+            device.set_viewport({a[0], a[1], a[2], a[3], 0, 1});
+            device.set_scissor({int(a[0]), int(a[1]), int(a[2]), int(a[3])});
+        }
+        gpu::PipelineDesc desc = *c.desc;
+        desc.blend = {};
+        desc.cull = gpu::Cull::None;
+        desc.stencil = desc.alpha_to_coverage = desc.wireframe = false;
+        desc.depth_test = desc.depth_write = true;
+        desc.depth_compare = gpu::Compare::LessEqual;
+        desc.sample_mask = ~0u;
+        executor_.draw_again(*c.draw, desc, c.constants);
+    }
+    device.end_pass();
+    device.end_scope();
+}
+
+// Which surfaces shine, by the marks of the game's artists: they are drawn with a picture of the surroundings, and the alpha of their
+// texture (or a constant) says how much of it shows.
+gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::SceneInput& in) {
+    const SceneFacts& f = scene_.facts();
+    if (f.mirrors.empty()) return nullptr;
+    gpu::Device& device = executor_.device();
+    const gpu::TextureDesc& like = in.color->desc();
+    const auto shape = [&](gpu::Ref<gpu::Texture>& t, uint32_t samples) {
+        if (t && t->desc().width == like.width && t->desc().height == like.height && t->desc().samples == samples) return;
+        t = device.create_texture({.format = gpu::Format::RGBA8, .width = like.width, .height = like.height, .samples = samples, .target = true, .name = "materials"});
+    };
+    shape(materials_, like.samples);
+    if (like.samples > 1) shape(materials_resolved_, 1); else materials_resolved_ = {};
+    if (!materials_ || (like.samples > 1 && !materials_resolved_)) return nullptr;
+    device.begin_scope("fx materials");
+    gpu::PassDesc pass;
+    pass.name = "materials";
+    pass.color[0] = {.texture = materials_.get(), .load = gpu::Load::Clear, .resolve = materials_resolved_.get()};
+    pass.depth = {.texture = in.depth};
+    device.begin_pass(pass);
+    for (const uint32_t n : f.mirrors) {
+        const d3d9::Draw& d = p.frame->draws[n];
+        auto* pipeline = static_cast<Pipeline*>(d.pipeline->render_data);
+        if (!pipeline || !pipeline->program || !d.ps) continue;
+        const bool constant = d.ps->info.float_constants > 1;  // the shader with the strength in c1.w
+        const gpu::PipelineDesc* desc = cache_.variant(*pipeline, constant ? 4 : 3, "", constant ? "    oC0 = vec4(c1.w, 0.0, 0.0, 1.0);\n" : "    oC0 = vec4(t0.w, 0.0, 0.0, 1.0);\n");
+        if (!desc) continue;
+        gpu::PipelineDesc again = *desc;
+        again.blend = {};
+        again.stencil = again.alpha_to_coverage = again.depth_write = false;
+        again.depth_test = true;
+        again.depth_compare = gpu::Compare::LessEqual;
+        gpu::Viewport v = d.viewport;
+        v.x += shift_[0];
+        v.y += shift_[1];
+        device.set_viewport(v);
+        device.set_scissor(d.scissor);
+        executor_.draw_again(d, again);
+    }
+    device.end_pass();
+    device.end_scope();
+    return materials_resolved_ ? materials_resolved_.get() : materials_.get();
+}
+
 void Enhancer::opaque_done(const ScenePoint& p) {
+    if (replace_shadows_) draw_shadow_maps(p);
     enhanced::SceneInput in;
     if (!describe(p, in)) return;
+    if (graphics_.reflections != Reflections::Off) in.material = draw_materials(p, in);
     pipeline_->opaque_done(in);
     gpu::Texture* distance = graphics_.soft_particles ? pipeline_->scene_distance() : nullptr;
     if (!distance) return;
@@ -42,9 +180,8 @@ void Enhancer::opaque_done(const ScenePoint& p) {
 }
 
 const gpu::PipelineDesc* Enhancer::scene_pipeline(Pipeline& p, const d3d9::Draw& d) {
-    // The world's own renderer also draws decals, which lie on a surface and would fade away completely.
-    constexpr uint32_t kWorldRenderer = 0x4560d3;
-    if (!soft_ || d.caller == kWorldRenderer || p.desc.depth_write) return nullptr;
+    // Decals lie on a surface and trails of weapons touch their owner: only what the particle systems draw may fade.
+    if (!soft_ || !caller::particles(d.caller) || p.desc.depth_write) return nullptr;
     const auto how = enhanced::soft_blend(p.desc.blend[0]);
     return how ? cache_.variant(p, size_t(*how), enhanced::soft_declarations(), enhanced::soft_code(*how)) : nullptr;
 }
