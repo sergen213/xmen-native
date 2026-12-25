@@ -3,9 +3,9 @@
 Play your own copy of *X-Men: The Official Game* (PC, 2006) on Linux without Wine or Proton.
 
 **What it is:** a native Linux program that runs the game's original `Xmen.exe` from your installation and gives it native
-versions of everything it needs from Windows: files, registry, windows, input, DirectSound and Direct3D 9. The original
-program still runs; this project contains no game code and no game files. A version whose game code is native source as well is
-planned next ([docs/architecture-decisions.md](docs/architecture-decisions.md)).
+versions of everything it needs from Windows: files, registry, windows, input, DirectSound and Direct3D 9. **The original
+program still runs.** Its functions are being rewritten in C++ one after the other, until none of the original is left; about a fifth
+of the code that the game uses is done ([docs/port-status.md](docs/port-status.md)). This project contains no game files.
 
 **What you need:** your own copy of the game, a 64-bit x86 processor, and Vulkan 1.3 or OpenGL 4.5.
 

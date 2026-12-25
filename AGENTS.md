@@ -86,7 +86,7 @@ cannot, for example an invariant or the address of original behaviour. Documents
   references and strings. Trust bytes over pseudocode.
 - `.local/game/X-Men/assets/**/*.xml` and `shaders/*.txt` are plain text and name most engine concepts. `.local/strings.txt`
   holds the strings of the executable.
-- Sibling projects in `/mnt/1TBNVME/Projects/*` (read-only) solve many of the same problems.
+- Sibling projects in `../*` (read-only) solve many of the same problems.
 - Hindsight (`recall "..."` in bash): recall before you start. Agents do not write to it; put durable findings into the final
   report, the lead stores them one at a time.
 - context-mode cuts large tool output. Write it to a file under `.local/<your name>/` and read ranges.
