@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Plays missions of the campaign with the autopilot, from the main menu of a fresh installation, without pictures and without a GPU.
 #   scripts/campaign/run.sh OUTPUT_DIR PART...      parts are the files of this folder without .txt, e.g. new-profile 01-StatueB
+#                                                   PART@N: only the first N percent of its orders
 # XMN: the program (build/linux-release/src/app/xmen-native). XMN_GAME_DIR: the player's copy. XMN_OPTIONS: more options, e.g. --debug.
 # XMN_SAVES: saved games to start from, as the OUTPUT_DIR of an earlier run or a copy of its data/saves; then the first part is
 # "continue" instead of "new-profile". Equal parts must give an equal OUTPUT_DIR/state.log.
@@ -21,7 +22,13 @@ if [[ -n ${XMN_SAVES-} ]]; then
 fi
 {
     echo "limit 300"
-    for part; do echo "log part $part"; cat "$here/$part.txt"; done
+    for part; do
+        echo "log part $part"
+        if [[ $part == *@* ]]; then
+            orders=$(grep -vE '^ *(#|$)' "$here/${part%@*}.txt")
+            head -n $(($(wc -l <<< "$orders") * ${part#*@} / 100)) <<< "$orders"
+        else cat "$here/$part.txt"; fi
+    done
     echo quit
 } > "$out/script.txt"
 # Logs and shader caches of a test must not land among the player's own.

@@ -1,0 +1,15 @@
+# In a mission: "restart" in the pause menu, confirmed, then the beginning again for a while.
+wait_state play
+wait_steps 30
+key Escape
+wait_state pause
+wait_steps 60
+key Down
+wait_steps 20
+key Return
+wait_steps 60
+key Return
+wait_not_state pause
+wait_state play
+wait_steps 400
+state

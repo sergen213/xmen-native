@@ -68,6 +68,13 @@ Both must end with SAME for every mission before a commit. `OUT/functions.txt` t
 `outside`: the function reached Windows (files, graphics, sound), so that comparison could not be made. Such functions, and those that no mission calls,
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
 
+"0 different" says nothing about calls that end `outside`: a wrong message or a bad pointer that leads to the graphics stays hidden there. `native` over
+all missions finds it, because the course changes; bisect with `XMN_PORT_ONLY`, which also compares functions that otherwise only run inside others.
+
+The campaign never starts a level again. `XMN_COURSE=restart` plays the same missions with restarts and deaths (`scripts/campaign/restarts.list`):
+run `native` and `check` with it as well after changes of anything that has a reset.
+
+Missions in lockstep make no pictures. After changes in drawing, menus or effects also compare pictures: `scripts/parity/parity.py`.
 Only the function that is compared is new: calls of other rewritten functions from original code inside it run the original on both sides.
 Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0. When memory differs, the original
 runs again with other garbage on a moved stack, and words that it does not repeat are skipped. Where they come out equal by chance call

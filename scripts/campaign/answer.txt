@@ -1,0 +1,8 @@
+# Closes the hint that stops the game.
+wait_state message
+wait_steps 30
+pad a
+wait_steps 20
+pad a
+wait_state play
+wait_steps 300
