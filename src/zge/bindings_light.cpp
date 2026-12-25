@@ -12,12 +12,6 @@
 
 namespace xmn::zge {
 struct LightSearch;
-struct TakenOut;
-struct ObjectSearch;
-void measure_grid(LevelGrid*);
-int take_out_of_sector(Sector*, TakenOut*);
-int put_back_into_sectors(TakenOut*);
-int count_object(GraphicObject*, ObjectSearch*);
 void remove_material(const void*);
 int find_zone_of_object(GraphicObject*, void*);
 void draw_bucket(RenderBucket*, uint32_t, uint32_t);
@@ -146,11 +140,7 @@ constexpr port::Binding kLevel[] = {
     method<plain<&TaskList::remove>>(0x4422f0, "zge::TaskList.remove"),
     method<plain<&TaskList::run>>(0x442340, "zge::TaskList.run"),
     function<&find_zone_of_object>(0x442390, "zge::find_zone_of_object"),
-    registers<&measure_grid, At::None, At::Esi>(0x442690, "zge::measure_grid"),
-    function<&take_out_of_sector>(0x4427f0, "zge::take_out_of_sector"),
-    registers<&put_back_into_sectors, At::Eax, At::Edi>(0x4428c0, "zge::put_back_into_sectors"),
     registers<&create_level, At::Eax, At::Eax, At::Stack>(0x442a20, "zge::create_level"),
-    registers<&enlarge, At::None, At::Eax, At::Stack>(0x442ca0, "zge::enlarge_level"),
     function<&set_sector_size>(0x442e30, "zge::set_sector_size"),
     function<&visit_materials>(0x443050, "zge::visit_materials"),
     function<pick<int(VisitItem, void*)>(&visit_objects)>(0x4430d0, "zge::visit_graphic_objects"),
@@ -159,7 +149,6 @@ constexpr port::Binding kLevel[] = {
     function<&find_material>(0x4431b0, "zge::find_material"),
     registers<&add_to_level, At::None, At::Eax>(0x443240, "zge::add_to_level"),
     registers<&remove_from_level, At::None, At::Eax>(0x4432b0, "zge::remove_from_level"),
-    function<&count_object>(0x443300, "zge::count_object"),
     registers<&find_graphic_object, At::Eax, At::Ecx, At::Edx, At::Stack>(0x443330, "zge::find_graphic_object"),
 };
 constexpr port::Binding kRenderer[] = {

@@ -8,7 +8,6 @@
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
-struct TakenOut { Ptr<PointerArray> objects, lights, others; }; // while the grid gets its new size
 namespace {
 constexpr uint32_t kInLevel = 0x20000000, kInAllSectors = 0x40000000, kSky = 0x10; // GraphicObject::unknown_00[0]
 void* first_of(PointerArray* a) {
@@ -44,43 +43,12 @@ void measure(LevelGrid* g) {
     g->count[2] = sectors_along(x87(g->high.z) - g->low.z, g->size.z);
     g->unknown_4c = uint32_t(g->count[0] * g->count[2] * g->count[1]);
 }
-bool holds(const LevelGrid& g, const Box& b) {
-    return b.low.x >= g.low.x && g.high.x >= b.high.x && b.low.y >= g.low.y && g.high.y >= b.high.y && b.low.z >= g.low.z && g.high.z >= b.high.z;
-}
-template <class Put> void put_back(PointerArray* a, Put put) {
-    while (void* const item = first_of(a)) {
-        put(item);
-        remove_current(a);
-    }
-}
 } // namespace
 
-void measure_grid(LevelGrid* g) { measure(g); }
-int take_out_of_sector(Sector* s, TakenOut* to) {
-    while (void* const o = s->objects ? first_of(s->objects.get()) : nullptr) {
-        append(to->objects.get(), o);
-        put_into_sectors(static_cast<GraphicObject*>(o), 0);
-    }
-    while (void* const o = s->unknown_38 ? first_of(s->unknown_38.get()) : nullptr) {
-        append(to->others.get(), o);
-        original::put_other_into_sectors(o, 0);
-    }
-    while (void* const l = s->lights ? first_of(s->lights.get()) : nullptr) {
-        append(to->lights.get(), l);
-        put_into_sectors(static_cast<Light*>(l), 0);
-    }
-    return 1;
-}
-int put_back_into_sectors(TakenOut* from) {
-    put_back(from->objects.get(), [](void* o) { put_into_sectors(static_cast<GraphicObject*>(o), 1); });
-    put_back(from->others.get(), [](void* o) { original::put_other_into_sectors(o, 1); });
-    put_back(from->lights.get(), [](void* l) { put_into_sectors(static_cast<Light*>(l), 1); });
-    return 1;
-}
 LevelGrid* create_level(const Box* box, const Vector* size) {
     if (ref<uint32_t>(original::kLevelMade)) {
         LevelGrid* const g = level_grid();
-        enlarge(g, box);
+        original::enlarge_level(g, box);
         return g;
     }
     auto* const g = static_cast<LevelGrid*>(engine_heap().allocate(16, sizeof(LevelGrid)));
@@ -105,26 +73,6 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     original::show_picture();
     ref<uint32_t>(original::kPassesOn) = 1;
     return g;
-}
-void enlarge(LevelGrid* g, const Box* box) {
-    if (holds(*g, *box)) return;
-    const port::Temporary<TakenOut> out;
-    out->objects = ptr_to(create_array(g->objects->capacity));
-    out->lights = ptr_to(create_array(128));
-    out->others = ptr_to(create_array(128));
-    visit_sectors(&*out, {original::kTakeOutOfSector});
-    visit_sectors(g, {original::kDestroySector});
-    engine_heap().release(g->sectors.get());
-    for (float Vector::*const c : {&Vector::x, &Vector::y, &Vector::z}) {
-        g->low.*c = box->low.*c > g->low.*c ? g->low.*c : box->low.*c;
-        g->high.*c = g->high.*c > box->high.*c ? g->high.*c : box->high.*c;
-    }
-    measure(g);
-    create_sectors(g);
-    put_back_into_sectors(&*out);
-    destroy(out->others.get());
-    destroy(out->lights.get());
-    destroy(out->objects.get());
 }
 void set_sector_size(const Vector* v) {
     if (!v) return;

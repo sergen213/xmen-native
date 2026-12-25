@@ -158,8 +158,8 @@ inline void place_new_object(GraphicObject* o) { port::OriginalAt<void(GraphicOb
 inline void find_sectors_of(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42ef30}(o); }
 // ---- space of the level ----
 inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kUnknownOfLevel = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
-inline constexpr addr kTakeOutOfSector = 0x4427f0, kDestroySector = 0x476170, kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
-inline void put_other_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
+inline constexpr addr kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
+inline void enlarge_level(void* grid, const void* box) { port::OriginalAt<void(void*, const void*), port::At::None, port::At::Eax, port::At::Stack>{0x442ca0}(grid, box); }
 inline void add_everywhere(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x4aa220}(o); }
 inline void remove_everywhere(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Edi>{0x4aa290}(o); }
 inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4a912a4;

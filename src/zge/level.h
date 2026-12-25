@@ -4,7 +4,6 @@
 
 namespace xmn::zge {
 LevelGrid* create_level(const Box*, const Vector* sector_size); // if there is one already it only grows
-void enlarge(LevelGrid*, const Box*);
 void set_sector_size(const Vector*);                    // of the next level, instead of the one that create_level() gets
 const Vector* level_box();                              // 0 without a level
 
