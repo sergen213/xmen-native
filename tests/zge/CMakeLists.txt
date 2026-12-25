@@ -1,0 +1,6 @@
+file(GLOB sources CONFIGURE_DEPENDS *.cpp)
+if(sources)
+    add_executable(xmn_zge_tests ${sources})
+    target_link_libraries(xmn_zge_tests PRIVATE xmn_zge GTest::gtest_main)
+    gtest_discover_tests(xmn_zge_tests TEST_PREFIX zge. DISCOVERY_MODE PRE_TEST)
+endif()

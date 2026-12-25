@@ -1,7 +1,7 @@
 # Progress
 
-State of 24 December 2026, 17:30. **The original `Xmen.exe` still runs**; the rewrite as native source has not begun
-([architecture-decisions.md](architecture-decisions.md), decision 5).
+State of 24 December 2026, 17:30. **The original `Xmen.exe` still runs**; the rewrite as native source has begun
+([port-status.md](port-status.md)).
 
 PASS: done and checked as described. PARTIAL: part of it. NOT TESTED: exists, nobody has checked it. OPEN: not finished.
 All hardware results are from one computer: GTX 1080 Ti, driver 580.196.11, shared with other jobs.
@@ -52,7 +52,5 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 | Tests | PASS | 420 of 422 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. Win missions 25 to 28 in order, then the final proof.
-2. The settings of the user's fault and the two flicker fixes, checked on the card.
-3. Final AppImage with the editor.
-4. Then the rewrite as native source.
+1. The rewrite as native source: [port-status.md](port-status.md). It has begun; the original still runs.
+2. Paused: missions 25 to 28 (25 is half scripted), the user's graphics settings on the card, the final AppImage.

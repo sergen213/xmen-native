@@ -20,9 +20,11 @@ through shaderc.
 ## 4. Havok stays the original's
 The physics library is part of `Xmen.exe` and runs unchanged. Jolt is not used in this version.
 
-## 5. Next version: the game as native source code (decided by the user, 24 December 2026)
-The user confirmed in this session: first finish and package the version described above, then rewrite the game itself as
-readable C++ that needs no `.exe` or `.dll` of the original. `goal.md` section 0 holds the rule. For that work the current
-runtime is the reference: original and new functions run side by side on the same state, subsystem by subsystem, and the game
-stays playable in between. Consequences to decide when it starts: the replacement for Havok 3 and how close it can get, and the
-publication of reconstructed code, which only the user can decide.
+## 5. The game as native source code (decided by the user; started on 25 December 2026)
+The game itself is rewritten as readable C++ that needs no `.exe` or `.dll` of the original. `goal.md` section 0 holds the rule. The current runtime is the
+reference: original and new functions run side by side on the same state, function by function, and the game stays playable in between.
+
+- The user first wanted this version finished and packaged, then asked for the rewrite at once.
+- The recorded campaign is the test: missions 1 to 24 must repeat their course step by step. A run takes about three minutes.
+- Those runs also tell which functions the game enters: 13,495 of 20,778. The others come last.
+- Open: Havok 3, and the publication of reconstructed code, which only the user can decide.

@@ -1,0 +1,17 @@
+#include "zge/bindings.h"
+#include "zge/text.h"
+
+namespace xmn::zge {
+namespace {
+using port::function;
+
+constexpr port::Binding kText[] = {
+    function<&copy_text>(0x4074e0, "zge::copy_text"),
+    function<&copy_part>(0x407500, "zge::copy_part"),
+    function<&append_text>(0x407530, "zge::append_text"),
+    function<&text_length>(0x407570, "zge::text_length"),
+    function<&name_hash>(0x407690, "zge::name_hash"),
+};
+} // namespace
+std::vector<std::span<const port::Binding>> bindings() { return {kText}; }
+} // namespace xmn::zge

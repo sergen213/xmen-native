@@ -1,0 +1,6 @@
+file(GLOB sources CONFIGURE_DEPENDS *.cpp)
+if(sources)
+    add_executable(xmn_world_tests ${sources})
+    target_link_libraries(xmn_world_tests PRIVATE xmn_world GTest::gtest_main)
+    gtest_discover_tests(xmn_world_tests TEST_PREFIX world. DISCOVERY_MODE PRE_TEST)
+endif()

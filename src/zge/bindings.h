@@ -1,0 +1,8 @@
+#pragma once
+#include "port/port.h"
+#include <span>
+#include <vector>
+
+namespace xmn::zge {
+std::vector<std::span<const port::Binding>> bindings();    // one table for each group of functions: the engine
+}

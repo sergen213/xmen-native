@@ -2,10 +2,14 @@
 #include "core/log.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
+#include "heroes/bindings.h"
 #include "installer/mods.h"
+#include "port/coverage.h"
 #include "runtime/guest.h"
 #include "win32/input.h"
 #include "win32/sound.h"
+#include "world/bindings.h"
+#include "zge/bindings.h"
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -72,6 +76,9 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     const auto program = load("Xmen.exe", false);
     if (!program) return false;
     if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
+    for (const auto& tables : {zge::bindings(), world::bindings(), heroes::bindings()})
+        for (const auto table : tables) port::install(table, port::mode_from_environment());
+    port::coverage_begin();
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
     if (o.lockstep) win32::set_manual_clock(true);
     game::set_lockstep(o.lockstep);

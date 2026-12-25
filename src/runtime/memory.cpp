@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cerrno>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <sys/mman.h>
@@ -23,6 +24,23 @@ constexpr uint32_t kUsed = 0xa110ca7e, kFree = 0xdeadf4ee, kLarge = 1u << 20, kL
 constexpr int kClasses = 64 + 8 * 11;
 addr g_free[kClasses];
 addr g_bump = 0, g_bump_end = 0;
+static_assert(std::size(HeapMark{}.free) == kClasses);
+std::vector<Pages> g_executable;
+void (*g_observer)(const char*) = nullptr;
+std::vector<Pages>* g_released = nullptr;
+// XMN_HEAP_FILL=ff: what a new block holds before the game writes to it, one byte in hexadecimal. The original reads some values it never
+// set; a comparison with ff (floats that are no numbers), 00 and 41 shows whether new code treats every leftover in the same way.
+const int g_fill = [] {
+    const char* const v = std::getenv("XMN_HEAP_FILL");
+    return v && *v ? int(std::strtoul(v, nullptr, 16) & 0xff) : -1;
+}();
+// XMN_HEAP_FREED=keep: blocks given back are never used again and stay as they are, so code that still reads them finds what it left there.
+// XMN_HEAP_FREED=dd does the same but fills them with that byte, so such code goes wrong every time.
+enum : int { kReuse = -2, kKeep = -1 };
+const int g_freed = [] {
+    const char* const v = std::getenv("XMN_HEAP_FREED");
+    return !v || !*v ? kReuse : std::strcmp(v, "keep") == 0 ? kKeep : int(std::strtoul(v, nullptr, 16) & 0xff);
+}();
 
 int class_of(uint32_t n) { // 16-byte steps to 1 KiB, then eight steps per power of two
     if (n <= 1024) return int((n + 15) / 16) - 1;
@@ -98,16 +116,22 @@ addr alloc_code(size_t bytes) {
 addr alloc_pages(size_t bytes, bool executable, addr wanted) {
     if (!bytes || bytes > kArenaEnd - kArenaBase) return 0;
     const uint32_t n = round_pages(bytes);
+    if (g_observer) [[unlikely]] g_observer("page allocation");
     std::lock_guard lock(g_mutex);
     const addr a = take_pages(n, wanted);
-    if (a && executable) mprotect(ptr(a), n, PROT_READ | PROT_WRITE | PROT_EXEC);
+    if (a && executable) {
+        mprotect(ptr(a), n, PROT_READ | PROT_WRITE | PROT_EXEC);
+        g_executable.push_back({a, a + n});
+    }
     return a;
 }
 void free_pages(addr a, size_t bytes) {
     if (!a) return;
     const uint32_t n = round_pages(bytes);
+    if (g_observer) [[unlikely]] g_observer("page release");
     std::lock_guard lock(g_mutex);
     // Fresh zero pages for the next owner, and no stale execute permission.
+    std::erase_if(g_executable, [&](const Pages& p) { return p.first == a; });
     mmap(ptr(a), n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
     give_pages(a, n);
 }
@@ -124,6 +148,7 @@ addr alloc(size_t bytes, bool zero) {
     const int c = class_of(n);
     const uint32_t room = class_size(c);
     addr a;
+    if (g_observer && !g_free[c] && (!g_bump || g_bump + room + 16 > g_bump_end)) [[unlikely]] g_observer("heap growth");
     {
         std::lock_guard lock(g_mutex);
         if ((a = g_free[c])) g_free[c] = header(a).next;
@@ -139,6 +164,7 @@ addr alloc(size_t bytes, bool zero) {
         header(a) = {n, uint32_t(c), kUsed, 0};
     }
     if (zero) std::memset(ptr(a), 0, n);
+    else if (g_fill >= 0) [[unlikely]] std::memset(ptr(a), g_fill, n);
     return a;
 }
 void free(addr a) {
@@ -147,10 +173,31 @@ void free(addr a) {
     if (h.magic != kUsed) { log::warn(log::Cat::Compat, "guest frees invalid block {:#x}", a); return; }
     if (h.cls == kLargeClass) { free_pages(a - 16, size_t(h.size) + 16); return; }
     std::lock_guard lock(g_mutex);
+    if (g_released) [[unlikely]] g_released->push_back({a, a + class_size(int(h.cls))});
     h.magic = kFree;
+    if (g_freed != kReuse) [[unlikely]] {
+        if (g_freed >= 0) std::memset(ptr(a), g_freed, h.size);
+        return;
+    }
     h.next = g_free[h.cls];
     g_free[h.cls] = a;
 }
+std::vector<Pages> executable_pages() { std::lock_guard lock(g_mutex); return g_executable; }
+void set_page_observer(void (*o)(const char*)) { g_observer = o; }
+HeapMark mark_heap() {
+    std::lock_guard lock(g_mutex);
+    HeapMark m;
+    std::copy(std::begin(g_free), std::end(g_free), m.free);
+    m.bump = g_bump; m.bump_end = g_bump_end;
+    return m;
+}
+void restore_heap(const HeapMark& m) {
+    std::lock_guard lock(g_mutex);
+    std::copy(std::begin(m.free), std::end(m.free), g_free);
+    g_bump = m.bump; g_bump_end = m.bump_end;
+}
+void watch_released_blocks(std::vector<Pages>* list) { std::lock_guard lock(g_mutex); g_released = list; }
+bool is_released(addr a) { return header(a).magic == kFree; }
 size_t alloc_size(addr a) { return a && header(a).magic == kUsed ? header(a).size : size_t(-1); }
 addr realloc(addr a, size_t bytes, bool zero) {
     if (!a) return alloc(bytes, zero);
@@ -158,7 +205,7 @@ addr realloc(addr a, size_t bytes, bool zero) {
     if (h.magic != kUsed) return 0;
     const uint32_t old = h.size;
     if (h.cls != kLargeClass && bytes && bytes <= class_size(int(h.cls))) {
-        if (zero && bytes > old) std::memset(ptr<uint8_t>(a) + old, 0, bytes - old);
+        if (bytes > old && (zero || g_fill >= 0)) std::memset(ptr<uint8_t>(a) + old, zero ? 0 : g_fill, bytes - old);
         h.size = uint32_t(bytes);
         return a;
     }

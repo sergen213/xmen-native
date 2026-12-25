@@ -9,6 +9,8 @@
 #include "game/game.h"
 #include "game/settings_bridge.h"
 #include "game/world.h"
+#include "port/coverage.h"
+#include "port/port.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
 #include "runtime/guest.h"
@@ -251,6 +253,8 @@ int main(int argc, char** argv) {
     uint32_t code = 0;
     guest::has_exited(&code);
     game::restore_settings();
+    port::coverage_end();
+    if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();
     log::info(log::Cat::App, "the game ended with code {} after {} steps and {} pictures", code, game::step(), counters.frames);

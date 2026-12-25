@@ -3,10 +3,10 @@
 Native Linux x86-64 host for the user's own copy of *X-Men: The Official Game* (PC, 2006, Z-Axis; PC port by Beenox). No Wine
 or Proton at run time, no game files in the repository. `goal.md` is the specification.
 
-**Order of work, confirmed by the user on 24 December 2026:** first finish and package this version, which runs the user's
-original `Xmen.exe`; after that, rewrite the game as native source code (`goal.md` section 0,
-[docs/architecture-decisions.md](docs/architecture-decisions.md) decision 5). Until then every document says plainly that the
-original program still runs. Changes of direction come from the user through the lead, not from other sessions.
+**Order of work, changed by the user on 25 December 2026:** the rewrite of the game as native source code (`goal.md` section 0) comes first, with at
+most three agents at a time. Packaging and missions 25 to 28 wait. Until no original code runs any more, every document says plainly that the original
+program still runs. [docs/port-guide.md](docs/port-guide.md) is the working method, [docs/port-status.md](docs/port-status.md) the count. Changes of
+direction come from the user through the lead, not from other sessions.
 
 ## Architecture
 `Xmen.exe` is a 32-bit PE with a fixed base (0x400000, no relocations). We map it inside our 64-bit process and the CPU runs it
