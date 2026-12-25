@@ -1,7 +1,7 @@
 #pragma once
 // The rules of a level. Every level has one class derived from Mission; it is a state machine that starts directors (scripted scenes,
 // texts, spawns, sounds) and listens to what happens to groups, buttons and characters.
-#include "heroes/objects.h"
+#include "heroes/hero.h"
 #include <initializer_list>
 
 namespace xmn::heroes {
