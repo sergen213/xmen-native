@@ -6,8 +6,6 @@
 - **Quitting a level that was started with `--level` leads to a list of levels, not to the main menu.** It is a leftover of the
   developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.
-- **Single pictures flicker in the enhanced presets:** steam can vanish for one picture (all presets from Classic Plus up), and contact
-  shadows can miss one. Fixes are being tested.
 - **Moving characters have rougher edges in Ultra.** Temporal smoothing leaves them out, because it smeared them.
 
 ## Limits

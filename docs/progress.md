@@ -22,7 +22,7 @@ All hardware results are from one computer: GTX 1080 Ti, driver 580.196.11, shar
 | Window shapes 4:3, 5:4, 16:9, 21:9 | PASS | Looked at on software OpenGL. 32:9 NOT TESTED in the game |
 | Keyboard, mouse | PASS | Real events in a private desktop, Wayland and X11 |
 | Game controllers | PARTIAL | Virtual controllers only, no real one |
-| Enhanced picture | PARTIAL | High and Ultra ran 10 minutes each on the card, in 6 parts of 105 s in 6 missions, without a driver fault or growing memory. Two kinds of flicker were found there; their fixes are not in yet |
+| Enhanced picture | PARTIAL | High and Ultra ran 10 minutes each on the card, in 6 parts of 105 s in 6 missions, without a driver fault or growing memory. Two kinds of flicker were found there and fixed; the fix for smoke has not run on the card yet |
 | Ray tracing | PARTIAL | Works on a software driver; NOT TESTED on hardware, the card has no ray queries |
 | HDR | PARTIAL | A real HDR10 window worked in a private desktop on a software driver. An HDR screen and a window in scRGB NOT TESTED |
 
@@ -33,8 +33,9 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 15 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
-| 16 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
+| 1 to 20 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
+| 21 to 24 | Won from the real saves, each twice; not yet repeated on a clean build in one chain |
+| 25 to 28 | OPEN. 26 and 28 have been won from hand-made saves, which does not count |
 
 Of the three danger rooms, A was finished from the real save after mission 10, and E from a rehearsal save; neither within the time for
 the extra credit. C was tried twice and lost.
@@ -48,11 +49,11 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 | Import | PASS for ZIP and folders | The supplied 2.7 GB ZIP: import, verify, damage, repair. Discs, InstallShield and several discs only with made-up media |
 | Launcher | PASS | Pages looked at in three languages |
 | Editor | PASS | 156 of 156 level files and 295 model files open; a changed value and texture work in the game |
-| AppImage | PARTIAL | A build with the editor (b47b08e) passed import, play and the editor in a clean Ubuntu 24.04. The final one is not built yet |
-| Tests | PASS | 418 of 420 on software drivers; 2 skipped (Turkish locale, real installer media) |
+| AppImage | PARTIAL | A build with the editor (741dcbe) passed import, play and the editor in a clean Ubuntu 24.04. The final one is not built yet |
+| Tests | PASS | 420 of 422 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. Win missions 16 to 28 in order, then the final proof.
-2. The two flicker fixes of the enhanced picture, checked on the card.
+1. Win missions 25 to 28 in order, then the final proof.
+2. The settings of the user's fault and the two flicker fixes, checked on the card.
 3. Final AppImage with the editor.
 4. Then the rewrite as native source.
