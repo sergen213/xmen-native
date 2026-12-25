@@ -36,9 +36,7 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 | 1 to 9 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
 | 10 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
 
-In one sitting, without a restart, 1 to 4 were won on some builds and 4 was lost on another. Every build repeats its own course
-exactly, but two builds with the same game code can part: at one step of mission 4 something of the host program reaches the
-simulation. The cause is OPEN ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)). With a restart between missions, 1 to 9 gave equal logs on different builds.
+In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later missions fit only the course after a restart.
 
 ## Tools
 

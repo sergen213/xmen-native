@@ -53,13 +53,11 @@ if(XMN_WERROR)
 endif()
 include_directories(${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}/generated)
 
-# XMN_GIT_DESCRIBE: set by packaging/build-in-container.sh, where git cannot see the repository.
-set(XMN_REVISION "$ENV{XMN_GIT_DESCRIBE}")
-if(NOT XMN_REVISION)
-    execute_process(COMMAND git describe --tags --match v[0-9]* --always --dirty WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_VARIABLE XMN_REVISION ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
-endif()
-configure_file(cmake/version.h.in generated/version.h @ONLY)
+set(version_command ${CMAKE_COMMAND} -D SOURCE_DIR=${CMAKE_SOURCE_DIR} -D OUTPUT=${CMAKE_BINARY_DIR}/generated/version.h
+    -D PROJECT_VERSION=${PROJECT_VERSION} -D CMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -D CMAKE_CXX_COMPILER_ID=${CMAKE_CXX_COMPILER_ID}
+    -D CMAKE_CXX_COMPILER_VERSION=${CMAKE_CXX_COMPILER_VERSION} -P ${CMAKE_SOURCE_DIR}/cmake/version.cmake)
+execute_process(COMMAND ${version_command} COMMAND_ERROR_IS_FATAL ANY)
+add_custom_target(xmn_version COMMAND ${version_command} BYPRODUCTS ${CMAKE_BINARY_DIR}/generated/version.h VERBATIM)
 
 include(cmake/dependencies.cmake)
 if(XMN_BUILD_TESTS)
