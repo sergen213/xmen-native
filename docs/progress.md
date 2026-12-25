@@ -22,9 +22,9 @@ All hardware results are from one computer: GTX 1080 Ti, driver 580.196.11, shar
 | Window shapes 4:3, 5:4, 16:9, 21:9 | PASS | Looked at on software OpenGL. 32:9 NOT TESTED in the game |
 | Keyboard, mouse | PASS | Real events in a private desktop, Wayland and X11 |
 | Game controllers | PARTIAL | Virtual controllers only, no real one |
-| Enhanced picture | PASS on Vulkan, short runs | Up to the preset Ultra on the card, about 15 s each; long runs OPEN |
+| Enhanced picture | PARTIAL | High and Ultra ran 10 minutes each on the card, in 6 parts of 105 s in 6 missions, without a driver fault or growing memory. Two kinds of flicker were found there; their fixes are not in yet |
 | Ray tracing | PARTIAL | Works on a software driver; NOT TESTED on hardware, the card has no ray queries |
-| HDR | OPEN | Being built; no HDR screen here |
+| HDR | PARTIAL | A real HDR10 window worked in a private desktop on a software driver. An HDR screen and a window in scRGB NOT TESTED |
 
 ## Campaign
 A mission is won through its own goals with controller input from the autopilot, without the engine's test switches, on the
@@ -50,6 +50,6 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 
 ## Next
 1. Win missions 11 to 28 in order, then the final proof.
-2. Long runs of the enhanced presets.
+2. The two flicker fixes of the enhanced picture, checked on the card.
 3. Final AppImage with the editor.
 4. Then the rewrite as native source.
