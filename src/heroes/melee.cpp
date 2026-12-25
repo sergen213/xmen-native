@@ -5,7 +5,7 @@
 
 namespace xmn::heroes {
 namespace {
-const float kNothing = 1e-5f, kLessThanNothing = -1e-5f;
+const float kNothing = 1e-5f;
 constexpr uint32_t kMainLayer = 0xcc2d324;
 struct MeleeTuning {
     static constexpr original::Tuning<float> radius{0x8c7aa4}, jump_radius{0x8c7abc};
