@@ -112,7 +112,7 @@ uint32_t name_of_class(AIEntity* entity) { return entity->definition->name; }
 uint32_t body_kind(AIEntity* entity) { return entity->definition->body; }
 Vec* home(AIEntity* entity) { return &entity->home_place; }
 void set_home(AIEntity* entity, const Vec* place) { entity->home_place = *place; }
-float unknown_0e0(AIEntity* entity) { return entity->definition->unknown_0e0; }
+float circle_time(AIEntity* entity) { return entity->definition->circle_time; }
 void set_state(AIEntity* entity, uint32_t state) { entity->state = state; }
 Vec* moves_by(AIEntity* entity) { return &entity->moves_by; }
 

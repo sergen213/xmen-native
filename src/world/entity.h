@@ -61,7 +61,7 @@ uint32_t name_of_class(AIEntity*);
 uint32_t body_kind(AIEntity*);
 Vec* home(AIEntity*);
 void set_home(AIEntity*, const Vec*);
-float unknown_0e0(AIEntity*);
+float circle_time(AIEntity*);
 void set_state(AIEntity*, uint32_t);
 Vec* moves_by(AIEntity*);
 int ask(AIEntity*, uint32_t question);

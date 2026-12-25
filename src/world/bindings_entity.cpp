@@ -47,7 +47,7 @@ constexpr port::Binding kEntity[] = {
     method<&body_kind>(0x5274a0, "world::body_kind"),
     method<&home>(0x5274b0, "world::home"),
     method<&set_home>(0x5274c0, "world::set_home"),
-    method<&unknown_0e0>(0x5274f0, "world::unknown_0e0"),
+    method<&circle_time>(0x5274f0, "world::circle_time"),
     method<&set_state>(0x527540, "world::set_state"),
     method<&moves_by>(0x527590, "world::moves_by"),
     method<&is_on_radar>(0x527610, "world::is_on_radar"),
@@ -66,9 +66,10 @@ constexpr port::Binding kWeapons[] = {
     method<&shoot>(0x53a650, "world::shoot"),
     function<&meeting_place>(0x4e1260, "world::meeting_place"),
 };
-// The original never sets the fourth word of the muzzle's place, and copies it into the sound and the picture of the shot. When it runs
-// inside a function that is being compared, both sides must find the same there. The particles of the shot (0x42e46f), further down the
-// stack, begin with such a word, too.
+// Two words that the original never sets are read during a shot, so both sides must find the same there when it runs inside a function that
+// is being compared. shoot() leaves out the fourth word of the muzzle's place, [esp+0x9c] of 0x53a650: 0x609b0e (mov eax,[ebp+0xc]) copies it
+// into the sound. The box of the shot's picture is made 4 KB further down the stack: 0x4105c9 (movaps xmm6,[esp+0x30]) loads a corner of
+// which three words are set. Nothing else is cleared, and only for this function.
 void clear_frame_of_shot(const guest::Call& c, bool after) {
     if (!after) std::memset(guest::ptr(c.r.esp - 0x2000), 0, 0x2000);
 }

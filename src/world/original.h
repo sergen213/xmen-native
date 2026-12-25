@@ -139,6 +139,20 @@ inline void release_physics(addr memory, uint32_t bytes) {
     port::garbage(guest::ptr(memory), bytes);
     port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, 0x14);
 }
+inline addr allocate_physics_block(uint32_t bytes, uint32_t kind) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, kind); }
+inline void release_physics_block(addr memory, uint32_t bytes, uint32_t kind) {
+    port::garbage(guest::ptr(memory), bytes);
+    port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, kind);
+}
+inline constexpr auto construct_map = method<addr(addr memory)>(0x6d29a0); // hkStringMap: text -> number
+inline constexpr auto destruct_map = method<void(addr map)>(0x6d29e0);
+inline constexpr auto first_key = method<addr(addr map)>(0x6d2760);
+inline constexpr auto find_key = method<addr(addr map, const char* key)>(0x6d2850);
+inline constexpr auto is_valid_key = method<void(addr map, uint8_t* to, addr key)>(0x6d2b80);
+inline constexpr auto value_of_key = method<addr(addr map, addr key)>(0x6d2780);
+inline constexpr auto insert_key = method<void(addr map, const char* key, addr value)>(0x6d27a0);
+inline constexpr auto remove_key = method<void(addr map, addr key)>(0x6d28d0);
+inline constexpr auto construct_capsule = method<addr(addr memory, const Vec* bottom, const Vec* top, float radius)>(0x6d7f40);
 inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
 inline constexpr auto can_stand = plain<int(const Vec* place)>(0x438990);
 inline constexpr auto target_speed_factor = plain<float(AIEntity*)>(0x52c0b0);
@@ -191,6 +205,31 @@ inline constexpr auto destruct_event = method<void(void*)>(0x468fe0);
 inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50, kActionTable = 0x7ad5e4;
 
 
+// ---- effects
+}
+struct EffectOrder {                                       // VFXInstanceInfo: what shall be shown where
+    addr table;
+    uint8_t unknown_04[0x3c];
+    Matrix matrix;
+    uint32_t unknown_80, name, owner;                      // owner: object that says where it is; deleted with the order
+    addr definition;
+    uint16_t flags;
+    uint8_t unknown_92[14];
+};
+static_assert(offsetof(EffectOrder, owner) == 0x88 && sizeof(EffectOrder) == 0xa0);
+namespace original {
+inline constexpr addr kEffectOrderTable = 0x7bb1a4;
+inline constexpr auto construct_effect_order = method<EffectOrder*(EffectOrder*, uint32_t name, addr owner)>(0x43b140);
+inline constexpr auto create_effect = plain<addr(EffectOrder*)>(0x420200);
+inline constexpr auto effect_without_place = plain<addr(uint32_t name, addr owner)>(0x53ba10);
+inline constexpr auto effect_at = plain<addr(uint32_t name, addr model)>(0x51fd50);
+inline constexpr auto set_effect_matrix = method<void(addr effect, const Matrix*)>(0x43b1f0);
+inline constexpr auto advance_effect = method<void(addr effect, float seconds)>(0x44e570);
+inline constexpr auto rotation_between = plain<void(Vec* to, const Vec* from, const Vec* other, float part)>(0x41c230);
+inline constexpr auto rotation_towards = plain<Vec*(Vec* to, const Vec* up, const Vec* direction)>(0x41cb50);
+inline constexpr auto add_scaled = plain<void(Vec* to, const Vec* from, const Vec* step, float)>(0x410a10);
+inline constexpr auto phase_of_pool = method<uint32_t(addr pools, uint32_t which)>(0x4cef70);
+
 // ---- weapons
 inline constexpr auto find_child = plain<addr(addr model, uint32_t name)>(0x40db80);
 inline constexpr auto matrix_of_child = plain<const Matrix*(addr child)>(0x40cfa0);
@@ -232,11 +271,45 @@ inline constexpr auto play_sound = method<int(const void* sound, const Vec* wher
 inline constexpr auto named_voice = method<void*(addr sound, uint32_t name, uint32_t otherwise)>(0x4f0f20);
 inline constexpr auto after_spawn = method<void(AIEntity*)>(0x524c50);
 inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
-inline constexpr auto named_text = method<addr(void* definition, uint32_t name)>(0x50ee30);
-inline constexpr auto find_setting = method<Setting*(void* definition, uint32_t name)>(0x50ef10);
 inline constexpr auto reachable = method<addr(AIEntity*, const Vec* place, int, int)>(0x528330);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
+
+// ---- definitions
+inline addr& definitions() { return guest::ref<addr>(0x8cb2bc); }
+inline constexpr auto lower_case = plain<void(char*)>(0x4075e0);
+inline constexpr auto file_name = plain<const char*(const char* path)>(0x4dfa00); // behind the last slash
+inline constexpr auto construct_attacks = method<void(void*)>(0x4f1980);
+inline constexpr auto destruct_attacks = method<void(void*)>(0x4f19a0);
+inline constexpr auto read_attacks = method<void(void*, const char* path)>(0x4f2c40);
+inline constexpr auto construct_reactions = method<void(void*)>(0x4f30b0);
+inline constexpr auto destruct_reactions = method<void(void*)>(0x4f3100);
+inline constexpr auto read_reactions = method<void(void*, const char* path)>(0x4f3f10);
+inline constexpr auto construct_blends = method<addr(addr memory, const char* path)>(0x4cabe0);
+inline constexpr auto read_health_pool = plain<int(void* xml, uint32_t* pool)>(0x4d02e0);
+inline constexpr auto read_damage_filter = plain<int(void* xml, void* filter)>(0x4cf8f0);
+inline constexpr auto prepare_projectile = plain<void(void* weapon)>(0x4da9b0);
+inline constexpr addr kByRank = 0x519800, kByScore = 0x519480, kByKind = 0x519440, kChooseSentinelTarget = 0x519a90, kChooseNightcrawlerTarget = 0x5198c0,
+    kChooseGivenTarget = 0x519a30, kChooseColossusTarget = 0x5194e0;
+// Sounds and voices of enemies and weapons are read by the loader of the engine, which knows readers by the names of their elements.
+inline addr xml_loader() { return guest::ref<addr>(0x4aaf3c8); }
+inline constexpr addr kScopeTable = 0x7ab6a0, kSoundScopeTable = 0x7b8e54, kSoundBonesScopeTable = 0x7baab8, kWeaponSoundsTable = 0x7ba9fc;
+inline constexpr addr kAISounds = 0x7babc8, kInheritedAI = 0x7babbc, kAITaskList = 0x7babb0, kInheritedAITasks = 0x7bab9c, kProjectileSounds = 0x7baaf8;
+inline constexpr auto open_scope = method<void(addr loader, void* scope)>(0x422910);
+inline constexpr auto close_scope = method<void(addr loader, void* scope)>(0x422940);
+inline uint8_t& sounds_are_inherited() { return guest::ref<uint8_t>(0x8da7b0); }
+inline constexpr auto construct_ai_sounds = method<addr(addr, const char* name, const char* kind)>(0x50eb80);
+inline void construct_sounds_base(addr sounds) { guest::ref<addr>(sounds) = 0x7b8dec; }
+inline void finish_ai_sounds(addr sounds) { // its four virtual tables
+    guest::ref<addr>(sounds) = 0x7baa58;
+    guest::ref<addr>(sounds + 4) = 0x7baa6c;
+    guest::ref<addr>(sounds + 0x30) = 0x7baa50;
+    guest::ref<addr>(sounds + 0x48) = 0x7baa48;
+}
+inline constexpr auto construct_voices = method<addr(addr, const char* name, const char* kind)>(0x6036c0);
+inline constexpr auto no_voices = method<bool(addr)>(0x6031c0);
+inline constexpr auto construct_projectile_sounds = method<addr(addr, const char* name, const char* kind)>(0x50e7c0);
+inline constexpr auto construct_weapon_sounds = method<addr(addr, int, int)>(0x50ea70);
 
 // ---- behaviours
 inline constexpr auto forget_behaviors = method<void(BehaviorLibrary*, uint32_t name)>(0x51f130);
