@@ -133,8 +133,9 @@ TEST_F(ProjectTest, MovedObjectGetsNewBounds) {
     Edit e;
     e.kind = EditKind::Instance, e.file = "assets/levels/Test/One/ONE.INS", e.target = {name_hash("Crate"), 0};
     e.position = Vec3{10, 20, 30}, e.rotation = turn({0, 1, 0}, 3.14159265f / 4);
+    project->put("move", e);
     Overlay overlay(*library, project->folder());
-    overlay.set({e});
+    overlay.set(project->state().edits);
     const auto list = read_instance_file(overlay.load(e.file)->bytes);
     ASSERT_TRUE(list) << list.error();
     EXPECT_NEAR(list->instances[0].bounds.max.x, 10 + std::sqrt(2.f), 1e-4f);

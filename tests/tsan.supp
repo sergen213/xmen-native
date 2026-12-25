@@ -1,0 +1,6 @@
+# ThreadSanitizer does not see the synchronisation inside libraries that were built without it: Mesa's software drivers and LLVM.
+called_from_lib:libgallium
+called_from_lib:libvulkan_lvp
+race:libgallium
+race:libvulkan_lvp
+race:libLLVM

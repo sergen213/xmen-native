@@ -51,8 +51,8 @@ jobs:
         include:
           - {preset: linux-asan}
           - {preset: linux-ubsan}
-          # ThreadSanitizer cannot follow 32-bit code, so only modules without it.
-          - {preset: linux-tsan, modules: 'core;formats;installer;audio;shader'}
+          # ThreadSanitizer cannot follow 32-bit code, so only modules without it. Mesa under it takes hours.
+          - {preset: linux-tsan, modules: 'core;formats;installer;audio'}
     steps:
       - run: pacman -Syu --noconfirm --needed git
       - uses: actions/checkout@v7

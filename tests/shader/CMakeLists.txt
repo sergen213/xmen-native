@@ -14,6 +14,9 @@ else()
 endif()
 
 # Malformed bytecode under the sanitizers. The module is compiled again so that all of it is instrumented.
+if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=thread") # the two exclude each other
+    return()
+endif()
 add_executable(xmn_shader_fuzz fuzz.cpp asm.cpp ../../src/shader/bytecode.cpp ../../src/shader/translate.cpp
     ../../src/shader/fixed.cpp ../../src/shader/glsl.cpp)
 target_compile_options(xmn_shader_fuzz PRIVATE -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all)

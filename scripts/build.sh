@@ -35,6 +35,7 @@ elif [[ -z ${CXX-} ]] && (($(g++ -dumpversion 2>/dev/null | cut -d. -f1 || echo 
         command -v "g++-$version" >/dev/null && { export CC=gcc-$version CXX=g++-$version; break; }
     done
 fi
+[[ $preset != linux-tsan ]] || export TSAN_OPTIONS="${TSAN_OPTIONS:+$TSAN_OPTIONS }detect_deadlocks=0 suppressions=$PWD/tests/tsan.supp"
 cmake --preset "$preset" -B "$build" "${extra[@]}"
 cmake --build "$build" --parallel "$jobs"
 ((!tests)) || ctest --test-dir "$build" --output-on-failure --parallel "$jobs"

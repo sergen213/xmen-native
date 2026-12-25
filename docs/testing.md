@@ -70,7 +70,9 @@ defect, not speed. The pictures in between repeat the last step unless frame int
 
 ```sh
 scripts/build.sh --preset linux-asan        # also linux-ubsan
-scripts/build.sh --preset linux-tsan -- -DXMN_MODULES="core;formats;installer;audio;shader"
+scripts/build.sh --preset linux-tsan -- -DXMN_MODULES="core;formats;installer;audio"
 ```
 
-Sanitizers check our code only, not the original program. ThreadSanitizer cannot follow 32-bit code.
+Sanitizers check our code only, not the original program. ThreadSanitizer cannot follow 32-bit
+code: the modules `runtime`, `win32` and all that build on them crash at the first call into it. `tests/tsan.supp` silences Mesa and LLVM,
+which were built without it; the tests of `render` pass with it when given time, those of `gpu` and `shader` take hours.
