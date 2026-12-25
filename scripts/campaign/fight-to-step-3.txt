@@ -1,0 +1,4 @@
+# The door with a force field until it is weak, for a restart in the middle of a level whose own script is one order.
+wait_state play
+auto fortitude 52
+auto play until step 3 steps 9000
