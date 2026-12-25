@@ -441,6 +441,7 @@ inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
 inline constexpr auto construct_enemy = method<void(AIEntity*, const char* name, const void* source)>(0x5293c0);
 inline constexpr auto destruct_enemy = method<void(AIEntity*)>(0x526ef0);
 inline constexpr auto end_enemy = method<void(AIEntity*)>(0x524a70);
+inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
 inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
 inline constexpr auto game_settings = plain<addr()>(0x611c70);
 inline constexpr auto heal_sabretooth = method<void(AIEntity*, float before, float least, float percent, float, float seconds, float dt)>(0x53f0d0);

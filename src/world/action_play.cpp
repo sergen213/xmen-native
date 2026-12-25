@@ -520,7 +520,7 @@ void TeleportAction::leave(TeleportAction* self, AIEntity* entity) {
     entity->show(0);
 }
 void TeleportAction::arrive(TeleportAction* self, AIEntity* entity) {
-    if (self->near_target && !occupy_place(entity, &self->to, self->place)) self->data->status = Status::Failed;
+    if (self->near_target && !original::occupy_place(entity, &self->to, self->place)) self->data->status = Status::Failed;
     entity->show(1);
     if (self->smoke) original::end_effect(self->smoke);
     if (self->trail) original::pause_effect(self->trail, 1);

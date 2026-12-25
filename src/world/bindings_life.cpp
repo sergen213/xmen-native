@@ -33,12 +33,10 @@ constexpr port::Binding kLife[] = {
     method<&velocity_for_ground>(0x521a50, "world::velocity_for_ground"),
     method<&phantom_touches>(0x521aa0, "world::phantom_touches"),
     method<&animation_name>(0x521ca0, "world::animation_name"),
-    method<&start_effect>(0x522710, "world::start_effect"),
     method<&create_effects>(0x522840, "world::create_effects"),
     method<&ragdoll_touches>(0x522b60, "world::ragdoll_touches"),
     method<&ragdoll_leaves>(0x522c60, "world::ragdoll_leaves"),
     method<&forget_ignored>(0x522ef0, "world::forget_ignored"),
-    method<&entity_message>(0x522f40, "world::entity_message"),
     method<&speak>(0x523ab0, "world::speak"),
     method<&stop_speaking>(0x523b70, "world::stop_speaking"),
     method<&say>(0x523be0, "world::say"),
@@ -90,7 +88,6 @@ constexpr port::Binding kLife[] = {
     method<&combo_time>(0x527be0, "world::combo_time"),
     method<&most_juggles>(0x527bf0, "world::most_juggles"),
     method<&hit_pause>(0x527c00, "world::hit_pause"),
-    method<&occupy_place>(0x529fe0, "world::occupy_place"),
 };
 }
 std::vector<std::span<const port::Binding>> life_bindings() { return {kLife}; }
