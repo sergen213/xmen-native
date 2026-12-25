@@ -179,4 +179,13 @@ void set_axes_towards(Matrix* to, const Vector& direction) {
     normalize(x, x);
     *y = cross(*z, *x);
 }
+void multiply(Matrix* to, const Matrix& m, const Matrix& by) {
+    const auto put = [](Vector& at, float x, float y, float z) { at.x = x; at.y = y; at.z = z; };
+    const Vector *const r = by.row;
+    const auto combine = [r](const Vector& v, float Vector::*c) { return v.x * r[0].*c + v.y * r[1].*c + v.z * r[2].*c; };
+    for (int i = 0; i < 3; ++i) { const Vector v = m.row[i]; put(to->row[i], combine(v, &Vector::x), combine(v, &Vector::y), combine(v, &Vector::z)); }
+    const Vector v = m.row[3];
+    const auto carry = [&](float Vector::*c) { return r[3].*c + v.x * r[0].*c + v.y * r[1].*c + v.z * r[2].*c; };
+    put(to->row[3], carry(&Vector::x), carry(&Vector::y), carry(&Vector::z));
+}
 } // namespace xmn::zge

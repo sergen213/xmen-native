@@ -68,4 +68,4 @@ Folders: `FF` = `/mnt/1TBNVME/Projects/FleshFeast`, `AX` = `/mnt/1TBNVME/Project
 | ChickenRun-Linux outside `game/compat` | Recovered source of the original game |
 | [catdevgame/z-axis](https://github.com/catdevgame/z-axis) | Code derived from the original programs, whatever its licence says |
 | FSR 4 parts of sotr-native and openunderworld | No licence check done; no use on the target card |
-| Jolt Physics for the game | Havok runs inside the original program. Jolt is only of interest for tools |
+| Jolt Physics for the game | Replaces Havok in the native game (decision 4); set-up as in golazo99 and toyota-trafik-oyunu |

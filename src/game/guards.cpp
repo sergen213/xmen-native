@@ -7,7 +7,7 @@
 namespace xmn::game {
 namespace {
 constexpr uint32_t kFrontEnd = 32;               // in the names at 0x824678
-constexpr size_t kLongestName = 127;              // both functions copy into 128 bytes
+constexpr size_t kLongestName = 127;              // the function copies into 128 bytes; zge::open refuses longer names itself
 
 void check_name(guest::addr& name) {
     if (!name || ::strnlen(guest::ptr<char>(name), kLongestName + 1) <= kLongestName) return;
@@ -15,7 +15,6 @@ void check_name(guest::addr& name) {
     static const guest::addr refused = guest::strdup("?"); // no such file: the game takes its own way out
     name = refused;
 }
-void open_file(guest::Call& c) { check_name(c.args[1]); }        // 0x406770(name, ...)
 void open_windows_file(guest::Call& c) { check_name(c.args[2]); } // 0x48f830(file, name, ...)
 
 // After GetFileSize of Data.Dat: edi = its size, eax + 4 = the right one. The original closed the file and then read from it.
@@ -71,7 +70,6 @@ void delete_scene(guest::Call& c) { c.r.eax = 1; }
 } // namespace
 
 void plan_guards(Plan& plan) {
-    plan.before(0x406770, "8b44240c8b4c2408", "open file", &open_file);
     plan.before(0x48f830, "8b4424088d542480", "open Windows file", &open_windows_file);
     // 0x48f940 asks for a completion call even when it waits for the data itself. That call comes with the next picture and then
     // reports whatever request was made last, too early or twice. A read that waits gets a completion that does nothing.

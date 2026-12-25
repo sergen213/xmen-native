@@ -117,7 +117,7 @@ int play(SceneObject* o, uint32_t pose, Animation* animation, float blend, uint3
     }
     set_listener(r->run, &r->listener, layer->pose.get());
     push_back(&a->requests, r);
-    if (o->kind() == SceneObject::Skinned) o->flags = (o->flags & ~SceneObject::SkinStill) | SceneObject::SkinMoves;
+    if (o->kind() == SceneObject::Camera) o->flags = (o->flags & ~SceneObject::PoseStill) | SceneObject::PoseMoves;
     return 1;
 }
 int play_main(SceneObject* o, Animation* animation, float blend, uint32_t flags, addr stepped, void* context) { return play(o, Pose::kMain, animation, blend, flags, stepped, context); }
@@ -163,7 +163,7 @@ void end_reached(AnimatedObject* a, AnimationLayer* l) {
         step(o, l->pose.get(), 0, kDone);
     } else if (!a->keeps_last) {
         drop_requests(a, l);
-        if (o->kind() == SceneObject::Skinned) o->flags &= ~(SceneObject::SkinStill | SceneObject::SkinMoves);
+        if (o->kind() == SceneObject::Camera) o->flags &= ~(SceneObject::PoseStill | SceneObject::PoseMoves);
         a->still = 0;
     }
 }

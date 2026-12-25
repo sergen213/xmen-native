@@ -17,8 +17,16 @@ uses a small part of Direct3D 9 (docs/reference-baseline.md).
 Shader bytecode and fixed-function state are translated to one GLSL dialect, which OpenGL compiles directly and Vulkan
 through shaderc.
 
-## 4. Havok stays the original's
-The physics library is part of `Xmen.exe` and runs unchanged. Jolt is not used in this version.
+## 4. Jolt Physics replaces Havok (decided by the user, 25 December 2026)
+The native game uses [Jolt Physics](https://github.com/jrouwe/JoltPhysics) (MIT), as the owner's projects golazo99, pusu-uyanis-linux and toyota-trafik-oyunu do:
+a pinned release, linked statically, in its cross-platform deterministic mode, visible to one module only (`src/physics`). This replaces the earlier
+decision to keep Havok, and the sentence in `goal.md` section 10 against an automatic replacement.
+
+- The game code speaks to `src/physics/physics.h`, an interface of our own: bodies, shapes, rays and casts, areas, character movement, ragdolls, contacts.
+- While the rest is being rewritten, that interface is served by the original Havok code. So the recorded campaign goes on proving everything else step by step.
+- Then Jolt takes its place. From that moment a mission no longer repeats its recorded steps: physics feeds back into the game. The proof becomes: single
+  questions (rays, casts, slides of a character, resting places) agree with the original within stated limits, every mission can be won, and equal
+  inputs give equal runs.
 
 ## 5. The game as native source code (decided by the user; started on 25 December 2026)
 The game itself is rewritten as readable C++ that needs no `.exe` or `.dll` of the original. `goal.md` section 0 holds the rule. The current runtime is the
@@ -27,4 +35,4 @@ reference: original and new functions run side by side on the same state, functi
 - The user first wanted this version finished and packaged, then asked for the rewrite at once.
 - The recorded campaign is the test: missions 1 to 24 must repeat their course step by step. A run takes about three minutes.
 - Those runs also tell which functions the game enters: 13,534 of 20,863. The others come last.
-- Open: Havok 3, and the publication of reconstructed code, which only the user can decide.
+- Open: the publication of reconstructed code, which only the user can decide.
