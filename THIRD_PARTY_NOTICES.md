@@ -15,6 +15,7 @@ owner.
 | [Dear ImGui](https://github.com/ocornut/imgui) | MIT, © Omar Cornut |
 | [SMAA](https://github.com/iryoku/smaa) | MIT, © Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro, Diego Gutierrez |
 | [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) (sharpening only) | MIT, © Advanced Micro Devices, Inc. |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) 5.6.0 | MIT, © Jorrit Rouwe |
 | [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) | MIT, © Advanced Micro Devices, Inc. |
 
 The full texts are in `packaging/licences/compiled-in`.

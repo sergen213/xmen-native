@@ -3,6 +3,9 @@
 [docs/progress.md](docs/progress.md) lists what has been tested.
 
 ## Open faults
+- **Missions 25 to 28 have not been won in a row.** 1 to 24 have, from a new profile. All 28 start and run.
+- **A graphics card fault of 24 December 2026 is fixed, but not confirmed on a card.** Temporal smoothing together with MSAA mixed two sample counts
+  and could stop the driver (NVIDIA, Vulkan). The corrected program was only checked on software drivers. If in doubt, use one of the two alone.
 - **Quitting a level that was started with `--level` leads to a list of levels, not to the main menu.** It is a leftover of the
   developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.

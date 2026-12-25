@@ -51,7 +51,9 @@ function directly and the entry disappears.
   Mention them in the table with `library`, so that they count, only when every caller is new.
 - **Templates and copies:** many functions exist several times with other addresses. Write one and bind it to all.
 - **Start-up registrations** (0x775000 to 0x7aa000) mostly create tuning values: name, smallest, largest, default, step. They become tables of data.
-- **Libraries.** CRI (films, sound streams) is replaced by our own decoders behind the game's calls, not rewritten. Havok is not to be touched yet.
+- **Libraries.** CRI (films, sound streams) is replaced by our own decoders behind the game's calls, not rewritten. Havok is replaced by Jolt Physics
+  (decision 4): never rewrite its functions, and never use its classes or offsets in game code. Everything goes through `src/physics/physics.h`; what is
+  missing there is requested from the lead.
 - The hooks in `src/game` change some functions for wide screens and so on. `port::install` refuses those places. When you rewrite such a function,
   build the option into it and remove the hook; `rg -i ADDRESS src/game` finds it.
 

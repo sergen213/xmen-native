@@ -34,6 +34,6 @@ to 24 that happened 865,034 times. The words are mostly 1/30, an address and 0, 
 
 Functions that only new code calls are compared by switching them on alone (`scripts/port/inner.sh`).
 
-## Open decisions
-- **Havok 3** (about 260 KB of used code): rewrite what the game uses, or adapt another physics library. Only the first can repeat the original exactly.
+## Libraries
+- Havok is not rewritten: Jolt Physics takes its place ([architecture-decisions.md](architecture-decisions.md), decision 4).
 - The libraries for films and sound are not rewritten; our own decoders take their place.

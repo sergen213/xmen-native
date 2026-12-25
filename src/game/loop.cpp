@@ -31,6 +31,7 @@ void begin_step() {
     const uint64_t n = ++g_step;
     interface_update();
     state_step();
+    physics_probe_step();
     if (const auto hook = g_step_hook.load()) hook(n);
 }
 

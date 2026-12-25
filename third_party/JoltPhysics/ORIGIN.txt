@@ -1,0 +1,4 @@
+Jolt Physics v5.6.0, https://github.com/jrouwe/JoltPhysics
+Archive https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/refs/tags/v5.6.0
+SHA-256 6e069ee0172478cc78182047aac87e5310ba14a67a53348ae14cc37801fd3f8e, MIT (LICENSE)
+Unchanged: Jolt/, Build/CMakeLists.txt, Build/README.md, LICENSE, README.md. Samples, tests, viewer and documents are left out.

@@ -1,0 +1,91 @@
+#pragma once
+// The physics of the game: bodies, shapes, rays, casts and movement. The rest of the program knows only this header; behind it is Jolt Physics.
+// Lengths are metres, times seconds, angles radians, right-handed with y up, as in the game.
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace xmn::physics {
+struct Vec3 { float x = 0, y = 0, z = 0; };
+struct Quat { float x = 0, y = 0, z = 0, w = 1; };
+struct Place { Vec3 position; Quat turn; };
+
+// Which things touch. Between groups, and without one (0), a table for 32 layers decides. Inside a group, for example the parts of one
+// character, two things touch unless one of them avoids the part number of the other; so without numbers they never do.
+struct Filter { uint8_t layer = 0; uint16_t group = 0; uint8_t part = 0, avoids = 0; };
+
+class Shape;                                               // shared and unchangeable
+using ShapeRef = std::shared_ptr<const Shape>;
+ShapeRef sphere(float radius);
+ShapeRef capsule(Vec3 from, Vec3 to, float radius);
+ShapeRef cylinder(Vec3 from, Vec3 to, float radius);
+ShapeRef box(Vec3 half_size);
+ShapeRef convex(std::span<const Vec3> points);             // null when the points span no volume
+struct Triangle { uint32_t a, b, c, part; };               // part comes back in hits, for example the material
+ShapeRef mesh(std::span<const Vec3> points, std::span<const Triangle> triangles); // for bodies that do not fall. Null without triangles
+ShapeRef placed(ShapeRef, Place);
+ShapeRef together(std::span<const ShapeRef>);
+
+enum class Motion : uint8_t { Fixed, Moved, Free };        // Moved: goes where the game puts it and pushes others; Free: falls
+using BodyId = uint32_t;
+constexpr BodyId kNoBody = 0xffffffff;
+struct BodySettings {
+    ShapeRef shape = {};
+    Place place = {};
+    Motion motion = Motion::Fixed;
+    Filter filter = {};
+    float mass = 1, friction = 0.5f, bounce = 0, linear_damping = 0, angular_damping = 0.05f, gravity = 1; // gravity: a factor
+    bool area = false;                                     // notices what is inside, but stops nothing
+    uint64_t owner = 0;                                    // for the game
+};
+
+struct Hit {
+    BodyId body = kNoBody;
+    float fraction = 1;                                    // of the way
+    Vec3 place, normal;                                    // of the surface that was hit
+    uint32_t part = 0;
+};
+struct Contact { BodyId first, second; Vec3 place, normal; float speed = 0; bool begins = false; }; // normal: from the first to the second
+
+// One thread at a time. Areas are not hit by rays, casts and overlaps.
+class World {
+public:
+    struct Settings { Vec3 gravity{0, -9.8f, 0}; uint32_t most_bodies = 8192; };
+    explicit World(const Settings&);
+    ~World();
+    World(const World&) = delete;
+    World& operator=(const World&) = delete;
+
+    void set_touching(uint8_t layer, uint8_t other, bool touch); // all pairs touch at the start
+    BodyId add(const BodySettings&);                       // kNoBody: the world is full, no shape, or a mesh that shall fall
+    void remove(BodyId);
+    uint64_t owner(BodyId) const;
+
+    Place place(BodyId) const;
+    void set_place(BodyId, Place);                         // at once, without a way in between
+    void move_to(BodyId, Place, float seconds);            // Moved bodies: arrives after the time, and pushes on its way
+    Vec3 velocity(BodyId) const;
+    Vec3 angular_velocity(BodyId) const;
+    void set_velocity(BodyId, Vec3 linear, Vec3 angular);
+    void push(BodyId, Vec3 impulse, Vec3 at);              // both in the world
+    void set_motion(BodyId, Motion);
+    void set_filter(BodyId, Filter);
+    void wake(BodyId);
+
+    bool step(float seconds);                              // false: a limit was reached and some contacts were left out
+    void on_contact(std::function<void(const Contact&)>);  // called after a step, in a fixed order
+
+    using Accept = std::function<bool(BodyId)>;            // empty: all. Asked in addition to the filter
+    std::optional<Hit> cast_ray(Vec3 from, Vec3 to, Filter = {}, const Accept& = {}) const;
+    std::vector<Hit> cast_ray_all(Vec3 from, Vec3 to, Filter = {}, const Accept& = {}) const;        // one for each body, nearest first
+    std::optional<Hit> cast_shape(const ShapeRef&, Place from, Vec3 to, Filter = {}, const Accept& = {}) const;
+    std::vector<BodyId> overlaps(const ShapeRef&, Place, Filter = {}, const Accept& = {}) const;     // sorted
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+} // namespace xmn::physics
