@@ -22,4 +22,35 @@ inline int32_t nearest(x87 v) { int32_t n; asm volatile("fistpl %0" : "=m"(n) : 
 inline float square_root_sse(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 inline float reciprocal_estimate(float v) { return _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(v))); }      // rcpss, 12 bits
 inline float inverse_root_estimate(float v) { return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(v))); }  // rsqrtss, 12 bits
+
+// ---- vectors and matrices -----------------------------------------------------------------------------------
+// The fourth number is padding unless a function says otherwise. Rows are the axes, row 3 the place: point * matrix.
+struct Vector { float x, y, z, w; };
+struct Quaternion { float x, y, z, w; };
+struct Matrix { Vector row[4]; };
+struct Box { Vector low, high; };
+struct Angles { int16_t x, y, z; };                     // a full turn is 65536
+static_assert(sizeof(Matrix) == 64);
+
+struct Turn { float sine, cosine; };
+Turn turn(int16_t angle);
+float normalize(Vector* to, const Vector* from);        // returns the length; a zero vector becomes the direction (1, 1, 1)
+void absolute(Vector* to, const Vector* from);
+void add_scaled(Vector* to, const Vector* from, const Vector* step, float factor);
+void rotate_y(Vector* to, const Vector* from, int16_t angle);
+void rotate_z(Vector* to, const Vector* from, int16_t angle);
+// Turn the three axes, or all four rows. `to` gets a copy of `from` first.
+void turn_axes_x(Matrix* to, const Matrix* from, int16_t angle);
+void turn_axes_y(Matrix* to, const Matrix* from, int16_t angle);
+void turn_axes_z(Matrix* to, const Matrix* from, int16_t angle);
+void turn_x(Matrix* to, const Matrix* from, int16_t angle);
+void turn_y(Matrix* to, const Matrix* from, int16_t angle);
+void turn_z(Matrix* to, const Matrix* from, int16_t angle);
+Matrix* invert_rigid(Matrix* to, const Matrix* from);    // of a rotation and a place
+void box_around(Box* to, const Matrix*, const Box*);    // axis-parallel box around the transformed one
+void random_vector(Vector* to);                         // each number between -1 and 1
+Quaternion quaternion_of(const Matrix&);
+Quaternion quaternion_of(const Angles&);
+void set_axes(Matrix* to, const Quaternion&);           // rows 0 to 2 without their padding
+void set_axes_towards(Matrix* to, const Vector& direction); // row 2 is the direction
 } // namespace xmn::zge

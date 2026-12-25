@@ -9,6 +9,8 @@ template <class Signature> struct Callback;
 template <class R, class... A> struct Callback<R(A...)> {
     addr at;
     R operator()(A... args) const { return port::Original<R(A...)>::call(at, port::Convention::Cdecl, args...); }
+    // With the stack as deep as in the original, see port::call_at_depth. For callbacks that may lead anywhere.
+    R at_depth(uint32_t bytes, A... args) const { port::call_at_depth(bytes); return (*this)(args...); }
     explicit operator bool() const { return at != 0; }
     bool operator==(const Callback&) const = default;
 };

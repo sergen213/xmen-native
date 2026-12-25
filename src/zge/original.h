@@ -2,6 +2,18 @@
 // Places in the original program that the engine still needs: variables whose readers are original code, and functions not yet rewritten.
 #include "port/port.h"
 
+namespace xmn::zge {
+struct Body;
+struct Entity;
+struct GraphicObject;
+struct Light;
+struct Matrix;
+struct ModelInstance;
+struct Quaternion;
+struct SceneObject;
+struct TreeNode;
+struct Vector;
+}
 namespace xmn::zge::original {
 using guest::addr;
 // ---- variables ----
@@ -14,11 +26,35 @@ inline constexpr addr kArrayPoolReady = 0x9b4de8, kArrayPool = 0x9b4dec;
 inline constexpr addr kClassPools = 0x4aaf2f4;             // first of all class pools
 inline constexpr addr kStringTable = 0x7abf68;             // virtual table of String
 inline constexpr addr kRandomState = 0x4bdf178;
+inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
+inline constexpr addr kAnimatedObjects = 0x9b4858;         // tree, key: address of the scene object
 // ---- functions that the original calls through pointers ----
+inline constexpr addr kSetOwner = 0x4122b0, kRemoveSceneObject = 0x412150;
 inline constexpr addr kKeyLess = 0x4043d0;
 inline constexpr addr kAllocateChunk = 0x462410, kAllocateChunkHigh = 0x462450, kRelease = 0x405ca0, kAllocateRingLink = 0x404ec0;
 // ---- C library of the original ----
 inline void* c_malloc(uint32_t bytes) { return port::Original<void*(uint32_t)>{"xmen", 0x775a98, port::Convention::Cdecl}(bytes); }
 inline void c_free(void* p) { port::Original<void(void*)>{"xmen", 0x775a9e, port::Convention::Cdecl}(p); }
 inline void c_qsort(void* first, uint32_t count, uint32_t size, addr compare) { port::Original<void(void*, uint32_t, uint32_t, addr)>{"xmen", 0x775da8, port::Convention::Cdecl}(first, count, size, compare); }
+// ---- scene ----
+using port::At;
+using port::Convention;
+template <class R, class... A> R cdecl_call(addr at, A... args) { return port::Original<R(A...)>{"xmen", at, Convention::Cdecl}(args...); }
+inline SceneObject* find_scene_object(uint32_t name, uint32_t kind, SceneObject* after) { return cdecl_call<SceneObject*>(0x40d750, name, kind, after); }
+inline void remove_animation(TreeNode* state) { cdecl_call<void>(0x4011e0, state); }
+inline void visit_objects(GraphicObject* o, addr visit, void* context) { cdecl_call<void>(0x42e790, o, visit, context); }
+inline void visit_children(SceneObject* o, addr visit, void* context) { cdecl_call<void>(0x40daf0, o, visit, context); }
+inline void forget_target(uint32_t ecx, uint32_t kind, void* target, uint32_t a) { port::OriginalAt<void(uint32_t, uint32_t, void*, uint32_t), At::None, At::Ecx, At::Ebx, At::Edi>{0x431b40}(ecx, kind, target, a); }
+inline void delete_scene_object(SceneObject* o) { cdecl_call<void>(0x40cc90, o); }
+inline SceneObject* new_scene_object() { return cdecl_call<SceneObject*>(0x40cc50); }
+inline SceneObject* scene_object_for(GraphicObject* o, uint32_t a) { return cdecl_call<SceneObject*>(0x458500, o, a); }
+inline SceneObject* scene_object_for_body(Body* b, uint32_t a) { return cdecl_call<SceneObject*>(0x4632d0, b, a); }
+inline void turn_scene_object(SceneObject* o, const Quaternion* q) { cdecl_call<void>(0x40d490, o, q); }
+inline void move_scene_object(SceneObject* o, const Vector* v) { cdecl_call<void>(0x40cf30, o, v); }
+inline ModelInstance* find_model(uint32_t name, uint32_t index) { return cdecl_call<ModelInstance*>(0x45acd0, name, index); }
+inline void object_moved(GraphicObject* o) { cdecl_call<void>(0x42ea00, o); }
+inline void set_object_matrix(GraphicObject* o, const Matrix* m) { cdecl_call<void>(0x42e860, o, m); }
+inline void move_body(Body* b, const Matrix* m) { cdecl_call<void>(0x4416f0, b, m); }
+inline void release_body(Body* b) { cdecl_call<void>(0x441340, b); }
+inline void move_light(Light* l, const Vector* v) { port::OriginalAt<void(Light*, const Vector*), At::None, At::Esi, At::Edi>{0x461e10}(l, v); }
 } // namespace xmn::zge::original
