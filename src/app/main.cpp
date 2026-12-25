@@ -107,7 +107,9 @@ int main(int argc, char** argv) {
 
     // ---- play ----
     const bool benchmark = cl.task == Task::Benchmark, unattended = cl.headless || benchmark || !cl.script.empty();
-    log::open_file(paths.log_file());
+    // A test keeps its log with its results and leaves the player's logs alone.
+    const std::filesystem::path log_file = cl.output_dir.empty() ? paths.log_file() : cl.output_dir / "xmen-native.log";
+    log::open_file(log_file);
     log::info(log::Cat::App, "xmen-native {} ({}; {})", XMN_VERSION, XMN_REVISION, XMN_BUILD);
     installer::remove_stale_staging(paths);
     if (settings.game_dir.empty()) {
@@ -191,7 +193,7 @@ int main(int argc, char** argv) {
         const auto stop = [&](const std::string& why) { std::cerr << "FAIL: " << why << '\n'; log::error(log::Cat::App, "{}", why); result = 1; };
         bool leave = unattended, asked = false;
         if (!script.empty()) {
-            const auto r = app::run_script(script, cl.output_dir, input, renderer, o.screen, cl.lockstep ? &g_gate : nullptr);
+            const auto r = app::run_script(script, cl.output_dir.empty() ? "." : cl.output_dir, input, renderer, o.screen, cl.lockstep ? &g_gate : nullptr);
             if (!r.ok) stop("script " + r.error);
             leave = r.quit || !r.ok || cl.headless;
             // Asked while it is held, the game ends after this very step, so that equal runs also end equally.
@@ -254,10 +256,10 @@ int main(int argc, char** argv) {
     log::info(log::Cat::App, "the game ended with code {} after {} steps and {} pictures", code, game::step(), counters.frames);
     if (guest::crashed()) {
         std::this_thread::sleep_for(std::chrono::milliseconds(50)); // the report is written after the exit flag
-        fail("The game stopped because of an internal error. Your saved games are untouched.\n\nLog: " + paths.log_file().string(), !unattended);
+        fail("The game stopped because of an internal error. Your saved games are untouched.\n\nLog: " + log_file.string(), !unattended);
         result = 1;
     } else if (code != 0 && !result) {
-        fail("The game stopped unexpectedly (code " + std::to_string(code) + ").\n\nLog: " + paths.log_file().string(), !unattended);
+        fail("The game stopped unexpectedly (code " + std::to_string(code) + ").\n\nLog: " + log_file.string(), !unattended);
         result = 1;
     }
     win32::shutdown();

@@ -133,7 +133,9 @@ def native(name, pictures=True):
     script += [f"wait_steps {run['end'] - last}", "quit"]
     (target / "script.txt").write_text("\n".join(script) + "\n")
     program = os.environ.get("XMN_NATIVE", ROOT / "build/Reference/src/app/xmen-native")
-    environment = {**os.environ, "XMN_STATE_TRACE": str(target / "state.bin"), "XMN_STATE_DUMP": run.get("dumps", ""),
+    # Logs and shader caches of a test must not land among the player's own.
+    environment = {"XDG_STATE_HOME": str(target / "state"), "XDG_CACHE_HOME": str(ROOT / ".local/parity/cache"),
+                   **os.environ, "XMN_STATE_TRACE": str(target / "state.bin"), "XMN_STATE_DUMP": run.get("dumps", ""),
                    "SDL_AUDIO_DRIVER": "dummy", "LIBGL_ALWAYS_SOFTWARE": "1", "__GLX_VENDOR_LIBRARY_NAME": "mesa",
                    "__EGL_VENDOR_LIBRARY_FILENAMES": "/usr/share/glvnd/egl_vendor.d/50_mesa.json"}
     command = [program, "--skip-launcher", "--headless", "--classic", "--no-mods", "--lockstep",

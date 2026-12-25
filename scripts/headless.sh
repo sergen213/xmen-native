@@ -12,6 +12,7 @@
 #   --keep-log FILE     copy the compositor log to FILE
 #
 # The exit status is the command's own; 77 means that no private session could be started (ctest: skipped).
+# XDG_STATE_HOME and XDG_CACHE_HOME point below .local/headless unless they are set already.
 # WAYLAND_DISPLAY and DISPLAY are both set. A call made inside a session reuses that session.
 # Without kwin_wayland the command runs on SDL's offscreen driver. OpenGL works there through EGL; Vulkan needs
 # VK_EXT_headless_surface, which the NVIDIA driver 580.196.11 lacks.
@@ -49,6 +50,9 @@ done
 [ $# -gt 0 ] || usage
 [[ $size =~ ^[0-9]+x[0-9]+$ ]] || die "bad size $size"
 
+# Logs and shader caches of a test must not land among the player's own.
+private=$(dirname "$self")/../.local/headless
+export XDG_STATE_HOME=${XDG_STATE_HOME:-$(realpath -m "$private/state")} XDG_CACHE_HOME=${XDG_CACHE_HOME:-$(realpath -m "$private/cache")}
 if [ -n "${XMN_HEADLESS_ID:-}" ]; then
     exec "$@"
 fi

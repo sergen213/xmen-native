@@ -5,6 +5,8 @@
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$root/.local"
+# Logs and shader caches of a test must not land among the player's own.
+export XDG_STATE_HOME=${XDG_STATE_HOME:-$root/.local/headless/state} XDG_CACHE_HOME=${XDG_CACHE_HOME:-$root/.local/headless/cache}
 shared=${XDG_RUNTIME_DIR_REAL:-/run/user/$UID}
 [ -d "$shared" ] || shared=$root/.local
 exec 9>>"$shared/gpu-turn"

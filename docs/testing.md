@@ -30,6 +30,10 @@ scripts/headless.sh --size 2560x1440 --scale 1.5 --shot-after 5:/tmp/window.png 
 
 `--headless` of xmen-native is something else: no window at all.
 
+The test scripts keep logs and shader caches below `.local/headless` or with their results, not in the folders of the player, unless
+`XDG_STATE_HOME` and `XDG_CACHE_HOME` are set. With `--output-dir` the log of the game is `DIR/xmen-native.log`. If you start
+`xmen-native` by hand for a test, use one of the two.
+
 ## Test scripts
 
 `src/app/script.h` lists the commands. A script waits for states and simulation steps, never for seconds, so a slow computer does not

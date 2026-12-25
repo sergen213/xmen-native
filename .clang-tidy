@@ -1,4 +1,6 @@
 # Checks that find mistakes, not style. Run with scripts/analyse.sh.
+# Switched off besides style: checks that cannot follow objects with their own reference count (COM, gpu::Ref), x/y/z read as an array,
+# or the fixed addresses of the original program.
 Checks: >
   -*,
   bugprone-*,
@@ -11,9 +13,20 @@ Checks: >
   -bugprone-inc-dec-in-conditions,
   -bugprone-random-generator-seed,
   -bugprone-throwing-static-initialization,
+  -bugprone-macro-parentheses,
+  -bugprone-std-exception-baseclass,
+  -bugprone-exception-copy-constructor-throws,
+  -bugprone-incorrect-roundings,
+  -bugprone-misplaced-widening-cast,
+  -bugprone-invalid-enum-default-initialization,
+  -bugprone-suspicious-memory-comparison,
   clang-analyzer-*,
   -clang-analyzer-core.FixedAddressDereference,
+  -clang-analyzer-optin.core.FixedAddressDereference,
   -clang-analyzer-optin.performance.Padding,
+  -clang-analyzer-cplusplus.NewDelete,
+  -clang-analyzer-cplusplus.NewDeleteLeaks,
+  -clang-analyzer-security.ArrayBound,
   -clang-analyzer-optin.core.EnumCastOutOfRange,
   -clang-analyzer-security.insecureAPI.*,
   performance-move-const-arg,

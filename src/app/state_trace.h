@@ -43,7 +43,10 @@ inline void write_step(uint32_t step, Method method) {
     static std::FILE* file = std::fopen(path, "wb");
     if (!file) return;
 
-    static const std::string dumps = "," + std::string(std::getenv("XMN_STATE_DUMP") ? std::getenv("XMN_STATE_DUMP") : "") + ",";
+    static const std::string dumps = [] {
+        const char* steps = std::getenv("XMN_STATE_DUMP");
+        return "," + std::string(steps ? steps : "") + ",";
+    }();
     if (dumps.find("," + std::to_string(step) + ",") != std::string::npos)
         if (std::FILE* dump = std::fopen((std::string(path) + "." + std::to_string(step)).c_str(), "wb")) {
             std::fwrite(reinterpret_cast<const void*>(uintptr_t(kDumpFirst)), 1, kDumpEnd - kDumpFirst, dump);

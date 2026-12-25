@@ -16,6 +16,8 @@ feeder=$(find "$build" -name xmn-fake-input -type f | head -1)
 # shellcheck disable=SC2015
 [ -n "$program" ] && [ -n "$feeder" ] && command -v busctl >/dev/null || { echo "window: xmen-native, xmn-fake-input or busctl is missing" >&2; exit 77; }
 printf 'limit 600\nwait_state menu\nwait_steps 200\nlog READY\n' >"$work/script"
+# Logs and shader caches of a test must not land among the player's own.
+export XDG_STATE_HOME=$work/state XDG_CACHE_HOME=${XDG_CACHE_HOME:-$work/cache}
 "$program" --game-dir "$game" --config-dir "$work/c" --data-dir "$work/d" --log-level debug --windowed --window-size 960x540 --no-movies \
     --script "$work/script" --output-dir "$work" "$@" 2>"$work/log" &
 pid=$!

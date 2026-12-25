@@ -56,7 +56,8 @@ Diagnostics
   --headless                    no window and no sound
   --no-pictures                 with --headless: no graphics device either; nothing is drawn
   --script FILE                 run a test script (docs/testing.md)
-  --output-dir DIR              where scripts put pictures
+  --output-dir DIR              where scripts put pictures; the log goes there too (default: this folder,
+                                and the log to $XDG_STATE_HOME/xmen-native/logs)
   --record-input FILE | --play-input FILE   input by simulation step
   --lockstep                    a clock that only the simulation moves, so that equal input gives equal runs; no sound
   --picture-every N             with --lockstep: one picture after N steps, for faster runs

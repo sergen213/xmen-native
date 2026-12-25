@@ -174,7 +174,10 @@ private:
                 text_muted(others);
             }
         ImGui::EndTable();
-        if (pending_) app.put("Value of " + pending_->label, *std::exchange(pending_, {}));
+        if (pending_) {
+            Edit e = *std::exchange(pending_, {});
+            app.put("Value of " + e.label, std::move(e));
+        }
     }
 
     void source(App& app) {

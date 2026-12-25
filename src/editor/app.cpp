@@ -161,7 +161,7 @@ void App::state_changed() {
     for (const auto& t : tabs_) t->changed(*this);
 }
 
-void App::put(const std::string& what, Edit edit, int gesture) {
+void App::put(const std::string& what, Edit&& edit, int gesture) {
     if (!project_) {
         pending_edit_ = Pending{what, std::move(edit), gesture};
         ask_new_ = true;

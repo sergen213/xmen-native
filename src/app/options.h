@@ -15,7 +15,7 @@ struct CommandLine {
     int benchmark_seconds = 20;
     int picture_every = 1;                           // in lockstep
     // Files and folders; empty = not asked for.
-    std::filesystem::path json, report, script, output_dir = ".", dump_frame, record_input, play_input, state_log;
+    std::filesystem::path json, report, script, output_dir, dump_frame, record_input, play_input, state_log;
     std::vector<std::string> installer_args;         // passed on to installer::run_cli
     std::string error;
 };

@@ -22,6 +22,8 @@ fi
     for part; do echo "log part $part"; cat "$here/$part.txt"; done
     echo quit
 } > "$out/script.txt"
+# Logs and shader caches of a test must not land among the player's own.
+export XDG_STATE_HOME=${XDG_STATE_HOME:-$(realpath "$out")/state} XDG_CACHE_HOME=${XDG_CACHE_HOME:-$(realpath "$out")/cache}
 # shellcheck disable=SC2086 # XMN_OPTIONS holds several words
 SDL_AUDIO_DRIVER=dummy "${XMN:-$root/build/linux-release/src/app/xmen-native}" --skip-launcher --headless --no-pictures --lockstep --no-movies \
     --render-size 640x480 --game-dir "${XMN_GAME_DIR:?the folder of your copy of the game}" --data-dir "$out/data" --config-dir "$out/config" \

@@ -72,7 +72,7 @@ public:
     void open(std::string_view what); // a level, a file, or a folder with a dumped frame
     void open_file(const Library::Item&);
     // Makes a change in the project. Without a project it asks for one and makes the change afterwards.
-    void put(const std::string& text, Edit, int gesture = 0);
+    void put(const std::string& text, Edit&&, int gesture = 0);
     void take_back(const Edit&);
     void test_level(const std::string& level);
     void say(std::string text, bool error = false);
