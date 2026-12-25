@@ -1,7 +1,6 @@
 #include "world/geometry.h"
 
 namespace xmn::world {
-namespace {
 // Without a length the engine makes a direction out of (1, 1, 1).
 x87 normalize(Vec& v, x87 length) {
     if (length <= 0) {
@@ -15,6 +14,7 @@ x87 normalize(Vec& v, x87 length) {
     v.x = v.x * factor, v.y = v.y * factor, v.z = v.z * factor;
     return length;
 }
+namespace {
 Vec cross(const Vec& a, const Vec& b) {
     return {float(x87(a.y) * b.z - x87(b.y) * a.z), float(x87(a.z) * b.x - x87(b.z) * a.x), float(x87(a.x) * b.y - x87(b.x) * a.y), 0};
 }

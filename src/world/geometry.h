@@ -16,6 +16,7 @@ inline Vec scaled(const Vec& v, x87 by) { return {float(v.x * by), float(v.y * b
 inline x87 degrees_between(float across, float ahead) { return angle_steps(zge::arc_tangent(across, ahead) * kStepsPerRadian) * x87(kDegreesPerStep); }
 
 x87 normalize(Vec&);                                       // returns the length it had
+x87 normalize(Vec&, x87 length);                           // the length depends on the order of the sum
 void across(Vec* to, const Vec* normal, const Vec*);       // the part of a vector across a normal; leaves w
 void basis_along(Matrix* to, const Vec* forward);          // upright rotation that looks along a direction; leaves the position and forward.w
 void euler_angles(float* yaw, float* pitch, float* roll, Matrix*); // in degrees; clamps forward.y

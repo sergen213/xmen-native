@@ -64,4 +64,31 @@ inline x87 random_between(float least, float most) {
     const x87 low = least, high = most, part = random_part();
     return part * (high - low) + low;
 }
+
+// List of the engine that remembers where a walk over it is.
+template <class T> struct List {
+    Ptr<Ptr<T>> items;
+    int32_t current;                                       // -1: none
+    uint16_t count, room;
+    uint32_t unknown_0c;
+
+    zge::PointerArray* array() { return reinterpret_cast<zge::PointerArray*>(this); }
+    void append(T* item) { zge::append(array(), item); }
+    void remove(T* item) { zge::remove(array(), item); }
+    T* first() {
+        if (!count) { current = -1; return nullptr; }
+        current = 0;
+        return items.get()[0].get();
+    }
+    T* next() {
+        if (current >= 0 && ++current < count) return items.get()[current].get();
+        current = -1;
+        return nullptr;
+    }
+    T* last() {
+        current = int32_t(count) - 1;
+        return current < 0 ? nullptr : items.get()[current].get();
+    }
+    T* at(int32_t i) const { return i < count ? items.get()[i].get() : nullptr; }
+};
 } // namespace xmn::world

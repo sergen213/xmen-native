@@ -1,6 +1,7 @@
 // The task runner, and what tasks and behaviours share: directions, turning.
 #include "world/bindings.h"
 #include "world/behavior.h"
+#include "world/entity.h"
 #include "world/task_runner.h"
 
 namespace xmn::world {
@@ -24,11 +25,6 @@ uint32_t name_of_task(uint32_t task) { return original::task_kind(task).name; }
 void set_look_point(AIEntity* e, const Vec* p) { e->look_at[0] = p->x, e->look_at[1] = p->y, e->look_at[2] = p->z; }
 void set_next_corner(AIEntity* e, const Vec* p) { e->next_corner[0] = p->x, e->next_corner[1] = p->y, e->next_corner[2] = p->z; }
 int is_running(TaskRunner* r, Behavior* b) { return b->task.value == r->data.value; }
-void reach_of(uint32_t, uint32_t direction, float* degrees, float* distance) {
-    const auto& r = original::reach(direction);
-    *degrees = r.degrees;
-    *distance = r.distance;
-}
 
 constexpr port::Binding kRunner[] = {
     method<&construct_runner>(0x50dab0, "world::construct_runner"),

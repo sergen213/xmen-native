@@ -1,4 +1,5 @@
 #include "world/behavior_tree.h"
+#include "world/entity.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -96,7 +97,7 @@ int behavior_message(Behavior*, Message* m) { return m->name == kActivationMessa
 int impulse_has_route(Behavior* self, BehaviorTree* tree) { return settings_of_node(tree, self->node)->routing_key != -1; }
 
 int behavior_attack_has_room(Behavior* self) {
-    const AttackInfo* const attack = original::find_attack(self->owner.get(), self->settings->attack_data);
+    const AttackInfo* const attack = find_attack(self->owner.get(), self->settings->attack_data);
     if (self->running() || !attack) return 1;
     Direction d;
     if (!direction_named(attack->direction, d) || d == Direction::None) return 1;

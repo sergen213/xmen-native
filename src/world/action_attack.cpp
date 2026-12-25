@@ -1,5 +1,6 @@
 // Tasks that hit: with a weapon that shoots, and with the hands.
 #include "world/actions.h"
+#include "world/entity.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -26,7 +27,7 @@ int RangedAttackAction::start(RangedAttackAction* self, AIEntity* entity, Ranged
     self->stance = data->stance;
     self->weapon = data->weapon;
     entity->call<void>(48, self->attack);
-    set_direction(entity, original::find_attack(entity, self->attack)->direction);
+    set_direction(entity, find_attack(entity, self->attack)->direction);
     if (entity->flies()) self->pause = 1;
     return 1;
 }
@@ -40,7 +41,7 @@ int RangedAttackAction::update(RangedAttackAction* self, AIEntity* entity, float
             self->turned = turn_toward_target(entity, &self->turning, 2, 1, dt);
             if (!self->turned) return 0;
         }
-        const AttackInfo* const info = original::find_attack(entity, self->attack);
+        const AttackInfo* const info = find_attack(entity, self->attack);
         void* const animation = info ? guest::ptr(info->animation_data) : nullptr;
         const bool same_stance = entity->stance == self->stance;
         entity->play(animation, same_stance ? 0.1f : 0.150000006f, 4, moves ? 0 : original::kAnimationEvent);
@@ -100,8 +101,7 @@ struct HitEffect {
     uint32_t unknown_08, unknown_0c, material, blocked;
     addr attacker, victim;                                 // figures
 };
-struct Exchange { uint32_t unknown_00, unknown_04; Ptr<AIEntity> attacker; uint32_t hit_name, unknown_10; };
-static_assert(sizeof(HitEffect) == 0x20 && sizeof(Exchange) == 0x14);
+static_assert(sizeof(HitEffect) == 0x20);
 
 struct AttackCollision : EntityEvent { uint32_t unknown_0c; Vec place; };
 static_assert(offsetof(AttackCollision, place) == 0x10);
@@ -206,7 +206,7 @@ void MeleeAttackAction::prepare() {
 int MeleeAttackAction::start(MeleeAttackAction* self, AIEntity* entity, AttackTask* data) {
     entity->turn_direction = uint32_t(Direction::None);
     self->attack = data->kind;
-    AttackInfo* const info = original::find_attack(entity, self->attack);
+    AttackInfo* const info = find_attack(entity, self->attack);
     self->info = to_ptr(info);
     set_direction(entity, info->direction);
     self->exchange = info->exchange;
@@ -216,7 +216,7 @@ int MeleeAttackAction::start(MeleeAttackAction* self, AIEntity* entity, AttackTa
     self->unknown_40 = self->unknown_44 = 0;
     entity->call<void>(50, self->attack);
     self->unknown_58 = info->starts_loud != 0;
-    if (info->starts_loud) original::play_sound(info->start_sound, original::voice_place(entity, entity->unknown_064), 0, 0, 1);
+    if (info->starts_loud) original::play_sound(info->start_sound, original::voice_place(entity, entity->voice_bone), 0, 0, 1);
     self->unknown_4c = 0.5f;
     return 1;
 }
@@ -235,7 +235,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
     self->unknown_40 = 1;
     if (self->exchange_done) {                             // both played one animation together
         const addr voices = info->hit_effect.get();
-        const Vec* const place = original::voice_place(entity, entity->unknown_064);
+        const Vec* const place = original::voice_place(entity, entity->voice_bone);
         if (voices)
             if (void* const voice = original::named_voice(voices, port::virtual_call<uint32_t>(target, 10), name_hash(0, "Default"))) original::play_sound(voice, place, 0, 0, 1);
         entity->call<void>(55, self->attack);
@@ -250,7 +250,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
         if (!port::virtual_call<int>(character, 56, entity, self->attack)) self->refused = 1;
     const Vec& here = entity->position();
     if (!self->started) {
-        Local<Exchange> question;
+        Local<AttackNotice> question;
         question->attacker = to_ptr(entity);
         question->hit_name = info->hit_name;
         port::virtual_call<void>(target, 8, kExchangeQuestion, &*question);

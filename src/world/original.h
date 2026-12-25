@@ -192,18 +192,42 @@ inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50
 
 
 // ---- entity
+inline constexpr auto set_melee = method<void(addr component, uint32_t on, float time)>(0x538a40);
+inline constexpr auto set_phantom_melee = method<void(addr component, uint32_t on, float time)>(0x539540);
+inline constexpr auto show_melee = method<void(addr component, uint32_t on)>(0x5385d0);
+inline constexpr auto show_gun = method<void(addr component, uint32_t on)>(0x53a0e0);
+inline constexpr auto find_transition = plain<addr(uint32_t name)>(0x4df9b0);
+inline constexpr auto construct_transition = method<addr(addr memory, addr definition, uint32_t)>(0x5e5a80);
+inline Pool& transition_pool() { return guest::ref<Pool>(0x8d8008); }
+inline constexpr auto delete_effect = plain<addr(addr)>(0x40a3b0);
+inline constexpr auto activate_object = method<int(AIEntity*)>(0x4f0db0);
+inline uint32_t& scene_runs() { return guest::ref<uint32_t>(0x8c17f8); } // a cut scene of the game's engine
+inline uint32_t& scene_hides_enemies() { return guest::ref<uint32_t>(0x8c17f0); }
+inline constexpr auto stop_watching = method<void(void* entity, addr* watcher)>(0x413a10);
+inline constexpr auto watch = method<void(void* entity, addr* watcher)>(0x4139b0);
+inline constexpr auto game_objects = plain<addr()>(0x4cde30);
+inline addr named_objects() { return guest::ref<addr>(game_objects() + 0xc) + 0x38; }
+inline constexpr auto find_named = method<addr(addr objects, uint32_t name)>(0x43abd0);
+struct TargetList { Ptr<AIEntity> chooser; Ptr<Entity> before; uint32_t targets[8]; addr order, choice; };
+struct SharedTargetList : TargetList {};
+inline constexpr auto shared_target_list = plain<SharedTargetList*()>(0x519c20);
+inline constexpr auto fill_target_list = method<void(SharedTargetList*)>(0x519c70);
+inline constexpr auto first_target = method<void*(void* targets, addr test)>(0x5e2350);
+inline constexpr auto update_cloth = method<void(void*, float dt)>(0x4e4ee0);
+inline constexpr auto set_ragdoll_part = method<void(void*, float)>(0x46b640);
+inline constexpr auto open_pool = method<void(void* pools, int open, int which)>(0x4cf040);
+inline constexpr auto pool_is_open = method<int(void* pools, int which)>(0x4cf020);
+inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
+inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
+inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
 inline constexpr auto voice_place = method<const Vec*(AIEntity*, addr)>(0x4ef5d0);
 inline constexpr auto play_sound = method<int(const void* sound, const Vec* where, int, int, float volume)>(0x60ab80);
 inline constexpr auto named_voice = method<void*(addr sound, uint32_t name, uint32_t otherwise)>(0x4f0f20);
 inline constexpr auto after_spawn = method<void(AIEntity*)>(0x524c50);
-inline constexpr auto default_reactions = method<ReactionSet*(AIEntity*, uint32_t name)>(0x520390);
 inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
 inline constexpr auto named_text = method<addr(void* definition, uint32_t name)>(0x50ee30);
-inline constexpr auto find_attack = method<AttackInfo*(AIEntity*, uint32_t name)>(0x51f450);
 inline constexpr auto find_setting = method<Setting*(void* definition, uint32_t name)>(0x50ef10);
 inline constexpr auto reachable = method<addr(AIEntity*, const Vec* place, int, int)>(0x528330);
-inline constexpr auto target_in_air = method<int(AIEntity*)>(0x5202e0);
-inline constexpr auto seen_by_player = method<bool(AIEntity*)>(0x51f5d0);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
 
@@ -259,7 +283,7 @@ inline Vec& room_start() { return guest::ref<Vec>(0x8cdea0); }
 inline Vec& room_end() { return guest::ref<Vec>(0x8cdeb0); }
 
 inline constexpr addr kEntityType = 0x8bafd0, kAIEntityType = 0x823058, kCharacterType = 0x82303c, kTargetableDestructibleType = 0x826c30,
-    kTargetType = 0x8256dc, kTargetableType = 0x825694, kNightcrawlerType = 0x8276f4, kDamageableType = 0x82512c;
+    kTargetType = 0x8256dc, kTargetableType = 0x825694, kNightcrawlerType = 0x8276f4, kDamageableType = 0x82512c, kSpawnerType = 0x8250c8;
 template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(dynamic_cast_to(entity, 0, kEntityType, to, 0)); }
 } // namespace original
 

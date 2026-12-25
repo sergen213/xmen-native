@@ -10,4 +10,5 @@ std::vector<std::span<const port::Binding>> pool_bindings();
 std::vector<std::span<const port::Binding>> task_bindings();
 std::vector<std::span<const port::Binding>> action_bindings();
 std::vector<std::span<const port::Binding>> sight_bindings();
+std::vector<std::span<const port::Binding>> entity_bindings();
 }

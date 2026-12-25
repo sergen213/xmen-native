@@ -1,4 +1,5 @@
 #include "world/behaviors.h"
+#include "world/entity.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -14,8 +15,8 @@ void occupy(const CoverPlace* p, bool on) { p->properties.get()[kOccupied] = on;
 CoverNode* first_cover_place() { return cover_places(ai_places())->get(); }
 constexpr float kNearPlace = 0.260100007f;                 // 0.51 squared
 uint32_t attack_animation(AIEntity* owner, uint32_t attack, uint32_t otherwise) {
-    const AttackInfo* const info = original::find_attack(owner, attack);
-    return info ? info->animation : otherwise;
+    const AttackInfo* const info = find_attack(owner, attack);
+    return info ? info->name : otherwise;
 }
 }
 
@@ -296,7 +297,7 @@ void fire_from_cover_start(Behavior* behavior, BehaviorTree* tree, float dt) {
     behavior_start(self, tree, dt);
     AIEntity* const owner = self->owner.get();
     TaskRunner* const tasks = owner->tasks.get();
-    if (const AttackInfo* const attack = original::find_attack(owner, self->settings->attack_data)) self->weapon = attack->weapon;
+    if (const AttackInfo* const attack = find_attack(owner, self->settings->attack_data)) self->weapon = attack->weapon;
     if (!self->task) {
         const bool kneels = self->cover->place->properties.get()[kStance] == 1;
         RangedTask* const t = new_task<RangedTask>();
@@ -428,7 +429,7 @@ int range_attack_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t nod
     if (s->force_active) return 1;
     AIEntity* const owner = tree->owner.get();
     if (!(owner->sight()->flags & TargetInfo::Fighting)) return 0;
-    const AttackInfo* const attack = original::find_attack(owner, s->attack_data);
+    const AttackInfo* const attack = find_attack(owner, s->attack_data);
     if (!attack) return 0;
     const Weapon* const weapon = guest::ptr<Weapon>(owner->weapon(attack->weapon));
     return weapon && weapon->fired < weapon->limit ? common_condition(tree, s, node) : 0;
@@ -442,7 +443,7 @@ int range_attack_can_start(Behavior* behavior, BehaviorTree*, float) {
     AIEntity* const owner = self->owner.get();
     const BehaviorSettings* const s = self->settings.get();
     const BehaviorRecord* const record = self->record.get();
-    const AttackInfo* const attack = original::find_attack(owner, s->attack_data);
+    const AttackInfo* const attack = find_attack(owner, s->attack_data);
     self->weapon = attack->weapon;
     self->attack = s->attack_data;
     if (not_long_active(s, record)) return 1;

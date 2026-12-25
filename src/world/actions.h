@@ -135,11 +135,11 @@ struct TeleportAction : Action {
     Vec to;
     uint32_t away;
     float time;
-    uint32_t checked;
+    uint32_t near_target;
     addr place;
     Ptr<TeleportTask> data;
     addr smoke, trail;                                     // effects; the engine clears these when they end
-    void prepare() { animation = 0, away = 0, checked = 0, place = 0, smoke = trail = 0; }
+    void prepare() { animation = 0, away = 0, near_target = 0, place = 0, smoke = trail = 0; }
     static void leave(TeleportAction*, AIEntity*);
     static void arrive(TeleportAction*, AIEntity*);
     static int start(TeleportAction*, AIEntity*, TeleportTask*);

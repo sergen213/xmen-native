@@ -1,4 +1,5 @@
 #include "world/behaviors.h"
+#include "world/entity.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -50,7 +51,7 @@ void teleport_move_reset(Behavior* behavior) {
 int teleport_move_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     ai_places();
     if (!original::places().teleport.count) return 0;
-    return original::seen_by_player(tree->owner.get()) || common_condition(tree, s, node);
+    return is_in_air(tree->owner.get()) || common_condition(tree, s, node);
 }
 int teleport_evade_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     return tree->owner->sight()->flags & TargetInfo::Aware ? teleport_move_condition(tree, s, node) : 0;
@@ -62,7 +63,7 @@ int teleport_move_can_start(Behavior* behavior, BehaviorTree* tree, float dt) {
     if (const uint32_t name = self->settings->ex_data) self->place = {self->call<addr>(17, name)};
     else {
         const bool only_closer = self->most <= 0;
-        self->place = to_ptr(choose(self, !original::seen_by_player(self->owner.get()), only_closer));
+        self->place = to_ptr(choose(self, !is_in_air(self->owner.get()), only_closer));
     }
     return bool(self->place);
 }
@@ -187,7 +188,7 @@ int teleport_attack_can_start(Behavior* behavior, BehaviorTree* tree, float dt) 
     AIEntity* const owner = self->owner.get();
     if (self->phase == TeleportAttack::Over) return 0;
     const Setting* const into_air = owner->setting(name_hash(0, "TeleportToAirborneTargets"));
-    if (into_air && !into_air->integer && original::target_in_air(owner)) return 0;
+    if (into_air && !into_air->integer && target_is_in_air(owner)) return 0;
     if (!behavior_can_start(self, tree, dt)) return 0;
     const Setting* const chance = owner->setting(name_hash(0, "TeleportAttackOffscreenChance"));
     if (!chance || !(chance->number > 0) || original::on_screen(&owner->position())) return 1;
@@ -231,8 +232,8 @@ void teleport_attack_update(Behavior* behavior, BehaviorTree*, float) {
         if (status == Status::Done) {
             AIEntity* const owner = self->owner.get();
             TaskRunner* const tasks = owner->tasks.get();
-            const AttackInfo* const attack = original::find_attack(owner, self->settings->attack_data);
-            const uint32_t kind = attack ? attack->animation : name_hash(0, "Melee1");
+            const AttackInfo* const attack = find_attack(owner, self->settings->attack_data);
+            const uint32_t kind = attack ? attack->name : name_hash(0, "Melee1");
             release(self->task);
             AttackTask* const t = new_attack_task(kind);
             t->behavior = self->name;

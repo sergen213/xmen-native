@@ -25,24 +25,60 @@ static_assert(offsetof(TargetInfo, last_place) == 0x40);
 // "Setting" elements of an AI type: named numbers.
 struct Setting { uint32_t name, type; union { float number; int32_t integer; }; };
 
+struct AttackInfo;
+struct ReactionSet;
 struct AIDefinition {
     uint8_t unknown_000[0x24];
     uint32_t name;
-    uint8_t unknown_028[0x50 - 0x28];
+    uint32_t unknown_028, voice;
+    uint32_t unknown_030;
+    float unknown_034, unknown_038, unknown_03c;
+    float body_angles[2];                                  // in degrees
+    addr body_shape;
+    uint8_t collides_by_bones, blocked_by_player, unknown_04e[2];
     float eye_height;                                      // above the bone "HEAD"
     uint8_t unknown_054[0x74 - 0x54];
     uint32_t animation_set;                                // number of the name in front of ".idle" and so on
-    uint32_t unknown_078, body;
-    uint8_t unknown_080[0x100 - 0x80];
+    uint8_t unknown_078, falls_as_ragdoll, unknown_07a[2];
+    uint32_t body;
+    char behaviors[0x40];                                  // file of its behaviour tree
+    uint8_t unknown_0c0[0xe0 - 0xc0];
+    float unknown_0e0;
+    uint32_t unknown_0e4;
+    uint32_t hits_to_counter;
+    uint32_t unknown_0ec[5];
     uint32_t minds_allies;                                 // does not shoot through them
-    uint8_t unknown_104[0x31c - 0x104];
+    uint32_t unknown_104;
+    struct Attacks { uint32_t unknown_00; Ptr<Ptr<AttackInfo>> list; } attacks;
+    struct Reactions { uint32_t unknown_00; Ptr<ReactionSet> list[128]; } reactions;
+    zge::AnyPtr animations;                                  // which animation blends how into which other one
+    float unknown_318;
     float turn_speed;                                      // degrees a second
     uint32_t unknown_320;
     uint32_t movement;                                     // 0: always turns to its target; 2: flies
-    uint8_t unknown_328[0x854 - 0x328];
+    uint8_t unknown_328[0x350 - 0x328];
+    int8_t health_bar;                                     // of a boss: 0, 1 or none (-1)
+    uint8_t unknown_351[3];
+    uint32_t shows_health;
+    uint8_t unknown_358[0x37c - 0x358];
+    uint32_t has_ragdoll, most_hits;
+    uint8_t unknown_384[0x398 - 0x384];
+    uint32_t chooses_target;                               // 1: by the next two; else it fights the player
+    addr target_order, target_choice;
+    uint32_t head_bone;
+    uint8_t unknown_3a8[0x3b0 - 0x3a8];
+    uint32_t looks_around;
+    uint8_t unknown_3b4[0x854 - 0x3b4];
     addr effects;
+    uint8_t unknown_858[0x884 - 0x858];
+    addr sounds;
+    addr voices;                                           // what it says while it does something
+    uint8_t unknown_88c[0x910 - 0x88c];
+    uint32_t health_bar_of_two, radar_kind;
 };
-static_assert(offsetof(AIDefinition, movement) == 0x324 && offsetof(AIDefinition, effects) == 0x854);
+static_assert(offsetof(AIDefinition, movement) == 0x324 && offsetof(AIDefinition, effects) == 0x854 && offsetof(AIDefinition, eye_height) == 0x50);
+static_assert(offsetof(AIDefinition, minds_allies) == 0x100 && offsetof(AIDefinition, animations) == 0x314 && offsetof(AIDefinition, health_bar) == 0x350);
+static_assert(offsetof(AIDefinition, chooses_target) == 0x398 && offsetof(AIDefinition, looks_around) == 0x3b0 && offsetof(AIDefinition, radar_kind) == 0x914);
 
 // How a victim shows a hit or a blocked one; a list of up to ten that play one after the other.
 struct Reaction {
@@ -55,13 +91,17 @@ struct Reaction {
     uint32_t gravity, effect, order;
     float blend;
     uint32_t effect_unknown_28, shocked;
-    uint32_t unknown_30[4];
+    uint32_t defence;                                      // what it answers with: 0 nothing, 1 blocks, ...
+    float defence_chance;                                  // percent
+    float defence_time, defence_distance;
     Ptr<const char> block_animation;
-    uint32_t unknown_44[7], unknown_60;
+    uint32_t unknown_44[2];
+    Ptr<const char> message;                               // for its behaviours
+    uint32_t mask, unknown_54, blocks_again, may_go_on, unknown_60;
 };
 static_assert(offsetof(Reaction, block_animation) == 0x40 && offsetof(Reaction, unknown_60) == 0x60);
 struct ReactionSet {
-    uint32_t unknown_00[3], random;
+    uint32_t unknown_00, name, unknown_08, random;
     Ptr<Reaction> list[10];
     uint8_t count;
     Reaction* at(uint32_t i) const { return i < 10 ? list[i].get() : nullptr; }
@@ -70,7 +110,7 @@ static_assert(offsetof(ReactionSet, count) == 0x38);
 
 struct SoundRef { addr sound; uint32_t flags; addr get() const { return (flags & 7) == 4 ? sound : 0; } };
 struct AttackInfo {
-    uint32_t unknown_00, animation, move, animation_data, weapon; // move: number in front of ".front", ".left" and ".right"
+    uint32_t unknown_00, name, move, animation_data, weapon; // move: number in front of ".front", ".left" and ".right"
     float damage;
     uint32_t unknown_18, damage_type, most_hits;
     float push;
@@ -84,41 +124,85 @@ struct AttackInfo {
 };
 static_assert(offsetof(AttackInfo, unknown_38) == 0x38 && offsetof(AttackInfo, direction) == 0x64 && offsetof(AttackInfo, start_sound) == 0xa8);
 
+// "May I hit you?"
+struct AttackNotice {
+    uint32_t unknown_00, unknown_04;
+    Ptr<AIEntity> attacker;
+    uint32_t hit_name;                                     // reactions to it
+    uint32_t certain;                                      // no luck needed to defend
+};
+
 struct TaskRunner;
 struct BehaviorTree;
 struct Damageable;
+struct WeaponSlot;
+struct Cloth;
+struct Component;                                          // part of an entity that hears of all its changes: weapons, ...
+struct SoundPlayer { addr table; uint8_t unknown_04[0x14 - 4]; addr sound; };
 struct AIEntity {
     addr table;
     uint32_t unknown_004[2], name;
-    uint8_t unknown_010[0x64 - 0x10];
-    addr unknown_064;
+    uint8_t unknown_010[0x28 - 0x10];
+    SoundPlayer sound;
+    addr playing;                                          // that it plays
+    uint32_t play_flags;                                   // of it; and:
+    enum : uint32_t { Leaves = 0x10000, HiddenByScene = 0x40000 };
+    uint8_t unknown_048[0x64 - 0x48];
+    addr voice_bone;
     uint32_t unknown_068[2];
     addr damage_interface;                                 // object inside the entity: its virtual functions get this address
-    uint8_t unknown_074[0x4d0 - 0x74];
+    uint8_t unknown_074[0xa4 - 0x74];
+    addr pools;                                            // object inside the entity: health and others
+    uint8_t unknown_0a8[0x4a4 - 0xa8];
+    addr middle_bone;
+    uint8_t unknown_4a8[0x4b8 - 0x4a8];
+    addr watcher;                                          // object inside the entity: hears when its target goes away
+    addr radar_mark;                                       // object inside the entity
+    uint32_t on_radar;
+    uint32_t unknown_4c4;
+    addr unknown_4c8, death_sound;
     Ptr<AIDefinition> definition;
     Ptr<Entity> target;
     Ptr<AIEntity> wanted_target;                           // a script chose it
-    uint32_t unknown_4dc;
+    uint32_t wanted_name;
     Ptr<TargetInfo> known_target;
     Ptr<TaskRunner> tasks;
     Ptr<BehaviorTree> behaviors;
     Ptr<BehaviorRecords> behavior_records;
     float unknown_4f0;                                     // above 0: takes no cover
     Ptr<AIEntity> ally_in_the_way;
-    uint32_t unknown_4f8[3];
-    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20 };
+    Ptr<Ptr<WeaponSlot>> weapons;                          // hkArray
+    int32_t weapon_count;
+    uint32_t weapon_room;
+    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Unknown80 = 0x80, AttackAnswered = 0x100, IgnoresAttacks = 0x1000, Counters = 0x2000 };
     uint32_t flags_504;
-    enum : uint32_t { Unknown508_4 = 4 };                  // places the entity uses are not given back
+    enum : uint32_t { Unknown508_4 = 4, GoesAtOnce = 0x10 }; // places the entity uses are not given back
     uint32_t flags_508;
-    enum : uint32_t { Gravity = 2, Moves = 4, TurnsToWanted = 8, Ragdoll = 0x20, FollowsWay = 0x4000, FollowsSpline = 0x8000 };
+    enum : uint32_t { Gravity = 2, Moves = 4, TurnsToWanted = 8, RagdollRuns = 0x10, Ragdoll = 0x20, HasImpulse = 0x100, Pushed = 0x800,
+        FollowsWay = 0x4000, FollowsSpline = 0x8000, Fixed = 0x10000 };
     uint32_t flags_50c;
-    enum : uint32_t { AimsAtTarget = 0x10, LooksAtTarget = 0x20 };
-    uint32_t flags_510, team, path, stance, unknown_520[5], state, unknown_538[2];
-    float time_dead;                                       // until the body goes away
+    enum : uint32_t { AimsAtTarget = 0x10, LooksAtTarget = 0x20, SlowMotion = 0x100 };
+    uint32_t flags_510, team, path, stance;
+    Vec home_place;
+    enum : uint32_t { NoGrab, Free, Held, ThrownBack, ThrownForward };
+    uint32_t grab, state, turn_number;
+    float time_since_turn, time_dead;                      // time_dead: until the body goes away
     uint32_t blocking, block_key;
-    Ptr<ReactionSet> blocked;         // reactions to the attack it saw coming
-    uint32_t unknown_550[4], vulnerable, unknown_564[23], ragdoll;
-    uint8_t unknown_5c4[0x600 - 0x5c4];
+    Ptr<ReactionSet> blocked;                              // reactions to the attack it saw coming
+    Ptr<Reaction> reaction;                                // the one it took
+    uint32_t hits, time_of_hit;                            // hits since it could defend itself; milliseconds
+    float defence_time;
+    uint32_t vulnerable;
+    Ptr<uint8_t> speech;                                   // the sound that speaks for it
+    uint8_t unknown_568[0x5a4 - 0x568];
+    uint32_t spawner_name;
+    addr spawner;
+    uint32_t unknown_5ac;
+    Vec moves_by;                                          // velocity
+    zge::AnyPtr ragdoll;
+    addr physics_state, physics_proxy, physics_body, physics_world;
+    uint8_t unknown_5d4[0x5e0 - 0x5d4];
+    Vec velocity_wanted, velocity_pushed;
     float next_corner[3];                                  // of its way
     uint8_t unknown_60c[0x620 - 0x60c];
     Matrix wanted;                                         // it turns to this rotation
@@ -129,14 +213,28 @@ struct AIEntity {
     enum : uint32_t { TurningLeft, TurningRight, NotTurning };
     uint32_t turning, turn_direction;
     float speed;
-    uint8_t unknown_6d4[0x704 - 0x6d4];
+    uint32_t unknown_6d4[2];
+    Ptr<List<Cloth>> cloth;
+    uint32_t unknown_6e0[2];
+    addr impulse_bone;
+    uint32_t unknown_6ec;
+    Vec impulse;
+    uint32_t unknown_700;
     addr death_animation;
-    uint8_t unknown_708[0x764 - 0x708];
+    uint32_t unknown_708[2];
+    float animation_time;
+    uint8_t unknown_714[0x764 - 0x714];
     uint32_t unknown_764;
     uint8_t unknown_768[0x7a0 - 0x768];
     float look_at[3];
     uint32_t unknown_7ac;
     float aim_at[3];
+    uint8_t unknown_7bc[0x7e8 - 0x7bc];
+    addr freeze_effect, thruster_effect;
+    static constexpr uint32_t kEffects = 8;
+    addr effect_definitions[kEffects], effects[kEffects];
+    uint32_t effect_flags[kEffects], effect_count, unknown_854;
+    Ptr<List<Component>> components;                            // hear of all changes
 
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
     const Vec& position() { return *call<Vec*>(13); }
@@ -170,6 +268,7 @@ struct AIEntity {
 };
 static_assert(offsetof(AIEntity, definition) == 0x4d0 && offsetof(AIEntity, tasks) == 0x4e4 && offsetof(AIEntity, flags_504) == 0x504);
 static_assert(offsetof(AIEntity, path) == 0x518 && offsetof(AIEntity, state) == 0x534 && offsetof(AIEntity, blocking) == 0x544);
+static_assert(offsetof(AIEntity, weapons) == 0x4f8 && offsetof(AIEntity, spawner) == 0x5a8 && offsetof(AIEntity, impulse) == 0x6f0 && offsetof(AIEntity, components) == 0x858);
 static_assert(offsetof(AIEntity, blocked) == 0x54c && offsetof(AIEntity, up) == 0x670 && offsetof(AIEntity, turn_direction) == 0x6cc);
 static_assert(offsetof(AIEntity, wanted) == 0x620 && offsetof(AIEntity, vulnerable) == 0x560 && offsetof(AIEntity, ragdoll) == 0x5c0 && offsetof(AIEntity, aim_at) == 0x7b0);
 

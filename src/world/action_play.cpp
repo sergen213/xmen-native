@@ -1,5 +1,6 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
 #include "world/actions.h"
+#include "world/entity.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -137,7 +138,7 @@ void BlockAction::show(BlockAction* self, AIEntity* entity, Reaction* r) {
     const char* const name = r->block_animation.get();
     if (!name) return;
     void* animation = entity->animation(name);
-    if (!animation) animation = entity->animation(original::default_reactions(entity, name_hash(0, "Default"))->at(0)->animation.get());
+    if (!animation) animation = entity->animation(find_reactions(entity, name_hash(0, "Default"))->at(0)->animation.get());
     self->shown = entity->animation_name(name);
     entity->blocking = 1;
     entity->play(animation, 0.15f, 4);
@@ -178,7 +179,7 @@ int BlockAction::update(BlockAction* self, AIEntity* entity, float dt) {
     return 0;
 }
 int BlockAction::end(BlockAction*, AIEntity* entity) {
-    entity->unknown_550[0] = 0;
+    entity->reaction = {};
     return 1;
 }
 int BlockAction::event(BlockAction* self, AIEntity* entity, Event* e) {
@@ -442,7 +443,7 @@ int MagicAttackAction::start(MagicAttackAction* self, AIEntity* entity, PlayTask
     original::magic_started() = 0;
     entity->tasks->forget_target();
     entity->turn_direction = uint32_t(Direction::None);
-    const AttackInfo* const info = original::find_attack(entity, data->attack);
+    const AttackInfo* const info = find_attack(entity, data->attack);
     self->animation = info->move;
     self->time = data->duration;
     self->unknown_30 = info->unknown_70;
@@ -517,7 +518,7 @@ void TeleportAction::leave(TeleportAction* self, AIEntity* entity) {
     entity->show(0);
 }
 void TeleportAction::arrive(TeleportAction* self, AIEntity* entity) {
-    if (!self->checked && !original::occupy_place(entity, &self->to, self->place)) self->data->status = Status::Failed;
+    if (self->near_target && !original::occupy_place(entity, &self->to, self->place)) self->data->status = Status::Failed;
     entity->show(1);
     if (self->smoke) original::end_effect(self->smoke);
     if (self->trail) original::pause_effect(self->trail, 1);
@@ -534,16 +535,16 @@ int TeleportAction::start(TeleportAction* self, AIEntity* entity, TeleportTask* 
     self->to = data->to;
     self->place = data->extra;
     self->animation = data->animation;
-    self->checked = data->unknown_30;
+    self->near_target = data->unknown_30;
     if (self->animation) entity->play(original::find_animation(self->animation), 0.1f, 4);
     else leave(self, entity);
     return 1;
 }
 int TeleportAction::update(TeleportAction* self, AIEntity* entity, float dt) {
     if (!self->away || !(count_down(self->time, dt) <= 0)) return 0;
-    if (self->checked) {
+    if (self->near_target) {
         const Setting* const s = entity->setting(name_hash(0, "TeleportToAirborneTargets"));
-        if (s && !s->integer && original::target_in_air(entity)) return 0;
+        if (s && !s->integer && target_is_in_air(entity)) return 0;
     }
     arrive(self, entity);
     return 1;
@@ -586,7 +587,7 @@ void end_shock(TakeDamageAction* self) {
 void TakeDamageAction::show(TakeDamageAction* self, AIEntity* entity, Reaction* r) {
     const auto find = [&](Ptr<const char> Reaction::* name) {
         void* const animation = entity->animation((r->*name).get());
-        return animation ? animation : entity->animation((original::default_reactions(entity, name_hash(0, "Default"))->at(0)->*name).get());
+        return animation ? animation : entity->animation((find_reactions(entity, name_hash(0, "Default"))->at(0)->*name).get());
     };
     entity->death_animation = r->death_animation ? guest::to_guest(find(&Reaction::death_animation)) : 0;
     void* animation = nullptr;
