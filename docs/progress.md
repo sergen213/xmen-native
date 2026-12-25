@@ -33,11 +33,11 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 13 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
-| 14 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
+| 1 to 15 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
+| 16 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
 
 Of the three danger rooms, A was finished from the real save after mission 10, and E from a rehearsal save; neither within the time for
-the extra credit. C is OPEN.
+the extra credit. C was tried twice and lost.
 
 In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later missions fit only the course after a restart.
 
@@ -48,11 +48,11 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 | Import | PASS for ZIP and folders | The supplied 2.7 GB ZIP: import, verify, damage, repair. Discs, InstallShield and several discs only with made-up media |
 | Launcher | PASS | Pages looked at in three languages |
 | Editor | PASS | 156 of 156 level files and 295 model files open; a changed value and texture work in the game |
-| AppImage | PARTIAL | An older build passed in a clean Ubuntu 24.04. The editor is not in it yet |
-| Tests | PASS | 417 of 419 on software drivers; 2 skipped (Turkish locale, real installer media) |
+| AppImage | PARTIAL | A build with the editor (b47b08e) passed import, play and the editor in a clean Ubuntu 24.04. The final one is not built yet |
+| Tests | PASS | 418 of 420 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. Win missions 14 to 28 in order, then the final proof.
+1. Win missions 16 to 28 in order, then the final proof.
 2. The two flicker fixes of the enhanced picture, checked on the card.
 3. Final AppImage with the editor.
 4. Then the rewrite as native source.
