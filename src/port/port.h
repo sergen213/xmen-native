@@ -5,7 +5,7 @@
 // the running game call them. In check mode both versions run from the same state and everything they changed is compared.
 //
 //   XMN_PORT=native|check|original   native (default) uses the C++ functions, original leaves the game alone
-//   XMN_PORT_ONLY=name,name          only these functions, and all library functions
+//   XMN_PORT_ONLY=name,name          only these functions, and all library functions; of the others the original runs, whose watch() still hears of it
 //   XMN_PORT_SAMPLES=64              comparisons for each doubling of the calls of a function; 4 is quick, 64 is for results that count
 //   XMN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
 #include "runtime/guest.h"

@@ -2,6 +2,7 @@
 #include "zge/animation.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
+#include "zge/level.h"
 #include "zge/level_grid.h"
 #include "zge/light.h"
 #include "zge/render_list.h"
@@ -11,6 +12,8 @@
 
 namespace xmn::zge {
 struct LightSearch;
+void remove_material(const void*);
+int find_zone_of_object(GraphicObject*, void*);
 void draw_bucket(RenderBucket*, uint32_t, uint32_t);
 void draw_shadowed_bucket(RenderBucket*, uint32_t, uint32_t);
 int find_light(Light*, LightSearch*);
@@ -130,6 +133,24 @@ constexpr port::Binding kLoaders[] = {
     method<&remove_scope>(0x422940, "zge::XmlScopes.remove"),
     method<plain<&XmlScopes::find>>(0x422970, "zge::XmlScopes.find"),
 };
+constexpr port::Binding kLevel[] = {
+    method<plain<&TaskList::create>>(0x442210, "zge::TaskList.create"),
+    method<plain<&TaskList::destroy>>(0x442260, "zge::TaskList.destroy"),
+    method<plain<&TaskList::add>>(0x4422a0, "zge::TaskList.add"),
+    method<plain<&TaskList::remove>>(0x4422f0, "zge::TaskList.remove"),
+    method<plain<&TaskList::run>>(0x442340, "zge::TaskList.run"),
+    function<&find_zone_of_object>(0x442390, "zge::find_zone_of_object"),
+    registers<&create_level, At::Eax, At::Eax, At::Stack>(0x442a20, "zge::create_level"),
+    function<&set_sector_size>(0x442e30, "zge::set_sector_size"),
+    function<&visit_materials>(0x443050, "zge::visit_materials"),
+    function<pick<int(VisitItem, void*)>(&visit_objects)>(0x4430d0, "zge::visit_graphic_objects"),
+    function<&level_box>(0x443160, "zge::level_box"),
+    registers<&remove_material, At::None, At::Edx>(0x443170, "zge::remove_material"),
+    function<&find_material>(0x4431b0, "zge::find_material"),
+    registers<&add_to_level, At::None, At::Eax>(0x443240, "zge::add_to_level"),
+    registers<&remove_from_level, At::None, At::Eax>(0x4432b0, "zge::remove_from_level"),
+    registers<&find_graphic_object, At::Eax, At::Ecx, At::Edx, At::Stack>(0x443330, "zge::find_graphic_object"),
+};
 constexpr port::Binding kRenderer[] = {
     function<&release_all_thrown>(0x421e80, "zge::release_all_thrown"),
     function<&release_thrown>(0x4229e0, "zge::release_thrown"),
@@ -151,6 +172,6 @@ void watch_light(const guest::Call& c, bool after) {    // see light_updated()
 } // namespace
 std::vector<std::span<const port::Binding>> light_bindings() {
     port::watch(0x460ed0, &watch_light);
-    return {kLights, kAttached, kGrid, kRenderer, kPassed, kTurns, kLoaders};
+    return {kLights, kAttached, kGrid, kRenderer, kPassed, kTurns, kLoaders, kLevel};
 }
 } // namespace xmn::zge
