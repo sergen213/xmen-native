@@ -68,7 +68,6 @@ Both must end with SAME for every mission before a commit. `OUT/functions.txt` t
 `outside`: the function reached Windows (files, graphics, sound), so that comparison could not be made. Such functions, and those that no mission calls,
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
 
-Missions in lockstep make no pictures. After changes in drawing, menus or effects also compare pictures: `scripts/parity/parity.py`.
 Only the function that is compared is new: calls of other rewritten functions from original code inside it run the original on both sides.
 Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0. When memory differs, the original
 runs again with other garbage on a moved stack, and words that it does not repeat are skipped. Where they come out equal by chance call
@@ -86,5 +85,9 @@ exact instead of excusing it, with the tools in `port/port.h`:
   `port::watch` marks it as well when the original of that function runs inside another comparison (`zge::body_updated`).
 - `undefined_number()` is the last resort: a NaN in a comparison, which excuses every word it gets into. Each use names in a comment the instruction that
   shows that the original never sets the value, and the number must reach neither a branch nor anything that matters later. At present nothing uses it.
+
+**Pictures.** The logs and the comparison of memory do not see everything that a player sees: a wrong light direction, for example, changes neither. After
+changes in the scene, lights, effects, menus or drawing, compare pictures of the same step with `XMN_PORT=native` and `XMN_PORT=original` on the software
+driver (`shot` in a script with `--lockstep`, or `scripts/parity/parity.py`) in at least three levels.
 
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.

@@ -2,30 +2,35 @@
 
 **The original program still runs inside ours.** This page counts how much of it has been replaced. How: [port-guide.md](port-guide.md).
 
-| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 1341 | 267 | 1117 | 226 | 271 | 49 | 21.9 % |
-| Scene, effects, meshes, menu engine | 2074 | 490 | 1426 | 349 | 12 | 1 | 0.5 % |
-| World: objects, spawning, AI | 3911 | 603 | 2301 | 426 | 0 | 0 | 0.0 % |
-| Missions, characters, attacks, cameras | 2114 | 490 | 1528 | 415 | 0 | 0 | 0.0 % |
-| Sound events, HUD, menus, main program | 1347 | 273 | 970 | 204 | 0 | 0 | 0.0 % |
-| Libraries for films and sound | 3017 | 545 | 512 | 88 | 0 | 0 | 0.0 % |
-| Havok | 1414 | 306 | 809 | 188 | 0 | 0 | 0.0 % |
-| Libraries | 965 | 196 | 557 | 135 | 0 | 0 | 0.0 % |
-| Havok, second part, and C library | 215 | 144 | 108 | 73 | 0 | 0 | 0.0 % |
-| Registrations at the start | 4380 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % |
-| **Together** | 20778 | 3464 | 13495 | 2250 | 4338 | 190 | 8.4 % |
+warning: world::VortexBehavior::create is bound to 0x54a170, which is no known function
+| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1127 | 231 | 334 | 68 | 29.3 % | 14 |
+| Scene, effects, meshes, menu engine | 2087 | 493 | 1432 | 349 | 40 | 6 | 1.9 % | 8 |
+| World: objects, spawning, AI | 3929 | 605 | 2310 | 427 | 862 | 145 | 33.8 % | 60 |
+| Missions, characters, attacks, cameras | 2124 | 491 | 1533 | 416 | 241 | 69 | 16.4 % | 69 |
+| Sound events, HUD, menus, main program | 1362 | 276 | 977 | 206 | 0 | 0 | 0.0 % | 0 |
+| Libraries for films and sound | 3026 | 547 | 512 | 88 | 0 | 0 | 0.0 % | 0 |
+| Havok | 1416 | 306 | 809 | 188 | 0 | 0 | 0.0 % | 0 |
+| Libraries | 968 | 196 | 559 | 135 | 0 | 0 | 0.0 % | 0 |
+| Havok, second part, and C library | 215 | 144 | 108 | 73 | 0 | 0 | 0.0 % | 0 |
+| Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
+| **Together** | 20864 | 3480 | 13534 | 2261 | 5532 | 429 | 18.8 % | 151 |
 
 Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
 code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
 
-"Rewritten" means that the running game uses the C++ function. All of these were also run beside the original from the same state, without a difference,
-unless listed here:
+"Rewritten" means that the running game uses the C++ function. "Not compared": it has not run beside the original from the same state yet. Reasons:
 
-| Function | Why not compared |
+| Functions | Why not compared |
 |---|---|
-| `zge::XmlDocument.load` | reads files; a comparison ends there. Every mission loads its data through it |
-| `zge::Entity.destroy_and_free`, `zge::Pose.shift_times`, `zge::PoseStep.release`, `zge::PoseStep.run`, `zge::add_pose_step`, `zge::normalize`, `zge::speed` | not reached on their own in the missions compared so far; tests are being written |
+| files, chunk files, packs (`zge`) | they open or read files; a comparison ends there. Equal logs of all missions and tests with known contents |
+| `reset` of every level and what belongs to it (`heroes`) | no recorded mission starts a level again; such recordings are being made |
+| helpers that only new code calls and no mission has reached alone yet | list: compare `functions.txt` with `.local/port/compared.txt` |
+
+One difference is intended: when a light turns, the original adds three words of old stack to its direction (`zge::light_updated`, 0x460ed0). In missions 1
+to 24 that happened 865,034 times. The words are mostly 1/30, an address and 0, else places in the world, and they change from step to step. We add
+0. All these lights were of kind 2, whose shader constants (0x487fc0) do not read the direction.
 
 Functions that only new code calls are compared by switching them on alone (`scripts/port/inner.sh`).
 
