@@ -247,6 +247,14 @@ def show(args):
     done, callees = rewritten(), owners_of_calls(rows)
     exe = next(p for p in (ROOT / ".local/game/X-Men").iterdir() if p.name.lower() == "xmen.exe")
     name = lambda a: done.get(a) or (rows[a]["tables"] or [rows[a]["name"]])[0] or "?" if a in rows else "?"
+    try:
+        import port_registers
+
+        image = Image(exe)
+        registers = port_registers.Registers(image.text, image.start, rows)
+    except ImportError:
+        registers = None
+        print("no analysis of registers: run this with .local/venv/bin/python")
     pseudo = open(ROOT / ".local/ghidra/Xmen.exe.c", errors="replace").read()
     for at in (int(a, 16) for a in args.address):
         row = rows[at]
@@ -254,6 +262,12 @@ def show(args):
         print("tables:", " ".join(row["tables"]) or "-", "\ncallers:", " ".join(f"{c:08x}({name(c)})" for c in row["callers"][:12]) or "-",
               "\nfirst return addresses:", " ".join(f"{c:08x}" for c in sorted(used.get(at, []))[:6]) or "-",
               "\ncallees:", " ".join(f"{c:08x}({name(c)})" for c in sorted(callees[at])) or "-")
+        if registers:
+            need, unsure = registers._inputs(at)
+            places = lambda found: " ".join(f"{r}({' '.join(f'{p:x}' for p in at_calls)})" for r, at_calls in sorted(found.items())) or "-"
+            results, kept = registers.results(at)
+            print(f"registers read as arguments: {' '.join(sorted(need)) or '-'}{' (recursive, incomplete)' if unsure else ''}; results that callers read: {places(results)}; "
+                  f"callers rely on these staying as they are: {places(kept)}")
         code = subprocess.run(["objdump", "-d", "-M", "intel", "--no-show-raw-insn", f"--start-address={at}", f"--stop-address={at + row['size']}", exe], capture_output=True, text=True).stdout
         print("\n".join(code.splitlines()[7:]))
         begin = pseudo.find(f"//==== {at:08x} ")
