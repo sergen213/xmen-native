@@ -382,8 +382,7 @@ void Iceman::update(float seconds) {
         frame.next_call(1);
         original::refresh_pose(me);
     }
-    frame.next_call(1);
-    original::draw_ice(this, seconds);
+    frame.inside(1, [&] { throw_hail(seconds); });
     frame.inside(1, [&] { continue_trail(seconds); });
     frame.next_call(1);
     port::virtual_call<void>(this, 88, seconds);

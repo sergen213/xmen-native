@@ -217,23 +217,6 @@ void TargetPictures::show(uint32_t* t) {
     } else unknown_5b4fd0(guest::to_guest(reticule.get()));
     unknown_5b4fd0(guest::to_guest(tired.get()));
 }
-TargetChoice* TargetChoice::construct() {
-    reinterpret_cast<TargetList*>(this)->construct_base();
-    table = kNightcrawlerChoiceTable;
-    best[0] = best[1] = -3.40282347e+38f;
-    least[0] = least[1] = least[2] = 3.40282347e+38f;
-    unknown_48 = 0;
-    unknown_58 = 0.5f;
-    unknown_5c = unknown_60 = 0;
-    return this;
-}
-TargetChoice* TargetChoice::construct_for(Hero* h) {
-    construct();
-    at(this, 0x1c) = 0;
-    table = kMeleeChoiceTable;
-    hero = keep(h);
-    return this;
-}
 // His way goes on where the camera looks, but level.
 void update_nightcrawler_look(Nightcrawler* n, float seconds) {
     static const float kZero = 0;

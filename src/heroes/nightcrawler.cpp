@@ -350,7 +350,7 @@ void Nightcrawler::create_parts() {
         return room ? construct(room) : nullptr;
     };
     target = keep(make(0xf0, [&](void* r) { return reinterpret_cast<Target*>(static_cast<TeleportList*>(r)->construct_for(this)); }));
-    vault_targets = keep(make(0xa0, [&](void* r) { return original::make_vault_targets(r, this); }));
+    vault_targets = keep(make(0xa0, [&](void* r) { return reinterpret_cast<List*>(static_cast<AttackList*>(r)->construct_for(this)); }));
     unknown_f80 = keep(make(0x70, [&](void* r) { return static_cast<TargetChoice*>(r)->construct(); }));
     unknown_f7c = keep(make(0x80, [&](void* r) { return static_cast<TargetChoice*>(r)->construct_for(this); }));
     target_pictures = keep(make(0x14, [&](void* r) { return static_cast<TargetPictures*>(r)->construct(this); }));

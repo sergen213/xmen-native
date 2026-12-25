@@ -11,7 +11,8 @@ struct NightcrawlerCommands : Commands {
     uint8_t unknown_00c[3], unknown_00f;
     uint8_t unknown_010[0xf0 - 0x10];
     float unknown_0f0, unknown_0f4;
-    uint8_t unknown_0f8[0x74c - 0xf8];
+    float stick[2];                                // f8: across, ahead
+    uint8_t unknown_100[0x74c - 0x100];
     Ptr<Nightcrawler> hero;                        // 74c
     uint8_t unknown_750[0x7a4 - 0x750];
     float since_attacked, unknown_7a8, since_teleport; // 7a4: seconds

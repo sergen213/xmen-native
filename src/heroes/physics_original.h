@@ -31,4 +31,6 @@ inline constexpr auto set_capsule = method<void(uint8_t*, const CapsuleSettings*
 inline constexpr auto set_capsule_shape = method<void(uint8_t*, const CapsuleSettings*)>(0x70fd00);
 inline constexpr auto listen_to_capsule = method<void(Capsule*, addr)>(0x710680);
 inline constexpr auto ignore_capsule = method<void(Capsule*, addr)>(0x710630);
+inline constexpr auto set_box_of_phantom = method<void(uint8_t*, const zge::Box*)>(0x6fb380);
+inline constexpr auto cast_ray_in_phantom = method<void(uint8_t*, const void*, void*)>(0x6fb480);
 } // namespace xmn::heroes::original

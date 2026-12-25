@@ -107,11 +107,6 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
 
 // ---- damage --------------------------------------------------------------------------------------------------------------------
 namespace {
-// Once blood sprayed in a random direction. The direction is still made, and the numbers count.
-void spray_blood(Wolverine* w) {
-    for (uint32_t i = 0; i < 3; ++i) next_random();
-    w->position();
-}
 }
 uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
     constexpr uint32_t kFriendly = 1, kFurious = 0x800;
@@ -205,7 +200,7 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
     if (counts) {
         if (hurts) {
             add_fury(by_furious ? StepTuning::fury_per_damage_by_furious : StepTuning::fury_per_damage);
-            spray_blood(this);
+            place_of_wound(this);
             if (!*original::invincible) set_healable(float(x87(healable) - severe));
             lose();
             since_damage = 0;

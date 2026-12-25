@@ -297,6 +297,28 @@ inline constexpr auto read_point = plain<void(uint32_t, uint32_t, Vector*)>(0x45
 inline constexpr auto start_box = plain<void(zge::Box*, const Vector*)>(0x4759d0), widen_box = plain<void(zge::Box*, const Vector*)>(0x475a00);
 inline constexpr auto material_of = plain<uint32_t(Collidable*)>(0x4575d0);
 inline constexpr auto lets_teleport = plain<uint32_t(uint32_t)>(0x4de8f0);
+inline constexpr addr kAttackListTable = 0x7cd644, kTargetCameraTable = 0x7cd60c, kWallHitTable = 0x7c3e58, kUnknownTargetType1 = 0x825650, kUnknownTargetType2 = 0x82c95c;
+inline constexpr auto find_damage_rule = method<const uint8_t*(HealthState*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4ceb60);
+inline constexpr auto read_wanted_direction = method<void(Commands*, Vector*)>(0x58ba50);
+inline constexpr auto lock_button = plain<uint32_t()>(0x58adf0);
+inline constexpr auto can_look_for_targets = method<uint32_t(Commands*)>(0x589620);
+inline constexpr auto side_of_stick = plain<uint32_t(float, float)>(0x5824f0);
+inline constexpr auto is_held_down = plain<bool(uint32_t, uint32_t)>(0x4cdb30), is_pressed_now = plain<bool(uint32_t, uint32_t)>(0x4cdb50);
+inline constexpr auto seconds_of_step = plain<zge::x87()>(0x4d7ef0);
+inline constexpr auto make_camera_behaviour = method<void(uint8_t*, void*, uint32_t)>(0x5c5500);
+inline constexpr auto destroy_target_camera = method<void(uint8_t*)>(0x5c5850);
+inline constexpr auto add_camera = method<void(uint8_t*, uint8_t*)>(0x5c1330);
+inline constexpr auto remove_camera = method<void(uint8_t*, uint8_t*)>(0x5c1410);
+inline constexpr addr kIceHitTable = 0x7cc464, kPlowText = 0x7cc854, kHailUpgrades = 0x8c5410;
+inline constexpr auto make_hit_place = method<void(HitPlace*)>(0x4dfa30);
+inline constexpr auto make_attack_info = method<void(AttackInfo*)>(0x50b820);
+inline constexpr auto projectile_kind = plain<void*(uint32_t)>(0x4da9d0);
+inline constexpr auto read_velocity_of_target = method<void(Commands*, uint32_t, Vector*)>(0x585990);
+inline constexpr auto lead_target = plain<void(const void*, Vector*)>(0x4e0d90);
+inline constexpr auto limit_direction = plain<void(Vector*, const Vector*, const Vector*, float)>(0x4e07e0);
+inline constexpr auto invert_matrix = plain<void(Matrix*, const Matrix*)>(0x410280);
+inline constexpr port::OriginalAt<zge::x87(zge::x87), port::At::St0, port::At::St0> arc_sine{0x7759fe};
+inline constexpr auto throw_projectile = plain<void(uint32_t, const Vector*, const Quaternion*, uint32_t, Hero*, uint32_t, float, addr)>(0x4db120);
 inline constexpr auto unknown_589710 = method<void(Commands*)>(0x589710);
 struct PadSettings { uint32_t device; uint8_t unknown_04[0xc0]; uint8_t flags, unknown_c5[7]; }; // one for each controller
 static_assert(sizeof(PadSettings) == 0xcc);
@@ -465,7 +487,6 @@ inline constexpr auto sound_of_ground = plain<uint32_t(uint32_t, uint32_t)>(0x4f
 inline constexpr auto make_voice = method<void(Voice*, uint32_t)>(0x60a150);
 inline constexpr auto forget_voice = method<void(Voice*)>(0x60ae30);
 inline constexpr auto set_voice = method<void(addr, const Voice*)>(0x60ac20);
-inline constexpr auto make_vault_targets = method<Nightcrawler::List*(void*, Hero*)>(0x5e3bf0);
 inline constexpr auto turn_around = plain<void(Vector*, const Vector*, int32_t)>(0x40f8f0);
 inline constexpr auto across = plain<void(Vector*, addr, const Vector*)>(0x4ec200);    // the part at a right angle to the first direction
 inline constexpr auto look_along = plain<void(Matrix*, const Vector*)>(0x4dfec0);
@@ -493,7 +514,6 @@ inline constexpr addr kArmDown = 0x85cf00;
 inline constexpr auto end_series = method<void(addr)>(0x61ca40);
 inline constexpr auto unknown_4cc4a0 = plain<void(Hero*, float, uint32_t)>(0x4cc4a0);
 inline constexpr auto read_view = method<void(uint32_t, Matrix*)>(0x5c1500);
-inline constexpr auto draw_ice = method<void(Hero*, float)>(0x5d37d0);
 inline constexpr auto update_slide_sound = method<void(addr, addr, float, const Vector*, uint32_t)>(0x5be300);
 inline constexpr auto update_ice_sound = method<void(addr, uint8_t*, float, const Vector*, const Matrix*, uint32_t, uint32_t)>(0x6095c0);
 
@@ -579,5 +599,5 @@ template <class T> struct Tuning {
     addr at;
     operator T() const { return guest::ref<T>(at); }
 };
-inline constexpr Tuning<float> grind_radius{0x8c7078}, usual_flight_speed{0x8c8554}, iceman_reach{0x8d7f70}, iceman_angle_weight{0x8d7f88}, iceman_distance_weight{0x8d7fa0}, blow_push{0x82e710};
+inline constexpr Tuning<float> grind_radius{0x8c7078}, usual_flight_speed{0x8c8554}, iceman_reach{0x8d7f70}, iceman_angle_weight{0x8d7f88}, iceman_distance_weight{0x8d7fa0}, blow_push{0x82e710}, eye_height{0x7c3e64}, hail_angle{0x8c7ed0};
 } // namespace xmn::heroes::original

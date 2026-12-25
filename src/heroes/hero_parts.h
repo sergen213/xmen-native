@@ -59,6 +59,7 @@ void reset_wolverine(Wolverine*);
 void make_wounds(Wolverine*);
 void make_hit_spheres(Wolverine*);
 void make_layers(Iceman*);
+const Vector* place_of_wound(Entity*);
 void make_ray_phantom(Iceman*);
 void forget_pose(Iceman*);
 void switch_trail(Iceman*, uint32_t on);
@@ -95,18 +96,4 @@ struct TargetPictures {                            // of Nightcrawler: where he 
     TargetPictures* destroy(uint32_t release);
     void show(uint32_t* at);
 };
-struct TargetChoice {                              // lists of targets that Nightcrawler and Iceman choose from
-    uint32_t table;
-    uint8_t unknown_04[0x3c];
-    float best[2];                                 // 40
-    uint32_t unknown_48;
-    float least[3];                                // 4c
-    float unknown_58;
-    uint32_t unknown_5c, unknown_60;
-    uint8_t unknown_64[0xc];
-    Ptr<Hero> hero;                                // 70
-    TargetChoice* construct();
-    TargetChoice* construct_for(Hero*);
-};
-static_assert(offsetof(TargetChoice, hero) == 0x70);
 } // namespace xmn::heroes
