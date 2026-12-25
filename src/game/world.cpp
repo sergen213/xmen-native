@@ -106,12 +106,13 @@ Thing read_thing(addr object, const Type& type) {
 }
 
 // The mission's own program is an object of a class xmen<Level>DLL_Mission with its state at +4. Only its update function knows
-// where it is: the entity "funcUpdate" (hash 0x8a03ca5) calls it, and it starts with mov ecx, [address of the object].
+// where it is: the entity "funcUpdate" (hash 0x8a03ca5) calls it, and it starts with mov ecx, [address of the object]. When src/heroes has
+// replaced it, a jump covers the first five bytes, and the address still stands behind them.
 int mission_step(addr level) {
     const addr function = guest::thiscall(0x43abd0, level + 0x38, {0x8a03ca5}), code = function ? global<addr>(function + 0x2c) : 0;
     if (code < 0x401000 || code >= 0x7a5000) return -1;
     for (addr a = code; a < code + 16; ++a)
-        if (global<uint8_t>(a) == 0x8b && global<uint8_t>(a + 1) == 0x0d)
+        if ((global<uint8_t>(a) == 0x8b || a == code + 4) && global<uint8_t>(a + 1) == 0x0d)
             if (const addr mission = global<addr>(global<addr>(a + 2))) return global<int>(mission + 4);
     return -1;
 }
