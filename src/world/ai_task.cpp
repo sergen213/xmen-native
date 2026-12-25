@@ -1,0 +1,58 @@
+#include "world/ai_task.h"
+
+namespace xmn::world {
+int release_task(TaskData* t) {
+    if (--t->references) return 0;
+    give(original::task_pool(), t);
+    return 1;
+}
+PlayTask* new_play_task(uint32_t animation, float duration, uint32_t face_target, float blend) {
+    PlayTask* const t = new_task<PlayTask>();
+    t->animation = animation;
+    t->duration = duration;
+    t->unknown_18 = 0;
+    t->face_target = face_target;
+    t->has_place = 0;
+    t->blend = blend;
+    return t;
+}
+AttackTask* new_attack_task(uint32_t kind) {
+    AttackTask* const t = new_task<AttackTask>();
+    t->kind = kind;
+    t->detail = t->stance = 0;
+    t->number_1c = t->number_20 = t->number_24 = t->number_28 = t->number_2c = t->number_30 = 0;
+    return t;
+}
+MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float unknown_40, uint32_t unknown_3c, uint32_t unknown_38) {
+    MoveTask* const t = new_task<MoveTask>();
+    if (to_is_local) copy_place(t->to, to);
+    else t->to = to;
+    copy_place(t->from, from);
+    t->unknown_30 = 0;
+    t->animation = animation;
+    t->unknown_38 = unknown_38;
+    t->unknown_3c = unknown_3c;
+    t->unknown_40 = unknown_40;
+    return t;
+}
+TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t unknown_30, float time) {
+    TeleportTask* const t = new_task<TeleportTask>();
+    t->animation = animation;
+    if (to) t->to = *to;
+    else {
+        t->to = {};
+        port::garbage(&t->to, sizeof t->to);
+    }
+    t->unknown_30 = unknown_30;
+    t->time = time;
+    t->extra = 0;
+    return t;
+}
+int add_task(TaskRunner* runner, Task task, TaskData* data) {
+    if (data) ++data->references;
+    runner->next[runner->next_count] = uint32_t(task);
+    runner->next_data[runner->next_count] = to_ptr(data);
+    ++runner->next_count;
+    return 1;
+}
+} // namespace xmn::world

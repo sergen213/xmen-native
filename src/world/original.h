@@ -1,0 +1,301 @@
+#pragma once
+// Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
+#include "world/base.h"
+
+namespace xmn::world {
+struct AIEntity;
+struct Behavior;
+struct Action;
+struct TaskRunner;
+struct ReactionSet;
+struct BehaviorKind;
+struct BehaviorTree;
+struct BehaviorRecord;
+struct BehaviorSettings;
+struct CoverNode;
+struct Team;
+struct TeamManager;
+struct SightManager;
+struct Places;
+struct AIPlaces;
+struct Ray;
+struct RayHits;
+struct TargetInfo;
+struct AttackInfo;
+struct TaskData;
+struct Setting;
+struct RunningBehaviors;
+struct ActionTimes;
+struct BehaviorLibrary;
+struct BehaviorRecords;
+struct Entity;                                             // anything in the scene
+
+// A text of the program, for original functions that take one.
+struct OriginalText {
+    addr at;
+    operator const char*() const { return guest::ptr<const char>(at); }
+};
+
+namespace original {
+using port::Convention;
+template <class S> constexpr port::Original<S> plain(addr at) { return {"xmen", at, Convention::Cdecl}; }
+template <class S> constexpr port::Original<S> method(addr at) { return {"xmen", at, Convention::Thiscall}; }
+
+// ---- engine
+inline constexpr auto format_text = plain<const char*(const char* format, uint32_t)>(0x407610);  // one of four buffers in turn
+inline constexpr auto dynamic_cast_to = plain<void*(void* object, int, addr from, addr to, int)>(0x7759f8);
+inline constexpr auto normalized_ones = plain<float(Vec* to, const Vec* from)>(0x405020);
+inline constexpr auto rotate_by = plain<void(Vec* to, const Vec* rotation, const Vec* from)>(0x41c810);
+inline constexpr auto rotate_about_y = plain<void(Vec* to, const Vec* from, int32_t steps)>(0x40f8f0);
+inline constexpr auto rotate_matrix = plain<void(Matrix* to, const Matrix* from, int32_t steps)>(0x410000);
+inline constexpr auto playing_length = plain<x87(addr model)>(0x403290);
+inline constexpr auto playing_time = plain<void(addr model, float* to)>(0x402020);
+inline constexpr auto set_playing_time = plain<void(addr model, float)>(0x402070);
+inline constexpr auto rotate_about_x = plain<void(Vec* to, const Vec* from, int32_t steps)>(0x40f870);
+inline constexpr port::OriginalAt<x87(x87), port::At::St0, port::At::St0> arc_sine{0x7759fe}; // of the C library
+inline constexpr auto update_figure = plain<void(addr model, int, int)>(0x457130);
+inline constexpr auto matrix_along = plain<void(Matrix* to, Vec* direction)>(0x5b2700);
+inline constexpr auto rotation_of = plain<void(Vec* quaternion, const Matrix*)>(0x41bf40);
+inline constexpr auto matrix_from_physics = plain<void(Matrix* to, const Matrix* from)>(0x4577d0);
+inline constexpr auto matrix_to_physics = plain<void(Matrix* to, const Matrix* from)>(0x457840);
+inline constexpr auto find_animation = plain<void*(uint32_t name)>(0x4017b0);
+inline constexpr auto animation_length = plain<x87(void* animation)>(0x41af20);
+inline constexpr auto animation_finished = plain<int(addr model)>(0x4018d0);
+inline constexpr auto find_path = plain<void*(uint32_t name)>(0x438f20);
+inline constexpr auto on_screen = plain<int(const Vec* place)>(0x4e11f0);
+
+// ---- navigation mesh
+inline constexpr auto find_nav_node = plain<addr(addr start, const Vec* place, addr* two_nodes, int)>(0x437890);
+inline constexpr auto nearest_nav_node = plain<addr(const Vec* place)>(0x437760);
+inline constexpr auto nav_neighbour = plain<addr(addr node, uint32_t)>(0x437e40);
+
+inline constexpr auto closest_point = plain<void(addr node, Vec* to, const Vec* from)>(0x437a30);
+inline constexpr auto is_way_free = plain<int(const Vec* from, const Vec* way, float length, float step)>(0x438a00);
+inline constexpr auto search_way = plain<void(void* way, uint32_t)>(0x437eb0);
+inline constexpr auto stop_way_search = plain<void(void* way)>(0x437f60);
+inline constexpr addr kWayCost = 0x437f90, kWalkTable = 0x7bc728;
+inline uint32_t& corner_kind() { return guest::ref<uint32_t>(0x827d28); }
+inline uint32_t& way_kind() { return guest::ref<uint32_t>(0x827d2c); }
+inline Pool& walk_pool() { return guest::ref<Pool>(0x8ccdf0); }
+inline float& flying_walk_speed() { return guest::ref<float>(0x827f88); }
+
+// ---- paths of the level
+inline constexpr auto path_flags = plain<uint32_t(addr path)>(0x438f40);
+inline constexpr auto path_length = plain<x87(addr path)>(0x438f50);
+inline constexpr auto nearest_segment = plain<uint32_t(addr path, const Vec* place)>(0x438fa0);
+inline constexpr auto closest_on_path = plain<float(addr path, const Vec* place, uint32_t* segment, float* unknown, float within)>(0x4e13f0);
+inline constexpr auto path_place = plain<const Vec*(addr path, float at)>(0x4391c0);
+inline constexpr auto path_direction = plain<Vec*(addr path, float at)>(0x439390);
+inline float& spline_approach_speed() { return guest::ref<float>(0x827b70); }
+inline float& spline_braking() { return guest::ref<float>(0x827b74); }
+inline float& spline_acceleration() { return guest::ref<float>(0x827b78); }
+inline float& spline_speed_part() { return guest::ref<float>(0x8cc848); }     // for developers
+inline float& spline_distance_part() { return guest::ref<float>(0x8cc84c); }
+inline float& spline_near() { return guest::ref<float>(0x8cc87c); }
+inline float& spline_patience() { return guest::ref<float>(0x8cc8c4); }
+inline float& spline_vreg_approach_speed() { return guest::ref<float>(0x827ba4); }
+inline const Vec& character_velocity(const void* character) { return guest::ref<Vec>(guest::ref<addr>(guest::to_guest(character) + 0xd0) + 0x360); }
+inline int32_t& alarm_level() { return guest::ref<int32_t>(0x8cb478); }
+
+// ---- places for the artificial intelligence
+
+inline Places& places() { return guest::ref<Places>(0x8cb2c0); }
+inline Ptr<AIPlaces>& ai_places() { return guest::ref<Ptr<AIPlaces>>(0x8cb488); }
+inline constexpr auto collect_objects = plain<uint16_t(void* list, uint32_t type, uint32_t name)>(0x435160);
+inline constexpr auto forget_objects = plain<void(void* list)>(0x435230);
+inline constexpr auto for_each_nav_node = plain<void(addr visit, uint32_t)>(0x437de0);
+inline constexpr auto nav_node_near = plain<const Vec*(const Vec* place, uint8_t kind)>(0x4377b0);
+inline constexpr auto nav_node_at = plain<const Vec*(const Vec* place)>(0x437760);
+inline constexpr addr kCollectPatrolPlace = 0x516a30, kLookOut = 0x519d90;
+
+// ---- targets and teams
+inline Ptr<SightManager>& sight_manager() { return guest::ref<Ptr<SightManager>>(0x8cb48c); }
+inline Vec& local_result() { return guest::ref<Vec>(0x8cb490); }
+inline Vec& local_turned() { return guest::ref<Vec>(0x8cb4a0); }
+inline Vec& local_vector() { return guest::ref<Vec>(0x8cb4b0); }
+inline Vec& local_inverse() { return guest::ref<Vec>(0x8cb4c0); }
+inline constexpr auto conjugate = plain<void(Vec* to, const Vec* quaternion)>(0x41c160);
+inline constexpr auto multiply_rotations = plain<void(Vec* to, const Vec* a, const Vec* b)>(0x41bc50);
+inline constexpr addr kCalmSight = 0x51a150, kAlertSight = 0x519f60, kSightedEvent = 0x7babf0, kLostSightEvent = 0x7bac10;
+inline constexpr auto find_bone = plain<addr(addr skeleton, uint32_t name)>(0x45b180);
+inline constexpr auto bone_place = plain<void(addr skeleton, addr bone, const Vec* offset, Vec* to, int)>(0x45b1b0);
+inline constexpr auto bone_matrix = plain<Matrix*(addr skeleton, addr bone, Matrix* to, int)>(0x45b370);
+inline constexpr auto look_matrix = plain<Matrix*(Matrix* to, const Vec* from, const Vec* at, addr up)>(0x44c830);
+inline constexpr auto invert = plain<Matrix*(Matrix* to, const Matrix*)>(0x410280);
+inline constexpr auto is_teleporting = method<int(void* nightcrawler)>(0x5d6820);
+inline Ptr<TeamManager>& team_manager() { return guest::ref<Ptr<TeamManager>>(0x8cc4fc); }
+inline constexpr auto nearest_team = method<Team*(TeamManager*, AIEntity*, float within)>(0x52a9e0);
+
+// ---- physics
+inline constexpr addr kRayHitsTable = 0x7bba50;
+inline constexpr auto physics_world = plain<void*()>(0x41d7e0);
+inline constexpr auto cast_ray = method<void(void* world, const Ray*, RayHits*)>(0x6f5f20);
+inline constexpr auto entity_of_body = plain<void*(addr body)>(0x4e0630);
+inline constexpr auto entity_of_ground = plain<void*(addr body)>(0x41e4f0);
+inline constexpr auto grow_array = plain<void(void* array, uint32_t bytes)>(0x6d2430);
+inline addr allocate_physics(uint32_t bytes) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, 0x14); }
+// Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
+inline void release_physics(addr memory, uint32_t bytes) {
+    port::garbage(guest::ptr(memory), bytes);
+    port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, 0x14);
+}
+inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
+inline constexpr auto can_stand = plain<int(const Vec* place)>(0x438990);
+inline constexpr auto target_speed_factor = plain<float(AIEntity*)>(0x52c0b0);
+inline constexpr auto player_character = plain<void*(uint32_t)>(0x5cd600);
+inline constexpr auto player_object = plain<addr(uint32_t)>(0x4da660);
+
+// ---- tasks
+inline constexpr auto game_registries = plain<addr()>(0x4cde30);
+inline constexpr auto create_task = method<Action*(addr registry, uint32_t name, int)>(0x442340);
+inline constexpr auto run_sequence = method<int(TaskRunner*)>(0x50e570);
+inline constexpr auto runtime_type = plain<addr(void* object)>(0x775a1c);
+inline constexpr auto type_name = method<const char*(addr type)>(0x775a16);
+inline constexpr auto set_animation_speed = plain<void(addr model, float)>(0x401850);
+inline constexpr auto animation_speed = plain<x87(addr model)>(0x401870);
+inline constexpr auto skeleton_point = method<int(void* character, uint32_t bone, Vec* to)>(0x5cc4a0);
+inline constexpr auto watch_player = plain<addr()>(0x516c30);
+inline constexpr auto tell_alarm = method<void(addr, int)>(0x516bf0);
+inline constexpr auto say = method<void(AIEntity*, uint32_t name)>(0x523be0);
+inline constexpr auto say_target_lost = method<void(AIEntity*)>(0x523c30);
+inline float& startle_distance() { return guest::ref<float>(0x8cc460); }
+struct TaskKind { uint32_t priority, unknown_4, name, unknown_0c, next; };
+inline TaskKind& task_kind(uint32_t task) { return guest::ref<TaskKind>(0x826fac + task * 20); }
+
+// ---- drawing and effects
+inline constexpr auto play_hit_effect = method<int(addr effects, void* hit, uint8_t)>(0x5a4a40);
+inline constexpr auto play_blocked_effect = method<int(addr effects, const uint32_t* sound, const Vec* place, int, uint32_t material, int)>(0x5a4ea0);
+inline constexpr auto middle_of = method<void(void* entity, Vec* to)>(0x45e380);
+inline constexpr auto part_finished = plain<int(addr model, uint32_t part)>(0x401930);
+inline constexpr auto set_visible = plain<void(addr model, int)>(0x40d580);
+inline constexpr auto hide_parts = plain<void(addr model)>(0x402810);
+inline constexpr auto show_parts = plain<void(addr model)>(0x402840);
+inline constexpr auto set_opacity = plain<void(addr look, int)>(0x411f40);
+inline constexpr auto look_of = method<addr(AIEntity*)>(0x4128d0);
+inline constexpr auto name_of_figure = plain<const char*(addr model)>(0x40d5d0);
+inline constexpr auto find_effect = plain<addr(uint32_t name)>(0x4df9b0);
+inline constexpr auto effect_memory = plain<addr(uint32_t bytes)>(0x5e5440);
+inline constexpr auto construct_effect = method<addr(addr memory, addr definition, int)>(0x5e5480);
+inline constexpr auto ending_effect_memory = plain<addr(uint32_t bytes)>(0x5e5b50);
+inline constexpr auto construct_ending_effect = method<addr(addr memory, addr definition, int)>(0x5e5a80);
+inline constexpr auto attach_effect = method<void(addr effect, addr model, int)>(0x43bab0);
+inline constexpr auto release_object = plain<void(addr)>(0x40a3b0);
+inline constexpr auto start_figure_effect = method<void(addr effects, uint32_t name, addr model, addr* to, int)>(0x5a4bd0);
+inline constexpr auto figure_effect = method<addr(addr effects, uint32_t name)>(0x5a4730);
+inline constexpr auto effect_of_name = plain<addr(uint32_t name)>(0x44ea60);
+inline constexpr auto hold_effect = method<void(addr* reference, addr)>(0x44f7b0);
+inline constexpr auto drop_effect = method<void(addr* reference)>(0x44f790);
+inline constexpr auto end_effect = method<void(addr)>(0x44e950);
+inline constexpr auto pause_effect = method<void(addr, int)>(0x44e8d0);
+inline constexpr auto destruct_event = method<void(void*)>(0x468fe0);
+inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50, kActionTable = 0x7ad5e4;
+
+
+// ---- weapons
+inline constexpr auto find_child = plain<addr(addr model, uint32_t name)>(0x40db80);
+inline constexpr auto matrix_of_child = plain<const Matrix*(addr child)>(0x40cfa0);
+inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db120);
+inline constexpr auto start_sound = method<int(void* source, addr sound, int, const Vec* where, int, int, int, int, int, int, int, int, int)>(0x607a20);
+
+// ---- entity
+inline addr newest_projectile() { return guest::ref<addr>(0x8c3ba8); }
+inline constexpr auto set_melee = method<void(addr component, uint32_t on, float time)>(0x538a40);
+inline constexpr auto set_phantom_melee = method<void(addr component, uint32_t on, float time)>(0x539540);
+inline constexpr auto show_melee = method<void(addr component, uint32_t on)>(0x5385d0);
+inline constexpr auto show_gun = method<void(addr component, uint32_t on)>(0x53a0e0);
+inline constexpr auto find_transition = plain<addr(uint32_t name)>(0x4df9b0);
+inline constexpr auto construct_transition = method<addr(addr memory, addr definition, uint32_t)>(0x5e5a80);
+inline Pool& transition_pool() { return guest::ref<Pool>(0x8d8008); }
+inline constexpr auto delete_effect = plain<addr(addr)>(0x40a3b0);
+inline constexpr auto activate_object = method<int(AIEntity*)>(0x4f0db0);
+inline uint32_t& scene_runs() { return guest::ref<uint32_t>(0x8c17f8); } // a cut scene of the game's engine
+inline uint32_t& scene_hides_enemies() { return guest::ref<uint32_t>(0x8c17f0); }
+inline constexpr auto stop_watching = method<void(void* entity, addr* watcher)>(0x413a10);
+inline constexpr auto watch = method<void(void* entity, addr* watcher)>(0x4139b0);
+inline constexpr auto game_objects = plain<addr()>(0x4cde30);
+inline addr named_objects() { return guest::ref<addr>(game_objects() + 0xc) + 0x38; }
+inline constexpr auto find_named = method<addr(addr objects, uint32_t name)>(0x43abd0);
+struct TargetList { Ptr<AIEntity> chooser; Ptr<Entity> before; uint32_t targets[8]; addr order, choice; };
+struct SharedTargetList : TargetList {};
+inline constexpr auto shared_target_list = plain<SharedTargetList*()>(0x519c20);
+inline constexpr auto fill_target_list = method<void(SharedTargetList*)>(0x519c70);
+inline constexpr auto first_target = method<void*(void* targets, addr test)>(0x5e2350);
+inline constexpr auto update_cloth = method<void(void*, float dt)>(0x4e4ee0);
+inline constexpr auto set_ragdoll_part = method<void(void*, float)>(0x46b640);
+inline constexpr auto open_pool = method<void(void* pools, int open, int which)>(0x4cf040);
+inline constexpr auto pool_is_open = method<int(void* pools, int which)>(0x4cf020);
+inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
+inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
+inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
+inline constexpr auto voice_place = method<const Vec*(AIEntity*, addr)>(0x4ef5d0);
+inline constexpr auto play_sound = method<int(const void* sound, const Vec* where, int, int, float volume)>(0x60ab80);
+inline constexpr auto named_voice = method<void*(addr sound, uint32_t name, uint32_t otherwise)>(0x4f0f20);
+inline constexpr auto after_spawn = method<void(AIEntity*)>(0x524c50);
+inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
+inline constexpr auto named_text = method<addr(void* definition, uint32_t name)>(0x50ee30);
+inline constexpr auto find_setting = method<Setting*(void* definition, uint32_t name)>(0x50ef10);
+inline constexpr auto reachable = method<addr(AIEntity*, const Vec* place, int, int)>(0x528330);
+inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
+inline constexpr addr kAnimationEvent = 0x529390;
+
+// ---- behaviours
+inline constexpr auto forget_behaviors = method<void(BehaviorLibrary*, uint32_t name)>(0x51f130);
+inline constexpr addr kBehaviorTable = 0x7bac44;           // virtual table of the class AIBehavior itself
+inline constexpr addr kDeleteRecord = 0x51ba40, kUpdateRecord = 0x51ba80, kCompareNumbers = 0x4043d0; // functions of the original
+inline BehaviorKind* behavior_kinds() { return guest::ptr<BehaviorKind>(0x8cb6d8); }
+inline uint32_t& registries() { return guest::ref<uint32_t>(0x8cbed8); }
+inline zge::AnyPtr& registry() { return guest::ref<zge::AnyPtr>(0x8cbedc); }
+inline Ptr<zge::Pool>& record_memory() { return guest::ref<Ptr<zge::Pool>>(0x8cb5ac); }
+inline uint32_t& record_users() { return guest::ref<uint32_t>(0x8cb5b0); }
+inline float& record_time_step() { return guest::ref<float>(0x8cb5b4); }
+inline Ptr<zge::Pool>& node_memory() { return guest::ref<Ptr<zge::Pool>>(0x8cbee0); }
+inline Ptr<zge::Pool>& pair_memory() { return guest::ref<Ptr<zge::Pool>>(0x8cbee4); }
+inline uint32_t& read_trees() { return guest::ref<uint32_t>(0x8cbee8); }
+inline Ptr<BehaviorLibrary>& behavior_library() { return guest::ref<Ptr<BehaviorLibrary>>(0x8cbeec); }
+inline Ptr<zge::Pool>& library_memory() { return guest::ref<Ptr<zge::Pool>>(0x8cbef0); }
+inline constexpr auto read_times = plain<ActionTimes*(void* xml, const char* tree)>(0x51b790);
+
+// ---- files of the engine
+inline addr allocate(uint32_t bytes) { return guest::to_guest(zge::operator_new(bytes)); }
+inline constexpr auto allocate_array = plain<addr(uint32_t bytes)>(0x405180);
+inline constexpr auto milliseconds = plain<uint32_t()>(0x422ef0);
+inline constexpr auto format_text_of_text = plain<const char*(const char* format, const char*)>(0x407610);
+inline constexpr auto construct_xml = method<void(void* xml)>(0x407800);
+inline constexpr auto destruct_xml = method<void(void* xml)>(0x407880);
+inline constexpr auto load_xml = method<bool(void* xml, const char* name)>(0x407c10);
+inline constexpr auto next_element = method<bool(void* xml, const char* name)>(0x407dc0);
+inline constexpr auto enter_element = method<bool(void* xml)>(0x407f50);
+inline constexpr auto leave_element = method<bool(void* xml)>(0x407fd0);
+inline constexpr auto element_name = method<uint32_t(void* xml)>(0x408120);
+inline constexpr auto read_attribute = method<void*(void* xml, void* to, const char* name)>(0x4081e0);
+inline constexpr auto upper_case = plain<const char*(const char*)>(0x4075d0);
+inline addr scan_text() { return guest::ref<addr>(0x85cbf0); } // sscanf of the C library
+
+// ---- variables and types
+inline constexpr auto find_object = plain<void*(uint32_t name, int)>(0x505cd0);
+inline constexpr auto construct_lightning = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t, uint32_t)>(0x53d7c0);
+inline constexpr auto construct_quake = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t)>(0x53dd50);
+inline constexpr addr kSilvSamType = 0x827c54;
+inline float& magic_time() { return guest::ref<float>(0x8cc964); }
+inline uint32_t& magic_started() { return guest::ref<uint32_t>(0x8cc968); }
+inline float& arrival_distance() { return guest::ref<float>(0x8ccde0); }
+inline float& death_fade_time() { return guest::ref<float>(0x8ccbe8); }
+inline uint8_t& bodies_hide() { return guest::ref<uint8_t>(0x8cc244); }
+inline Vec& nowhere() { return guest::ref<Vec>(0x4aaf480); } // (0, 0, 0)
+inline Pool& task_pool() { return guest::ref<Pool>(0x8cb298); }
+struct Reach { float degrees, up, ahead, distance; };
+inline Reach& reach(uint32_t direction) { return guest::ref<Reach>(0x827fb0 + direction * 16); }
+inline Vec& last_free_place() { return guest::ref<Vec>(0x8cde90); }   // results of has_room, which nobody else reads
+inline Vec& room_start() { return guest::ref<Vec>(0x8cdea0); }
+inline Vec& room_end() { return guest::ref<Vec>(0x8cdeb0); }
+
+inline constexpr addr kEntityType = 0x8bafd0, kAIEntityType = 0x823058, kCharacterType = 0x82303c, kTargetableDestructibleType = 0x826c30,
+    kTargetType = 0x8256dc, kTargetableType = 0x825694, kNightcrawlerType = 0x8276f4, kDamageableType = 0x82512c, kSpawnerType = 0x8250c8;
+template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(dynamic_cast_to(entity, 0, kEntityType, to, 0)); }
+} // namespace original
+
+namespace text {
+inline constexpr OriginalText kNameNotActivated{0x7fa158}, kRun{0x7bd604}, kWalk{0x7bbd24}, kIdle{0x7bb5c4}, kCombatIdle{0x7bc074}, kReload{0x7bc684}, kReloadKneeling{0x7bc68c}, kImpactLight{0x7bbb64}, kDeathLight{0x7bbb54}, kDot{0x7fa6d0}, kNoBehaviorNamed{0x7bae64}, kNoBehaviorNumbered{0x7bae24}, kAdvance{0x7bdf38},
+    kKneelShoot{0x7bdff4}, kBurstFire{0x7bdfd8}, kTurnLeft{0x7bba30}, kTurnRight{0x7bba3c};
+}
+} // namespace xmn::world
