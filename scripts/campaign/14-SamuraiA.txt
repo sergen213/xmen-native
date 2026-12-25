@@ -1,0 +1,17 @@
+# Waves of the Silver Samurai's guards; the marks lead from one to the next.
+wait_state play
+state
+auto fortitude 52
+auto play until won steps 25000
+state
+# Mutation points: health, and healing in next-mission.
+wait_state menu
+wait_steps 120
+key Return
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90

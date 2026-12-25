@@ -1,0 +1,40 @@
+# Garden, two gazebos with a machine of three consoles each, which is under current after each part, then the rampart and Wind.
+wait_state play
+wait_steps 2
+state
+auto fortitude 52
+auto play until complete DefeatGarden steps 5000
+auto heal steps 900
+auto goto 58 1.4 11.9 within 1.5 fighting steps 3000
+auto goto Trigger_ThroughGate within 1 fighting steps 3000
+auto clear radius 30 steps 3000
+auto dismantle Destructible_GazeboConsole steps 9000
+auto play until complete NexusA steps 6000
+auto clear radius 25 steps 3000
+auto heal steps 1500
+auto goto 36 1.4 20 within 1.5 fighting steps 3000
+auto goto Trigger_RockGarden within 1.5 fighting steps 3000
+auto clear radius 25 steps 3000
+auto goto 5 1.4 25 within 1.5 fighting steps 3000
+auto dismantle Destructible_GazeboConsole steps 12000
+auto play until complete NexusB steps 6000
+auto clear radius 25 steps 3000
+auto heal steps 1500
+auto goto trigger_wave08 within 1.5 fighting steps 3000
+auto goto Trigger_CastleGuards within 1.5 fighting steps 3000
+auto clear radius 25 steps 4000
+auto heal steps 1500
+auto goto trigger_IGCWindSpawn within 0.6 fighting steps 6000
+auto play until won steps 9000
+state
+# Mutation points: strength, and healing in next-mission.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 90
+key Return
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
