@@ -1,0 +1,7 @@
+# The character does nothing until he is dead or the mission is lost, then "try again", and the beginning again for a while.
+wait_state message
+wait_steps 60
+key Return
+wait_state play
+wait_steps 400
+state

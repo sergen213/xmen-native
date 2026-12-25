@@ -1,0 +1,8 @@
+# Courses with restarts, for scripts/port/check.sh: mission, parts after the start. All others: MISSION@50 restart restart.
+# In 05 and 14 one order lasts until the victory, 05 begins with a hint, 06 offers no restart after its beginning, and in 21 the time is over.
+05-AlkWOB   restart answer restart answer
+06-AlkWOC   restart retry
+14-SamuraiA restart retry
+18-SamuraiB fight-to-step-3 restart restart
+20-SamuraiF fight-to-scene restart restart
+21-ChaseA   21-ChaseA@50 retry restart
