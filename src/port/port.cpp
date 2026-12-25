@@ -331,7 +331,8 @@ Total report() {
         t.never_called += e.calls == 0;
         if (e.changed) {
             ++t.changing;
-            log::warn(log::Cat::Compat, "{} ({:#x}): the original also changed {}. Garbage, or does a caller use one of them?", e.name.data(), e.binding.at, places_of(e.changed));
+            // Not for the thousands that make one global object each at the start.
+            if (e.calls > 1) log::warn(log::Cat::Compat, "{} ({:#x}): the original also changed {}. Garbage, or does a caller use one of them?", e.name.data(), e.binding.at, places_of(e.changed));
         }
         if (e.looks_like_bool()) {
             ++t.undeclared;

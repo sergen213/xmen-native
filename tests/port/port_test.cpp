@@ -369,7 +369,7 @@ TEST_F(Compare, TellsWhichRegistersTheOriginalChanged) {
         EXPECT_EQ(r.xmm[3][0], 31.0f);
     });
     EXPECT_EQ(port::report().changing, before + 1);
-    const std::string line = report_line("changes two");
+    const std::string line = report_line("changes_two");
     EXPECT_NE(line.find(" changed=ecx,xmm3 "), std::string::npos) << line;
 }
 
@@ -433,7 +433,7 @@ TEST_F(Compare, CallbackAtTheDepthOfTheOriginal) {
     const addr f = code({0x51, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x59, 0xb8, 1, 0, 0, 0, 0xc3}); // push ecx; mov eax, callback; call eax; pop ecx; mov eax,1; ret
     std::memcpy(ptr(f + 2), &g_callback, 4);
     EXPECT_EQ(compare(places<&calls_back, At::Eax, At::Ecx>(f, "calls back"), [](addr at) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) thiscall(at, object); }).different, 0u);
-    EXPECT_NE(report_line("calls back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
+    EXPECT_NE(report_line("calls_back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
 }
 
 // ---- garbage ---------------------------------------------------------------------------------------------

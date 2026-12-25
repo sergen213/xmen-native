@@ -15,6 +15,7 @@ struct String {
     void destroy();                                     // the text only
     String* assign(const String&);
     String* append(const String&);
+    void push_back(char);
     int32_t find(uint32_t from, const char* what) const; // -1 if it is not there
 private:
     void reserve(uint32_t length);                      // sets text and capacity, forgets what was there

@@ -8,4 +8,5 @@ std::vector<std::span<const port::Binding>> bindings();    // one table for each
 std::vector<std::span<const port::Binding>> base_bindings();
 std::vector<std::span<const port::Binding>> entity_bindings();
 std::vector<std::span<const port::Binding>> start_bindings();
+std::vector<std::span<const port::Binding>> xml_bindings();
 }

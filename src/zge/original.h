@@ -31,6 +31,11 @@ inline constexpr addr kRandomState = 0x4bdf178;
 inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
 inline constexpr addr kAnimatedObjects = 0x9b4858;         // tree, key: address of the scene object
 inline constexpr addr kTuningTables[] = {0x7fa048, 0x7fa02c, 0x7fa010, 0x7fa064}, kTuningBaseTable = 0x7ab35c; // virtual, by TuningKind
+inline constexpr addr kXmlDocumentTable = 0x7f91a8, kPlaceArrayTable = 0x7f91a0;
+inline constexpr addr kPreferCompiled = 0x4aaf2e8;         // .xbf even where there is an .xml
+inline constexpr addr kCharacterSetsMade = 0x4ac00e0, kSpaces = 0x4ac0090, kSigns = 0x4ac0040, kForgetSpaces = 0x796ac0, kForgetSigns = 0x796a90;
+inline constexpr addr kIntegerFormat = 0x7f92ec, kFloatFormat = 0x7f9538;
+inline constexpr addr kCallName = 0x4abf478, kCallArguments = 0x4abf3e8, kCallArgumentPointers = 0x4abf468;
 // ---- functions that the original calls through pointers ----
 inline constexpr addr kSetOwner = 0x4122b0, kRemoveSceneObject = 0x412150;
 inline constexpr addr kKeyLess = 0x4043d0;
@@ -40,6 +45,16 @@ inline void* c_malloc(uint32_t bytes) { return port::Original<void*(uint32_t)>{"
 inline void c_free(void* p) { port::Original<void(void*)>{"xmen", 0x775a9e, port::Convention::Cdecl}(p); }
 inline void c_qsort(void* first, uint32_t count, uint32_t size, addr compare) { port::Original<void(void*, uint32_t, uint32_t, addr)>{"xmen", 0x775da8, port::Convention::Cdecl}(first, count, size, compare); }
 inline void c_atexit(addr function) { port::Original<int(addr)>{"xmen", 0x7759e6, port::Convention::Cdecl}(function); }
+inline int c_sscanf(const char* text, const char* format, void* to) { return port::Original<int(const char*, const char*, void*)>::call(guest::ref<addr>(0x85cbf0), port::Convention::Cdecl, text, format, to); }
+// ---- files ----
+inline int file_exists(const char* path, int32_t* to, addr done) { return port::Original<int(const char*, int32_t*, addr)>{"xmen", 0x406670, port::Convention::Cdecl}(path, to, done); }
+inline void* open_file(const char* path, uint32_t mode, addr done) { return port::Original<void*(const char*, uint32_t, addr)>{"xmen", 0x406770, port::Convention::Cdecl}(path, mode, done); }
+inline int close_file(void* file, addr done) { return port::Original<int(void*, addr)>{"xmen", 0x406970, port::Convention::Cdecl}(file, done); }
+inline uint32_t read_file(void* file, void* to, uint32_t bytes, addr done) { return port::Original<uint32_t(void*, void*, uint32_t, addr)>{"xmen", 0x4069d0, port::Convention::Cdecl}(file, to, bytes, done); }
+inline int file_size(void* file, uint32_t* to) { // by the functions of its file system
+    const addr system = static_cast<const addr*>(file)[1];
+    return port::Original<int(void*, uint32_t*, addr)>::call(guest::ref<addr>(system + 0x4c), port::Convention::Cdecl, file, to, 0);
+}
 // ---- tuning ----
 inline TuningTable* tuning_table() { return port::Original<TuningTable*()>{"xmen", 0x4ce140, port::Convention::Cdecl}(); }
 inline void register_tuning(TuningTable* t, TuningVariable* v) { port::OriginalAt<void(TuningTable*, TuningVariable*), port::At::None, port::At::Eax, port::At::Ebx>{0x426ba0}(t, v); }
