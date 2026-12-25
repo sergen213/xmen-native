@@ -24,6 +24,7 @@ function directly and the entry disappears.
    the rest: `mcp-zword xrefs`, `caller_args`, `read_class`, `decompile`, with `--path xmen/Xmen.exe`.
 3. **Write** what the function means, not what the pseudocode says: no `iVar1`, no `FUN_`, no unexplained numbers. Keep behaviour that looks
    wrong and say so in a comment. Invent no meaning: an unclear field is `unknown_5c`.
+   Many functions that are not virtual take arguments in any register and return in `xmm0`: link-time optimisation. `show` lists the registers.
 4. **Bind** it with one line in a table: `function<&name_hash>(0x407690, "zge::name_hash")` or `method<...>` for functions that take their object in
    ecx, `function_std<...>` when the function removes its arguments itself. Address and name stay in this form, the tools count them.
 5. **Prove** it (below), commit, take the next group.
@@ -32,10 +33,13 @@ function directly and the entry disappears.
 
 - **Objects** keep the layout of the original until no original code uses them. One header per class; `static_assert` its size and the offsets
   that are known. Pointers inside are `port::Ptr<T>`, 4 bytes.
-- **Numbers.** The original uses the x87 with 53 bits of precision *and* scalar SSE, in one function sometimes. x87 code: compute in `double`, round
-  to `float` only where the original stores one. SSE code (`addss`, `mulss`): compute in `float`, in the same order. `fsin`, `fcos`, `fpatan` differ from
-  the C library: use the ones in `zge/math.h` (write them with inline assembly when they are first needed). `rsqrtss` and `rcpss` need the
-  instruction itself. No `-ffast-math`, no fused multiply-add.
+- **Numbers.** The original mixes the x87 and scalar SSE, in one function sometimes.
+  - SSE code (`addss`, `mulss`): compute in `float`, in the same order.
+  - x87 code: compute in `long double` (`zge::x87`) and convert to `float` or `double` exactly where the original stores one. The bridge leaves the
+    control word of the original in force while a new function runs, so the processor rounds as it did: to 24 bits on the main thread once the
+    graphics device exists (Direct3D 9 sets that), to 53 bits before that and on the loading thread. Never let the compiler fold such a formula:
+    constants come from variables of type `float` or `double`, as in the original's data.
+  - `fsin`, `fcos`, `fpatan`, `fsqrt`, `rsqrtss` and `rcpss` need the instruction itself: `zge/math.h`. No `-ffast-math`, no fused multiply-add.
 - **Order** of random numbers, allocations and calls is behaviour.
 - **Whole numbers** wrap around: use unsigned types where the original overflows.
 - **Virtual functions** are called through the object's own table (`port::virtual_call`), so original and new classes mix.
