@@ -105,6 +105,12 @@ inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
 inline void delete_object(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42dd70}(o); }
 inline void delete_mesh(void* m) { port::Original<void(void*)>{"xmen", 0x46c450, port::Convention::Cdecl}(m); }
 inline void delete_material(void* m) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x440b70}(m); }
+// ---- render lists, device ----
+inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
+inline constexpr addr kSectionOfPicture = 0x49c5300, kPictureFlags = 0x49c5378, kColourVolume = 0x4744b0;
+inline long double arc_cosine(long double v) { return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775a10}(v); } // the C library has other last digits
+// ---- turns ----
+inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x85cd00, kYAxis = 0x85cd10;
 // ---- start of the renderer ----
 inline constexpr addr kRendererState = 0x49c55e0, kScreenState = 0x85cd90, kDesktopWidth = 0x49cf1c8, kDesktopHeight = 0x49cf1cc, kScreenNumbers = 0x85cdb8, kClearColour = 0x49c52c8, kWantedClearColour = 0x4aaf3e0;
 inline constexpr addr kPicture = 0x85cdd8, kPictureOfLevel = 0x85cde4, kPassesOn = 0x85cdd4, kNamesFlag = 0x49ce0dc, kDebugTextOn = 0x4a91290, kDrawing = 0x85cd98, kFrameNumber = 0x85cda4;
@@ -132,10 +138,6 @@ inline void show_object(GraphicObject* o, uint32_t shown, uint32_t children) { p
 inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawHeapBytes = 0x85cdf0, kDrawHeapName = 0x7fa538, kDrawLists = 0x49cd854, kDrawListsReady = 0x49cd850, kNoTexture = 0x4aaf628, kDrawState = 0x4aaf620, kQuadRoom = 0x49c5858;
 inline void set_world(const Matrix* m) { port::Original<void(addr, const Matrix*)>{"xmen", 0x48a5e0, port::Convention::Stdcall}(guest::ref<addr>(kDrawState), m); }
 inline void use_material(const uint32_t* flags, uint32_t texture) { port::OriginalAt<void(const uint32_t*, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x44b300}(flags, texture, 0); }
-inline int draw_primitive(uint32_t type, uint32_t count, const void* vertices, uint32_t stride) { // IDirect3DDevice9::DrawPrimitiveUP
-    const addr device = guest::ref<addr>(kDevice);
-    return port::Original<int(addr, uint32_t, uint32_t, const void*, uint32_t)>::call(guest::ref<addr>(guest::ref<addr>(device) + 83 * 4), port::Convention::Stdcall, device, type, count, vertices, stride);
-}
 // ---- start and end of the engine ----
 inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile = 0x49c5830, kUpdateGame = 0x49c5834, kSceneFileText = 0x49c57a8, kSecond = 0x49c5840, kFrameRate = 0x49c5844, kFrameTime = 0x49c5848, kFramesOfSecond = 0x49c584c;
 inline constexpr addr kEngineFlags = 0x49c5854, kFramesRun = 0x4bdf17c, kWantedFrameTime = 0x4aaf4b0, kGameEnds = 0x85cd94, kTexturesAllocate = 0x4a9f498, kTexturesReady = 0x4aaf614, kLevelsReady = 0x4aaacd8, kGameUpdate = 0x4d8090;
@@ -196,10 +198,6 @@ inline void release_views(Camera* c) { port::OriginalAt<void(Camera*), port::At:
 inline void draw_camera(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Ebx>{0x45d2d0}(c); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
-inline void end_scene() { // IDirect3DDevice9::EndScene
-    const addr device = guest::ref<addr>(kDevice);
-    port::Original<int(addr)>::call(guest::ref<addr>(guest::ref<addr>(device) + 42 * 4), port::Convention::Stdcall, device);
-}
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;
 inline constexpr addr kMemorySystem = 0x85cbe4, kPathInSystem = 0x49b4f30, kFileError = 0x4bdf46c, kPackDone = 0x564780;
 inline constexpr addr kNameAddress = 0x7f9074, kNameSize = 0x7f906c; // texts "ADDRESS", "SIZE"

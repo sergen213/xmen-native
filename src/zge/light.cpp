@@ -307,6 +307,7 @@ int light_updated(SceneObject* o) {
         put(&l->direction, placed_in(whole, {}, {1, 0, 0, 0}));
         // The original adds the fourth row of its matrix as the place, and that row is old stack: nothing in 0x460ed0 writes esp + 0x70 before
         // movaps xmm4, [esp + 0x70]. 0 here, see docs/port-status.md.
+        // Unproven for the kinds 0, 3 and 4: their shader constants read the direction, but no light of these kinds turned in missions 1 to 24.
         port::garbage(&l->direction, 12);
         l->flags |= Light::Changed;
         p->turned = 0;
