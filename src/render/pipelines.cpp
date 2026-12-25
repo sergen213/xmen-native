@@ -347,7 +347,7 @@ void PipelineCache::load() {
         const std::string_view code = r.take(size_t(std::min(size, kMaxCode)) * 4);
         if (!r.ok || key.empty()) return;
         std::vector<uint32_t> words(code.size() / 4);
-        std::memcpy(words.data(), code.data(), code.size());
+        if (!words.empty()) std::memcpy(words.data(), code.data(), code.size());
         order.push_back(stage(key, vertex, &words));
     }
     r(count);

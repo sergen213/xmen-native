@@ -34,7 +34,7 @@
     },
     {
       "name": "linux-asan",
-      "displayName": "AddressSanitizer and LeakSanitizer",
+      "displayName": "AddressSanitizer",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",

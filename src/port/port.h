@@ -136,7 +136,7 @@ struct Passing { guest::CpuState& f; uint32_t* stack; long double st0 = 0; };
 template <class T> void pass(Passing& to, At p, T v) {
     uint32_t w[2] = {};
     if constexpr (std::is_pointer_v<T>) w[0] = guest::to_guest(v);
-    else if constexpr (std::is_floating_point_v<T>) { if (p == At::St0) { to.st0 = v; return; } std::memcpy(w, &v, sizeof v); }
+    else if constexpr (std::is_floating_point_v<T>) { if (p == At::St0) { to.st0 = v; return; } if constexpr (sizeof v <= sizeof w) std::memcpy(w, &v, sizeof v); }
     else std::memcpy(w, &v, sizeof v);
     if (p == At::Stack) for (uint32_t i = 0; i < guest::detail::slots<T>; ++i) *to.stack++ = w[i];
     else if (is_xmm(p)) std::memcpy(&vector(to.f.xmm, p), w, 4);

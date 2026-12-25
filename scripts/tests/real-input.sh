@@ -15,7 +15,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 program=$(find "$build" -name xmen-native -type f -perm -u+x | head -1)
 feeder=$(find "$build" -name xmn-fake-input -type f | head -1)
-[ -n "$program" ] && [ -n "$feeder" ] || { echo "real-input: xmen-native or xmn-fake-input is missing in $build" >&2; exit 77; }
+if [ -z "$program" ] || [ -z "$feeder" ]; then echo "real-input: xmen-native or xmn-fake-input is missing in $build" >&2; exit 77; fi
 printf 'limit 600\nwait_state menu\nwait_steps 200\nlog READY\n' >"$work/script"
 # Logs and shader caches of a test must not land among the player's own.
 export XDG_STATE_HOME=$work/state XDG_CACHE_HOME=${XDG_CACHE_HOME:-$work/cache}

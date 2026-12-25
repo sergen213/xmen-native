@@ -38,4 +38,6 @@ fi
 [[ $preset != linux-tsan ]] || export TSAN_OPTIONS="${TSAN_OPTIONS:+$TSAN_OPTIONS }detect_deadlocks=0 suppressions=$PWD/tests/tsan.supp"
 cmake --preset "$preset" -B "$build" "${extra[@]}"
 cmake --build "$build" --parallel "$jobs"
+# Why without these two: docs/testing.md, "Sanitizers".
+[[ $build != *asan* ]] || export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0:detect_stack_use_after_return=0}
 ((!tests)) || ctest --test-dir "$build" --output-on-failure --parallel "$jobs"
