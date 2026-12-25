@@ -34,6 +34,8 @@ on that list; Classic executes it unchanged.
 | `src/runtime` | Guest memory, PE loader, calls between 32 and 64 bit, threads, exceptions, hooks (`guest.h`) |
 | `src/win32` | Native versions of the imported Windows functions, DirectSound, DirectInput |
 | `src/d3d9` | Direct3D 9 COM objects, state tracking, frame recorder |
+| `src/zge`, `src/world`, `src/heroes` | The rewritten engine and game; only `*bindings*.cpp` and `original*.h` know addresses |
+| `src/port` | Bridge to the original, side-by-side comparison, coverage |
 | `src/shader` | Direct3D 9 shader bytecode and fixed-function state to GLSL |
 | `src/gpu` | `gpu.h` device interface; `vk/` Vulkan, `gl/` OpenGL 4.5 |
 | `src/render` | Executes recorded frames; Classic and Enhanced pipelines, developer overlay |
@@ -51,7 +53,7 @@ contain names, addresses and texts of that game. They are templates, not facts a
 
 ## Ownership
 Edit only the files your task names. If you need a change elsewhere, send the owner, or the lead, the exact change. Only the
-lead commits. Use your own build folder (`build/<your name>`), at most `-j6`, and build only the targets you need; other modules
+lead commits to `main`; the agents of the rewrite commit to their branch `port/<name>` in their own worktree. Use your own build folder (`build/<your name>`), at most `-j6`, and build only the targets you need; other modules
 may be broken while someone edits them. Put scratch files under `.local/<your name>/`.
 
 ## Hard rules
