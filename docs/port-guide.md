@@ -75,4 +75,14 @@ runs again with other garbage on a moved stack, and words that it does not repea
 `port::garbage(place, bytes)` and say why in a comment. `functions.txt` counts both (`garbage`). A function that calls back into any part of the
 game (a visitor of a list) calls `port::call_at_depth(bytes)` before: the callback then finds the stack as in the original.
 
+**What old stack holds.** Some functions read words of their frame that they never set, so a result depends on what earlier calls left there. Make that
+exact instead of excusing it, with the tools in `port/port.h`:
+
+- `call_at_depth(bytes)` places the next call of original code where the original has it. `Deeper(bytes)` does that for everything that happens while
+  one rewritten function calls another one directly. Count what the original pushes, return address and arguments of the call included.
+- `AlignedFrame(alignment, bytes)` gives the local variables of a function that begins with `push ebp; mov ebp, esp; and esp, -alignment` the place
+  they had, `frame.at<T>(offset)` for `[esp + offset]`. Temporary results that the original stored there may matter, too (`zge::update`).
+- `undefined_number()` is the last resort: a NaN in a comparison, which excuses every word it gets into. Each use names in a comment the instruction that
+  shows that the original never sets the value, and the number must reach neither a branch nor anything that matters later. At present nothing uses it.
+
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.
