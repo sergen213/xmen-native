@@ -122,7 +122,7 @@ void* thread_main(void* arg) {
     if (ok) {
         start->object->wait_resumed();
         for (auto [base, entry] : start->dlls) call(entry, {base, 1, 1});
-        Frame frame{};
+        CpuState frame{};
         Regs& r = frame.r;
         r.eip = t->entry;
         r.esp = t->stack_base + t->stack_size - 64;
@@ -298,7 +298,7 @@ addr make_thunk(const char* name, Handler h, uint32_t arg_bytes) {
     return a;
 }
 
-extern "C" uint32_t xmn_dispatch(Thread* t, Frame* frame, uint32_t index) {
+extern "C" uint32_t xmn_dispatch(Thread* t, CpuState* frame, uint32_t index) {
     Regs* const r = &frame->r;
     const ThunkInfo& info = g_thunks[index];
     t->last_call = info.name;
@@ -332,7 +332,7 @@ uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }
 uint32_t last_error() { return t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error; }
 void set_last_error(uint32_t e) { (t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error) = e; }
 
-void run_guest(addr fn, Frame& f, std::span<const uint32_t> args) {
+void run_guest(addr fn, CpuState& f, std::span<const uint32_t> args) {
     Thread* t = t_thread;
     // Below the interrupted guest frame, or at the top of a stack that has not run yet.
     const addr top = t->host_rsp ? interrupted_frame(t).r.esp - 8 : t->stack_base + t->stack_size - 64;
@@ -351,7 +351,7 @@ void run_guest(addr fn, Frame& f, std::span<const uint32_t> args) {
     if (as_game) asm volatile("fldcw %0" : : "m"(t->guest_cw));
 }
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
-    Frame f{};
+    CpuState f{};
     f.r.ecx = ecx;
     run_guest(fn, f, {args.begin(), args.size()});
     return f.r.eax;
@@ -367,7 +367,7 @@ void exit_thread(uint32_t code) {
     uint64_t rsp = t->host_rsp;
     while (const uint64_t outer = *reinterpret_cast<const uint64_t*>(rsp + 16)) rsp = outer;
     t->base_rsp = rsp;
-    (*reinterpret_cast<Frame**>(rsp + 8))->r.ecx = 0;
+    (*reinterpret_cast<CpuState**>(rsp + 8))->r.ecx = 0;
     xmn_abandon(t);
 }
 
