@@ -58,4 +58,13 @@ void euler_angles(float* yaw, float* pitch, float* roll, Matrix* m) {
         *yaw = degrees_between(m->forward.x, m->forward.z);
     }
 }
+void set_axes(Matrix* to, const Vec& q) {
+    const x87 x2 = x87(q.x) + q.x, y2 = x87(q.y) + q.y;
+    const float z2 = x87(q.z) + q.z;
+    const float xx = q.x * x2, xy = q.x * y2, xz = q.x * x87(z2), yy = q.y * y2, yz = q.y * x87(z2), zz = q.z * x87(z2), wx = q.w * x2;
+    const x87 wy = q.w * y2, wz = q.w * x87(z2);
+    to->right.x = 1 - (x87(zz) + yy); to->right.y = xy + wz; to->right.z = xz - wy;
+    to->up.x = xy - wz; to->up.y = 1 - (x87(zz) + xx); to->up.z = x87(wx) + yz;
+    to->forward.x = wy + xz; to->forward.y = x87(yz) - wx; to->forward.z = 1 - (x87(yy) + xx);
+}
 } // namespace xmn::world

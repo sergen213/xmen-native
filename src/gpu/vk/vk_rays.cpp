@@ -5,8 +5,6 @@
 #include "gpu/vk/vk_device.h"
 
 namespace xmn::gpu {
-using log::Cat;
-
 namespace {
 VkDeviceAddress address_of(const Slice& s) { return static_cast<const VulkanBuffer*>(s.buffer)->address + s.offset; }
 } // namespace

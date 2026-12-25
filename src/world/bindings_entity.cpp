@@ -98,6 +98,7 @@ constexpr port::Binding kGroups[] = {
 };
 constexpr port::Binding kWeapons[] = {
     method<&will_hit>(0x53a370, "world::will_hit"),
+    method<&update_gun>(0x53b020, "world::update_gun"),
     method<&shoot>(0x53a650, "world::shoot"),
     method<&construct_gun>(0x53a230, "world::construct_gun"),
     method<&attach_gun>(0x53a3e0, "world::attach_gun"),

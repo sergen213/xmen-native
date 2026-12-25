@@ -1,4 +1,5 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
+#include "world/entity_life.h"
 #include "world/actions.h"
 #include "world/definitions.h"
 #include "world/entity.h"
@@ -336,7 +337,7 @@ int SpawnAction::update(SpawnAction* self, AIEntity* entity, float dt) {
     return count_down(self->time, dt) <= 0;
 }
 int SpawnAction::end(SpawnAction* self, AIEntity* entity) {
-    original::after_spawn(entity);
+    after_spawn(entity);
     if (self->moved) entity->flags_504 |= AIEntity::MayMove20;
     else entity->flags_504 &= ~AIEntity::MayMove20;
     return 1;
@@ -635,7 +636,7 @@ int TakeDamageAction::start(TakeDamageAction* self, AIEntity* entity, BlockTask*
     entity->call<void>(62, 0);
     entity->turn_direction = uint32_t(Direction::None);
     self->reactions = data->reactions;
-    original::after_spawn(entity);
+    after_spawn(entity);
     self->next = 0;
     const bool random = self->reactions->random;
     if (random) self->next = uint8_t(next_random() % self->reactions->count);

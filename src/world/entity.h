@@ -24,6 +24,15 @@ struct WeaponSlot {
 };
 static_assert(sizeof(WeaponSlot) == 0x30);
 
+// What a component of an entity hears.
+struct News {
+    enum Kind : uint32_t { Added, Updated, Animated, Unknown3, Removed, Collides, Unknown6, Unknown7 };
+    uint32_t kind;
+    addr entity;
+    float dt;
+    uint32_t animation[5], unknown_20[2], collides;
+};
+
 // ---- entity_weapons.cpp. Names or places of 0 mean all.
 WeaponSlot* gun_named(AIEntity*, uint32_t name);
 WeaponSlot* gun_with(AIEntity*, uint32_t projectile);

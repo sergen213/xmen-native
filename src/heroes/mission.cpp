@@ -4,18 +4,6 @@
 #include <cstring>
 
 namespace xmn::heroes {
-namespace {
-struct Text {
-    char characters[64];
-};
-// The original wants texts in its own memory. It only reads them.
-template <class F> void with_text(const char* text, F call) {
-    port::Temporary<Text> copy;
-    std::strncpy(copy->characters, text, sizeof copy->characters - 1);
-    call(static_cast<const char*>(copy->characters));
-}
-}
-
 void Mission::provide(std::initializer_list<const char*> names) {
     for (const char* const n : names) with_text(n, [&](const char* text) { original::provide_function(this, text, "execute"_id); });
 }
@@ -81,16 +69,9 @@ void show(Panel panel, bool on) {
 }
 } // namespace hud
 
-void Hero::allow(Power p, bool on) { original::allow_power(this, uint32_t(p), on); }
-bool Hero::has_used(Power p) { return original::has_used_power(this, uint32_t(p)) != 0; }
-bool Hero::healthy() { return original::healthy(this) != 0; }
-bool Hero::teleporting() { return original::teleporting(this) != 0; }
-zge::x87 Hero::cooldown() { return original::cooldown(this); }
 
-Hero* the_hero() { return original::the_hero(0); }
 Entity* find_entity(uint32_t name) { return original::find_entity(name, 0); }
 void* cast_entity(Entity* e, Kind kind) { return original::dynamic_cast_(e, 0, original::kEntityType, original::type_of(kind), 0); }
-void* cast_character(Hero* h, Kind kind) { return original::dynamic_cast_(h, 0, original::type_of(Kind::Character), original::type_of(kind), 0); }
 Fighter* fighter_with(Health* h) { return static_cast<Fighter*>(original::dynamic_cast_(h, 0, original::kDamageableType, original::type_of(Kind::Fighter), 0)); }
 uint32_t find_animation(const char* name) {
     uint32_t found = 0;
@@ -140,6 +121,10 @@ Entity* require_entity(uint32_t name, Kind kind, uint32_t unknown_2) {
 Director* new_director(const void* definition) {
     auto* const made = static_cast<Director*>(original::allocate_director(sizeof(Director)));
     return made ? original::make_director(made, definition, 1) : nullptr;
+}
+Director* new_free_director(const void* definition) {
+    void* const room = original::allocate_free_director(0xb0);
+    return room ? original::make_free_director(room, definition, 1) : nullptr;
 }
 Group* require_group(uint32_t name) { return original::require_group(name, 0); }
 Fighter* group_slot(Group* g, uint32_t slot) { return original::group_slot(g, slot); }

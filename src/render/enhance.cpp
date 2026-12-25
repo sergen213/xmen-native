@@ -101,7 +101,8 @@ void Enhancer::draw_shadow_maps(const ScenePoint& p, bool draw) {
     std::vector<std::byte> constants;
     for (size_t n = 0; n < f.shadows.size(); ++n) {
         const SceneFacts::Shadow& s = f.shadows[n];
-        const std::array<float, 4> area{float(uint32_t(n) % columns * size), float(uint32_t(n) / columns * size), float(size), float(size)};
+        const uint32_t column = uint32_t(n) % columns, row = uint32_t(n) / columns;
+        const std::array<float, 4> area{float(column * size), float(row * size), float(size), float(size)};
         tiles_.push_back(enhanced::make_shadow_tile(s.light, s.center, s.radius, area));
         const enhanced::Matrix& m = tiles_.back().clip_from_world;
         const bool volume = s.casters.empty();

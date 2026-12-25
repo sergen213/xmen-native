@@ -65,7 +65,7 @@ void sectors_of(SectorRange* to, const Box* b) {
 }
 Sector* create_sector(LevelGrid* g, int32_t x, int32_t y, int32_t z) {
     auto* const s = static_cast<Sector*>(take(static_cast<Pool*>(g->sector_pool.get())));
-    if (s) *place_of(g, x, y, z) = ptr_to(s);
+    *place_of(g, x, y, z) = ptr_to(s);
     s->low.x = float(x) * g->size.x + g->low.x;
     s->low.y = float(y) * g->size.y + g->low.y;
     s->low.z = float(z) * g->size.z + g->low.z;
@@ -107,7 +107,7 @@ int visit_sectors(void* context, VisitItem visit) {
     for (Link* l = pool ? pool->used.first.get() : nullptr; l;) {
         void* const s = static_cast<PoolLink*>(l) + 1;
         l = l->next.get();
-        if (!visit(s, context)) return 0;
+        if (!visit.at_depth(16, s, context)) return 0;
     }
     return 1;
 }

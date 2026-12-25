@@ -546,7 +546,7 @@ bool Executor::add_draw(Frame& frame, const Command& c, uint32_t number) {
     if (scene_depth_ && t.depth == scene_depth_ && !is_flat_draw(frame, d)) {
         out.shifted = true;
         if (p->desc.blend[0].enable)
-            if (const gpu::PipelineDesc* other = options_.hooks->scene_pipeline(*p, d)) out.pipeline = other;
+            if (const gpu::PipelineDesc* other = options_.hooks->scene_pipeline(*p, d)) out.pipeline = other; // NOLINT(clang-analyzer-core.CallAndMessage): scene_depth_ is only set with hooks
     }
     const uint32_t samplers = p->textures & ((1u << d.texture_count) - 1);
     // First only look: when the pass has to end here, nothing may have changed.

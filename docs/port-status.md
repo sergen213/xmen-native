@@ -34,6 +34,15 @@ to 24 that happened 865,034 times. The words are mostly 1/30, an address and 0, 
 
 Functions that only new code calls are compared by switching them on alone (`scripts/port/inner.sh`).
 
+## Written, but the original still runs
+These are not counted above.
+
+| Functions | Why |
+|---|---|
+| 70 of an enemy's body, figure, voice and damage (`src/world/bindings_life.cpp`) | With some of them together, mission 19 leaves its recorded course at step 4917 when every function is compared four times as often. No single one of them is the cause, and normal play is equal. `world::turn_bone` (0x521ed0) also differs in every comparison of its own |
+| `heroes::make_edges` (0x5e0a20) | 1 difference in 2 comparisons |
+| `world::effect_without_place` (0x53ba10) | 4 differences in mission 17, in bytes the original leaves unset |
+
 ## Libraries
 - Havok is not rewritten: Jolt Physics takes its place ([architecture-decisions.md](architecture-decisions.md), decision 4).
 - The libraries for films and sound are not rewritten; our own decoders take their place.
