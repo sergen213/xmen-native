@@ -10,6 +10,7 @@
 #include <fstream>
 #include <functional>
 #include <gtest/gtest.h>
+#include <unistd.h>
 using namespace xmn;
 using namespace xmn::guest;
 using port::Convention;
@@ -201,7 +202,7 @@ TEST_F(Compare, FewerSamples) {
         const addr f = adder(), object = alloc(64);
         if (samples) setenv("XMN_PORT_SAMPLES", samples, 1);
         const port::Binding b[] = {port::bind<&add>(nullptr, f, "sampled")};
-        const std::string file = testing::TempDir() + "samples";
+        const std::string file = testing::TempDir() + "samples" + std::to_string(getpid());
         setenv("XMN_PORT_REPORT", file.c_str(), 1);
         port::install(b, port::Mode::Check);
         on_guest([&] { for (int i = 0; i < 1000; ++i) thiscall(f, object, {1}); });
@@ -344,7 +345,7 @@ TEST_F(Compare, OtherResults) {
 }
 
 std::string report_line(const std::string& name) {
-    const std::string file = testing::TempDir() + "report";
+    const std::string file = testing::TempDir() + "report" + std::to_string(getpid());
     setenv("XMN_PORT_REPORT", file.c_str(), 1);
     port::report();
     unsetenv("XMN_PORT_REPORT");
