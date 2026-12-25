@@ -6,7 +6,7 @@
 namespace xmn::world {
 enum class Task : uint32_t {
     MeleeAttack = 1, RangedAttack = 2, MagicAttack = 5, Reload = 6, MoveToPoint = 8, Fallback = 9, CombatAdjust = 0xa, Teleport = 0xb, FlyDown = 0xc,
-    Block = 0xe, TeleportEvade = 0x10, Idle = 0x12, Patrol = 0x13, FlyOnSpline = 0x14, FlyOnSplineVReg = 0x15, Ambush = 0x17, Search = 0x19, FlownToEnd = 0x1a, Unknown1c = 0x1c,
+    Block = 0xe, TeleportEvade = 0x10, Idle = 0x12, Patrol = 0x13, FlyOnSpline = 0x14, FlyOnSplineVReg = 0x15, Ambush = 0x17, Search = 0x19, FlownToEnd = 0x1a, Unknown1b = 0x1b, Unknown1c = 0x1c, Unknown1d = 0x1d, Unknown29 = 0x29,
     PlayAnimInterrupt = 0x1f, Evade = 0x20, PlayAnim = 0x21, Delay = 0x22, Despawn = 0x23, CircleLeft = 0x26, CircleRight = 0x27,
 };
 enum class Status : uint32_t { New, Running, Interrupted, Done, Failed }; // names from their use

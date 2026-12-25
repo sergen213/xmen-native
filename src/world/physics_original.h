@@ -1,0 +1,97 @@
+#pragma once
+// All that this module takes from Havok: its functions and the fields of its objects. src/physics will take the place of this header.
+#include "world/base.h"
+
+namespace xmn::world {
+struct Ray;
+struct RayHits;
+namespace original {
+using port::Convention;
+template <class S> constexpr port::Original<S> plain(addr at) { return {"xmen", at, Convention::Cdecl}; }
+template <class S> constexpr port::Original<S> method(addr at) { return {"xmen", at, Convention::Thiscall}; }
+inline constexpr auto cast_ray = method<void(void* world, const Ray*, RayHits*)>(0x6f5f20);
+inline constexpr auto grow_array = plain<void(void* array, uint32_t bytes)>(0x6d2430);
+inline addr allocate_physics(uint32_t bytes) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, 0x14); }
+inline void release_physics(addr memory, uint32_t bytes) {
+    port::garbage(guest::ptr(memory), bytes);
+    port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, 0x14);
+}
+inline addr allocate_physics_block(uint32_t bytes, uint32_t kind) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, kind); }
+inline void release_physics_block(addr memory, uint32_t bytes, uint32_t kind) {
+    port::garbage(guest::ptr(memory), bytes);
+    port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, kind);
+}
+inline constexpr auto construct_map = method<addr(addr memory)>(0x6d29a0); // hkStringMap: text -> number
+inline constexpr auto destruct_map = method<void(addr map)>(0x6d29e0);
+inline constexpr auto first_key = method<addr(addr map)>(0x6d2760);
+inline constexpr auto find_key = method<addr(addr map, const char* key)>(0x6d2850);
+inline constexpr auto is_valid_key = method<void(addr map, uint8_t* to, addr key)>(0x6d2b80);
+inline constexpr auto value_of_key = method<addr(addr map, addr key)>(0x6d2780);
+inline constexpr auto insert_key = method<void(addr map, const char* key, addr value)>(0x6d27a0);
+inline constexpr auto remove_key = method<void(addr map, addr key)>(0x6d28d0);
+inline constexpr auto construct_capsule = method<addr(addr memory, const Vec* bottom, const Vec* top, float radius)>(0x6d7f40);
+inline constexpr auto sort_hits = method<void(RayHits*)>(0x6d8dc0);
+inline constexpr auto construct_phantom = method<addr(addr memory, addr shape, const void* transform, uint32_t filter)>(0x6fa350); // hkSimpleShapePhantom
+inline constexpr auto add_phantom_listener = method<void(addr phantom, void*)>(0x6f59b0);
+inline constexpr auto add_phantom = method<void(addr world, addr phantom)>(0x6f6870);
+inline constexpr auto remove_phantom = method<void(addr world, addr phantom)>(0x6f6450);
+inline constexpr auto move_phantom = method<void(addr phantom, const void* transform)>(0x6fc490);
+inline constexpr auto set_physics_rotation = method<void(void* transform, const Vec* rotation)>(0x70cb30);
+inline constexpr auto physics_rotation_of = method<void(Vec* rotation, const void* transform)>(0x70c4d0);
+inline constexpr auto physics_rotation_between = method<void(Vec* to, const Vec* from, const Vec* other, float part)>(0x70c5f0);
+inline constexpr auto construct_body_info = method<void(void*)>(0x6fbc30);
+inline constexpr auto construct_body = method<addr(addr memory, const void* info)>(0x6fae20);
+inline constexpr auto set_body_property = method<void(addr body, uint32_t key, uint32_t low, uint32_t high)>(0x6fbab0);
+inline constexpr auto take_body_property = method<void(addr body, void* to, uint32_t key)>(0x6fb9f0);
+inline constexpr auto add_body = method<void(void* world, addr body, int active)>(0x6f6040);
+inline constexpr auto remove_body = method<void(void* world, void* result, addr body)>(0x6f61e0);
+inline constexpr auto set_body_transform = method<void(addr body, const void* transform)>(0x6fae00);
+inline constexpr auto pull_body = plain<void(const void* place, const Vec* rotation, float per_second, addr body)>(0x716850);
+inline constexpr auto wake_body = method<void(addr body)>(0x6f4ed0);
+inline constexpr auto add_contact_listener = method<void(addr body, void*)>(0x6f5080);
+inline constexpr auto add_proxy_listener = method<void(addr proxy, addr*)>(0x710680);
+inline constexpr auto remove_phantom_listener = method<void(addr phantom, addr*)>(0x6f5920);
+inline constexpr auto construct_state_manager = method<addr(addr)>(0x716e30);
+inline constexpr auto construct_jump_state = method<addr(addr)>(0x716be0);
+inline constexpr auto set_state_gain = method<void(addr, float)>(0x716c00);
+inline constexpr auto set_character_state = method<void(addr manager, addr state, int which)>(0x716ec0);
+inline constexpr auto construct_state_context = method<addr(addr, addr manager, int first)>(0x7165a0);
+inline constexpr auto update_state = method<void(addr context, const void* input, Vec* velocity)>(0x716620);
+inline constexpr auto velocity_of_proxy = method<const Vec*(addr proxy)>(0x70fbb0);
+inline constexpr auto place_of_body = method<const Vec*(addr proxy)>(0x70fb80);
+inline constexpr auto set_place_of_body = method<void(addr proxy, const Vec*)>(0x70fb90);
+inline constexpr auto set_velocity_of_body = method<void(addr proxy, const Vec*)>(0x70fbc0);
+// ---- fields of its objects: b a rigid body, p a phantom or a character proxy, w the world
+struct PhysicsArray { Ptr<addr> items; int32_t count; uint32_t room; };
+inline addr shape_place_of(addr b_or_p) { return b_or_p + 0x14; }         // "collidable": what lists of bodies hold
+inline addr shape_of(addr b_or_p) { return guest::ref<addr>(shape_place_of(b_or_p)); }
+inline bool is_body(addr shape_place) { return guest::ref<uint8_t>(shape_place + 0x18) == 1; } // else a phantom
+inline addr owner_of(addr shape_place) { return shape_place + guest::ref<int32_t>(shape_place + 0x10); }
+inline uint32_t& collision_filter(addr b_or_p) { return guest::ref<uint32_t>(b_or_p + 0x30); } // group << 16 | layer
+inline bool is_in_world(addr b) { return guest::ref<addr>(b + 8) != 0; }
+inline void* motion_of(addr b) { return guest::ptr(guest::ref<addr>(b + 0x50)); }
+inline void set_body_velocity(addr b, const Vec* v) { port::virtual_call<void>(motion_of(b), 21, v); }
+inline void apply_impulse(addr b, const Vec* v) { port::virtual_call<void>(motion_of(b), 23, v); }
+inline const Vec& middle_of_body(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0x60); }
+inline Matrix& transform_of_phantom(addr p) { return guest::ref<Matrix>(p + 0x70); }
+inline Vec& shape_offset_of_proxy(addr p) { return guest::ref<Vec>(p + 0xc0); }
+struct PlaneOfProxy { Vec place, normal; uint32_t unknown_20[4]; };       // what the capsule touches
+inline const PlaneOfProxy* planes_of_proxy(addr p) { return guest::ref<Ptr<PlaneOfProxy>>(p + 0x74).get(); }
+inline int32_t plane_count(addr p) { return guest::ref<int32_t>(p + 0x78); }
+inline int32_t spare_planes(addr p) { return guest::ref<int32_t>(p + 0x64); }
+inline void step_proxy(addr p, const void* step_info, const Vec* gravity) { port::virtual_call<void>(guest::ptr(p), 6, step_info, gravity); }
+inline bool state_is_in_air(addr context) { return guest::ref<uint32_t>(context + 0xc) == 2; }
+inline const Vec& gravity_of(addr w) { return guest::ref<Vec>(w + 0x20); }
+inline const Vec& end_of_world(addr w) { return guest::ref<Vec>(w + 0x280); }
+inline addr broad_phase_of(addr w) { return guest::ref<addr>(w + 0x64); }
+inline void find_in_box(addr w, const void* box, void* pairs) { port::virtual_call<void>(guest::ptr(broad_phase_of(w)), 10, box, pairs); }
+// Objects that count their users and remember their size for the way back.
+inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
+    const addr memory = allocate_physics_block(bytes, kind);
+    guest::ref<uint16_t>(memory + 4) = uint16_t(bytes);
+    return memory;
+}
+inline void add_user(addr o) { if (guest::ref<uint16_t>(o + 4)) ++guest::ref<uint16_t>(o + 6); }
+inline void remove_user(addr o) { if (guest::ref<uint16_t>(o + 4) && !--guest::ref<uint16_t>(o + 6)) port::virtual_call<void>(guest::ptr(o), 0, 1); }
+} // namespace original
+} // namespace xmn::world

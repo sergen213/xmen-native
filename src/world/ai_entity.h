@@ -146,7 +146,7 @@ struct AttackInfo {
     uint32_t tells_victim, unknown_2c, unknown_30, asks_victim;
     uint32_t unknown_38, turns_first, impact_animation, death_animation, turns_always, exchange, unknown_50, starts_loud, hit_name, unknown_5c[2];
     uint32_t direction;                                    // number of "dir_left" and so on
-    uint32_t blocked_value, unknown_6c, unknown_70, unknown_74, unknown_78, unknown_7c, power;
+    uint32_t blocked_value, unknown_6c, unknown_70, unknown_74, unknown_78; float radius; uint32_t power;
     float blend;
     SoundRef hit_effect_2, hit_effect;
     uint32_t voice[2], blocked_effect[2], start_sound[2];
@@ -203,14 +203,15 @@ struct AIEntity {
     Ptr<Ptr<WeaponSlot>> weapons;                          // hkArray
     int32_t weapon_count;
     uint32_t weapon_room;
-    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Unknown80 = 0x80, AttackAnswered = 0x100, HasSplit = 0x200, IgnoresAttacks = 0x1000, Counters = 0x2000 };
+    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Unknown80 = 0x80, AttackAnswered = 0x100, HasSplit = 0x200, ReactsNoMore = 0x400, IgnoresAttacks = 0x1000, Counters = 0x2000, Untouchable = 0x4000, AlwaysReacts = 0x8000 };
     uint32_t flags_504;
-    enum : uint32_t { Unknown508_4 = 4, GoesAtOnce = 0x10 }; // places the entity uses are not given back
+    enum : uint32_t { Unknown508_4 = 4, UpdatesNow = 8, GoesAtOnce = 0x10 }; // places the entity uses are not given back
     uint32_t flags_508;
-    enum : uint32_t { Gravity = 2, Moves = 4, TurnsToWanted = 8, RagdollRuns = 0x10, Ragdoll = 0x20, HasImpulse = 0x100, Pushed = 0x800,
-        FollowsWay = 0x4000, FollowsSpline = 0x8000, Fixed = 0x10000 };
+    enum : uint32_t { Gravity = 2, Moves = 4, TurnsToWanted = 8, RagdollRuns = 0x10, Ragdoll = 0x20, HasBoneBodies = 0x40, HasImpulse = 0x100, Unknown200 = 0x200, Unknown400 = 0x400, Pushed = 0x800,
+        FollowsWay = 0x4000, FollowsSpline = 0x8000, Fixed = 0x10000, IgnoresHeroes = 0x20000,
+        Thrown = 0x80000, ObeysVelocity = 0x100000, UnknownVelocity = 0x200000, BodyTurned = 0x400000 };
     uint32_t flags_50c;
-    enum : uint32_t { AimsAtTarget = 0x10, LooksAtTarget = 0x20, SlowMotion = 0x100 };
+    enum : uint32_t { Unknown1 = 1, HeadJumps = 4, SpineJumps = 8, AimsAtTarget = 0x10, LooksAtTarget = 0x20, TurnsBones = 0x40, StartsAnew = 0x80, SlowMotion = 0x100 };
     uint32_t flags_510, team, path, stance;
     Vec home_place;
     enum : uint32_t { NoGrab, Free, Held, ThrownBack, ThrownForward };
@@ -223,7 +224,11 @@ struct AIEntity {
     float defence_time;
     uint32_t vulnerable;
     Ptr<uint8_t> speech;                                   // the sound that speaks for it
-    uint8_t unknown_568[0x5a4 - 0x568];
+    addr speaker;                                          // object inside the entity: plays the voices
+    uint8_t unknown_56c[0x588 - 0x56c];
+    uint32_t voice, voice_about, voice_task;               // what it says, about whom and during which task
+    float frozen_time;
+    addr frozen_effect, frozen_definition, ambient_effect;
     uint32_t spawner_name;
     addr spawner;
     uint32_t unknown_5ac;
@@ -233,37 +238,48 @@ struct AIEntity {
     uint8_t unknown_5d4[0x5e0 - 0x5d4];
     Vec velocity_wanted, velocity_pushed;
     float next_corner[3];                                  // of its way
-    uint8_t unknown_60c[0x620 - 0x60c];
+    uint32_t unknown_60c[5];
     Matrix wanted;                                         // it turns to this rotation
-    uint8_t unknown_660[0x670 - 0x660];
+    Vec ragdoll_push;
     Vec up;
-    uint8_t unknown_680[0x6c0 - 0x680];
+    uint32_t collision_group;
+    uint8_t unknown_684[12];
+    Vec ordered_velocity;                                  // of a message, for a while
+    float ordered_time, landing_time;                      // landing_time: a thrown one may land from then on
+    uint32_t unknown_6a8[2];
+    Vec unknown_6b0;
     float ragdoll_part, ragdoll_change;
     enum : uint32_t { TurningLeft, TurningRight, NotTurning };
     uint32_t turning, turn_direction;
     float speed;
-    uint32_t unknown_6d4[2];
+    addr ground;
+    uint32_t ground_part;
     Ptr<List<Cloth>> cloth;
-    uint32_t unknown_6e0[2];
+    Ptr<addr> ragdoll_bones;
+    Ptr<Matrix> ragdoll_matrices;
     addr impulse_bone;
     uint32_t unknown_6ec;
     Vec impulse;
-    uint32_t unknown_700;
+    Ptr<addr> bone_bodies;                                 // of those that collide by their bones
     addr death_animation;
-    uint32_t unknown_708[2];
-    float animation_time;
-    uint8_t unknown_714[0x764 - 0x714];
-    uint32_t unknown_764;
-    uint8_t unknown_768[0x7a0 - 0x768];
+    float animation_start, root_time, animation_time;
+    uint32_t unknown_714[3];
+    Vec root_place, root_turn, turned, played_at;          // of the skeleton's first bone in the animation that moves the entity
+    uint32_t unknown_760, unknown_764, unknown_768;        // unknown_764: a second animation, blended over the other
+    uint32_t thrown_animations[3], unknown_778;
+    Vec head_turn, spine_turn;
+    uint32_t unknown_79c;
     float look_at[3];
     uint32_t unknown_7ac;
     float aim_at[3];
-    uint8_t unknown_7bc[0x7e8 - 0x7bc];
+    uint32_t unknown_7bc, unknown_7c0, unknown_7c4;
+    struct RagdollListener { addr table; Ptr<AIEntity> entity; uint8_t touches[18], unknown_1a[2]; uint32_t unknown_1c; } ragdoll_listener;
     addr freeze_effect, thruster_effect;
     static constexpr uint32_t kEffects = 8;
     addr effect_definitions[kEffects], effects[kEffects];
     uint32_t effect_flags[kEffects], effect_count, unknown_854;
     Ptr<List<Component>> components;                            // hear of all changes
+    uint32_t unknown_85c;
 
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
     const Vec& position() { return *call<Vec*>(13); }
@@ -295,6 +311,8 @@ struct AIEntity {
     TargetInfo* sight();                                   // of the current target; nullptr without one
     Setting* setting(uint32_t setting_name) { return setting_named(definition.get(), setting_name); }
 };
+static_assert(offsetof(AIEntity, frozen_time) == 0x594 && offsetof(AIEntity, wanted) == 0x620 && offsetof(AIEntity, ordered_velocity) == 0x690 && offsetof(AIEntity, ragdoll_part) == 0x6c0);
+static_assert(offsetof(AIEntity, root_place) == 0x720 && offsetof(AIEntity, look_at) == 0x7a0 && offsetof(AIEntity, ragdoll_listener) == 0x7c8 && offsetof(AIEntity, freeze_effect) == 0x7e8);
 static_assert(offsetof(AIEntity, definition) == 0x4d0 && offsetof(AIEntity, tasks) == 0x4e4 && offsetof(AIEntity, flags_504) == 0x504);
 static_assert(offsetof(AIEntity, path) == 0x518 && offsetof(AIEntity, state) == 0x534 && offsetof(AIEntity, blocking) == 0x544);
 static_assert(offsetof(AIEntity, weapons) == 0x4f8 && offsetof(AIEntity, spawner) == 0x5a8 && offsetof(AIEntity, impulse) == 0x6f0 && offsetof(AIEntity, components) == 0x858);

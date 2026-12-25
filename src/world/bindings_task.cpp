@@ -21,10 +21,8 @@ void look_at_target(TaskRunner* r, uint32_t kind) { r->look_at_target(kind); }
 void follow_with_eyes(TaskRunner* r, AIEntity* e) { r->follow_with_eyes(e); }
 void aim(TaskRunner* r, AIEntity* e) { r->aim(e); }
 int finish(TaskRunner* r) { return r->finish(); }
-uint32_t name_of_task(uint32_t task) { return original::task_kind(task).name; }
 void set_look_point(AIEntity* e, const Vec* p) { e->look_at[0] = p->x, e->look_at[1] = p->y, e->look_at[2] = p->z; }
 void set_next_corner(AIEntity* e, const Vec* p) { e->next_corner[0] = p->x, e->next_corner[1] = p->y, e->next_corner[2] = p->z; }
-int is_running(TaskRunner* r, Behavior* b) { return b->task.value == r->data.value; }
 
 constexpr port::Binding kRunner[] = {
     method<&construct_runner>(0x50dab0, "world::construct_runner"),
