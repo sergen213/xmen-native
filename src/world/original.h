@@ -231,6 +231,25 @@ inline constexpr auto add_scaled = plain<void(Vec* to, const Vec* from, const Ve
 inline constexpr auto phase_of_pool = method<uint32_t(addr pools, uint32_t which)>(0x4cef70);
 
 // ---- weapons
+inline constexpr auto stop_animations = plain<void(addr figure)>(0x401f50);
+inline constexpr auto play_animation = plain<void(addr figure, uint32_t name, uint32_t, uint32_t, int, int)>(0x401b10);
+inline constexpr auto destroy_figure = plain<void(addr figure, uint32_t)>(0x40cda0);
+inline constexpr auto skeleton_of = plain<addr(addr model)>(0x40cf20);
+inline constexpr auto find_figure = plain<addr(uint32_t name, int, int)>(0x40d750);
+inline constexpr auto copy_figure = plain<addr(addr figure, int)>(0x40ceb0);
+inline constexpr auto instance_of_figure = plain<addr(addr figure)>(0x4dfb20);
+inline constexpr auto prepare_instance = plain<void(addr instance, int, int)>(0x457670);
+inline constexpr auto show_instance = plain<void(addr instance, uint32_t on, int)>(0x42f180);
+inline constexpr auto body_of_instance = plain<addr(addr instance)>(0x457550);
+inline constexpr auto attach_figure = plain<void(addr figure, addr to, addr bone)>(0x40d8c0);
+inline constexpr auto move_figure = plain<void(addr figure, const Vec*)>(0x40cf30);
+inline constexpr auto turn_figure = plain<void(addr figure, const Vec* rotation)>(0x40d490);
+inline const Matrix* figure_rotation() { return guest::ptr<const Matrix>(0x85cea0); } // that weapons have in a hand
+inline constexpr auto identity_rotation = plain<void(Vec*)>(0x41bb70);
+inline constexpr auto construct_sound_slot = method<void(addr)>(0x60a1c0);
+inline constexpr auto destruct_sound_slot = method<void(addr)>(0x60a6e0);
+inline constexpr auto projectile_kind = plain<void*(uint32_t number)>(0x4da9d0);
+inline constexpr addr kProjectileWeaponTable = 0x7bcc04;
 inline constexpr auto find_child = plain<addr(addr model, uint32_t name)>(0x40db80);
 inline constexpr auto matrix_of_child = plain<const Matrix*(addr child)>(0x40cfa0);
 inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db120);
@@ -274,6 +293,20 @@ inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr p
 inline constexpr auto reachable = method<addr(AIEntity*, const Vec* place, int, int)>(0x528330);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
+
+// ---- groups of enemies
+inline constexpr addr kAttackGroupTable = 0x7bc864, kGameEntityTable = 0x7ab5bc;
+inline constexpr addr kTellEnd = 0x537d20, kTellNewMember = 0x537d40, kTellLostMember = 0x537d60, kIsOtherListener = 0x537d90;
+inline uint32_t& attack_group_type() { return guest::ref<uint32_t>(0x8cce38); }
+inline constexpr auto construct_entity = method<void(void*, const char* name, const void* source)>(0x412070);
+inline constexpr auto destruct_entity = method<void(void*)>(0x4121d0);
+inline constexpr auto properties_of = method<addr(void* entity)>(0x412980);
+inline constexpr auto flag_property = plain<uint8_t(addr properties, int kind, uint32_t bit)>(0x434990);
+inline constexpr auto number_property = plain<uint32_t(addr properties, int kind, uint32_t at)>(0x4349e0);
+inline constexpr auto float_property = plain<float(addr properties, int kind, uint32_t at)>(0x434a00);
+inline constexpr auto enable_spawner = method<void(void*, int on)>(0x506c50);
+inline constexpr auto mask_members = method<void(void* group, uint32_t key)>(0x537e50);
+inline constexpr auto report_missing = plain<void(const char* text, int)>(0x505ed0);
 
 // ---- definitions
 inline addr& definitions() { return guest::ref<addr>(0x8cb2bc); }
@@ -368,7 +401,7 @@ template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(dynam
 } // namespace original
 
 namespace text {
-inline constexpr OriginalText kNameNotActivated{0x7fa158}, kRun{0x7bd604}, kWalk{0x7bbd24}, kIdle{0x7bb5c4}, kCombatIdle{0x7bc074}, kReload{0x7bc684}, kReloadKneeling{0x7bc68c}, kImpactLight{0x7bbb64}, kDeathLight{0x7bbb54}, kDot{0x7fa6d0}, kNoBehaviorNamed{0x7bae64}, kNoBehaviorNumbered{0x7bae24}, kAdvance{0x7bdf38},
+inline constexpr OriginalText kNameNotActivated{0x7fa158}, kRun{0x7bd604}, kWalk{0x7bbd24}, kIdle{0x7bb5c4}, kCombatIdle{0x7bc074}, kReload{0x7bc684}, kReloadKneeling{0x7bc68c}, kImpactLight{0x7bbb64}, kDeathLight{0x7bbb54}, kDot{0x7fa6d0}, kNoBehaviorNamed{0x7bae64}, kNoBehaviorNumbered{0x7bae24}, kNoEntityWithHash{0x7bc838}, kAdvance{0x7bdf38},
     kKneelShoot{0x7bdff4}, kBurstFire{0x7bdfd8}, kTurnLeft{0x7bba30}, kTurnRight{0x7bba3c};
 }
 } // namespace xmn::world
