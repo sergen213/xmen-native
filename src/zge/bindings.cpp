@@ -13,5 +13,9 @@ constexpr port::Binding kText[] = {
     function<&name_hash>(0x407690, "zge::name_hash"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> bindings() { return {kText}; }
+std::vector<std::span<const port::Binding>> bindings() {
+    std::vector<std::span<const port::Binding>> all{kText};
+    for (const auto& tables : {base_bindings()}) all.insert(all.end(), tables.begin(), tables.end());
+    return all;
+}
 } // namespace xmn::zge
