@@ -27,14 +27,20 @@ struct File {
 };
 static_assert(sizeof(FileSystem) == 0x50 && sizeof(File) == 0x8c);
 
-uint32_t read(File*, void* to, uint32_t bytes);         // how many there were
-void seek(File*, uint32_t position);
-uint32_t size(File*);
+// `done` not 0: the work goes to another thread, which calls it at the end. The result then says nothing.
+uint32_t read(File*, void* to, uint32_t bytes, addr done = 0); // how many there were
+int seek(File*, int32_t to, uint32_t origin = 0, addr done = 0); // origin: 0 start, 1 here, 2 end
+int size(File*, uint32_t* to, addr done = 0);
+int close(File*, addr done = 0);                        // 0 if it does not work
+int exists(const char* path, int32_t* to, addr done = 0);
+File* open(const char* path, uint32_t mode);            // mode: 1 read, 2 write, 3 memory. 0 if it does not work
 File* open_memory(const void* data, uint32_t bytes);
-void close(File*);
+FileSystem* system_of(const char* path);                // by the four letters in front of the colon
+const char* path_in_system(const char* path, Ptr<FileSystem>* system); // static memory
 void* load_file(const char* path, uint32_t* bytes);     // the whole file on the heap; 0 if it does not work
 void* load_file_high(const char* path, uint32_t* bytes); // at the end of the heap. bytes 0: does nothing but fail
-int size_of_unpacked(const char* path);                 // for a file with a header of 16 bytes; see .cpp
+int number_in_header(const char* path);                 // the third one, less 4; 0 if the file has no 16 bytes
+char* read_line(File*, char* to, uint32_t room);        // with the line feed; 0 at the end
 
 char* folder_of(char* to, const char* path);            // with the last slash. These give 0 for a path of 128 characters and more
 char* extension_of(char* to, const char* path);         // up to 3 characters

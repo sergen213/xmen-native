@@ -41,10 +41,12 @@ struct AnimationEvent {
     Ptr<EventKind> kind;
     Ptr<AnimationEvent> next, previous;                 // by time
 };
+struct BoneName { char text[32]; uint32_t hash; };
+struct BoneNames { uint32_t count; Ptr<BoneName> names; Ptr<BoneNames> next; };
 struct Animation {
     uint32_t name;
     float duration;                                     // seconds; 0: not known yet
-    AnyPtr bones;
+    Ptr<BoneNames> bones;                               // only while it is loaded
     Ptr<RotationTrack> rotations;
     Ptr<PositionTrack> positions;
     Ptr<ScaleTrack> scales;
@@ -172,7 +174,11 @@ struct LoadHook { Callback<int(Animation*, void*)> loaded; AnyPtr context; Link 
 void add(LoadHook*);
 void remove(LoadHook*);
 void tell_hooks(Animation*);
+int keep_loaded(Animation*, Ptr<Animation>* to);           // for a hook: one more user. Always 1
 void destroy(Animation*);
+struct ChunkReader;
+Animation* load(ChunkReader*);                          // the chunk "ANIM"; 0 if the reader cannot enter it
+int start_animations();                                 // always 1
 void end_loading();                                     // the pools of the loader go
 struct BonePairs { uint32_t name, count; Ptr<uint32_t[2]> pairs; uint32_t bytes; };
 BonePairs* create_bone_pairs(uint32_t name, const Ptr<const char>* names); // two by two until 0

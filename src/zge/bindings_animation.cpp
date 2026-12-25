@@ -105,7 +105,7 @@ constexpr port::Binding kPlayers[] = {
     function<&make_still>(0x402810, "zge::make_still"),
     function<&let_move>(0x402840, "zge::let_move"),
     function<&step_done>(0x402870, "zge::step_done"),
-    function<&update>(0x402ab0, "zge::AnimatedObject.update"),
+    function<pick<int(AnimatedObject*, float)>(&update)>(0x402ab0, "zge::AnimatedObject.update"),
     function<&update_visited>(0x402cf0, "zge::AnimatedObject.update_visited"),
     function<&update_animations>(0x402d20, "zge::update_animations"),
     function<&request_done>(0x403020, "zge::request_done"),

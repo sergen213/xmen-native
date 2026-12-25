@@ -175,7 +175,7 @@ const ModelPart* part_of(const SceneObject* o, uint32_t bone) {
     for (uint32_t i = 0; i < model->count; ++i) if (parts[i].bone == bone) return &parts[i];
     return nullptr;
 }
-bool is_model(const SceneObject* o) { return (o->flags & SceneObject::KindMask) == SceneObject::Model; }
+bool is_model(const SceneObject* o) { return o->kind() == SceneObject::Model; }
 void delete_steps(SceneObject* o, Pose* p) {
     for (PoseStep* s = p->steps.get(); s;) {
         PoseStep* const next = s->next.get();
@@ -252,8 +252,7 @@ void delete_poses(SceneObject* o) {
 }
 void mark_changed(SceneObject* o) {
     Pose* const main = o->poses.get();
-    while (o->family && o->family->parent) o = o->family->parent.get();
-    o->flags |= SceneObject::Changed;
+    mark_moved(o);
     main->changed |= 7;
 }
 void reset(SceneObject* o, Pose* pose) {
@@ -528,8 +527,7 @@ void step(SceneObject* o, Pose* pose, float time, StepDone done) {
     }
     pose->changed |= uint16_t(all);
     if (!pose->changed) return;
-    while (o->family && o->family->parent) o = o->family->parent.get();
-    o->flags |= SceneObject::Changed;
+    mark_moved(o);
 }
 
 // ---- several poses of one object ------------------------------------------------------------------------------------------------------
