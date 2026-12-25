@@ -42,6 +42,10 @@ class Image:
     def is_code(self, address):
         return address is not None and self.start <= address < self.end
 
+    def is_jump_table(self, address):
+        """Two addresses of code in a row; the first bytes of a function can look like one."""
+        return self.is_code(self.word(address)) and self.is_code(self.word(address + 4))
+
     def may_start(self, address):
         """The compiler starts functions at multiples of 16, behind padding or directly behind the end of another one."""
         if not self.is_code(address) or address % 16:
@@ -59,6 +63,14 @@ def readable(name):
 
 
 def virtual_tables(image, known):
+    inside = bytearray(len(image.text) // 16 + 1)          # multiples of 16 in the middle of a known function
+    for at, (_, size, _) in known.items():
+        if image.is_code(at):
+            for k in range((at - image.start) // 16 + 1, min((at - image.start + size - 1) // 16 + 1, len(inside))):
+                inside[k] = 1
+    # Behind a jump table there is no padding, so the bytes in front say nothing.
+    method = lambda f: f in known or (image.is_code(f) and f % 16 == 0 and not inside[(f - image.start) // 16] and image.text[f - image.start] not in (0xCC, 0x90, 0)
+                                      and not image.is_jump_table(f))
     """Run-time type information of Visual C++: type name <- locator <- word before each virtual table."""
     types = {}
     for m in re.finditer(rb"\.\?A[VUW][^\0]{1,400}\0", image.data):
@@ -76,7 +88,7 @@ def virtual_tables(image, known):
     for at, (name, offset, hierarchy) in sorted(starts.items()):
         methods = []
         # Behind the table come constants, and some of them look like addresses of code.
-        while ((f := image.word(at + 4 * len(methods))) in known or image.may_start(f)) and (not methods or at + 4 * len(methods) + 4 not in starts):
+        while method(f := image.word(at + 4 * len(methods))) and (not methods or at + 4 * len(methods) + 4 not in starts):
             methods.append(f)
         if methods:
             tables.append((at, name, offset, methods, base_names(image, types, hierarchy)))
@@ -152,14 +164,36 @@ def functions(args):
                 return after - at
         return 0
 
+    # What a known function calls is a function, too. New ones may call more.
+    looked, waiting = set(), sorted(set(known) | set(found))
+    while waiting:
+        every = sorted(set(known) | set(found))
+        targets = set()
+        for at in waiting:
+            looked.add(at)
+            if not image.is_code(at) or (at in found and image.is_jump_table(at)):
+                continue
+            following = bisect.bisect_right(every, at)
+            stop = min(every[following] if following < len(every) else image.end, at + (known[at][1] if at in known else 0x4000))
+            for _, _, name, operand in machine.disasm_lite(image.text[at - image.start : stop - image.start], at):
+                if name == "call" and operand.startswith("0x") and image.is_code(target := int(operand, 16)):
+                    targets.add(target)
+                elif name in ("push", "mov") and (m := re.search(r"(?:^|, )0x([0-9a-f]{6})$", operand)) and image.may_start(target := int(m[1], 16)) and not image.is_jump_table(target):
+                    targets.add(target)                    # handed on as a function to call later
+                elif at in found and name in ("int3", "ret"):
+                    break
+        new = {t for t in targets if t not in known and t not in found and (t % 16 == 0 or image.text[t - image.start - 1] in (0xCC, 0x90, 0xC3))}
+        found |= {t: "called" for t in new}
+        waiting = sorted(new)
+
     # Some words of data only look like an address: what lies inside an earlier function is none.
-    certain = sorted(a for a in set(known) | {f for f, how in found.items() if how == "virtual"} if image.is_code(a))
+    certain = sorted(a for a in set(known) | {f for f, how in found.items() if how in ("virtual", "called")} if image.is_code(a))
     rows, inside = [], 0
     for at in sorted(set(certain) | set(found)):
         name, size, callers = known.get(at, ("", 0, []))
         if at not in certain and at < inside:
             continue
-        if at not in certain and image.is_code(image.word(at)):
+        if at not in certain and image.is_jump_table(at):
             continue  # the jump table of a switch
         following = bisect.bisect_right(certain, at)
         size = size or extent(at, certain[following] if following < len(certain) else image.end)
