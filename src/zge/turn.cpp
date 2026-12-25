@@ -86,11 +86,11 @@ Quaternion* turn_between(Quaternion* to, const Vector* from, const Vector* towar
     if (!is_number(*to)) *to = {0, 0, 0, 1};
     return to;
 }
-Quaternion* turn_towards(Quaternion* to, Vector* direction) { // the z axis; the y axis stays where it can
+Quaternion* turn_towards(Quaternion* to, const Vector* direction, const Vector* up_wanted) {
     auto* const first = guest::ptr<Quaternion>(original::kFirstTurn);
     auto* const up = guest::ptr<Vector>(original::kTurnRoom);
     turn_between(first, guest::ptr<Vector>(original::kZAxis), direction);
     rotate(up, *first, *guest::ptr<Vector>(original::kYAxis));
-    return turn_between(to, up, direction);
+    return turn_between(to, up, up_wanted);
 }
 } // namespace xmn::zge
