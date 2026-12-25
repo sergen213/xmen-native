@@ -2,6 +2,9 @@
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
+#include "zge/math.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -235,4 +238,196 @@ TEST_F(Compare, RecursiveOriginal) {
     EXPECT_EQ((compare<&factorial, Convention::Cdecl>(f, [](addr at) { for (int i = 0; i < 3; ++i) EXPECT_EQ(call(at, {6}), 720u); }).different), 0u);
 }
 
+// ---- registers -------------------------------------------------------------------------------------------
+using port::At;
+template <auto Fn, At Out, At... In> port::Binding places(addr f, const char* name = "with registers") { return port::detail::Glue<Fn, Convention::Cdecl, Out, In...>::binding(nullptr, f, name); }
+Counts compare(port::Binding binding, std::function<void(addr)> use) {
+    const port::Total before = port::report();
+    port::install({&binding, 1}, port::Mode::Check);
+    on_guest([&] { use(binding.at); });
+    const port::Total after = port::report();
+    return {after.compared - before.compared, after.different - before.different};
+}
+Frame numbered() { // every register has a value of its own
+    Frame f{};
+    for (uint32_t i = 0; i < 7; ++i) (&f.r.eax)[i] = 0x1000 * (i + 1);
+    for (int i = 0; i < 8; ++i) for (int k = 0; k < 4; ++k) f.xmm[i][k] = float(i * 10 + k + 1);
+    return f;
+}
+// Everything but the named places is as before the call.
+void expect_kept(const Frame& f, std::initializer_list<At> results) {
+    const Frame was = numbered();
+    const auto declared = [&](At p) { return std::ranges::find(results, p) != results.end(); };
+    for (uint32_t i = 0; i < 7; ++i) { if (!declared(At(i))) { EXPECT_EQ((&f.r.eax)[i], (&was.r.eax)[i]) << "general register " << i; } }
+    for (uint32_t i = 0; i < 8; ++i) { if (!declared(At(uint32_t(At::Xmm0) + i))) { EXPECT_EQ(std::memcmp(f.xmm[i], was.xmm[i], 16), 0) << "xmm" << i; } }
+}
+
+uint32_t digits(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t g, uint32_t h) {
+    volatile float work = 1.5f;                            // uses xmm registers, and std::sin all the volatile ones
+    work = std::sin(work);
+    return a + b * 2 + c * 3 + d * 4 + e * 5 + f * 6 + g * 7 + h * 8;
+}
+TEST_F(Compare, EveryGeneralRegisterAsParameter) {
+    // imul ecx,ecx,2; add eax,ecx; ... the last parameter is on the stack
+    const auto original = [] { return code({0x6b, 0xc9, 0x02, 0x01, 0xc8, 0x6b, 0xd2, 0x03, 0x01, 0xd0, 0x8d, 0x04, 0x98, 0x8d, 0x04, 0xb0, 0x01, 0xf0, 0x8d, 0x04, 0x78, 0x8d, 0x04, 0xb8,}); }; // up to 6 * edi
+    const auto whole = [&] { // jmp to a second half: code() gives 32 bytes
+        const addr a = original(), b = code({0x6b, 0xcd, 0x07, 0x01, 0xc8, 0x8b, 0x4c, 0x24, 0x04, 0x8d, 0x04, 0xc8, 0xc3}); // 7 * ebp, 8 * [esp+4]
+        ref<uint8_t>(a + 24) = 0xe9;
+        ref<uint32_t>(a + 25) = b - (a + 29);
+        return a;
+    };
+    const uint32_t expected = 0x1000 * (1 + 2 * 2 + 3 * 3 + 4 * 4 + 5 * 5 + 6 * 6 + 7 * 7) + 8 * 9;
+    const auto use = [&](addr f) {
+        for (int i = 0; i < 300; ++i) {                    // compared, then only the new one
+            Frame r = numbered();
+            const uint32_t stack[] = {9};
+            run_guest(f, r, stack);
+            ASSERT_EQ(r.r.eax, expected);
+            expect_kept(r, {At::Eax});
+        }
+        EXPECT_EQ((port::OriginalAt<uint32_t(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t), At::Eax, At::Eax, At::Ecx, At::Edx, At::Ebx, At::Esi, At::Edi, At::Ebp>::call(
+            f, 0x1000, 0x2000, 0x3000, 0x4000, 0x5000, 0x6000, 0x7000, 9)), expected);
+    };
+    const Counts right = compare(places<&digits, At::Eax, At::Eax, At::Ecx, At::Edx, At::Ebx, At::Esi, At::Edi, At::Ebp>(whole()), use);
+    EXPECT_EQ(right.compared, 1u);
+    EXPECT_EQ(right.different, 0u);
+    // two parameters mixed up
+    const Counts wrong = compare(places<&digits, At::Eax, At::Ecx, At::Eax, At::Edx, At::Ebx, At::Esi, At::Edi, At::Ebp>(whole()), [&](addr f) { Frame r = numbered(); const uint32_t stack[] = {9}; run_guest(f, r, stack); EXPECT_EQ(r.r.eax, expected); });
+    EXPECT_EQ(wrong.different, 1u);
+}
+
+float sum_of_vectors(float a, float b) { return a + b; }
+TEST_F(Compare, VectorRegisters) {
+    const auto original = [] { return code({0xf3, 0x0f, 0x58, 0xf9, 0xf3, 0x0f, 0x10, 0xc7, 0xc3}); }; // addss xmm7, xmm1; movss xmm0, xmm7; ret
+    const auto use = [](addr f) {
+        for (int i = 0; i < 300; ++i) {
+            Frame r = numbered();
+            run_guest(f, r, {});
+            ASSERT_EQ(r.xmm[0][0], 82.0f);
+            expect_kept(r, {At::Xmm0});
+        }
+        EXPECT_EQ((port::OriginalAt<float(float, float), At::Xmm0, At::Xmm7, At::Xmm1>::call(f, 2.5f, 0.25f)), 2.75f);
+    };
+    EXPECT_EQ(compare(places<&sum_of_vectors, At::Xmm0, At::Xmm7, At::Xmm1>(original()), use).different, 0u);
+    const auto once = [](addr f) { Frame r = numbered(); run_guest(f, r, {}); };
+    EXPECT_EQ(compare(places<&sum_of_vectors, At::Xmm0, At::Xmm7, At::Xmm2>(original()), once).different, 1u);
+    EXPECT_EQ(compare(places<&sum_of_vectors, At::Xmm1, At::Xmm7, At::Xmm1>(original()), once).different, 1u); // result in the wrong place
+}
+
+int whole_part(long double v) { return int(v); }
+int whole_part_wrong(long double v) { return int(v) + 1; }
+long double root(long double v) { return zge::square_root(v); }
+TEST_F(Compare, TopOfTheX87Stack) {
+    // sub esp,4; fstp dword [esp]; cvttss2si eax,[esp]; add esp,4; ret
+    const auto to_whole = [] { return code({0x83, 0xec, 0x04, 0xd9, 0x1c, 0x24, 0xf3, 0x0f, 0x2c, 0x04, 0x24, 0x83, 0xc4, 0x04, 0xc3}); };
+    const auto use = [](addr f) { for (int i = 0; i < 300; ++i) ASSERT_EQ((port::OriginalAt<int(double), At::Eax, At::St0>::call(f, i + 0.75)), i); };
+    const Counts c = compare(places<&whole_part, At::Eax, At::St0>(to_whole()), use);
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(compare(places<&whole_part_wrong, At::Eax, At::St0>(to_whole()), [](addr f) { port::OriginalAt<int(double), At::Eax, At::St0>::call(f, 1.5); }).different, 1u);
+    const auto in_and_out = [](addr f) { for (int i = 0; i < 300; ++i) ASSERT_EQ((port::OriginalAt<double(double), At::St0, At::St0>::call(f, i * i)), i); }; // the stack neither grows nor empties
+    EXPECT_EQ(compare(places<&root, At::St0, At::St0>(code({0xd9, 0xfa, 0xc3})), in_and_out).different, 0u);
+}
+
+uint64_t product(uint32_t a, uint32_t b) { return uint64_t(a) * b; }
+uint64_t product_low(uint32_t a, uint32_t b) { return a * b; }
+int* next_of(int* p) { return p + 1; }
+TEST_F(Compare, OtherResults) {
+    const auto multiply = [] { return code({0xf7, 0xe1, 0xc3}); }; // mul ecx; ret
+    const auto use = [](addr f) { for (int i = 0; i < 300; ++i) EXPECT_EQ((port::OriginalAt<uint64_t(uint32_t, uint32_t), At::Eax, At::Eax, At::Ecx>::call(f, 0x80000000, 6)), 0x300000000u); };
+    EXPECT_EQ(compare(places<&product, At::Eax, At::Eax, At::Ecx>(multiply()), use).different, 0u);
+    EXPECT_EQ(compare(places<&product_low, At::Eax, At::Eax, At::Ecx>(multiply()), [](addr f) { port::OriginalAt<uint64_t(uint32_t, uint32_t), At::Eax, At::Eax, At::Ecx>::call(f, 0x80000000, 6); }).different, 1u);
+    const auto pointer = [](addr f) { // lea esi, [edi+4]; ret
+        for (int i = 0; i < 300; ++i) { Frame r = numbered(); run_guest(f, r, {}); ASSERT_EQ(r.r.esi, r.r.edi + 4); expect_kept(r, {At::Esi}); }
+    };
+    EXPECT_EQ(compare(places<&next_of, At::Esi, At::Edi>(code({0x8d, 0x77, 0x04, 0xc3})), pointer).different, 0u);
+}
+
+void set_sum(int* self, int n) { self[1] = self[0] + n; }
+TEST_F(Compare, TellsWhichRegistersTheOriginalChanged) {
+    // mov ecx,[eax]; add ecx,edx; mov [eax+4],ecx; xorps xmm3,xmm3; ret
+    const addr f = code({0x8b, 0x08, 0x01, 0xd1, 0x89, 0x48, 0x04, 0x0f, 0x57, 0xdb, 0xc3});
+    const std::string file = testing::TempDir() + "changed";
+    const uint32_t before = port::report().changing;
+    compare(places<&set_sum, At::None, At::Eax, At::Edx>(f, "changes two"), [](addr at) {
+        const addr object = alloc(64);
+        ref<int>(object) = 3;
+        Frame r = numbered();
+        r.r.eax = object; r.r.edx = 4;
+        run_guest(at, r, {});
+        EXPECT_EQ(ref<int>(object + 4), 7);
+        EXPECT_EQ(r.r.ecx, 0x2000u);                       // the hint does not change what the caller gets
+        EXPECT_EQ(r.xmm[3][0], 31.0f);
+    });
+    setenv("XMN_PORT_REPORT", file.c_str(), 1);
+    EXPECT_EQ(port::report().changing, before + 1);
+    unsetenv("XMN_PORT_REPORT");
+    std::ifstream in(file);
+    std::string line;
+    while (std::getline(in, line) && !line.contains(" changes two ")) {}
+    EXPECT_NE(line.find(" changed=ecx,xmm3 "), std::string::npos) << line;
+}
+
+// A Windows call between: it may use every register, and the guest still finds its own.
+double noisy(double v) { return std::exp(v) + std::pow(v, 1.7); }
+TEST_F(Compare, WindowsCallsKeepTheRegisters) {
+    static const addr outside = cdecl_thunk<knock>("Knock");
+    static const addr loud = make_thunk("Noisy", [](Call& c) { std::memcpy(&c.args[0], std::array{float(noisy(c.args[0]))}.data(), 4); }, 0);
+    on_guest([&] { for (const addr f : {outside, loud}) { Frame r = numbered(); const uint32_t stack[] = {3}; run_guest(f, r, stack); expect_kept(r, {}); } });
+}
+
+// ---- x87 precision ---------------------------------------------------------------------------------------
+double quotient(float a, float b) { return double(zge::x87(a) / b * b); }
+double through_original(float a, float b) { // the word is still that of the game after a call of original code
+    static const addr divide = code({0xd9, 0x44, 0x24, 0x04, 0xd8, 0x74, 0x24, 0x08, 0xc3}); // fld [esp+4]; fdiv [esp+8]; ret
+    const zge::x87 first = port::Original<long double(float, float)>::call(divide, Convention::Cdecl, a, b);
+    return double(first * b);
+}
+uint16_t control_word() { uint16_t w; asm volatile("fnstcw %0" : "=m"(w)); return w; }
+uint16_t g_word;
+void remember_word() { g_word = control_word(); }
+uint32_t calls_windows(uint32_t) { static const addr f = cdecl_thunk<remember_word>("Word"); call(f); return control_word(); }
+TEST_F(Compare, RoundsAsTheOriginalAtBothPrecisions) {
+    // fld [esp+4]; fdiv [esp+8]; fmul [esp+8]; ret
+    const auto original = [] { return code({0xd9, 0x44, 0x24, 0x04, 0xd8, 0x74, 0x24, 0x08, 0xd8, 0x4c, 0x24, 0x08, 0xc3}); };
+    static addr set_word;                                  // fldcw [esp+4]; ret
+    set_word = code({0xd9, 0x6c, 0x24, 0x04, 0xc3});
+    double results[2][8];
+    for (const bool nested : {false, true}) {
+        const auto use = [&](addr f) {
+            for (int p = 0; p < 2; ++p) {
+                call(set_word, {p ? 0x27fu : 0x7fu});
+                for (int i = 0; i < 300; ++i) {
+                    const double v = port::Original<double(float, float)>::call(f, Convention::Cdecl, 1.0f + float(i % 8), 3.1f);
+                    if (i < 8) results[p][i] = v;
+                    else ASSERT_EQ(v, results[p][i % 8]) << p << " " << i;
+                }
+            }
+            EXPECT_EQ(call(cdecl_thunk<calls_windows>("Calls"), {1}), 0x37fu); // host code that is no rewritten function
+        };
+        const Counts c = nested ? compare<&through_original, Convention::Cdecl>(original(), use) : compare<&quotient, Convention::Cdecl>(original(), use);
+        EXPECT_EQ(c.compared, 1u);
+        EXPECT_EQ(c.different, 0u);
+        EXPECT_NE(std::memcmp(results[0], results[1], sizeof results[0]), 0); // the test can tell them apart
+    }
+    const addr f = code({0xc3});
+    const port::Binding b[] = {port::bind<&calls_windows, Convention::Cdecl>(nullptr, f, "word")};
+    port::install(b, port::Mode::Native);
+    on_guest([&] {
+        call(set_word, {0x7f});
+        EXPECT_EQ(call(f, {1}), 0x7fu);
+        EXPECT_EQ(g_word, 0x37fu);                         // Windows calls round as the rest of the host
+    });
+}
+
+// ---- garbage ---------------------------------------------------------------------------------------------
+int fill(int* self) { self[0] = 5; self[1] = 0; port::garbage(&self[1], 4); return 1; }
+int fill_and_hide_nothing(int* self) { self[0] = 5; self[1] = 0; return 1; }
+TEST_F(Compare, GarbageIsNotCompared) {
+    // mov dword [ecx],5; mov [ecx+4],esp; mov eax,1; ret
+    const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0x89, 0x61, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    const auto use = [](addr f) { const addr object = alloc(64); thiscall(f, object); EXPECT_NE(ref<uint32_t>(object + 4), 0u); };
+    EXPECT_EQ(compare<&fill>(original(), use).different, 0u);
+    EXPECT_EQ(compare<&fill_and_hide_nothing>(original(), use).different, 1u);
+}
 } // namespace

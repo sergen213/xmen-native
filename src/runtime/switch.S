@@ -9,16 +9,39 @@
 #define TEB_THREAD 0xf70
 #define GUEST_CS 0x23
 
-#define R_EAX 0
-#define R_ECX 4
-#define R_EDX 8
-#define R_EBX 12
-#define R_ESI 16
-#define R_EDI 20
-#define R_EBP 24
-#define R_ESP 28
-#define R_EFLAGS 32
-#define R_EIP 36
+// struct Frame of guest.h: xmm0 to xmm7, then Regs. At a call out of the guest it lies directly below HOST_RSP.
+#define FRAME_BYTES 176
+#define R_EAX 128
+#define R_ECX 132
+#define R_EDX 136
+#define R_EBX 140
+#define R_ESI 144
+#define R_EDI 148
+#define R_EBP 152
+#define R_ESP 156
+#define R_EFLAGS 160
+#define R_EIP 164
+
+.macro SAVE_XMM frame
+    movaps %xmm0, (\frame)
+    movaps %xmm1, 16(\frame)
+    movaps %xmm2, 32(\frame)
+    movaps %xmm3, 48(\frame)
+    movaps %xmm4, 64(\frame)
+    movaps %xmm5, 80(\frame)
+    movaps %xmm6, 96(\frame)
+    movaps %xmm7, 112(\frame)
+.endm
+.macro LOAD_XMM frame
+    movaps (\frame), %xmm0
+    movaps 16(\frame), %xmm1
+    movaps 32(\frame), %xmm2
+    movaps 48(\frame), %xmm3
+    movaps 64(\frame), %xmm4
+    movaps 80(\frame), %xmm5
+    movaps 96(\frame), %xmm6
+    movaps 112(\frame), %xmm7
+.endm
 
     .bss
     .globl xmn_has_fsgsbase
@@ -53,8 +76,9 @@ xmn_has_fsgsbase: .long 0
 2:
 .endm
 
-// Loads the guest registers from rsi, with r8d = guest esp after the jump, and far-returns to eip.
+// Loads the guest registers from the Frame in rsi, with r8d = guest esp after the jump, and far-returns to eip.
 .macro JUMP_GUEST
+    LOAD_XMM %rsi
     sub $8, %r8
     mov R_EIP(%rsi), %eax
     mov %eax, (%r8)
@@ -84,7 +108,6 @@ xmn_enter:
     push %rsi
     sub $8, %rsp              // keep host_rsp 16-byte aligned
     mov %rsp, HOST_RSP(%rdi)
-    fnstcw HOST_CW(%rdi)
     fldcw GUEST_CW(%rdi)
     mov $0x2b, %eax
     mov %eax, %ds
@@ -101,7 +124,8 @@ xmn_leave_entry:              // 64-bit mode, guest registers live
     mov %esp, %r9d
     mov %fs:TEB_THREAD, %r12
     mov HOST_RSP(%r12), %rsp
-    mov 8(%rsp), %r10         // Regs*
+    mov 8(%rsp), %r10         // Frame*
+    SAVE_XMM %r10
     mov %eax, R_EAX(%r10)
     mov %ecx, R_ECX(%r10)
     mov %edx, R_EDX(%r10)
@@ -144,7 +168,8 @@ xmn_thunk_entry:              // guest stack: thunk index, return address, argum
     mov %esp, %r9d
     mov %fs:TEB_THREAD, %r11
     mov HOST_RSP(%r11), %rsp
-    sub $48, %rsp
+    sub $FRAME_BYTES, %rsp
+    SAVE_XMM %rsp
     mov %eax, R_EAX(%rsp)
     mov %ecx, R_ECX(%rsp)
     mov %edx, R_EDX(%rsp)

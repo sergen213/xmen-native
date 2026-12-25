@@ -22,6 +22,7 @@ std::atomic<bool> g_active{false}, g_foreign{false};
 bool g_again;
 pid_t g_thread;
 Range g_ignored;
+std::vector<Range> g_garbage;
 std::vector<Pages> g_released;                             // blocks the code gave back: nobody may read them any more
 std::vector<Range> g_ranges;                               // writable memory that is watched
 std::atomic<uint32_t> g_index[0x80000];                    // page number -> slot + 1
@@ -103,6 +104,7 @@ bool Journal::begin(Range ignored) {
         if (quiet.last < r.last) cut.push_back({quiet.last, r.last});
     }
     g_ranges = std::move(cut);
+    g_garbage.clear();
     g_released.clear();
     g_released.reserve(4096);
     watch_released_blocks(&g_released);
@@ -122,6 +124,7 @@ void Journal::rewind() {
     g_again = true;
     for (uint32_t i = 0; i < n; ++i) protect({g_slots[i].page, g_slots[i].page + kPage}, PROT_READ);
 }
+void Journal::ignore(Range r) { g_garbage.push_back(r); }
 void Journal::stop() {
     watch_released_blocks(nullptr);
     for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
@@ -136,7 +139,8 @@ std::vector<Difference> Journal::finish(size_t limit) {
     watch_released_blocks(nullptr);
     std::erase_if(g_released, [](const Pages& p) { return !is_released(p.first); });
     const auto matters = [](addr a) {
-        return !(a >= g_ignored.first && a < g_ignored.last) && std::ranges::none_of(g_released, [&](const Pages& p) { return a >= p.first && a < p.last; });
+        const auto holds = [a](const auto& r) { return a >= r.first && a < r.last; };
+        return !holds(g_ignored) && std::ranges::none_of(g_garbage, holds) && std::ranges::none_of(g_released, holds);
     };
     const uint32_t n = std::min(g_used.load(), kMost);
     for (uint32_t i = 0; i < n; ++i) {

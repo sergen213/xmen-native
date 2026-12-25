@@ -27,6 +27,10 @@ function directly and the entry disappears.
    Many functions that are not virtual take arguments in any register and return in `xmm0`: link-time optimisation. `show` lists the registers.
 4. **Bind** it with one line in a table: `function<&name_hash>(0x407690, "zge::name_hash")` or `method<...>` for functions that take their object in
    ecx, `function_std<...>` when the function removes its arguments itself. Address and name stay in this form, the tools count them.
+   Arguments in other registers: `registers<&f, At::Eax, At::Edi, At::St0>(0x..., "name")` gives the place of the result first (`At::None` without
+   one), then those of the parameters; the rest is on the stack. `registers_std` for `ret N`. The same places call an original: `port::OriginalAt`.
+   After a new function all registers but the declared result hold what they held before. Check mode warns when the original changed more
+   (`changed=` in `XMN_PORT_REPORT`); mostly garbage, but look at what callers read after the call.
 5. **Prove** it (below), commit, take the next group.
 
 ## Rules that save time
@@ -43,7 +47,7 @@ function directly and the entry disappears.
 - **Order** of random numbers, allocations and calls is behaviour.
 - **Whole numbers** wrap around: use unsigned types where the original overflows.
 - **Virtual functions** are called through the object's own table (`port::virtual_call`), so original and new classes mix.
-- **Tiny functions that original code calls all the time** need not be bound: a crossing costs about 60 ns. New code uses its own inline version.
+- **Tiny functions that original code calls all the time** need not be bound: a crossing costs about 70 ns. New code uses its own inline version.
   Mention them in the table with `library`, so that they count, only when every caller is new.
 - **Templates and copies:** many functions exist several times with other addresses. Write one and bind it to all.
 - **Start-up registrations** (0x775000 to 0x7aa000) mostly create tuning values: name, smallest, largest, default, step. They become tables of data.
@@ -64,4 +68,6 @@ Both must end with SAME for every mission before a commit. `OUT/functions.txt` t
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
 
 Missions in lockstep make no pictures. After changes in drawing, menus or effects also compare pictures: `scripts/parity/parity.py`.
+Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0 and call `port::garbage(place, bytes)`:
+the comparison skips it, and `functions.txt` counts the bytes (`garbage`).
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.

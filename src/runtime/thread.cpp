@@ -121,7 +121,8 @@ void* thread_main(void* arg) {
     if (ok) {
         start->object->wait_resumed();
         for (auto [base, entry] : start->dlls) call(entry, {base, 1, 1});
-        Regs r{};
+        Frame frame{};
+        Regs& r = frame.r;
         r.eip = t->entry;
         r.esp = t->stack_base + t->stack_size - 64;
         ref<uint32_t>(r.esp) = return_stub();
@@ -130,7 +131,7 @@ void* thread_main(void* arg) {
         // exit_thread() resumes right after this call with t->exit_code already set.
         t->base_rsp = 0;
         r.ecx = 0x5eed;
-        xmn_enter(t, &r);
+        xmn_enter(t, &frame);
         if (!t->base_rsp || r.ecx != 0) t->exit_code = r.eax;
     }
     const uint32_t code = t->exit_code;
@@ -190,7 +191,7 @@ __attribute__((no_stack_protector, no_sanitize("address"))) bool on_signal(int s
         report += std::format("  eip {}\n  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}\n", describe(addr(g[REG_RIP])),
             uint32_t(g[REG_RAX]), uint32_t(g[REG_RBX]), uint32_t(g[REG_RCX]), uint32_t(g[REG_RDX]), uint32_t(g[REG_RSI]), uint32_t(g[REG_RDI]), uint32_t(g[REG_RBP]), esp);
     } else if (t->host_rsp) {
-        const Regs& r = *reinterpret_cast<const Regs*>(t->host_rsp - 48);
+        const Regs& r = interrupted_frame(t).r;
         esp = r.esp;
         report += std::format("  called from {}\n", describe(r.eip));
     }
@@ -296,14 +297,15 @@ addr make_thunk(const char* name, Handler h, uint32_t arg_bytes) {
     return a;
 }
 
-extern "C" uint32_t xmn_dispatch(Thread* t, Regs* r, uint32_t index) {
+extern "C" uint32_t xmn_dispatch(Thread* t, Frame* frame, uint32_t index) {
+    Regs* const r = &frame->r;
     const ThunkInfo& info = g_thunks[index];
     t->last_call = info.name;
     if (g_exited.load(std::memory_order_relaxed)) { // the process is going away; stop at the next host call
         t->exit_code = g_exit_code;
         exit_thread(t->exit_code);
     }
-    Call c{*r, ptr<uint32_t>(r->esp), info.name};
+    Call c{*r, ptr<uint32_t>(r->esp), info.name, frame->xmm};
     if (g_call_observer) [[unlikely]] g_call_observer(info.name);
     if (g_trace) [[unlikely]] {
         const uint32_t from = r->eip;
@@ -324,27 +326,35 @@ void set_host_call_observer(void (*o)(const char*)) { g_call_observer = o; set_p
 void set_write_filter(bool (*f)(uint64_t)) { g_write_filter = f; }
 void set_trap_filter(bool (*f)(ucontext_t*)) { g_trap_filter = f; }
 bool on_guest_thread() { return t_thread != nullptr; }
-addr caller_address() { return t_thread && t_thread->host_rsp ? reinterpret_cast<const Regs*>(t_thread->host_rsp - 48)->eip : 0; }
+addr caller_address() { return t_thread && t_thread->host_rsp ? interrupted_frame(t_thread).r.eip : 0; }
 uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }
 uint32_t last_error() { return t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error; }
 void set_last_error(uint32_t e) { (t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error) = e; }
 
-uint64_t thiscall64(addr fn, uint32_t ecx, std::span<const uint32_t> args) {
+void run_guest(addr fn, Frame& f, std::span<const uint32_t> args) {
     Thread* t = t_thread;
-    Regs r{};
     // Below the interrupted guest frame, or at the top of a stack that has not run yet.
-    const addr top = t->host_rsp ? reinterpret_cast<const Regs*>(t->host_rsp - 48)->esp - 8 : t->stack_base + t->stack_size - 64;
+    const addr top = t->host_rsp ? interrupted_frame(t).r.esp - 8 : t->stack_base + t->stack_size - 64;
     addr sp = (top - 64) & ~15u;
     sp -= addr(args.size() * 4);
     uint32_t* a = ptr<uint32_t>(sp);
     for (uint32_t v : args) *a++ = v;
     sp -= 4;
     ref<uint32_t>(sp) = g_return_stub;
-    r.esp = sp; r.eip = fn; r.ecx = ecx;
-    xmn_enter(t, &r);
-    return uint64_t(r.edx) << 32 | r.eax;
+    f.r.esp = sp; f.r.eip = fn;
+    // The way out loads the host's x87 control word. Rewritten functions (src/port) run with that of the game and go on with it.
+    uint16_t word;
+    asm volatile("fnstcw %0" : "=m"(word));
+    const bool as_game = word == t->guest_cw;
+    xmn_enter(t, &f);
+    if (as_game) asm volatile("fldcw %0" : : "m"(t->guest_cw));
 }
-uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) { return uint32_t(thiscall64(fn, ecx, {args.begin(), args.size()})); }
+uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
+    Frame f{};
+    f.r.ecx = ecx;
+    run_guest(fn, f, {args.begin(), args.size()});
+    return f.r.eax;
+}
 uint32_t call(addr fn, std::initializer_list<uint32_t> args) { return thiscall(fn, 0, args); }
 
 uint32_t create_thread(addr entry, addr param, uint32_t stack, bool suspended, uint32_t* id) { return spawn(entry, param, stack, suspended, id, false, {}); }
@@ -356,7 +366,7 @@ void exit_thread(uint32_t code) {
     uint64_t rsp = t->host_rsp;
     while (const uint64_t outer = *reinterpret_cast<const uint64_t*>(rsp + 16)) rsp = outer;
     t->base_rsp = rsp;
-    (*reinterpret_cast<Regs**>(rsp + 8))->ecx = 0;
+    (*reinterpret_cast<Frame**>(rsp + 8))->r.ecx = 0;
     xmn_abandon(t);
 }
 

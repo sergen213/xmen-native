@@ -11,7 +11,7 @@ struct Thread {
     uint64_t host_rsp = 0;      // 0   host stack to use when the guest calls out
     uint64_t host_fs = 0;       // 8   glibc's FS base
     uint64_t teb = 0;           // 16  guest FS base
-    uint16_t host_cw = 0x37f;   // 24
+    uint16_t host_cw = 0x37f;   // 24  loaded at every way out of the guest
     uint16_t guest_cw = 0x27f;  // 26  Windows starts threads with 53-bit x87 precision
     uint32_t selector = 0;      // 28  LDT selector for the TEB
     uint64_t base_rsp = 0;      // 32  host_rsp of the outermost entry, for exit_thread
@@ -28,13 +28,16 @@ struct Thread {
 static_assert(offsetof(Thread, base_rsp) == 32 && offsetof(Thread, selector) == 28);
 
 extern "C" {
-void xmn_enter(Thread*, Regs*);          // runs the guest at r->eip until it reaches the return stub
+void xmn_enter(Thread*, Frame*);         // runs the guest at r.eip until it reaches the return stub; the frame then holds its registers
 [[noreturn]] void xmn_abandon(Thread*);  // unwinds straight to the outermost xmn_enter
 void xmn_thunk_entry();
 void xmn_leave_entry();
-uint32_t xmn_dispatch(Thread*, Regs*, uint32_t index);
+uint32_t xmn_dispatch(Thread*, Frame*, uint32_t index);
 extern uint32_t xmn_has_fsgsbase;
 }
+
+// Registers of the guest code that called out and waits below host_rsp. Only while host_rsp is not 0.
+inline Frame& interrupted_frame(const Thread* t) { return *reinterpret_cast<Frame*>(t->host_rsp - sizeof(Frame)); }
 
 constexpr addr kImageBase = 0x00400000;                          // up to kCodeBase: reserved for the main executable
 constexpr addr kCodeBase = 0x08000000, kCodeSize = 0x02000000;   // thunks, hook trampolines
@@ -65,5 +68,6 @@ HeapMark mark_heap();
 void restore_heap(const HeapMark&);
 void watch_released_blocks(std::vector<Pages>*);                  // while set, collects every block given back to the heap
 bool is_released(addr block);
-uint64_t thiscall64(addr fn, uint32_t ecx, std::span<const uint32_t> args); // edx:eax; a float result stays on the x87 stack
+// Runs the function with these registers (esp and eip are set here) and leaves them as it returned. The x87 stack passes through both ways.
+void run_guest(addr fn, Frame&, std::span<const uint32_t> args);
 } // namespace xmn::guest

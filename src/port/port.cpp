@@ -23,9 +23,10 @@ struct Entry {
     addr where = 0;
     std::array<uint8_t, 5> original{}, jump{};
     uint32_t running = 0;                                  // how often the original is on the stack
-    uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0;
+    uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0;
     std::string first_outside;
     uint64_t answers = 0, yes = 0, no = 0;                 // only without a declared result: runs of the original, and al after them
+    uint32_t changed = 0;                                  // registers that the original changed although they are no declared result; bits as in At
     // The original may return a bool that the C++ function does not know about. Garbage would not always be 0 or 1.
     bool looks_like_bool() const { return answers >= 2 && yes && yes + no == answers; }
 };
@@ -40,6 +41,14 @@ struct Comparison {
     const char* extra = nullptr;                           // host call of the C++ function, although the original made none
 };
 Comparison* g_comparison = nullptr;
+uint64_t g_garbage = 0;                                    // bytes left out of the running comparison
+
+// Rewritten functions round as the original does: Direct3D 9 sets the x87 of the game's thread to 24 bits. Handlers of Windows calls do not.
+void load_word(uint16_t word) { asm volatile("fldcw %0" : : "m"(word)); }
+struct GuestPrecision {
+    GuestPrecision() { load_word(current()->guest_cw); }
+    ~GuestPrecision() { load_word(current()->host_cw); }
+};
 
 Entry& entry_of(const Call& c) { return *reinterpret_cast<Entry*>(const_cast<char*>(c.name)); }
 
@@ -66,85 +75,123 @@ void on_host_call(const char* name) {
     g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
 }
 
-Answer run_original(Entry& e, const Call& c) {
+// What a caller sees: the declared result. Registers that hold no result are compared with nothing.
+struct Outcome { uint32_t eax = 0, edx = 0; long double st0 = 0; float xmm = 0; };
+Outcome outcome(const Binding& b, Regs& r, float (&xmm)[8][4], long double st0) {
+    if (b.gives == At::None) return {};
+    if (b.gives == At::St0) return {.st0 = st0};
+    if (detail::is_xmm(b.gives)) return {.xmm = detail::vector(xmm, b.gives)};
+    return {.eax = detail::general(r, b.gives), .edx = r.edx};
+}
+void give(Call& c, const Binding& b, const Outcome& o) {
+    if (b.gives == At::None) return;
+    if (b.gives == At::St0) detail::push_x87(o.st0);
+    else if (detail::is_xmm(b.gives)) detail::vector(c.xmm, b.gives) = o.xmm;
+    else detail::general(c.r, b.gives) = o.eax;
+    if (b.result == Result::Qword) c.r.edx = o.edx;
+}
+constexpr const char* kPlaces[] = {"eax", "ecx", "edx", "ebx", "esi", "edi", "ebp", "stack", "st0", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"};
+std::string places_of(uint32_t mask) {
+    std::string s;
+    for (uint32_t i = 0; i < std::size(kPlaces); ++i) if (mask >> i & 1) s += (s.empty() ? "" : ",") + std::string(kPlaces[i]);
+    return s.empty() ? "-" : s;
+}
+// f: registers of the caller, afterwards those the original left. A result in st0 stays on the x87 stack.
+void run_original(Entry& e, const Call& c, Frame& f, const long double* st0) {
     if (e.running++ == 0) std::memcpy(ptr(e.where), e.original.data(), 5);
-    const Answer a = invoke(e.where, c.r.ecx, {c.args, e.binding.slots}, e.binding.result == Result::Float);
+    detail::invoke(e.where, f, {c.args, e.binding.slots}, st0, nullptr);
     if (--e.running == 0) std::memcpy(ptr(e.where), e.jump.data(), 5);
+    uint32_t changed = 0;
+    for (uint32_t i = 0; i <= uint32_t(At::Ebp); ++i) changed |= uint32_t((&f.r.eax)[i] != (&c.r.eax)[i]) << i;
+    for (uint32_t i = 0; i < 8; ++i) changed |= uint32_t(std::memcmp(f.xmm[i], c.xmm[i], 16) != 0) << (uint32_t(At::Xmm0) + i);
+    if (e.binding.gives != At::None) changed &= ~(1u << uint32_t(e.binding.gives));
+    if (e.binding.result == Result::Qword) changed &= ~(1u << uint32_t(At::Edx));
+    e.changed |= changed;
     if (e.binding.result == Result::None) {
         ++e.answers;
-        e.yes += uint8_t(a.eax) == 1;
-        e.no += uint8_t(a.eax) == 0;
+        e.yes += uint8_t(f.r.eax) == 1;
+        e.no += uint8_t(f.r.eax) == 0;
     }
-    return a;
 }
-void give(Call& c, const Entry& e, const Answer& a) {
-    c.r.eax = a.eax;
-    c.r.edx = a.edx;
-    if (e.binding.result == Result::Float) detail::return_float(a.st0);
+Frame frame_of(const Call& c) {
+    Frame f;
+    std::memcpy(f.xmm, c.xmm, sizeof f.xmm);
+    f.r = c.r;
+    return f;
 }
-double take_float() { double v; asm volatile("fstpl %0" : "=m"(v)); return v; }
 
 // All of the first calls, then fewer and fewer: about g_samples for every doubling of the count.
 uint64_t g_samples = 64;                                   // a power of two
 bool wanted(uint64_t call) { return call <= 4 * g_samples || call % (uint64_t(1) << (std::bit_width(call) - std::bit_width(g_samples))) == 0; }
 
-bool same(Result r, const Answer& a, const Answer& b) {
+bool same(Result r, const Outcome& a, const Outcome& b) {
     switch (r) {
     case Result::None: return true;
     case Result::Byte: return uint8_t(a.eax) == uint8_t(b.eax);
     case Result::Word: return uint16_t(a.eax) == uint16_t(b.eax);
     case Result::Dword: return a.eax == b.eax;
     case Result::Qword: return a.eax == b.eax && a.edx == b.edx;
-    case Result::Float: return std::memcmp(&a.st0, &b.st0, 8) == 0;
+    case Result::Float: { // no caller keeps more than a double
+        const double x = double(a.st0), y = double(b.st0);
+        return std::memcmp(&x, &y, 8) == 0 && std::memcmp(&a.xmm, &b.xmm, 4) == 0 && a.eax == b.eax;
+    }
     }
     return false;
 }
-void tell(Entry& e, const Call& c, const Answer& a, const Answer& b, const std::vector<Difference>& memory, const char* extra) {
+void tell(Entry& e, const Call& c, const Outcome& a, const Outcome& b, const std::vector<Difference>& memory, const char* extra) {
     if (++e.different > 5) return;
     std::string text = std::format("{} differs in call {} from {}: this {:#x}, arguments", e.name.data(), e.calls, describe(c.r.eip), c.r.ecx);
     for (uint32_t i = 0; i < e.binding.slots; ++i) text += std::format(" {:#x}", c.args[i]);
-    if (e.binding.result == Result::Float) text += std::format("; result {} instead of {}", b.st0, a.st0);
+    if (e.binding.result == Result::Float) text += std::format("; result {} instead of {}", double(b.st0) + b.xmm + std::bit_cast<float>(b.eax), double(a.st0) + a.xmm + std::bit_cast<float>(a.eax)); // one of them
     else if (e.binding.result != Result::None) text += std::format("; result {:#x} instead of {:#x}", b.eax, a.eax);
     if (extra) text += std::format("; calls {}, the original does not", extra);
     for (const Difference& d : memory) text += std::format("\n  {:#x}: {:02x} instead of {:02x}", d.at, d.native, d.original);
     log::error(log::Cat::Compat, "{}", text);
 }
 
-void native(Call& c) { Entry& e = entry_of(c); ++e.calls; e.binding.run(c); }
+void native(Call& c) { const GuestPrecision precision; Entry& e = entry_of(c); ++e.calls; e.binding.run(c); }
 
 void check(Call& c) {
+    const GuestPrecision precision;
     Entry& e = entry_of(c);
     Thread* const self = current();
+    const auto run_native = [&](const long double* st0) { if (st0) detail::push_x87(*st0); e.binding.run(c); };
     if (g_checking.load(std::memory_order_relaxed) == self) { // called by a function that is being compared
-        if (g_phase == Phase::Native) e.binding.run(c);
-        else give(c, e, run_original(e, c));
+        if (g_phase == Phase::Native) { e.binding.run(c); return; }
+        Frame f = frame_of(c);
+        run_original(e, c, f, nullptr);                    // st0 is still where the caller put it, and the result stays there
+        std::memcpy(&c.r, &f.r, offsetof(Regs, esp));      // original among originals: everything as it left it
+        std::memcpy(c.xmm, f.xmm, sizeof f.xmm);
         return;
     }
     ++e.calls;
     Thread* nobody = nullptr;
     if (!wanted(e.calls) || !g_checking.compare_exchange_strong(nobody, self)) { e.binding.run(c); return; }
+    const long double argument = e.binding.takes_st0 ? detail::pop_x87() : 0;
+    const long double* const st0 = e.binding.takes_st0 ? &argument : nullptr;
     const HeapMark heap = mark_heap();
     const Range unused{self->stack_base, c.r.esp};         // up to the arguments: the return address is spent
-    const uint32_t eax = c.r.eax, edx = c.r.edx;
+    const Frame before = frame_of(c);
     Comparison comparison;
     g_comparison = &comparison;
     g_phase = Phase::Original;
-    if (!Journal::begin(unused)) { g_phase = Phase::None; g_checking = nullptr; e.binding.run(c); return; }
-    const Answer first = run_original(e, c);
+    if (!Journal::begin(unused)) { g_phase = Phase::None; g_checking = nullptr; run_native(st0); return; }
+    Frame f = before;
+    run_original(e, c, f, st0);
+    const Outcome first = outcome(e.binding, f.r, f.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     if (comparison.outside) {
         ++e.outside;
         if (e.first_outside.empty()) e.first_outside = comparison.outside;
-        give(c, e, first);
+        give(c, e.binding, first);
         return;
     }
     const HeapMark heap_after = mark_heap();
     Journal::rewind();
     restore_heap(heap);
-    c.r.eax = eax; c.r.edx = edx;
+    g_garbage = 0;
     g_phase = Phase::Native;
-    e.binding.run(c);
-    Answer second{c.r.eax, c.r.edx, 0};
-    if (e.binding.result == Result::Float) second.st0 = take_float();
+    run_native(st0);
+    const Outcome second = outcome(e.binding, c.r, c.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     g_phase = Phase::None;
     const bool foreign = Journal::foreign_write();
     const std::vector<Difference> memory = Journal::finish(24);
@@ -152,24 +199,25 @@ void check(Call& c) {
     if (foreign) ++e.foreign;
     else {
         ++e.compared;
+        e.garbage += g_garbage;
         if (!same(e.binding.result, first, second) || !memory.empty() || comparison.extra) tell(e, c, first, second, memory, comparison.extra);
     }
     g_checking = nullptr;
-    give(c, e, first);
+    give(c, e.binding, first);
 }
 } // namespace
 
-namespace detail { void return_float(double v) { asm volatile("fldl %0" : : "m"(v)); } }
-
-Answer invoke(addr function, uint32_t ecx, std::span<const uint32_t> args, bool is_float) {
-    Answer a;
-    const uint64_t r = thiscall64(function, ecx, args);
-    if (is_float) a.st0 = take_float();
-    a.eax = uint32_t(r);
-    a.edx = uint32_t(r >> 32);
-    return a;
+void garbage(const void* p, uint32_t bytes) {
+    if (g_phase != Phase::Native || g_checking.load(std::memory_order_relaxed) != current()) return;
+    Journal::ignore({to_guest(p), to_guest(p) + bytes});
+    g_garbage += bytes;
 }
-namespace { Regs& interrupted() { return *reinterpret_cast<Regs*>(current()->host_rsp - 48); } }
+void detail::invoke(addr function, Frame& f, std::span<const uint32_t> stack, const long double* st0, long double* result) {
+    if (st0) push_x87(*st0);
+    run_guest(function, f, stack);
+    if (result) *result = pop_x87();
+}
+namespace { Regs& interrupted() { return interrupted_frame(current()).r; } }
 addr push_stack(uint32_t bytes) { return interrupted().esp -= bytes; }
 void pop_stack(uint32_t bytes) { interrupted().esp += bytes; }
 namespace {
@@ -234,15 +282,19 @@ Total report() {
     const char* const path = std::getenv("XMN_PORT_REPORT");
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
-        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), e.first_outside.c_str());
+            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), e.first_outside.c_str());
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;
         t.compared += e.compared > 0;
         t.different += e.different > 0;
         t.never_compared += e.compared == 0;
         t.never_called += e.calls == 0;
+        if (e.changed) {
+            ++t.changing;
+            log::warn(log::Cat::Compat, "{} ({:#x}): the original also changed {}. Garbage, or does a caller use one of them?", e.name.data(), e.binding.at, places_of(e.changed));
+        }
         if (e.looks_like_bool()) {
             ++t.undeclared;
             log::warn(log::Cat::Compat, "{} ({:#x}) is declared without a result, but the original left {} times 1 and {} times 0 in al: does a caller use it?", e.name.data(), e.binding.at, e.yes, e.no);

@@ -51,8 +51,11 @@ static_assert(sizeof(Ptr<int>) == 4);
 
 // ---- calls out of the guest --------------------------------------------------------------------------
 // Register state at the moment of the call. eax/edx are the return value. args points at the first stack argument.
+// The guest goes on with all registers as the handler leaves them here: what it does not write keeps its value, xmm0 to xmm7 included.
 struct Regs { uint32_t eax, ecx, edx, ebx, esi, edi, ebp, esp, eflags, eip; };
-struct Call { Regs& r; uint32_t* args; const char* name; };
+struct alignas(16) Frame { float xmm[8][4]; Regs r; };           // layout shared with switch.S
+static_assert(offsetof(Frame, r) == 128 && sizeof(Frame) == 176);
+struct Call { Regs& r; uint32_t* args; const char* name; float (&xmm)[8][4]; };
 using Handler = void (*)(Call&);
 
 // Creates guest-callable code that runs the handler and then returns, popping arg_bytes (0 for cdecl).

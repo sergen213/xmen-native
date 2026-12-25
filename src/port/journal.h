@@ -15,6 +15,7 @@ public:
     static bool begin(Range ignored);
     static void rewind();                                  // keeps what was written as the first result, restores the start and records again
     static std::vector<Difference> finish(size_t limit);   // compares with the first result and leaves the first result in memory
+    static void ignore(Range);                             // never a difference, until the next begin()
     static void stop();                                    // stops recording and keeps what was written
     static bool foreign_write();                           // another thread wrote meanwhile: the comparison means nothing
     static bool active();

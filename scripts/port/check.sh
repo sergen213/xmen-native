@@ -5,7 +5,7 @@
 # check: every new function also runs beside the original from the same state; result and memory must be equal. Slower.
 # Needs from your own copy: XMN_GAME_DIR, and XMN_CHAIN (default .local/campaign) with the saves "after-NN-Name" and logs "logs/NN-Name.log"
 # of a campaign that the original program played. XMN_JOBS: how many at a time (3). XMN_PORT_ONLY, XMN_PORT_SAMPLES: see src/port/port.h.
-# Totals of all missions: OUTPUT_DIR/functions.txt (address, name, calls, compared, different, outside). Exit status 0: nothing differs.
+# Totals of all missions: OUTPUT_DIR/functions.txt (address, name, calls, compared, different, outside, garbage). Exit status 0: nothing differs.
 set -euo pipefail
 (($# >= 3)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -32,7 +32,7 @@ while read -r name start finish _; do
     previous=after-$name
 done < <(grep -E '^[0-9][0-9]-' "$root/scripts/campaign/all.sh") | tee "$out/result.txt"
 wait
-cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2]}
-    END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k]}' | sort > "$out/functions.txt"
+cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"=");split($10,g,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2];G[k]+=g[2]}
+    END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k],"garbage="G[k]}' | sort > "$out/functions.txt"
 echo "$(wc -l < "$out/functions.txt") functions, compared $(grep -vc 'compared=0 ' "$out/functions.txt" || true), different $(grep -vc 'different=0 ' "$out/functions.txt" || true)"
 grep -q . "$out/result.txt" && ! grep -q '^DIFFERENT' "$out/result.txt"
