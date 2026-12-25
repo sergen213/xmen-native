@@ -2,6 +2,7 @@
 // One class for each level. `on` answers whether the mission has handled the event in that state; what it has not handled comes
 // again with the state kAlways.
 #include "heroes/mission.h"
+#include "heroes/wolverine.h"
 #include "zge/math.h"
 
 namespace xmn::heroes {
