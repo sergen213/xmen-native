@@ -5,14 +5,14 @@
 ## Open faults
 - **Quitting a level that was started with `--level` leads to a list of levels, not to the main menu.** It is a leftover of the
   developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
-- **A crash on quitting right after a save** was seen once in a test (`0x47f0f5`) and could not be repeated in nine attempts. Saves
-  are meant to be replaced only when completely written; whether that holds for a crash at any moment is being tested.
 - **Two builds can play the same input differently.** Seen once, after 38,937 equal steps. One build always repeats itself. The cause
   is not known; recordings are therefore only reliable with the build that made them.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.
 - **Moving characters have rougher edges in Ultra.** Temporal smoothing leaves them out, because it smeared them.
 
 ## Limits
+- If the very first save of a new installation is cut off by a crash, there is no older one to fall back on. A loss of power while
+  saving was not tested.
 - The original program still runs inside this one, so an x86-64 processor and a kernel that allows 32-bit code segments
   (`CONFIG_MODIFY_LDT_SYSCALL`) are needed.
 - The supplied `Xmen.exe` was already changed by third parties. It is the only version tested; a second known one is accepted but

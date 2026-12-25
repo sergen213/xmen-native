@@ -1,6 +1,7 @@
 // Protection against faults of the original; docs/engine.md, "Suspicious code".
 #include "core/log.h"
 #include "game/internal.h"
+#include "runtime/sync.h"
 #include <cstring>
 
 namespace xmn::game {
@@ -50,6 +51,20 @@ void check_character(guest::Call& c) {
     log::error(log::Cat::Missions, "the level names no character that can be played ({}); it starts with Wolverine", c.r.eax);
     c.r.eax = 0;
 }
+// The program ends. A thread of its own saves, loads and deletes the saved game and then waits for the answer to its last message.
+// The original frees the save data and the queues of messages under it, so it could fail, or stop in the middle of a save.
+// 0x47eac0 answers a message like a player who goes on; -1 never repeats an attempt that failed.
+void end_game(guest::Call& c) {
+    if (const guest::addr thread = global<guest::addr>(0x4a9ce78)) {
+        const auto object = guest::handles().as<guest::ThreadObject>(thread);
+        while (object && !object->signaled()) {
+            const guest::addr answers = global<guest::addr>(0x4bdf15c); // number of entries, next one, entries of 16 bytes
+            if (!global<uint32_t>(answers + 8 + 16 * global<uint32_t>(answers + 4))) guest::call(0x47eac0);
+            guest::call(global<guest::addr>(0x7aa130), {1}); // Sleep
+        }
+    }
+    c.r.eax = guest::call(0x4d7ee0);
+}
 // Deletes every object of the scene when the program ends. Objects of a menu may lie in a heap that is gone already: the window
 // closed during the film before a mission. The process ends next, so nothing is deleted.
 void delete_scene(guest::Call& c) { c.r.eax = 1; }
@@ -64,6 +79,9 @@ void plan_guards(Plan& plan) {
     plan.before(0x47f6e1, "8b1d14a17a00", "size of the saved game", &check_save_size);
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
     plan.before(0x612df6, "a3fcd98b00", "chosen level", &check_chosen_level);
+    plan.call(0x449ec0, 0x4d7ee0, "end of the game", &end_game, 0);
+    // DeleteFileA("Data.Dat") before the new one is written: without it the host replaces the file in one step, and a complete one exists always.
+    plan.patch(0x47f5a4, "52ff1558a07a00", "90909090909090");
     plan.before(0x4d5d7d, "a300da8b00", "character of the level", &check_character);
     plan.instead(0x40cb10, "f605c0509b0401", "end of the scene", &delete_scene, 0);
 }

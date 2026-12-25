@@ -263,6 +263,13 @@ None of these is proven to be a crash players see.
    empty by then. Whether the original also fails there was not checked.
 9. **Films in a window smaller than 640x352** stay black and never end. 0x4b7b00 creates the decoder for pictures up to the size of the
    window (seen at 320x240). The original has no such window size.
+10. **Closing the window around a save** (proven, 0x47f0f5). The save thread (0x47f9b0, handle at 0x4a9ce78) shows "Saving Successful"
+    and then looks every 16 ms for the player's answer in the queue at 0x4bdf15c. The end of the program does not wait for it: 0x47e900
+    frees the save data and 0x47ec00 both queues, and the thread reads address 4. The original fails at the same address, seen under
+    Wine in the only attempt (new profile, then Alt+F4 1.5 s after the save was confirmed). The save is complete by then.
+11. **A save is not safe while it is written.** 0x47f530 first deletes `Data.Dat` (call at 0x47f5a5), then writes the new one and after it
+    `saveimage.dat`. When the program ends in between, there is no `Data.Dat`. Seen here with `SIGKILL` at seven points between the deletion
+    and the last step, and also when the window was closed normally in that time.
 
 ## What the host changes
 `src/game` writes into the program after it is mapped. `src/game/code.h` compares the original bytes of all places first and refuses an
@@ -275,6 +282,8 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x612df6 | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
 | 0x40cb10 | nothing is deleted from the scene when the program ends | objects of a heap that is gone (8) |
 | 0x4b7b0c, 0x4b7b15 | the film decoder always gets 640x480 as the largest picture | small windows (9) |
+| 0x449ec0 | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
+| 0x47f5a4 | `Data.Dat` is not deleted before a save | the host writes beside it and replaces it in one step, so a complete file is always there (11) |
 | 0x4d5d7d | a character other than 0, 2 and 7 becomes Wolverine | the same (7), for levels of others |
 | 0x449875 | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
 | 0x449a29 | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
