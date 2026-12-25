@@ -1,0 +1,7 @@
+# Six waves of illusions. A wave comes only when nobody stands on its places, so he walks about in between.
+wait_state play
+wait_steps 4
+state
+auto fortitude 52
+auto play until won steps 25000
+state
