@@ -10,6 +10,15 @@ struct SoundSource {                                       // xmen "SoundInstanc
     uint8_t flags;                                         // 1: plays
     uint8_t unknown_19[3];
 };
+// The original leaves the two bytes behind the flags of an EffectOrder unset and copies them into the effect. For the comparison only: they
+// do not matter in the effects that are made while this exists (the last one).
+class UnsetEffectFlags {
+    addr effect_ = original::next_effect();
+public:
+    UnsetEffectFlags() = default;
+    UnsetEffectFlags(const UnsetEffectFlags&) = delete;
+    ~UnsetEffectFlags() { if (effect_) port::garbage(guest::ptr(effect_ + 0x92), 2); }
+};
 struct ProjectileWeapon {                                  // xmenProjectileWeaponAIComponent
     enum State : uint32_t { Hidden, Ready, FiresOnce, FiresBurst, FiresOn, Reloads, Pauses };
     addr table;
@@ -58,11 +67,17 @@ void show_gun_figure(ProjectileWeapon*, uint32_t on);
 void animate_gun(ProjectileWeapon*, uint32_t name, uint32_t, uint32_t, uint32_t, uint32_t);
 int shoot_once(ProjectileWeapon*, AIEntity* target);
 int shoot_burst(ProjectileWeapon*, AIEntity* target);
+void update_gun(ProjectileWeapon*, float dt);
 int stop_burst(ProjectileWeapon*);
 int reload_gun(ProjectileWeapon*);
 void forget_gun(ProjectileWeapon*);
 void set_muzzle(ProjectileWeapon*, uint32_t bone);
 void collect_gun_body(ProjectileWeapon*, void* array);
+void construct_sound(SoundSource*);
+void destruct_sound(SoundSource*);
+// Starts or ends the sound of a weapon, unless it changed just now.
+void switch_sound_at(SoundSource*, addr sound, const Vec* where, uint32_t on);
+void switch_sound(SoundSource*, const WeaponSounds*, AIEntity* owner, uint32_t on);
 int will_hit(ProjectileWeapon*);
 // Where a target that keeps its velocity is met by something thrown now. 0: never.
 int meeting_place(Vec* to, const Vec* from, float speed, const Vec* target, const Vec* velocity);

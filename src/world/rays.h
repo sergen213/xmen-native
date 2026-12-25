@@ -40,6 +40,7 @@ public:
     CastRay(const CastRay&) = delete;
     Ray& ray() const { return *ray_; }
     void cast();                                           // forgets the hits before
+    void sort() { original::sort_hits(&*hits_); }          // the nearest first
     int32_t count() const { return hits_->count; }
     const RayHit* begin() const { return hits_->hits.get(); }
     const RayHit* end() const { return begin() + hits_->count; }

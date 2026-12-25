@@ -209,7 +209,8 @@ inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50
 }
 struct EffectOrder {                                       // VFXInstanceInfo: what shall be shown where
     addr table;
-    uint8_t unknown_04[0x3c];
+    uint8_t unknown_04[0x1c];
+    uint32_t entry[8];                                     // of a table by name
     Matrix matrix;
     uint32_t unknown_80, name, owner;                      // owner: object that says where it is; deleted with the order
     addr definition;
@@ -219,9 +220,15 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
 static_assert(offsetof(EffectOrder, owner) == 0x88 && sizeof(EffectOrder) == 0xa0);
 namespace original {
 inline constexpr addr kEffectOrderTable = 0x7bb1a4;
+inline addr next_effect() { return guest::ref<addr>(0x4ab1148); }       // that the pool of effects gives out next
+inline constexpr auto construct_hash_entry = plain<void(void*)>(0x404d40);
+inline constexpr auto end_effect_at = method<void(addr effect, addr other)>(0x44e750);
+inline constexpr auto set_effect_kind = method<void(addr effect, uint32_t)>(0x44e7f0);
+inline constexpr auto tell_effect = method<void(addr effect, uint32_t name, const Vec* place)>(0x44ebb0);
+inline uint32_t effect_in_air() { return guest::ref<uint32_t>(0x49c5240); }
+inline uint32_t effect_on_wall() { return guest::ref<uint32_t>(0x49c5260); }
 inline constexpr auto construct_effect_order = method<EffectOrder*(EffectOrder*, uint32_t name, addr owner)>(0x43b140);
 inline constexpr auto create_effect = plain<addr(EffectOrder*)>(0x420200);
-inline constexpr auto effect_without_place = plain<addr(uint32_t name, addr owner)>(0x53ba10);
 inline constexpr auto effect_at = plain<addr(uint32_t name, addr model)>(0x51fd50);
 inline constexpr auto set_effect_matrix = method<void(addr effect, const Matrix*)>(0x43b1f0);
 inline constexpr auto advance_effect = method<void(addr effect, float seconds)>(0x44e570);
@@ -231,6 +238,18 @@ inline constexpr auto add_scaled = plain<void(Vec* to, const Vec* from, const Ve
 inline constexpr auto phase_of_pool = method<uint32_t(addr pools, uint32_t which)>(0x4cef70);
 
 // ---- weapons
+inline constexpr addr kRayWeaponTable = 0x7bcc9c;
+inline constexpr auto turn_about = plain<void(Vec* to, const Vec* from, const Vec* axis, float degrees)>(0x4e1720);
+inline constexpr auto sort_hits = method<void(RayHits*)>(0x6d8dc0);
+inline constexpr auto ground_kind = plain<int(addr ground, uint32_t part, uint32_t* to)>(0x4dc070);
+inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
+inline constexpr auto set_slot_strength = method<void(addr slot, float)>(0x60a360);
+inline constexpr auto construct_flying_sound = method<void(void*)>(0x4daa20);
+inline constexpr auto destruct_flying_sound = method<void(void*)>(0x4daa80);
+inline constexpr auto start_flying_sound = method<void(void*, addr sound, const Vec* from, int)>(0x609a80);
+inline constexpr auto start_flying_sound_at = method<void(void*, addr sound, const Vec* from)>(0x6072b0);
+inline constexpr auto move_flying_sound = method<void(void*, addr sound, float dt, const Vec* to, int)>(0x609b70);
+inline constexpr auto end_flying_sound = method<void(void*, addr sound, const Vec* at, int, uint32_t material, int, int)>(0x607190);
 inline constexpr auto stop_animations = plain<void(addr figure)>(0x401f50);
 inline constexpr auto play_animation = plain<void(addr figure, uint32_t name, uint32_t, uint32_t, int, int)>(0x401b10);
 inline constexpr auto destroy_figure = plain<void(addr figure, uint32_t)>(0x40cda0);
@@ -248,8 +267,24 @@ inline const Matrix* figure_rotation() { return guest::ptr<const Matrix>(0x85cea
 inline constexpr auto identity_rotation = plain<void(Vec*)>(0x41bb70);
 inline constexpr auto construct_sound_slot = method<void(addr)>(0x60a1c0);
 inline constexpr auto destruct_sound_slot = method<void(addr)>(0x60a6e0);
+inline constexpr auto find_meeting = plain<int(void* lead, Vec* to)>(0x4e0d90);
+inline const Vec& straight_ahead() { return guest::ref<Vec>(0x85cf00); }
 inline constexpr auto projectile_kind = plain<void*(uint32_t number)>(0x4da9d0);
-inline constexpr addr kProjectileWeaponTable = 0x7bcc04;
+inline constexpr addr kProjectileWeaponTable = 0x7bcc04, kMeleeTable = 0x7bcb00, kMeleeListenerTable = 0x7bcaf0, kPhantomMeleeTable = 0x7bcbd0,
+    kPhantomMeleeListenerTable = 0x7bcbc0, kPlainListenerTable = 0x7b87c4, kPairCollectorTable = 0x7af14c, kAttackCollisionTable = 0x7bcb34;
+inline constexpr auto update_sound = method<void(void* source, addr sound, float dt, const Vec* where, int)>(0x4ef570);
+inline uint32_t& most_parts() { return guest::ref<uint32_t>(0x8ccfc8); }
+inline float& parts_factor() { return guest::ref<float>(0x8ccfe0); }
+inline constexpr auto matrix_away = plain<void(Matrix* to, Vec* direction)>(0x5b24d0);
+inline constexpr auto construct_phantom = method<addr(addr memory, addr shape, const void* transform, uint32_t filter)>(0x6fa350); // hkSimpleShapePhantom
+inline constexpr auto add_phantom_listener = method<void(addr phantom, void*)>(0x6f59b0);
+inline constexpr auto add_phantom = method<void(addr world, addr phantom)>(0x6f6870);
+inline constexpr auto remove_phantom = method<void(addr world, addr phantom)>(0x6f6450);
+inline constexpr auto move_phantom = method<void(addr phantom, const void* transform)>(0x6fc490);
+inline constexpr auto set_physics_rotation = method<void(void* transform, const Vec* rotation)>(0x70cb30);
+inline constexpr auto physics_rotation_of = method<void(Vec* rotation, const void* transform)>(0x70c4d0);
+inline constexpr auto physics_rotation_between = method<void(Vec* to, const Vec* from, const Vec* other, float part)>(0x70c5f0);
+inline constexpr auto normalize_rotation = method<void(Vec*)>(0x4f4ee0);
 inline constexpr auto find_child = plain<addr(addr model, uint32_t name)>(0x40db80);
 inline constexpr auto matrix_of_child = plain<const Matrix*(addr child)>(0x40cfa0);
 inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db120);
@@ -293,6 +328,33 @@ inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr p
 inline constexpr auto reachable = method<addr(AIEntity*, const Vec* place, int, int)>(0x528330);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
+
+// ---- bosses
+inline constexpr addr kMultiManTables[] = {0x7bcdcc, 0x7bcd98, 0x7bcd90, 0x7bcd7c, 0x7bcd60, 0x7bcd50, 0x7bcd44, 0x7bcd28};
+inline constexpr addr kSabretoothTables[] = {0x7bd084, 0x7bd050, 0x7bd048, 0x7bd034, 0x7bd018, 0x7bd008, 0x7bcffc, 0x7bcfe0};
+inline constexpr addr kMagicTable = 0x7bcce0, kQuakeTable = 0x7bcd10, kMultiManType = 0x8279d4;
+inline uint32_t& multiman_type() { return guest::ref<uint32_t>(0x8cd014); }
+inline uint32_t& sabretooth_type() { return guest::ref<uint32_t>(0x8cd018); }
+inline constexpr auto construct_enemy = method<void(AIEntity*, const char* name, const void* source)>(0x5293c0);
+inline constexpr auto destruct_enemy = method<void(AIEntity*)>(0x526ef0);
+inline constexpr auto update_enemy = method<void(AIEntity*, float dt)>(0x527c50);
+inline constexpr auto despawn_enemy = method<void(AIEntity*, int now)>(0x51ffc0);
+inline constexpr auto end_enemy = method<void(AIEntity*)>(0x524a70);
+inline constexpr auto reset_enemy = method<void(AIEntity*)>(0x520110);
+inline constexpr auto damage_enemy = method<int(addr damage_interface, const void* damage, uint32_t)>(0x523f10);
+inline constexpr auto own_animation = method<addr(AIEntity*, const char* suffix)>(0x51fad0);
+inline constexpr auto pool_is_empty = method<int(addr pools, uint32_t which)>(0x4cf070);
+inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
+inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
+inline constexpr auto game_settings = plain<addr()>(0x611c70);
+inline constexpr auto heal_sabretooth = method<void(AIEntity*, float before, float least, float percent, float, float seconds, float dt)>(0x53f0d0);
+inline constexpr auto entity_of_hit_body = plain<addr(addr collidable)>(0x4578f0);
+// Numbers of the file that tunes the game. 0 to 9: health and rest of the phases, 10: last health, 11: healing, 15 to 19: of the healing, 20.
+inline float sabretooth_number(uint32_t i) {
+    static constexpr addr kNumbers[] = {0x8cd024, 0x8cd03c, 0x8cd054, 0x8cd06c, 0x8cd084, 0x8cd09c, 0x8cd0b4, 0x8cd0cc, 0x8cd0e4, 0x8cd0fc, 0x8cd114, 0x8cd12c,
+        0, 0, 0, 0x8cd18c, 0x8cd1a4, 0x8cd1bc, 0x8cd1d4, 0x8cd1ec, 0x8cd204};
+    return guest::ref<float>(kNumbers[i]);
+}
 
 // ---- groups of enemies
 inline constexpr addr kAttackGroupTable = 0x7bc864, kGameEntityTable = 0x7ab5bc;

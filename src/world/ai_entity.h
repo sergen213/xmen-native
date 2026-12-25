@@ -146,7 +146,7 @@ struct AttackInfo {
     uint32_t tells_victim, unknown_2c, unknown_30, asks_victim;
     uint32_t unknown_38, turns_first, impact_animation, death_animation, turns_always, exchange, unknown_50, starts_loud, hit_name, unknown_5c[2];
     uint32_t direction;                                    // number of "dir_left" and so on
-    uint32_t blocked_value, unknown_6c, unknown_70, unknown_74, unknown_78, unknown_7c, power;
+    uint32_t blocked_value, unknown_6c, unknown_70, unknown_74, unknown_78; float radius; uint32_t power;
     float blend;
     SoundRef hit_effect_2, hit_effect;
     uint32_t voice[2], blocked_effect[2], start_sound[2];
@@ -237,7 +237,8 @@ struct AIEntity {
     Matrix wanted;                                         // it turns to this rotation
     uint8_t unknown_660[0x670 - 0x660];
     Vec up;
-    uint8_t unknown_680[0x6c0 - 0x680];
+    uint32_t collision_group;
+    uint8_t unknown_684[0x6c0 - 0x684];
     float ragdoll_part, ragdoll_change;
     enum : uint32_t { TurningLeft, TurningRight, NotTurning };
     uint32_t turning, turn_direction;
@@ -264,6 +265,7 @@ struct AIEntity {
     addr effect_definitions[kEffects], effects[kEffects];
     uint32_t effect_flags[kEffects], effect_count, unknown_854;
     Ptr<List<Component>> components;                            // hear of all changes
+    uint32_t unknown_85c;
 
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
     const Vec& position() { return *call<Vec*>(13); }

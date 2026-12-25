@@ -1,5 +1,6 @@
 #include "world/weapons.h"
 #include "world/definitions.h"
+#include "world/entity.h"
 #include "world/geometry.h"
 
 namespace xmn::world {
@@ -70,6 +71,31 @@ int meeting_place(Vec* to, const Vec* from, float speed, const Vec* target, cons
     to->z = time * v.z + target->z;
     return 1;
 }
+void construct_sound(SoundSource* s) {
+    const addr sound = guest::to_guest(s);
+    original::construct_sound_slot(sound);
+    original::construct_sound_slot(sound + 8);
+    s->since = -1;
+    s->flags &= ~1;
+    guest::ref<uint8_t>(sound + 0x10) &= ~1;
+}
+void destruct_sound(SoundSource* s) {
+    const addr sound = guest::to_guest(s);
+    original::destruct_sound_slot(sound + 8);
+    original::destruct_sound_slot(sound);
+}
+void switch_sound(SoundSource* s, const WeaponSounds* sounds, AIEntity* owner, uint32_t on) {
+    if (!sounds->shot) return;
+    switch_sound_at(s, sounds->shot + 4, original::voice_place(owner, owner->voice_bone), on);
+}
+void switch_sound_at(SoundSource* s, addr sound, const Vec* where, uint32_t on) {
+    if (!sound) return;
+    if (s->since != -1 && s->since < guest::ref<float>(sound + 0x34)) return; // too soon
+    if (!uint8_t(on) && !(s->flags & 1)) return;
+    original::start_sound(s, sound, on, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
+    s->flags = (s->flags & ~1) | (on & 1);
+    s->since = 0;
+}
 // ---- the component
 ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t unknown_20, uint32_t bone, WeaponSounds* sounds) {
     w->unknown_04 = w->shown = 1;
@@ -78,12 +104,7 @@ ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t u
     w->begin_time = w->end_time = 0;
     w->table = original::kProjectileWeaponTable;
     w->sounds = to_ptr(sounds);
-    const addr sound = guest::to_guest(&w->sound);
-    original::construct_sound_slot(sound);
-    original::construct_sound_slot(sound + 8);
-    w->sound.flags &= ~1;
-    w->sound.since = -1;
-    guest::ref<uint8_t>(sound + 0x10) &= ~1;
+    construct_sound(&w->sound);
     w->figure_name = figure;
     w->unknown_20 = unknown_20;
     w->bone_name = bone;
@@ -115,9 +136,7 @@ ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t u
 }
 ProjectileWeapon* destroy_gun(ProjectileWeapon* w, uint32_t free) {
     w->table = original::kProjectileWeaponTable;
-    const addr sound = guest::to_guest(&w->sound);
-    original::destruct_sound_slot(sound + 8);
-    original::destruct_sound_slot(sound);
+    destruct_sound(&w->sound);
     if (free & 1) zge::operator_delete(w);
     return w;
 }
@@ -192,18 +211,111 @@ int shoot_burst(ProjectileWeapon* w, AIEntity* target) {
     }
     return flies;
 }
+namespace {
+struct Lead {                                              // what the original's search for the meeting place takes
+    Vec target, velocity, from;
+    float speed;
+    uint32_t unknown_34[3];
+};
+static_assert(sizeof(Lead) == 0x40);
+// Turns the gun to where the target will be when the shot arrives.
+void aim_ahead(ProjectileWeapon* w, const Matrix& at, const Vec& turn) {
+    void* const target = original::cast<void>(w->target.get(), original::kCharacterType);
+    if (!target) return;
+    Local<Vec> own, there, meeting, way;
+    original::middle_of(w->owner.get(), &*own);
+    original::middle_of(target, &*there);
+    if (direction_from(&*own, &at, &*there) != 1) {
+        w->aim_turn = turn;
+        return;
+    }
+    const Vec& moves = original::character_velocity(target);
+    w->target_velocity.x = moves.x;
+    w->target_velocity.y = moves.y;
+    w->target_velocity.z = moves.z;
+    Local<Lead> lead;
+    lead->target = {float(there->x + x87(0)), float(there->y + x87(0)), float(there->z + x87(0)), 0};
+    lead->velocity = w->target_velocity;
+    lead->from = {float(own->x + x87(0)), float(own->y + x87(0)), float(own->z + x87(0)), 0};
+    lead->speed = w->speed;
+    original::find_meeting(&*lead, &*meeting);
+    *way = difference(*meeting, lead->from);
+    const float length = length_xzy(*way);
+    if (near_zero(length)) *way = original::straight_ahead();
+    else {
+        const x87 part = 1 / x87(length);
+        *way = scaled(*way, part);
+    }
+    Local<Matrix> turned;
+    basis_along(&*turned, &*way);
+    original::rotation_of(&w->aim_turn, &*turned);
+}
+}
+void update_gun(ProjectileWeapon* w, float dt) {
+    if (!w->attached) return;
+    Local<Matrix> at;
+    if (w->instance) *at = guest::ref<Matrix>(w->instance + 0x60);
+    else *at = *original::matrix_of_child(w->muzzle_figure ? w->muzzle_figure : w->owner->model());
+    Local<Vec> turn;
+    original::rotation_of(&*turn, &*at);
+    if (w->sounds->shot) {
+        const Vec* const where = original::voice_place(w->owner.get(), w->owner->voice_bone);
+        if (w->sound.flags & 1) original::update_sound(&w->sound, w->sounds->shot + 4, dt, where, 0);
+        w->sound.since = dt + x87(w->sound.since);
+    }
+    if (w->aims_ahead == 0) aim_ahead(w, *at, *turn);      // 1, the usual way: only shoot() leads its target
+    else if (w->aims_ahead == 1) w->aim_turn = *turn;
+
+    const auto silence = [w] { switch_sound(&w->sound, w->sounds.get(), w->owner.get(), 0); };
+    const auto waits = [w, dt] {
+        const x87 left = w->wait - x87(dt);
+        w->wait = left;
+        return !(left <= 0);
+    };
+    if (w->stops) {
+        w->state = ProjectileWeapon::Ready;
+        w->stops = 0;
+        return silence();
+    }
+    switch (w->state) {
+    case ProjectileWeapon::FiresOnce:
+        if (waits()) return;
+        silence();
+        w->state = ProjectileWeapon::Ready;
+        break;
+    case ProjectileWeapon::FiresBurst:
+        if (waits()) return;
+        if (!w->left_in_burst) {
+            w->wait = w->burst_delay;
+            w->state = ProjectileWeapon::Pauses;
+            silence();
+        } else if (w->call<int>(10, w->target.get())) {
+            --w->left_in_burst;
+            w->wait = w->fire_time;
+        } else w->state = ProjectileWeapon::Ready;
+        break;
+    case ProjectileWeapon::FiresOn:
+        if (waits()) return;
+        if (w->call<int>(10, w->target.get())) w->wait = w->fire_time;
+        else {
+            w->state = ProjectileWeapon::Ready;
+            silence();
+        }
+        break;
+    case ProjectileWeapon::Reloads:
+        if (waits()) return;
+        if (w->fired < w->most_ammunition) w->loaded = w->clip;
+        w->state = ProjectileWeapon::Ready;
+        break;
+    case ProjectileWeapon::Pauses:
+        if (waits()) return;
+        w->state = ProjectileWeapon::Ready;
+        break;
+    }
+}
 int stop_burst(ProjectileWeapon* w) { return w->stops = 1; }
 int reload_gun(ProjectileWeapon* w) {
-    if (w->sounds->shot) {
-        const addr sound = w->sounds->shot + 4;
-        const Vec* const where = original::voice_place(w->owner.get(), w->owner->voice_bone);
-        const bool too_soon = w->sound.since != -1 && w->sound.since < guest::ref<float>(sound + 0x34);
-        if (!too_soon && w->sound.flags & 1) {
-            original::start_sound(&w->sound, sound, 0, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
-            w->sound.flags &= ~1;
-            w->sound.since = 0;
-        }
-    }
+    switch_sound(&w->sound, w->sounds.get(), w->owner.get(), 0);
     w->wait = w->reload_time;
     w->state = ProjectileWeapon::Reloads;
     return 1;
