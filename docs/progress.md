@@ -18,6 +18,7 @@ All hardware results are from one computer: GTX 1080 Ti, driver 580.196.11, shar
 | Random input without a crash | PASS | 42 runs of 1200 inputs, all levels and the menu; without pictures and films |
 | Sound | PARTIAL | Loudness of one mission within 0.1 dB of the original, intro film within 1.1 dB; never judged by ear on a real device |
 | Menus, new profile, saving | PASS | Bit-equal run from the menu into the first mission |
+| Saves survive a crash | PASS | The program was killed before each of the 19 file operations of a save: always the complete old or new save. Loss of power NOT TESTED |
 | Window shapes 4:3, 5:4, 16:9, 21:9 | PASS | Looked at on software OpenGL. 32:9 NOT TESTED in the game |
 | Keyboard, mouse | PASS | Real events in a private desktop, Wayland and X11 |
 | Game controllers | PARTIAL | Virtual controllers only, no real one |
@@ -32,12 +33,12 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 9 | Won one after the other, twice, with equal saves. 4 to 8 were also repeated on clean builds of committed code; the game's own save marks 1 to 8 as completed; 9 has not been repeated on a clean build yet |
+| 1 to 9 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
 | 10 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
 
 In one sitting, without a restart, 1 to 4 were won on some builds and 4 was lost on another. Every build repeats its own course
 exactly, but two builds with the same game code can part: at one step of mission 4 something of the host program reaches the
-simulation. The cause is OPEN ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)). With a restart between missions, 1 to 8 gave equal logs on two builds.
+simulation. The cause is OPEN ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)). With a restart between missions, 1 to 9 gave equal logs on different builds.
 
 ## Tools
 
