@@ -58,6 +58,16 @@ String* String::append(const String& more) {
     std::strcat(text.get(), more.text.get());
     return this;
 }
+void String::push_back(char c) {
+    if (length == capacity) {
+        char* const old = text.get();
+        reserve(capacity * 2 + 2);
+        std::strcpy(text.get(), old);
+        if (old != local) operator_delete(old);
+    }
+    text.get()[length] = c;
+    text.get()[++length] = 0;
+}
 int32_t String::find(uint32_t from, const char* what) const {
     const auto count = uint32_t(std::strlen(what));
     for (int32_t left = int32_t(length - count - from); left >= 0; --left, ++from)

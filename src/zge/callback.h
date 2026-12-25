@@ -16,6 +16,8 @@ template <class R, class... A> struct Callback<R(A...)> {
 };
 static_assert(sizeof(Callback<void()>) == 4);
 
+template <class T> Ptr<T> ptr_to(T* p) { return {guest::to_guest(p)}; }
+
 struct AnyPtr {                                         // to something without a type
     addr value = 0;
     void* get() const { return guest::ptr(value); }
