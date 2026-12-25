@@ -12,7 +12,7 @@ namespace xmn::port {
 namespace {
 using namespace guest;
 constexpr addr kPage = 4096;
-constexpr uint32_t kMost = 8192;                           // pages one call may write: 32 MiB
+constexpr uint32_t kMost = 0x5000;                         // pages one call may write: 80 MiB; the start of the engine heap clears 64
 struct Slot { addr page; bool second; };                   // second: written after rewind()
 struct Memory { uint8_t before[kMost][kPage], first[kMost][kPage]; };
 Memory* g_memory;
@@ -133,9 +133,8 @@ void Journal::stop() {
     for (uint32_t i = 0; i < n; ++i) g_index[g_slots[i].page / kPage] = 0;
     g_used = 0;
 }
-std::vector<Difference> Journal::finish(size_t limit) {
+std::vector<Difference> Journal::compare() {
     std::vector<Difference> found;
-    for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
     watch_released_blocks(nullptr);
     std::erase_if(g_released, [](const Pages& p) { return !is_released(p.first); });
     const auto matters = [](addr a) {
@@ -145,14 +144,22 @@ std::vector<Difference> Journal::finish(size_t limit) {
     const uint32_t n = std::min(g_used.load(), kMost);
     for (uint32_t i = 0; i < n; ++i) {
         const addr page = g_slots[i].page;
-        uint8_t* const now = ptr<uint8_t>(page);
+        const uint8_t* const now = ptr<uint8_t>(page);
         const uint8_t* const want = g_memory->first[i];
         if (std::memcmp(now, want, kPage) == 0) continue;
-        for (addr k = 0; k < kPage && found.size() < limit; ++k)
+        for (addr k = 0; k < kPage && found.size() < kMostDifferences; ++k)
             if (now[k] != want[k] && matters(page + k)) found.push_back({page + k, want[k], now[k]});
-        std::memcpy(now, want, kPage);
     }
-    stop();
     return found;
+}
+void Journal::restart() {
+    const uint32_t n = std::min(g_used.load(), kMost);
+    for (uint32_t i = 0; i < n; ++i) std::memcpy(ptr(g_slots[i].page), g_memory->before[i], kPage); // unprotects as every write
+}
+void Journal::finish() {
+    for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
+    const uint32_t n = std::min(g_used.load(), kMost);
+    for (uint32_t i = 0; i < n; ++i) std::memcpy(ptr(g_slots[i].page), g_memory->first[i], kPage);
+    stop();
 }
 } // namespace xmn::port

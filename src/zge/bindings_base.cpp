@@ -1,0 +1,148 @@
+// Memory, containers, texts, random numbers.
+#include "zge/bind.h"
+#include "zge/bindings.h"
+#include "zge/containers.h"
+#include "zge/memory.h"
+#include "zge/random.h"
+#include "zge/string.h"
+
+namespace xmn::zge {
+namespace {
+using port::At;
+using port::function;
+using port::function_std;
+using port::method;
+using port::registers;
+using port::registers_std;
+
+constexpr port::Binding kContainers[] = {
+    function<pick<void(List*)>(&clear)>(0x403900, "zge::List.clear"),
+    function<&push_front>(0x403910, "zge::List.push_front"),
+    function<pick<void(List*, Link*)>(&push_back)>(0x403940, "zge::List.push_back"),
+    registers<&insert_after, At::None, At::Edx, At::Eax, At::Ecx>(0x403970, "zge::List.insert_after"),
+    function<pick<void(List*, Link*)>(&remove)>(0x4039d0, "zge::List.remove"),
+    function<pick<void(Ring*, addr, addr)>(&create)>(0x404ef0, "zge::Ring.create"),
+    function<pick<void(Ring*)>(&clear)>(0x404f20, "zge::Ring.clear"),
+    function<pick<int(Ring*, void*)>(&append)>(0x404f60, "zge::Ring.append"),
+    function<&create_array_in>(0x403a10, "zge::create_array_in"),
+    function<&create_array>(0x403b40, "zge::create_array"),
+    function<&create_array_of_blocks>(0x403c20, "zge::create_array_of_blocks"),
+    registers<&create_pooled_array, At::Eax, At::Eax>(0x403d10, "zge::create_pooled_array"),
+    function<pick<void(PointerArray*)>(&destroy)>(0x403db0, "zge::PointerArray.destroy"),
+    function<pick<void(PointerArray*, Callback<int(void*, void*)>, void*)>(&clear)>(0x403e10, "zge::PointerArray.clear"),
+    function<&last>(0x403e50, "zge::PointerArray.last"),
+    function<&at>(0x403e80, "zge::PointerArray.at"),
+    function<pick<void(const PointerArray*, Callback<int(void*, void*)>, void*)>(&for_each)>(0x403ea0, "zge::PointerArray.for_each"),
+    function<pick<void(PointerArray*, void*)>(&append)>(0x403ee0, "zge::PointerArray.append"),
+    function<pick<void*(PointerArray*, void*)>(&remove)>(0x404010, "zge::PointerArray.remove"),
+    function<&remove_at>(0x404050, "zge::PointerArray.remove_at"),
+    function<&remove_current>(0x4040a0, "zge::PointerArray.remove_current"),
+    registers<&find_sorted, At::Eax, At::Edi, At::Ecx>(0x404120, "zge::PointerArray.find_sorted"),
+    registers<&remove_in_order, At::None, At::Eax, At::Edi>(0x4041b0, "zge::PointerArray.remove_in_order"),
+    registers<&insert_sorted, At::None, At::Ebx>(0x404210, "zge::PointerArray.insert_sorted"),
+    function<pick<void(Tree*, addr, uint32_t)>(&create)>(0x4043b0, "zge::Tree.create"),
+    function<&key_less>(0x4043d0, "zge::key_less"),
+    function<pick<TreeNode*(const Tree*, const uint32_t*)>(&find)>(0x4043f0, "zge::Tree.find"),
+    registers<&lower_bound, At::Eax, At::Eax>(0x404490, "zge::Tree.lower_bound"),
+    function<pick<int(Tree*, TreeNode*)>(&insert)>(0x4044f0, "zge::Tree.insert"),
+    registers<&rotate_left, At::None, At::Ecx>(0x4046f0, "zge::Tree.rotate_left"),
+    registers<&rotate_right, At::None, At::Ecx>(0x404740, "zge::Tree.rotate_right"),
+    registers<&erase, At::Eax, At::Edi, At::Edx>(0x404790, "zge::Tree.erase"),
+    function<&extract>(0x4049d0, "zge::Tree.extract"),
+    registers<pick<TreeNode*(TreeNode*)>(&following), At::Eax, At::Ecx>(0x404a00, "zge::Tree.following"),
+    function<pick<void(Tree*, Visit, void*)>(&clear)>(0x404a50, "zge::Tree.clear"),
+    function<&visit_leaves_first>(0x404a90, "zge::Tree.visit_leaves_first"),
+    function<pick<void(const Tree*, Visit, void*)>(&for_each)>(0x404af0, "zge::Tree.for_each"),
+    function<&for_each_between>(0x404ba0, "zge::Tree.for_each_between"),
+    function<pick<int(HashTable*, uint32_t)>(&create)>(0x404c70, "zge::HashTable.create"),
+    function<pick<void(HashTable*)>(&destroy)>(0x404d00, "zge::HashTable.destroy"),
+    function<pick<void(HashEntry*)>(&create)>(0x404d40, "zge::HashEntry.create"),
+    function<pick<void(HashTable*, HashEntry*)>(&insert)>(0x404d60, "zge::HashTable.insert"),
+    function<pick<void(HashTable*, HashEntry*)>(&remove)>(0x404da0, "zge::HashTable.remove"),
+    function<pick<HashEntry*(const HashTable*, uint32_t)>(&find)>(0x404e00, "zge::HashTable.find"),
+    function<&find_next>(0x404e30, "zge::HashTable.find_next"),
+    function<&first>(0x404e50, "zge::HashTable.first"),
+    function<pick<HashEntry*(const HashTable*, const HashEntry*)>(&following)>(0x404e80, "zge::HashTable.following"),
+};
+
+// The original passes line and file of the caller to every allocation and does not use them.
+void heap_create(Heap* h, addr from, addr to, const char* name, uint32_t, uint32_t) { h->create(from, to, name); }
+void* heap_allocate(Heap* h, uint32_t alignment, uint32_t bytes, uint32_t, uint32_t, uint32_t, uint32_t) { return h->allocate(alignment, bytes); }
+void* heap_allocate_16(Heap* h, uint32_t bytes, uint32_t, uint32_t, uint32_t, uint32_t) { return h->allocate(16, bytes); }
+void* heap_resize(Heap* h, void* p, uint32_t bytes, uint32_t, uint32_t, uint32_t, uint32_t) { return h->resize(p, bytes); }
+void* heap_allocate_zeroed(Heap* h, uint32_t count, uint32_t bytes, uint32_t) { return allocate_zeroed(h, count, bytes); }
+void* allocate(uint32_t bytes) { Heap& h = engine_heap(); return bytes ? h.allocate(16, bytes) : nullptr; }
+void* allocate_aligned(uint32_t alignment, uint32_t bytes) { Heap& h = engine_heap(); return bytes ? h.allocate(alignment, bytes) : nullptr; }
+void* allocate_high_aligned(uint32_t alignment, uint32_t bytes) { Heap& h = engine_heap(); return bytes ? h.allocate_high(alignment, bytes) : nullptr; }
+void* allocate_high(uint32_t bytes) { return allocate_high_aligned(16, bytes); }
+void* resize(void* p, uint32_t bytes) { return engine_heap().resize(p, bytes); }
+void release(void* p) { engine_heap().release(p); }
+void release_pool(ClassPool* p) { p->release(); }
+void set_pool_kind(ClassPool* p, uint32_t kind) { p->kind = uint16_t(kind); }
+
+constexpr port::Binding kMemory[] = {
+    method<&heap_create>(0x40bd20, "zge::Heap.create"),
+    method<plain<&Heap::reset>>(0x40bd90, "zge::Heap.reset"),
+    method<&heap_allocate_16>(0x40bdd0, "zge::Heap.allocate_16"),
+    registers_std<&heap_allocate_zeroed, At::Eax>(0x40be00, "zge::Heap.allocate_zeroed"),
+    method<&heap_allocate>(0x40be60, "zge::Heap.allocate"),
+    method<plain<&Heap::release>>(0x40bf30, "zge::Heap.release"),
+    registers_std<&heap_resize, At::Eax, At::Ebx, At::Stack, At::Eax>(0x40bf90, "zge::Heap.resize"),
+    registers_std<plain<&Heap::allocate_high>, At::Eax, At::Esi, At::Edx>(0x40c080, "zge::Heap.allocate_high"),
+    registers<&start_free, At::None, At::Eax, At::Ecx, At::Edx, At::Esi>(0x40c170, "zge::FreeSpace.start"),
+    registers_std<&cut_front, At::Eax, At::Stack, At::Esi, At::Eax>(0x40c1e0, "zge::FreeSpace.cut_front"),
+    registers_std<&cut_back, At::Eax, At::Stack, At::Eax, At::Ecx>(0x40c2a0, "zge::FreeSpace.cut_back"),
+    registers_std<&put_behind, At::None, At::Stack, At::Stack, At::Eax, At::Ecx>(0x40c350, "zge::FreeSpace.put_behind"),
+    registers<&put_free, At::None, At::Edx, At::Eax, At::Ecx>(0x40c480, "zge::FreeSpace.put_free"),
+    function<&start_engine_heap>(0x405b50, "zge::start_engine_heap"),
+    function<&allocate>(0x405ba0, "zge::allocate"),
+    function<&allocate>(0x4096e0, "zge::allocate_block"),
+    function<&allocate>(0x407190, "zge::allocate_texts"),
+    function<&allocate>(0x462410, "zge::allocate_chunk"),
+    function<&allocate_aligned>(0x405c20, "zge::allocate_aligned"),
+    function<&resize>(0x405c60, "zge::resize"),
+    function<&release>(0x405ca0, "zge::release"),
+    function<&allocate_high_aligned>(0x405cc0, "zge::allocate_high_aligned"),
+    function<&allocate_high>(0x462450, "zge::allocate_chunk_high"),
+    function<&operator_new>(0x405120, "zge::operator_new"),
+    function<&operator_new>(0x405180, "zge::operator_new_array"),
+    function<&operator_delete>(0x4051e0, "zge::operator_delete"),
+    method<pick<void(PointerVector*, const AnyPtr*)>(&push_back)>(0x4052d0, "zge::PointerVector.push_back"),
+    function<&start_array_pool>(0x403880, "zge::start_array_pool"),
+    function<&end_array_pool>(0x4038c0, "zge::end_array_pool"),
+    function<&start_pools>(0x462380, "zge::start_pools"),
+    function<&end_pools>(0x4623d0, "zge::end_pools"),
+    registers<&grow, At::None, At::Esi>(0x4624c0, "zge::Pool.grow"),
+    function<&create_pool>(0x462560, "zge::create_pool"),
+    registers<&create_pool_high, At::Eax, At::Stack, At::Stack, At::Eax>(0x4626a0, "zge::create_pool_high"),
+    function<pick<int(Pool*)>(&destroy)>(0x4627e0, "zge::Pool.destroy"),
+    function<&take>(0x462910, "zge::Pool.take"),
+    function<&give_back>(0x462990, "zge::Pool.give_back"),
+    registers<&give_back_all, At::None, At::Ecx>(0x4629f0, "zge::Pool.give_back_all"),
+    registers<&drop_empty_chunks, At::None, At::Edi>(0x462a50, "zge::Pool.drop_empty_chunks"),
+    method<&set_pool_kind>(0x409720, "zge::ClassPool.set_kind"),
+    method<plain<&ClassPool::leave_list>>(0x409730, "zge::ClassPool.leave_list"),
+    method<plain<&ClassPool::create>>(0x409760, "zge::ClassPool.create"),
+    method<plain<&ClassPool::grow>>(0x409850, "zge::ClassPool.grow"),
+    function_std<&release_pool>(0x4098d0, "zge::ClassPool.release"),
+    function<&release_class_pools>(0x409960, "zge::release_class_pools"),
+    function<&copy_bytes>(0x409990, "zge::copy_bytes"),
+    function<&fill_bytes>(0x4099c0, "zge::fill_bytes"),
+};
+
+constexpr port::Binding kStrings[] = {
+    method<plain<pick<String*(const char*)>(&String::create)>>(0x430160, "zge::String.create"),
+    method<plain<pick<String*(const String&)>(&String::create)>>(0x4301d0, "zge::String.copy"),
+    method<plain<&String::destroy>>(0x407750, "zge::String.destroy"),
+    method<plain<&String::assign>>(0x430230, "zge::String.assign"),
+    registers<plain<&String::append>, At::Eax, At::Ebx, At::Eax>(0x4302b0, "zge::String.append"),
+    registers_std<plain<&String::find>, At::Eax, At::Stack, At::Eax>(0x430340, "zge::String.find"),
+    registers_std<plain<&part>, At::Eax, At::Stack, At::Edi, At::Eax, At::Ecx>(0x4303a0, "zge::part"),
+    registers<plain<&lower_case>, At::Eax, At::Edi, At::Eax>(0x430410, "zge::lower_case"),
+    registers_std<plain<&trimmed>, At::Eax, At::Stack, At::Ecx>(0x430510, "zge::trimmed"),
+    function<&set_random_state>(0x4340c0, "zge::set_random_state"),
+    function<&random_state>(0x4340d0, "zge::random_state"),
+};
+} // namespace
+std::vector<std::span<const port::Binding>> base_bindings() { return {kContainers, kMemory, kStrings}; }
+} // namespace xmn::zge

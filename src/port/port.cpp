@@ -99,6 +99,7 @@ std::string places_of(uint32_t mask) {
 // f: registers of the caller, afterwards those the original left. A result in st0 stays on the x87 stack.
 void run_original(Entry& e, const Call& c, Frame& f, const long double* st0) {
     if (e.running++ == 0) std::memcpy(ptr(e.where), e.original.data(), 5);
+    call_at_depth(0);                                      // where the caller put the arguments: the stack is as without a bridge
     detail::invoke(e.where, f, {c.args, e.binding.slots}, st0, nullptr);
     if (--e.running == 0) std::memcpy(ptr(e.where), e.jump.data(), 5);
     uint32_t changed = 0;
@@ -138,14 +139,15 @@ bool same(Result r, const Outcome& a, const Outcome& b) {
     }
     return false;
 }
-void tell(Entry& e, const Call& c, const Outcome& a, const Outcome& b, const std::vector<Difference>& memory, const char* extra) {
+void tell(Entry& e, const Call& c, const Outcome& a, const Outcome& b, const std::vector<Difference>& memory, const char* extra, bool unsteady) {
     if (++e.different > 5) return;
     std::string text = std::format("{} differs in call {} from {}: this {:#x}, arguments", e.name.data(), e.calls, describe(c.r.eip), c.r.ecx);
     for (uint32_t i = 0; i < e.binding.slots; ++i) text += std::format(" {:#x}", c.args[i]);
     if (e.binding.result == Result::Float) text += std::format("; result {} instead of {}", double(b.st0) + b.xmm + std::bit_cast<float>(b.eax), double(a.st0) + a.xmm + std::bit_cast<float>(a.eax)); // one of them
     else if (e.binding.result != Result::None) text += std::format("; result {:#x} instead of {:#x}", b.eax, a.eax);
+    if (unsteady) text += "; the new function does not repeat this itself: uninitialised, or garbage of a function that it calls?";
     if (extra) text += std::format("; calls {}, the original does not", extra);
-    for (const Difference& d : memory) text += std::format("\n  {:#x}: {:02x} instead of {:02x}", d.at, d.native, d.original);
+    for (const Difference& d : std::span(memory).first(std::min<size_t>(memory.size(), 24))) text += std::format("\n  {:#x}: {:02x} instead of {:02x}", d.at, d.native, d.original);
     log::error(log::Cat::Compat, "{}", text);
 }
 
@@ -156,8 +158,9 @@ void check(Call& c) {
     Entry& e = entry_of(c);
     Thread* const self = current();
     const auto run_native = [&](const long double* st0) { if (st0) detail::push_x87(*st0); e.binding.run(c); };
-    if (g_checking.load(std::memory_order_relaxed) == self) { // called by a function that is being compared
-        if (g_phase == Phase::Native) { e.binding.run(c); return; }
+    // Called by original code inside a function that is being compared: the original on both sides, so only one function differs. The
+    // rewritten one leaves other garbage on the stack, and what is called later may read it.
+    if (g_checking.load(std::memory_order_relaxed) == self) {
         Frame f = frame_of(c);
         run_original(e, c, f, nullptr);                    // st0 is still where the caller put it, and the result stays there
         std::memcpy(&c.r, &f.r, offsetof(Regs, esp));      // original among originals: everything as it left it
@@ -175,6 +178,10 @@ void check(Call& c) {
     Comparison comparison;
     g_comparison = &comparison;
     g_phase = Phase::Original;
+    constexpr uint32_t kOldStack = 0x8000;                 // what earlier calls left there is part of the state, too
+    static uint8_t old_stack[kOldStack];
+    const uint32_t old_bytes = std::min(kOldStack, unused.last - unused.first);
+    std::memcpy(old_stack, ptr(unused.last - old_bytes), old_bytes);
     if (!Journal::begin(unused)) { g_phase = Phase::None; g_checking = nullptr; run_native(st0); return; }
     Frame f = before;
     run_original(e, c, f, st0);
@@ -187,26 +194,55 @@ void check(Call& c) {
     }
     const HeapMark heap_after = mark_heap();
     Journal::rewind();
+    Journal::ignore({c.r.esp, c.r.esp + e.binding.slots * 4u}); // a function may use the place of its arguments
     restore_heap(heap);
+    std::memcpy(ptr(unused.last - old_bytes), old_stack, old_bytes);
     g_garbage = 0;
     g_phase = Phase::Native;
     run_native(st0);
     const Outcome second = outcome(e.binding, c.r, c.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     g_phase = Phase::None;
     const bool foreign = Journal::foreign_write();
-    const std::vector<Difference> memory = Journal::finish(24);
+    std::vector<Difference> memory = foreign ? std::vector<Difference>{} : Journal::compare();
+    // Does the original repeat these words when its stack lies elsewhere and holds other garbage? The alignment changes, too: functions
+    // that align their stack then find other places. Only the original can excuse a word. The new function is run again as a hint.
+    bool unsteady = false;
+    for (uint32_t i = 0; !memory.empty() && i < 6; ++i) {
+        const uint32_t shift = (i / 2 + 1) * 0x1234;
+        const bool original = i % 2 == 0;
+        Journal::restart();
+        restore_heap(heap);
+        std::memcpy(&c.r, &before.r, offsetof(Regs, esp));
+        std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
+        push_stack(shift);
+        const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
+        std::memset(ptr(bottom), int(shift >> 4), top - bottom);
+        g_phase = original ? Phase::Original : Phase::Native;
+        f = before;
+        original ? run_original(e, c, f, st0) : run_native(st0);
+        g_phase = Phase::None;
+        if (e.binding.gives == At::St0) detail::pop_x87();
+        pop_stack(shift);
+        std::unordered_set<addr> words;                    // garbage comes in words, and one of its bytes may be equal by chance
+        for (const Difference& d : memory) if (ref<uint8_t>(d.at) != (original ? d.original : d.native)) words.insert(d.at / 4);
+        if (original) g_garbage += std::erase_if(memory, [&](const Difference& d) { return words.contains(d.at / 4); });
+        else unsteady |= !words.empty();
+    }
+    unsteady &= !memory.empty();
+    Journal::finish();
     restore_heap(heap_after);
     if (foreign) ++e.foreign;
     else {
         ++e.compared;
         e.garbage += g_garbage;
-        if (!same(e.binding.result, first, second) || !memory.empty() || comparison.extra) tell(e, c, first, second, memory, comparison.extra);
+        if (!same(e.binding.result, first, second) || !memory.empty() || comparison.extra) tell(e, c, first, second, memory, comparison.extra, unsteady);
     }
     g_checking = nullptr;
     give(c, e.binding, first);
 }
 } // namespace
 
+void call_at_depth(uint32_t bytes) { current()->call_depth = bytes + 1; }
 void garbage(const void* p, uint32_t bytes) {
     if (g_phase != Phase::Native || g_checking.load(std::memory_order_relaxed) != current()) return;
     Journal::ignore({to_guest(p), to_guest(p) + bytes});

@@ -20,6 +20,7 @@ struct Thread {
     addr stack_base = 0;
     uint32_t stack_size = 0;
     uint32_t exit_code = 0;
+    uint32_t call_depth = 0;    // for the next call into the guest: 1 + distance of its arguments below those of the interrupted call, or 0: anywhere
     bool is_main = false;
     const char* last_call = "";
     void* altstack = nullptr;
