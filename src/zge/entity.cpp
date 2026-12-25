@@ -13,10 +13,10 @@ template <class T> Ptr<T> to(T* p) { return {to_guest(p)}; }
 template <class R, class... A> R virtual_call(Entity* e, Entity::Slot slot, A... args) { return port::virtual_call<R>(e, slot, args...); }
 
 // The object of the scene with this name that shows the target. The original asks twice for the first one with that name.
-template <class Shows> SceneObject* find_scene_object(uint32_t name, Shows shows) {
-    SceneObject *before = nullptr, *o = original::find_scene_object(name, 0, nullptr);
+template <class Shows> SceneObject* find_shown(uint32_t name, Shows shows) {
+    SceneObject *before = nullptr, *o = zge::find_scene_object(name, 0, nullptr);
     while (o && !shows(o)) {
-        SceneObject* const next = original::find_scene_object(name, 0, before);
+        SceneObject* const next = zge::find_scene_object(name, 0, before);
         before = o;
         o = next;
     }
@@ -24,16 +24,16 @@ template <class Shows> SceneObject* find_scene_object(uint32_t name, Shows shows
 }
 bool is_kind(const SceneObject* o, uint32_t kind) { return (o->flags & SceneObject::KindMask) == kind; }
 SceneObject* scene_object_with(const GraphicObject* root) {
-    return find_scene_object(root->name, [&](const SceneObject* o) {
+    return find_shown(root->name, [&](const SceneObject* o) {
         const auto* const model = is_kind(o, SceneObject::Model) ? ptr<ModelInstance>(o->target.value) : nullptr;
         return (model ? model->root() : nullptr) == root;
     });
 }
 SceneObject* scene_object_with(const Light* l) {
-    return find_scene_object(l->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Light) ? o->target.value - 8 : 0) == to_guest(l); });
+    return find_shown(l->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Light) ? o->target.value - 8 : 0) == to_guest(l); });
 }
 SceneObject* scene_object_with(const Body* b) {
-    return find_scene_object(b->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Body) ? o->target.value : 0) == to_guest(b); });
+    return find_shown(b->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Body) ? o->target.value : 0) == to_guest(b); });
 }
 void take_out(SceneObject* o) {
     stop_animations(o);
@@ -74,8 +74,8 @@ void Entity::destroy() {
     if (SceneObject* const o = scene_object.get()) {
         if (o->target) original::forget_target(0, 1, o, 0);
         take_out(o);
-        original::visit_children(o, original::kRemoveSceneObject, nullptr);
-        original::delete_scene_object(o);
+        visit_children(o, {original::kRemoveSceneObject}, nullptr);
+        zge::destroy(o);
         scene_object = {};
     }
     if (kind == WithBody && target) {
@@ -96,10 +96,10 @@ int remove_scene_object(SceneObject* o, void*) {
     }
     if (o->target) {
         original::forget_target(0, 1, o, 0);
-        original::visit_children(o, original::kRemoveSceneObject, nullptr);
+        visit_children(o, {original::kRemoveSceneObject}, nullptr);
     }
     take_out(o);
-    original::delete_scene_object(o);
+    zge::destroy(o);
     return 1;
 }
 
@@ -169,14 +169,14 @@ SceneObject* Entity::get_scene_object() {
     if (scene_object) return scene_object.get();
     switch (kind) {
     case Nothing:
-        attach(original::new_scene_object());
+        attach(create_empty_object());
         if (const Placement* const p = placement.get()) {
             port::Temporary<Quaternion> t;
             port::Temporary<Vector> v;
             *t = p->turn;
             v->x = p->place.x; v->y = p->place.y; v->z = p->place.z;
-            original::turn_scene_object(scene_object.get(), &*t);
-            original::move_scene_object(scene_object.get(), &*v);
+            zge::turn(scene_object.get(), &*t);
+            zge::move(scene_object.get(), &*v);
         }
         break;
     case WithModel:
@@ -218,7 +218,7 @@ void Entity::remove_components() {
 int Entity::set_place(const Vector* v) {
     const auto put = [&](Vector& p) { p.x = v->x; p.y = v->y; p.z = v->z; };
     if (virtual_call<int>(this, HasSceneObject)) {
-        original::move_scene_object(virtual_call<SceneObject*>(this, GetSceneObject), v);
+        zge::move(virtual_call<SceneObject*>(this, GetSceneObject), v);
         return 1;
     }
     switch (kind) {
@@ -248,7 +248,7 @@ int Entity::set_place(const Vector* v) {
 }
 int Entity::set_turn(const Quaternion* q) {
     if (virtual_call<int>(this, HasSceneObject)) {
-        original::turn_scene_object(virtual_call<SceneObject*>(this, GetSceneObject), q);
+        zge::turn(virtual_call<SceneObject*>(this, GetSceneObject), q);
         return 1;
     }
     if (kind == Nothing) {

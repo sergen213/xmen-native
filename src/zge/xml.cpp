@@ -1,4 +1,5 @@
 #include "zge/xml.h"
+#include "zge/files.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -146,22 +147,22 @@ bool XmlDocument::load(const char* path) {
     const char* file_name = beside->text;
     if (!ref<uint32_t>(original::kPreferCompiled)) {
         port::Temporary<int32_t> exists;
-        original::file_exists(path, &*exists, 0);
+        zge::exists(path, &*exists);
         if (*exists) file_name = path;
     }
-    void* const file = original::open_file(file_name, 1, 0);
+    File* const file = open(file_name, 1);
     if (!file) { set(nullptr); return false; }
     port::Temporary<uint32_t> size;
     *size = 0;
-    original::file_size(file, &*size);
+    zge::size(file, &*size);
     Heap& heap = engine_heap();
     char* const content = *size + 1 ? static_cast<char*>(heap.allocate_high(16, *size + 1)) : nullptr;
     bool good = false;
-    if (original::read_file(file, content, *size, 0)) {
+    if (read(file, content, *size)) {
         content[*size] = 0;
         good = set(content);
     }
-    original::close_file(file, 0);
+    close(file);
     engine_heap().release(content);
     if (!good) set(nullptr);
     return good;

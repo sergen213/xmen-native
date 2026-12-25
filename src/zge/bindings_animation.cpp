@@ -11,7 +11,6 @@ using port::method;
 using port::registers;
 
 uint32_t sample_rotation(Quaternion* to, RotationCache* cache, const RotationTrack* track, uint32_t from, int32_t time) { return sample(to, cache, track, from, int16_t(time)); }
-void release_step(SceneObject*, PoseStep* s) { engine_heap().release(s); }
 void identity(Quaternion* to) { *to = {0, 0, 0, 1}; }
 int nearly_identity(const Quaternion* q) { return is_identity(*q); }
 Quaternion* product(Quaternion* to, const Quaternion* a, const Quaternion* b) { *to = multiply(*a, *b); return to; }
@@ -105,7 +104,7 @@ constexpr port::Binding kPlayers[] = {
     function<&make_still>(0x402810, "zge::make_still"),
     function<&let_move>(0x402840, "zge::let_move"),
     function<&step_done>(0x402870, "zge::step_done"),
-    function<&update>(0x402ab0, "zge::AnimatedObject.update"),
+    function<pick<int(AnimatedObject*, float)>(&update)>(0x402ab0, "zge::AnimatedObject.update"),
     function<&update_visited>(0x402cf0, "zge::AnimatedObject.update_visited"),
     function<&update_animations>(0x402d20, "zge::update_animations"),
     function<&request_done>(0x403020, "zge::request_done"),

@@ -214,13 +214,16 @@ def report(args):
     for at in set(done) - set(rows):
         print(f"warning: {done[at]} is bound to {at:#x}, which is no known function")
     line = lambda name, members: [name, len(members), sum(rows[a]["size"] for a in members) // 1024]
-    print("| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code |\n|---|---:|---:|---:|---:|---:|---:|---:|")
+    # Written by the merges: every function that ran beside the original without a difference.
+    compared = ROOT / ".local/port/compared.txt"
+    compared = {int(l.split()[0], 16) for l in open(compared)} if compared.exists() else set()
+    print("| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|")
     for name, first, last in AREAS + [("**Together**", 0, 1 << 32)]:
         members = [a for a in rows if first <= a < last]
         entered, new = [a for a in members if a in used], [a for a in members if a in done]
         bytes_used, bytes_new = (sum(rows[a]["size"] for a in s if a in used) for s in (entered, new))
         values = line(name, members) + line("", entered)[1:] + line("", new)[1:]
-        print("| " + " | ".join(map(str, values)) + f" | {100 * bytes_new / max(bytes_used, 1):.1f} % |")
+        print("| " + " | ".join(map(str, values)) + f" | {100 * bytes_new / max(bytes_used, 1):.1f} % | {len([a for a in new if a not in compared])} |")
 
 
 def owners_of_calls(rows):

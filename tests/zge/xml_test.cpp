@@ -16,7 +16,8 @@ using namespace xmn;
 using namespace xmn::zge;
 namespace {
 std::function<void()> g_body;
-uint32_t body(uint32_t) { g_body(); return 0; }
+int32_t g_blocks;                                           // in the heap of the engine before the test
+uint32_t body(uint32_t) { g_blocks = engine_heap().blocks; g_body(); return 0; }
 class Xml : public testing::Test {
 protected:
     static void SetUpTestSuite() {
@@ -71,7 +72,7 @@ TEST_F(Xml, WalksThroughText) {
         d->rewind();
         walk(d, &attribute);
         d->destroy();
-        EXPECT_EQ(engine_heap().blocks, 0);
+        EXPECT_EQ(engine_heap().blocks, g_blocks);     // nothing is left
     });
 }
 TEST_F(Xml, WalksThroughTheCompiledForm) {
@@ -108,7 +109,7 @@ TEST_F(Xml, WalksThroughTheCompiledForm) {
         ASSERT_TRUE(d->set(kLevel));                    // text after a compiled file
         walk(d, &attribute);
         d->destroy();
-        EXPECT_EQ(engine_heap().blocks, 0);
+        EXPECT_EQ(engine_heap().blocks, g_blocks);     // nothing is left
     });
 }
 TEST_F(Xml, TellsWhatIsWrong) {
@@ -125,7 +126,7 @@ TEST_F(Xml, TellsWhatIsWrong) {
         ASSERT_TRUE(d->set("<a/>"));
         EXPECT_TRUE(d->next("a"));
         d->destroy();
-        EXPECT_EQ(engine_heap().blocks, 0);
+        EXPECT_EQ(engine_heap().blocks, g_blocks);     // nothing is left
     });
 }
 TEST_F(Xml, SplitsCalls) {

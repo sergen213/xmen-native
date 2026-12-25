@@ -211,6 +211,29 @@ template <class R, class... A> R virtual_call(void* object, uint32_t slot, A... 
 // that pushes, return address and arguments of the call included. Only for functions that call back into any part of the game: what the
 // callback reads from old stack is then the same in both versions.
 void call_at_depth(uint32_t bytes);
+// The local variables of a function that begins with push ebp; mov ebp, esp; and esp, -alignment, where the original has them. For functions
+// that call something which reads what they left on the stack.
+class AlignedFrame {
+    addr end_;
+    uint32_t depth_;
+public:
+    AlignedFrame(uint32_t alignment, uint32_t bytes);  // bytes: what it takes after that, saved registers included
+    uint32_t depth(uint32_t pushed) const { return depth_ + pushed; } // for call_at_depth and Deeper
+    template <class T> T& at(uint32_t offset) const { return guest::ref<T>(end_ + offset); } // [esp + offset] of the original
+};
+// While it lives, one rewritten function calls another one, which counts its depth from its own arguments: these lie so many bytes lower.
+class Deeper {
+    uint32_t bytes_;
+public:
+    explicit Deeper(uint32_t bytes);
+    ~Deeper();
+    Deeper(const Deeper&) = delete;
+    Deeper& operator=(const Deeper&) = delete;
+};
+
+// For a number that the original never sets and still hands to others, like the fourth one of a vector: 0, but in a comparison a NaN that
+// marks every word it gets into, also by arithmetic, as garbage.
+float undefined_number();
 
 // For the allocators of the game: this memory is free from now on, or in use again. What a function leaves in memory that is free when it
 // ends does not count as a difference. Leave out what the allocator itself keeps in a free block.
