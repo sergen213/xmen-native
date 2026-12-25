@@ -33,8 +33,11 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 10 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
-| 11 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
+| 1 to 13 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
+| 14 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
+
+Of the three danger rooms, A was finished from the real save after mission 10, and E from a rehearsal save; neither within the time for
+the extra credit. C is OPEN.
 
 In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later missions fit only the course after a restart.
 
@@ -49,7 +52,7 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 | Tests | PASS | 417 of 419 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. Win missions 11 to 28 in order, then the final proof.
+1. Win missions 14 to 28 in order, then the final proof.
 2. The two flicker fixes of the enhanced picture, checked on the card.
 3. Final AppImage with the editor.
 4. Then the rewrite as native source.
