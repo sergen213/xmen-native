@@ -205,6 +205,11 @@ template <class R, class... A> R virtual_call(void* object, uint32_t slot, A... 
     return Original<R(void*, A...)>::call(guest::ref<addr>(table + slot * 4), Convention::Thiscall, object, args...);
 }
 
+// The next call of original code finds its arguments this many bytes below those of the rewritten function, as in the original: count what
+// that pushes, return address and arguments of the call included. Only for functions that call back into any part of the game: what the
+// callback reads from old stack is then the same in both versions.
+void call_at_depth(uint32_t bytes);
+
 // Memory where the original leaves what happened to be on its stack: the fourth word of a vector, padding. Write 0 there and say so with
 // this; the comparison then skips it, and the report counts the bytes. No effect outside check mode.
 void garbage(const void*, uint32_t bytes);

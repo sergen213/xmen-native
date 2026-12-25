@@ -343,11 +343,20 @@ TEST_F(Compare, OtherResults) {
     EXPECT_EQ(compare(places<&next_of, At::Esi, At::Edi>(code({0x8d, 0x77, 0x04, 0xc3})), pointer).different, 0u);
 }
 
+std::string report_line(const std::string& name) {
+    const std::string file = testing::TempDir() + "report";
+    setenv("XMN_PORT_REPORT", file.c_str(), 1);
+    port::report();
+    unsetenv("XMN_PORT_REPORT");
+    std::ifstream in(file);
+    std::string line;
+    while (std::getline(in, line) && !line.contains(" " + name + " ")) {}
+    return line;
+}
 void set_sum(int* self, int n) { self[1] = self[0] + n; }
 TEST_F(Compare, TellsWhichRegistersTheOriginalChanged) {
     // mov ecx,[eax]; add ecx,edx; mov [eax+4],ecx; xorps xmm3,xmm3; ret
     const addr f = code({0x8b, 0x08, 0x01, 0xd1, 0x89, 0x48, 0x04, 0x0f, 0x57, 0xdb, 0xc3});
-    const std::string file = testing::TempDir() + "changed";
     const uint32_t before = port::report().changing;
     compare(places<&set_sum, At::None, At::Eax, At::Edx>(f, "changes two"), [](addr at) {
         const addr object = alloc(64);
@@ -359,12 +368,8 @@ TEST_F(Compare, TellsWhichRegistersTheOriginalChanged) {
         EXPECT_EQ(r.r.ecx, 0x2000u);                       // the hint does not change what the caller gets
         EXPECT_EQ(r.xmm[3][0], 31.0f);
     });
-    setenv("XMN_PORT_REPORT", file.c_str(), 1);
     EXPECT_EQ(port::report().changing, before + 1);
-    unsetenv("XMN_PORT_REPORT");
-    std::ifstream in(file);
-    std::string line;
-    while (std::getline(in, line) && !line.contains(" changes two ")) {}
+    const std::string line = report_line("changes two");
     EXPECT_NE(line.find(" changed=ecx,xmm3 "), std::string::npos) << line;
 }
 
@@ -420,6 +425,17 @@ TEST_F(Compare, RoundsAsTheOriginalAtBothPrecisions) {
     });
 }
 
+// A callback finds the stack as in the original: same place, same old contents.
+addr g_callback;
+int calls_back(int* self) { port::call_at_depth(8); port::Original<void(int*)>::call(g_callback, Convention::Cdecl, self); return 1; }
+TEST_F(Compare, CallbackAtTheDepthOfTheOriginal) {
+    g_callback = code({0x8b, 0x44, 0x24, 0x04, 0x89, 0x20, 0x8b, 0x4c, 0x24, 0xc0, 0x89, 0x48, 0x04, 0x89, 0x44, 0x24, 0xc0, 0xc3}); // mov eax,[esp+4]; mov [eax],esp; mov ecx,[esp-64]; mov [eax+4],ecx; mov [esp-64],eax; ret
+    const addr f = code({0x51, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x59, 0xb8, 1, 0, 0, 0, 0xc3}); // push ecx; mov eax, callback; call eax; pop ecx; mov eax,1; ret
+    std::memcpy(ptr(f + 2), &g_callback, 4);
+    EXPECT_EQ(compare(places<&calls_back, At::Eax, At::Ecx>(f, "calls back"), [](addr at) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) thiscall(at, object); }).different, 0u);
+    EXPECT_NE(report_line("calls back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
+}
+
 // ---- garbage ---------------------------------------------------------------------------------------------
 int fill(int* self) { self[0] = 5; self[1] = 0; port::garbage(&self[1], 4); return 1; }
 int fill_and_hide_nothing(int* self) { self[0] = 5; self[1] = 0; return 1; }
@@ -429,6 +445,19 @@ TEST_F(Compare, GarbageIsNotCompared) {
     const auto use = [](addr f) { const addr object = alloc(64); thiscall(f, object); EXPECT_NE(ref<uint32_t>(object + 4), 0u); };
     EXPECT_EQ(compare<&fill>(original(), use).different, 0u);
     EXPECT_EQ(compare<&fill_and_hide_nothing>(original(), use).different, 1u);
+}
+int fill_from_guest_stack(int* self) { // garbage where the original writes a constant
+    port::push_stack(256);
+    const guest::addr place = port::push_stack(0);
+    self[0] = 5;
+    self[1] = int(~guest::ref<uint32_t>(place)) | 0x100;
+    port::pop_stack(256);
+    return 1;
+}
+TEST_F(Compare, GarbageOfTheNewFunctionIsNoExcuse) {
+    // mov dword [ecx],5; mov dword [ecx+4],7; mov eax,1; ret
+    const addr f = code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3});
+    EXPECT_EQ(compare<&fill_from_guest_stack>(f, [](addr at) { thiscall(at, alloc(64)); }).different, 1u);
 }
 int fill_wrong(int* self) { self[0] = 6; self[1] = 0; return 1; }
 TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
