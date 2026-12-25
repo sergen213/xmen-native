@@ -135,14 +135,6 @@ void change_ragdoll_part(AIEntity* entity, float) {
     entity->ragdoll_part = part;
     if (entity->ragdoll) original::set_ragdoll_part(entity->ragdoll.get(), float(part));
 }
-// What a component of an entity hears.
-struct News {
-    enum Kind : uint32_t { Added, Updated, Animated, Unknown3, Removed, Collides, Unknown6, Unknown7 };
-    uint32_t kind;
-    addr entity;
-    float dt;
-    uint32_t animation[5], unknown_20[2], collides;
-};
 int tell_component(void* component, const void* what) {
     const News& n = *static_cast<const News*>(what);
     const addr c = guest::to_guest(component);

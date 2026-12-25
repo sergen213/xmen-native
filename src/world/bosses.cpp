@@ -1,3 +1,4 @@
+#include "world/entity_life.h"
 #include "world/bosses.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
@@ -49,7 +50,7 @@ void call_copy_back(AIEntity* copy) {
 AIEntity* construct_multiman(AIEntity* e, const char* name, const void* source) {
     original::construct_enemy(e, name, source);
     set_multiman_tables(e);
-    e->death_animation = original::own_animation(e, text::kDeathLight);
+    e->death_animation = guest::to_guest(own_animation(e, text::kDeathLight));
     if (e->definition->body == AIDefinition::Boss) {
         light_guns(e, 0, 0);
         e->behaviors->mask |= 0x80;
@@ -73,21 +74,21 @@ void update_multiman(AIEntity* e, float dt) {
         }
         original::show_wounds(guest::ref<float>(pools_of(e) + 0xe8));
     }
-    original::update_enemy(e, dt);
+    update_entity(e, dt);
 }
 void despawn_multiman(AIEntity* e, int now) {
     if (e->call<int>(35) == 2) {
         each_copy(e, [&](AIEntity* copy) { copy->despawn(now); });
         e->flags_504 &= ~AIEntity::HasSplit;
     }
-    original::despawn_enemy(e, now);
+    despawn_entity(e, now);
 }
 void end_multiman(AIEntity* e) {
     if (e->call<int>(35) == 2) {
         each_copy(e, call_copy_back);
         e->flags_504 &= ~AIEntity::HasSplit;
     } else if (!e->call<int>(35)) original::send_script_message(0x429c584, e);
-    original::end_enemy(e);
+    end_entity(e);
 }
 void tire_multiman(AIEntity* e, uint32_t attack) { tire(e, attack); }
 void tire_multiman_and_drop(AIEntity* e, uint32_t attack) { if (tire(e, attack)) e->call<void>(64, 0, 0); }
@@ -107,11 +108,11 @@ void multiman_pool_event(void* damageable, uint32_t, uint32_t what) {
     if (what == 0) reabsorb_copies(e);
     else if (what == 2 && !original::pool_is_empty(pools_of(e), kStrength)) original::send_script_message(0xb98b3b4, e);
 }
-int damage_multiman(addr self, const Damage* damage, uint32_t unknown) {
+int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
     AIEntity* const e = guest::ptr<AIEntity>(self - offsetof(AIEntity, damage_interface));
     if (e->call<int>(35) && e->call<int>(35) != 2) return 0;
     const float health = port::virtual_call<float>(guest::ptr(self), 1, 0);
-    const int result = original::damage_enemy(self, damage, unknown);
+    const int result = damage_entity(self, damage, unknown);
     if (e->call<int>(35) == 2) {
         choose_multiman_phase(e);
         if (is_dead(e)) reabsorb_copies(e);
@@ -159,7 +160,7 @@ Sabretooth* construct_sabretooth(Sabretooth* e, const char* name, const void* so
 uint32_t sabretooth_type(AIEntity*) { return original::sabretooth_type(); }
 void reset_sabretooth(Sabretooth* e) {
     original::show_wounds(e->wounds);
-    original::reset_enemy(e);
+    show_health(e);
 }
 void update_sabretooth(Sabretooth* e, float dt) {
     void* const interface = &e->damage_interface;
@@ -191,7 +192,7 @@ void update_sabretooth(Sabretooth* e, float dt) {
     }
     if (health > 0 && e->healing > 0 && e->phase)
         change_pool(guest::to_guest(&e->pools), float(-(e->healing_factor * x87(e->healing) * number(11) * dt)), 2);
-    original::update_enemy(e, dt);
+    update_entity(e, dt);
 }
 
 // ---- magic

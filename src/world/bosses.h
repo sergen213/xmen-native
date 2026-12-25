@@ -19,7 +19,7 @@ void reabsorb_copies(AIEntity*);
 void call_copy_back(AIEntity* copy);
 addr effect_like(AIEntity*, uint32_t name, const Vec& place); // with the entity's rotation
 void multiman_pool_event(void* damageable, uint32_t pool, uint32_t what);
-int damage_multiman(addr damage_interface, const Damage*, uint32_t); // his copies suffer with him
+int damage_multiman(addr damage_interface, Damage*, uint32_t); // his copies suffer with him
 
 // ---- Sabretooth: stands up again until his health has gone down in seven steps
 struct Sabretooth : AIEntity {

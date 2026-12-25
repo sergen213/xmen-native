@@ -1,3 +1,5 @@
+#include "world/behavior.h"
+#include "world/entity_life.h"
 #include "world/task_runner.h"
 #include "world/places.h"
 #include "world/sights.h"
@@ -193,7 +195,7 @@ int runner_event(TaskRunner* runner, AIEntity* entity, Event* e) {
     case zge::name_hash(0, "AttackCancelled"):
         if (Action* const action = entity->tasks->action.get()) action->event(entity, e);
         break;
-    case zge::name_hash(0, "LostSightOfPlayer"): original::say_target_lost(entity); break;
+    case zge::name_hash(0, "LostSightOfPlayer"): say_target_lost(entity); break;
     case zge::name_hash(0, "SightedPlayer"): {
         original::tell_alarm(original::watch_player(), 1);
         void* const seen = static_cast<EntityEvent*>(e)->other.get();
@@ -204,8 +206,8 @@ int runner_event(TaskRunner* runner, AIEntity* entity, Event* e) {
                 add_task(runner, Task::Evade, t);
                 release_task(t);
             }
-            original::say(entity, zge::name_hash(port::virtual_call<uint32_t>(seen, 10), ".startle"));
-        } else original::say(entity, port::virtual_call<uint32_t>(seen, 10));
+            say(entity, zge::name_hash(port::virtual_call<uint32_t>(seen, 10), ".startle"));
+        } else say(entity, port::virtual_call<uint32_t>(seen, 10));
         break;
     }
     default: break;
@@ -241,4 +243,6 @@ void destruct_runner(TaskRunner* runner) {
     if (runner->waiting_mover) runner->waiting_mover->destroy();
     release(runner->waiting_data);
 }
+uint32_t name_of_task(uint32_t task) { return original::task_kind(task).name; }
+int is_running(TaskRunner* r, const Behavior* b) { return b->task.value == r->data.value; }
 } // namespace xmn::world

@@ -1,3 +1,4 @@
+#include "world/entity_life.h"
 #include "world/behaviors.h"
 #include "world/places.h"
 #include "world/sights.h"
@@ -382,7 +383,7 @@ void place_in_sector(Behavior* self, int sector, float radius, Vec* at) {
     }
 }
 static addr free_place(AIEntity* owner, Vec& place) {
-    return original::find_nav_node(0, &place, nullptr, 1) ? original::reachable(owner, &place, 0, int(guest::to_guest(owner))) : 0;
+    return original::find_nav_node(0, &place, nullptr, 1) ? has_place(owner, &place, nullptr, int(guest::to_guest(owner))) : 0;
 }
 // Tries all eight sectors, beginning with the best one and then to both sides in random order.
 addr choose_guard_place(Behavior* behavior) {

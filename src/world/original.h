@@ -170,8 +170,6 @@ inline constexpr auto animation_speed = plain<x87(addr model)>(0x401870);
 inline constexpr auto skeleton_point = method<int(void* character, uint32_t bone, Vec* to)>(0x5cc4a0);
 inline constexpr auto watch_player = plain<addr()>(0x516c30);
 inline constexpr auto tell_alarm = method<void(addr, int)>(0x516bf0);
-inline constexpr auto say = method<void(AIEntity*, uint32_t name)>(0x523be0);
-inline constexpr auto say_target_lost = method<void(AIEntity*)>(0x523c30);
 inline float& startle_distance() { return guest::ref<float>(0x8cc460); }
 struct TaskKind { uint32_t priority, unknown_4, name, unknown_0c, next; };
 inline TaskKind& task_kind(uint32_t task) { return guest::ref<TaskKind>(0x826fac + task * 20); }
@@ -323,11 +321,70 @@ inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
 inline constexpr auto voice_place = method<const Vec*(AIEntity*, addr)>(0x4ef5d0);
 inline constexpr auto play_sound = method<int(const void* sound, const Vec* where, int, int, float volume)>(0x60ab80);
 inline constexpr auto named_voice = method<void*(addr sound, uint32_t name, uint32_t otherwise)>(0x4f0f20);
-inline constexpr auto after_spawn = method<void(AIEntity*)>(0x524c50);
 inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
-inline constexpr auto reachable = method<addr(AIEntity*, const Vec* place, int, int)>(0x528330);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
+// ---- life of an enemy
+inline constexpr addr kCollisionEvent = 0x7bb10c, kContinueComboEvent = 0x7bb11c, kAboutToBeAttackedEvent = 0x7bb13c, kAttackCheckEvent = 0x7bb1ac,
+    kVulnerableCheckEvent = 0x7bb1cc, kUnknownEvent1 = 0x7bb1f0, kReadyToTeleportEvent = 0x7bb20c, kTellComponent = 0x51fba0;
+inline constexpr auto speaker_say = method<void(addr* speaker, addr voices, addr speech, const Vec* where, int, uint32_t name)>(0x603620);
+inline constexpr auto speaker_say_target_lost = method<void(addr* speaker, addr voices, addr speech, const Vec* where, int)>(0x603670);
+inline constexpr auto voice_for = method<uint32_t(addr voices, uint32_t task, uint32_t detail)>(0x603790);
+inline constexpr auto move_speech = method<void(addr speech, const Vec* where, int, int)>(0x60a8d0);
+inline constexpr auto stop_speech = method<void(addr speech)>(0x60a3c0);
+inline constexpr auto speaks_words = plain<int(uint32_t slot)>(0x468030);
+inline constexpr auto play_death_sound = method<void(addr sounds, float part, const Vec* where, int)>(0x607080);
+inline constexpr auto sound_mark = plain<uint32_t(void* mark, const Vec* where, int, uint32_t voice, uint32_t field, int)>(0x4f0e10);
+inline constexpr auto voice_mark = plain<uint32_t(void* mark, const Vec* where, int, uint32_t voice, int)>(0x4f0e80);
+inline constexpr auto step_mark = plain<uint32_t(void* mark, const Vec* where, int, uint32_t material, uint32_t ground, int)>(0x4f14e0);
+inline constexpr auto material_of_ground = plain<uint32_t(addr ground, uint32_t part)>(0x4f0eb0);
+inline constexpr auto mark_number = plain<uint32_t(addr marks, uint32_t name)>(0x41ae30);
+inline constexpr auto mark_field = plain<const uint8_t*(addr marks, uint32_t name, int otherwise)>(0x41aea0);
+inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
+inline constexpr auto end_tracer = plain<void(const void* tracer)>(0x5b7900);
+inline constexpr auto freeze_figure = plain<void(addr model, int runs)>(0x4202e0);
+inline constexpr auto construct_thrown_task = method<addr(void* task, const void* order, uint32_t touches)>(0x522e50);
+inline constexpr auto target_message = method<uint32_t(AIEntity*, uint32_t name, void* data)>(0x5085a0);
+inline constexpr auto target_damage = method<int(addr damage_interface, const void* damage, uint32_t)>(0x508180);
+inline constexpr auto target_end = method<void(AIEntity*)>(0x5081c0);
+inline constexpr auto target_update = method<void(AIEntity*, float dt)>(0x508730);
+inline constexpr auto pool_is_used = method<int(void* pools, int which)>(0x4cf090);
+inline constexpr auto set_pool_change = method<void(void* pools, int which, int, int)>(0x4cecf0);
+inline constexpr auto frozen_effect = method<void(addr effects, addr definition, addr model, addr* to, int)>(0x5a4b20);
+inline constexpr auto matrix_facing = plain<void(Matrix* to, const Vec* direction)>(0x4e00d0);
+inline constexpr auto place_of_body = method<const Vec*(addr proxy)>(0x70fb80);
+inline constexpr auto set_place_of_body = method<void(addr proxy, const Vec*)>(0x70fb90);
+inline constexpr auto set_velocity_of_body = method<void(addr proxy, const Vec*)>(0x70fbc0);
+inline constexpr auto ragdoll_bodies = method<addr(void* ragdoll)>(0x46b5c0); // hkArray
+inline constexpr auto ragdoll_body_number = method<int(void* ragdoll, addr body)>(0x46b5d0);
+inline constexpr auto ragdoll_bone_of = method<addr(void* ragdoll, addr body)>(0x46b550);
+inline constexpr auto name_of_bone = plain<uint32_t(addr skeleton, addr bone)>(0x45b770);
+inline constexpr auto play_collision_sound = method<void(addr slot, addr sound, uint32_t, uint32_t, uint32_t, int, int)>(0x607b90);
+inline constexpr auto is_inside_world = plain<int(const void* place)>(0x41d7f0);
+inline constexpr auto body_of_figure = plain<addr(addr model)>(0x457580);
+inline constexpr auto ignores_ground = plain<int(addr body)>(0x41e530);
+inline constexpr auto update_scene_figure = plain<void(addr model)>(0x40c7f0);
+inline constexpr auto blend_animation = plain<void(addr model, uint32_t animation, float at, uint32_t, int, int)>(0x401a00);
+inline constexpr auto start_of_animation = plain<void(addr model, float* to)>(0x4020c0);
+inline constexpr auto forget_attacker = method<void(void* hero, AIEntity*)>(0x5cc660);
+inline constexpr auto leave_update_list = method<void(addr list, AIEntity*)>(0x41dfb0);
+inline constexpr auto show_ally_health = plain<void(float percent)>(0x6174a0);
+inline constexpr auto show_boss_health = plain<void(float percent, float second)>(0x6173f0);
+inline constexpr auto place_of_component = method<void(addr component, Matrix* to)>(0x51fdd0);
+inline constexpr auto room_in_physics = plain<addr(const void* box, uint32_t filter, void* without, const void* collidable, int)>(0x4e2880);
+inline constexpr auto ignore_body = method<void(addr proxy, addr collidable)>(0x4cd1d0);
+inline constexpr auto leave_body = method<void(addr proxy, addr collidable)>(0x4cce50);
+inline constexpr addr kProxyType = 0x822d7c, kEntityProxyType = 0x822d9c;
+inline const Vec& middle_offset() { return guest::ref<Vec>(0x825290); }
+inline uint8_t& hides_figures() { return guest::ref<uint8_t>(0x8cc25c); }
+inline uint32_t& turn_to_update() { return guest::ref<uint32_t>(0x8cc224); } // the enemies take turns
+inline uint32_t& update_turns() { return guest::ref<uint32_t>(0x8cc394); }
+inline float ally_distance() { return guest::ref<float>(0x8cc3dc); }
+inline float ally_push() { return guest::ref<float>(0x8cc3c4); }
+inline float teleport_distance() { return guest::ref<float>(0x8c8df0); }
+inline float short_teleport() { return guest::ref<float>(0x8cc448); }      // setting Debug.AI.ShortTPDist
+struct RagdollForce { float up, push; };
+inline RagdollForce ragdoll_force(bool heavy) { return heavy ? RagdollForce{guest::ref<float>(0x8cc4b4), guest::ref<float>(0x8cc4cc)} : RagdollForce{guest::ref<float>(0x8cc484), guest::ref<float>(0x8cc49c)}; }
 
 // ---- bosses
 inline constexpr addr kMultiManTables[] = {0x7bcdcc, 0x7bcd98, 0x7bcd90, 0x7bcd7c, 0x7bcd60, 0x7bcd50, 0x7bcd44, 0x7bcd28};
@@ -337,12 +394,6 @@ inline uint32_t& multiman_type() { return guest::ref<uint32_t>(0x8cd014); }
 inline uint32_t& sabretooth_type() { return guest::ref<uint32_t>(0x8cd018); }
 inline constexpr auto construct_enemy = method<void(AIEntity*, const char* name, const void* source)>(0x5293c0);
 inline constexpr auto destruct_enemy = method<void(AIEntity*)>(0x526ef0);
-inline constexpr auto update_enemy = method<void(AIEntity*, float dt)>(0x527c50);
-inline constexpr auto despawn_enemy = method<void(AIEntity*, int now)>(0x51ffc0);
-inline constexpr auto end_enemy = method<void(AIEntity*)>(0x524a70);
-inline constexpr auto reset_enemy = method<void(AIEntity*)>(0x520110);
-inline constexpr auto damage_enemy = method<int(addr damage_interface, const void* damage, uint32_t)>(0x523f10);
-inline constexpr auto own_animation = method<addr(AIEntity*, const char* suffix)>(0x51fad0);
 inline constexpr auto pool_is_empty = method<int(addr pools, uint32_t which)>(0x4cf070);
 inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
 inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
