@@ -27,58 +27,87 @@ struct Setting { uint32_t name, type; union { float number; int32_t integer; }; 
 
 struct AttackInfo;
 struct ReactionSet;
-struct AIDefinition {
-    uint8_t unknown_000[0x24];
+struct WeaponOfDefinition;
+struct Director;
+struct HealthPool;
+struct DamageFilter;
+template <class T> struct Array;
+struct AIDefinition {                                      // see definitions.h
+    template <class T> struct List { Ptr<T> items; int32_t count; uint32_t room; Array<T>& array() { return reinterpret_cast<Array<T>&>(*this); } };
+    uint8_t loaded;
+    char text[0x23];                                       // its name
     uint32_t name;
-    uint32_t unknown_028, voice;
-    uint32_t unknown_030;
-    float unknown_034, unknown_038, unknown_03c;
+    Ptr<AIDefinition> parent;                              // what the file does not say comes from it
+    uint32_t voice, figure;
+    float height, radius, phantom_offset;                  // of the capsule that stands for it
     float body_angles[2];                                  // in degrees
     addr body_shape;
     uint8_t collides_by_bones, blocked_by_player, unknown_04e[2];
     float eye_height;                                      // above the bone "HEAD"
-    uint8_t unknown_054[0x74 - 0x54];
+    char animation_bank[0x20];
     uint32_t animation_set;                                // number of the name in front of ".idle" and so on
-    uint8_t unknown_078, falls_as_ragdoll, unknown_07a[2];
+    uint8_t ragdoll_touches, falls_as_ragdoll, spawns_quietly, unknown_07b;
+    enum : uint32_t { Grunt, Lieutenant, Boss };
     uint32_t body;
-    char behaviors[0x40];                                  // file of its behaviour tree
-    uint8_t unknown_0c0[0xe0 - 0xc0];
-    float unknown_0e0;
-    uint32_t unknown_0e4;
+    char behaviors[0x20], attack_file[0x20], reaction_file[0x20];
+    float circle_time, idle_time;
     uint32_t hits_to_counter;
-    uint32_t unknown_0ec[5];
+    uint32_t boss_camera;
+    float boss_camera_distance, boss_camera_angle, boss_camera_height, boss_camera_offset;
     uint32_t minds_allies;                                 // does not shoot through them
-    uint32_t unknown_104;
+    addr animation_library;
     struct Attacks { uint32_t unknown_00; Ptr<Ptr<AttackInfo>> list; } attacks;
     struct Reactions { uint32_t unknown_00; Ptr<ReactionSet> list[128]; } reactions;
-    zge::AnyPtr animations;                                  // which animation blends how into which other one
-    float unknown_318;
+    zge::AnyPtr animations;                                // which animation blends how into which other one
+    float animation_factor;
     float turn_speed;                                      // degrees a second
     uint32_t unknown_320;
-    uint32_t movement;                                     // 0: always turns to its target; 2: flies
-    uint8_t unknown_328[0x350 - 0x328];
+    enum : uint32_t { Walks, FollowsSpline, FliesToWaypoints, FollowsSplineVReg, Hovers };
+    uint32_t movement;                                     // Walks: always turns to its target
+    uint32_t has_factors[2];                               // factors for: easy, hard
+    float health_factor[2], regeneration_factor[2], bonus_factor[2], armor_factor[2];
     int8_t health_bar;                                     // of a boss: 0, 1 or none (-1)
     uint8_t unknown_351[3];
     uint32_t shows_health;
-    uint8_t unknown_358[0x37c - 0x358];
-    uint32_t has_ragdoll, most_hits;
-    uint8_t unknown_384[0x398 - 0x384];
+    char health_icon[0x20];
+    uint32_t invulnerable;
+    uint32_t has_ragdoll;
+    int32_t most_hits;                                     // that it reacts to; -1: all
+    float vulnerable_factor;
+    int32_t collision_damage;
+    float serious_factor;
+    uint32_t targetable, always_targetable;
     uint32_t chooses_target;                               // 1: by the next two; else it fights the player
     addr target_order, target_choice;
-    uint32_t head_bone;
-    uint8_t unknown_3a8[0x3b0 - 0x3a8];
+    uint32_t middle_bone, head_bone;
+    uint32_t freezable;
     uint32_t looks_around;
-    uint8_t unknown_3b4[0x854 - 0x3b4];
+    List<WeaponOfDefinition> weapons;
+    uint32_t first_weapons[4][5];
+    uint32_t pools[8][0x13];                               // HealthPool
+    List<DamageFilter> filters;
+    uint32_t first_filters[4][9];
+    List<Director> directors;
+    uint32_t first_directors[16][4];
+    List<Setting> settings;
+    Setting first_settings[4];
     addr effects;
-    uint8_t unknown_858[0x884 - 0x858];
+    uint32_t scene, has_hit_effects;
+    uint32_t hit_effect[3];                                // for light, medium and heavy hits, which begin at
+    float hit_damage[3];
+    uint32_t death_record, freezes_at_origin, ambient_effect;
     addr sounds;
     addr voices;                                           // what it says while it does something
-    uint8_t unknown_88c[0x910 - 0x88c];
+    uint32_t sound_bones[32], sound_bone_count;
     uint32_t health_bar_of_two, radar_kind;
+    int32_t current_director;                              // of first_director, next_director
 };
 static_assert(offsetof(AIDefinition, movement) == 0x324 && offsetof(AIDefinition, effects) == 0x854 && offsetof(AIDefinition, eye_height) == 0x50);
 static_assert(offsetof(AIDefinition, minds_allies) == 0x100 && offsetof(AIDefinition, animations) == 0x314 && offsetof(AIDefinition, health_bar) == 0x350);
 static_assert(offsetof(AIDefinition, chooses_target) == 0x398 && offsetof(AIDefinition, looks_around) == 0x3b0 && offsetof(AIDefinition, radar_kind) == 0x914);
+static_assert(offsetof(AIDefinition, filters) == 0x670 && offsetof(AIDefinition, directors) == 0x70c && offsetof(AIDefinition, settings) == 0x818);
+static_assert(sizeof(AIDefinition) == 0x91c);
+Setting* setting_named(const AIDefinition*, uint32_t name);
 
 // How a victim shows a hit or a blocked one; a list of up to ten that play one after the other.
 struct Reaction {
@@ -174,7 +203,7 @@ struct AIEntity {
     Ptr<Ptr<WeaponSlot>> weapons;                          // hkArray
     int32_t weapon_count;
     uint32_t weapon_room;
-    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Unknown80 = 0x80, AttackAnswered = 0x100, IgnoresAttacks = 0x1000, Counters = 0x2000 };
+    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Unknown80 = 0x80, AttackAnswered = 0x100, HasSplit = 0x200, IgnoresAttacks = 0x1000, Counters = 0x2000 };
     uint32_t flags_504;
     enum : uint32_t { Unknown508_4 = 4, GoesAtOnce = 0x10 }; // places the entity uses are not given back
     uint32_t flags_508;
@@ -264,7 +293,7 @@ struct AIEntity {
     bool flies() const { return definition->movement == 2; }
 
     TargetInfo* sight();                                   // of the current target; nullptr without one
-    Setting* setting(uint32_t setting_name) { return original::find_setting(definition.get(), setting_name); }
+    Setting* setting(uint32_t setting_name) { return setting_named(definition.get(), setting_name); }
 };
 static_assert(offsetof(AIEntity, definition) == 0x4d0 && offsetof(AIEntity, tasks) == 0x4e4 && offsetof(AIEntity, flags_504) == 0x504);
 static_assert(offsetof(AIEntity, path) == 0x518 && offsetof(AIEntity, state) == 0x534 && offsetof(AIEntity, blocking) == 0x544);

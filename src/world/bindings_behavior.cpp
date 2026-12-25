@@ -458,6 +458,8 @@ constexpr port::Binding kOther[] = {
     function<&call_check_condition>(0x5433a0, "world::call_check_condition"),
     function<&target_unknown_10_condition>(0x5433c0, "world::target_unknown_10_condition"),
     function<&shield_down_condition>(0x543330, "world::shield_down_condition"),
+    function<&create_phantoms_condition>(0x546190, "world::create_phantoms_condition"),
+    function<&play_effect_condition>(0x545d30, "world::play_effect_condition"),
     function<&set_vulnerable_condition>(0x545240, "world::set_vulnerable_condition"),
 };
 } // namespace

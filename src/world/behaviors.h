@@ -68,6 +68,9 @@ XMN_CAN_START(evade_state_off);
 XMN_CONDITION(send_activation); XMN_CONDITION(send_deactivation); XMN_CONDITION(change_state); XMN_CONDITION(set_mask_bit); XMN_CONDITION(clear_mask_bit);
 XMN_CONDITION(send_script_message); XMN_CONDITION(reset_times_played); XMN_CONDITION(call_check); XMN_CONDITION(set_variable); XMN_CONDITION(check_variable);
 XMN_CONDITION(set_vulnerable);
+
+// ---- behavior_multiman.cpp
+XMN_CONDITION(create_phantoms); XMN_CONDITION(play_effect);
 #undef XMN_START
 #undef XMN_CAN_START
 #undef XMN_UPDATE

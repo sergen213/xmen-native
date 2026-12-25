@@ -1,5 +1,6 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
 #include "world/actions.h"
+#include "world/definitions.h"
 #include "world/entity.h"
 #include "world/places.h"
 #include "world/sights.h"
@@ -496,7 +497,7 @@ void set_vulnerable(AIEntity* entity, Event* e) {
     if (kind <= 1) entity->vulnerable = kind + 1;
 }
 void teleport_sound(AIEntity* entity, uint32_t name) {
-    if (const addr sound = original::named_text(entity->definition.get(), name)) entity->call<void>(123, sound, 1);
+    if (const addr sound = director_named(entity->definition.get(), name)) entity->call<void>(123, sound, 1);
 }
 }
 void TeleportAction::leave(TeleportAction* self, AIEntity* entity) {
