@@ -175,7 +175,8 @@ private:
             }
         ImGui::EndTable();
         if (pending_) {
-            Edit e = *std::exchange(pending_, {});
+            Edit e = std::move(*pending_);
+            pending_.reset();
             app.put("Value of " + e.label, std::move(e));
         }
     }

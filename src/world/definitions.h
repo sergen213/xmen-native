@@ -76,6 +76,7 @@ struct Definitions {                                       // the only one: ever
 };
 static_assert(sizeof(Definitions) == 0x14);
 
+void fill_name(char* to, const char* from);                // up to 32 characters, zeros behind them; there may be no zero at the end
 Definitions* create_definitions();                         // at the first call
 void destroy_definitions();
 Definitions* construct_definitions(Definitions*);

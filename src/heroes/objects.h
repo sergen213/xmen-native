@@ -5,6 +5,7 @@
 #include "zge/random.h"
 #include "zge/text.h"
 #include <cstddef>
+#include <cstring>
 
 namespace xmn::heroes {
 using port::Ptr;
@@ -12,13 +13,10 @@ consteval uint32_t operator""_id(const char* text, size_t) { return zge::name_ha
 
 enum class Kind : uint8_t { Group, Fighter, Spawn, Character, Wolverine, Trigger, Sabretooth, Button, SpawnManager, Animated, Destructible, Target }; // of an entity
 
-struct Vector {
-    float x, y, z, w;
-};
-
-struct Matrix {
-    Vector row[4];                                 // the last one is the position
-};
+using zge::Vector;
+using zge::Matrix;
+using zge::Quaternion;
+using zge::x87;
 
 struct Director {                                  // a running scene
     uint32_t table;
@@ -58,6 +56,7 @@ struct HealthState {
 };
 
 // Part of everything that can be hurt.
+struct Hero;
 struct Health {
     uint32_t table;
     zge::x87 current() { return port::virtual_call<zge::x87>(this, 1, 0u); }
@@ -82,48 +81,6 @@ struct Entity {
 static_assert(offsetof(Entity, name) == 0xc);
 
 template <class T> Ptr<T> keep(T* object) { return {guest::to_guest(object)}; }
-
-// What a hero does: the interpreter of his controls.
-struct Commands {
-    uint8_t unknown_00[9];
-    uint8_t current;                               // number of the command that is running
-};
-
-// The powers of a hero that a level can forbid, as bits.
-enum class Power : uint32_t { Teleport = 0, RelocatingAttack = 2, Heal = 3, HealCooldown = 4, SentinelShoulder = 5 };
-
-// Wolverine, Iceman and Nightcrawler.
-struct Hero : Entity {
-    static constexpr Kind kind = Kind::Character;
-    uint8_t unknown_10[0x18];
-    Health health;                                 // 28
-    uint8_t unknown_2c[0xd4 - 0x2c];
-    Ptr<Commands> commands;                        // d4
-    uint8_t unknown_d8[0xd74 - 0xd8];
-    uint32_t unknown_d74;                          // Wolverine does not regain health
-    uint8_t unknown_d78[0xd84 - 0xd78];
-    uint32_t start_place;                          // where a new attempt begins
-    uint8_t unknown_d88[4];
-    uint32_t allowed;                              // d8c: bits of Power, 1 = allowed
-    uint32_t used;                                 // d90: bits of Power since the mission has cleared them
-
-    void allow(Power, bool);
-    bool has_used(Power);
-    bool healthy();                                // has all of its health
-    void set_health(float value) { port::virtual_call<void>(this, 52, value); }
-    void set_maximum_health(float value) { port::virtual_call<void>(this, 95, value); }
-    zge::x87 cooldown();                            // Nightcrawler: milliseconds until he can disappear again
-    bool teleporting();                            // Nightcrawler
-};
-static_assert(offsetof(Hero, health) == 0x28 && offsetof(Hero, unknown_d74) == 0xd74 && offsetof(Hero, start_place) == 0xd84 && offsetof(Hero, used) == 0xd90);
-
-struct Wolverine : Hero {
-    static constexpr Kind kind = Kind::Wolverine;
-    uint8_t unknown_d94[0xf30 - 0xd94];
-    float fury;                                    // f30
-    uint8_t in_fury;
-};
-static_assert(offsetof(Wolverine, fury) == 0xf30 && offsetof(Wolverine, in_fury) == 0xf34);
 
 // Part of everything that can be attacked.
 struct Attackable {
@@ -152,7 +109,7 @@ struct Fighter : Entity {
     uint8_t unknown_a8[0x4c0 - 0xa8];
     uint8_t unknown_4c0;                           // Pyro: 0 as long as the mission controls him
     uint8_t unknown_4c1[0xf];
-    struct Unknown4d0 { uint8_t unknown_00[0x354]; uint32_t unknown_354; };
+    struct Unknown4d0 { uint8_t unknown_00[0x24]; uint32_t name; uint8_t unknown_28[0x32c]; uint32_t unknown_354; };
     Ptr<Unknown4d0> unknown_4d0;
     uint8_t unknown_4d4[0x10];
     Ptr<uint32_t> actions;                         // 4e4
@@ -164,6 +121,7 @@ struct Fighter : Entity {
     uint8_t unknown_51c[0x48];
     uint32_t voice;                                // 564
 
+    bool attackable_active() { return port::virtual_call<uint32_t>(&attackable, 2) != 0; }
     void speak(uint32_t line);                     // heard everywhere; the dead say nothing
     void set_health(float value) { port::virtual_call<void>(this, 32, value); }
     int32_t variant() { return port::virtual_call<int32_t>(this, 35); }
@@ -190,6 +148,14 @@ public:
     Matrix* get() const { return guest::ptr<Matrix>((guest::to_guest(&*room_) + 31) & ~31u); }
 };
 
+struct Text { char characters[64]; };
+// The original wants texts in its own memory. It only reads them.
+template <class F> void with_text(const char* text, F call) {
+    port::Temporary<Text> copy;
+    std::strncpy(copy->characters, text, sizeof copy->characters - 1);
+    call(static_cast<const char*>(copy->characters));
+}
+
 // A place that the radar shows while its objective is open.
 struct Marker;
 struct Objective {
@@ -214,9 +180,41 @@ struct Vortex {
 };
 static_assert(sizeof(Vortex) == 0x50);
 
-struct Damage {
-    uint8_t unknown_00[0x20];
+// An attack, as whoever is hit gets it.
+struct AttackInfo {
+    Ptr<const char> impact_sound, death_sound;     // endings of names
+    uint32_t unknown_08, unknown_0c, unknown_10, unknown_14, unknown_18;
+    uint8_t unknown_1c[4];
+    uint32_t unavoidable;                          // 20
+    uint8_t unknown_24[4];
+    uint32_t unknown_28, unknown_2c;
+    float unknown_30;
+    uint32_t unknown_34, unknown_38;
+    uint8_t unknown_3c[4];
+    uint32_t unknown_40;
+    uint32_t missed;                               // 44: Wolverine was out of reach
+    uint32_t reaction, unknown_4c;                 // 48: how the victim moves; name
+    Vector place, normal;                          // 50
+    float severe;                                  // 70: part of the damage that heals slowly
+    uint8_t unknown_74[0xc];
 };
+struct HitPlace {
+    Vector place, direction;
+    uint8_t unknown_20[0x10];
+    Vector unknown_30;                             // counts instead of `direction` as long as the victim has none in this step
+    uint32_t unknown_40;
+    uint8_t unknown_44[0xc];
+};
+struct Damage {
+    struct Source { uint8_t unknown_00[0x10]; uint32_t kind; };
+    float amount, unknown_04;                      // the second one: seconds of bleeding
+    uint32_t unknown_08, unknown_0c, kind;                     // 10
+    Ptr<Hero> attacker;
+    Ptr<Source> source;
+    Ptr<const HitPlace> hit;                       // 1c
+    Ptr<const AttackInfo> attack;
+};
+static_assert(sizeof(AttackInfo) == 0x80 && offsetof(AttackInfo, reaction) == 0x48 && sizeof(HitPlace) == 0x50 && sizeof(Damage) == 0x24);
 
 // The same for everything within a radius.
 struct BlastDamage {
@@ -270,11 +268,9 @@ struct Group : Entity {
 };
 static_assert(offsetof(Group, living) == 0x430);
 
-Hero* the_hero();
 Entity* find_entity(uint32_t name);                // nullptr when there is none
 void* cast_entity(Entity*, Kind);                  // nullptr when it is something else
 template <class T> T* as(Entity* e) { return static_cast<T*>(cast_entity(e, T::kind)); }
-void* cast_character(Hero*, Kind);
 Fighter* fighter_with(Health*);                    // nullptr when it belongs to something else
 void hurt_protected(Fighter*, float amount, uint32_t kind); // although nothing else can hurt him now
 uint32_t find_animation(const char* name);
@@ -285,6 +281,7 @@ Entity* require_entity(uint32_t name, Kind, uint32_t unknown_2 = 0);
 template <Kind K> Entity* require(uint32_t name, uint32_t unknown_2) { return require_entity(name, K, unknown_2); }
 inline Destructible* require_target(uint32_t name) { return static_cast<Destructible*>(require_entity(name, Kind::Target)); }
 Group* require_group(uint32_t name);               // complains when there is none
+Director* new_free_director(const void* definition); // the same for scenes without parts
 Director* new_director(const void* definition);    // not started yet; nullptr without memory
 Fighter* group_slot(Group*, uint32_t slot);
 Fighter* living_member(Group*, uint32_t index);

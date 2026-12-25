@@ -126,7 +126,6 @@ addr VirtualAlloc(addr where, uint32_t n, uint32_t type, uint32_t protect) {
     if (where && !(type & 0x2000)) {                            // commit inside a reservation: already usable
         auto it = g_regions.upper_bound(where);
         if (it != g_regions.begin() && where < std::prev(it)->first + std::prev(it)->second) return where;
-        type |= 0x2000;
     }
     const addr a = alloc_pages(n, protect & 0xf0, where & ~0xffffu);
     if (a) g_regions[a] = (n + 0xffff) & ~0xffffu;
@@ -144,6 +143,7 @@ uint32_t VirtualFree(addr p, uint32_t n, uint32_t type) {
 }
 uint32_t VirtualProtect(addr p, uint32_t n, uint32_t protect, uint32_t* old) {
     if (old) *old = 4;
+    // NOLINTNEXTLINE(clang-analyzer-security.MmapWriteExec): the guest writes to pages that it has made executable
     if (protect & 0xf0) mprotect(ptr(p & ~0xfffu), ((p & 0xfff) + n + 0xfff) & ~0xfffu, PROT_READ | PROT_WRITE | PROT_EXEC);
     return 1;
 }
@@ -489,11 +489,11 @@ namespace {
 // Replaces the thunks of the most frequent calls with guest code (fast32.S). A trace needs the thunks.
 void register_fast_calls() {
     if (std::getenv("XMN_TRACE")) return;
-    const size_t size = size_t(xmn_kernel32_end - xmn_kernel32_begin);
+    const size_t size = size_t(xmn_kernel32_end - xmn_kernel32_begin); // NOLINT(clang-analyzer-security.PointerSub): both labels stand in one block of fast32.S
     const addr code = alloc_code(size);
     if (!code) return;
     std::memcpy(ptr(code), xmn_kernel32_begin, size);
-    const auto at = [&](const uint8_t* label) { return code + addr(label - xmn_kernel32_begin); };
+    const auto at = [&](const uint8_t* label) { return code + addr(label - xmn_kernel32_begin); }; // NOLINT(clang-analyzer-security.PointerSub): as above
     ref<addr>(at(xmn_kernel32_enter_slow) + 1) = find_export("kernel32", "EnterCriticalSection");
     ref<addr>(at(xmn_kernel32_wake) + 1) = stdcall_thunk<wake_critical_section>("wake critical section");
     export_symbol("kernel32", "GetLastError", at(xmn_kernel32_get_last_error));

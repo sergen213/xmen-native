@@ -97,7 +97,7 @@ Place place(std::string_view in) {
         std::ranges::replace(head, '/', '\\');
         const std::string_view full(head);
         const std::string_view game(kGuestDir), documents(kGuestDocuments);
-        const auto starts = [&](std::string_view root) { return full.size() >= root.size() && strncasecmp(full.data(), root.data(), root.size()) == 0 && (full.size() == root.size() || full[root.size()] == '\\'); };
+        const auto starts = [&](std::string_view root) { return full.size() >= root.size() && strncasecmp(head.data(), root.data(), root.size()) == 0 && (full.size() == root.size() || full[root.size()] == '\\'); };
         if (starts(game)) in.remove_prefix(game.size());
         else if (starts(documents)) { in.remove_prefix(documents.size()); r.drive = Place::Documents; }
         else return {};
@@ -110,6 +110,7 @@ Place place(std::string_view in) {
 // The guest sees Documents\Activision\X-Men The Official Game\...; the host keeps only what is below that folder.
 constexpr std::string_view kDocumentsPrefix = "Activision\\X-Men The Official Game";
 std::optional<fs::path> documents_path(const std::string& rel, bool allow_missing) {
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): rel is not longer than the prefix
     if (rel.size() <= kDocumentsPrefix.size()) return strncasecmp(rel.data(), kDocumentsPrefix.data(), rel.size()) == 0 ? std::optional(g_options.documents_dir) : std::nullopt;
     if (strncasecmp(rel.data(), kDocumentsPrefix.data(), kDocumentsPrefix.size()) != 0 || rel[kDocumentsPrefix.size()] != '\\') return std::nullopt;
     return resolve_nocase(g_options.documents_dir, rel.substr(kDocumentsPrefix.size() + 1), allow_missing);
@@ -435,6 +436,7 @@ void next_entry(FindObject& f, FindData* out) {
 // Programs look for system files to learn whether DirectX is installed. Only the modules that exist here are there.
 bool is_system_module(std::string_view path) {
     constexpr std::string_view root = "C:\\WINDOWS\\system32\\";
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): root is shorter than path
     return path.size() > root.size() && strncasecmp(path.data(), root.data(), root.size()) == 0 && has_module(path.substr(root.size()));
 }
 uint32_t FindFirstFileA(const char* pattern, FindData* out) {

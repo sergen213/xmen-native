@@ -56,8 +56,9 @@ PictureRect fit_picture(int window_width, int window_height, int width, int heig
     if (window_width <= 0 || window_height <= 0 || width <= 0 || height <= 0) return r;
     const double scale = std::min(double(window_width) / width, double(window_height) / height);
     const int w = int(std::lround(width * scale)), h = int(std::lround(height * scale));
-    if (window_width - w > 2) { r.width = float(w); r.x = float((window_width - w) / 2); }
-    if (window_height - h > 2) { r.height = float(h); r.y = float((window_height - h) / 2); }
+    const int left = (window_width - w) / 2, top = (window_height - h) / 2; // whole pixels
+    if (window_width - w > 2) { r.width = float(w); r.x = float(left); }
+    if (window_height - h > 2) { r.height = float(h); r.y = float(top); }
     return r;
 }
 

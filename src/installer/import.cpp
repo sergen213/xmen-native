@@ -434,7 +434,7 @@ Result remove_installation(const Paths& paths, const Installation& installation)
         const fs::path doomed = dir.parent_path() / std::format("{}removed-{}", detail::kStagingPrefix, dir.filename().string());
         std::error_code ec;
         fs::remove_all(doomed, ec);
-        std::ofstream(dir / detail::kStagingMark);
+        { const std::ofstream mark(dir / detail::kStagingMark); } // an empty file
         fs::rename(dir, doomed, ec);
         if (ec) return {Error::Io, std::format("\"{}\" could not be deleted: {}.", dir.string(), ec.message()), {}};
         fs::remove_all(doomed, ec);

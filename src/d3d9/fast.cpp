@@ -35,7 +35,7 @@ template <class T> T* object_at(addr a) { return object<T>(guest::ptr<ComObject>
 } // namespace
 
 std::array<addr, 12> make_fast_calls(const std::array<addr, 12>& thunks) {
-    const size_t size = size_t(xmn_fast32_end - xmn_fast32_begin);
+    const size_t size = size_t(xmn_fast32_end - xmn_fast32_begin); // NOLINT(clang-analyzer-security.PointerSub): both labels stand in one block of fast32.S
     const addr code = guest::alloc_code(size);
     g_fast = new (guest::ptr(guest::alloc(sizeof(Fast)))) Fast{};
     g_fast->thunks = thunks;

@@ -7,7 +7,6 @@
 #include <unordered_map>
 
 namespace xmn::render {
-using d3d9::CommandType;
 using d3d9::Draw;
 using d3d9::Frame;
 using d3d9::kNone;
@@ -345,7 +344,7 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         take(b.ps_float, b.ps_float_bytes, kPixelRanges);
         take(b.fixed_vertex, sizeof(shader::FixedVertex), kFixedRanges);
         // Vertices that the game computes itself for each step.
-        const int stream = b.pipeline->position_stream;
+        const int8_t stream = b.pipeline->position_stream;
         if (stream < 0) continue;
         const Span to = vertices_of(current, b, uint32_t(stream)), from = vertices_of(previous, a, uint32_t(stream));
         const uint32_t size = b.pipeline->position_format == gpu::VertexFormat::Float3 ? 3 : b.pipeline->position_format == gpu::VertexFormat::Float4 ? 4 : 0;

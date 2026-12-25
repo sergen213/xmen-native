@@ -6,13 +6,12 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <format>
+#include <fstream>
 #include <imgui.h>
 #include <unistd.h>
 
 namespace xmn::render {
-using d3d9::CommandType;
 using d3d9::Draw;
 using d3d9::kNone;
 namespace {
@@ -82,10 +81,7 @@ ImGuiKey key_of(SDL_Keycode k) {
 
 double resident_megabytes() {
     long pages = 0, resident = 0;
-    if (FILE* f = std::fopen("/proc/self/statm", "r")) {
-        if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) resident = 0;
-        std::fclose(f);
-    }
+    std::ifstream("/proc/self/statm") >> pages >> resident; // stays 0 when it cannot be read
     return double(resident) * double(sysconf(_SC_PAGESIZE)) / 1048576;
 }
 void text(const std::string& s) { ImGui::TextUnformatted(s.data(), s.data() + s.size()); }
@@ -141,8 +137,7 @@ bool Overlay::event(const SDL_Event& e) {
     bool mine = false;
     switch (e.type) {
     case SDL_EVENT_MOUSE_MOTION: window_scale(e.motion.windowID); copy.motion.x *= density; copy.motion.y *= density; mine = wants_mouse_; break;
-    case SDL_EVENT_MOUSE_BUTTON_DOWN: mine = wants_mouse_; break;
-    case SDL_EVENT_MOUSE_WHEEL: mine = wants_mouse_; break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_WHEEL: mine = wants_mouse_; break;
     // The game sees every release, or a button that went down before could stay down.
     case SDL_EVENT_MOUSE_BUTTON_UP: case SDL_EVENT_KEY_UP: break;
     case SDL_EVENT_KEY_DOWN: mine = wants_keyboard_; break;

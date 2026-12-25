@@ -88,7 +88,7 @@ Options parse_options(const std::vector<std::string>& args) {
         for (std::size_t i = 0; i < count; ++i) o.values.push_back(value());
     };
     while (at < args.size() && o.error.empty()) {
-        const std::string a = args[at++];
+        const std::string& a = args[at++];
         if (a == "--help" || a == "-h") o.task = Task::Help;
         else if (a == "--version") o.task = Task::Version;
         else if (a == "--game-dir") o.game_dir = value();

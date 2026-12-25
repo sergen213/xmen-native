@@ -522,4 +522,43 @@ TEST_F(Compare, FreeMemoryIsNotCompared) {
     port::install(b, port::Mode::Check);
     EXPECT_EQ(compare<&fill_and_release_by_the_original>(original(), use).different, 0u);
 }
+
+// ---- watched functions that XMN_PORT_ONLY leaves out ----------------------------------------------------------
+addr g_left_out;
+int g_heard = 0;
+int never_entered(int*) { ADD_FAILURE() << "XMN_PORT_ONLY leaves this function out"; return 0; }
+void install_left_out(const char* name, port::Mode mode, port::Watch watch) {
+    g_left_out = code({0xb8, 0x2a, 0, 0, 0, 0xc3});       // mov eax,42; ret
+    port::watch(g_left_out, watch);
+    const port::Binding b[] = {port::bind<&never_entered, Convention::Cdecl>(nullptr, g_left_out, name)};
+    setenv("XMN_PORT_ONLY", "something else", 1);
+    port::install(b, mode);
+    unsetenv("XMN_PORT_ONLY");
+}
+int fill_and_call_left_out(int* self) { self[0] = 5; self[1] = 0; port::Original<int(int*)>::call(g_left_out, Convention::Cdecl, self + 1); return 1; }
+TEST_F(Compare, WatchOfAFunctionThatIsLeftOutStillMarks) {
+    // mov dword [ecx],5; mov dword [ecx+4],0x07000007; mov eax,1; ret
+    const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0x07, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    install_left_out("marks_nothing", port::Mode::Check, [](const Call&, bool) {});
+    EXPECT_EQ(compare<&fill_and_call_left_out>(original(), use).different, 1u);
+    install_left_out("marks_garbage", port::Mode::Check, [](const Call& c, bool after) { if (after) port::garbage(ptr(c.args[0]), 4); });
+    EXPECT_EQ(compare<&fill_and_call_left_out>(original(), use).different, 0u);
+    install_left_out("marks_released", port::Mode::Check, [](const Call& c, bool after) { if (after) port::block_released(c.args[0], 4); });
+    EXPECT_EQ(compare<&fill_and_call_left_out>(original(), use).different, 0u);
+}
+TEST_F(Compare, OnlyTheOriginalOfAFunctionThatIsLeftOutRuns) {
+    for (const port::Mode mode : {port::Mode::Native, port::Mode::Check}) {
+        const port::Total before = port::report();
+        install_left_out("left_out_and_watched", mode, [](const Call&, bool) { ++g_heard; });
+        g_heard = 0;
+        on_guest([] { for (int i = 0; i < 3; ++i) EXPECT_EQ(call(g_left_out, {alloc(64)}), 42u); });
+        EXPECT_EQ(g_heard, 6);                             // before and after each call
+        const port::Total after = port::report();
+        EXPECT_EQ(after.functions, before.functions);
+        EXPECT_EQ(after.never_called, before.never_called);
+        EXPECT_EQ(after.compared, before.compared);
+        EXPECT_TRUE(report_line("left_out_and_watched").empty());
+    }
+}
 } // namespace

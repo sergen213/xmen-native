@@ -108,8 +108,7 @@ bool reflect(const std::vector<uint32_t>& code, Reflection& r, std::string& erro
             t.sampled.type = w[4] == 1 ? SampledType::Shadow : id(2).op == spv::TypeInt ? SampledType::Uint : SampledType::Float;
             break;
         }
-        case spv::TypeSampledImage: id(1).op = op; id(1).type = w[2]; break;
-        case spv::TypeArray: id(1).op = op; id(1).type = w[2]; break;
+        case spv::TypeSampledImage: case spv::TypeArray: id(1).op = op; id(1).type = w[2]; break;
         case spv::TypePointer: id(1).op = op; id(1).type = w[3]; break;
         case spv::Variable: id(2).type = w[1]; id(2).storage = w[3]; variables.push_back(w[2]); break;
         default: break;

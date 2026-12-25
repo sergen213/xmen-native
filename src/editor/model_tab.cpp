@@ -197,7 +197,11 @@ private:
         if (ImGui::IsItemActive()) time_ = std::clamp((ImGui::GetMousePos().x - at.x) / width, 0.f, 1.f) * duration, playing_ = false;
         ImDrawList* list = ImGui::GetWindowDrawList();
         list->AddRectFilled(at, {at.x + width, at.y + height}, ImGui::GetColorU32(ImGuiCol_FrameBg), 3);
-        for (float t = 0; t < duration; t += 1 / 30.f * std::max(1.f, std::ceil(duration * 30 / (width / 6)))) list->AddLine({at.x + t / duration * width, at.y + height * 0.8f}, {at.x + t / duration * width, at.y + height}, ImGui::GetColorU32(ImGuiCol_TextDisabled));
+        const float mark = 1 / 30.f * std::max(1.f, std::ceil(duration * 30 / (width / 6)));
+        for (int i = 0; float(i) * mark < duration; ++i) {
+            const float x = at.x + float(i) * mark / duration * width;
+            list->AddLine({x, at.y + height * 0.8f}, {x, at.y + height}, ImGui::GetColorU32(ImGuiCol_TextDisabled));
+        }
         for (const auto& e : a->events) {
             const float x = at.x + std::clamp(e.time / duration, 0.f, 1.f) * width;
             list->AddTriangleFilled({x - 4, at.y}, {x + 4, at.y}, {x, at.y + height * 0.4f}, IM_COL32(243, 191, 92, 255));

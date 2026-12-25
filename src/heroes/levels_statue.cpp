@@ -283,7 +283,7 @@ bool StatueB::on(int32_t in, const Notice& n) {
     case Block: return blocking(n);
     case Thrown:
         if (n.event == Event::Enter) {
-            if (hero) hero->unknown_d74 = 0;
+            if (hero) hero->invincible = 0;
             if (lesson().sabretooth) {
                 camera_leaves(lesson().sabretooth.get());
                 lesson().sabretooth->behaviour->allowed |= 4;
@@ -339,7 +339,7 @@ bool StatueB::attacking(const Notice& n) {
     switch (n.event) {
     case Event::Enter:
         hits = attack_said = attack_hints = 0;
-        if (hero) hero->unknown_d74 = 1;
+        if (hero) hero->invincible = 1;
         return true;
     case Event::Update:
         if (attack_hints) two_hints(n, "LtAttackHintRepeat"_id, "HvyAttackHintRepeat"_id, attack_said);
@@ -385,7 +385,7 @@ bool StatueB::healing(const Notice& n) {
         hint_clock = 0;
         heal_hints = 0;
         if (hero) {
-            hero->unknown_d74 = 0;
+            hero->invincible = 0;
             const float maximum = float(hero->health.maximum());
             hero->set_maximum_health(FirstFightTuning::maximum_health * maximum);
             hero->set_health(FirstFightTuning::health * maximum);

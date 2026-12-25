@@ -606,6 +606,7 @@ void NuclearD::send_flock() {
     port::Temporary<uint32_t> birds;
     *birds = SerpentTuning::birds ? uint32_t(SerpentTuning::birds) : kStageTable[stage].birds;
     choose_flock();
+    // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): inside the table, unless Tuning.xml names a flock that does not exist
     if (Entity* const flock = find_entity(kFlocks[chosen])) {
         uint32_t tanks = 0;
         for (const auto& tank : clusters[chosen / 2].tanks) tanks += !tank->destroyed();
