@@ -212,6 +212,15 @@ template <class R, class... A> R virtual_call(void* object, uint32_t slot, A... 
 // callback reads from old stack is then the same in both versions.
 void call_at_depth(uint32_t bytes);
 
+// For the allocators of the game: this memory is free from now on, or in use again. What a function leaves in memory that is free when it
+// ends does not count as a difference. Leave out what the allocator itself keeps in a free block.
+void block_released(addr first, uint32_t bytes);
+void block_taken(addr first, uint32_t bytes);
+// The same for an original allocator that runs inside a comparison: called in front of it, with the registers and arguments of the call,
+// and behind it, when eax holds its result.
+using Watch = void (*)(const guest::Call&, bool after);
+void watch(addr at, Watch);                        // before the function is installed
+
 // Memory where the original leaves what happened to be on its stack: the fourth word of a vector, padding. Write 0 there and say so with
 // this; the comparison then skips it, and the report counts the bytes. No effect outside check mode.
 void garbage(const void*, uint32_t bytes);

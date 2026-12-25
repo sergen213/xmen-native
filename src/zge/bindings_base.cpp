@@ -143,6 +143,23 @@ constexpr port::Binding kStrings[] = {
     function<&set_random_state>(0x4340c0, "zge::set_random_state"),
     function<&random_state>(0x4340d0, "zge::random_state"),
 };
+
+// The originals of the allocators inside a comparison.
+void watch_allocation(const guest::Call& c, bool after) { if (after && c.r.eax) tell_taken(guest::ptr<UsedBlock>(c.r.eax) - 1); }
+void watch_release(const guest::Call& c, bool after) {
+    const Heap& heap = guest::ref<Heap>(c.r.ecx);
+    const guest::addr p = c.args[0];
+    if (!after && p >= heap.memory && p < heap.memory_end) tell_released(guest::ptr<UsedBlock>(p) - 1);
+}
+void watch_take(const guest::Call& c, bool after) { if (after) port::block_taken(c.r.eax, guest::ref<Pool>(c.args[0]).bytes); }
+void watch_give_back(const guest::Call& c, bool after) { if (after) port::block_released(c.args[1], guest::ref<Pool>(c.args[0]).bytes); }
 } // namespace
-std::vector<std::span<const port::Binding>> base_bindings() { return {kContainers, kMemory, kStrings}; }
+std::vector<std::span<const port::Binding>> base_bindings() {
+    port::watch(0x40be60, &watch_allocation);
+    port::watch(0x40c080, &watch_allocation);
+    port::watch(0x40bf30, &watch_release);
+    port::watch(0x462910, &watch_take);
+    port::watch(0x462990, &watch_give_back);
+    return {kContainers, kMemory, kStrings};
+}
 } // namespace xmn::zge
