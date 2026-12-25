@@ -13,9 +13,9 @@ struct Vec3 { float x = 0, y = 0, z = 0; };
 struct Quat { float x = 0, y = 0, z = 0, w = 1; };
 struct Place { Vec3 position; Quat turn; };
 
-// Which things touch: 32 layers with a table, and groups on top. Two things of the same group (not 0) never touch, for example the parts of
-// one character. A thing without a layer (0) touches everything.
-struct Filter { uint8_t layer = 0; uint16_t group = 0; };
+// Which things touch. Between groups, and without one (0), a table for 32 layers decides. Inside a group, for example the parts of one
+// character, two things touch unless one of them avoids the part number of the other; so without numbers they never do.
+struct Filter { uint8_t layer = 0; uint16_t group = 0; uint8_t part = 0, avoids = 0; };
 
 class Shape;                                               // shared and unchangeable
 using ShapeRef = std::shared_ptr<const Shape>;

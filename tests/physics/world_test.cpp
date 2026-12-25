@@ -71,6 +71,9 @@ TEST(World, LayersGroupsAndTheGameDecideWhatIsHit) {
     const Vec3 from{0, 5, 0}, to{0, -5, 0};
     EXPECT_TRUE(w.cast_ray(from, to, {.layer = 3}));
     EXPECT_FALSE(w.cast_ray(from, to, {.layer = 4, .group = 5})); // the same group
+    w.set_filter(b, {.layer = 3, .group = 5, .part = 2, .avoids = 1});
+    EXPECT_FALSE(w.cast_ray(from, to, {.layer = 4, .group = 5, .part = 1, .avoids = 0}));
+    EXPECT_TRUE(w.cast_ray(from, to, {.layer = 4, .group = 5, .part = 3, .avoids = 1}));
     w.set_touching(3, 4, false);
     EXPECT_FALSE(w.cast_ray(from, to, {.layer = 4}));
     EXPECT_FALSE(w.cast_ray(from, to, {}, [&](BodyId x) { return x != b; }));
