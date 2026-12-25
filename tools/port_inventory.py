@@ -186,6 +186,8 @@ def functions(args):
         found |= {t: "called" for t in new}
         waiting = sorted(new)
 
+    found |= {at: "called" for at in rewritten() if at not in known and at not in found}  # somebody has read their code
+
     # Some words of data only look like an address: what lies inside an earlier function is none.
     certain = sorted(a for a in set(known) | {f for f, how in found.items() if how in ("virtual", "called")} if image.is_code(a))
     rows, inside = [], 0
