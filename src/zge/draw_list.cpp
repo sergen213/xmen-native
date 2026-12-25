@@ -1,4 +1,5 @@
 #include "zge/draw_list.h"
+#include "zge/device.h"
 #include "zge/math.h"
 #include "zge/original.h"
 #include <cstring>
@@ -53,11 +54,11 @@ void draw(const DrawVertices* v, uint32_t texture, const Matrix* place) {
     switch (v->shape) {
     case DrawVertices::Triangles:
         prepare(texture, place);
-        original::draw_primitive(kTriangleList, v->count / 3u, v->vertex, sizeof(DrawVertex));
+        device::draw(kTriangleList, v->count / 3u, v->vertex, sizeof(DrawVertex));
         break;
     case DrawVertices::Strip:
         prepare(texture, place);
-        original::draw_primitive(kTriangleStrip, uint32_t(v->count) - 2, v->vertex, sizeof(DrawVertex));
+        device::draw(kTriangleStrip, uint32_t(v->count) - 2, v->vertex, sizeof(DrawVertex));
         break;
     case DrawVertices::Quads: draw(kQuads, v->vertex, v->count, texture, place); break;
     default: break;
@@ -214,6 +215,6 @@ void draw(uint32_t shape, const DrawVertex* v, uint32_t count, uint32_t texture,
     }
     default: type = 1; break;
     }
-    original::draw_primitive(type, primitives, v, sizeof(DrawVertex));
+    device::draw(type, primitives, v, sizeof(DrawVertex));
 }
 } // namespace xmn::zge

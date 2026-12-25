@@ -56,6 +56,11 @@ Quaternion quaternion_around(const Vector& axis, int16_t angle);
 Quaternion multiply(const Quaternion& a, const Quaternion& b);
 void rotate(Vector* to, const Quaternion&, const Vector& from); // from may be `to`
 bool is_identity(const Quaternion&);                    // nearly
+Quaternion* invert(Quaternion* to, const Quaternion*);   // with the length 1; `to` may be the same
+void turn_part(Quaternion* to, const Quaternion* a, const Quaternion* b, float part); // on the way from a (0) to b (1)
+Quaternion* turn_between(Quaternion* to, const Vector* from, const Vector* towards); // of two directions with the length 1
+Quaternion* turn_towards(Quaternion* to, Vector* direction);
+int32_t angle_of_cosine(float);                         // what lies outside of -1 to 1 counts as these
 void set_axes(Matrix* to, const Quaternion&);           // rows 0 to 2 without their padding
 void set_axes_towards(Matrix* to, const Vector& direction); // row 2 is the direction
 } // namespace xmn::zge

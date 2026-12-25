@@ -1,4 +1,6 @@
 #include "zge/renderer.h"
+#include "zge/camera.h"
+#include "zge/device.h"
 #include "zge/draw_list.h"
 #include "zge/frame.h"
 #include "zge/light.h"
@@ -104,6 +106,27 @@ void set_picture(float brightness, float contrast, float gamma) {
     set(original::kPicture + 4, contrast);
     set(original::kPicture + 8, gamma);
     original::show_picture();
+}
+void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, uint32_t argument) {
+    if (!ref<uint32_t>(original::kPassesOn)) return;
+    const uint32_t mask = draw == original::kColourVolume ? 0xff : ~0x20u;
+    for (uint32_t i = 0; i < 3; ++i) {
+        if (!*reinterpret_cast<const uint32_t*>(static_cast<const char*>(list) + i * stride)) continue;
+        ref<uint8_t>(original::kPictureFlags + 2) |= 4;
+        device::set_state(device::StencilEnable, 1);
+        device::set_state(device::StencilReference, i * 2);
+        device::set_state(device::StencilFunction, 3);  // equal
+        device::set_state(device::StencilMask, mask);
+        for (const device::State s : {device::StencilFail, device::StencilZFail, device::StencilPass}) device::set_state(s, 1); // keep
+        c->section_550 = {guest::to_guest(&c->unknown_550[i])};
+        c->section_5ec = {guest::to_guest(&c->unknown_5ec[i])};
+        c->section_58c = {guest::to_guest(&c->unknown_58c[i])};
+        c->section_solid = {guest::to_guest(&c->solid[i])};
+        c->section_volumes = {guest::to_guest(&c->volumes[i])};
+        c->section = uint8_t(i);
+        original::cdecl_call<void>(draw, argument);
+    }
+    if (device::state(device::StencilEnable)) device::set_state(device::StencilEnable, 0);
 }
 uint32_t clock_time() { return ref<uint32_t>(original::kClock); }
 } // namespace xmn::zge
