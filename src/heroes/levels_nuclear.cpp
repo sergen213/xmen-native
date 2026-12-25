@@ -608,7 +608,7 @@ void NuclearD::send_flock() {
     choose_flock();
     if (Entity* const flock = find_entity(kFlocks[chosen])) {
         uint32_t tanks = 0;
-        for (const auto& tank : clusters[chosen / 2].tanks) tanks += !tank->destroyed();
+        for (const auto& tank : clusters[chosen / 2].tanks) tanks += !tank->destroyed(); // NOLINT(clang-analyzer-core.CallAndMessage): choose_flock sets it
         if (*birds > tanks) *birds = tanks;
         if (*birds) {
             flock->receive("Activate"_id, guest::to_guest(&*birds));

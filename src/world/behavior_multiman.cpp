@@ -59,7 +59,7 @@ void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* t
     float distance;
     x87 degrees;
     if (split) {                                           // in circles around him, five or more to each
-        distance = x87(index / 5) + 2;
+        distance = x87(index / 5) + 2; // NOLINT(bugprone-integer-division): whole circles and pairs
         *aside = flat_direction(to_target);
         degrees = kSplitDegrees[index % 10];
     } else if (around) {                                   // around the target
@@ -71,14 +71,14 @@ void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* t
             *aside = {to_target.x, 0, to_target.z, 0};
             normalize(*aside, length);
         }
-        degrees = x87(index / 2 + 1) * 72;
+        degrees = x87(index / 2 + 1) * 72; // NOLINT(bugprone-integer-division): whole circles and pairs
         if (index & 1) degrees = -degrees;
         middle = reinterpret_cast<AIEntity*>(self->target.get());
         distance = -1.5f;
     } else {                                               // left and right behind him
         *aside = flat_direction(to_target);
         degrees = index & 1 ? -80 : 80;
-        distance = x87(index / 2 + 1) * -1.5f;
+        distance = x87(index / 2 + 1) * -1.5f; // NOLINT(bugprone-integer-division): whole circles and pairs
     }
     original::rotate_about_y(&*aside, &*aside, whole_steps(degrees));
     original::add_scaled(to, &middle->position(), &*aside, distance);

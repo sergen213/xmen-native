@@ -291,7 +291,7 @@ void start_somewhere(SceneObject* o) {
     const float length = newest_duration(o);
     const AnimatedObject* const a = find_animated(o);
     for (const AnimationLayer* l = a ? as<AnimationLayer>(a->layers.first) : nullptr; l; l = as<AnimationLayer>(l->next)) {
-        float time;
+        float time = 0;
         time_of(o, &time);
         set_time(o, random_part() * length + time);
     }

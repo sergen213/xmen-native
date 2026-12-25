@@ -412,8 +412,8 @@ int make_for_object(GraphicObject* o, ComponentRegistry* r) {
     return 1;
 }
 int make_for_model(ModelWithExtra* m, ComponentRegistry* r) {
-    if (!m->extra) return 1;
-    const char* const name = m->owner ? ptr<char>(m->owner.value + 0x1d4) : nullptr;
+    if (!m->extra || !m->owner) return 1;               // without an owner the original crashes
+    const char* const name = ptr<char>(m->owner.value + 0x1d4);
     uint32_t number = m->number == name_hash(0, name) ? 0 : m->number;
     if (number && r->hub.find(number)) {                // several models with one name
         struct Room { char text[256]; };

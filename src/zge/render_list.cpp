@@ -72,7 +72,7 @@ RenderList* RenderList::create(uint32_t n, addr draw, uint32_t with) {
     buckets = ptr_to(all);
     bucket_count = wanted;
     count = 0;
-    orders_of_bucket = uint16_t(0xffff / wanted);
+    orders_of_bucket = uint16_t(0xffff / wanted); // NOLINT(clang-analyzer-core.DivideZero): every caller gives 1 or more
     return this;
 }
 void RenderList::add(GraphicObject* o, uint32_t a, uint32_t b, uint32_t order, DrawItem draw, uint32_t extra0, uint32_t extra1) {

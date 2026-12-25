@@ -65,7 +65,7 @@ void sectors_of(SectorRange* to, const Box* b) {
 }
 Sector* create_sector(LevelGrid* g, int32_t x, int32_t y, int32_t z) {
     auto* const s = static_cast<Sector*>(take(static_cast<Pool*>(g->sector_pool.get())));
-    if (s) *place_of(g, x, y, z) = ptr_to(s);
+    *place_of(g, x, y, z) = ptr_to(s);
     s->low.x = float(x) * g->size.x + g->low.x;
     s->low.y = float(y) * g->size.y + g->low.y;
     s->low.z = float(z) * g->size.z + g->low.z;
