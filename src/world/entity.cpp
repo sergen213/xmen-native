@@ -80,7 +80,7 @@ void choose_target(AIEntity* entity) {
     }
     if (entity->target) entity->known_target = to_ptr(target_info(target_manager(), entity, entity->target.get()));
 }
-int is_in_air(AIEntity* entity) { return entity->physics_proxy && guest::ref<uint32_t>(entity->physics_state + 0xc) == 2; }
+int is_in_air(AIEntity* entity) { return entity->physics_proxy && original::state_is_in_air(entity->physics_state); }
 int target_is_in_air(AIEntity* entity) {
     void* const target = entity->target.get();
     if (target == original::player_character(0)) return port::virtual_call<int>(target, 63) != 0;

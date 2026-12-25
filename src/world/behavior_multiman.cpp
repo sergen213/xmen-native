@@ -13,15 +13,6 @@ constexpr float kFrame = 0.0166666675f;
 constexpr int kTrailFrames = 60;                           // the trail between two of them is made as if one of them had run for a second
 constexpr uint32_t kDecoy = name_hash(0, "DecoyPhantom");
 
-void set_axes(Matrix* to, const Vec& q) {
-    const x87 x2 = x87(q.x) + q.x, y2 = x87(q.y) + q.y;
-    const float z2 = x87(q.z) + q.z;
-    const float xx = q.x * x2, xy = q.x * y2, xz = q.x * x87(z2), yy = q.y * y2, yz = q.y * x87(z2), zz = q.z * x87(z2), wx = q.w * x2;
-    const x87 wy = q.w * y2, wz = q.w * x87(z2);
-    to->right.x = 1 - (x87(zz) + yy); to->right.y = xy + wz; to->right.z = xz - wy;
-    to->up.x = xy - wz; to->up.y = 1 - (x87(zz) + xx); to->up.z = x87(wx) + yz;
-    to->forward.x = wy + xz; to->forward.y = x87(yz) - wx; to->forward.z = 1 - (x87(yy) + xx);
-}
 Vec flat_direction(const Vec& v) {
     Vec d{v.x, 0, v.z, 0};
     normalize(d, root(v.z * x87(v.z) + v.x * x87(v.x)));
@@ -202,7 +193,7 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
                     copy->call<void>(40);
                     copy->sight()->flags |= TargetInfo::KnowsPlace | TargetInfo::Fighting | TargetInfo::Aware | TargetInfo::LineOfSight;
                     copy->behaviors->mask |= c.mask;
-                    if (decoy) guest::ref<uint32_t>(copy->physics_body + 0x30) = guest::ref<uint32_t>(self->physics_body + 0x30);
+                    if (decoy) original::collision_filter(copy->physics_body) = original::collision_filter(self->physics_body);
                 }
             if (c.split) self->flags_504 |= AIEntity::HasSplit;
         }
@@ -214,7 +205,7 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
 }
 int play_effect_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     AIEntity* const self = tree->owner.get();
-    if (s->ex_data != name_hash(0, "MultiManReabsorb")) original::effect_at(s->ex_data, self->model());
+    if (s->ex_data != name_hash(0, "MultiManReabsorb")) effect_at(s->ex_data, self->model());
     else if (const addr effect = effect_without_place(s->ex_data, 0)) {
         Team* const team = team_of(team_manager(), self);
         AIEntity* first = nullptr;                         // another one of him that lives

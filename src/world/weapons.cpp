@@ -324,7 +324,7 @@ void forget_gun(ProjectileWeapon* w) { w->attached = 0; }
 void set_muzzle(ProjectileWeapon* w, uint32_t bone) { w->muzzle = bone; }
 void collect_gun_body(ProjectileWeapon* w, void* array) {
     const addr body = w->instance ? original::body_of_instance(w->instance) : 0;
-    if (body) static_cast<Array<addr>*>(array)->push_back(body + 0x14);
+    if (body) static_cast<Array<addr>*>(array)->push_back(original::shape_place_of(body));
 }
 
 int shoot(ProjectileWeapon* w, AIEntity* target) {

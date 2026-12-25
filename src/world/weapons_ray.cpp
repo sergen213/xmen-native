@@ -50,8 +50,8 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
             } else found->material = port::virtual_call<uint32_t>(entity, 5);
             return true;
         } else if (tells && entity) continue;
-        if (guest::ref<uint8_t>(h.body + 0x18) != 1) continue;
-        const addr ground = guest::ref<addr>(h.body + 0x10) + h.body;
+        if (!original::is_body(h.body)) continue;
+        const addr ground = original::owner_of(h.body);
         if (!ground) continue;
         Local<uint32_t> number;
         found->material = original::ground_kind(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? original::material_of_kind(*number) : 0;
@@ -258,6 +258,19 @@ addr effect_named(const char* name) {
 }
 addr effect_without_place(uint32_t name, addr owner) {
     const UnsetEffectFlags unset;
+    Local<EffectOrder> order;
+    original::construct_effect_order(&*order, name, owner);
+    return create_and_forget(*order);
+}
+addr effect_at(uint32_t name, addr model) {
+    const UnsetEffectFlags unset;
+    addr owner = 0;
+    if (model) {
+        owner = original::figure_owner_memory();
+        original::construct_figure_owner(owner, model, 0, 0);
+        guest::ref<addr>(owner) = original::kFigureOwnerTable;
+        guest::ref<addr>(owner + 0x1c) = model;
+    }
     Local<EffectOrder> order;
     original::construct_effect_order(&*order, name, owner);
     return create_and_forget(*order);

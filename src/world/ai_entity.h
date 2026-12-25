@@ -207,11 +207,11 @@ struct AIEntity {
     uint32_t flags_504;
     enum : uint32_t { Unknown508_4 = 4, UpdatesNow = 8, GoesAtOnce = 0x10 }; // places the entity uses are not given back
     uint32_t flags_508;
-    enum : uint32_t { Gravity = 2, Moves = 4, TurnsToWanted = 8, RagdollRuns = 0x10, Ragdoll = 0x20, HasBoneBodies = 0x40, HasImpulse = 0x100, Unknown400 = 0x400, Pushed = 0x800,
+    enum : uint32_t { Gravity = 2, Moves = 4, TurnsToWanted = 8, RagdollRuns = 0x10, Ragdoll = 0x20, HasBoneBodies = 0x40, HasImpulse = 0x100, Unknown200 = 0x200, Unknown400 = 0x400, Pushed = 0x800,
         FollowsWay = 0x4000, FollowsSpline = 0x8000, Fixed = 0x10000, IgnoresHeroes = 0x20000,
         Thrown = 0x80000, ObeysVelocity = 0x100000, UnknownVelocity = 0x200000, BodyTurned = 0x400000 };
     uint32_t flags_50c;
-    enum : uint32_t { AimsAtTarget = 0x10, LooksAtTarget = 0x20, SlowMotion = 0x100 };
+    enum : uint32_t { Unknown1 = 1, HeadJumps = 4, SpineJumps = 8, AimsAtTarget = 0x10, LooksAtTarget = 0x20, TurnsBones = 0x40, StartsAnew = 0x80, SlowMotion = 0x100 };
     uint32_t flags_510, team, path, stance;
     Vec home_place;
     enum : uint32_t { NoGrab, Free, Held, ThrownBack, ThrownForward };

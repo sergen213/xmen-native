@@ -31,7 +31,7 @@ int line_is_free(const Vec* from, const Vec* to) {
     line.ray().filter = 3;
     line.cast();
     for (const RayHit& h : line)
-        if (guest::ref<int8_t>(h.body + 0x18) == 1 && !original::entity_of_body(h.body)) return 0;
+        if (original::is_body(h.body) && !original::entity_of_body(h.body)) return 0;
     return 1;
 }
 namespace {

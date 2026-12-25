@@ -37,6 +37,32 @@ uint32_t animation_name(AIEntity*, const char* suffix);
 void* own_animation(AIEntity*, const char* suffix);
 addr start_effect(AIEntity*, uint32_t name, uint32_t follows);
 void create_effects(AIEntity*);
+int occupy_place(AIEntity*, Vec* to, uint32_t place);      // where it arrives by teleport, at its target; 0: it stays
+
+// ---- entity_create.cpp
+struct EntitySource {                                      // what the spawner wants
+    uint32_t unknown_00[6], spawner, path, target;
+    uint32_t way;                                          // name of its home place
+    uint32_t unknown_28;
+    Ptr<AIDefinition> definition;
+    uint32_t unknown_30, team;
+};
+static_assert(offsetof(EntitySource, definition) == 0x2c);
+AIEntity* construct_entity(AIEntity*, const char* name, const void* source);
+AIEntity* create_entity(const char* name, const void* source);
+void destruct_entity(AIEntity*);
+void create_weapons(AIEntity*, void* list);
+int collect_bone(addr, addr bone, void* context);
+
+// ---- entity_looks.cpp
+uint32_t play_animation(AIEntity*, const uint32_t* animation, float blend, uint32_t flags, addr done, uint32_t who);
+void move_with_animation(AIEntity*, addr model, uint32_t unknown, uint32_t run, float time);
+void turn_by_rotation(AIEntity*, const Vec* rotation, uint8_t at_once, uint32_t unknown);
+void turn_bone(AIEntity*, uint32_t bone, float most_yaw, float most_pitch, const Vec* at, Vec* turn, uint32_t jumps, float speed, uint32_t update);
+void turn_head(AIEntity*);
+void turn_spine(AIEntity*);
+void create_cloth(AIEntity*);
+void pose_bones(AIEntity*);
 
 // ---- entity_physics.cpp
 void collides_with_ground(addr listener, const void* contact);
@@ -52,6 +78,16 @@ void collect_bodies(AIEntity*, void* array);
 void set_ignores_heroes(AIEntity*, uint8_t on);
 void forget_ignored(addr proxy, addr collidable);
 void set_fixed(AIEntity*, uint32_t moves);
-addr has_place(AIEntity*, const Vec* place, void* without, int);
+addr has_place(AIEntity*, const Vec* place, uint32_t by_shape, void* without);
 void move_by_hand(AIEntity*, float dt);
+
+// ---- entity_body.cpp
+void create_bone_bodies(AIEntity*);
+void move_bone_bodies(AIEntity*, float dt);
+void set_ragdoll(AIEntity*, uint8_t on);
+void create_proxy(AIEntity*);
+void step_proxy(AIEntity*, float dt);
+void update_physics(AIEntity*, float dt);
+void destroy_physics(AIEntity*);
+void limit_slopes(addr listener, addr, void* input);
 } // namespace xmn::world

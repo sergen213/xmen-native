@@ -143,6 +143,9 @@ void update_entity(AIEntity* e, float dt) {
     else if (moved) original::update_scene_figure(e->model());
     tell_components(e, News::Updated, dt);
     e->call<void>(68);
+    // The animation turns the entity with a matrix whose place and fourth words are never set.
+    for (Vec* const row : {&e->wanted.right, &e->wanted.up, &e->wanted.forward}) port::garbage(&row->w, 4);
+    port::garbage(&e->wanted.position, sizeof(Vec));
     update_voice(e, dt);
 
     if (e->frozen_effect) {
@@ -164,7 +167,7 @@ void update_physics_orders(AIEntity* e, float dt) {
         const auto& bodies = guest::ref<Array<addr>>(original::ragdoll_bodies(e->ragdoll.get()));
         if (bodies.count) {
             Local<Vec> place;
-            *place = guest::ref<Vec>(guest::ref<addr>(bodies.items.get()[0] + 0x50) + 0x60);
+            *place = original::middle_of_body(bodies.items.get()[0]);
             if (!original::is_inside_world(&*place)) e->flags_50c &= ~AIEntity::Ragdoll;
         }
     }
@@ -174,7 +177,7 @@ void update_physics_orders(AIEntity* e, float dt) {
             add_task(e->tasks.get(), Task::Unknown1d, nullptr);
         } else {
             e->landing_time = e->landing_time - x87(dt);
-            const Vec& gravity = guest::ref<Vec>(e->physics_world + 0x20);
+            const Vec& gravity = original::gravity_of(e->physics_world);
             const float x = gravity.x * x87(dt);
             e->velocity_wanted.x = x + x87(e->velocity_wanted.x);
             e->velocity_wanted.y = gravity.y * x87(dt) + e->velocity_wanted.y;
@@ -275,6 +278,86 @@ void head_place(AIEntity* e, Vec* to) {
 }
 uint32_t animation_name(AIEntity* e, const char* suffix) { return name_hash(e->definition->animation_set, suffix); }
 void* own_animation(AIEntity* e, const char* suffix) { return suffix ? original::find_animation(e->animation_name(suffix)) : nullptr; }
+
+// ---- arriving by teleport
+int occupy_place(AIEntity* e, Vec* to, uint32_t place) {
+    constexpr uint32_t kAhead = 0x7b00204, kRight = 0x75249e4, kBeside = 0x37b4094, kBehind = 0x3752042; // hash values; the names are made up
+    enum Side : int { Ahead, Right, Left, Behind };
+    AIEntity* const target = guest::ptr<AIEntity>(e->target.value);
+    const auto stay = [&] {
+        const Vec& p = e->position();
+        to->x = p.x, to->y = p.y, to->z = p.z;
+    };
+    if (!target) {
+        stay();
+        return 0;
+    }
+    Local<Matrix> looks;
+    target->transform(&*looks);
+    const Setting* setting = e->setting(name_hash(0, "TeleportToTargetTestFixed"));
+    const uint32_t by_shape = setting && setting->integer;
+    setting = e->setting(name_hash(0, "TeleportToTargetDist"));
+    const float distance = setting ? setting->number : 1;
+    const Setting* const offset = e->setting(name_hash(0, "TeleportToTargetYOffset"));
+    int side = Ahead;
+    bool any_side = true;
+    switch (place) {
+    case kAhead: side = Ahead; break;
+    case kRight: side = Right; break;
+    case kBeside: side = Left; break;
+    case kBehind: side = Behind; break;
+    case name_hash(0, "TeleportAttackPosOtherSide"): {
+        Local<Vec> there, here;
+        original::middle_of(target, &*there);
+        original::middle_of(e, &*here);
+        switch (direction_from(&*there, &*looks, &*here)) {
+        case 1: side = Behind; break;
+        case 4: side = Left, any_side = false; break;
+        case 8: side = Right, any_side = false; break;
+        default: break;
+        }
+        break;
+    }
+    default: break;
+    }
+    float sign = 1;
+    for (int32_t tries = 0;;) {
+        const Vec* way = &looks->forward;
+        float by = distance;
+        const Vec* from;
+        switch (side) {
+        case Right:
+            if (any_side) {
+                sign = next_random() & 1 ? -1 : 1;
+                by = sign * x87(distance);
+            }
+            way = &looks->right;
+            break;
+        case Left:
+            if (any_side) {                                // The original takes the number of tries for the sign: it lands inside the target and has more tries.
+                const float number = -x87(std::bit_cast<float>(tries));
+                tries = std::bit_cast<int32_t>(number);
+                by = number * x87(sign);
+            } else by = -sign;
+            way = &looks->right;
+            break;
+        case Behind: by = -distance; break;
+        default: break;
+        }
+        from = target->call<const Vec*>(13);
+        original::add_scaled(to, from, way, by);
+        if (offset) to->y = to->y - x87(offset->number);
+        ++tries;
+        if (++side >= 4) side = 0;
+        if (tries >= 4) break;
+        if (!original::find_nav_node(0, to, nullptr, 1) || !has_place(e, to, by_shape, target)) continue;
+        to->w = 0;
+        return 1;
+    }
+    stay();
+    to->w = 0;
+    return 0;
+}
 
 // ---- effects that belong to the figure
 namespace {

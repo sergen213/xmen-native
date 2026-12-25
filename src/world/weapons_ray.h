@@ -60,6 +60,7 @@ void set_effect_place(addr effect, const Vec*);
 int effect_runs(addr effect);
 addr effect_named(const char*);
 addr effect_without_place(uint32_t name, addr owner);
+addr effect_at(uint32_t name, addr model);                 // goes with the figure
 EffectOrder* construct_named_effect_order(EffectOrder*, const char* name, addr owner);
 void set_sound_strength(FlyingSound*, addr sound, float part);
 } // namespace xmn::world

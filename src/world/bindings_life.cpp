@@ -3,6 +3,18 @@
 
 namespace xmn::world {
 namespace {
+template <uint32_t Name> uint32_t event_name(Event*) { return Name; }
+float combo_time(AIEntity*) { return guest::ref<float>(0x8cc340); }           // setting Debug.AI.Default.ComboTimer
+uint32_t most_juggles(AIEntity*) { return guest::ref<uint32_t>(0x8cc358); }   // Debug.AI.Default.MaxJuggle
+float hit_pause(AIEntity*) { return guest::ref<float>(0x8cc418); }            // Debug.AI.HitPauseTime
+uint32_t unknown_setting(AIEntity*) { return guest::ref<uint32_t>(0x8cc238); }
+float radius_of(AIEntity* e) { return e->definition->radius; }
+float height_of(AIEntity* e) { return e->definition->height; }
+float phantom_offset_of(AIEntity* e) { return e->definition->phantom_offset; }
+float turn_speed_of(AIEntity* e) { return e->definition->turn_speed; }
+float animation_factor_of(AIEntity* e) { return e->definition->animation_factor; }
+int has_bone_bodies(addr self) { return guest::ref<uint32_t>(self + 0x494) >> 6 & 1; }
+Matrix* copy_transform(Matrix* to, const Matrix* from) { *to = *from; return to; }
 using port::function;
 using port::method;
 constexpr port::Binding kLife[] = {
@@ -36,7 +48,6 @@ constexpr port::Binding kLife[] = {
     method<&react_to_damage>(0x5246b0, "world::react_to_damage"),
     method<&hears_teleport>(0x5248a0, "world::hears_teleport"),
     method<&hears_arrival>(0x524920, "world::hears_arrival"),
-    method<&end_entity>(0x524a70, "world::end_entity"),
     method<&after_spawn>(0x524c50, "world::after_spawn"),
     method<&set_entity_velocity>(0x524d00, "world::set_entity_velocity"),
     method<&set_body_place>(0x524e00, "world::set_body_place"),
@@ -45,6 +56,41 @@ constexpr port::Binding kLife[] = {
     function<&move_by_hand>(0x525ed0, "world::move_by_hand"),
     method<&update_entity>(0x527c50, "world::update_entity"),
     method<&has_place>(0x528330, "world::has_place"),
+    method<&event_name<zge::name_hash(0, "Collision")>>(0x51f2a0, "world::name_of_collision_event"),
+    method<&event_name<zge::name_hash(0, "ContinueCombo")>>(0x51f2f0, "world::name_of_combo_event"),
+    method<&event_name<zge::name_hash(0, "AboutToBeAttacked")>>(0x51f340, "world::name_of_attack_event"),
+    method<&event_name<zge::name_hash(0, "AnimAttackCheck")>>(0x51ff90, "world::name_of_attack_check_event"),
+    method<&event_name<zge::name_hash(0, "AnimVulnerableCheck")>>(0x51ffb0, "world::name_of_vulnerable_check_event"),
+    method<&event_name<zge::name_hash(0, "ReadyToTeleport")>>(0x5200c0, "world::name_of_teleport_event"),
+    method<&create_cloth>(0x51f730, "world::create_cloth"),
+    method<&copy_transform>(0x51f940, "world::copy_transform"),
+    method<&destroy_physics>(0x51f970, "world::destroy_physics"),
+    method<&pose_bones>(0x51fc80, "world::pose_bones"),
+    function<&collect_bone>(0x51fcf0, "world::collect_bone"),
+    method<&create_bone_bodies>(0x521b00, "world::create_bone_bodies"),
+    method<&play_animation>(0x521cc0, "world::play_animation"),
+    method<&turn_bone>(0x521ed0, "world::turn_bone"),
+    method<&turn_by_rotation>(0x524e80, "world::turn_by_rotation"),
+    method<&move_bone_bodies>(0x5251b0, "world::move_bone_bodies"),
+    method<&set_ragdoll>(0x5255c0, "world::set_ragdoll"),
+    method<&create_proxy>(0x525a60, "world::create_proxy"),
+    method<&step_proxy>(0x525fb0, "world::step_proxy"),
+    method<&update_physics>(0x526370, "world::update_physics"),
+    method<&limit_slopes>(0x526640, "world::limit_slopes"),
+    method<&move_with_animation>(0x526840, "world::move_with_animation"),
+    method<&turn_head>(0x526c70, "world::turn_head"),
+    method<&turn_spine>(0x526ca0, "world::turn_spine"),
+    method<&unknown_setting>(0x527480, "world::unknown_setting"),
+    method<&has_bone_bodies>(0x527520, "world::has_bone_bodies"),
+    method<&radius_of>(0x527560, "world::radius_of"),
+    method<&height_of>(0x527570, "world::height_of"),
+    method<&phantom_offset_of>(0x527580, "world::phantom_offset_of"),
+    method<&turn_speed_of>(0x5275a0, "world::turn_speed_of"),
+    method<&animation_factor_of>(0x5275b0, "world::animation_factor_of"),
+    method<&combo_time>(0x527be0, "world::combo_time"),
+    method<&most_juggles>(0x527bf0, "world::most_juggles"),
+    method<&hit_pause>(0x527c00, "world::hit_pause"),
+    method<&occupy_place>(0x529fe0, "world::occupy_place"),
 };
 }
 std::vector<std::span<const port::Binding>> life_bindings() { return {kLife}; }

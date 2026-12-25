@@ -176,7 +176,7 @@ CoverNode* choose_teleport_place(Behavior* behavior, int also_seen, int only_clo
         }
         if (!near_zero(on_screen_bias) && !original::on_screen(&p)) mark = far_away ? mark - x87(on_screen_bias) : mark + x87(on_screen_bias);
         if (best && !(far_away ? mark > best_mark : mark < best_mark)) continue;
-        if (!has_place(owner, &p, nullptr, 0)) continue;
+        if (!has_place(owner, &p, 0, nullptr)) continue;
         best_mark = mark;
         best = node;
     }

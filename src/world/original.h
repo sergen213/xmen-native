@@ -1,6 +1,6 @@
 #pragma once
 // Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
-#include "world/base.h"
+#include "world/physics_original.h"
 
 namespace xmn::world {
 struct AIEntity;
@@ -37,9 +37,6 @@ struct OriginalText {
 };
 
 namespace original {
-using port::Convention;
-template <class S> constexpr port::Original<S> plain(addr at) { return {"xmen", at, Convention::Cdecl}; }
-template <class S> constexpr port::Original<S> method(addr at) { return {"xmen", at, Convention::Thiscall}; }
 
 // ---- engine
 inline constexpr auto format_text = plain<const char*(const char* format, uint32_t)>(0x407610);  // one of four buffers in turn
@@ -129,30 +126,9 @@ inline constexpr auto nearest_team = method<Team*(TeamManager*, AIEntity*, float
 // ---- physics
 inline constexpr addr kRayHitsTable = 0x7bba50;
 inline constexpr auto physics_world = plain<void*()>(0x41d7e0);
-inline constexpr auto cast_ray = method<void(void* world, const Ray*, RayHits*)>(0x6f5f20);
 inline constexpr auto entity_of_body = plain<void*(addr body)>(0x4e0630);
 inline constexpr auto entity_of_ground = plain<void*(addr body)>(0x41e4f0);
-inline constexpr auto grow_array = plain<void(void* array, uint32_t bytes)>(0x6d2430);
-inline addr allocate_physics(uint32_t bytes) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, 0x14); }
 // Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
-inline void release_physics(addr memory, uint32_t bytes) {
-    port::garbage(guest::ptr(memory), bytes);
-    port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, 0x14);
-}
-inline addr allocate_physics_block(uint32_t bytes, uint32_t kind) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, kind); }
-inline void release_physics_block(addr memory, uint32_t bytes, uint32_t kind) {
-    port::garbage(guest::ptr(memory), bytes);
-    port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, kind);
-}
-inline constexpr auto construct_map = method<addr(addr memory)>(0x6d29a0); // hkStringMap: text -> number
-inline constexpr auto destruct_map = method<void(addr map)>(0x6d29e0);
-inline constexpr auto first_key = method<addr(addr map)>(0x6d2760);
-inline constexpr auto find_key = method<addr(addr map, const char* key)>(0x6d2850);
-inline constexpr auto is_valid_key = method<void(addr map, uint8_t* to, addr key)>(0x6d2b80);
-inline constexpr auto value_of_key = method<addr(addr map, addr key)>(0x6d2780);
-inline constexpr auto insert_key = method<void(addr map, const char* key, addr value)>(0x6d27a0);
-inline constexpr auto remove_key = method<void(addr map, addr key)>(0x6d28d0);
-inline constexpr auto construct_capsule = method<addr(addr memory, const Vec* bottom, const Vec* top, float radius)>(0x6d7f40);
 inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
 inline constexpr auto can_stand = plain<int(const Vec* place)>(0x438990);
 inline constexpr auto target_speed_factor = plain<float(AIEntity*)>(0x52c0b0);
@@ -227,7 +203,9 @@ inline uint32_t effect_in_air() { return guest::ref<uint32_t>(0x49c5240); }
 inline uint32_t effect_on_wall() { return guest::ref<uint32_t>(0x49c5260); }
 inline constexpr auto construct_effect_order = method<EffectOrder*(EffectOrder*, uint32_t name, addr owner)>(0x43b140);
 inline constexpr auto create_effect = plain<addr(EffectOrder*)>(0x420200);
-inline constexpr auto effect_at = plain<addr(uint32_t name, addr model)>(0x51fd50);
+inline constexpr auto figure_owner_memory = plain<addr()>(0x44ddf0);
+inline constexpr auto construct_figure_owner = method<void(addr memory, addr model, int, int)>(0x46b830);
+inline constexpr addr kFigureOwnerTable = 0x7bb16c;
 inline constexpr auto set_effect_matrix = method<void(addr effect, const Matrix*)>(0x43b1f0);
 inline constexpr auto advance_effect = method<void(addr effect, float seconds)>(0x44e570);
 inline constexpr auto rotation_between = plain<void(Vec* to, const Vec* from, const Vec* other, float part)>(0x41c230);
@@ -238,7 +216,6 @@ inline constexpr auto phase_of_pool = method<uint32_t(addr pools, uint32_t which
 // ---- weapons
 inline constexpr addr kRayWeaponTable = 0x7bcc9c;
 inline constexpr auto turn_about = plain<void(Vec* to, const Vec* from, const Vec* axis, float degrees)>(0x4e1720);
-inline constexpr auto sort_hits = method<void(RayHits*)>(0x6d8dc0);
 inline constexpr auto ground_kind = plain<int(addr ground, uint32_t part, uint32_t* to)>(0x4dc070);
 inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
 inline constexpr auto set_slot_strength = method<void(addr slot, float)>(0x60a360);
@@ -274,14 +251,6 @@ inline constexpr auto update_sound = method<void(void* source, addr sound, float
 inline uint32_t& most_parts() { return guest::ref<uint32_t>(0x8ccfc8); }
 inline float& parts_factor() { return guest::ref<float>(0x8ccfe0); }
 inline constexpr auto matrix_away = plain<void(Matrix* to, Vec* direction)>(0x5b24d0);
-inline constexpr auto construct_phantom = method<addr(addr memory, addr shape, const void* transform, uint32_t filter)>(0x6fa350); // hkSimpleShapePhantom
-inline constexpr auto add_phantom_listener = method<void(addr phantom, void*)>(0x6f59b0);
-inline constexpr auto add_phantom = method<void(addr world, addr phantom)>(0x6f6870);
-inline constexpr auto remove_phantom = method<void(addr world, addr phantom)>(0x6f6450);
-inline constexpr auto move_phantom = method<void(addr phantom, const void* transform)>(0x6fc490);
-inline constexpr auto set_physics_rotation = method<void(void* transform, const Vec* rotation)>(0x70cb30);
-inline constexpr auto physics_rotation_of = method<void(Vec* rotation, const void* transform)>(0x70c4d0);
-inline constexpr auto physics_rotation_between = method<void(Vec* to, const Vec* from, const Vec* other, float part)>(0x70c5f0);
 inline constexpr auto normalize_rotation = method<void(Vec*)>(0x4f4ee0);
 inline constexpr auto find_child = plain<addr(addr model, uint32_t name)>(0x40db80);
 inline constexpr auto matrix_of_child = plain<const Matrix*(addr child)>(0x40cfa0);
@@ -321,9 +290,87 @@ inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
 inline constexpr auto voice_place = method<const Vec*(AIEntity*, addr)>(0x4ef5d0);
 inline constexpr auto play_sound = method<int(const void* sound, const Vec* where, int, int, float volume)>(0x60ab80);
 inline constexpr auto named_voice = method<void*(addr sound, uint32_t name, uint32_t otherwise)>(0x4f0f20);
-inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
+// ---- creation, end and physics of an enemy
+inline constexpr addr kAIEntityTables[] = {0x7bb3cc, 0x7bb398, 0x7bb390, 0x7bb37c, 0x7bb360, 0x7bb350, 0x7bb344, 0x7bb328};
+inline constexpr addr kSpeakerTable = 0x7bb160, kRagdollListenerTable = 0x7bb250, kNoRagdollListenerTable = 0x7b763c, kNoRadarMarkTable = 0x7b7fd0,
+    kNoWatcherTable = 0x7b9848, kNoPhantomListenerTable = 0x7b87c4, kNoProxyListenerTable = 0x7ab5a0, kClimbingStateTable = 0x7bb22c, kCollectBone = 0x51fcf0;
+inline constexpr auto construct_target = method<void(AIEntity*, const char* name, const void* source)>(0x508400);
+inline constexpr auto destruct_target = method<void(AIEntity*)>(0x5081e0);
+struct Radar { zge::AnyPtr marks[0x80]; uint32_t count; };
+inline constexpr auto radar = plain<Radar*()>(0x61b5c0);
+inline constexpr auto add_radar_mark = method<void(Radar*, addr* mark)>(0x4f44e0);
+inline constexpr auto construct_speech_sound = method<void(addr, int)>(0x60a150);
+inline constexpr auto destruct_speech_sound = method<void(addr)>(0x60ae30);
+inline constexpr auto stop_sound_slot = method<void(addr)>(0x60a3c0);
+inline constexpr auto create_speech = plain<addr(AIEntity*)>(0x60b6f0);
+inline constexpr auto delete_speech = plain<void(addr)>(0x60b4b0);
+inline constexpr auto set_pool = method<void(void* pools, uint32_t which, const void* pool)>(0x4d0160);
+inline constexpr auto add_damage_filter = method<void(void* pools, const void* filter)>(0x4cf430);
+inline constexpr auto place_of_name = plain<const Vec*(uint32_t type, uint32_t name)>(0x4350d0);
+inline constexpr auto collision_groups = plain<addr()>(0x41d840);
+inline constexpr auto count_bones = plain<uint32_t(addr skeleton)>(0x45b170);
+inline constexpr auto for_each_bone = plain<void(addr skeleton, addr visit, void* context)>(0x45b930);
+inline constexpr auto play_pose = plain<uint32_t(addr model, addr pose, void* animation, float)>(0x417bf0);
+inline constexpr auto step_pose = plain<void(addr model, addr pose, float, addr)>(0x418540);
+inline constexpr auto show_ally_bar = plain<void(int on)>(0x617450);
+inline constexpr auto show_boss_bar = plain<void(int on)>(0x6173a0);
+inline constexpr auto set_ally_picture = plain<void(const char*)>(0x61a4b0);
+inline constexpr auto set_boss_picture = plain<void(const char*)>(0x61a470);
+inline addr camera() { return guest::ref<addr>(0x8bdd48); }
+inline constexpr auto camera_watches = method<void(addr camera, AIEntity*, float height)>(0x5c0d50);
+inline constexpr auto camera_forgets = method<void(addr camera, AIEntity*)>(0x5c1b10);
+inline float& camera_angle() { return guest::ref<float>(0x8d7204); }
+inline uint32_t& camera_distance() { return guest::ref<uint32_t>(0x8d71ec); }
+inline constexpr auto forget_projectiles = plain<void(AIEntity*)>(0x4da9f0);
+inline constexpr auto leave_objects = method<void(addr objects, AIEntity*)>(0x43a550);
+inline Ptr<List<AIEntity>>& enemies() { return guest::ref<Ptr<List<AIEntity>>>(0x8cc228); }
+inline uint32_t& next_turn_number() { return guest::ref<uint32_t>(0x8cc220); }
+inline uint32_t& hero_kind() { return guest::ref<uint32_t>(0x8bda00); }
+inline float health_factor(uint32_t hero, uint32_t difficulty) { return guest::ref<float>((hero == 2 ? 0x827730 : hero == 7 ? 0x827718 : 0x827724) + difficulty * 4); }
+inline constexpr auto construct_cloth = method<void(addr)>(0x4e4cc0);
+inline constexpr auto open_cloth = method<void(addr, const char* name, addr model, addr asset)>(0x4e4ce0);
+inline constexpr auto destruct_cloth = method<void(addr)>(0x4e4cd0);
+inline constexpr auto count_cloths = plain<uint32_t(addr model, addr asset)>(0x4e4e20);
+inline constexpr auto turn_of_figure = plain<const Vec*(addr model)>(0x40d510);
+inline constexpr auto reset_skeleton = plain<void(addr model)>(0x4589d0);
+// bodies of the bones
+inline constexpr auto part_of_asset = plain<addr(addr asset, uint32_t index)>(0x450030);
+inline constexpr auto count_shapes = method<uint32_t(addr shapes)>(0x460a90);
+inline constexpr auto shape_at = method<addr(addr shapes, uint32_t index)>(0x460a70);
+inline constexpr auto matrix_of_shape = method<void(addr shape, Matrix* to)>(0x460380);
+inline constexpr auto body_info_of_shape = method<void(addr shape, void* info, int)>(0x460240);
+inline constexpr auto bone_of_shape = method<int32_t(addr shape)>(0x4604a0);
+inline constexpr auto bone_with_number = plain<addr(addr model, int32_t number)>(0x458890);
+inline constexpr auto matrix_of_bone = plain<Matrix*(addr model, addr bone, Matrix* to, int)>(0x4589c0);
+inline constexpr auto construct_body_owner = method<addr(addr memory, addr object, addr body, addr)>(0x456ad0);
+inline constexpr addr kBodyOwnerPlace = 0x85cee0;
+inline constexpr auto delete_body_owner = plain<void(addr object)>(0x41e420);
+// the ragdoll
+inline constexpr auto construct_ragdoll = method<addr(addr memory, addr model, uint32_t filter)>(0x4690b0);
+inline constexpr auto body_of_bone = method<addr(void* ragdoll, addr bone)>(0x46b4f0);
+inline constexpr auto pose_ragdoll = method<void(void* ragdoll, const addr* bones, const Matrix*)>(0x46a160);
+inline float ragdoll_most_impulse() { return guest::ref<float>(0x8cc4e4); }
+inline bool ragdoll_keeps_velocity() { return guest::ref<uint8_t>(0x8cc3f4) != 0; }
+// the capsule that walks
+inline constexpr auto construct_entity_phantom = method<addr(addr memory, AIEntity*, addr shape, const void* transform, uint32_t filter)>(0x46be40);
+inline constexpr auto construct_proxy_info = method<void(void*)>(0x4fcb00);
+inline constexpr auto construct_proxy = method<addr(addr memory, const void* info, AIEntity*)>(0x4cd0a0);
+inline constexpr auto construct_ground_state = method<addr(addr)>(0x52b570);
+inline constexpr auto construct_air_state = method<addr(addr)>(0x52b3b0);
+inline constexpr auto set_air_speed = method<void(addr, float)>(0x41e410);
+inline constexpr auto find_ground = method<void(addr proxy, addr* ground, uint32_t* part, const Vec* offset, float depth)>(0x4ccd60);
+inline float gravity_of_enemies() { return guest::ref<float>(0x8cc310); } // setting Debug.AI.Default.Gravity
+// what turns the head and the spine; settings Debug.AI.headHAngleCap and so on
+struct LookLimits { float yaw, pitch, speed; };
+inline LookLimits head_limits() { return {guest::ref<float>(0x8cc268), guest::ref<float>(0x8cc280), guest::ref<float>(0x8cc2c8)}; }
+inline LookLimits spine_limits() { return {guest::ref<float>(0x8cc298), guest::ref<float>(0x8cc2b0), guest::ref<float>(0x8cc2e0)}; }
+inline constexpr auto parent_of_bone = plain<addr(addr skeleton, addr bone)>(0x45b760);
+inline constexpr auto unknown_step = plain<void(uint32_t)>(0x41a8a0);
+inline float hit_pause_bump() { return guest::ref<float>(0x8cc430); }     // setting Debug.AI.HitPauseBump
+inline constexpr auto find_blend = method<addr(addr blends, uint32_t from, uint32_t to)>(0x4cab70);
+inline constexpr auto start_animation = method<uint32_t(AIEntity*, const uint32_t* animation, float blend, uint32_t flags, addr done, uint32_t)>(0x4f0dd0);
 // ---- life of an enemy
 inline constexpr addr kCollisionEvent = 0x7bb10c, kContinueComboEvent = 0x7bb11c, kAboutToBeAttackedEvent = 0x7bb13c, kAttackCheckEvent = 0x7bb1ac,
     kVulnerableCheckEvent = 0x7bb1cc, kUnknownEvent1 = 0x7bb1f0, kReadyToTeleportEvent = 0x7bb20c, kTellComponent = 0x51fba0;
@@ -352,9 +399,6 @@ inline constexpr auto pool_is_used = method<int(void* pools, int which)>(0x4cf09
 inline constexpr auto set_pool_change = method<void(void* pools, int which, int, int)>(0x4cecf0);
 inline constexpr auto frozen_effect = method<void(addr effects, addr definition, addr model, addr* to, int)>(0x5a4b20);
 inline constexpr auto matrix_facing = plain<void(Matrix* to, const Vec* direction)>(0x4e00d0);
-inline constexpr auto place_of_body = method<const Vec*(addr proxy)>(0x70fb80);
-inline constexpr auto set_place_of_body = method<void(addr proxy, const Vec*)>(0x70fb90);
-inline constexpr auto set_velocity_of_body = method<void(addr proxy, const Vec*)>(0x70fbc0);
 inline constexpr auto ragdoll_bodies = method<addr(void* ragdoll)>(0x46b5c0); // hkArray
 inline constexpr auto ragdoll_body_number = method<int(void* ragdoll, addr body)>(0x46b5d0);
 inline constexpr auto ragdoll_bone_of = method<addr(void* ragdoll, addr body)>(0x46b550);
@@ -371,7 +415,7 @@ inline constexpr auto leave_update_list = method<void(addr list, AIEntity*)>(0x4
 inline constexpr auto show_ally_health = plain<void(float percent)>(0x6174a0);
 inline constexpr auto show_boss_health = plain<void(float percent, float second)>(0x6173f0);
 inline constexpr auto place_of_component = method<void(addr component, Matrix* to)>(0x51fdd0);
-inline constexpr auto room_in_physics = plain<addr(const void* box, uint32_t filter, void* without, const void* collidable, int)>(0x4e2880);
+inline constexpr auto room_in_physics = plain<addr(const void* box, uint32_t filter, uint32_t by_shape, const void* collidable, void* without)>(0x4e2880);
 inline constexpr auto ignore_body = method<void(addr proxy, addr collidable)>(0x4cd1d0);
 inline constexpr auto leave_body = method<void(addr proxy, addr collidable)>(0x4cce50);
 inline constexpr addr kProxyType = 0x822d7c, kEntityProxyType = 0x822d9c;
@@ -392,10 +436,11 @@ inline constexpr addr kSabretoothTables[] = {0x7bd084, 0x7bd050, 0x7bd048, 0x7bd
 inline constexpr addr kMagicTable = 0x7bcce0, kQuakeTable = 0x7bcd10, kMultiManType = 0x8279d4;
 inline uint32_t& multiman_type() { return guest::ref<uint32_t>(0x8cd014); }
 inline uint32_t& sabretooth_type() { return guest::ref<uint32_t>(0x8cd018); }
-inline constexpr auto construct_enemy = method<void(AIEntity*, const char* name, const void* source)>(0x5293c0);
-inline constexpr auto destruct_enemy = method<void(AIEntity*)>(0x526ef0);
 inline constexpr auto pool_is_empty = method<int(addr pools, uint32_t which)>(0x4cf070);
 inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
+inline constexpr auto construct_enemy = method<void(AIEntity*, const char* name, const void* source)>(0x5293c0);
+inline constexpr auto destruct_enemy = method<void(AIEntity*)>(0x526ef0);
+inline constexpr auto end_enemy = method<void(AIEntity*)>(0x524a70);
 inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
 inline constexpr auto game_settings = plain<addr()>(0x611c70);
 inline constexpr auto heal_sabretooth = method<void(AIEntity*, float before, float least, float percent, float, float seconds, float dt)>(0x53f0d0);

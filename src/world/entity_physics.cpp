@@ -21,7 +21,6 @@ void tell_collision(AIEntity* e, const float* normal, addr other) {
     original::destruct_event(&*event);
 }
 void append(void* array, addr body) { static_cast<Array<addr>*>(array)->push_back(body); }
-constexpr uint32_t kCollidable = 0x14;                     // of a body or phantom
 }
 
 // ---- what it hears
@@ -105,7 +104,7 @@ void ragdoll_leaves(AIEntity::RagdollListener* l, const void* contact) {
     void* const ragdoll = l->entity->ragdoll.get();
     if (!ragdoll) return;
     const addr pair = guest::ref<addr>(guest::to_guest(contact) + 8);
-    const auto& mine = guest::ref<Collidable>(pair + kCollidable);
+    const auto& mine = guest::ref<Collidable>(original::shape_place_of(pair));
     if (mine.kind != 1) return;
     const addr body = guest::to_guest(&mine) + mine.owner_offset;
     const int i = body ? number_of(l, ragdoll, body) : -1;
@@ -161,13 +160,13 @@ void move_by_hand(AIEntity* e, float dt) {
 
 // ---- bodies
 void collect_bodies(AIEntity* e, void* array) {
-    if (e->physics_body) append(array, e->physics_body + kCollidable);
+    if (e->physics_body) append(array, original::shape_place_of(e->physics_body));
     if (e->ragdoll) {
         const auto& bodies = guest::ref<Array<addr>>(original::ragdoll_bodies(e->ragdoll.get()));
         for (int32_t i = 0, count = bodies.count; i < count; ++i)
-            if (const addr body = bodies.items.get()[i]) append(array, body + kCollidable);
+            if (const addr body = bodies.items.get()[i]) append(array, original::shape_place_of(body));
     }
-    if (const addr body = original::body_of_figure(e->model())) append(array, body + kCollidable);
+    if (const addr body = original::body_of_figure(e->model())) append(array, original::shape_place_of(body));
     for (int32_t i = 0; i < e->weapon_count; ++i) {
         const WeaponSlot* const w = e->weapons.get()[i].get();
         const uint32_t slot = w->kind == kMelee ? 11 : w->kind == kRanged ? 18 : w->kind == kPhantomMelee ? 10 : 0;
@@ -186,7 +185,7 @@ void forget_ignored(addr proxy, addr collidable) {
 void set_ignores_heroes(AIEntity* e, uint8_t on) {
     if (on) e->flags_50c |= AIEntity::IgnoresHeroes;
     else e->flags_50c &= ~AIEntity::IgnoresHeroes;
-    const addr hero = guest::ref<addr>(port::virtual_call<addr>(original::player_character(0), 59) + 0x30) + kCollidable;
+    const addr hero = original::shape_place_of(guest::ref<addr>(port::virtual_call<addr>(original::player_character(0), 59) + 0x30));
     if (const addr proxy = e->physics_proxy) {
         if (on) forget_ignored(proxy, hero);
         else {
@@ -200,8 +199,8 @@ void set_ignores_heroes(AIEntity* e, uint8_t on) {
     news->collides = on;
     zge::for_each(e->components->array(), {original::kTellComponent}, &*news);
 }
-// Would it fit there? 0: something is in the way.
-addr has_place(AIEntity* e, const Vec* place, void* without, int unknown) {
+// Would it fit there? 0: something is in the way. By its capsule, or roughly by a box.
+addr has_place(AIEntity* e, const Vec* place, uint32_t by_shape, void* without) {
     constexpr uint32_t kFilter = 5;
     struct Box { Vec low, high; };
     struct Query { addr shape; int32_t part; addr transform; uint32_t unknown_0c, unknown_10, unknown_14; uint8_t kind; int8_t owner_offset; uint32_t filter; };
@@ -210,12 +209,12 @@ addr has_place(AIEntity* e, const Vec* place, void* without, int unknown) {
     Local<Box> box;
     box->low = {float(-x87(radius) + place->x), float(-x87(height) + place->y), float(-x87(radius) + place->z), 0};
     box->high = {float(radius + x87(place->x)), float(0 + x87(place->y)), float(radius + x87(place->z)), 0};
-    if (!without) return original::room_in_physics(&*box, kFilter, nullptr, nullptr, unknown);
+    if (!by_shape) return original::room_in_physics(&*box, kFilter, 0, nullptr, without);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
     at->position = {place->x, float(place->y - e->call<x87>(96)), place->z, 0};
     port::Temporary<Query> query;
     *query = {e->definition->body_shape, -1, guest::to_guest(&*at), 0, 0, 0, 0, -0x14, kFilter};
-    return original::room_in_physics(&*box, kFilter, without, &*query, unknown);
+    return original::room_in_physics(&*box, kFilter, by_shape, &*query, without);
 }
 } // namespace xmn::world

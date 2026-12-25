@@ -88,7 +88,7 @@ void end_multiman(AIEntity* e) {
         each_copy(e, call_copy_back);
         e->flags_504 &= ~AIEntity::HasSplit;
     } else if (!e->call<int>(35)) original::send_script_message(0x429c584, e);
-    end_entity(e);
+    original::end_enemy(e);
 }
 void tire_multiman(AIEntity* e, uint32_t attack) { tire(e, attack); }
 void tire_multiman_and_drop(AIEntity* e, uint32_t attack) { if (tire(e, attack)) e->call<void>(64, 0, 0); }
@@ -236,8 +236,7 @@ void quake(QuakeAttack* q, const Vec* place) {
         box->high[i] = radius + middle;
     }
     near->room = known->room = kForeignMemory;
-    const addr broad_phase = guest::ref<addr>(guest::to_guest(original::physics_world()) + 0x64);
-    port::virtual_call<void>(guest::ptr(broad_phase), 10, &*box, &*near);
+    original::find_in_box(guest::to_guest(original::physics_world()), &*box, &*near);
     Local<Vec> there;                                      // of the one before if somebody has no place
     const uint32_t count = near->count;
     for (uint32_t i = 0; i < count; ++i) {

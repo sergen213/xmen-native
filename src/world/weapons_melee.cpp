@@ -134,9 +134,9 @@ template <class W> void sweep(W* w, const Pose& now, float dt) {
     if (!w->on) return place_phantom(w, now.place, &now.turn);
 
     Local<Vec> old_place, old_turn, turn;
-    *old_place = guest::ref<Vec>(w->phantom + 0xa0);
-    original::physics_rotation_of(&*old_turn, guest::ptr<const Transform>(w->phantom + 0x70));
-    const uint32_t parts = parts_of_way(guest::ref<addr>(w->phantom + 0x14), &*old_place, &now.place, &*old_turn, &now.turn);
+    *old_place = original::transform_of_phantom(w->phantom).position;
+    original::physics_rotation_of(&*old_turn, &original::transform_of_phantom(w->phantom));
+    const uint32_t parts = parts_of_way(original::shape_of(w->phantom), &*old_place, &now.place, &*old_turn, &now.turn);
     const float all = float(parts);
     const uint32_t first = uint32_t(int32_t(float(x87(parts) * begin)));
     const uint32_t last = std::min(uint32_t(int32_t(float(x87(all) * end + 1))), parts);
@@ -258,8 +258,8 @@ void update_melee(MeleeWeapon* w, float dt) {
 }
 void collect_melee_bodies(MeleeWeapon* w, Array<addr>* to) {
     if (!w->figure) return;
-    if (w->phantom && w->in_world) to->push_back(w->phantom + 0x14);
-    if (const addr body = w->instance ? original::body_of_instance(w->instance) : 0) to->push_back(body + 0x14);
+    if (w->phantom && w->in_world) to->push_back(original::shape_place_of(w->phantom));
+    if (const addr body = w->instance ? original::body_of_instance(w->instance) : 0) to->push_back(original::shape_place_of(body));
 }
 
 // ---- bone
@@ -329,5 +329,5 @@ void update_phantom_melee(PhantomMeleeWeapon* w, float dt) {
     }
     end_update(w);
 }
-void collect_phantom_melee_body(PhantomMeleeWeapon* w, Array<addr>* to) { if (w->phantom && w->in_world) to->push_back(w->phantom + 0x14); }
+void collect_phantom_melee_body(PhantomMeleeWeapon* w, Array<addr>* to) { if (w->phantom && w->in_world) to->push_back(original::shape_place_of(w->phantom)); }
 } // namespace xmn::world
