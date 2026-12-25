@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cpuid.h>
 #include <cstdlib>
+#include <format>
+#include <linux/perf_event.h>
 #include <string_view>
 #include <sys/mman.h>
 #include <sys/syscall.h>
@@ -108,6 +110,60 @@ void on_pages_changed(Pages p, bool executable) {
     if (executable) set_key(p.first, p.last, 0, PROT_READ | PROT_WRITE | PROT_EXEC); else set_key(p.first, p.last, g_key);
     g_pages_changed = true;
 }
+// XMN_PORT_WATCH=address (hexadecimal): who writes this word while the two versions of a function run. The processor watches it; when the
+// comparison finds a difference there, the log gets the last writes of both, with the callers. Host addresses: for addr2line -e PROGRAM.
+extern "C" const char __executable_start, etext;
+struct Hit { uint64_t code; uint32_t value; bool in_guest; uint32_t callers; uint64_t stack[24]; };
+constexpr uint32_t kMostHits = 16;
+addr g_watched = 0;
+Hit g_hits[2][kMostHits];                                  // original, new
+uint32_t g_hit_count[2];
+__attribute__((no_stack_protector, no_sanitize("address"))) bool on_watched_write(ucontext_t* u) {
+    if (!g_active.load(std::memory_order_acquire)) return true;
+    const auto& r = u->uc_mcontext.gregs;
+    Hit& h = g_hits[g_again][g_hit_count[g_again]++ % kMostHits];
+    h.code = uint64_t(r[REG_RIP]);
+    h.in_guest = uint16_t(r[REG_CSGSFS]) == 0x23;
+    h.value = ref<uint32_t>(g_watched);
+    h.callers = 0;
+    const auto first = uint64_t(&__executable_start), last = uint64_t(&etext), sp = uint64_t(r[REG_RSP]);
+    for (uint32_t i = 0; i < 1024 && h.callers < std::size(h.stack); ++i) {
+        const uint64_t v = h.in_guest ? *reinterpret_cast<const uint32_t*>(sp + i * 4) : *reinterpret_cast<const uint64_t*>(sp + i * 8);
+        if (h.in_guest ? v > 0x401006 && v < 0x7a4e42 && (ref<uint8_t>(addr(v) - 5) == 0xe8 || ref<uint8_t>(addr(v) - 2) == 0xff || ref<uint8_t>(addr(v) - 3) == 0xff || ref<uint8_t>(addr(v) - 6) == 0xff) : v > first && v < last)
+            h.stack[h.callers++] = v;
+    }
+    return true;
+}
+void watch_word() {
+    static bool done = false;
+    if (std::exchange(done, true)) return;
+    const char* const at = std::getenv("XMN_PORT_WATCH");
+    if (!at) return;
+    perf_event_attr a{};
+    a.type = PERF_TYPE_BREAKPOINT;
+    a.size = sizeof a;
+    a.bp_type = 2;                                         // HW_BREAKPOINT_W
+    a.bp_addr = g_watched = addr(std::strtoul(at, nullptr, 16)) & ~3u;
+    a.bp_len = 4;
+    a.sample_period = 1;
+    a.exclude_kernel = a.exclude_hv = a.precise_ip = 1;
+    a.sigtrap = a.remove_on_exec = 1;
+    set_trap_filter(&on_watched_write);
+    if (syscall(SYS_perf_event_open, &a, 0, -1, -1, 0) < 0) log::error(log::Cat::Compat, "XMN_PORT_WATCH: the system refuses to watch {:#x}", g_watched);
+}
+void tell_writers() {
+    const auto first = uint64_t(&__executable_start);
+    std::string text = std::format("writes to {:#x}:", g_watched);
+    for (const uint32_t run : {0u, 1u}) {
+        text += std::format("\n {}: {} writes", run ? "new" : "original", g_hit_count[run]);
+        for (uint32_t i = g_hit_count[run] - std::min(g_hit_count[run], kMostHits); i < g_hit_count[run]; ++i) {
+            const Hit& h = g_hits[run][i % kMostHits];
+            text += std::format("\n  {:#x} by {} {:#x}, from", h.value, h.in_guest ? "guest" : "host", h.in_guest ? h.code : h.code - first);
+            for (uint32_t k = 0; k < h.callers; ++k) text += std::format(" {:#x}", h.in_guest ? h.stack[k] : h.stack[k] - first);
+        }
+    }
+    log::error(log::Cat::Compat, "{}", text);
+}
 void collect_ranges() {
     g_ranges.clear();
     std::vector<Range> modules;
@@ -176,6 +232,8 @@ bool Journal::begin(Range ignored) {
         }
         g_ranges = std::move(cut);
     }
+    watch_word();
+    g_hit_count[0] = g_hit_count[1] = 0;
     g_garbage.clear();
     g_free.clear();
     g_released.clear();
@@ -239,6 +297,7 @@ std::vector<Difference> Journal::compare() {
         for (addr k = 0; k < kPage && found.size() < kMostDifferences; ++k)
             if (now[k] != want[k] && matters(page + k)) found.push_back({page + k, want[k], now[k]});
     }
+    if (g_watched && std::ranges::any_of(found, [](const Difference& d) { return (d.at & ~3u) == g_watched; })) tell_writers();
     return found;
 }
 void Journal::restart() {

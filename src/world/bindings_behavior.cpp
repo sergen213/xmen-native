@@ -246,6 +246,7 @@ void order_current(BehaviorTree* tree, Behavior* b) { tree->current = to_ptr(b);
 constexpr port::Binding kTree[] = {
     method<&behavior_set_active>(0x51b010, "world::behavior_set_active"),
     method<&behavior_prepare_record>(0x51b060, "world::behavior_prepare_record"),
+    method<&update_tree>(0x51c3a0, "world::update_tree"),
     method<&reset_times>(0x51b4d0, "world::reset_times"),
     method<&times_of>(0x51b520, "world::times_of"),
     method<&copy_times>(0x51b580, "world::copy_times"),
@@ -274,7 +275,6 @@ constexpr port::Binding kTree[] = {
     method<&set_behavior>(0x51c240, "world::set_behavior"),
     method<&clear_active>(0x51c260, "world::clear_active"),
     method<&destruct_tree>(0x51c2f0, "world::destruct_tree"),
-    method<&update_tree>(0x51c3a0, "world::update_tree"),
     method<&tree_message>(0x51c620, "world::tree_message"),
     method<&contains_node>(0x51c7e0, "world::contains_node"),
     function<&mask_of_key>(0x51c850, "world::mask_of_key"),

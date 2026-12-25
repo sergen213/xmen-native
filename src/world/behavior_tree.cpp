@@ -48,6 +48,21 @@ void update_times(ActionTimes* t, float dt, uint32_t kind) {
         k.since = dt + x87(k.since);
     }
 }
+// A tree without times of its own keeps the address of a local variable of construct_tree(), which is gone: the original (0x51b600)
+// reloads the time left from whatever lies on the stack there. Here it gets the 0 that the variable held.
+static void update_times(BehaviorTree* tree, float dt, uint32_t kind) {
+    ActionTimes* const t = tree->times.get();
+    if (tree->nodes->times) return update_times(t, dt, kind);
+    Local<ActionTimes> usual;
+    reset_times(&*usual);
+    const auto kept = t->settings;
+    t->settings = to_ptr<const ActionTimes>(&*usual);
+    bool ended[5];
+    for (uint32_t i = 0; i < 5; ++i) ended[i] = kind != i && t->kinds[i].since <= 0;
+    update_times(t, dt, kind);
+    for (uint32_t i = 0; i < 5; ++i) if (ended[i]) port::garbage(&t->kinds[i].left, 4);
+    t->settings = kept;
+}
 ActionTimes::Kind* times_of(ActionTimes* t, uint32_t kind) { return &t->kinds[kind]; }
 
 // ---- nodes
@@ -453,7 +468,7 @@ void update_tree(BehaviorTree* tree, float dt) {
     if (goes_on(tree)) {
         go_on(tree->current.get(), tree, dt);
         tree->mask_before = tree->mask;
-        if (tree->times) update_times(tree->times.get(), dt, tree->current->distance_kind);
+        if (tree->times) update_times(tree, dt, tree->current->distance_kind);
         return;
     }
     open_all(tree);
@@ -488,7 +503,7 @@ void update_tree(BehaviorTree* tree, float dt) {
         tree->previous = tree->current;
     } else finish_unused(nodes, tree);
     tree->chooses = 0;
-    if (tree->times) update_times(tree->times.get(), dt, tree->current ? tree->current->distance_kind : 4);
+    if (tree->times) update_times(tree, dt, tree->current ? tree->current->distance_kind : 4);
     tree->mask_before = tree->mask;
 }
 // Messages of other entities and of the mission: orders to one node, or to the current behaviour.

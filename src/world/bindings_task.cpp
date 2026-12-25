@@ -48,7 +48,6 @@ constexpr port::Binding kRunner[] = {
     method<&finish>(0x50e200, "world::TaskRunner::finish"),
     method<&runner_event>(0x50e330, "world::runner_event"),
     method<&update_look_and_speed>(0x50e4b0, "world::update_look_and_speed"),
-    method<&update_tasks>(0x50e650, "world::update_tasks"),
 };
 constexpr port::Binding kTurning[] = {
     function<&across>(0x4ec200, "world::across"),
@@ -57,6 +56,7 @@ constexpr port::Binding kTurning[] = {
     method<&face_target>(0x523e10, "world::face_target"),
     method<&set_direction>(0x5211d0, "world::set_direction"),
     method<&set_next_corner>(0x531260, "world::set_next_corner"),
+    method<&update_tasks>(0x50e650, "world::update_tasks"),
     function<&step_is_free>(0x52bb90, "world::step_is_free"),
     function<&turn_toward_target>(0x52bc70, "world::turn_toward_target"),
     function<&turn_toward_place>(0x52bf20, "world::turn_toward_place"),

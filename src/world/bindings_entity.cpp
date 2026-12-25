@@ -1,5 +1,7 @@
 #include "world/bindings.h"
 #include "world/entity.h"
+#include "world/weapons.h"
+#include <cstring>
 
 namespace xmn::world {
 namespace {
@@ -59,6 +61,20 @@ constexpr port::Binding kEntity[] = {
     method<&reaction_at>(0x4f2f80, "world::reaction_at"),
     method<&reaction_against>(0x4f3010, "world::reaction_against"),
 };
+constexpr port::Binding kWeapons[] = {
+    method<&will_hit>(0x53a370, "world::will_hit"),
+    method<&shoot>(0x53a650, "world::shoot"),
+    function<&meeting_place>(0x4e1260, "world::meeting_place"),
+};
+// The original never sets the fourth word of the muzzle's place, and copies it into the sound and the picture of the shot. When it runs
+// inside a function that is being compared, both sides must find the same there. The particles of the shot (0x42e46f), further down the
+// stack, begin with such a word, too.
+void clear_frame_of_shot(const guest::Call& c, bool after) {
+    if (!after) std::memset(guest::ptr(c.r.esp - 0x2000), 0, 0x2000);
+}
 } // namespace
-std::vector<std::span<const port::Binding>> entity_bindings() { return {kEntity}; }
+std::vector<std::span<const port::Binding>> entity_bindings() {
+    port::watch(0x53a650, &clear_frame_of_shot);
+    return {kEntity, kWeapons};
+}
 } // namespace xmn::world

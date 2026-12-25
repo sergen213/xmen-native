@@ -191,6 +191,12 @@ inline constexpr auto destruct_event = method<void(void*)>(0x468fe0);
 inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50, kActionTable = 0x7ad5e4;
 
 
+// ---- weapons
+inline constexpr auto find_child = plain<addr(addr model, uint32_t name)>(0x40db80);
+inline constexpr auto matrix_of_child = plain<const Matrix*(addr child)>(0x40cfa0);
+inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db120);
+inline constexpr auto start_sound = method<int(void* source, addr sound, int, const Vec* where, int, int, int, int, int, int, int, int, int)>(0x607a20);
+
 // ---- entity
 inline addr newest_projectile() { return guest::ref<addr>(0x8c3ba8); }
 inline constexpr auto set_melee = method<void(addr component, uint32_t on, float time)>(0x538a40);

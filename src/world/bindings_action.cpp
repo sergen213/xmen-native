@@ -161,6 +161,7 @@ constexpr port::Binding kPlay[] = {
     method<&MagicAttackAction::update>(0x52f790, "world::MagicAttackAction::update"),
     method<&MagicAttackAction::end>(0x52f810, "world::MagicAttackAction::end"),
     method<&MagicAttackAction::event>(0x52f840, "world::MagicAttackAction::event"),
+    method<&RangedAttackAction::update>(0x533690, "world::RangedAttackAction::update"),
     method<&TeleportAction::leave>(0x534610, "world::TeleportAction::leave"),
     method<&TeleportAction::arrive>(0x534730, "world::TeleportAction::arrive"),
     method<&TeleportAction::start>(0x534820, "world::TeleportAction::start"),
@@ -177,7 +178,6 @@ constexpr port::Binding kPlay[] = {
 };
 constexpr port::Binding kAttack[] = {
     method<&RangedAttackAction::start>(0x5335f0, "world::RangedAttackAction::start"),
-    method<&RangedAttackAction::update>(0x533690, "world::RangedAttackAction::update"),
     method<&RangedAttackAction::end>(0x52d670, "world::RangedAttackAction::end"),
     method<&RangedAttackAction::event>(0x5338a0, "world::RangedAttackAction::event"),
     method<&MeleeAttackAction::start>(0x52fc40, "world::MeleeAttackAction::start"),
