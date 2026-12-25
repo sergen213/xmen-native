@@ -40,9 +40,14 @@ private:
     }
     void own_order() override {
         if (order.verb == "heal") hide();
-        else if (order.verb == "survey") survey();
+        else if (order.verb == "survey") {
+            auto places = survey(36);
+            std::ranges::sort(places, {}, &Vec::y);
+            for (const Vec v : places) log(std::format("a teleport goes to {}, {:.1f} m away", text_of(v), length(v - w.player.position)));
+        }
+        else if (order.verb == "explore") explore(*order.place);
         else if (order.verb == "hop") travel();
-        else teleport();
+        else teleport(*order.place, order.within, false);
     }
     // Heals until somebody hits him: the shadow is gone then and comes back only after a while.
     void hide() {
@@ -57,12 +62,12 @@ private:
             if (w.player.health < best - 1) { log("somebody broke the healing off"); break; }
         }
     }
-    // For writing scripts: looks around and logs the places that the game offers for a teleport from here.
-    void survey() {
+    // Looks around: the places that the game offers for a teleport from here.
+    std::vector<Vec> survey(int directions) {
         plan = "looking for places to teleport to";
         std::vector<Vec> seen;
-        for (const float pitch : {0.9f, 0.6f, 0.35f, 0.1f, -0.15f, -0.4f, -0.7f}) for (int i = 0; i < 36; ++i) {
-            const float yaw = float(i) * 0.1745f;
+        for (const float pitch : {0.9f, 0.6f, 0.35f, 0.1f, -0.15f, -0.4f, -0.7f}) for (int i = 0; i < directions; ++i) {
+            const float yaw = float(i) * 6.2832f / float(directions);
             for (int patience = 0; patience < 40; ++patience) {
                 const bool there = look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
                 step();
@@ -70,8 +75,26 @@ private:
                 if (there) break;
             }
         }
-        std::ranges::sort(seen, {}, &Vec::y);
-        for (const Vec v : seen) log(std::format("a teleport goes to {}, {:.1f} m away", text_of(v), length(v - w.player.position)));
+        return seen;
+    }
+    // For writing scripts: searches a way to a place by teleports alone, back from dead ends, and logs it.
+    void explore(Vec goal) {
+        std::vector<Vec> way{w.player.position}, been{w.player.position};
+        while (length(w.player.position - goal) > order.within) {
+            auto places = survey(18);
+            std::erase_if(places, [&](Vec v) { return std::ranges::any_of(been, [&](Vec b) { return length(b - v) < 3; }); });
+            const auto best = std::ranges::min_element(places, {}, [&](Vec v) { return length(v - goal); });
+            Vec to;
+            if (best != places.end()) { to = *best; been.push_back(to); way.push_back(to); }
+            else {
+                way.pop_back();
+                if (way.empty()) throw Stop{"no way by teleports to " + text_of(goal)};
+                to = way.back();
+                log("back from a dead end to " + text_of(to));
+            }
+            if (!teleport(to, 2.5f)) { log("cannot get to " + text_of(to)); if (best != places.end()) way.pop_back(); }
+        }
+        for (const Vec v : way) log("way: " + text_of(v));
     }
     // One step of getting closer by teleports: looks around in the direction of the goal and takes a place that brings him clearly
     // nearer; the longer he looks, the less he asks for. True while a teleport is under way.
@@ -156,13 +179,14 @@ private:
         }
     }
     // Until the game offers the place. When it does not while he looks straight at it, he looks around it, further off each time.
-    void aim(Vec place) {
-        const auto offered = [&] { return w.can_teleport && length(w.teleport_to - place) < order.within; };
-        for (int i = 0; i < 40; ++i) { if (offered()) return; look(place); step(); }
-        for (int ring = 1;; ring = ring % 5 + 1) for (int corner = 0; corner < 8; ++corner) {
+    // give_up: after a while; otherwise the order's own limit ends it.
+    bool aim(Vec place, float within, bool give_up) {
+        const auto offered = [&] { return w.can_teleport && length(w.teleport_to - place) < within; };
+        for (int i = 0; i < 40; ++i) { if (offered()) return true; look(place); step(); }
+        for (int ring = 1, all = 0; !give_up || all < 5; ring = ring % 5 + 1, ++all) for (int corner = 0; corner < 8; ++corner) {
             const float angle = float(corner) * 0.7854f, off = float(ring) * 0.09f;
             for (int patience = 0; patience < 25; ++patience) {
-                if (offered()) return;
+                if (offered()) return true;
                 const Vec to = place - w.camera;
                 const float yaw = std::atan2(to.x, to.z) + off * std::cos(angle), pitch = std::atan2(-to.y, std::hypot(to.x, to.z)) + off * std::sin(angle);
                 const bool there = look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
@@ -170,17 +194,25 @@ private:
                 if (there) break;
             }
         }
+        return false;
     }
-    void teleport() {
-        plan = "aiming a teleport at " + text_of(*order.place);
-        aim(*order.place);
-        const Vec to = w.teleport_to, from = w.player.position;
-        for (int i = 0; i < 60 && (i < 5 || length(w.player.position - from) < 1); ++i) { if (i < 3) press(RB); step(); }
+    bool teleport(Vec place, float within, bool give_up = true) {
+        plan = "aiming a teleport at " + text_of(place);
+        Vec to;
+        for (bool moved = false; !moved;) {       // now and then the game shows a place and does not take him there
+            if (!aim(place, within, give_up)) return false;
+            const Vec from = w.player.position;
+            to = w.teleport_to;
+            for (int i = 0; i < 60 && (i < 5 || length(w.player.position - from) < 1); ++i) { if (i < 3) press(RB); step(); }
+            moved = length(w.player.position - from) >= 1 || length(to - from) < 1.5f;
+            if (!moved) log("the teleport to " + text_of(to) + " did not happen");
+        }
         for (int i = 0; i < 15; ++i) step();
         log(std::format("teleported to {}, at {}", text_of(to), text_of(w.player.position)));
+        return true;
     }
 };
-constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"hop", Takes::Place}};
+constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"hop", Takes::Place}};
 constexpr std::string_view kNumbers[] = {"leap", "hunt"}; // how far away enemies may be for the teleport attack; for hopping after them
 } // namespace
 const Character nightcrawler{2, "Nightcrawler", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Nightcrawler>(s); }};

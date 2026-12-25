@@ -1,0 +1,169 @@
+# Alkali Lake, Nightcrawler and Colossus: four times he switches a shield off, outside the dome, and comes back at once, since Colossus
+# must not fight alone for long. The way leads over beams around the dome; each teleport is seen only from the place before it.
+wait_state play
+state
+wait_steps 30
+# From beam to beam around the outside of the dome, up to the catwalk inside.
+auto teleport -30.9 -1.6 23.5 within 2.5 steps 900
+wait_steps 10
+auto teleport -22.3 -3 29.1 within 2.5 steps 900
+wait_steps 10
+auto teleport -14.3 -5.6 32.8 within 2.5 steps 900
+wait_steps 10
+auto teleport -6.3 -9.9 31.6 within 2.5 steps 900
+wait_steps 10
+auto teleport -1.2 -11.4 32 within 2.5 steps 900
+wait_steps 10
+auto teleport 5.4 -10.6 32.4 within 2.5 steps 900
+wait_steps 10
+auto teleport 12 -9.4 32 within 2.5 steps 900
+wait_steps 10
+auto teleport 16.9 -9.4 30.7 within 0.8 steps 900
+wait_steps 10
+auto teleport 22.9 -9.4 23.8 within 1.5 steps 900
+wait_steps 10
+auto teleport 29.3 -11.6 9.6 within 1.5 steps 900
+wait_steps 10
+auto teleport 30.1 -11.5 3.6 within 1.5 steps 900
+wait_steps 10
+auto teleport 30.8 -11.9 -1.2 within 1.5 steps 900
+wait_steps 10
+auto teleport 27.2 -11.9 -15.4 within 1.5 steps 900
+wait_steps 10
+auto teleport 24 -13 -19.3 within 1.5 steps 900
+wait_steps 10
+auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+wait_steps 10
+auto teleport -7 -11.8 -30.8 within 2.5 steps 900
+wait_steps 10
+auto teleport -13.1 -11.8 -29.1 within 2.5 steps 900
+wait_steps 10
+auto teleport -24 -17.2 -14.8 within 2.5 steps 900
+wait_steps 10
+auto fight with BXXXY leap 20 radius 25 steps 1500
+auto heal steps 900
+# The guard of the catwalk, then the console that lets Colossus in.
+auto use Button_DoorControl within 1.4 steps 1500
+auto wait until active DisableShields steps 900
+auto wait until state play steps 1500
+# First shield: its switch is outside, below the ramp.
+auto goto -29 -16.4 -12 within 1.5 steps 1500
+auto goto -34 -16.4 -11.5 within 1.5 steps 900
+auto hop -38 -4 -1 within 2 steps 3000
+auto fight with BXXXY leap 20 radius 20 steps 1500
+auto heal steps 900
+auto use Button_GenShield01 within 1.4 steps 900
+auto wait until state play steps 1500
+# Back over the ramp and down to Colossus, who must not fight alone for long.
+auto teleport -36 -11.7 -1.4 within 2 steps 900
+auto teleport -34 -17.2 -10 within 2.5 steps 900
+auto goto -29 -16.4 -12 within 1.5 steps 900
+auto goto -21 -16.4 -4 within 1.5 steps 900
+auto fight with BXXXY leap 25 hunt 80 steps 5000
+auto heal steps 900
+auto wait until step 2 steps 900
+# Second round. Up over the core to the ramp, along the beams until above the switch, and down.
+auto goto 25 2.4 -2 within 2 steps 900
+auto teleport 13.5 -8.1 -4.2 within 2 steps 900
+auto teleport 6.2 -10.3 -9.3 within 2 steps 900
+auto teleport -11.5 -16.2 -13.9 within 2.5 steps 900
+auto teleport -19.5 -17.2 -7 within 3 steps 900
+auto goto -26 -16.4 -11 within 1.5 steps 900
+auto teleport -23.6 -17.2 -14.6 within 1.5 steps 900
+auto teleport -12.6 -11.8 -28.1 within 2 steps 900
+auto teleport -7.4 -11.8 -32.3 within 2 steps 900
+auto teleport -3.9 -4.8 -39.8 within 2 steps 900
+auto fight with BXXXY leap 25 hunt 40 steps 3000
+auto heal steps 900
+auto hop 0 9.4 -44 within 2 steps 1500
+auto use Button_GenShield02 within 1.4 steps 900
+auto wait until state play steps 1500
+auto teleport -9.5 4.6 -37 within 2 steps 900
+auto teleport -16.3 1.6 -33.3 within 2 steps 900
+auto teleport -3.9 -4.8 -37 within 2.5 steps 900
+auto teleport -7 -11.8 -31.5 within 2.5 steps 900
+auto teleport -13 -11.8 -29 within 2.5 steps 900
+auto teleport -24 -17.2 -14.8 within 2.5 steps 900
+auto goto -21 -16.4 -4 within 1.5 steps 900
+auto fight with BXXXY leap 25 hunt 80 steps 5000
+auto heal steps 900
+auto wait until step 3 steps 1500
+# Third round: the switch is on the far side, past the beams of the way in.
+auto goto 25 2.4 -2 within 2 steps 1500
+auto teleport 13.5 -8.1 -4.2 within 2 steps 900
+auto teleport 6.2 -10.3 -9.3 within 2 steps 900
+auto teleport -11.5 -16.2 -13.9 within 2.5 steps 900
+auto teleport -19.5 -17.2 -7 within 3 steps 900
+auto goto -26 -16.4 -11 within 1.5 steps 900
+auto teleport -23.6 -17.2 -14.6 within 1.5 steps 900
+auto teleport -12.6 -11.8 -28.1 within 2 steps 900
+auto teleport -7.4 -11.8 -32.3 within 2.5 steps 900
+auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+# From here down to the one with the rocket launcher, before he shoots; then to the guards of the switch.
+auto fight with BXXXY leap 25 hunt 60 steps 4000
+auto heal steps 900
+auto hop 44 9.4 0 within 2 steps 2000
+auto use Button_GenShield03 within 1.4 steps 900
+auto wait until state play steps 1500
+auto goto 42 9.4 -4 within 1.5 steps 900
+auto teleport 38.3 4.6 -11.5 within 3 steps 900
+auto teleport 33.3 1.6 -16.3 within 2.5 steps 900
+auto teleport 37 -4.8 -3.9 within 2.5 steps 900
+auto teleport 30.8 -11.9 -1.2 within 2.5 steps 900
+auto teleport 27.2 -11.9 -15.4 within 2 steps 900
+auto teleport 24 -13 -19.3 within 0.8 steps 900
+auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+wait_steps 15
+auto teleport 10.5 -8.9 -30.9 within 1.5 steps 400
+auto teleport -7 -11.8 -30.8 within 2.5 steps 900
+auto teleport -13 -11.8 -29 within 2.5 steps 900
+auto teleport -24 -17.2 -14.8 within 2.5 steps 900
+auto goto -21 -16.4 -4 within 1.5 steps 900
+auto fight with BXXXY leap 25 hunt 80 steps 5000
+auto heal steps 900
+auto wait until step 4 steps 1500
+# Fourth round: around the dome on the beams to the north side.
+auto goto 25 2.4 -2 within 2 steps 1500
+auto teleport 13.5 -8.1 -4.2 within 2 steps 900
+auto teleport 6.2 -10.3 -9.3 within 2 steps 900
+auto teleport -11.5 -16.2 -13.9 within 2.5 steps 900
+auto teleport -19.5 -17.2 -7 within 3 steps 900
+auto goto -26 -16.4 -11 within 1.5 steps 900
+auto teleport -23.6 -17.2 -14.6 within 1.5 steps 900
+auto teleport -12.6 -11.8 -28.1 within 2 steps 900
+auto teleport -7.4 -11.8 -32.3 within 2.5 steps 900
+auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+wait_steps 15
+auto teleport 24 -13 -19.3 within 2 steps 900
+auto teleport 27.2 -11.9 -15.4 within 2 steps 900
+auto teleport 30.8 -11.9 -1.2 within 2.5 steps 900
+auto teleport 31 -11.5 3.7 within 1.5 steps 900
+auto teleport 29.3 -11.6 9.6 within 2 steps 900
+auto teleport 22.9 -9.4 23.8 within 2.5 steps 900
+auto fight with BXXXY leap 25 hunt 70 steps 4000
+auto heal steps 900
+auto hop 0 9.4 44 within 2 steps 3000
+auto use Button_GenShield04 within 1.4 steps 900
+auto wait until state play steps 1500
+auto teleport -9.5 4.6 37 within 3 steps 900
+auto teleport -16.3 1.6 33.3 within 2.5 steps 900
+auto teleport -3.9 -4.8 37 within 2.5 steps 900
+auto teleport 4.1 -4.8 38.9 within 2.5 steps 900
+auto teleport 12.1 -9.4 32.9 within 2.5 steps 900
+auto teleport 16.9 -9.4 30.7 within 0.8 steps 900
+auto teleport 22.9 -9.4 23.8 within 1.5 steps 900
+auto teleport 29.3 -11.6 9.6 within 1.5 steps 900
+auto teleport 30.1 -11.5 3.6 within 1.5 steps 900
+auto teleport 30.8 -11.9 -1.2 within 1.5 steps 900
+auto teleport 27.2 -11.9 -15.4 within 1.5 steps 900
+auto teleport 24 -13 -19.3 within 0.8 steps 900
+auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+wait_steps 15
+auto teleport 10.5 -8.9 -30.9 within 1.5 steps 400
+auto teleport -7 -11.8 -30.8 within 2.5 steps 900
+auto teleport -13 -11.8 -29 within 2.5 steps 900
+auto teleport -24 -17.2 -14.8 within 2.5 steps 900
+auto goto -21 -16.4 -4 within 1.5 steps 900
+auto fight with BXXXY leap 25 hunt 80 steps 6000 until won
+auto wait until won steps 1500
+state

@@ -1,0 +1,24 @@
+# As next-mission, for Nightcrawler when his health is at its limit; three mutation points go to brawling.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 60
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return

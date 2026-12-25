@@ -32,8 +32,8 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 8 | Won one after the other, twice, with equal saves. 4 to 8 were also repeated on clean builds of committed code; the game's own save marks 1 to 8 as completed |
-| 9 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
+| 1 to 9 | Won one after the other, twice, with equal saves. 4 to 8 were also repeated on clean builds of committed code; the game's own save marks 1 to 8 as completed; 9 has not been repeated on a clean build yet |
+| 10 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
 
 In one sitting, without a restart, 1 to 4 were won on some builds and 4 was lost on another. Every build repeats its own course
 exactly, but two builds with the same game code can part: at one step of mission 4 something of the host program reaches the
@@ -50,7 +50,7 @@ simulation. The cause is OPEN ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)). With a re
 | Tests | PASS | 417 of 419 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. Win missions 9 to 28 in order, then the final proof.
+1. Win missions 10 to 28 in order, then the final proof.
 2. Long runs of the enhanced presets.
 3. Final AppImage with the editor.
 4. Then the rewrite as native source.
