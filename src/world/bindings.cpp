@@ -1,5 +1,9 @@
 #include "world/bindings.h"
 
 namespace xmn::world {
-std::vector<std::span<const port::Binding>> bindings() { return {}; }
+std::vector<std::span<const port::Binding>> bindings() {
+    std::vector<std::span<const port::Binding>> all;
+    for (const auto group : {behavior_bindings, task_bindings, action_bindings, sight_bindings, pool_bindings}) all.append_range(group());
+    return all;
+}
 } // namespace xmn::world

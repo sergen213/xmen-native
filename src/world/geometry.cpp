@@ -1,0 +1,61 @@
+#include "world/geometry.h"
+
+namespace xmn::world {
+namespace {
+// Without a length the engine makes a direction out of (1, 1, 1).
+x87 normalize(Vec& v, x87 length) {
+    if (length <= 0) {
+        Local<Vec> to, ones;
+        *ones = {1, 1, 1, 1};
+        length = original::normalized_ones(&*to, &*ones);
+        v.x = to->x, v.y = to->y, v.z = to->z;
+        return length;
+    }
+    const x87 factor = 1 / length;
+    v.x = v.x * factor, v.y = v.y * factor, v.z = v.z * factor;
+    return length;
+}
+Vec cross(const Vec& a, const Vec& b) {
+    return {float(x87(a.y) * b.z - x87(b.y) * a.z), float(x87(a.z) * b.x - x87(b.z) * a.x), float(x87(a.x) * b.y - x87(b.x) * a.y), 0};
+}
+}
+x87 normalize(Vec& v) { return normalize(v, root(squared_zyx(v.x, v.y, v.z))); }
+
+void across(Vec* to, const Vec* n, const Vec* v) {
+    const x87 along = n->x * x87(v->x) + v->z * x87(n->z) + v->y * x87(n->y);
+    const float up = along * n->y, ahead = along * n->z;
+    to->x = v->x - along * n->x;
+    to->y = v->y - x87(up);
+    to->z = v->z - x87(ahead);
+}
+void basis_along(Matrix* to, const Vec* direction) {
+    Vec forward = *direction;
+    normalize(forward, root(squared_xyz(forward.x, forward.y, forward.z)));
+    to->forward.x = forward.x, to->forward.y = forward.y, to->forward.z = forward.z;
+    static const float one = 1;
+    Vec up{0, 1, 0, 0};
+    const float slope = forward.y * x87(up.y) + forward.x * x87(up.x) + up.z * x87(forward.z);
+    if (near_zero(float(absolute(slope) - one))) up = {1, 0, 0, 0}; // looks straight up or down
+    Vec right = cross(up, forward);
+    normalize(right, root(squared_xyz(right.x, right.y, right.z)));
+    to->right = right;
+    to->up = cross(forward, right);
+}
+void euler_angles(float* yaw, float* pitch, float* roll, Matrix* m) {
+    float& up = m->forward.y;
+    if (up > 1) up = 1;
+    if (up < -1) up = -1;
+    const x87 angle = -(angle_steps(original::arc_sine(up) * kStepsPerRadian) * x87(kDegreesPerStep));
+    *pitch = angle;
+    if (angle > 88) {                                      // straight up or down: no roll
+        *roll = 0, *pitch = 90;
+        *yaw = degrees_between(m->right.z, m->right.x);
+    } else if (angle < -88) {
+        *roll = 0, *pitch = -90;
+        *yaw = -degrees_between(m->right.z, m->right.x);
+    } else {
+        *roll = degrees_between(m->right.y, m->up.y);
+        *yaw = degrees_between(m->forward.x, m->forward.z);
+    }
+}
+} // namespace xmn::world
