@@ -153,6 +153,7 @@ void mix(SceneObject*, Pose* to, const Pose* with, const Pose* from);
 void add_to(Pose* to, const Pose* with, const Pose* from);
 PoseStep* add_step(SceneObject*, uint32_t, Pose* to, Pose* first, Pose* second, float weight); // the main pose works by steps from now on
 void run(SceneObject*, PoseStep*);
+void release_step(SceneObject*, PoseStep*);
 void set_listener(uint32_t id, AnimationListener*, Pose*);
 void shift_times(SceneObject*, Pose*, uint32_t id, float back);
 float newest_duration(const Pose*);                     // of the animation that started last

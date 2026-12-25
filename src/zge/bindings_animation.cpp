@@ -11,7 +11,6 @@ using port::method;
 using port::registers;
 
 uint32_t sample_rotation(Quaternion* to, RotationCache* cache, const RotationTrack* track, uint32_t from, int32_t time) { return sample(to, cache, track, from, int16_t(time)); }
-void release_step(SceneObject*, PoseStep* s) { engine_heap().release(s); }
 void identity(Quaternion* to) { *to = {0, 0, 0, 1}; }
 int nearly_identity(const Quaternion* q) { return is_identity(*q); }
 Quaternion* product(Quaternion* to, const Quaternion* a, const Quaternion* b) { *to = multiply(*a, *b); return to; }

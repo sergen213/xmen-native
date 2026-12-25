@@ -56,6 +56,7 @@ TEST_F(Animations, StepsMixTwoPosesByWeight) {
         set_place(find_bone(a, 2), &one);
         set_place(find_bone(b, 2), &two);
         set_turn(find_bone(b, 3), &turned);
+        const int32_t before = engine_heap().blocks;
         PoseStep* const s = add_step(o, 5, main, a, b, 0.25f);
         EXPECT_EQ(main->mode, Pose::BySteps);
         EXPECT_EQ(main->steps.get(), s);
@@ -69,6 +70,9 @@ TEST_F(Animations, StepsMixTwoPosesByWeight) {
         set_bone_weight(o, 77, 2, 0.125f);
         EXPECT_EQ(find_bone(a, 2)->weight, 0.125f);
         set_bone_weight(o, 99, 2, 0.5f);                 // no such pose: nothing happens
+        EXPECT_EQ(engine_heap().blocks, before + 1);
+        release_step(o, s);
+        EXPECT_EQ(engine_heap().blocks, before);
     });
 }
 TEST_F(Animations, TimesOfOneRunMoveBack) {
@@ -114,6 +118,17 @@ TEST_F(Animations, SpeedIsThatOfTheMainPose) {
         EXPECT_EQ(speed(o), 3.0f);
         EXPECT_EQ(layers[0].speed, 0.5f);
         EXPECT_EQ(speed(guest::ptr<SceneObject>(0x9999)), 0.0f);
+
+        // Only the pose with this name counts, and it ends when its newest animation is behind the time of the layer.
+        auto* const p = guest::ptr<Playing>(guest::alloc(sizeof(Playing)));
+        *p = {};
+        p->end = 2;
+        poses[0].playing = ptr_to(p);
+        layers[0].time = 2;
+        EXPECT_EQ(has_ended(o, 9), 0);
+        EXPECT_EQ(has_ended(o, Pose::kMain), 1);
+        layers[0].time = 2.5f;
+        EXPECT_EQ(has_ended(o, 9), 1);
     });
 }
 TEST_F(Animations, EntityGivesItsMemoryBack) {

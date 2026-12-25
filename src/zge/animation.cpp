@@ -592,6 +592,7 @@ void run(SceneObject* o, PoseStep* s) {
     s->second->weight = s->weight;
     mix(o, s->to.get(), s->first.get(), s->second.get());
 }
+void release_step(SceneObject*, PoseStep* s) { engine_heap().release(s); }
 PoseStep* add_step(SceneObject* o, uint32_t unknown, Pose* to, Pose* first, Pose* second, float weight) {
     Pose* const main = find_pose(o, Pose::kMain);
     auto* const s = static_cast<PoseStep*>(engine_heap().allocate(16, sizeof(PoseStep)));
