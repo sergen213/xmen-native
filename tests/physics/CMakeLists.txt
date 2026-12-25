@@ -1,0 +1,3 @@
+add_executable(xmn_physics_tests world_test.cpp)
+target_link_libraries(xmn_physics_tests PRIVATE xmn_physics GTest::gtest_main)
+gtest_discover_tests(xmn_physics_tests TEST_PREFIX physics. DISCOVERY_MODE PRE_TEST)
