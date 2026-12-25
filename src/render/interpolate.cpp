@@ -163,7 +163,7 @@ double unlike(const Frame& f, const Draw& a, const Frame& g, const Draw& b) {
     };
     if (a.vs_float != kNone && b.vs_float != kNone && a.vs_float_bytes == b.vs_float_bytes) {
         const uint32_t end = std::min(b.vs_float_bytes / 16, 64u);
-        for (const auto [first, last] : {std::pair{0u, 10u}, {14u, 18u}, {22u, 53u}, {57u, 64u}}) compare(a.vs_float, b.vs_float, first, std::max(first, std::min(last, end)));
+        for (const auto& [first, last] : {std::pair{0u, 10u}, {14u, 18u}, {22u, 53u}, {57u, 64u}}) compare(a.vs_float, b.vs_float, first, std::max(first, std::min(last, end)));
     }
     if (a.ps_float != kNone && b.ps_float != kNone && a.ps_float_bytes == b.ps_float_bytes) compare(a.ps_float, b.ps_float, 0, b.ps_float_bytes / 16);
     return seen ? double(other) / seen : 0;
