@@ -33,7 +33,7 @@ int seek(File*, int32_t to, uint32_t origin = 0, addr done = 0); // origin: 0 st
 int size(File*, uint32_t* to, addr done = 0);
 int close(File*, addr done = 0);                        // 0 if it does not work
 int exists(const char* path, int32_t* to, addr done = 0);
-File* open(const char* path, uint32_t mode);            // mode: 1 read, 2 write, 3 memory. 0 if it does not work
+File* open(const char* path, uint32_t mode, addr done = 0); // mode: 1 read, 2 write, 3 memory. 0 if it does not work
 File* open_memory(const void* data, uint32_t bytes);
 FileSystem* system_of(const char* path);                // by the four letters in front of the colon
 const char* path_in_system(const char* path, Ptr<FileSystem>* system); // static memory
@@ -41,6 +41,11 @@ void* load_file(const char* path, uint32_t* bytes);     // the whole file on the
 void* load_file_high(const char* path, uint32_t* bytes); // at the end of the heap. bytes 0: does nothing but fail
 int number_in_header(const char* path);                 // the third one, less 4; 0 if the file has no 16 bytes
 char* read_line(File*, char* to, uint32_t room);        // with the line feed; 0 at the end
+
+struct FileDone { addr function, context; };
+int queue_work(uint32_t kind, const FileDone*, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0: not possible, do it at once
+int start_files();                                      // 0 without memory
+int end_files();                                        // always 1
 
 char* folder_of(char* to, const char* path);            // with the last slash. These give 0 for a path of 128 characters and more
 char* extension_of(char* to, const char* path);         // up to 3 characters

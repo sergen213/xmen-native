@@ -1,0 +1,109 @@
+#include "zge/renderer.h"
+#include "zge/draw_list.h"
+#include "zge/frame.h"
+#include "zge/light.h"
+#include "zge/memory.h"
+#include "zge/original.h"
+
+namespace xmn::zge {
+using guest::ptr;
+using guest::ref;
+namespace {
+struct ThrownThing { AnyPtr what; Thrown kind; };
+Ptr<Pool>& thrown(uint32_t list) { return ref<Ptr<Pool>>(original::kThrownAway + list * 4); }
+uint32_t& now() { return ref<uint32_t>(original::kThrownAwayNow); }
+void set(addr to, float v) { ref<float>(to) = v; }
+void set_numbers(addr first, float v) { for (uint32_t i = 0; i < 3; ++i) set(first + i * 4, v); }
+void create_frame_lists() {
+    ref<Ptr<Pool>>(original::kFrameCallPool) = ptr_to(create_pool(sizeof(FrameCall), 34, 0, 0, 0));
+    for (uint32_t i = 0; i < 11; ++i) *frame_list(i) = {{}, 1};
+}
+} // namespace
+
+void throw_away(void* what, Thrown kind) { *static_cast<ThrownThing*>(take(thrown(now()).get())) = {{guest::to_guest(what)}, kind}; }
+int release_thrown() {
+    Pool* const old = thrown(now()).get();
+    now() ^= 1;
+    int any = 0;
+    while (Link* const l = old ? old->used.first.get() : nullptr) {
+        auto* const t = reinterpret_cast<ThrownThing*>(static_cast<PoolLink*>(l) + 1);
+        void* const what = t->what.get();
+        switch (t->kind) {
+        case Thrown::Object: original::delete_object(static_cast<GraphicObject*>(what)); break;
+        case Thrown::Mesh: original::delete_mesh(what); break;
+        case Thrown::OldLight: {
+            auto* const light = static_cast<Light*>(what);
+            if (light->extra) engine_heap().release(light->extra.get());
+            give_back(ptr<Pool>(ref<addr>(original::kLightPool)), light);
+            break;
+        }
+        case Thrown::Model: give_back(ptr<Pool>(ref<addr>(original::kModelInstances)), what); break;
+        case Thrown::Material: original::delete_material(what); break;
+        }
+        give_back(old, t);
+        any = 1;
+    }
+    return any;
+}
+void release_all_thrown() { while (release_thrown()) {} }
+
+int start_renderer() {
+    fill_bytes(ptr(original::kRendererState), 0, 0xc4);
+    ref<uint32_t>(original::kRendererState) |= 5;
+    fill_bytes(ptr(original::kScreenState), 0, 0x60);
+    original::start_device();
+    original::set_screen(ref<uint32_t>(original::kDesktopWidth), ref<uint32_t>(original::kDesktopHeight), 80);
+    set(original::kScreenNumbers, 0);
+    ref<uint32_t>(original::kClearColour) = ref<uint32_t>(original::kWantedClearColour);
+    for (uint32_t i = 2; i < 6; ++i) set(original::kScreenNumbers + i * 4, 1);
+    set_numbers(original::kPicture, 1);
+    original::show_picture();
+    set_numbers(original::kPictureOfLevel, 1);
+    original::show_picture();
+    ref<uint32_t>(original::kPassesOn) = 1;
+    create_frame_lists();
+    for (uint32_t i = 0; i < 2; ++i) thrown(i) = ptr_to(create_pool(sizeof(ThrownThing), 900, 0, 0, 0));
+    ref<uint32_t>(original::kNamesFlag) = 1;
+    for (const addr part : original::kStartParts) if (!original::cdecl_call<int>(part)) return 0;
+    ref<uint32_t>(original::kDebugTextOn) = 1;
+    ref<uint32_t>(original::kDebugTextOn + 4) = 0x80202020;
+    ref<uint32_t>(original::kDebugTextOn + 8) = 1;
+    return 1;
+}
+int end_renderer() {
+    ref<uint32_t>(original::kRendererState) &= ~1u;
+    ref<uint32_t>(original::kDebugTextOn) = 0;
+    if (!original::end_scene_parts() || !original::end_materials()) return 0;
+    end_draw_lists();
+    if (!end_lights()) return 0;
+    if (ref<uint32_t>(original::kModelsReady + 4) & 1) {
+        destroy(ptr<Pool>(ref<addr>(original::kModelsReady + 8)));
+        ref<uint32_t>(original::kModelsReady + 4) &= ~1u;
+    }
+    if (!original::end_meshes() || !original::end_shaders()) return 0;
+    ref<uint32_t>(original::kNamesFlag) = 0;
+    for (uint32_t i = 0; i < 2; ++i) {
+        destroy(thrown(i).get());
+        thrown(i) = {};
+    }
+    original::end_device();
+    destroy(ptr<Pool>(ref<addr>(original::kFrameCallPool)));
+    return 1;
+}
+int show_frame() {
+    run_frame_list(0);
+    ref<uint32_t>(original::kDrawing) = 1;
+    ++ref<uint32_t>(original::kFrameNumber);
+    const int result = original::draw_everything();
+    ref<uint32_t>(original::kDrawing) = 0;
+    release_all_thrown();
+    return result;
+}
+void set_picture(float brightness, float contrast, float gamma) {
+    set(original::kPicture, brightness);
+    set(original::kPicture + 4, contrast);
+    set(original::kPicture + 8, gamma);
+    original::show_picture();
+}
+uint32_t clock_time() { return ref<uint32_t>(original::kClock); }
+} // namespace xmn::zge

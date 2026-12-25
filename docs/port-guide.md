@@ -81,6 +81,18 @@ runs again with other garbage on a moved stack, and words that it does not repea
 `port::garbage(place, bytes)` and say why in a comment. `functions.txt` counts both (`garbage`). A function that calls back into any part of the
 game (a visitor of a list) calls `port::call_at_depth(bytes)` before: the callback then finds the stack as in the original.
 
+**What old stack holds.** Some functions read words of their frame that they never set, so a result depends on what earlier calls left there. Make that
+exact instead of excusing it, with the tools in `port/port.h`:
+
+- `call_at_depth(bytes)` places the next call of original code where the original has it. `Deeper(bytes)` does that for everything that happens while
+  one rewritten function calls another one directly. Count what the original pushes, return address and arguments of the call included.
+- `AlignedFrame(alignment, bytes)` gives the local variables of a function that begins with `push ebp; mov ebp, esp; and esp, -alignment` the place
+  they had, `frame.at<T>(offset)` for `[esp + offset]`.
+- Better still, find the one function that hands the unset word on, rewrite it and mark exactly that word with `port::garbage`, naming the instruction.
+  `port::watch` marks it as well when the original of that function runs inside another comparison (`zge::body_updated`).
+- `undefined_number()` is the last resort: a NaN in a comparison, which excuses every word it gets into. Each use names in a comment the instruction that
+  shows that the original never sets the value, and the number must reach neither a branch nor anything that matters later. At present nothing uses it.
+
 **Pictures.** The logs and the comparison of memory do not see everything that a player sees: a wrong light direction, for example, changes neither. After
 changes in the scene, lights, effects, menus or drawing, compare pictures of the same step with `XMN_PORT=native` and `XMN_PORT=original` on the software
 driver (`shot` in a script with `--lockstep`, or `scripts/parity/parity.py`) in at least three levels.

@@ -28,7 +28,9 @@ code for other situations, editors, consoles, or parts of libraries that the gam
 | `reset` of every level and what belongs to it (`heroes`) | no recorded mission starts a level again; such recordings are being made |
 | helpers that only new code calls and no mission has reached alone yet | list: compare `functions.txt` with `.local/port/compared.txt` |
 
-One difference is open: `zge::update_scene_objects` leaves other garbage than the original in the fourth numbers of some object data, in 3 of 4,398 comparisons.
+One difference is intended: when a light turns, the original adds three words of old stack to its direction (`zge::light_updated`, 0x460ed0). In missions 1
+to 24 that happened 865,034 times. The words are mostly 1/30, an address and 0, else places in the world, and they change from step to step. We add
+0. All these lights were of kind 2, whose shader constants (0x487fc0) do not read the direction.
 
 Functions that only new code calls are compared by switching them on alone (`scripts/port/inner.sh`).
 
