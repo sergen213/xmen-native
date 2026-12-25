@@ -29,7 +29,7 @@ missions='
 07-AlkWOF   continue       next-mission             Alk.AlkWOD
 08-AlkWOD   continue       next-mission             Alk.AlkNCC
 09-AlkNCC   continue       next-mission-brawling    Alk.AlkNCD
-10-AlkNCD   continue       next-mission-right       Nuclear.NuclearA
+10-AlkNCD   continue       next-mission-relocation-right Nuclear.NuclearA
 11-NuclearA continue-right next-mission-2           Nuclear.NuclearB
 12-NuclearB continue       next-mission-hail        Nuclear.NuclearD
 13-NuclearD continue       next-mission-spread-left Samurai.SamuraiA

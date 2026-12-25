@@ -1,0 +1,8 @@
+# Alkali Lake, Nightcrawler: Dark Cerebro. Four Sentinels, which only the seeker drones can hurt: he lets a drone follow him, waits on
+# a Sentinel's shoulder until the drone stops, and teleports away before it explodes.
+wait_state play
+state
+wait_steps 55
+auto lure fuse 30 until won steps 12000
+auto wait until won steps 600
+state

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <map>
 
 namespace xmn::app::autopilot {
 namespace {
@@ -46,6 +47,7 @@ private:
             for (const Vec v : places) log(std::format("a teleport goes to {}, {:.1f} m away", text_of(v), length(v - w.player.position)));
         }
         else if (order.verb == "explore") explore(*order.place);
+        else if (order.verb == "lure") lure();
         else if (order.verb == "hop") travel();
         else teleport(*order.place, order.within, false);
     }
@@ -178,6 +180,69 @@ private:
             step();
         }
     }
+    // Sentinels feel no blows. Seeker drones follow him, stop close to him and explode two or three seconds later: he wakes one,
+    // teleports onto the Sentinel, waits there until the drone has stopped, and teleports away.
+    struct Drone { Vec place; int moving = 0, still = 0; bool awake = false; };
+    std::map<uint32_t, Drone> drones;
+    void lure() {
+        const int fuse = int(order.number("fuse", 25));
+        int tries = 0, rest = 0;
+        bool healing = false;
+        float health = -1;
+        while (!finished()) {
+            const Vec here = w.player.position;
+            const Thing* sentinel = nullptr;
+            for (const Thing& t : w.things)
+                if (t.brain.starts_with("HovSent") && !t.dead && t.health > 0 && (!sentinel || length(t.position - here) < length(sentinel->position - here))) sentinel = &t;
+            if (sentinel && sentinel->health != health) { health = sentinel->health; log(std::format("a Sentinel at {} has {:.0f} of {:.0f}, he has {:.0f}", text_of(sentinel->position), health, sentinel->max_health, w.player.health)); }
+            const Thing *chaser = nullptr, *asleep = nullptr;
+            bool armed = false, stopped = false;
+            for (const Thing& t : w.things) {
+                if (!t.is("xmenMobile") || t.dead || t.health <= 0) continue;
+                Drone& d = drones.try_emplace(t.address, Drone{t.position}).first->second;
+                const float moved = length(t.position - d.place), distance = length(t.position - here);
+                if (moved > 5) d = {t.position};  // another one in the same place of the memory
+                d.moving = moved > 0.03f ? d.moving + 1 : 0;
+                d.still = moved > 0.03f ? 0 : d.still + 1;
+                d.awake |= d.moving > 10;
+                d.place = t.position;
+                if (d.awake && distance < 7 && d.still > 3) (d.still >= fuse ? armed : stopped) = true;
+                const Thing*& best = d.awake ? chaser : asleep;
+                if (!best || distance < length(best->position - here)) best = &t;
+            }
+            if (!playing()) {}
+            else if (hop_rest > 0) hop(here);
+            else if (armed || stopped) { plan = "getting away from a drone"; flee(armed); }
+            // In the breaks he heals; once begun, until he is well or something comes.
+            else if ((w.player.health < 0.6f * w.player.max_health || (healing && w.player.health < 0.95f * w.player.max_health)) && (!chaser || length(chaser->position - here) > 9)) {
+                plan = "healing";
+                healing = true;
+                if (beat % 60 > 3) heal_button();
+                ++rest;
+                if (rest > 240) { healing = false; rest = 0; }
+            }
+            else if (sentinel && here.y < sentinel->position.y - 3 && flat_distance(here, sentinel->position) < 4) { plan = "waiting on the Sentinel"; tries = 0; escape = 0; }
+            else if (!chaser && asleep) { escape = 0; seek(asleep->position); }
+            else if (sentinel) {
+                plan = "going to the Sentinel";
+                look(sentinel->position);
+                press(LB);
+                if (++tries % 20 < 3) press(B);
+            }
+            step();
+        }
+    }
+    // Any place far enough from here; the more he has looked, the less he asks for.
+    int escape = 0;
+    // now: goes there at once; else he only finds one and keeps looking at it.
+    void flee(bool now) {
+        const bool good = w.can_teleport && length(w.teleport_to - w.player.position) > std::max(5.f, 11 - 0.15f * float(escape));
+        if (good && now) { escape = 0; start_hop(); }
+        if (good) return;
+        const float yaw = std::atan2(w.view.forward.x, w.view.forward.z) + 0.5f, pitch = escape % 40 < 20 ? -0.35f : 0.1f;
+        ++escape;
+        look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
+    }
     // Until the game offers the place. When it does not while he looks straight at it, he looks around it, further off each time.
     // give_up: after a while; otherwise the order's own limit ends it.
     bool aim(Vec place, float within, bool give_up) {
@@ -212,8 +277,8 @@ private:
         return true;
     }
 };
-constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"hop", Takes::Place}};
-constexpr std::string_view kNumbers[] = {"leap", "hunt"}; // how far away enemies may be for the teleport attack; for hopping after them
+constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"lure", Takes::Nothing}, {"hop", Takes::Place}};
+constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still
 } // namespace
 const Character nightcrawler{2, "Nightcrawler", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Nightcrawler>(s); }};
 } // namespace xmn::app::autopilot

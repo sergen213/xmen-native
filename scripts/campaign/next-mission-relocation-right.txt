@@ -1,0 +1,33 @@
+# As next-mission-right, for Nightcrawler after the boss of Alkali Lake: three mutation points go to relocation, the attacks after a
+# teleport, and the map opens with a notice about an unlocked file.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 60
+key Right
+wait_steps 60
+key Right
+wait_steps 60
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Right
+wait_steps 60
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
