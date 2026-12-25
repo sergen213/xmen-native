@@ -27,6 +27,7 @@ pid_t g_thread;
 Range g_ignored;
 std::vector<Range> g_garbage;
 std::vector<Pages> g_released;                             // blocks the code gave back: nobody may read them any more
+std::vector<Range> g_free;                                 // the same of the game's own allocators, in the current run
 std::vector<Range> g_ranges;                               // writable memory that is watched
 std::atomic<uint32_t> g_index[0x80000];                    // page number -> slot + 1
 
@@ -176,6 +177,7 @@ bool Journal::begin(Range ignored) {
         g_ranges = std::move(cut);
     }
     g_garbage.clear();
+    g_free.clear();
     g_released.clear();
     g_released.reserve(4096);
     watch_released_blocks(&g_released);
@@ -193,9 +195,21 @@ void Journal::rewind() {
         std::memcpy(ptr(g_slots[i].page), g_memory->before[i], kPage);
     }
     g_again = true;
+    g_free.clear();
     close_written_pages();
 }
 void Journal::ignore(Range r) { g_garbage.push_back(r); }
+void Journal::released(Range r) { if (r.last > r.first) g_free.push_back(r); }
+void Journal::taken(Range r) {
+    for (size_t i = g_free.size(); i-- > 0;) {
+        const Range old = g_free[i];
+        if (old.first >= r.last || old.last <= r.first) continue;
+        g_free[i] = g_free.back();
+        g_free.pop_back();
+        released({old.first, r.first});
+        released({r.last, old.last});
+    }
+}
 void Journal::stop() {
     watch_released_blocks(nullptr);
     if (g_key) {
@@ -214,7 +228,7 @@ std::vector<Difference> Journal::compare() {
     std::erase_if(g_released, [](const Pages& p) { return !is_released(p.first); });
     const auto matters = [](addr a) {
         const auto holds = [a](const auto& r) { return a >= r.first && a < r.last; };
-        return !holds(g_ignored) && std::ranges::none_of(g_garbage, holds) && std::ranges::none_of(g_released, holds);
+        return !holds(g_ignored) && std::ranges::none_of(g_garbage, holds) && std::ranges::none_of(g_released, holds) && std::ranges::none_of(g_free, holds);
     };
     const uint32_t n = std::min(g_used.load(), kMost);
     for (uint32_t i = 0; i < n; ++i) {

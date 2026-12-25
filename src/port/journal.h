@@ -22,6 +22,9 @@ public:
     static void restart();                                 // memory as at the start once more
     static void finish();                                  // leaves the first result in memory
     static void ignore(Range);                             // never a difference, until the next begin()
+    // Memory that an allocator of the game got back in the current run, and memory that it gave out: what is free at the end is no difference.
+    static void released(Range);
+    static void taken(Range);
     static void stop();                                    // stops recording and keeps what was written
     static bool foreign_write();                           // another thread wrote meanwhile: the comparison means nothing
     static bool active();

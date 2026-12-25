@@ -471,4 +471,27 @@ TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
     EXPECT_EQ(compare<&fill_and_hide_nothing>(old_stack(), use).different, 0u);
     EXPECT_EQ(compare<&fill_wrong>(old_stack(), use).different, 1u);
 }
+
+// ---- memory that the game gave back ---------------------------------------------------------------------
+int fill_and_release(int* self) { self[0] = 5; self[1] = 0; port::block_released(to_guest(self + 1), 4); return 1; }
+int fill_and_take_again(int* self) { fill_and_release(self); port::block_taken(to_guest(self), 8); return 1; }
+int fill_and_release_too_little(int* self) { self[0] = 5; self[1] = 0; port::block_released(to_guest(self + 1), 3); return 1; }
+int fill_and_take_part_again(int* self) { fill_and_release(self); port::block_taken(to_guest(self + 1), 1); return 1; }
+addr g_release;
+void release_nothing(int*) {}
+int fill_and_release_by_the_original(int* self) { self[0] = 5; self[1] = 0; port::Original<void(int*)>::call(g_release, Convention::Cdecl, self + 1); return 1; }
+TEST_F(Compare, FreeMemoryIsNotCompared) {
+    // mov dword [ecx],5; mov dword [ecx+4],0x07000007; mov eax,1; ret
+    const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0x07, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    EXPECT_EQ(compare<&fill_and_release>(original(), use).different, 0u);
+    EXPECT_EQ(compare<&fill_and_take_again>(original(), use).different, 1u);
+    EXPECT_EQ(compare<&fill_and_release_too_little>(original(), use).different, 1u);
+    EXPECT_EQ(compare<&fill_and_take_part_again>(original(), use).different, 1u);
+    g_release = code({0xc3, 0x90, 0x90, 0x90, 0x90});
+    port::watch(g_release, [](const Call& c, bool after) { if (after) port::block_released(c.args[0], 4); });
+    const port::Binding b[] = {port::bind<&release_nothing, Convention::Cdecl>(nullptr, g_release, "release")};
+    port::install(b, port::Mode::Check);
+    EXPECT_EQ(compare<&fill_and_release_by_the_original>(original(), use).different, 0u);
+}
 } // namespace

@@ -190,13 +190,18 @@ void Heap::reset() {
     first = to(&end);
     blocks = 0;
 }
+// For comparisons: everything but the FreeBlock that will stand in front.
+void tell_released(const UsedBlock* b) { port::block_released(b->region + sizeof(FreeBlock), b->size - sizeof(FreeBlock)); }
+void tell_taken(const UsedBlock* b) { port::block_taken(b->region, b->size); }
 void* Heap::allocate(uint32_t alignment, uint32_t bytes) {
     alignment = power_of_two(alignment);
     uint32_t whole = whole_size(alignment, bytes);
     auto* const piece = static_cast<FreeBlock*>(lower_bound(&space.by_size, &whole));
     if (!piece) return nullptr;
     UsedBlock* const b = cut_front(&space, piece, alignment, &whole);
-    return enter(*this, b, to_guest(piece), whole);
+    enter(*this, b, to_guest(piece), whole);
+    tell_taken(b);
+    return b + 1;
 }
 void* Heap::allocate_high(uint32_t alignment, uint32_t bytes) {
     alignment = power_of_two(alignment);
@@ -209,7 +214,9 @@ void* Heap::allocate_high(uint32_t alignment, uint32_t bytes) {
     if (piece == none) return nullptr;
     addr region = to_guest(piece);
     UsedBlock* const b = cut_back(&space, &region, alignment, &whole);
-    return enter(*this, b, region, whole);
+    enter(*this, b, region, whole);
+    tell_taken(b);
+    return b + 1;
 }
 void Heap::release(void* p) {
     const addr a = to_guest(p);
@@ -217,6 +224,7 @@ void Heap::release(void* p) {
     UsedBlock* const b = static_cast<UsedBlock*>(p) - 1;
     const addr region = b->region;
     const uint32_t bytes = b->size;
+    tell_released(b);
     b->previous->next = b->next;
     b->next->previous = b->previous;
     if (first.get() == b) first = b->next;
@@ -389,9 +397,11 @@ void* take(Pool* p) {
     remove(&p->unused, link);
     push_front(&p->used, link);
     p->most_used = int32_t(std::max(uint32_t(p->most_used), uint32_t(p->used.count)));
+    port::block_taken(to_guest(link + 1), p->bytes);
     return link + 1;
 }
 void give_back(Pool* p, void* element) {
+    port::block_released(to_guest(element), p->bytes);
     Link* const link = link_of(element);
     remove(&p->used, link);
     push_front(&p->unused, link);

@@ -38,6 +38,8 @@ struct Heap {
 };
 static_assert(sizeof(FreeSpace) == 0x34 && sizeof(Heap) == 0x78);
 
+void tell_released(const UsedBlock*);                     // to a comparison, see port::block_released
+void tell_taken(const UsedBlock*);
 void start_free(FreeSpace*, void* owner, addr from, uint32_t bytes); // one free piece, or none
 void put_free(FreeSpace*, addr region, uint32_t bytes);  // joins it with its neighbours
 
