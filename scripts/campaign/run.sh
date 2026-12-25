@@ -10,6 +10,8 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_
 (($# >= 2)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
 out=$1; shift
 [[ ! -e $out/state.log ]] || { echo "$out already holds a run" >&2; exit 2; }
+# With a save the menu takes another course. An aborted run may have left one.
+[[ $1 != new-profile || ! -e $out/data/saves/Save/Data.Dat ]] || { echo "$out already holds a saved game" >&2; exit 2; }
 mkdir -p "$out/data/saves"
 if [[ -n ${XMN_SAVES-} ]]; then
     saves=$XMN_SAVES
