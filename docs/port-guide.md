@@ -81,4 +81,8 @@ runs again with other garbage on a moved stack, and words that it does not repea
 `port::garbage(place, bytes)` and say why in a comment. `functions.txt` counts both (`garbage`). A function that calls back into any part of the
 game (a visitor of a list) calls `port::call_at_depth(bytes)` before: the callback then finds the stack as in the original.
 
+**Pictures.** The logs and the comparison of memory do not see everything that a player sees: a wrong light direction, for example, changes neither. After
+changes in the scene, lights, effects, menus or drawing, compare pictures of the same step with `XMN_PORT=native` and `XMN_PORT=original` on the software
+driver (`shot` in a script with `--lockstep`, or `scripts/parity/parity.py`) in at least three levels.
+
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.

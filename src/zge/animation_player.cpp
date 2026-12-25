@@ -57,11 +57,10 @@ void drop_overlays(AnimatedObject* a) {
     a->overlays = {};
 }
 GraphicObject* seen_part(const SceneObject* o) {        // of a model
-    if ((o->flags & SceneObject::KindMask) != SceneObject::Model || !o->target) return nullptr;
+    if (o->kind() != SceneObject::Model || !o->target) return nullptr;
     return static_cast<const ModelInstance*>(o->target.get())->root();
 }
 constexpr StepDone kDone{original::kStepDone};
-constexpr uint32_t kSkinned = 5, kSkinnedStill = 0x800, kSkinnedMoves = 0x400; // a kind of scene object and its flags
 } // namespace
 
 Tree& animated_objects() { return ref<Tree>(original::kAnimatedObjects); }
@@ -118,13 +117,13 @@ int play(SceneObject* o, uint32_t pose, Animation* animation, float blend, uint3
     }
     set_listener(r->run, &r->listener, layer->pose.get());
     push_back(&a->requests, r);
-    if ((o->flags & SceneObject::KindMask) == kSkinned) o->flags = (o->flags & ~kSkinnedStill) | kSkinnedMoves;
+    if (o->kind() == SceneObject::Skinned) o->flags = (o->flags & ~SceneObject::SkinStill) | SceneObject::SkinMoves;
     return 1;
 }
 int play_main(SceneObject* o, Animation* animation, float blend, uint32_t flags, addr stepped, void* context) { return play(o, Pose::kMain, animation, blend, flags, stepped, context); }
 
 void remove(AnimatedObject* a) {
-    original::update_scene_object(a->object());
+    update(a->object());
     original::skin_again(a->object(), 0, 1);
     for (const AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) stop_all(l->pose.get());
     if (TreeNode* const n = find(&animated_objects(), &a->key)) erase(&animated_objects(), n);
@@ -164,7 +163,7 @@ void end_reached(AnimatedObject* a, AnimationLayer* l) {
         step(o, l->pose.get(), 0, kDone);
     } else if (!a->keeps_last) {
         drop_requests(a, l);
-        if ((o->flags & SceneObject::KindMask) == kSkinned) o->flags &= ~(kSkinnedStill | kSkinnedMoves);
+        if (o->kind() == SceneObject::Skinned) o->flags &= ~(SceneObject::SkinStill | SceneObject::SkinMoves);
         a->still = 0;
     }
 }

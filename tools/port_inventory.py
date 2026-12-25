@@ -42,10 +42,16 @@ class Image:
     def is_code(self, address):
         return address is not None and self.start <= address < self.end
 
+    def is_jump_table(self, address):
+        """Two addresses of code in a row; the first bytes of a function can look like one."""
+        return self.is_code(self.word(address)) and self.is_code(self.word(address + 4))
+
     def may_start(self, address):
         """The compiler starts functions at multiples of 16, behind padding or directly behind the end of another one."""
-        if not self.is_code(address) or address % 16 or address == self.start:
+        if not self.is_code(address) or address % 16:
             return False
+        if address == self.start:
+            return True
         at = address - self.start
         return self.text[at - 1] in (0xCC, 0x90, 0xC3) or self.text[at - 3] == 0xC2 or self.text[at - 5] == 0xE9
 
@@ -57,6 +63,14 @@ def readable(name):
 
 
 def virtual_tables(image, known):
+    inside = bytearray(len(image.text) // 16 + 1)          # multiples of 16 in the middle of a known function
+    for at, (_, size, _) in known.items():
+        if image.is_code(at):
+            for k in range((at - image.start) // 16 + 1, min((at - image.start + size - 1) // 16 + 1, len(inside))):
+                inside[k] = 1
+    # Behind a jump table there is no padding, so the bytes in front say nothing.
+    method = lambda f: f in known or (image.is_code(f) and f % 16 == 0 and not inside[(f - image.start) // 16] and image.text[f - image.start] not in (0xCC, 0x90, 0)
+                                      and not image.is_jump_table(f))
     """Run-time type information of Visual C++: type name <- locator <- word before each virtual table."""
     types = {}
     for m in re.finditer(rb"\.\?A[VUW][^\0]{1,400}\0", image.data):
@@ -74,7 +88,7 @@ def virtual_tables(image, known):
     for at, (name, offset, hierarchy) in sorted(starts.items()):
         methods = []
         # Behind the table come constants, and some of them look like addresses of code.
-        while ((f := image.word(at + 4 * len(methods))) in known or image.may_start(f)) and (not methods or at + 4 * len(methods) + 4 not in starts):
+        while method(f := image.word(at + 4 * len(methods))) and (not methods or at + 4 * len(methods) + 4 not in starts):
             methods.append(f)
         if methods:
             tables.append((at, name, offset, methods, base_names(image, types, hierarchy)))
@@ -88,6 +102,11 @@ def base_names(image, types, hierarchy):
         described = image.word(array + 4 * i)
         names.append(types.get(image.word(described), "?") if described else "?")
     return names[1:]
+
+
+def nearby(known, at):
+    """Functions that may reach up to this place."""
+    return (b for b in range(at - 4096, at) if b in known)
 
 
 def owner_of(method, places, bases):
@@ -105,6 +124,14 @@ def functions(args):
     for line in open(args.index):
         if m := re.match(r"([0-9a-f]{8}) (\S+) size=(\d+) callers=(.*)", line):
             known[int(m[1], 16)] = (m[2], int(m[3]), re.findall(r"\b[0-9a-f]{8}\b", m[4]))
+    # The index lets some functions begin a few bytes late, behind their first instructions.
+    for at in [a for a in known if image.is_code(a) and a % 16 and (a & ~15) not in known and image.text[(a & ~15) - image.start] not in (0xCC, 0x90, 0)]:
+        start = at & ~15
+        behind_padding = start > image.start and image.text[start - image.start - 1] in (0xCC, 0x90)
+        begins_there = image.text[at - image.start : at - image.start + 2] == b"\x8b\xff"  # mov edi, edi
+        if behind_padding and not begins_there and not any(start - 4096 < b < start < b + known[b][1] for b in nearby(known, start)):
+            name, size, callers = known.pop(at)
+            known[start] = (name, size + at - start, callers)
     tables = virtual_tables(image, known)
     bases = {name: base for _, name, offset, _, base in tables if offset == 0}
     places = collections.defaultdict(list)
@@ -123,7 +150,7 @@ def functions(args):
                 if image.text[value - image.start - 1] in (0xCC, 0x90, 0xC3):
                     found[value] = "pointer"
     for k in range(0, len(covered) - 3, 16):  # the compiler starts functions at multiples of 16, after padding
-        if not covered[k] and image.text[k] not in (0xCC, 0x90, 0) and image.start + k not in found and k and image.text[k - 1] in (0xCC, 0x90):
+        if not covered[k] and image.text[k] not in (0xCC, 0x90, 0) and image.start + k not in found and image.start + k not in known and (k == 0 or image.text[k - 1] in (0xCC, 0x90)):
             found[image.start + k] = "gap"
 
     def extent(at, stop):
@@ -137,14 +164,38 @@ def functions(args):
                 return after - at
         return 0
 
+    # What a known function calls is a function, too. New ones may call more.
+    looked, waiting = set(), sorted(set(known) | set(found))
+    while waiting:
+        every = sorted(set(known) | set(found))
+        targets = set()
+        for at in waiting:
+            looked.add(at)
+            if not image.is_code(at) or (at in found and image.is_jump_table(at)):
+                continue
+            following = bisect.bisect_right(every, at)
+            stop = min(every[following] if following < len(every) else image.end, at + (known[at][1] if at in known else 0x4000))
+            for _, _, name, operand in machine.disasm_lite(image.text[at - image.start : stop - image.start], at):
+                if name == "call" and operand.startswith("0x") and image.is_code(target := int(operand, 16)):
+                    targets.add(target)
+                elif name in ("push", "mov") and (m := re.search(r"(?:^|, )0x([0-9a-f]{6})$", operand)) and image.may_start(target := int(m[1], 16)) and not image.is_jump_table(target):
+                    targets.add(target)                    # handed on as a function to call later
+                elif at in found and name in ("int3", "ret"):
+                    break
+        new = {t for t in targets if t not in known and t not in found and (t % 16 == 0 or image.text[t - image.start - 1] in (0xCC, 0x90, 0xC3))}
+        found |= {t: "called" for t in new}
+        waiting = sorted(new)
+
+    found |= {at: "called" for at in rewritten() if at not in known and at not in found}  # somebody has read their code
+
     # Some words of data only look like an address: what lies inside an earlier function is none.
-    certain = sorted(a for a in set(known) | {f for f, how in found.items() if how == "virtual"} if image.is_code(a))
+    certain = sorted(a for a in set(known) | {f for f, how in found.items() if how in ("virtual", "called")} if image.is_code(a))
     rows, inside = [], 0
     for at in sorted(set(certain) | set(found)):
         name, size, callers = known.get(at, ("", 0, []))
         if at not in certain and at < inside:
             continue
-        if at not in certain and image.is_code(image.word(at)):
+        if at not in certain and image.is_jump_table(at):
             continue  # the jump table of a switch
         following = bisect.bisect_right(certain, at)
         size = size or extent(at, certain[following] if following < len(certain) else image.end)
@@ -180,7 +231,7 @@ def load():
     first_caller = collections.defaultdict(set)
     for line in open(ROOT / ".local/port/used.txt"):
         at, caller = (int(x, 16) for x in line.split())
-        first_caller[at].add(caller)
+        first_caller[at if at in rows else at & ~15].add(caller)  # recorded before a late start was corrected
     return rows, first_caller
 
 
@@ -199,13 +250,16 @@ def report(args):
     for at in set(done) - set(rows):
         print(f"warning: {done[at]} is bound to {at:#x}, which is no known function")
     line = lambda name, members: [name, len(members), sum(rows[a]["size"] for a in members) // 1024]
-    print("| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code |\n|---|---:|---:|---:|---:|---:|---:|---:|")
+    # Written by the merges: every function that ran beside the original without a difference.
+    compared = ROOT / ".local/port/compared.txt"
+    compared = {int(l.split()[0], 16) for l in open(compared)} if compared.exists() else set()
+    print("| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|")
     for name, first, last in AREAS + [("**Together**", 0, 1 << 32)]:
         members = [a for a in rows if first <= a < last]
         entered, new = [a for a in members if a in used], [a for a in members if a in done]
         bytes_used, bytes_new = (sum(rows[a]["size"] for a in s if a in used) for s in (entered, new))
         values = line(name, members) + line("", entered)[1:] + line("", new)[1:]
-        print("| " + " | ".join(map(str, values)) + f" | {100 * bytes_new / max(bytes_used, 1):.1f} % |")
+        print("| " + " | ".join(map(str, values)) + f" | {100 * bytes_new / max(bytes_used, 1):.1f} % | {len([a for a in new if a not in compared])} |")
 
 
 def owners_of_calls(rows):

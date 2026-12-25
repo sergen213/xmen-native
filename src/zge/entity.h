@@ -3,42 +3,11 @@
 // object, a body of the physics or a light. The virtual table belongs to the original until every class of the game is rewritten.
 #include "zge/containers.h"
 #include "zge/math.h"
+#include "zge/scene.h"
 
 namespace xmn::zge {
 struct Entity;
-// Objects of the scene ("zobj"), of the renderer and of the physics. Only what entities need.
-struct Pose;
-struct SceneObject;
-struct SceneType {                                      // functions of a kind of objects; any may be missing
-    Callback<int(void*)> unknown_00, removed, unknown_08;
-    Callback<void(void*, const Vector*)> moved;
-    Callback<void(void*, const Quaternion*)> turned;
-    Callback<int(void*)> unknown_14, unknown_18;
-    Callback<uint32_t(void*)> name;
-    uint32_t unknown_20;
-    Callback<const char*(SceneObject*)> text;
-    Callback<void(SceneObject*, uint32_t*)> bone_names;
-    Callback<uint32_t(SceneObject*)> bone_count;
-    Callback<void(SceneObject*, Pose*)> posed;
-};
-struct SceneFamily { Ptr<SceneObject> parent; uint32_t bone; Ptr<SceneObject> sibling, child; };
-struct SceneObject {
-    enum Kind : uint32_t { Model = 1, Light = 2, Body = 4, KindMask = 0x1f };
-    enum Flag : uint32_t { Hidden = 0x20, Still = 0x80, Changed = 0x100 };
-    uint32_t flags;
-    uint32_t unknown_04[3];
-    Vector place;
-    Quaternion turn;
-    Ptr<SceneFamily> family;
-    Ptr<SceneType> type;
-    AnyPtr target;                                      // depends on the kind
-    uint32_t name;
-    uint32_t unknown_40[2];
-    Ptr<Pose> poses;                                    // the first one is on screen, the others are mixed into it
-    Ptr<Entity> entity;
-    uint32_t unknown_50[4];
-};
-static_assert(sizeof(SceneObject) == 0x60);
+// Objects of the renderer and of the physics. Only what entities need.
 struct GraphicObject;
 struct GraphicLinks { Ptr<GraphicObject> child, sibling, parent; };
 struct GraphicObject {

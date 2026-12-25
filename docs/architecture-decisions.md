@@ -26,5 +26,5 @@ reference: original and new functions run side by side on the same state, functi
 
 - The user first wanted this version finished and packaged, then asked for the rewrite at once.
 - The recorded campaign is the test: missions 1 to 24 must repeat their course step by step. A run takes about three minutes.
-- Those runs also tell which functions the game enters: 13,495 of 20,778. The others come last.
+- Those runs also tell which functions the game enters: 13,534 of 20,863. The others come last.
 - Open: Havok 3, and the publication of reconstructed code, which only the user can decide.

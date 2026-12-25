@@ -1,0 +1,274 @@
+#include "world/weapons.h"
+#include "world/definitions.h"
+#include "world/geometry.h"
+
+namespace xmn::world {
+namespace {
+x87 length_xzy(const Vec& v) { return root((v.x * x87(v.x) + v.z * x87(v.z)) + v.y * x87(v.y)); }
+
+Vec muzzle_place(const ProjectileWeapon* w, const Vec& own) {
+    if (w->muzzle)
+        if (const addr bone = original::find_child(w->owner->call<addr>(6), w->muzzle)) return original::matrix_of_child(bone)->position;
+    return {float(own.x + x87(0)), float(own.y + x87(-0.5f)), float(own.z + x87(0)), 0};
+}
+// A turn around the line of fire moves the point 19 metres ahead aside: less than half a metre when the shot shall hit, up to one otherwise.
+Vec spread(const Vec& from, const Vec& toward, bool hits) {
+    Vec ahead = difference(toward, from), side;
+    x87 z;
+    if (const x87 length = length_xzy(ahead); length > 0) {
+        const x87 part = 1 / length;
+        ahead.x = ahead.x * part;
+        ahead.y = ahead.y * part;
+        z = ahead.z * part;
+    } else {
+        normalize(ahead, length);
+        z = ahead.z;
+    }
+    ahead = {float(ahead.x * x87(19)), float(ahead.y * x87(19)), float(z * 19), 0};
+    const x87 none = ahead.y * x87(0);
+    side = {float(none - ahead.z * x87(-1)), float(ahead.z * x87(0) - ahead.x * x87(0)), float(ahead.x * x87(-1) - none), 0};
+    normalize(side, root((side.z * x87(side.z) + side.y * x87(side.y)) + side.x * x87(side.x)));
+    const float angle = int16_t(next_random()) * x87(kRadiansPerStep);
+    const x87 part = random_part();
+    const float radius = (hits ? part : part + 1) * 0.5f;
+    const float aside = zge::cosine(angle) * radius, up = zge::sine(angle) * radius;
+    side = scaled(side, aside);
+    const x87 flat = up * x87(0);
+    const float down = -up, flat_z = flat;
+    const float ahead_z = ahead.z + x87(from.z);
+    Vec to{float(side.x + (ahead.x + x87(from.x))), float(side.y + (ahead.y + x87(from.y))), float(side.z + x87(ahead_z)), 0};
+    return {float(flat + to.x), float(down + x87(to.y)), float(flat_z + x87(to.z)), 0};
+}
+}
+
+int will_hit(ProjectileWeapon* w) {
+    return !w->sure_misses && !(random_part() > w->hit_chance);
+}
+int meeting_place(Vec* to, const Vec* from, float speed, const Vec* target, const Vec* velocity) {
+    const Vec& v = *velocity;
+    const float a = v.x * x87(v.x) + v.y * x87(v.y) + v.z * x87(v.z) - speed * x87(speed);
+    if (near_zero(a)) return 0;
+    const x87 x = target->x - x87(from->x), y = target->y - x87(from->y), z = target->z - x87(from->z);
+    const x87 twice = x * v.x + z * v.z + y * v.y;
+    const x87 b_exact = twice + twice;
+    const float b = b_exact;
+    const float inside = b_exact * b - (z * z + y * y + x * x) * a * 4;
+    x87 root = 0;
+    if (!near_zero(inside)) {
+        if (inside < 0) return 0;
+        root = world::root(absolute(inside));
+    }
+    const x87 below = x87(a) + a;
+    const float first = (root - b) / below;
+    x87 time = (-x87(b) - root) / below;
+    if (!(time > 0)) {
+        if (!(first > 0)) return 0;
+        time = first;
+    } else if (first > 0 && first < time) time = first;
+    to->x = time * v.x + target->x;
+    to->y = time * v.y + target->y;
+    to->z = time * v.z + target->z;
+    return 1;
+}
+// ---- the component
+ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t unknown_20, uint32_t bone, WeaponSounds* sounds) {
+    w->unknown_04 = w->shown = 1;
+    w->unknown_0c = 0;
+    w->owner = {};
+    w->begin_time = w->end_time = 0;
+    w->table = original::kProjectileWeaponTable;
+    w->sounds = to_ptr(sounds);
+    const addr sound = guest::to_guest(&w->sound);
+    original::construct_sound_slot(sound);
+    original::construct_sound_slot(sound + 8);
+    w->sound.flags &= ~1;
+    w->sound.since = -1;
+    guest::ref<uint8_t>(sound + 0x10) &= ~1;
+    w->figure_name = figure;
+    w->unknown_20 = unknown_20;
+    w->bone_name = bone;
+    w->clip = w->loaded = 20;
+    w->figure = 0;
+    w->sound_is_flat &= ~1;
+    w->unknown_48[0] = 0;
+    w->target = {};
+    w->unknown_40[0] = w->unknown_40[1] = 0;
+    w->most_ammunition = 100;
+    w->fire_time = w->burst_delay = 0.5f;
+    w->reload_time = 1.5f;
+    w->burst = 3;
+    w->fired = 0;
+    w->wait = 0;
+    w->stops = 0;
+    w->aims_ahead = 1;
+    w->next_hits = 0;
+    original::identity_rotation(&w->aim_turn);
+    w->state = ProjectileWeapon::Ready;
+    w->target_velocity = {};
+    w->projectile = 14;                                    // none
+    w->random_clip = w->attached = 0;
+    w->hit_chance = 0;
+    w->unknown_d4 = w->muzzle = 0;
+    w->instance = w->bone = w->muzzle_figure = 0;
+    w->shoots_level = w->does_not_lead = 0;
+    return w;
+}
+ProjectileWeapon* destroy_gun(ProjectileWeapon* w, uint32_t free) {
+    w->table = original::kProjectileWeaponTable;
+    const addr sound = guest::to_guest(&w->sound);
+    original::destruct_sound_slot(sound + 8);
+    original::destruct_sound_slot(sound);
+    if (free & 1) zge::operator_delete(w);
+    return w;
+}
+void attach_gun(ProjectileWeapon* w, AIEntity* owner) {
+    w->owner = to_ptr(owner);
+    w->skeleton = original::skeleton_of(owner->model());
+    if (w->figure_name) {
+        w->bone = original::find_bone(w->skeleton, w->bone_name);
+        w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
+        w->instance = original::instance_of_figure(w->figure);
+        original::set_visible(w->figure, 1);
+        if (w->instance) original::prepare_instance(w->instance, 0, 1);
+        original::attach_figure(w->figure, owner->model(), w->bone);
+        original::move_figure(w->figure, &original::nowhere());
+        Local<Vec> turn;
+        original::rotation_of(&*turn, original::figure_rotation());
+        original::turn_figure(w->figure, &*turn);
+    } else w->muzzle_figure = original::find_child(owner->model(), w->bone_name);
+    w->attached = 1;
+    w->speed = port::virtual_call<float>(original::projectile_kind(w->projectile), 1);
+    w->fired = 0;
+    w->wait = 0;
+    if (w->random_clip) {
+        const x87 part = random_part();
+        const uint32_t half = w->clip / 2;
+        w->loaded = uint32_t(int32_t(float(part * half))) + half;
+    } else w->loaded = w->clip;
+    w->stops = 0;
+    w->aims_ahead = 1;
+    w->next_hits = 0;
+    original::identity_rotation(&w->aim_turn);
+    w->state = ProjectileWeapon::Ready;
+    w->target_velocity = {};
+}
+void detach_gun(ProjectileWeapon* w) {
+    if (!w->figure) return;
+    original::stop_animations(w->figure);
+    original::destroy_figure(w->figure, 0xffff);
+    w->figure = 0;
+}
+void show_gun_figure(ProjectileWeapon* w, uint32_t on) {
+    if (w->shown == on) return;
+    w->shown = on;
+    if (w->figure) original::set_visible(w->figure, on);
+    if (w->instance) original::show_instance(w->instance, on, 1);
+    if (!on) w->state = ProjectileWeapon::Hidden;
+    else if (w->state == ProjectileWeapon::Hidden) w->state = ProjectileWeapon::Ready;
+}
+void animate_gun(ProjectileWeapon* w, uint32_t name, uint32_t blend, uint32_t flags, uint32_t, uint32_t) {
+    if (w->figure) original::play_animation(w->figure, name, blend, flags, 0, 0);
+}
+int shoot_once(ProjectileWeapon* w, AIEntity* target) {
+    if (w->state != ProjectileWeapon::Ready) return 0;
+    w->sound_is_flat &= ~1;
+    w->target = to_ptr(target);
+    const int flies = w->call<int>(10, target);
+    if (flies) {
+        w->wait = w->fire_time;
+        w->state = ProjectileWeapon::FiresOnce;
+    }
+    return flies;
+}
+int shoot_burst(ProjectileWeapon* w, AIEntity* target) {
+    if (w->state != ProjectileWeapon::Ready) return 0;
+    w->sound_is_flat |= 1;
+    w->target = to_ptr(target);
+    const int flies = w->call<int>(10, target);
+    if (flies) {
+        w->wait = w->fire_time;
+        w->left_in_burst = w->burst - 1;
+        w->state = ProjectileWeapon::FiresBurst;
+    }
+    return flies;
+}
+int stop_burst(ProjectileWeapon* w) { return w->stops = 1; }
+int reload_gun(ProjectileWeapon* w) {
+    if (w->sounds->shot) {
+        const addr sound = w->sounds->shot + 4;
+        const Vec* const where = original::voice_place(w->owner.get(), w->owner->voice_bone);
+        const bool too_soon = w->sound.since != -1 && w->sound.since < guest::ref<float>(sound + 0x34);
+        if (!too_soon && w->sound.flags & 1) {
+            original::start_sound(&w->sound, sound, 0, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
+            w->sound.flags &= ~1;
+            w->sound.since = 0;
+        }
+    }
+    w->wait = w->reload_time;
+    w->state = ProjectileWeapon::Reloads;
+    return 1;
+}
+void forget_gun(ProjectileWeapon* w) { w->attached = 0; }
+void set_muzzle(ProjectileWeapon* w, uint32_t bone) { w->muzzle = bone; }
+void collect_gun_body(ProjectileWeapon* w, void* array) {
+    const addr body = w->instance ? original::body_of_instance(w->instance) : 0;
+    if (body) static_cast<Array<addr>*>(array)->push_back(body + 0x14);
+}
+
+int shoot(ProjectileWeapon* w, AIEntity* target) {
+    AIEntity* const owner = w->owner.get();
+    if (!w->loaded) {
+        if (!w->sounds->shot) return 0;
+        const addr sound = w->sounds->shot + 4;
+        const Vec* const where = original::voice_place(owner, guest::ref<addr>(guest::to_guest(owner) + 0x64));
+        if (w->sound.since != -1 && w->sound.since < guest::ref<float>(sound + 0x34)) return 0; // too soon
+        original::start_sound(&w->sound, sound, 0, where, 0, 0, 0, 0, 0, 0, 0, 1, 0);
+        original::play_sound(guest::ptr(sound + 0x2c), where, 0, 0, 1.0f);
+        w->sound.flags |= 1;
+        w->sound.since = 0;
+        return 0;
+    }
+    Local<Vec> goal, own, muzzle, aim, direction, rotation;
+    *goal = {};
+    *own = {};
+    if (const Vec* const p = target->call<const Vec*>(13)) goal->x = p->x, goal->y = p->y, goal->z = p->z;
+    if (const Vec* const p = owner->call<const Vec*>(13)) own->x = p->x, own->y = p->y, own->z = p->z;
+    // The fourth word of the muzzle's place is garbage in the original; it travels through the sound into the picture of the shot.
+    *muzzle = muzzle_place(w, *own);
+    muzzle->w = 0;
+    if (auto* const character = original::cast<AIEntity>(target, original::kCharacterType)) {
+        const Vec& moves = original::character_velocity(character);
+        w->target_velocity.x = moves.x;
+        w->target_velocity.y = moves.y;
+        w->target_velocity.z = moves.z;
+        character->call<void>(32, &*goal);
+    } else {
+        w->target_velocity = {};
+        goal->y = goal->y + x87(-1);
+    }
+    *aim = {};
+    if (w->does_not_lead || !meeting_place(&*aim, &*muzzle, w->speed, &*goal, &w->target_velocity)) *aim = *goal;
+    if (w->shoots_level) aim->y = muzzle->y;
+    *aim = spread(*muzzle, *aim, w->next_hits != 0);
+    *direction = difference(*aim, *muzzle);
+    normalize(*direction, length_xzy(*direction));
+    Local<Matrix> turned;
+    basis_along(&*turned, &*direction);
+    original::rotation_of(&*rotation, &*turned);
+    original::throw_projectile(w->projectile, &*muzzle, &*rotation, 0, owner, target, w->damage, 0);
+    port::garbage(guest::ptr(original::newest_projectile() + 0xdc), 4);
+    --w->loaded;
+    ++w->fired;
+    if (w->sure_misses) --w->sure_misses;
+    w->next_hits = will_hit(w);
+    if (w->sounds->shot) {
+        const addr sound = w->sounds->shot + 4;
+        if (w->sound.since == -1 || !(w->sound.since < guest::ref<float>(sound + 0x34))) {
+            original::start_sound(&w->sound, sound, 1, &*own, 0, !(w->sound_is_flat & 1), 1, 0, 0, 0, 0, 1, 0);
+            w->sound.flags |= 1;
+            w->sound.since = 0;
+        }
+    }
+    return 1;
+}
+} // namespace xmn::world
