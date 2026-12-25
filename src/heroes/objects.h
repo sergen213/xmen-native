@@ -53,7 +53,7 @@ struct HealthState {
     uint32_t table;
     uint8_t unknown_04[8];
     int32_t phase;                                 // c: of a boss
-    void set(float value) { port::virtual_call<void>(this, 3, value); }
+    void set(float value, uint32_t unknown_2 = 0) { port::virtual_call<void>(this, 3, value, unknown_2); }
     void clear_rules() { port::virtual_call<void>(this, 7); }
 };
 

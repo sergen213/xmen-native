@@ -39,9 +39,13 @@ uint32_t read_whole(ChunkReader* r, void* to) { return r->read_all(to); }
 uint32_t read_part(ChunkReader* r, void* to, uint32_t bytes) { return r->read(to, bytes); }
 
 constexpr port::Binding kFiles[] = {
+    function<&queue_work>(0x406170, "zge::queue_file_work"),
+    function<&start_files>(0x406370, "zge::start_files"),
+    function<&end_files>(0x406420, "zge::end_files"),
     registers<&path_in_system, At::Eax, At::Eax, At::Stack>(0x406220, "zge::path_in_system"),
     registers<&system_of, At::Eax, At::Ebx>(0x4064a0, "zge::system_of"),
     function<&exists>(0x406670, "zge::exists"),
+    function<&open>(0x406770, "zge::open"),
     function<pick<int(File*, addr)>(&close)>(0x406970, "zge::File.close"),
     function<pick<uint32_t(File*, void*, uint32_t, addr)>(&read)>(0x4069d0, "zge::File.read"),
     function<pick<int(File*, int32_t, uint32_t, addr)>(&seek)>(0x406aa0, "zge::File.seek"),

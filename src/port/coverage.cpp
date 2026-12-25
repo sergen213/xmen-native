@@ -18,6 +18,7 @@ Place* g_places;                                   // sorted by address
 size_t g_count;
 Hit* g_hits;
 std::atomic<uint32_t> g_hit_count{0};
+std::vector<addr> g_changed;
 constexpr uint8_t kBreakpoint = 0xcc;
 
 // In the signal handler, with the guest's thread pointer: no errno, no thread-local data.
@@ -46,7 +47,8 @@ void coverage_begin() {
     std::ranges::sort(found);
     found.erase(std::ranges::unique(found).begin(), found.end());
     // A jump to our own code: the function is replaced already, and code that restores it must not find a breakpoint.
-    std::erase_if(found, [](addr at) { return ref<uint8_t>(at) == 0xe9 && !module_at(at + 5 + ref<uint32_t>(at + 1)); });
+    // Such a function was changed because the game uses it, so it counts as entered.
+    std::erase_if(found, [](addr at) { return ref<uint8_t>(at) == 0xe9 && !module_at(at + 5 + ref<uint32_t>(at + 1)) && (g_changed.push_back(at), true); });
     g_count = found.size();
     g_places = new Place[g_count]{};
     g_hits = new Hit[g_count]{};
@@ -66,6 +68,7 @@ void coverage_end() {
     if (!f) { log::error(log::Cat::Compat, "coverage: cannot write {}", path); return; }
     const uint32_t n = g_hit_count;
     for (uint32_t i = 0; i < n; ++i) std::fprintf(f, "%08x %08x\n", g_hits[i].at, g_hits[i].caller);
+    for (const addr at : g_changed) std::fprintf(f, "%08x 00000000\n", at);
     std::fclose(f);
     log::info(log::Cat::Compat, "coverage: {} of {} functions were entered", n, g_count);
 }

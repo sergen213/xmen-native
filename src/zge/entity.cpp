@@ -1,4 +1,5 @@
 #include "zge/entity.h"
+#include "zge/light.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
 #include "zge/original.h"
@@ -30,7 +31,7 @@ SceneObject* scene_object_with(const GraphicObject* root) {
     });
 }
 SceneObject* scene_object_with(const Light* l) {
-    return find_shown(l->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Light) ? o->target.value - 8 : 0) == to_guest(l); });
+    return find_shown(l->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Light) ? guest::to_guest(light_of(o)) : 0) == to_guest(l); });
 }
 SceneObject* scene_object_with(const Body* b) {
     return find_shown(b->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Body) ? o->target.value : 0) == to_guest(b); });
@@ -182,7 +183,7 @@ SceneObject* Entity::get_scene_object() {
     case WithModel:
     case WithObject: attach(scene_object_for_target()); break;
     case WithBody: {
-        SceneObject* const o = original::scene_object_for_body(body(), 0);
+        SceneObject* const o = create_body_object(body(), 0);
         scene_object = to(o);
         attach(o);
         break;
@@ -239,10 +240,10 @@ int Entity::set_place(const Vector* v) {
         copy_axes(&*m, body()->matrix);
         put(m->row[3]);
         m->row[3].w = body()->matrix.row[3].w;
-        original::move_body(body(), &*m);
+        move_body(body(), &*m);
         return 1;
     }
-    case WithLight: original::move_light(light(), v); return 1;
+    case WithLight: move_light(light(), v); return 1;
     }
     return 0;
 }
@@ -284,7 +285,7 @@ int Entity::set_matrix(const Matrix* axes) {
         copy_axes(&*m, *axes);
         if (kind == WithBody) {
             zge::set_row(&*m, body()->matrix.row[3]);
-            original::move_body(body(), &*m);
+            move_body(body(), &*m);
         } else {
             zge::set_row(&*m, object()->matrix.row[3]);
             original::set_object_matrix(object(), &*m);
@@ -295,7 +296,7 @@ int Entity::set_matrix(const Matrix* axes) {
         light()->direction.x = axes->row[2].x;
         light()->direction.y = axes->row[2].y;
         light()->direction.z = axes->row[2].z;
-        reinterpret_cast<uint32_t&>(reinterpret_cast<uint8_t*>(light())[0x32]) |= 4;
+        light()->flags |= Light::Changed;
         return 1;
     }
     return 0;
@@ -366,7 +367,7 @@ void* Entity::unknown_11() const {
     case WithModel:
     case WithObject: return word_14(object()->unknown_180);
     case WithBody: return word_14(body()->unknown_a0);
-    case WithLight: return light()->unknown_20.get();
+    case WithLight: return light()->extra.get();
     default: return nullptr;
     }
 }

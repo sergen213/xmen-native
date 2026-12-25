@@ -13,11 +13,13 @@ using port::method;
 // What every level has once: a mission object, the functions that the table of levels calls at its start and end, and three functions
 // that the scripts of the level call.
 template <addr Object> Mission* level() { return guest::ref<Ptr<Mission>>(Object).get(); }
-template <addr Object> void begin() { port::virtual_call<void>(level<Object>(), 1); }
-template <addr Object> void end() { port::virtual_call<void>(level<Object>(), 2); }
-template <addr Object> uint32_t update(uint32_t, addr seconds) { original::update_mission(level<Object>(), seconds); return 1; }
-template <addr Object> uint32_t reset(uint32_t, uint32_t) { original::reset_mission(level<Object>()); return 1; }
+// Everything that a level does happens inside these calls, so the stack is as deep there as in the original.
+template <addr Object> void begin() { port::call_at_depth(0); port::virtual_call<void>(level<Object>(), 1); }
+template <addr Object> void end() { port::call_at_depth(0); port::virtual_call<void>(level<Object>(), 2); }
+template <addr Object> uint32_t update(uint32_t, addr seconds) { port::call_at_depth(8); original::update_mission(level<Object>(), seconds); return 1; }
+template <addr Object> uint32_t reset(uint32_t, uint32_t) { port::call_at_depth(4); original::reset_mission(level<Object>()); return 1; }
 template <addr Object> uint32_t call_by_name(const uint32_t* function, addr data) {
+    port::call_at_depth(16);
     original::send_event(level<Object>(), uint32_t(Event::Call), *function, data);
     return 1;
 }

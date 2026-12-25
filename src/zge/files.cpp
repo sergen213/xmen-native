@@ -1,4 +1,6 @@
 #include "zge/files.h"
+#include "core/log.h"
+#include "zge/frame.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -8,15 +10,14 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-enum Work : uint32_t { WorkExists = 8, WorkClose = 12, WorkRead = 13, WorkSeek = 15, WorkSize = 17 };
+enum Work : uint32_t { WorkExists = 8, WorkOpen = 11, WorkClose = 12, WorkRead = 13, WorkSeek = 15, WorkSize = 17 };
 template <class T> uint32_t word(T v) { if constexpr (std::is_pointer_v<T>) return guest::to_guest(v); else return uint32_t(v); }
 // Gives the work to the thread that reads files. False: do it here.
 template <class... A> bool later(Work kind, addr done, A... args) {
     if (!done) return false;
-    const port::Temporary<addr> place;
-    *place = done;
     const uint32_t a[4] = {word(args)...};
-    return original::queue_file_work(kind, &*place, a[0], a[1], a[2], a[3]) != 0;
+    const FileDone after{done, 0};
+    return queue_work(kind, &after, a[0], a[1], a[2], a[3]) != 0;
 }
 void set_error(const char* text) {                      // only when somebody wants to know
     char* const last = ptr<char>(original::kFileError);
@@ -44,7 +45,65 @@ int close(File* f, addr done) {
     give_back(ptr<Pool>(ref<addr>(original::kFilePool)), f);
     return 1;
 }
-File* open(const char* path, uint32_t mode) { return static_cast<File*>(original::open_file(path, mode, 0)); }
+File* open(const char* path, uint32_t mode, addr done) {
+    if (later(WorkOpen, done, path, mode, done)) return ptr<File>(1); // only says that somebody works at it
+    if (std::strlen(path) >= sizeof(File::path)) {       // the original writes over the end of its own record
+        log::error(log::Cat::Filesystem, "the game cannot open a file whose name is longer than {} characters: {}", sizeof(File::path) - 1, path);
+        return nullptr;
+    }
+    const port::Temporary<Ptr<FileSystem>> system;
+    const char* const inside = path_in_system(path, &*system);
+    auto* const f = static_cast<File*>(take(ptr<Pool>(ref<addr>(original::kFilePool))));
+    f->unknown_00 = 0;
+    f->system = *system;
+    f->position = 0;
+    copy_text(f->path, path);
+    if ((*system)->open(f, inside, mode, done)) return f;
+    set_error("Error opening file:");
+    give_back(ptr<Pool>(ref<addr>(original::kFilePool)), f);
+    return nullptr;
+}
+int queue_work(uint32_t kind, const FileDone* done, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
+    if (!done->function || !ref<uint32_t>(original::kLater)) return 0;
+    auto& worker = ref<Ptr<FrameCall>>(original::kWorker);
+    if (!worker) {
+        worker = ptr_to(add_to(frame_list(FrameList::Files), 0x3f, original::kRunFileWork, nullptr, ptr<char>(original::kFileSource), 433));
+        worker->flags |= FrameCall::unknown_40000000;
+    }
+    struct QueuedWork { uint32_t kind, values[4]; FileDone done; };
+    *static_cast<QueuedWork*>(take(ptr<Pool>(ref<addr>(original::kWorkPool)))) = {kind, {a, b, c, d}, *done};
+    return 1;
+}
+int start_files() {
+    auto& count = ref<uint32_t>(original::kFileSystemCount);
+    auto* const systems = ptr<Ptr<FileSystem>>(original::kFileSystems);
+    if (!original::start_windows_files(&count)) return 0;
+    if (Pool* const nodes = create_pool(16, 16, 0, 0, 0)) { // the files of "rd00:"
+        ref<Ptr<Pool>>(original::kMemoryNodes) = ptr_to(nodes);
+        systems[count++].value = original::kMemoryFiles;
+    } else ref<addr>(original::kMemoryNodes) = 0;
+    Pool* const files = create_pool(sizeof(File), 8, 0, 0, original::kCloseFile);
+    ref<Ptr<Pool>>(original::kFilePool) = ptr_to(files);
+    if (!files) return 0;
+    ref<Ptr<Pool>>(original::kFinishedPool) = ptr_to(create_pool(36, 32, 0, 0, 0));
+    ref<Ptr<Pool>>(original::kWorkPool) = ptr_to(create_pool(28, 32, 0, 0, 0));
+    ref<addr>(original::kWorker) = 0;
+    ref<addr>(original::kFileLogPath) = 0;
+    ref<uint32_t>(original::kFilesReady) = 1;
+    ref<Ptr<FileSystem>>(original::kUsualFileSystem) = systems[0];
+    return 1;
+}
+int end_files() {
+    if (!ref<uint32_t>(original::kFilesReady)) return 1;
+    for (const addr pool : {original::kFinishedPool, original::kWorkPool, original::kFilePool, original::kMemoryNodes}) destroy(ptr<Pool>(ref<addr>(pool)));
+    ref<addr>(original::kMemoryNodes) = 0;
+    original::end_windows_files();
+    ref<addr>(original::kFilePool) = 0;
+    ref<addr>(original::kUsualFileSystem) = ~0u;
+    ref<uint32_t>(original::kFilesReady) = 0;
+    ref<uint32_t>(original::kBytesRead) = 0;
+    return 1;
+}
 FileSystem* system_of(const char* path) {
     if (std::strlen(path) >= 4) {
         const auto* const systems = ptr<Ptr<FileSystem>>(original::kFileSystems);

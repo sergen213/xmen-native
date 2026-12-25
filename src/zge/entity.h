@@ -41,27 +41,47 @@ struct ModelInstance {                                  // several graphic objec
     GraphicObject* root() const { return flags & 4 ? single.get() : parts->object.get(); }
 };
 static_assert(sizeof(ModelInstance) == 0x68);
+ModelPart* find_part(const ModelInstance*, uint32_t bone); // 0 if there is none
+struct Zone;                                             // a room of the level
 struct Body {
-    uint32_t unknown_00[5];
+    uint32_t unknown_00;
+    uint8_t flags;                                      // 1: hidden
+    uint8_t unknown_05;
+    uint16_t users;
+    uint32_t unknown_08[2];
+    Ptr<Zone> zone;
     uint32_t unknown_14[3];
     Matrix matrix;                                      // +20
-    uint32_t unknown_60[12];
+    Vector unknown_60, unknown_70, unknown_80;          // 60 and 80: also the place
     AnyPtr unknown_90;
     uint32_t name;                                      // +94
     uint32_t unknown_98[2];
     AnyPtr unknown_a0;
 };
 struct Light {
-    uint32_t unknown_00[5];
+    enum Kind : uint32_t { Everywhere = 0, Everywhere1 = 1, Limited = 2, LimitedWithExtra = 5 };
+    enum Flag : uint16_t { On = 1, ThrownAway = 2, Changed = 4, NotInSectors = 8, unknown_10 = 0x10, Negative = 0x20 };
+    Ptr<Light> next, previous;
+    uint8_t type, unknown_09[3];                        // 3: a light
+    uint8_t unknown_0c, unknown_0d;
+    uint16_t users;
+    uint32_t number;                                    // the upper 8 bits: of the level
     uint32_t name;                                      // +14
-    uint32_t unknown_18[2];
-    AnyPtr unknown_20;
-    uint32_t unknown_24[3];
-    uint32_t flags_30;                                  // bytes 2 and 3 are used
+    uint32_t unknown_18, extra_bytes;
+    AnyPtr extra;                                       // the file has it behind the light
+    uint32_t kind, last_search;
+    float radius;
+    uint16_t groups, flags;                             // groups: only seen by things that belong to one of them
     uint32_t unknown_34[3];
     Vector place;                                       // +40
     Vector direction;                                   // +50
+    float colour[4];
+    uint32_t parent_name, parent_bone;
+    uint32_t unknown_78, unknown_7c, unknown_80[4];
+    float unknown_90;
+    uint32_t unknown_94[11];
 };
+static_assert(sizeof(Light) == 0xc0);
 struct Placement {                                      // a place without anything that could be seen
     Vector place;
     Quaternion turn;
@@ -127,4 +147,8 @@ Entity* entity_of(const SceneObject*);
 int remove_scene_object(SceneObject*, void*);           // with everything below it; always 1
 void* brain_of(const Entity*);                         // of the thing that owns the graphic object
 uint32_t entity_type();
+
+Zone* zone_at(const Vector*);                           // 0: outside of all
+void move_body(Body*, const Matrix*);
+SceneObject* create_body_object(Body*, uint32_t listed); // listed: can be found by the name of the body
 } // namespace xmn::zge

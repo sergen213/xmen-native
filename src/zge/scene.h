@@ -25,8 +25,8 @@ struct SceneType {                                      // what the kinds of tar
 };
 struct SceneFamily { Ptr<SceneObject> parent; Ptr<ModelPart> part; Ptr<SceneObject> sibling, child; }; // part: the bone of the parent that carries it
 struct SceneObject {
-    enum Kind : uint32_t { Empty = 0, Model = 1, Light = 2, Body = 4, Skinned = 5, KindMask = 0x1f };
-    enum Flag : uint32_t { Hidden = 0x20, Attached = 0x80, Changed = 0x100, SkinMoves = 0x400, SkinStill = 0x800, KeepsTurn = 0x1000, TellsEnd = 0x2000, unknown_40000 = 0x40000 };
+    enum Kind : uint32_t { Empty = 0, Model = 1, Light = 2, Body = 4, Camera = 5, KindMask = 0x1f };
+    enum Flag : uint32_t { Hidden = 0x20, Attached = 0x80, Changed = 0x100, Listed = 0x200, PoseMoves = 0x400, PoseStill = 0x800, KeepsTurn = 0x1000, TellsEnd = 0x2000, unknown_40000 = 0x40000 };
     uint32_t flags;
     uint32_t unknown_04[3];
     Vector place;                                       // within the parent
@@ -57,6 +57,7 @@ void turn(SceneObject*, const Matrix*);
 void hide(SceneObject*, uint32_t hidden);               // with its children
 void mark_moved(SceneObject*);                          // the update of the next frame begins at the topmost parent
 void update(SceneObject*);                              // tells it and its children where they are now
+int start_scene();                                      // 0 without memory
 int update_scene_objects();                             // all that moved. Always 1
 Matrix* world_matrix(SceneObject*);                     // in static memory, without the fourth column
 void attach(SceneObject*, SceneObject* parent, ModelPart*); // part 0: to the object itself
@@ -69,4 +70,12 @@ SceneObject* find_child(SceneObject*, uint32_t name);   // the last one with thi
 struct CopyPlace { Ptr<SceneObject> parent; uint32_t flags; };
 // The first object with this name, or the one behind `after`. An object whose name comes first of all is not found.
 SceneObject* find_scene_object(uint32_t name, uint32_t kind, SceneObject* after);
+
+// A matrix on the stack of the original, on a boundary of 16 bytes.
+class TemporaryMatrix {
+    struct alignas(4) Room { char bytes[sizeof(Matrix) + 16]; };
+    port::Temporary<Room> room_;
+public:
+    Matrix& operator*() const { return guest::ref<Matrix>((guest::to_guest(&*room_) + 15) & ~15u); }
+};
 } // namespace xmn::zge
