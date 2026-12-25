@@ -239,13 +239,16 @@ void* find_sorted(PointerArray* a, addr compare, uint32_t key, KeyOf key_of) {
     } while (low <= high);
     return nullptr;
 }
-void for_each(const PointerArray* a, Callback<int(void*, void*)> visit, void* context) {
+namespace {
+void for_each(const PointerArray* a, Callback<int(void*, void*)> visit, void* context, uint32_t depth) {
     if (!visit) return;
     const int32_t count = a->count;
-    for (int32_t i = 0; i < count && visit(a->items.get()[i].get(), context); ++i) {}
+    for (int32_t i = 0; i < count && visit.at_depth(depth, a->items.get()[i].get(), context); ++i) {}
 }
+}
+void for_each(const PointerArray* a, Callback<int(void*, void*)> visit, void* context) { for_each(a, visit, context, 0x1c); }
 void clear(PointerArray* a, Callback<int(void*, void*)> visit, void* context) {
-    for_each(a, visit, context);
+    for_each(a, visit, context, 0x30);
     a->items.get()[0] = {};
     a->flags &= uint16_t(~PointerArray::Unsorted);
     a->current = -1;
@@ -439,7 +442,7 @@ Ptr<TreeNode> first_node(const Tree* t) {
 void for_each(const Tree* t, Visit visit, void* context) {
     for (Ptr<TreeNode> n = first_node(t); !is_end(n);) {
         const Ptr<TreeNode> next = to(following(n.get()));
-        if (!visit(n.get(), context)) return;
+        if (!visit.at_depth(0x18, n.get(), context)) return;
         n = next;
     }
 }
@@ -450,19 +453,22 @@ void for_each_between(const Tree* t, Visit visit, const uint32_t* low, const uin
     while (!is_end(n)) {
         const Ptr<TreeNode> next = to(following(n.get()));
         if (is_less(t, &n->key, low) || is_less(t, high, &n->key)) return;
-        if (!visit(n.get(), context)) return;
+        if (!visit.at_depth(0x1c, n.get(), context)) return;
         n = next;
     }
 }
-void visit_leaves_first(Tree* t, TreeNode* from, Visit visit, void* context) {
+namespace {
+void visit_leaves_first(TreeNode* from, Visit visit, void* context, uint32_t depth) {
     if (from == tree_end()) return;
-    if (!is_end(from->left)) visit_leaves_first(t, from->left.get(), visit, context);
-    if (!is_end(from->right)) visit_leaves_first(t, from->right.get(), visit, context);
-    visit(from, context);
+    if (!is_end(from->left)) visit_leaves_first(from->left.get(), visit, context, depth + 0x24);
+    if (!is_end(from->right)) visit_leaves_first(from->right.get(), visit, context, depth + 0x24);
+    visit.at_depth(depth, from, context);
 }
+}
+void visit_leaves_first(Tree*, TreeNode* from, Visit visit, void* context) { visit_leaves_first(from, visit, context, 0x1c); }
 void clear(Tree* t, Visit destroy, void* context) {
     if (is_end(t->root)) return;
-    if (destroy) visit_leaves_first(t, t->root.get(), destroy, context);
+    if (destroy) visit_leaves_first(t->root.get(), destroy, context, 0x34);
     t->root = kEnd;
     t->count = 0;
     t->repeats = 0;                                       // the original forgets it, too

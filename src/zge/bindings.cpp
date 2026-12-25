@@ -15,7 +15,7 @@ constexpr port::Binding kText[] = {
 } // namespace
 std::vector<std::span<const port::Binding>> bindings() {
     std::vector<std::span<const port::Binding>> all{kText};
-    for (const auto& tables : {base_bindings()}) all.insert(all.end(), tables.begin(), tables.end());
+    for (const auto& tables : {base_bindings(), entity_bindings()}) all.insert(all.end(), tables.begin(), tables.end());
     return all;
 }
 } // namespace xmn::zge
