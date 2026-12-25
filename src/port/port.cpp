@@ -145,7 +145,7 @@ void tell(Entry& e, const Call& c, const Outcome& a, const Outcome& b, const std
     if (e.binding.result == Result::Float) text += std::format("; result {} instead of {}", double(b.st0) + b.xmm + std::bit_cast<float>(b.eax), double(a.st0) + a.xmm + std::bit_cast<float>(a.eax)); // one of them
     else if (e.binding.result != Result::None) text += std::format("; result {:#x} instead of {:#x}", b.eax, a.eax);
     if (extra) text += std::format("; calls {}, the original does not", extra);
-    for (const Difference& d : memory) text += std::format("\n  {:#x}: {:02x} instead of {:02x}", d.at, d.native, d.original);
+    for (const Difference& d : std::span(memory).first(std::min<size_t>(memory.size(), 24))) text += std::format("\n  {:#x}: {:02x} instead of {:02x}", d.at, d.native, d.original);
     log::error(log::Cat::Compat, "{}", text);
 }
 
@@ -194,7 +194,30 @@ void check(Call& c) {
     const Outcome second = outcome(e.binding, c.r, c.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     g_phase = Phase::None;
     const bool foreign = Journal::foreign_write();
-    const std::vector<Difference> memory = Journal::finish(24);
+    std::vector<Difference> memory = foreign ? std::vector<Difference>{} : Journal::compare();
+    // Do both sides repeat these bytes when the stack lies elsewhere and holds other garbage? The alignment changes, too: functions
+    // that align their stack then find other places. New code reads no garbage, but the original functions that it calls do.
+    for (uint32_t i = 0; !memory.empty() && i < 6; ++i) {
+        const uint32_t shift = (i / 2 + 1) * 0x1234;
+        const bool original = i % 2 == 0;
+        Journal::restart();
+        restore_heap(heap);
+        std::memcpy(&c.r, &before.r, offsetof(Regs, esp));
+        std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
+        push_stack(shift);
+        const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
+        std::memset(ptr(bottom), int(shift >> 4), top - bottom);
+        g_phase = original ? Phase::Original : Phase::Native;
+        f = before;
+        original ? run_original(e, c, f, st0) : run_native(st0);
+        g_phase = Phase::None;
+        if (e.binding.gives == At::St0) detail::pop_x87();
+        pop_stack(shift);
+        std::unordered_set<addr> words;                    // garbage comes in words, and one of its bytes may be equal by chance
+        for (const Difference& d : memory) if (ref<uint8_t>(d.at) != (original ? d.original : d.native)) words.insert(d.at / 4);
+        g_garbage += std::erase_if(memory, [&](const Difference& d) { return words.contains(d.at / 4); });
+    }
+    Journal::finish();
     restore_heap(heap_after);
     if (foreign) ++e.foreign;
     else {

@@ -14,7 +14,10 @@ public:
     // Starts recording. `ignored` is the unused part of the calling thread's stack, which every call fills with garbage.
     static bool begin(Range ignored);
     static void rewind();                                  // keeps what was written as the first result, restores the start and records again
-    static std::vector<Difference> finish(size_t limit);   // compares with the first result and leaves the first result in memory
+    static constexpr size_t kMostDifferences = 0x10000;
+    static std::vector<Difference> compare();              // what is in memory now with the first result
+    static void restart();                                 // memory as at the start once more
+    static void finish();                                  // leaves the first result in memory
     static void ignore(Range);                             // never a difference, until the next begin()
     static void stop();                                    // stops recording and keeps what was written
     static bool foreign_write();                           // another thread wrote meanwhile: the comparison means nothing

@@ -68,6 +68,7 @@ Both must end with SAME for every mission before a commit. `OUT/functions.txt` t
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
 
 Missions in lockstep make no pictures. After changes in drawing, menus or effects also compare pictures: `scripts/parity/parity.py`.
-Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0 and call `port::garbage(place, bytes)`:
-the comparison skips it, and `functions.txt` counts the bytes (`garbage`).
+Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0. When memory differs, the original
+and the new function run again with other garbage on a moved stack, and bytes that one of them does not repeat are skipped. Where they come out equal by chance call
+`port::garbage(place, bytes)`. `functions.txt` counts both (`garbage`).
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.

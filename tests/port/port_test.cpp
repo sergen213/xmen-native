@@ -424,10 +424,22 @@ TEST_F(Compare, RoundsAsTheOriginalAtBothPrecisions) {
 int fill(int* self) { self[0] = 5; self[1] = 0; port::garbage(&self[1], 4); return 1; }
 int fill_and_hide_nothing(int* self) { self[0] = 5; self[1] = 0; return 1; }
 TEST_F(Compare, GarbageIsNotCompared) {
-    // mov dword [ecx],5; mov [ecx+4],esp; mov eax,1; ret
-    const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0x89, 0x61, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    // mov dword [ecx],5; mov dword [ecx+4],7; mov eax,1; ret
+    const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
     const auto use = [](addr f) { const addr object = alloc(64); thiscall(f, object); EXPECT_NE(ref<uint32_t>(object + 4), 0u); };
     EXPECT_EQ(compare<&fill>(original(), use).different, 0u);
     EXPECT_EQ(compare<&fill_and_hide_nothing>(original(), use).different, 1u);
+}
+int fill_wrong(int* self) { self[0] = 6; self[1] = 0; return 1; }
+TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
+    const auto use = [](addr f) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) { thiscall(f, object); EXPECT_EQ(ref<int>(object), 5); EXPECT_NE(ref<uint32_t>(object + 4), 0u); } };
+    // mov dword [ecx],5; mov [ecx+4],esp; mov eax,1; ret
+    const auto address = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0x89, 0x61, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    EXPECT_EQ(compare<&fill_and_hide_nothing>(address(), use).different, 0u);
+    EXPECT_EQ(compare<&fill_wrong>(address(), use).different, 1u);
+    // mov eax,[esp-64]; not eax; mov [ecx+4],eax; mov dword [ecx],5; mov eax,1; ret
+    const auto old_stack = [] { return code({0x8b, 0x44, 0x24, 0xc0, 0xf7, 0xd0, 0x89, 0x41, 0x04, 0xc7, 0x01, 0x05, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    EXPECT_EQ(compare<&fill_and_hide_nothing>(old_stack(), use).different, 0u);
+    EXPECT_EQ(compare<&fill_wrong>(old_stack(), use).different, 1u);
 }
 } // namespace

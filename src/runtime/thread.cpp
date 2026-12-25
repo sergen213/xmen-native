@@ -335,7 +335,7 @@ void run_guest(addr fn, Frame& f, std::span<const uint32_t> args) {
     Thread* t = t_thread;
     // Below the interrupted guest frame, or at the top of a stack that has not run yet.
     const addr top = t->host_rsp ? interrupted_frame(t).r.esp - 8 : t->stack_base + t->stack_size - 64;
-    addr sp = (top - 64) & ~15u;
+    addr sp = (top - 64) & ~3u;                    // more is not promised by the callers in the game either
     sp -= addr(args.size() * 4);
     uint32_t* a = ptr<uint32_t>(sp);
     for (uint32_t v : args) *a++ = v;
