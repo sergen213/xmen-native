@@ -28,12 +28,15 @@ check_pie_supported()
 
 # In the order of their dependencies. Each src/<module> is a static library xmn_<module>; tests/<module> belongs to it.
 set(all_modules core formats saves installer runtime port zge world heroes shader gpu render audio win32 d3d9 game app launcher editor)
-set(XMN_MODULES "${all_modules}" CACHE STRING "Modules to build, for work on a part of the project")
+set(XMN_MODULES "" CACHE STRING "Modules to build, for work on a part of the project; empty: all")
 option(XMN_BUILD_TESTS "Build automated tests" ON)
 option(XMN_BUILD_LAUNCHER "Build the Qt 6 launcher" ON)
 option(XMN_WERROR "Treat warnings as errors" OFF)
 
 set(modules ${XMN_MODULES})
+if(NOT modules)
+    set(modules ${all_modules})
+endif()
 foreach(module IN LISTS modules)
     if(NOT module IN_LIST all_modules)
         message(FATAL_ERROR "XMN_MODULES: there is no module '${module}'. Known: ${all_modules}")
