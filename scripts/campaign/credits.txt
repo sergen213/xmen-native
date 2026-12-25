@@ -1,0 +1,30 @@
+# After the last mission, 28-MMoldWOB. It gives no mutation points: save, the file it unlocks, the map, back to the main menu. The credits
+# do not come by themselves; they are opened from the main menu, run
+# through once (8,130 steps; then they begin again), and are left for the main menu.
+wait_state menu
+wait_steps 120
+key Return
+wait_steps 90
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Escape
+wait_steps 120
+key Down
+wait_steps 30
+key Down
+wait_steps 30
+key Down
+wait_steps 30
+key Return
+wait_steps 1500
+wait_steps 1500
+wait_steps 1500
+wait_steps 1500
+wait_steps 1500
+wait_steps 700
+key Escape
+wait_steps 200
+expect_state menu
+state
