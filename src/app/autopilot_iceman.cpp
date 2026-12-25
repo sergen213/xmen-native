@@ -7,8 +7,9 @@
 
 namespace xmn::app::autopilot {
 namespace {
+struct Track { Vec position, speed; uint64_t step = 0; };
 // What has to outlive an order; every order gets a pilot of its own.
-struct Kept { Vec place; uint64_t step = 0, shielded = 0; float speed = 0; } kept;
+struct Kept { Vec place; uint64_t step = 0, shielded = 0; float speed = 0; std::map<uint32_t, Track> mines; } kept;
 
 class Iceman final : public Pilot {
 public:
@@ -78,24 +79,20 @@ private:
         else if (distance < 26 && off < 0.25f) press(X);
     }
     // ---- the order "hunt" ----
-    struct Track { Vec position, speed; uint64_t step = 0; };
     std::map<uint32_t, Track> tracks;             // by serial number: how those who fly move, in metres per step
     float speed = 0;                              // his own, metres per step
     uint32_t prey = 0, object = 0;                // serial numbers
     int beaming = 0, shooting = 0;                // steps
     uint32_t aimed_at = 0;
-    std::map<uint32_t, float> dbg;
     void observe() {
         measure();
         for (const Thing& t : w.things) {
             if (!enemy(t)) continue;
             Track& k = tracks[t.serial];
             if (k.step && w.step > k.step) k.speed = (t.position - k.position) * (1 / float(w.step - k.step));
-            if (!k.step) log(std::format("EV new {} {} at {} mine {}", t.serial, t.health, text_of(t.position), text_of(w.player.position)));
             k.position = t.position; k.step = w.step;
         }
-        for (auto i = tracks.begin(); i != tracks.end();) if (i->second.step < w.step) { log(std::format("EV gone {} at {} mine {} beat {}", i->first, text_of(i->second.position), text_of(w.player.position), beat)); i = tracks.erase(i); } else ++i;
-        for (const Thing& t : w.things) if (t.is("xmenTargetableDestructible")) { float& h = dbg[t.name]; if (h != t.health && h) log(std::format("EV {} {} to {}", name_of(t.name), h, t.health)); h = t.health; }
+        std::erase_if(tracks, [&](const auto& t) { return t.second.step != w.step; });
     }
     float off() const { return std::max(std::abs(yaw_error), std::abs(pitch_error)); }
     // Beside a wall he cannot turn towards it, and a half turn on the spot is quicker anyway.
@@ -226,17 +223,16 @@ private:
     int nodes_left = 0;
     bool behind = true;
     uint64_t aimed = 0;                           // step of the last hit or of the last look for a target
-    std::vector<uint64_t> lasers;                 // each giant fires every 201 steps; when that hurt, or would have
+    std::map<uint32_t, uint64_t> aiming;          // giants by serial number that aim at him with the laser, and since when
+    // The beam comes 74 to 83 steps after a giant has begun to aim (task 1). The shield lasts 22.
     void lasers_ahead() {
-        if (own_health > w.player.health + 12) {
-            const bool known = std::ranges::any_of(lasers, [&](uint64_t s) { return w.step + 15 > s && w.step < s + 15; });
-            if (!known) { lasers.push_back(w.step + 201); log(std::format("hit by a laser, health {:.0f}", w.player.health)); }
-            else log(std::format("the shield came at the wrong time, health {:.0f}", w.player.health));
-        }
+        if (own_health > w.player.health + 12) log(std::format("hit by a laser, health {:.0f}", w.player.health));
         own_health = w.player.health;
-        for (uint64_t& s : lasers) {
-            if (w.step > s + 8) s += 201;
-            if (w.step + 10 >= s && w.step < s && shield_ready()) { press(Y); kept.shielded = w.step; }
+        for (const Thing& t : w.things) {
+            if (!t.is("xmenAIGiantSentinel")) continue;
+            if (t.dead || t.health <= 0 || t.task != 1) { aiming.erase(t.serial); continue; }
+            const uint64_t since = w.step - aiming.try_emplace(t.serial, w.step).first->second;
+            if (since >= 69 && since < 84 && shield_ready()) { press(Y); kept.shielded = w.step; }
         }
     }
     void giants() {
@@ -283,11 +279,10 @@ private:
         if (to_station) {
             // Around him, not through him.
             Vec way = station;
-            if (const Vec to = station - here; dot(here - body, facing) * side < 0 || aside < 0.3f) {
+            if (dot(here - body, facing) * side < 0 || aside < 0.3f) {
                 const Vec across{-facing.z, 0, facing.x};
                 way = body + across * (dot(here - body, across) > 0 ? 40.f : -40.f) + facing * (side * 15);
                 if (length(way - here) < 15) way = station;
-                (void)to;
             }
             steer(way);
             if (off() > 0.6f) press(RB); else if (speed < 1.2f) press(A);
@@ -343,7 +338,33 @@ private:
     void measure() {                              // his own speed, also from one order to the next
         const uint64_t passed = w.step - kept.step;
         speed = passed == 0 ? kept.speed : passed > 20 ? 0 : length(w.player.position - kept.place) / float(passed);
+        velocity = passed && passed <= 20 ? (w.player.position - kept.place) * (1 / float(passed)) : Vec{};
         kept.place = w.player.position; kept.step = w.step; kept.speed = speed;
+    }
+    Vec velocity;
+    // "dodge M": away from mines that would pass closer than M metres; they explode from about 14 m on.
+    Vec dodge() {
+        const float berth = order.number("dodge", 0);
+        Vec push;
+        if (berth <= 0) return push;
+        for (const Thing& t : w.things) {
+            if (!t.is("xmenMobile")) continue;
+            Track& k = kept.mines[t.serial];
+            if (k.step && w.step > k.step) k.speed = (t.position - k.position) * (1 / float(w.step - k.step));
+            k.position = t.position; k.step = w.step;
+            const Vec off = t.position - w.player.position, closing = k.speed - velocity;
+            const float rate = dot(closing, closing), when = rate > 0.01f ? -dot(off, closing) / rate : 0;
+            if (when < 0 || when > 55) continue;
+            const Vec miss = off + closing * when;
+            const float distance = length(miss);
+            if (distance >= berth) continue;
+            if (when < 7 && shield_ready()) { press(Y); kept.shielded = w.step; }
+            const Vec ahead = w.player.axes.forward;
+            push = push + (distance > 1 ? miss * (-1 / distance) : Vec{ahead.z, 0, -ahead.x}) * (berth - distance);
+        }
+        std::erase_if(kept.mines, [&](const auto& m) { return m.second.step != w.step; });
+        const float much = length(push);
+        return much > berth ? push * (berth / much) : push;
     }
     bool shield_ready() const { return !kept.shielded || w.step < kept.shielded || w.step > kept.shielded + 84; }
     // Steps until the next place that hurts, up to 40; "it" gets its name.
@@ -351,12 +372,13 @@ private:
         const Vec here = w.player.position, ahead = w.player.axes.forward;
         float soonest = 40;
         for (const Thing& t : w.things) {
-            if (!t.is("xmenTriggerHurt") && !t.is("xmenTrigger")) continue;
+            const bool turret = t.is("xmenTurret") && !t.dead && t.health > 0 && order.numbers.contains("dodge");
+            if (!t.is("xmenTriggerHurt") && !t.is("xmenTrigger") && !turret) continue;
             const Vec to = t.position - here;
             const float along = dot(to, ahead), distance = length(to), steps = std::max(along - 4, 0.f) / std::max(speed, 0.1f);
-            if (along < 0 || steps > soonest || std::sqrt(std::max(distance * distance - along * along, 0.f)) > 16) continue;
+            if (along < 0 || steps > soonest || std::sqrt(std::max(distance * distance - along * along, 0.f)) > (turret ? 32 : t.is("xmenTriggerHurt") ? order.number("fence", 16) : 16)) continue;
             // Some electric fences hurt without a place of their own; the trigger of their sound tells where they are.
-            if (t.is("xmenTrigger") && !name_of(t.name).starts_with("Trigger_AmbElecTrap")) continue;
+            if (t.is("xmenTrigger")) if (const std::string n = name_of(t.name); !n.starts_with("Trigger_AmbElecTrap") && !n.starts_with("Trigger_AmbLaser")) continue;
             soonest = steps; it = name_of(t.name);
         }
         return soonest;
@@ -392,13 +414,14 @@ private:
             passed = passed || (left < 25 && dot(to, on) < 0) || left < 0.35f * look_ahead;
         }
         if (passed || left < within) return true;
+        aim = aim + dodge();
         steer(aim);
         float cruise = wanted;                    // "follow M": as fast as it takes to stay M metres behind him
         if (const float behind = order.number("follow", 0); behind > 0)
             for (const Thing& t : w.things) if (hunted(t)) cruise = std::clamp(wanted * (0.6f + 0.02f * (length(t.position - here) - behind)), 0.2f, 1.3f * wanted);
         const float reach = std::max(length(aim - here), 5.f), allowed = std::clamp(0.03f * reach / std::max(off(), 0.05f), 0.12f, cruise);
         plan = std::format("flying to {} at {:.0f} m, {:.2f} off, speed {:.2f}", text_of(goal), left, off(), speed);
-        if (speed < allowed) press(A); else if (speed > allowed * 1.15f) press(RB);
+        if (speed < allowed) press(A); else if (speed > allowed * (wanted > 1.2f ? 1.03f : 1.15f)) press(RB); // walls hurt from 47 m/s on
         turn_around();
         shield();
         if (order.number("hail", 0) > 0) hail_ahead();
@@ -413,7 +436,8 @@ private:
         float score = 1e9f;
         for (const Thing& t : w.things) {
             const bool wanted = hunted(t);
-            if (!enemy(t) && !wanted) continue;
+            const bool device = order.number("hail", 0) > 1 && (t.is("xmenTurret") || t.is("xmenMobile")) && !t.dead && t.health > 0;
+            if (!enemy(t) && !wanted && !device) continue;
             const Vec to = t.position - here;
             const float distance = length(to), angle = std::acos(std::clamp(dot(to, ahead) / std::max(distance, 0.1f), -1.f, 1.f));
             if (distance > 125 || angle > 0.35f) continue;
@@ -426,7 +450,7 @@ private:
     }
 };
 } // namespace
-constexpr std::string_view kNumbers[] = {"speed", "nx", "ny", "nz", "careful", "objects", "hail", "mend", "room", "height", "near", "far", "follow"};
+constexpr std::string_view kNumbers[] = {"speed", "nx", "ny", "nz", "careful", "objects", "hail", "mend", "room", "height", "near", "far", "follow", "fence", "dodge"};
 constexpr Verb kVerbs[] = {{"hunt", Takes::Nothing}, {"giants", Takes::Nothing}, {"freeze", Takes::Name}};
 const Character iceman{7, "Iceman", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Iceman>(s); }};
 } // namespace xmn::app::autopilot

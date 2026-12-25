@@ -168,115 +168,119 @@ auto goto 61 502 168 within 5 speed 28 steps 900
 auto hunt objects 1 hail 1 mend 35 room 1 until complete PreserveDoor steps 9000
 auto goto 63 487 0 within 10 speed 45
 auto goto 64 485 -70 within 10 speed 45 nx 64 ny 485 nz -112
-auto goto 64 485 -156 within 6 speed 42 careful 100 nx 64 ny 485 nz -199 steps 900
-auto goto 64 485 -199 within 6 speed 42 careful 100 nx 64 ny 490 nz -243 steps 900
-auto goto 64 490 -243 within 6 speed 42 careful 100 nx 63 ny 493 nz -286 steps 900
-auto goto 63 493 -286 within 6 speed 42 careful 100 nx 63 ny 495 nz -336 steps 900
-auto goto 63 495 -336 within 6 speed 42 careful 100 nx 63 ny 497 nz -384 steps 900
-auto goto 63 497 -384 within 6 speed 42 careful 100 nx 40 ny 501 nz -405 steps 900
-auto goto 40 501 -405 within 6 speed 42 careful 100 nx 6 ny 507 nz -396 steps 900
-auto goto 6 507 -396 within 6 speed 42 careful 100 nx -30 ny 518 nz -373 steps 900
-auto goto -30 518 -373 within 6 speed 42 careful 100 nx -38 ny 528 nz -358 steps 900
-auto goto -38 528 -358 within 6 speed 42 careful 100 nx -56 ny 557 nz -331 steps 900
-auto goto -56 557 -331 within 6 speed 42 careful 100 nx -81 ny 573 nz -298 steps 900
-auto goto -81 573 -298 within 6 speed 42 careful 100 nx -106 ny 574 nz -262 steps 900
-auto goto -106 574 -262 within 6 speed 42 careful 100 nx -113 ny 573 nz -219 steps 900
-auto goto -113 573 -219 within 6 speed 42 careful 100 nx -83 ny 576 nz -192 steps 900
-auto goto -83 576 -192 within 6 speed 42 careful 100 nx -39 ny 567 nz -195 steps 900
-auto goto -39 567 -195 within 6 speed 42 careful 100 nx 4 ny 566 nz -194 steps 900
-auto goto 4 566 -194 within 6 speed 42 careful 100 nx 40 ny 571 nz -171 steps 900
-auto goto 40 571 -171 within 6 speed 42 careful 100 nx 44 ny 576 nz -138 steps 900
-auto goto 44 576 -138 within 6 speed 42 careful 100 nx 15 ny 588 nz -108 steps 900
-auto goto 15 588 -108 within 6 speed 42 careful 100 nx -21 ny 608 nz -93 steps 900
-auto goto -21 608 -93 within 6 speed 42 careful 100 nx -57 ny 630 nz -81 steps 900
-auto goto -57 630 -81 within 6 speed 42 careful 100 nx -83 ny 635 nz -71 steps 900
-auto goto -83 635 -71 within 6 speed 42 careful 100 nx -102 ny 629 nz -63 steps 900
-auto goto -102 629 -63 within 6 speed 42 careful 100 nx -141 ny 629 nz -44 steps 900
-auto goto -141 629 -44 within 6 speed 42 careful 100 nx -182 ny 639 nz -28 steps 900
-auto goto -182 639 -28 within 6 speed 42 careful 100 nx -197 ny 644 nz -19 steps 900
-auto goto -197 644 -19 within 6 speed 42 careful 100 nx -231 ny 667 nz -7 steps 900
-auto goto -231 667 -7 within 6 speed 42 careful 100 nx -266 ny 689 nz 11 steps 900
-auto goto -266 689 11 within 6 speed 42 careful 100 nx -303 ny 705 nz 29 steps 900
-auto goto -303 705 29 within 6 speed 42 careful 100 nx -342 ny 710 nz 50 steps 900
-auto goto -342 710 50 within 6 speed 42 careful 100 nx -371 ny 711 nz 66 steps 900
-auto goto -371 711 66 within 6 speed 42 careful 100 nx -402 ny 711 nz 98 steps 900
-auto goto -402 711 98 within 6 speed 42 careful 100 nx -432 ny 711 nz 128 steps 900
-auto goto -432 711 128 within 6 speed 42 careful 100 nx -450 ny 713 nz 137 steps 900
-auto goto -450 713 137 within 6 speed 42 careful 100 nx -494 ny 713 nz 131 steps 900
-auto goto -494 713 131 within 6 speed 42 careful 100 nx -509 ny 714 nz 126 steps 900
-auto goto -509 714 126 within 6 speed 42 careful 100 nx -546 ny 714 nz 102 steps 900
-auto goto -546 714 102 within 6 speed 42 careful 100 nx -558 ny 718 nz 87 steps 900
-auto goto -558 718 87 within 6 speed 42 careful 100 nx -558 ny 731 nz 45 steps 900
-auto goto -558 731 45 within 6 speed 42 careful 100 nx -561 ny 749 nz 5 steps 900
-auto goto -561 749 5 within 6 speed 42 careful 100 nx -557 ny 758 nz -39 steps 900
-auto goto -557 758 -39 within 6 speed 42 careful 100 nx -554 ny 774 nz -79 steps 900
-auto goto -554 774 -79 within 6 speed 42 careful 100 nx -552 ny 792 nz -119 steps 900
-auto goto -552 792 -119 within 6 speed 42 careful 100 nx -549 ny 813 nz -166 steps 900
-auto goto -549 813 -166 within 6 speed 42 careful 100 nx -549 ny 828 nz -208 steps 900
-auto goto -549 828 -208 within 6 speed 42 careful 100 nx -549 ny 844 nz -249 steps 900
-auto goto -549 844 -249 within 6 speed 42 careful 100 nx -555 ny 861 nz -288 steps 900
-auto goto -555 861 -288 within 6 speed 42 careful 100 nx -558 ny 882 nz -327 steps 900
-auto goto -558 882 -327 within 6 speed 42 careful 100 nx -561 ny 897 nz -369 steps 900
-auto goto -561 897 -369 within 6 speed 42 careful 100 nx -551 ny 909 nz -406 steps 900
-auto goto -551 909 -406 within 6 speed 42 careful 100 nx -529 ny 924 nz -442 steps 900
-auto goto -529 924 -442 within 6 speed 42 careful 100 nx -504 ny 934 nz -477 steps 900
-auto goto -504 934 -477 within 6 speed 42 careful 100 nx -476 ny 944 nz -505 steps 900
-auto goto -476 944 -505 within 6 speed 42 careful 100 nx -434 ny 944 nz -521 steps 900
-auto goto -434 944 -521 within 6 speed 42 careful 100 nx -419 ny 944 nz -523 steps 900
-auto goto -419 944 -523 within 6 speed 42 careful 100 nx -375 ny 945 nz -519 steps 900
-auto goto -375 945 -519 within 6 speed 42 careful 100 nx -359 ny 945 nz -514 steps 900
-auto goto -359 945 -514 within 6 speed 42 careful 100 nx -323 ny 947 nz -488 steps 900
-auto goto -323 947 -488 within 6 speed 42 careful 100 nx -282 ny 958 nz -473 steps 900
-auto goto -282 958 -473 within 6 speed 42 careful 100 nx -269 ny 962 nz -469 steps 900
-auto goto -269 962 -469 within 6 speed 42 careful 100 nx -225 ny 969 nz -463 steps 900
-auto goto -225 969 -463 within 6 speed 42 careful 100 nx -191 ny 974 nz -461 steps 900
-auto goto -191 974 -461 within 6 speed 42 careful 100 nx -150 ny 980 nz -478 steps 900
-auto goto -150 980 -478 within 6 speed 42 careful 100 nx -119 ny 974 nz -510 steps 900
-auto goto -119 974 -510 within 6 speed 42 careful 100 nx -96 ny 975 nz -547 steps 900
-auto goto -96 975 -547 within 6 speed 42 careful 100 nx -74 ny 978 nz -585 steps 900
-auto goto -74 978 -585 within 6 speed 42 careful 100 nx -61 ny 980 nz -627 steps 900
-auto goto -61 980 -627 within 6 speed 42 careful 100 nx -53 ny 981 nz -670 steps 900
-auto goto -53 981 -670 within 6 speed 42 careful 100 nx -59 ny 981 nz -706 steps 900
-auto goto -59 981 -706 within 6 speed 42 careful 100 nx -77 ny 979 nz -733 steps 900
-auto goto -77 979 -733 within 6 speed 42 careful 100 nx -104 ny 968 nz -763 steps 900
-auto goto -104 968 -763 within 6 speed 42 careful 100 nx -135 ny 969 nz -794 steps 900
-auto goto -135 969 -794 within 6 speed 42 careful 100 nx -171 ny 974 nz -819 steps 900
-auto goto -171 974 -819 within 6 speed 42 careful 100 nx -186 ny 974 nz -831 steps 900
-auto goto -186 974 -831 within 6 speed 42 careful 100 nx -217 ny 977 nz -862 steps 900
-auto goto -217 977 -862 within 6 speed 42 careful 100 nx -231 ny 983 nz -886 steps 900
-auto goto -231 983 -886 within 6 speed 42 careful 100 nx -244 ny 983 nz -928 steps 900
-auto goto -244 983 -928 within 6 speed 42 careful 100 nx -255 ny 983 nz -964 steps 900
-auto goto -255 983 -964 within 6 speed 42 careful 100 nx -251 ny 978 nz -1008 steps 900
-auto goto -251 978 -1008 within 6 speed 42 careful 100 nx -230 ny 978 nz -1047 steps 900
-auto goto -230 978 -1047 within 6 speed 42 careful 100 nx -209 ny 978 nz -1084 steps 900
-auto goto -209 978 -1084 within 6 speed 42 careful 100 nx -180 ny 982 nz -1117 steps 900
-auto goto -180 982 -1117 within 6 speed 42 careful 100 nx -146 ny 984 nz -1144 steps 900
-auto goto -146 984 -1144 within 6 speed 42 careful 100 nx -105 ny 989 nz -1159 steps 900
-auto goto -105 989 -1159 within 6 speed 42 careful 100 nx -63 ny 1002 nz -1153 steps 900
-auto goto -63 1002 -1153 within 6 speed 42 careful 100 nx -24 ny 1008 nz -1134 steps 900
-auto goto -24 1008 -1134 within 6 speed 42 careful 100 nx 9 ny 1028 nz -1113 steps 900
-auto goto 9 1028 -1113 within 6 speed 42 careful 100 nx 45 ny 1044 nz -1092 steps 900
-auto goto 45 1044 -1092 within 6 speed 42 careful 100 nx 81 ny 1060 nz -1071 steps 900
-auto goto 81 1060 -1071 within 6 speed 42 careful 100 nx 117 ny 1077 nz -1051 steps 900
-auto goto 117 1077 -1051 within 6 speed 42 careful 100 nx 154 ny 1093 nz -1033 steps 900
-auto goto 154 1093 -1033 within 6 speed 42 careful 100 nx 189 ny 1112 nz -1014 steps 900
-auto goto 189 1112 -1014 within 6 speed 42 careful 100 nx 223 ny 1124 nz -991 steps 900
-auto goto 223 1124 -991 within 6 speed 42 careful 100 nx 259 ny 1143 nz -973 steps 900
-auto goto 259 1143 -973 within 6 speed 42 careful 100 nx 297 ny 1154 nz -954 steps 900
-auto goto 297 1154 -954 within 6 speed 42 careful 100 nx 316 ny 1166 nz -940 steps 900
-auto goto 316 1166 -940 within 6 speed 42 careful 100 nx 354 ny 1178 nz -922 steps 900
-auto goto 354 1178 -922 within 6 speed 42 careful 100 nx 385 ny 1196 nz -896 steps 900
-auto goto 385 1196 -896 within 6 speed 42 careful 100 nx 414 ny 1208 nz -883 steps 900
-auto goto 414 1208 -883 within 6 speed 42 careful 100 nx 448 ny 1223 nz -860 steps 900
-auto goto 448 1223 -860 within 6 speed 42 careful 100 nx 471 ny 1232 nz -850 steps 900
-auto goto 471 1232 -850 within 6 speed 42 careful 100 nx 501 ny 1248 nz -823 steps 900
-auto goto 501 1248 -823 within 6 speed 42 careful 100 nx 528 ny 1257 nz -802 steps 900
-auto goto 528 1257 -802 within 6 speed 42 careful 100 nx 544 ny 1272 nz -763 steps 900
-auto goto 544 1272 -763 within 6 speed 42 careful 100 nx 531 ny 1276 nz -718 steps 900
-auto goto 531 1276 -718 within 6 speed 42 careful 100 nx 517 ny 1282 nz -687 steps 900
-auto goto 517 1282 -687 within 6 speed 42 careful 100 nx 496 ny 1283 nz -658 steps 900
-auto goto 496 1283 -658 within 6 speed 42 careful 100 nx 462 ny 1283 nz -630 steps 900
-auto goto 462 1283 -630 within 6 speed 42 careful 100 nx 420 ny 1282 nz -617 steps 900
-auto goto 420 1282 -617 within 6 speed 42 careful 100 steps 900
+auto goto 64 485 -156 within 6 speed 58 careful 1000 nx 64 ny 486 nz -199 fence 6 steps 900
+auto goto 64 486 -199 within 6 speed 58 careful 1000 nx 63 ny 489 nz -243 fence 6 steps 900
+auto goto 63 489 -243 within 6 speed 58 careful 1000 nx 58 ny 494 nz -286 fence 6 steps 900
+auto goto 58 494 -286 within 6 speed 38 careful 1000 nx 64 ny 494 nz -342 fence 6 steps 900
+auto goto 64 494 -342 within 6 speed 58 careful 1000 nx 63 ny 506 nz -351 fence 6 steps 900
+auto goto 63 506 -351 within 6 speed 58 careful 1000 nx 61 ny 504 nz -382 fence 6 steps 900
+auto goto 61 504 -382 within 6 speed 58 careful 1000 nx 45 ny 503 nz -404 fence 6 steps 900
+auto goto 45 503 -404 within 6 speed 58 careful 1000 nx 6 ny 507 nz -396 fence 6 steps 900
+auto goto 6 507 -396 within 6 speed 58 careful 1000 nx -30 ny 518 nz -373 fence 6 steps 900
+auto goto -30 518 -373 within 6 speed 58 careful 1000 nx -38 ny 528 nz -358 fence 6 steps 900
+auto goto -38 528 -358 within 6 speed 58 careful 1000 nx -56 ny 557 nz -331 fence 6 steps 900
+auto goto -56 557 -331 within 6 speed 58 careful 1000 nx -81 ny 573 nz -298 fence 6 steps 900
+auto goto -81 573 -298 within 6 speed 58 careful 1000 nx -106 ny 574 nz -262 fence 6 steps 900
+auto goto -106 574 -262 within 6 speed 58 careful 1000 nx -113 ny 573 nz -219 fence 6 steps 900
+auto goto -113 573 -219 within 6 speed 58 careful 1000 nx -83 ny 576 nz -192 fence 6 steps 900
+auto goto -83 576 -192 within 6 speed 38 careful 1000 nx -39 ny 567 nz -195 fence 6 steps 900
+auto goto -39 567 -195 within 6 speed 38 careful 1000 nx 4 ny 566 nz -194 fence 6 steps 900
+auto goto 4 566 -194 within 6 speed 58 careful 1000 nx 40 ny 571 nz -171 fence 6 steps 900
+auto goto 40 571 -171 within 6 speed 58 careful 1000 nx 44 ny 576 nz -138 fence 6 steps 900
+auto goto 44 576 -138 within 6 speed 58 careful 1000 nx 15 ny 588 nz -108 fence 6 steps 900
+auto goto 15 588 -108 within 6 speed 58 careful 1000 nx -21 ny 608 nz -93 fence 6 steps 900
+auto goto -21 608 -93 within 6 speed 58 careful 1000 nx -57 ny 630 nz -81 fence 6 steps 900
+auto goto -57 630 -81 within 6 speed 58 careful 1000 nx -83 ny 635 nz -71 fence 6 steps 900
+auto goto -83 635 -71 within 6 speed 58 careful 1000 nx -102 ny 629 nz -63 fence 6 steps 900
+auto goto -102 629 -63 within 6 speed 58 careful 1000 nx -141 ny 629 nz -44 fence 6 steps 900
+auto goto -141 629 -44 within 6 speed 58 careful 1000 nx -182 ny 639 nz -28 fence 6 steps 900
+auto goto -182 639 -28 within 6 speed 58 careful 1000 nx -197 ny 644 nz -19 fence 6 steps 900
+auto goto -197 644 -19 within 6 speed 58 careful 1000 nx -231 ny 667 nz -7 fence 6 steps 900
+auto goto -231 667 -7 within 6 speed 58 careful 1000 nx -266 ny 689 nz 11 fence 6 steps 900
+auto goto -266 689 11 within 6 speed 58 careful 1000 nx -303 ny 705 nz 29 fence 6 steps 900
+auto goto -303 705 29 within 6 speed 58 careful 1000 nx -342 ny 710 nz 50 fence 6 steps 900
+auto goto -342 710 50 within 6 speed 58 careful 1000 nx -371 ny 711 nz 66 fence 6 steps 900
+auto goto -371 711 66 within 6 speed 58 careful 1000 nx -393 ny 712 nz 84 fence 6 steps 900
+auto goto -393 712 84 within 6 speed 58 careful 1000 nx -400 ny 714 nz 104 fence 6 steps 900
+auto goto -400 714 104 within 6 speed 58 careful 1000 nx -434 ny 714 nz 130 fence 6 steps 900
+auto goto -434 714 130 within 6 speed 58 careful 1000 nx -452 ny 714 nz 137 fence 6 steps 900
+auto goto -452 714 137 within 6 speed 58 careful 1000 nx -495 ny 714 nz 132 fence 6 steps 900
+auto goto -495 714 132 within 6 speed 58 careful 1000 nx -510 ny 714 nz 126 fence 6 steps 900
+auto goto -510 714 126 within 6 speed 58 careful 1000 nx -546 ny 714 nz 102 fence 6 steps 900
+auto goto -546 714 102 within 6 speed 58 careful 1000 nx -558 ny 718 nz 87 fence 6 steps 900
+auto goto -558 718 87 within 6 speed 58 careful 1000 nx -558 ny 731 nz 45 fence 6 steps 900
+auto goto -558 731 45 within 6 speed 58 careful 1000 nx -561 ny 749 nz 5 fence 6 steps 900
+auto goto -561 749 5 within 6 speed 58 careful 1000 nx -557 ny 758 nz -39 fence 6 steps 900
+auto goto -557 758 -39 within 6 speed 58 careful 1000 nx -554 ny 774 nz -79 fence 6 steps 900
+auto goto -554 774 -79 within 6 speed 58 careful 1000 nx -552 ny 792 nz -119 fence 6 steps 900
+auto goto -552 792 -119 within 6 speed 58 careful 1000 nx -549 ny 813 nz -166 fence 6 steps 900
+auto goto -549 813 -166 within 6 speed 58 careful 1000 nx -549 ny 828 nz -208 fence 6 steps 900
+auto goto -549 828 -208 within 6 speed 58 careful 1000 nx -549 ny 844 nz -249 fence 6 steps 900
+auto goto -549 844 -249 within 6 speed 58 careful 1000 nx -555 ny 861 nz -288 fence 6 steps 900
+auto goto -555 861 -288 within 6 speed 58 careful 1000 nx -558 ny 882 nz -327 fence 6 steps 900
+auto goto -558 882 -327 within 6 speed 58 careful 1000 nx -561 ny 897 nz -369 fence 6 steps 900
+auto goto -561 897 -369 within 6 speed 58 careful 1000 nx -551 ny 909 nz -406 fence 6 steps 900
+auto goto -551 909 -406 within 6 speed 58 careful 1000 nx -529 ny 924 nz -442 fence 6 steps 900
+auto goto -529 924 -442 within 6 speed 58 careful 1000 nx -504 ny 934 nz -477 fence 6 steps 900
+auto goto -504 934 -477 within 6 speed 58 careful 1000 nx -476 ny 944 nz -505 fence 6 steps 900
+auto goto -476 944 -505 within 6 speed 58 careful 1000 nx -434 ny 944 nz -521 fence 6 steps 900
+auto goto -434 944 -521 within 6 speed 58 careful 1000 nx -419 ny 944 nz -522 fence 6 steps 900
+auto goto -419 944 -522 within 6 speed 58 careful 1000 nx -375 ny 945 nz -519 fence 6 steps 900
+auto goto -375 945 -519 within 6 speed 58 careful 1000 nx -359 ny 945 nz -514 fence 6 steps 900
+auto goto -359 945 -514 within 6 speed 58 careful 1000 nx -318 ny 947 nz -496 fence 6 steps 900
+auto goto -318 947 -496 within 6 speed 58 careful 1000 nx -284 ny 958 nz -471 fence 6 steps 900
+auto goto -284 958 -471 within 6 speed 58 careful 1000 nx -270 ny 962 nz -463 fence 6 steps 900
+auto goto -270 962 -463 within 6 speed 58 careful 1000 nx -231 ny 967 nz -457 fence 6 steps 900
+auto goto -231 967 -457 within 6 speed 58 careful 1000 nx -188 ny 974 nz -462 fence 6 steps 900
+auto goto -188 974 -462 within 6 speed 58 careful 1000 nx -150 ny 980 nz -478 fence 6 steps 900
+auto goto -150 980 -478 within 6 speed 58 careful 1000 nx -119 ny 974 nz -510 fence 6 steps 900
+auto goto -119 974 -510 within 6 speed 58 careful 1000 nx -96 ny 975 nz -547 fence 6 steps 900
+auto goto -96 975 -547 within 6 speed 58 careful 1000 nx -74 ny 978 nz -585 fence 6 steps 900
+auto goto -74 978 -585 within 6 speed 58 careful 1000 nx -61 ny 980 nz -627 fence 6 steps 900
+auto goto -61 980 -627 within 6 speed 58 careful 1000 nx -53 ny 981 nz -670 fence 6 steps 900
+auto goto -53 981 -670 within 6 speed 58 careful 1000 nx -59 ny 981 nz -705 fence 6 steps 900
+auto goto -59 981 -705 within 6 speed 38 careful 1000 nx -74 ny 979 nz -730 fence 6 steps 900
+auto goto -74 979 -730 within 6 speed 38 careful 1000 nx -102 ny 970 nz -762 fence 6 steps 900
+auto goto -102 970 -762 within 6 speed 58 careful 1000 nx -138 ny 971 nz -790 fence 6 steps 900
+auto goto -138 971 -790 within 6 speed 58 careful 1000 nx -171 ny 974 nz -819 fence 6 steps 900
+auto goto -171 974 -819 within 6 speed 58 careful 1000 nx -188 ny 975 nz -825 fence 6 steps 900
+auto goto -188 975 -825 within 6 speed 58 careful 1000 nx -197 ny 978 nz -846 fence 6 steps 900
+auto goto -197 978 -846 within 6 speed 58 careful 1000 nx -227 ny 980 nz -879 fence 6 steps 900
+auto goto -227 980 -879 within 6 speed 58 careful 1000 nx -237 ny 990 nz -906 fence 6 steps 900
+auto goto -237 990 -906 within 6 speed 58 careful 1000 nx -253 ny 986 nz -946 fence 6 steps 900
+auto goto -253 986 -946 within 6 speed 58 careful 1000 nx -257 ny 984 nz -964 fence 6 steps 900
+auto goto -257 984 -964 within 6 speed 58 careful 1000 nx -252 ny 981 nz -1008 fence 6 steps 900
+auto goto -252 981 -1008 within 6 speed 58 careful 1000 nx -233 ny 981 nz -1047 fence 6 steps 900
+auto goto -233 981 -1047 within 6 speed 58 careful 1000 nx -209 ny 981 nz -1084 fence 6 steps 900
+auto goto -209 981 -1084 within 6 speed 58 careful 1000 nx -180 ny 982 nz -1117 fence 6 steps 900
+auto goto -180 982 -1117 within 6 speed 58 careful 1000 nx -146 ny 984 nz -1144 fence 6 steps 900
+auto goto -146 984 -1144 within 6 speed 58 careful 1000 nx -105 ny 989 nz -1159 fence 6 steps 900
+auto goto -105 989 -1159 within 6 speed 58 careful 1000 nx -63 ny 1002 nz -1153 fence 6 steps 900
+auto goto -63 1002 -1153 within 6 speed 58 careful 1000 nx -24 ny 1008 nz -1134 fence 6 steps 900
+auto goto -24 1008 -1134 within 6 speed 58 careful 1000 nx 9 ny 1028 nz -1113 fence 6 steps 900
+auto goto 9 1028 -1113 within 6 speed 58 careful 1000 nx 45 ny 1044 nz -1092 fence 6 steps 900
+auto goto 45 1044 -1092 within 6 speed 38 careful 1000 nx 81 ny 1060 nz -1071 fence 6 steps 900
+auto goto 81 1060 -1071 within 6 speed 38 careful 1000 nx 117 ny 1077 nz -1051 fence 6 steps 900
+auto goto 117 1077 -1051 within 6 speed 58 careful 1000 nx 154 ny 1095 nz -1034 fence 6 steps 900
+auto goto 154 1095 -1034 within 6 speed 38 careful 1000 nx 189 ny 1113 nz -1015 fence 6 steps 900
+auto goto 189 1113 -1015 within 6 speed 38 careful 1000 nx 210 ny 1121 nz -1000 fence 6 steps 900
+auto goto 210 1121 -1000 within 6 speed 58 careful 1000 nx 247 ny 1136 nz -981 fence 6 steps 900
+auto goto 247 1136 -981 within 6 speed 38 careful 1000 nx 286 ny 1147 nz -962 fence 6 steps 900
+auto goto 286 1147 -962 within 6 speed 58 careful 1000 nx 316 ny 1166 nz -940 fence 6 steps 900
+auto goto 316 1166 -940 within 6 speed 58 careful 1000 nx 354 ny 1178 nz -922 fence 6 steps 900
+auto goto 354 1178 -922 within 6 speed 58 careful 1000 nx 385 ny 1196 nz -896 fence 6 steps 900
+auto goto 385 1196 -896 within 6 speed 58 careful 1000 nx 414 ny 1208 nz -883 fence 6 steps 900
+auto goto 414 1208 -883 within 6 speed 58 careful 1000 nx 448 ny 1223 nz -860 fence 6 steps 900
+auto goto 448 1223 -860 within 6 speed 58 careful 1000 nx 471 ny 1232 nz -850 fence 6 steps 900
+auto goto 471 1232 -850 within 6 speed 58 careful 1000 nx 502 ny 1245 nz -822 fence 6 steps 900
+auto goto 502 1245 -822 within 6 speed 58 careful 1000 nx 528 ny 1253 nz -805 fence 6 steps 900
+auto goto 528 1253 -805 within 6 speed 58 careful 1000 nx 531 ny 1264 nz -793 fence 6 steps 900
+auto goto 531 1264 -793 within 6 speed 58 careful 1000 nx 546 ny 1274 nz -760 fence 6 steps 900
+auto goto 546 1274 -760 within 6 speed 58 careful 1000 nx 531 ny 1276 nz -718 fence 6 steps 900
+auto goto 531 1276 -718 within 6 speed 58 careful 1000 nx 517 ny 1282 nz -687 fence 6 steps 900
+auto goto 517 1282 -687 within 6 speed 58 careful 1000 nx 496 ny 1283 nz -658 fence 6 steps 900
+auto goto 496 1283 -658 within 6 speed 58 careful 1000 nx 462 ny 1283 nz -630 fence 6 steps 900
+auto goto 462 1283 -630 within 6 speed 58 careful 1000 nx 420 ny 1282 nz -617 fence 6 steps 900
+auto goto 420 1282 -617 within 6 speed 58 careful 1000 fence 6 steps 900
 auto wait until won steps 200
 state

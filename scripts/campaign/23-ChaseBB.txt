@@ -1,0 +1,6 @@
+# Giants in Hong Kong, Iceman. Eight giant sentinels, two at a time; hail breaks the six nodes of each, and the shield goes up when one
+# has aimed its laser at him.
+wait_state play
+state
+auto giants height 15 near 40 far 125 until won steps 18000
+state

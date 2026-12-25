@@ -1,0 +1,27 @@
+# As next-mission, for Iceman; three mutation points go to hail.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 30
+key Right
+wait_steps 30
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
