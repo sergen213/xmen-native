@@ -14,7 +14,11 @@ public:
 private:
     size_t blow = 0;
     int rhythm = 0, since_leap = 0;
+    int dodging = 0;
     void attack(const Thing& enemy) override {
+        // The team mate strikes everybody around him, when his sign is full.
+        const float crowd = order.number("storm", 0);
+        if (crowd > 0 && beat % 40 < 3 && std::ranges::count_if(w.things, [&](const Thing& t) { return this->enemy(t) && length(t.position - w.player.position) < 9; }) >= long(crowd)) { pad.z = 32767; return; }
         const float reach = 2.0f;
         const float distance = length(enemy.position - w.player.position);
         plan = std::format("fighting {} {:.0f}/{:.0f} at {:.1f} task {}", name_of(enemy.name), enemy.health, enemy.max_health, distance, enemy.task);
@@ -35,6 +39,11 @@ private:
         }
         since_leap = 0;
         path.clear();
+        // Somebody close begins to strike: gone before it lands. At most once in so many steps, or he would do nothing else.
+        const int dodge = int(order.number("dodge", 0));
+        if (dodging > 0) --dodging;
+        if (dodge > 0 && dodging == 0 && blows_near()) { dodging = dodge; rhythm = 0; blow = 1; }
+        if (dodge > 0 && dodging > dodge - 2) { press(B); return; }
         walk(enemy.position - w.player.position, distance > 1.2f ? 1.f : 0.5f);
         if (rhythm < 2) press(order.buttons[blow % order.buttons.size()]);
         if (++rhythm == 7) { rhythm = 0; ++blow; }
@@ -48,6 +57,7 @@ private:
         }
         else if (order.verb == "explore") explore(*order.place);
         else if (order.verb == "lure") lure();
+        else if (order.verb == "defuse") defuse();
         else if (order.verb == "hop") travel();
         else teleport(*order.place, order.within, false);
     }
@@ -180,6 +190,40 @@ private:
             step();
         }
     }
+    // Bombs with a clock, one marked place after the other: teleports there (the clock stands still meanwhile), beats the guards, since
+    // a blow breaks the work off, and works at the button. Between the waves he fights who is there and heals.
+    void defuse() {
+        int working = 0, idle = 0;
+        float health = 0;
+        Vec last{1e9f, 0, 0};
+        while (!finished()) {
+            const Vec here = w.player.position;
+            const Thing* bomb = nullptr;
+            for (const Thing& t : w.things)
+                if (t.is("xmenButton") && std::ranges::any_of(w.marks, [&](const game::Mark& m) { return m.kind == 3 && length(m.position - t.position) < 2; })
+                    && (!bomb || length(t.position - here) < length(bomb->position - here))) bomb = &t;
+            const Thing* e = playing() ? nearest_enemy(1e9f) : nullptr;
+            if (bomb && length(bomb->position - last) > 1) { last = bomb->position; working = 0; log(std::format("next bomb: {} at {}, he has {:.0f}", name_of(bomb->name), text_of(last), w.player.health)); }
+            if (w.player.health < health - 1) working = 0;
+            health = w.player.health;
+            if (!playing()) { working = 0; }
+            else if (hop_rest > 0) hop(here);
+            else if (working > 0) {
+                plan = "working at the bomb";
+                if (working < 7) walk(last - here, 0.35f);
+                else if (working > 14 && working < 18) press(X);
+                if (++working > 260) working = 0;
+            } else if (e && (!bomb || length(e->position - here) < 9 || length(e->position - bomb->position) < 9)) { attack(*e); idle = 0; }
+            else if (bomb) {
+                const bool level = std::abs(here.y - bomb->position.y) < 3;
+                if (level && flat_distance(here, bomb->position) < 1.5f) working = 1;
+                else if (level && flat_distance(here, bomb->position) < 9) approach(bomb->position, 1.4f);
+                else seek(bomb->position);
+            } else if (w.player.health < w.player.max_health - 0.5f && ++idle % 60 > 3) { plan = "healing"; heal_button(); }
+            else plan = "waiting for the next bombs";
+            step();
+        }
+    }
     // Sentinels feel no blows. Seeker drones follow him, stop close to him and explode two or three seconds later: he wakes one,
     // teleports onto the Sentinel, waits there until the drone has stopped, and teleports away.
     struct Drone { Vec place; int moving = 0, still = 0; bool awake = false; };
@@ -277,8 +321,8 @@ private:
         return true;
     }
 };
-constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"lure", Takes::Nothing}, {"hop", Takes::Place}};
-constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still
+constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"lure", Takes::Nothing}, {"defuse", Takes::Nothing}, {"hop", Takes::Place}};
+constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse", "storm", "dodge"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still; the team mate is called when so many enemies are near; steps between two dodges
 } // namespace
 const Character nightcrawler{2, "Nightcrawler", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Nightcrawler>(s); }};
 } // namespace xmn::app::autopilot

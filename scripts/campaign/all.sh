@@ -35,8 +35,8 @@ missions='
 13-NuclearD continue       next-mission-spread-left Samurai.SamuraiA
 14-SamuraiA continue-left  next-mission             Samurai.SamuraiC
 15-SamuraiC continue       next-mission             Bridge.BridgeA
-16-BridgeA  continue       next-mission             Bridge.BridgeB
-17-BridgeB  continue       next-mission             Samurai.SamuraiB
+16-BridgeA  continue       next-mission-all-round   Bridge.BridgeB
+17-BridgeB  continue       next-mission-precision   Samurai.SamuraiB
 18-SamuraiB continue       next-mission             Samurai.SamuraiE
 19-SamuraiE continue       next-mission             Samurai.SamuraiF
 20-SamuraiF continue       next-mission             Chase.ChaseA

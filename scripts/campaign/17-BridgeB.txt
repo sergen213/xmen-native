@@ -1,0 +1,8 @@
+# Brooklyn Bridge, Nightcrawler: Multiple Man and his clones. Each blow that hits a clone hurts him too; the teleports keep Nightcrawler
+# out of the middle of them, and Storm strikes when three are near.
+wait_state play
+state
+wait_steps 30
+auto fight with BXXXY leap 25 storm 3 dodge 14 hunt 60 until won steps 14000
+auto wait until won steps 600
+state

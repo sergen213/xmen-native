@@ -1,0 +1,9 @@
+# Brooklyn Bridge, Nightcrawler: twelve clones of Multiple Man, then five waves of bombs, 70 seconds for each on Hero.
+wait_state play
+state
+wait_steps 41
+auto fight with BXXXY leap 25 storm 3 dodge 20 hunt 60 until step 1 steps 6000
+auto wait until state play steps 900
+auto defuse with BXXXY leap 25 storm 3 dodge 20 hunt 80 until won steps 20000
+auto wait until won steps 600
+state
