@@ -13,6 +13,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace xmn::port {
 namespace {
@@ -43,6 +44,7 @@ struct Comparison {
     const char* extra = nullptr;                           // host call of the C++ function, although the original made none
 };
 Comparison* g_comparison = nullptr;
+int g_fill = -1;                                           // what the free stack is filled with, while the original shows which words are garbage
 uint64_t g_garbage = 0;                                    // bytes left out of the running comparison
 
 // Rewritten functions round as the original does: Direct3D 9 sets the x87 of the game's thread to 24 bits. Handlers of Windows calls do not.
@@ -51,8 +53,15 @@ struct GuestPrecision {
     GuestPrecision() { load_word(current()->guest_cw); }
     ~GuestPrecision() { load_word(current()->host_cw); }
 };
+thread_local uint32_t t_deeper = 0;                        // see Deeper
+struct OwnDepth {                                          // each rewritten function that original code calls counts from its own arguments
+    uint32_t outer = std::exchange(t_deeper, 0);
+    ~OwnDepth() { t_deeper = outer; }
+};
 
 Entry& entry_of(const Call& c) { return *reinterpret_cast<Entry*>(const_cast<char*>(c.name)); }
+
+constexpr uint32_t kUndefined = 0x7fedcba9;                // a quiet NaN: arithmetic hands it on as it is
 
 // Host calls that change nothing but guest memory and the heap, which a comparison restores.
 bool harmless(std::string_view name) {
@@ -101,7 +110,7 @@ std::string places_of(uint32_t mask) {
 // f: registers of the caller, afterwards those the original left. A result in st0 stays on the x87 stack.
 void run_original(Entry& e, const Call& c, CpuState& f, const long double* st0) {
     if (e.running++ == 0) std::memcpy(ptr(e.where), e.original.data(), 5);
-    call_at_depth(0);                                      // where the caller put the arguments: the stack is as without a bridge
+    current()->call_depth = 1;                             // where the caller put the arguments: the stack is as without a bridge
     detail::invoke(e.where, f, {c.args, e.binding.slots}, st0, nullptr);
     if (--e.running == 0) std::memcpy(ptr(e.where), e.jump.data(), 5);
     uint32_t changed = 0;
@@ -153,10 +162,11 @@ void tell(Entry& e, const Call& c, const Outcome& a, const Outcome& b, const std
     log::error(log::Cat::Compat, "{}", text);
 }
 
-void native(Call& c) { const GuestPrecision precision; Entry& e = entry_of(c); ++e.calls; e.binding.run(c); }
+void native(Call& c) { const GuestPrecision precision; const OwnDepth depth; Entry& e = entry_of(c); ++e.calls; e.binding.run(c); }
 
 void check(Call& c) {
     const GuestPrecision precision;
+    const OwnDepth depth;
     Entry& e = entry_of(c);
     Thread* const self = current();
     const auto run_native = [&](const long double* st0) { if (st0) detail::push_x87(*st0); e.binding.run(c); };
@@ -168,6 +178,10 @@ void check(Call& c) {
         run_original(e, c, f, nullptr);                    // st0 is still where the caller put it, and the result stays there
         std::memcpy(&c.r, &f.r, offsetof(Regs, esp));      // original among originals: everything as it left it
         std::memcpy(c.xmm, f.xmm, sizeof f.xmm);
+        if (g_fill >= 0) {                                 // what this call left there is garbage for the next one
+            const addr bottom = std::max(self->stack_base, c.r.esp - 0x1000);
+            std::memset(ptr(bottom), g_fill, c.r.esp - bottom);
+        }
         if (e.watch) e.watch(c, true);
         return;
     }
@@ -208,6 +222,7 @@ void check(Call& c) {
     g_phase = Phase::None;
     const bool foreign = Journal::foreign_write();
     std::vector<Difference> memory = foreign ? std::vector<Difference>{} : Journal::compare();
+    g_garbage += std::erase_if(memory, [](const Difference& d) { return ref<uint32_t>(d.at & ~3u) == kUndefined; });
     // Does the original repeat these words when its stack lies elsewhere and holds other garbage? The alignment changes, too: functions
     // that align their stack then find other places. Only the original can excuse a word. The new function is run again as a hint.
     bool unsteady = false;
@@ -220,11 +235,13 @@ void check(Call& c) {
         std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
         push_stack(shift);
         const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
-        std::memset(ptr(bottom), int(shift >> 4), top - bottom);
+        g_fill = int(uint8_t(shift >> 4));
+        std::memset(ptr(bottom), g_fill, top - bottom);
         g_phase = original ? Phase::Original : Phase::Native;
         f = before;
         original ? run_original(e, c, f, st0) : run_native(st0);
         g_phase = Phase::None;
+        g_fill = -1;
         if (e.binding.gives == At::St0) detail::pop_x87();
         pop_stack(shift);
         std::unordered_set<addr> words;                    // garbage comes in words, and one of its bytes may be equal by chance
@@ -246,13 +263,21 @@ void check(Call& c) {
 }
 } // namespace
 
-void call_at_depth(uint32_t bytes) { current()->call_depth = bytes + 1; }
+AlignedFrame::AlignedFrame(uint32_t alignment, uint32_t bytes) {
+    const addr arguments = push_stack(0) - t_deeper;
+    end_ = ((arguments - 8) & ~(alignment - 1)) - bytes;
+    depth_ = arguments - end_;
+}
+void call_at_depth(uint32_t bytes) { current()->call_depth = bytes + t_deeper + 1; }
+Deeper::Deeper(uint32_t bytes) : bytes_(bytes) { t_deeper += bytes; }
+Deeper::~Deeper() { t_deeper -= bytes_; }
 void garbage(const void* p, uint32_t bytes) {
     if (g_phase != Phase::Native || g_checking.load(std::memory_order_relaxed) != current()) return;
     Journal::ignore({to_guest(p), to_guest(p) + bytes});
     g_garbage += bytes;
 }
 namespace { bool compares_now() { return g_phase != Phase::None && g_checking.load(std::memory_order_relaxed) == current(); } }
+float undefined_number() { return compares_now() && g_phase == Phase::Native ? std::bit_cast<float>(kUndefined) : 0.0f; }
 void block_released(addr first, uint32_t bytes) { if (compares_now()) Journal::released({first, first + bytes}); }
 void block_taken(addr first, uint32_t bytes) { if (compares_now()) Journal::taken({first, first + bytes}); }
 void watch(addr at, Watch w) { g_watches[at] = w; }
