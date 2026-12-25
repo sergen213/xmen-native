@@ -1,0 +1,16 @@
+# From the main menu to a Danger Room of a saved profile (XMN_SAVES), in the Cerebro Files: Iceman's room, open after mission 10.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 90
+key Return
+wait_steps 150
+key Down
+wait_steps 40
+key Down
+wait_steps 40
+key Return
+wait_steps 150
+key Return
+wait_steps 150
+auto wait until state play steps 900

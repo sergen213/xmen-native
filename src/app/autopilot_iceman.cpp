@@ -371,6 +371,8 @@ private:
     float hurts_in(std::string& it) const {
         const Vec here = w.player.position, ahead = w.player.axes.forward;
         float soonest = 40;
+        // "harmless N": the electric trap N does not hurt; the shield is kept for the one behind it.
+        const std::string harmless = order.numbers.contains("harmless") ? std::format("Trigger_AmbElecTrap{:.0f}", order.number("harmless", 0)) : "";
         for (const Thing& t : w.things) {
             const bool turret = t.is("xmenTurret") && !t.dead && t.health > 0 && order.numbers.contains("dodge");
             if (!t.is("xmenTriggerHurt") && !t.is("xmenTrigger") && !turret) continue;
@@ -378,7 +380,7 @@ private:
             const float along = dot(to, ahead), distance = length(to), steps = std::max(along - 4, 0.f) / std::max(speed, 0.1f);
             if (along < 0 || steps > soonest || std::sqrt(std::max(distance * distance - along * along, 0.f)) > (turret ? 32 : t.is("xmenTriggerHurt") ? order.number("fence", 16) : 16)) continue;
             // Some electric fences hurt without a place of their own; the trigger of their sound tells where they are.
-            if (t.is("xmenTrigger")) if (const std::string n = name_of(t.name); !n.starts_with("Trigger_AmbElecTrap") && !n.starts_with("Trigger_AmbLaser")) continue;
+            if (t.is("xmenTrigger")) if (const std::string n = name_of(t.name); (!n.starts_with("Trigger_AmbElecTrap") && !n.starts_with("Trigger_AmbLaser")) || n == harmless) continue;
             soonest = steps; it = name_of(t.name);
         }
         return soonest;
@@ -450,7 +452,7 @@ private:
     }
 };
 } // namespace
-constexpr std::string_view kNumbers[] = {"speed", "nx", "ny", "nz", "careful", "objects", "hail", "mend", "room", "height", "near", "far", "follow", "fence", "dodge"};
+constexpr std::string_view kNumbers[] = {"speed", "nx", "ny", "nz", "careful", "objects", "hail", "mend", "room", "height", "near", "far", "follow", "fence", "dodge", "harmless"};
 constexpr Verb kVerbs[] = {{"hunt", Takes::Nothing}, {"giants", Takes::Nothing}, {"freeze", Takes::Name}};
 const Character iceman{7, "Iceman", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Iceman>(s); }};
 } // namespace xmn::app::autopilot

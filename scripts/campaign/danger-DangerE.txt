@@ -1,0 +1,16 @@
+# Danger Room, Wolverine: the generators of three rooms, then the last waves. The way to the next room has no radar mark. Start it with
+# continue-danger-2, from a save after mission 20. The end is a message with his time.
+wait_state play
+state
+auto play with XXY until complete DestroyGeneratorsA steps 12000
+state
+auto goto 0 -2 -7.9 within 1.5 steps 1200 fighting
+auto play with XXY until complete DestroyGeneratorsB steps 12000
+state
+auto goto 0 -2 28.2 within 1.5 steps 1800 fighting
+auto play with XXY until complete DestroyGeneratorsC steps 12000
+state
+auto goto 0 -2 68.1 within 1.5 steps 1800 fighting
+auto play until state message until state menu steps 12000
+state
+auto wait until state menu steps 900
