@@ -2,7 +2,6 @@
 
 **The original program still runs inside ours.** This page counts how much of it has been replaced. How: [port-guide.md](port-guide.md).
 
-warning: world::VortexBehavior::create is bound to 0x54a170, which is no known function
 | Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 606 | 113 | 48.0 % | 34 |
