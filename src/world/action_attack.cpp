@@ -57,8 +57,11 @@ int RangedAttackAction::update(RangedAttackAction* self, AIEntity* entity, float
     if (!self->fired) {
         const uint32_t mode = self->data->shoot_mode;
         void* const target = entity->target.get();
+        const addr before = original::newest_projectile();
         if (mode == 0 || mode == 2) weapon->start_shooting(target);
         else if (mode != 3) weapon->shoot(target);         // 3: the animation says when
+        // The weapon (0x53a650) sets three words of the place where the projectile starts; Sound::Source (0x609a80) copies four of it.
+        if (const addr shot = original::newest_projectile(); shot != before) port::garbage(guest::ptr(shot + 0xdc), 4);
         self->fired = 1;
     } else {
         const bool done = finished(entity);

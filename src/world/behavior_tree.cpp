@@ -27,10 +27,9 @@ Behavior* behavior_of(RunningBehaviors*, BehaviorNode* n, BehaviorTree* tree) {
 }
 
 // ---- times
-ActionTimes* reset_times(ActionTimes* t) {
+void reset_times(ActionTimes* t) {
     for (uint32_t i = 0; i < 5; ++i) t->kinds[i] = {i, 0, 99.9000015f};
     t->settings = {};
-    return t;
 }
 ActionTimes* copy_times(ActionTimes* t, const ActionTimes* from) {
     for (uint32_t i = 0; i < 5; ++i) t->kinds[i] = from->kinds[i];
@@ -110,7 +109,7 @@ int mark_before_current(RunningBehaviors* all, BehaviorNode*, Behavior* current)
     const int32_t repeat = n->settings.repeat;
     if (repeat == -1 || repeat > int32_t(current->updates) || running) {
         for (int32_t p = n->parent; p; p = all->at(p)->parent) all->at(p)->before_current = 0;
-        return 1;
+        return 0;
     }
     bool in_sequence = false;                              // which is not over yet: the nodes above it have to wait
     for (int32_t p = n->parent; p; p = all->at(p)->parent) {
@@ -387,7 +386,8 @@ BehaviorTree* construct_tree(BehaviorTree* tree, const char* name, AIEntity* own
     if (nodes->times) copy_times(times, nodes->times.get());
     else {
         Local<ActionTimes> usual;                          // the original keeps the address of this local variable, too
-        copy_times(times, reset_times(&*usual));
+        reset_times(&*usual);
+        copy_times(times, &*usual);
     }
     tree->times = to_ptr(times);
     return tree;

@@ -86,7 +86,7 @@ void update_records(BehaviorRecords*, float dt);
 int update_record(RecordEntry*, uint32_t);
 
 // ---- times
-ActionTimes* reset_times(ActionTimes*);
+void reset_times(ActionTimes*);
 ActionTimes* copy_times(ActionTimes*, const ActionTimes*);
 void update_times(ActionTimes*, float dt, uint32_t kind);
 ActionTimes::Kind* times_of(ActionTimes*, uint32_t kind);

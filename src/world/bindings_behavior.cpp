@@ -15,9 +15,8 @@ struct BehaviorClass {
     uint32_t distance_kind;
     Preset presets[7];                                     // offset 0: none
 };
-template <const BehaviorClass& C> Behavior* new_behavior() {
+template <const BehaviorClass& C> Behavior* construct_behavior(Behavior* b) {
     static constexpr uint32_t name = zge::name_hash(0, C.name);
-    Behavior* const b = static_cast<Behavior*>(take(guest::ref<Pool>(C.pool)));
     *b = {};
     b->table = C.table;
     b->name = name;
@@ -25,6 +24,7 @@ template <const BehaviorClass& C> Behavior* new_behavior() {
     for (const Preset& p : C.presets) if (p.offset) guest::ref<uint32_t>(guest::to_guest(b) + p.offset) = p.value;
     return b;
 }
+template <const BehaviorClass& C> Behavior* new_behavior() { return construct_behavior<C>(static_cast<Behavior*>(take(guest::ref<Pool>(C.pool)))); }
 template <const BehaviorClass& C> Behavior* delete_behavior(Behavior* self, uint32_t free) {
     self->table = original::kBehaviorTable;
     self->record->active_for = -1;
@@ -208,9 +208,11 @@ constexpr port::Binding kClasses[] = {
     method<&delete_behavior<kTeleportAttackBehavior>>(0x4d4dd0, "world::TeleportAttackBehavior::destroy"),
     function<&new_behavior<kTeleportAttackBehavior>>(0x4d4d80, "world::TeleportAttackBehavior::create"),
     method<&delete_behavior<kTeleportEvadeBehavior>>(0x5497a0, "world::TeleportEvadeBehavior::destroy"),
-    function<&new_behavior<kTeleportEvadeBehavior>>(0x549730, "world::TeleportEvadeBehavior::create"),
+    method<&construct_behavior<kTeleportEvadeBehavior>>(0x549730, "world::TeleportEvadeBehavior::construct"),
+    function<&new_behavior<kTeleportEvadeBehavior>>(0x4d3970, "world::TeleportEvadeBehavior::create"),
     method<&delete_behavior<kTeleportMoveBehavior>>(0x5498c0, "world::TeleportMoveBehavior::destroy"),
-    function<&new_behavior<kTeleportMoveBehavior>>(0x549880, "world::TeleportMoveBehavior::create"),
+    method<&construct_behavior<kTeleportMoveBehavior>>(0x549880, "world::TeleportMoveBehavior::construct"),
+    function<&new_behavior<kTeleportMoveBehavior>>(0x4d3950, "world::TeleportMoveBehavior::create"),
 };
 TargetInfo* sight(AIEntity* entity) { return entity->sight(); }
 constexpr port::Binding kBase[] = {

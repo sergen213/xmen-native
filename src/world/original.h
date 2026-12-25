@@ -192,6 +192,7 @@ inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50
 
 
 // ---- entity
+inline addr newest_projectile() { return guest::ref<addr>(0x8c3ba8); }
 inline constexpr auto set_melee = method<void(addr component, uint32_t on, float time)>(0x538a40);
 inline constexpr auto set_phantom_melee = method<void(addr component, uint32_t on, float time)>(0x539540);
 inline constexpr auto show_melee = method<void(addr component, uint32_t on)>(0x5385d0);
