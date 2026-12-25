@@ -107,7 +107,7 @@ int visit_sectors(void* context, VisitItem visit) {
     for (Link* l = pool ? pool->used.first.get() : nullptr; l;) {
         void* const s = static_cast<PoolLink*>(l) + 1;
         l = l->next.get();
-        if (!visit(s, context)) return 0;
+        if (!visit.at_depth(16, s, context)) return 0;
     }
     return 1;
 }
