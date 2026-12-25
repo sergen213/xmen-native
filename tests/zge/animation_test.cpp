@@ -66,6 +66,9 @@ TEST_F(Animations, StepsMixTwoPosesByWeight) {
         EXPECT_EQ(find_bone(main, 2)->place.z, 4.5f);
         EXPECT_EQ(find_bone(main, 3)->turn.x, 1.0f);     // the first pose does not turn it, so the second one counts alone
         EXPECT_EQ(find_bone(main, 1)->turn.w, 1.0f);
+        set_bone_weight(o, 77, 2, 0.125f);
+        EXPECT_EQ(find_bone(a, 2)->weight, 0.125f);
+        set_bone_weight(o, 99, 2, 0.5f);                 // no such pose: nothing happens
     });
 }
 TEST_F(Animations, TimesOfOneRunMoveBack) {
