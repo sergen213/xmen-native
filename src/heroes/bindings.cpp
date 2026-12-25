@@ -786,7 +786,6 @@ constexpr port::Binding kTargets[] = {
     function<&choose_edges>(0x5e0a60, "heroes::choose_edges"),
     function<&collect_edges>(0x5e0770, "heroes::collect_edges"),
     function<&collect_edges_of_level>(0x5e0a00, "heroes::collect_edges_of_level"),
-    function<&make_edges>(0x5e0a20, "heroes::make_edges"),
     function<&end_edges>(0x5dff70, "heroes::end_edges"),
     function<&delete_edge>(0x5dff50, "heroes::delete_edge"),
     method<&add_wall_hit>(0x5e0b00, "heroes::add_wall_hit"),

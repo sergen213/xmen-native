@@ -1,3 +1,4 @@
+// Not installed: see bindings.cpp.
 #include "world/bindings.h"
 #include "world/entity_life.h"
 
