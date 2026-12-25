@@ -25,7 +25,7 @@ void add_component(AIEntity* e, WeaponSlot* slot, void* component) {
     slot->component = guest::to_guest(component);
     zge::append(e->components->array(), component);
     port::virtual_call<void>(component, 0, e);
-    static_cast<Array<Ptr<WeaponSlot>>*>(static_cast<void*>(&e->weapons))->push_back(to_ptr(slot));
+    reinterpret_cast<Array<Ptr<WeaponSlot>>*>(&e->weapons)->push_back(to_ptr(slot));
 }
 // Where the capsule that hits sits, if it does not sit at the bone itself.
 template <class W> void set_offset(W* w, const Vec& offset) {

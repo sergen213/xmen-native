@@ -4,7 +4,6 @@
 #include "world/task_runner.h"
 
 namespace xmn::world {
-using zge::name_hash;
 namespace {
 constexpr uint32_t kMovedByOthers = AIEntity::Fixed | AIEntity::RagdollRuns;
 constexpr float kSkin = 0.0399999991f;                     // the capsule stands this much higher than the figure
