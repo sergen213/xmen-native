@@ -37,7 +37,8 @@ bool g_trace = false;
 std::atomic<bool> g_exited{false}, g_crashed{false};
 std::atomic<uint32_t> g_exit_code{0};
 void (*g_crash_hook)(const char*) = nullptr;
-bool (*g_write_filter)(uint64_t) = nullptr;
+bool (*g_write_filter)(uint64_t, ucontext_t*) = nullptr;
+bool g_protection_keys = false;
 bool (*g_trap_filter)(ucontext_t*) = nullptr;
 void (*g_call_observer)(const char*) = nullptr;
 std::atomic<std::time_t> g_last_fault_time{0};
@@ -243,27 +244,32 @@ void setup_altstack(Thread* t) {
     ss.ss_size = kAltSize - 64;
     sigaltstack(&ss, nullptr);
 }
+// Not a lambda: the attributes would not reach the function that the kernel calls, and with a protected stack it begins by reading
+// through FS, which may still be the guest's.
+__attribute__((no_stack_protector, no_sanitize("address"))) void on_fault(int s, siginfo_t* i, void* u) {
+    if (g_protection_keys) asm volatile("wrpkru" : : "a"(0), "c"(0), "d"(0)); // the kernel starts handlers without access to guest memory
+    // Error code: 2 a write, 0x20 refused by a protection key.
+    if (s == SIGSEGV && g_write_filter && static_cast<ucontext_t*>(u)->uc_mcontext.gregs[REG_ERR] & 0x22 && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)), static_cast<ucontext_t*>(u))) return;
+    if (s == SIGTRAP && g_trap_filter && g_trap_filter(static_cast<ucontext_t*>(u))) return;
+    const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
+    stack_t ss;
+    long rc;
+    asm volatile("syscall" : "=a"(rc) : "0"(131L), "D"(0L), "S"(&ss) : "rcx", "r11", "memory");
+    const auto lo = reinterpret_cast<uintptr_t>(ss.ss_sp);
+    if (rc == 0 && ss.ss_size == kAltSize - 64 && sp >= lo && sp < lo + ss.ss_size) {
+        if (on_signal(s, i, u)) { // after on_signal's locals are gone: their destructors need the host's TLS
+            const Thread* t = *reinterpret_cast<Thread**>(sp & ~(kAltSize - 1));
+            asm volatile("mov %0, %%fs" : : "r"(t->selector)); // ARCH_SET_FS cleared the selector; the LDT entry has the TEB's base
+        }
+    }
+    else sigaction(s, &g_previous[s], nullptr);
+}
 void install_signal_handlers() {
     static std::once_flag once;
     std::call_once(once, [] {
         // The handler is only correct on guest threads; others keep the previous disposition through the wrapper.
         struct sigaction sa{};
-        sa.sa_sigaction = [](int s, siginfo_t* i, void* u) __attribute__((no_stack_protector, no_sanitize("address"))) {
-            if (s == SIGSEGV && g_write_filter && static_cast<ucontext_t*>(u)->uc_mcontext.gregs[REG_ERR] & 2 && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)))) return;
-            if (s == SIGTRAP && g_trap_filter && g_trap_filter(static_cast<ucontext_t*>(u))) return;
-            const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
-            stack_t ss;
-            long rc;
-            asm volatile("syscall" : "=a"(rc) : "0"(131L), "D"(0L), "S"(&ss) : "rcx", "r11", "memory");
-            const auto lo = reinterpret_cast<uintptr_t>(ss.ss_sp);
-            if (rc == 0 && ss.ss_size == kAltSize - 64 && sp >= lo && sp < lo + ss.ss_size) {
-                if (on_signal(s, i, u)) { // after on_signal's locals are gone: their destructors need the host's TLS
-                    const Thread* t = *reinterpret_cast<Thread**>(sp & ~(kAltSize - 1));
-                    asm volatile("mov %0, %%fs" : : "r"(t->selector)); // ARCH_SET_FS cleared the selector; the LDT entry has the TEB's base
-                }
-            }
-            else sigaction(s, &g_previous[s], nullptr);
-        };
+        sa.sa_sigaction = &on_fault;
         sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_NODEFER;
         for (int s : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGTRAP}) sigaction(s, &sa, &g_previous[s]);
     });
@@ -324,7 +330,8 @@ uint32_t open_current_thread() { if (!t_thread) return 0; t_thread->object->reta
 void set_x87_control(uint16_t word) { if (t_thread) t_thread->guest_cw = word; }
 void set_page_observer(void (*)(const char*)); // memory.cpp
 void set_host_call_observer(void (*o)(const char*)) { g_call_observer = o; set_page_observer(o); }
-void set_write_filter(bool (*f)(uint64_t)) { g_write_filter = f; }
+void set_write_filter(bool (*f)(uint64_t, ucontext_t*)) { g_write_filter = f; }
+void allow_protection_keys() { g_protection_keys = true; }
 void set_trap_filter(bool (*f)(ucontext_t*)) { g_trap_filter = f; }
 bool on_guest_thread() { return t_thread != nullptr; }
 addr caller_address() { return t_thread && t_thread->host_rsp ? interrupted_frame(t_thread).r.eip : 0; }

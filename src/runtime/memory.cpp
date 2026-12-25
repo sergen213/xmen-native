@@ -27,6 +27,7 @@ addr g_bump = 0, g_bump_end = 0;
 static_assert(std::size(HeapMark{}.free) == kClasses);
 std::vector<Pages> g_executable;
 void (*g_observer)(const char*) = nullptr;
+void (*g_page_watcher)(Pages, bool) = nullptr;
 std::vector<Pages>* g_released = nullptr;
 // XMN_HEAP_FILL=ff: what a new block holds before the game writes to it, one byte in hexadecimal. The original reads some values it never
 // set; a comparison with ff (floats that are no numbers), 00 and 41 shows whether new code treats every leftover in the same way.
@@ -122,6 +123,7 @@ addr alloc_pages(size_t bytes, bool executable, addr wanted) {
     if (a && executable) {
         mprotect(ptr(a), n, PROT_READ | PROT_WRITE | PROT_EXEC);
         g_executable.push_back({a, a + n});
+        if (g_page_watcher) [[unlikely]] g_page_watcher({a, a + n}, true);
     }
     return a;
 }
@@ -133,6 +135,7 @@ void free_pages(addr a, size_t bytes) {
     // Fresh zero pages for the next owner, and no stale execute permission.
     std::erase_if(g_executable, [&](const Pages& p) { return p.first == a; });
     mmap(ptr(a), n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
+    if (g_page_watcher) [[unlikely]] g_page_watcher({a, a + n}, false);
     give_pages(a, n);
 }
 
@@ -184,6 +187,7 @@ void free(addr a) {
 }
 std::vector<Pages> executable_pages() { std::lock_guard lock(g_mutex); return g_executable; }
 void set_page_observer(void (*o)(const char*)) { g_observer = o; }
+void set_page_watcher(void (*w)(Pages, bool)) { g_page_watcher = w; }
 HeapMark mark_heap() {
     std::lock_guard lock(g_mutex);
     HeapMark m;

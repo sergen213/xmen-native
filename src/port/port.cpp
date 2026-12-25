@@ -287,6 +287,7 @@ Mode mode_from_environment() {
 }
 void install(std::span<const Binding> table, Mode mode) {
     if (mode == Mode::Original) return;
+    if (mode == Mode::Check) Journal::prepare();
     const char* const samples = std::getenv("XMN_PORT_SAMPLES");
     g_samples = samples ? std::bit_floor(uint64_t(std::clamp(std::atoi(samples), 1, 1 << 20))) : 64;
     const char* const only = std::getenv("XMN_PORT_ONLY");

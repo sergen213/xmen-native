@@ -61,7 +61,9 @@ struct Pages { addr first, last; };
 std::vector<Pages> executable_pages();                           // given out by alloc_pages with execute permission
 constexpr addr arena_end() { return kArenaEnd; }
 // Asked first about every write fault or breakpoint, on any thread; true = go on. Must not use thread-local data.
-void set_write_filter(bool (*)(uint64_t where));
+void set_write_filter(bool (*)(uint64_t where, ucontext_t*));    // also sees reads that a protection key refused
+void allow_protection_keys();                                    // from now on fault handlers begin with access to all memory
+void set_page_watcher(void (*)(Pages, bool executable));         // after pages were mapped anew or became code; must not allocate guest memory
 void set_trap_filter(bool (*)(ucontext_t*));
 void set_host_call_observer(void (*)(const char* name));         // sees every host call before it runs, and page allocations
 struct HeapMark { addr free[64 + 8 * 11], bump, bump_end; };     // what the heap keeps outside guest memory
