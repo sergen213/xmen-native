@@ -51,6 +51,10 @@ void box_around(Box* to, const Matrix*, const Box*);    // axis-parallel box aro
 void random_vector(Vector* to);                         // each number between -1 and 1
 Quaternion quaternion_of(const Matrix&);
 Quaternion quaternion_of(const Angles&);
+Quaternion quaternion_around(const Vector& axis, int16_t angle);
+Quaternion multiply(const Quaternion& a, const Quaternion& b);
+void rotate(Vector* to, const Quaternion&, const Vector& from); // from may be `to`
+bool is_identity(const Quaternion&);                    // nearly
 void set_axes(Matrix* to, const Quaternion&);           // rows 0 to 2 without their padding
 void set_axes_towards(Matrix* to, const Vector& direction); // row 2 is the direction
 } // namespace xmn::zge

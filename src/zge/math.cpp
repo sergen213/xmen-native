@@ -1,5 +1,6 @@
 #include "zge/math.h"
 #include "port/port.h"
+#include "zge/original.h"
 #include "zge/random.h"
 
 namespace xmn::zge {
@@ -124,6 +125,36 @@ Quaternion quaternion_of(const Angles& angles) {
     const Turn x = half(angles.x), y = half(angles.y), z = half(angles.z);
     const float cc = z.cosine * x.cosine, sc = z.sine * x.cosine, cs = z.cosine * x.sine, ss = z.sine * x.sine;
     return {cs * y.cosine - sc * y.sine, ss * y.cosine + cc * y.sine, sc * y.cosine - cs * y.sine, ss * y.sine + cc * y.cosine};
+}
+Quaternion quaternion_around(const Vector& axis, int16_t angle) {
+    const float half = float(x87(int16_t(angle / 2)) * kRadians);
+    const float w = float(cosine(half));
+    const x87 s = sine(half);
+    return {float(s * axis.x), float(s * axis.y), float(s * axis.z), w};
+}
+Quaternion multiply(const Quaternion& a, const Quaternion& b) {
+    return {b.w * a.x + b.x * a.w + b.z * a.y - b.y * a.z, b.y * a.w - b.z * a.x + a.y * b.w + a.z * b.x,
+            b.z * a.w + b.y * a.x - a.y * b.x + a.z * b.w, b.w * a.w - a.x * b.x - b.y * a.y - b.z * a.z};
+}
+void rotate(Vector* to, const Quaternion& q, const Vector& from) {
+    // The original keeps all steps in memory of its own, 0x49b51d0 and up. Nobody reads them, they are written to be able to compare.
+    auto* const steps = guest::ptr<Quaternion>(original::kRotateSteps);
+    Quaternion &result = steps[0], &half = steps[1], &v = steps[2], &back = steps[3];
+    const float x = 0.0f - q.x, y = 0.0f - q.y, z = 0.0f - q.z;
+    const float factor = 1.0f / float(square_root(__builtin_fabsf(q.w * q.w + z * z + y * y + x * x)));
+    v = {from.x, from.y, from.z, 0};
+    back = {factor * x, factor * y, factor * z, factor * q.w};
+    half = {back.z * v.y + back.w * v.x + back.x * 0.0f - back.y * v.z, back.y * 0.0f - back.z * v.x + back.w * v.y + back.x * v.z,
+            back.y * v.x + back.z * 0.0f - back.x * v.y + back.w * v.z, back.w * 0.0f - back.x * v.x - back.y * v.y - back.z * v.z};
+    result = {q.y * half.z + q.w * half.x + q.x * half.w - q.z * half.y, q.w * half.y - q.x * half.z + q.y * half.w + q.z * half.x,
+              q.w * half.z + q.x * half.y - q.y * half.x + q.z * half.w, q.w * half.w - q.x * half.x - q.y * half.y - q.z * half.z};
+    to->x = result.x;
+    to->y = result.y;
+    to->z = result.z;
+}
+bool is_identity(const Quaternion& q) {
+    const auto small = [](float v) { return kSmall > __builtin_fabsf(v); };
+    return small(q.x) && small(q.y) && small(q.z) && (small(q.w - kOne) || small(q.w - kMinusOne));
 }
 void set_axes(Matrix* to, const Quaternion& q) {
     const float x2 = q.x * 2.0f, y2 = q.y * 2.0f, z2 = q.z * 2.0f;

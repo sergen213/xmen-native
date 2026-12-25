@@ -22,6 +22,7 @@ struct Entry {
     Binding binding;
     addr where = 0;
     std::array<uint8_t, 5> original{}, jump{};
+    Watch watch = nullptr;
     uint32_t running = 0;                                  // how often the original is on the stack
     uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0;
     std::string first_outside;
@@ -32,6 +33,7 @@ struct Entry {
 };
 std::deque<Entry> g_entries;                               // stable addresses
 std::unordered_set<addr> g_bound;
+std::unordered_map<addr, Watch> g_watches;                 // by address in the program
 std::unordered_set<const char*> g_names;                   // Call::name of our own entries
 enum class Phase : uint8_t { None, Original, Native };
 Phase g_phase = Phase::None;                               // only the thread that checks changes it
@@ -162,9 +164,11 @@ void check(Call& c) {
     // rewritten one leaves other garbage on the stack, and what is called later may read it.
     if (g_checking.load(std::memory_order_relaxed) == self) {
         CpuState f = frame_of(c);
+        if (e.watch) e.watch(c, false);
         run_original(e, c, f, nullptr);                    // st0 is still where the caller put it, and the result stays there
         std::memcpy(&c.r, &f.r, offsetof(Regs, esp));      // original among originals: everything as it left it
         std::memcpy(c.xmm, f.xmm, sizeof f.xmm);
+        if (e.watch) e.watch(c, true);
         return;
     }
     ++e.calls;
@@ -248,6 +252,10 @@ void garbage(const void* p, uint32_t bytes) {
     Journal::ignore({to_guest(p), to_guest(p) + bytes});
     g_garbage += bytes;
 }
+namespace { bool compares_now() { return g_phase != Phase::None && g_checking.load(std::memory_order_relaxed) == current(); } }
+void block_released(addr first, uint32_t bytes) { if (compares_now()) Journal::released({first, first + bytes}); }
+void block_taken(addr first, uint32_t bytes) { if (compares_now()) Journal::taken({first, first + bytes}); }
+void watch(addr at, Watch w) { g_watches[at] = w; }
 void detail::invoke(addr function, CpuState& f, std::span<const uint32_t> stack, const long double* st0, long double* result) {
     if (st0) push_x87(*st0);
     run_guest(function, f, stack);
@@ -305,6 +313,7 @@ void install(std::span<const Binding> table, Mode mode) {
         std::ranges::replace(e.name, ' ', '_');           // one word in the report
         e.binding = b;
         e.where = where;
+        if (const auto w = g_watches.find(b.at); w != g_watches.end()) e.watch = w->second;
         g_bound.insert(where);
         g_names.insert(e.name.data());
         const addr thunk = make_thunk(e.name.data(), mode == Mode::Check && !b.library ? &check : &native, b.convention == Convention::Cdecl ? 0u : b.slots * 4u);

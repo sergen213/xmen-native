@@ -1,4 +1,5 @@
 #include "zge/entity.h"
+#include "zge/animation_player.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -35,9 +36,9 @@ SceneObject* scene_object_with(const Body* b) {
     return find_scene_object(b->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Body) ? o->target.value : 0) == to_guest(b); });
 }
 void take_out(SceneObject* o) {
-    if (TreeNode* const state = find<TreeNode>(ref<Tree>(original::kAnimatedObjects), to_guest(o))) original::remove_animation(state);
+    stop_animations(o);
 }
-void set_place(Matrix* m, const Vector& p) { m->row[3].x = p.x; m->row[3].y = p.y; m->row[3].z = p.z; }
+void set_row(Matrix* m, const Vector& p) { m->row[3].x = p.x; m->row[3].y = p.y; m->row[3].z = p.z; }
 void copy_axes(Matrix* to, const Matrix& from) { for (int i = 0; i < 3; ++i) to->row[i] = from.row[i]; }
 } // namespace
 
@@ -193,6 +194,10 @@ SceneObject* Entity::get_scene_object() {
 }
 
 // ---- components ---------------------------------------------------------------------------------------------------------
+void Entity::remove_component(void* c) {
+    PointerArray* const all = components.get();
+    for (int32_t i = 0; all && i < all->count; ++i) if (all->items.get()[i].get() == c) { remove_at(all, i); return; }
+}
 void Entity::add_component(void* c) {
     if (!components) components = to(create_array(8));
     PointerArray* const all = components.get();
@@ -259,7 +264,7 @@ int Entity::set_turn(const Quaternion* q) {
     }
     ptr<ModelInstance>(target)->turn = *q;
     set_axes(&*m, *q);
-    zge::set_place(&*m, object()->matrix.row[3]);
+    zge::set_row(&*m, object()->matrix.row[3]);
     original::set_object_matrix(object(), &*m);
     return 1;
 }
@@ -278,10 +283,10 @@ int Entity::set_matrix(const Matrix* axes) {
         port::Temporary<Matrix> m;
         copy_axes(&*m, *axes);
         if (kind == WithBody) {
-            zge::set_place(&*m, body()->matrix.row[3]);
+            zge::set_row(&*m, body()->matrix.row[3]);
             original::move_body(body(), &*m);
         } else {
-            zge::set_place(&*m, object()->matrix.row[3]);
+            zge::set_row(&*m, object()->matrix.row[3]);
             original::set_object_matrix(object(), &*m);
         }
         return 1;

@@ -7,7 +7,21 @@
 namespace xmn::zge {
 struct Entity;
 // Objects of the scene ("zobj"), of the renderer and of the physics. Only what entities need.
-struct SceneType { Callback<int(void*)> unknown_00, removed, unknown_08; Callback<void(void*, const Vector*)> moved; Callback<void(void*, const Quaternion*)> turned; Callback<int(void*)> unknown_14, unknown_18; Callback<uint32_t(void*)> name; };
+struct Pose;
+struct SceneObject;
+struct SceneType {                                      // functions of a kind of objects; any may be missing
+    Callback<int(void*)> unknown_00, removed, unknown_08;
+    Callback<void(void*, const Vector*)> moved;
+    Callback<void(void*, const Quaternion*)> turned;
+    Callback<int(void*)> unknown_14, unknown_18;
+    Callback<uint32_t(void*)> name;
+    uint32_t unknown_20;
+    Callback<const char*(SceneObject*)> text;
+    Callback<void(SceneObject*, uint32_t*)> bone_names;
+    Callback<uint32_t(SceneObject*)> bone_count;
+    Callback<void(SceneObject*, Pose*)> posed;
+};
+struct SceneFamily { Ptr<SceneObject> parent; uint32_t bone; Ptr<SceneObject> sibling, child; };
 struct SceneObject {
     enum Kind : uint32_t { Model = 1, Light = 2, Body = 4, KindMask = 0x1f };
     enum Flag : uint32_t { Hidden = 0x20, Still = 0x80, Changed = 0x100 };
@@ -15,11 +29,12 @@ struct SceneObject {
     uint32_t unknown_04[3];
     Vector place;
     Quaternion turn;
-    AnyPtr family;                                      // parent, children and siblings
+    Ptr<SceneFamily> family;
     Ptr<SceneType> type;
     AnyPtr target;                                      // depends on the kind
     uint32_t name;
-    uint32_t unknown_40[3];
+    uint32_t unknown_40[2];
+    Ptr<Pose> poses;                                    // the first one is on screen, the others are mixed into it
     Ptr<Entity> entity;
     uint32_t unknown_50[4];
 };
@@ -40,6 +55,8 @@ struct GraphicObject {
     Ptr<GraphicLinks> links;
 };
 static_assert(sizeof(GraphicObject) == 0x198);
+struct ModelPart { Ptr<GraphicObject> object; uint32_t unknown_04, bone, unknown_0c[5]; Vector place; uint32_t unknown_30[4]; };
+static_assert(sizeof(ModelPart) == 0x40);
 struct ModelInstance {                                  // several graphic objects that move together
     uint32_t unknown_00[2];
     uint32_t flags;
@@ -47,12 +64,12 @@ struct ModelInstance {                                  // several graphic objec
     Vector place;
     uint32_t unknown_20[4];
     Quaternion turn;                                    // +30
+    uint32_t unknown_40;
     uint32_t count;
-    uint32_t unknown_44;
-    Ptr<Ptr<GraphicObject>> parts;                      // +48
+    Ptr<ModelPart> parts;                               // +48
     uint32_t unknown_4c[6];
     Ptr<GraphicObject> single;                          // +64, with the flag 4
-    GraphicObject* root() const { return flags & 4 ? single.get() : parts->get(); }
+    GraphicObject* root() const { return flags & 4 ? single.get() : parts->object.get(); }
 };
 static_assert(sizeof(ModelInstance) == 0x68);
 struct Body {
@@ -117,6 +134,7 @@ struct Entity {
     GraphicObject* object() const;                      // the first one of a model
     Body* body() const { return kind == WithBody ? guest::ptr<Body>(target) : nullptr; }
     Light* light() const { return kind == WithLight ? guest::ptr<Light>(target) : nullptr; }
+    void remove_component(void*);
     void add_component(void*);
     void remove_components();
 
