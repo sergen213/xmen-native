@@ -1,0 +1,20 @@
+# The Silver Samurai. Twice he leaves while Wind attacks. While his sword glows nothing blocks it, so Wolverine keeps away.
+wait_state play
+wait_steps 4
+state
+auto fortitude 52
+auto play until won steps 25000
+state
+# One mutation point, for fury. A file is unlocked as well, so the menus take one Return more than next-mission gives.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Return
+wait_steps 90

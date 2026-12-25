@@ -1,0 +1,54 @@
+# Lady Deathstrike in the hall, soldiers on the balcony while she rests, then she comes back. Two stairs lead up; the grids of hall and
+# balcony do not meet, so the way over them is given. He goes round until the last wave is beaten.
+wait_state play
+wait_steps 2
+state
+auto fortitude 52
+auto fight with Y until active DefeatSoldiers steps 9000
+auto wait until state play steps 1500
+wait_steps 200
+auto goto 0 0 -7 within 1 fighting steps 1500
+auto goto 0 -2.1 -13.5 within 1 fighting steps 1500
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500
+auto goto 8.5 -4.3 -15.9 within 1 fighting steps 1500
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto -8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto 8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto -8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto 8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto -8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto 8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto -8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto clear radius 24 steps 6000 until complete DefeatSoldiers
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto goto 8.5 -4.3 -15.9 within 1 fighting steps 1500 until complete DefeatSoldiers
+auto heal steps 1500
+auto goto 8.5 -4.3 -15.9 within 1 fighting steps 1500
+auto goto 0 -2.1 -15.9 within 1 fighting steps 1500
+auto goto 0 0 -7 within 1 fighting steps 1500
+auto fight with Y until won steps 9000
+state
+# Mutation points: health, and healing in next-mission.
+wait_state menu
+wait_steps 120
+key Return
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90

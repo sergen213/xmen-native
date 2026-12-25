@@ -1,0 +1,22 @@
+# Through a door that has to be broken, and a band of ninjas behind it.
+wait_state play
+wait_steps 6
+state
+auto fortitude 52
+auto play until won steps 25000
+state
+# Three mutation points: strength and fury; next-mission spends the third on fury.
+wait_state menu
+wait_steps 120
+key Right
+wait_steps 90
+key Return
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Right
+wait_steps 90
+key Return
+wait_steps 90
