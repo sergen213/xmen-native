@@ -279,7 +279,7 @@ uint32_t collect_edges(uint8_t* node, TeleportList* list) {
         frame.next_call(1);
         void* const room = take_from_pool(guest::ref<uint32_t>(kEdgePool));
         Edge* e = nullptr;
-        if (room) frame.inside(3, [&] { e = static_cast<Edge*>(room)->construct(node, from, to); });
+        frame.inside(3, [&] { e = static_cast<Edge*>(room)->construct(node, from, to); });
         frame.next_call(0);
         e->half_length = float(port::virtual_call<x87>(e, 7));
         auto* const box = frame.local<zge::Box>(0x50);
