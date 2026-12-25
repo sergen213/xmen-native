@@ -37,7 +37,8 @@ bool g_trace = false;
 std::atomic<bool> g_exited{false}, g_crashed{false};
 std::atomic<uint32_t> g_exit_code{0};
 void (*g_crash_hook)(const char*) = nullptr;
-bool (*g_write_filter)(uint64_t) = nullptr;
+bool (*g_write_filter)(uint64_t, ucontext_t*) = nullptr;
+bool g_protection_keys = false;
 bool (*g_trap_filter)(ucontext_t*) = nullptr;
 void (*g_call_observer)(const char*) = nullptr;
 std::atomic<std::time_t> g_last_fault_time{0};
@@ -122,7 +123,7 @@ void* thread_main(void* arg) {
     if (ok) {
         start->object->wait_resumed();
         for (auto [base, entry] : start->dlls) call(entry, {base, 1, 1});
-        Frame frame{};
+        CpuState frame{};
         Regs& r = frame.r;
         r.eip = t->entry;
         r.esp = t->stack_base + t->stack_size - 64;
@@ -243,27 +244,32 @@ void setup_altstack(Thread* t) {
     ss.ss_size = kAltSize - 64;
     sigaltstack(&ss, nullptr);
 }
+// Not a lambda: the attributes would not reach the function that the kernel calls, and with a protected stack it begins by reading
+// through FS, which may still be the guest's.
+__attribute__((no_stack_protector, no_sanitize("address"))) void on_fault(int s, siginfo_t* i, void* u) {
+    if (g_protection_keys) asm volatile("wrpkru" : : "a"(0), "c"(0), "d"(0)); // the kernel starts handlers without access to guest memory
+    // Error code: 2 a write, 0x20 refused by a protection key.
+    if (s == SIGSEGV && g_write_filter && static_cast<ucontext_t*>(u)->uc_mcontext.gregs[REG_ERR] & 0x22 && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)), static_cast<ucontext_t*>(u))) return;
+    if (s == SIGTRAP && g_trap_filter && g_trap_filter(static_cast<ucontext_t*>(u))) return;
+    const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
+    stack_t ss;
+    long rc;
+    asm volatile("syscall" : "=a"(rc) : "0"(131L), "D"(0L), "S"(&ss) : "rcx", "r11", "memory");
+    const auto lo = reinterpret_cast<uintptr_t>(ss.ss_sp);
+    if (rc == 0 && ss.ss_size == kAltSize - 64 && sp >= lo && sp < lo + ss.ss_size) {
+        if (on_signal(s, i, u)) { // after on_signal's locals are gone: their destructors need the host's TLS
+            const Thread* t = *reinterpret_cast<Thread**>(sp & ~(kAltSize - 1));
+            asm volatile("mov %0, %%fs" : : "r"(t->selector)); // ARCH_SET_FS cleared the selector; the LDT entry has the TEB's base
+        }
+    }
+    else sigaction(s, &g_previous[s], nullptr);
+}
 void install_signal_handlers() {
     static std::once_flag once;
     std::call_once(once, [] {
         // The handler is only correct on guest threads; others keep the previous disposition through the wrapper.
         struct sigaction sa{};
-        sa.sa_sigaction = [](int s, siginfo_t* i, void* u) __attribute__((no_stack_protector, no_sanitize("address"))) {
-            if (s == SIGSEGV && g_write_filter && static_cast<ucontext_t*>(u)->uc_mcontext.gregs[REG_ERR] & 2 && g_write_filter(uint64_t(reinterpret_cast<uintptr_t>(i->si_addr)))) return;
-            if (s == SIGTRAP && g_trap_filter && g_trap_filter(static_cast<ucontext_t*>(u))) return;
-            const auto sp = reinterpret_cast<uintptr_t>(__builtin_frame_address(0));
-            stack_t ss;
-            long rc;
-            asm volatile("syscall" : "=a"(rc) : "0"(131L), "D"(0L), "S"(&ss) : "rcx", "r11", "memory");
-            const auto lo = reinterpret_cast<uintptr_t>(ss.ss_sp);
-            if (rc == 0 && ss.ss_size == kAltSize - 64 && sp >= lo && sp < lo + ss.ss_size) {
-                if (on_signal(s, i, u)) { // after on_signal's locals are gone: their destructors need the host's TLS
-                    const Thread* t = *reinterpret_cast<Thread**>(sp & ~(kAltSize - 1));
-                    asm volatile("mov %0, %%fs" : : "r"(t->selector)); // ARCH_SET_FS cleared the selector; the LDT entry has the TEB's base
-                }
-            }
-            else sigaction(s, &g_previous[s], nullptr);
-        };
+        sa.sa_sigaction = &on_fault;
         sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_NODEFER;
         for (int s : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGTRAP}) sigaction(s, &sa, &g_previous[s]);
     });
@@ -298,7 +304,7 @@ addr make_thunk(const char* name, Handler h, uint32_t arg_bytes) {
     return a;
 }
 
-extern "C" uint32_t xmn_dispatch(Thread* t, Frame* frame, uint32_t index) {
+extern "C" uint32_t xmn_dispatch(Thread* t, CpuState* frame, uint32_t index) {
     Regs* const r = &frame->r;
     const ThunkInfo& info = g_thunks[index];
     t->last_call = info.name;
@@ -324,7 +330,8 @@ uint32_t open_current_thread() { if (!t_thread) return 0; t_thread->object->reta
 void set_x87_control(uint16_t word) { if (t_thread) t_thread->guest_cw = word; }
 void set_page_observer(void (*)(const char*)); // memory.cpp
 void set_host_call_observer(void (*o)(const char*)) { g_call_observer = o; set_page_observer(o); }
-void set_write_filter(bool (*f)(uint64_t)) { g_write_filter = f; }
+void set_write_filter(bool (*f)(uint64_t, ucontext_t*)) { g_write_filter = f; }
+void allow_protection_keys() { g_protection_keys = true; }
 void set_trap_filter(bool (*f)(ucontext_t*)) { g_trap_filter = f; }
 bool on_guest_thread() { return t_thread != nullptr; }
 addr caller_address() { return t_thread && t_thread->host_rsp ? interrupted_frame(t_thread).r.eip : 0; }
@@ -332,7 +339,7 @@ uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }
 uint32_t last_error() { return t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error; }
 void set_last_error(uint32_t e) { (t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error) = e; }
 
-void run_guest(addr fn, Frame& f, std::span<const uint32_t> args) {
+void run_guest(addr fn, CpuState& f, std::span<const uint32_t> args) {
     Thread* t = t_thread;
     // Below the interrupted guest frame, or at the top of a stack that has not run yet.
     const addr top = t->host_rsp ? interrupted_frame(t).r.esp - 8 : t->stack_base + t->stack_size - 64;
@@ -351,7 +358,7 @@ void run_guest(addr fn, Frame& f, std::span<const uint32_t> args) {
     if (as_game) asm volatile("fldcw %0" : : "m"(t->guest_cw));
 }
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
-    Frame f{};
+    CpuState f{};
     f.r.ecx = ecx;
     run_guest(fn, f, {args.begin(), args.size()});
     return f.r.eax;
@@ -367,7 +374,7 @@ void exit_thread(uint32_t code) {
     uint64_t rsp = t->host_rsp;
     while (const uint64_t outer = *reinterpret_cast<const uint64_t*>(rsp + 16)) rsp = outer;
     t->base_rsp = rsp;
-    (*reinterpret_cast<Frame**>(rsp + 8))->r.ecx = 0;
+    (*reinterpret_cast<CpuState**>(rsp + 8))->r.ecx = 0;
     xmn_abandon(t);
 }
 

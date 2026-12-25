@@ -248,15 +248,15 @@ Counts compare(port::Binding binding, std::function<void(addr)> use) {
     const port::Total after = port::report();
     return {after.compared - before.compared, after.different - before.different};
 }
-Frame numbered() { // every register has a value of its own
-    Frame f{};
+CpuState numbered() { // every register has a value of its own
+    CpuState f{};
     for (uint32_t i = 0; i < 7; ++i) (&f.r.eax)[i] = 0x1000 * (i + 1);
     for (int i = 0; i < 8; ++i) for (int k = 0; k < 4; ++k) f.xmm[i][k] = float(i * 10 + k + 1);
     return f;
 }
 // Everything but the named places is as before the call.
-void expect_kept(const Frame& f, std::initializer_list<At> results) {
-    const Frame was = numbered();
+void expect_kept(const CpuState& f, std::initializer_list<At> results) {
+    const CpuState was = numbered();
     const auto declared = [&](At p) { return std::ranges::find(results, p) != results.end(); };
     for (uint32_t i = 0; i < 7; ++i) { if (!declared(At(i))) { EXPECT_EQ((&f.r.eax)[i], (&was.r.eax)[i]) << "general register " << i; } }
     for (uint32_t i = 0; i < 8; ++i) { if (!declared(At(uint32_t(At::Xmm0) + i))) { EXPECT_EQ(std::memcmp(f.xmm[i], was.xmm[i], 16), 0) << "xmm" << i; } }
@@ -279,7 +279,7 @@ TEST_F(Compare, EveryGeneralRegisterAsParameter) {
     const uint32_t expected = 0x1000 * (1 + 2 * 2 + 3 * 3 + 4 * 4 + 5 * 5 + 6 * 6 + 7 * 7) + 8 * 9;
     const auto use = [&](addr f) {
         for (int i = 0; i < 300; ++i) {                    // compared, then only the new one
-            Frame r = numbered();
+            CpuState r = numbered();
             const uint32_t stack[] = {9};
             run_guest(f, r, stack);
             ASSERT_EQ(r.r.eax, expected);
@@ -292,7 +292,7 @@ TEST_F(Compare, EveryGeneralRegisterAsParameter) {
     EXPECT_EQ(right.compared, 1u);
     EXPECT_EQ(right.different, 0u);
     // two parameters mixed up
-    const Counts wrong = compare(places<&digits, At::Eax, At::Ecx, At::Eax, At::Edx, At::Ebx, At::Esi, At::Edi, At::Ebp>(whole()), [&](addr f) { Frame r = numbered(); const uint32_t stack[] = {9}; run_guest(f, r, stack); EXPECT_EQ(r.r.eax, expected); });
+    const Counts wrong = compare(places<&digits, At::Eax, At::Ecx, At::Eax, At::Edx, At::Ebx, At::Esi, At::Edi, At::Ebp>(whole()), [&](addr f) { CpuState r = numbered(); const uint32_t stack[] = {9}; run_guest(f, r, stack); EXPECT_EQ(r.r.eax, expected); });
     EXPECT_EQ(wrong.different, 1u);
 }
 
@@ -301,7 +301,7 @@ TEST_F(Compare, VectorRegisters) {
     const auto original = [] { return code({0xf3, 0x0f, 0x58, 0xf9, 0xf3, 0x0f, 0x10, 0xc7, 0xc3}); }; // addss xmm7, xmm1; movss xmm0, xmm7; ret
     const auto use = [](addr f) {
         for (int i = 0; i < 300; ++i) {
-            Frame r = numbered();
+            CpuState r = numbered();
             run_guest(f, r, {});
             ASSERT_EQ(r.xmm[0][0], 82.0f);
             expect_kept(r, {At::Xmm0});
@@ -309,7 +309,7 @@ TEST_F(Compare, VectorRegisters) {
         EXPECT_EQ((port::OriginalAt<float(float, float), At::Xmm0, At::Xmm7, At::Xmm1>::call(f, 2.5f, 0.25f)), 2.75f);
     };
     EXPECT_EQ(compare(places<&sum_of_vectors, At::Xmm0, At::Xmm7, At::Xmm1>(original()), use).different, 0u);
-    const auto once = [](addr f) { Frame r = numbered(); run_guest(f, r, {}); };
+    const auto once = [](addr f) { CpuState r = numbered(); run_guest(f, r, {}); };
     EXPECT_EQ(compare(places<&sum_of_vectors, At::Xmm0, At::Xmm7, At::Xmm2>(original()), once).different, 1u);
     EXPECT_EQ(compare(places<&sum_of_vectors, At::Xmm1, At::Xmm7, At::Xmm1>(original()), once).different, 1u); // result in the wrong place
 }
@@ -338,7 +338,7 @@ TEST_F(Compare, OtherResults) {
     EXPECT_EQ(compare(places<&product, At::Eax, At::Eax, At::Ecx>(multiply()), use).different, 0u);
     EXPECT_EQ(compare(places<&product_low, At::Eax, At::Eax, At::Ecx>(multiply()), [](addr f) { port::OriginalAt<uint64_t(uint32_t, uint32_t), At::Eax, At::Eax, At::Ecx>::call(f, 0x80000000, 6); }).different, 1u);
     const auto pointer = [](addr f) { // lea esi, [edi+4]; ret
-        for (int i = 0; i < 300; ++i) { Frame r = numbered(); run_guest(f, r, {}); ASSERT_EQ(r.r.esi, r.r.edi + 4); expect_kept(r, {At::Esi}); }
+        for (int i = 0; i < 300; ++i) { CpuState r = numbered(); run_guest(f, r, {}); ASSERT_EQ(r.r.esi, r.r.edi + 4); expect_kept(r, {At::Esi}); }
     };
     EXPECT_EQ(compare(places<&next_of, At::Esi, At::Edi>(code({0x8d, 0x77, 0x04, 0xc3})), pointer).different, 0u);
 }
@@ -361,7 +361,7 @@ TEST_F(Compare, TellsWhichRegistersTheOriginalChanged) {
     compare(places<&set_sum, At::None, At::Eax, At::Edx>(f, "changes two"), [](addr at) {
         const addr object = alloc(64);
         ref<int>(object) = 3;
-        Frame r = numbered();
+        CpuState r = numbered();
         r.r.eax = object; r.r.edx = 4;
         run_guest(at, r, {});
         EXPECT_EQ(ref<int>(object + 4), 7);
@@ -369,7 +369,7 @@ TEST_F(Compare, TellsWhichRegistersTheOriginalChanged) {
         EXPECT_EQ(r.xmm[3][0], 31.0f);
     });
     EXPECT_EQ(port::report().changing, before + 1);
-    const std::string line = report_line("changes two");
+    const std::string line = report_line("changes_two");
     EXPECT_NE(line.find(" changed=ecx,xmm3 "), std::string::npos) << line;
 }
 
@@ -378,7 +378,7 @@ double noisy(double v) { return std::exp(v) + std::pow(v, 1.7); }
 TEST_F(Compare, WindowsCallsKeepTheRegisters) {
     static const addr outside = cdecl_thunk<knock>("Knock");
     static const addr loud = make_thunk("Noisy", [](Call& c) { std::memcpy(&c.args[0], std::array{float(noisy(c.args[0]))}.data(), 4); }, 0);
-    on_guest([&] { for (const addr f : {outside, loud}) { Frame r = numbered(); const uint32_t stack[] = {3}; run_guest(f, r, stack); expect_kept(r, {}); } });
+    on_guest([&] { for (const addr f : {outside, loud}) { CpuState r = numbered(); const uint32_t stack[] = {3}; run_guest(f, r, stack); expect_kept(r, {}); } });
 }
 
 // ---- x87 precision ---------------------------------------------------------------------------------------
@@ -433,7 +433,7 @@ TEST_F(Compare, CallbackAtTheDepthOfTheOriginal) {
     const addr f = code({0x51, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x59, 0xb8, 1, 0, 0, 0, 0xc3}); // push ecx; mov eax, callback; call eax; pop ecx; mov eax,1; ret
     std::memcpy(ptr(f + 2), &g_callback, 4);
     EXPECT_EQ(compare(places<&calls_back, At::Eax, At::Ecx>(f, "calls back"), [](addr at) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) thiscall(at, object); }).different, 0u);
-    EXPECT_NE(report_line("calls back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
+    EXPECT_NE(report_line("calls_back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
 }
 
 // ---- garbage ---------------------------------------------------------------------------------------------

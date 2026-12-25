@@ -29,16 +29,16 @@ struct Thread {
 static_assert(offsetof(Thread, base_rsp) == 32 && offsetof(Thread, selector) == 28);
 
 extern "C" {
-void xmn_enter(Thread*, Frame*);         // runs the guest at r.eip until it reaches the return stub; the frame then holds its registers
+void xmn_enter(Thread*, CpuState*);         // runs the guest at r.eip until it reaches the return stub; the frame then holds its registers
 [[noreturn]] void xmn_abandon(Thread*);  // unwinds straight to the outermost xmn_enter
 void xmn_thunk_entry();
 void xmn_leave_entry();
-uint32_t xmn_dispatch(Thread*, Frame*, uint32_t index);
+uint32_t xmn_dispatch(Thread*, CpuState*, uint32_t index);
 extern uint32_t xmn_has_fsgsbase;
 }
 
 // Registers of the guest code that called out and waits below host_rsp. Only while host_rsp is not 0.
-inline Frame& interrupted_frame(const Thread* t) { return *reinterpret_cast<Frame*>(t->host_rsp - sizeof(Frame)); }
+inline CpuState& interrupted_frame(const Thread* t) { return *reinterpret_cast<CpuState*>(t->host_rsp - sizeof(CpuState)); }
 
 constexpr addr kImageBase = 0x00400000;                          // up to kCodeBase: reserved for the main executable
 constexpr addr kCodeBase = 0x08000000, kCodeSize = 0x02000000;   // thunks, hook trampolines
@@ -61,7 +61,9 @@ struct Pages { addr first, last; };
 std::vector<Pages> executable_pages();                           // given out by alloc_pages with execute permission
 constexpr addr arena_end() { return kArenaEnd; }
 // Asked first about every write fault or breakpoint, on any thread; true = go on. Must not use thread-local data.
-void set_write_filter(bool (*)(uint64_t where));
+void set_write_filter(bool (*)(uint64_t where, ucontext_t*));    // also sees reads that a protection key refused
+void allow_protection_keys();                                    // from now on fault handlers begin with access to all memory
+void set_page_watcher(void (*)(Pages, bool executable));         // after pages were mapped anew or became code; must not allocate guest memory
 void set_trap_filter(bool (*)(ucontext_t*));
 void set_host_call_observer(void (*)(const char* name));         // sees every host call before it runs, and page allocations
 struct HeapMark { addr free[64 + 8 * 11], bump, bump_end; };     // what the heap keeps outside guest memory
@@ -70,5 +72,5 @@ void restore_heap(const HeapMark&);
 void watch_released_blocks(std::vector<Pages>*);                  // while set, collects every block given back to the heap
 bool is_released(addr block);
 // Runs the function with these registers (esp and eip are set here) and leaves them as it returned. The x87 stack passes through both ways.
-void run_guest(addr fn, Frame&, std::span<const uint32_t> args);
+void run_guest(addr fn, CpuState&, std::span<const uint32_t> args);
 } // namespace xmn::guest

@@ -38,6 +38,8 @@ struct Binding {
     bool library = false;                          // replaces part of the C library: always used and never compared
 };
 
+const Binding& binding_of(const guest::Call&);     // for a handler that serves many places
+
 namespace detail {
 template <class R> constexpr Result result_of() {
     if constexpr (std::is_void_v<R>) return Result::None;
@@ -129,8 +131,8 @@ addr place(const char* module, addr at);           // where the function is in t
 
 namespace detail {
 // Runs the original with these registers and leaves them as it returned. st0 is passed on the x87 stack; `result` receives the top of it.
-void invoke(addr function, guest::Frame&, std::span<const uint32_t> stack, const long double* st0, long double* result);
-struct Passing { guest::Frame& f; uint32_t* stack; long double st0 = 0; };
+void invoke(addr function, guest::CpuState&, std::span<const uint32_t> stack, const long double* st0, long double* result);
+struct Passing { guest::CpuState& f; uint32_t* stack; long double st0 = 0; };
 template <class T> void pass(Passing& to, At p, T v) {
     uint32_t w[2] = {};
     if constexpr (std::is_pointer_v<T>) w[0] = guest::to_guest(v);
@@ -140,7 +142,7 @@ template <class T> void pass(Passing& to, At p, T v) {
     else if (is_xmm(p)) std::memcpy(&vector(to.f.xmm, p), w, 4);
     else general(to.f.r, p) = w[0];
 }
-template <class R, At Out> R answer(guest::Frame& f, long double st0) {
+template <class R, At Out> R answer(guest::CpuState& f, long double st0) {
     if constexpr (std::is_void_v<R>) return;
     else if constexpr (Out == At::St0) return R(st0);
     else if constexpr (is_xmm(Out)) return vector(f.xmm, Out);
@@ -152,7 +154,7 @@ template <class R, At Out> R answer(guest::Frame& f, long double st0) {
 }
 template <class R, At Out, class... A> R call_original(addr function, const std::array<At, sizeof...(A)>& to, A... args) {
     uint32_t words[(1 + ... + guest::detail::slots<A>)];
-    guest::Frame f{};
+    guest::CpuState f{};
     Passing p{f, words};
     [[maybe_unused]] size_t i = 0;
     [[maybe_unused]] bool takes_st0 = false;

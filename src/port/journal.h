@@ -11,6 +11,9 @@ struct Difference { addr at; uint8_t original, native; };
 
 class Journal {
 public:
+    // Once, before the game's threads start. Processors with protection keys then watch the memory without touching a page table for each
+    // comparison, which is many times faster. XMN_PORT_JOURNAL=pages does without them. Writes of other threads are noticed only then: use lockstep.
+    static void prepare();
     // Starts recording. `ignored` is the unused part of the calling thread's stack, which every call fills with garbage.
     static bool begin(Range ignored);
     static void rewind();                                  // keeps what was written as the first result, restores the start and records again

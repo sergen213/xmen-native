@@ -60,6 +60,7 @@ function directly and the entry disappears.
 ```sh
 export XMN_GAME_DIR=.local/game/X-Men
 scripts/port/check.sh PROGRAM OUT check 01 09 21     # one mission of each character, both versions side by side; under a minute
+scripts/port/inner.sh PROGRAM OUT/functions.txt OUT2 01 09 21   # compares what only new code calls (compared=0) by itself
 scripts/port/check.sh PROGRAM OUT native             # missions 1 to 24 must repeat the recorded course exactly; about three minutes
 ```
 

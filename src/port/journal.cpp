@@ -3,10 +3,13 @@
 #include "runtime/internal.h"
 #include <algorithm>
 #include <atomic>
-#include <memory>
+#include <cpuid.h>
+#include <cstdlib>
+#include <string_view>
 #include <sys/mman.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+#include <utility>
 
 namespace xmn::port {
 namespace {
@@ -28,15 +31,58 @@ std::vector<Range> g_ranges;                               // writable memory th
 std::atomic<uint32_t> g_index[0x80000];                    // page number -> slot + 1
 
 // Used by the fault handler, which may run with the guest's thread pointer: no errno, no thread-local data.
-__attribute__((always_inline)) inline long raw(long n, long a, long b = 0, long c = 0) {
+__attribute__((always_inline)) inline long raw(long n, long a, long b = 0, long c = 0, long d = 0) {
     long r;
-    asm volatile("syscall" : "=a"(r) : "0"(n), "D"(a), "S"(b), "d"(c) : "rcx", "r11", "memory");
+    register long r10 asm("r10") = d;
+    asm volatile("syscall" : "=a"(r) : "0"(n), "D"(a), "S"(b), "d"(c), "r"(r10) : "rcx", "r11", "memory");
     return r;
 }
-void protect(Range r, int prot) { if (r.last > r.first) raw(SYS_mprotect, r.first, r.last - r.first, prot); }
 
-__attribute__((no_stack_protector, no_sanitize("address"))) bool on_write(uint64_t where) {
+// Two ways to notice writes. With protection keys all watched memory carries one key for good, and a processor register of the checking
+// thread forbids writing to it; a page that was written gets key 0 until the end. Otherwise the pages are made read-only each time.
+long g_key = 0;                                            // 0: no protection keys
+uint32_t g_pkru_offset = 0;                                // in the state that a signal saves
+std::atomic<bool> g_pages_changed{true};
+Range g_quiet;                                             // unused stack: whole pages in it may be written without a record
+constexpr uint32_t kMostQuiet = 4096;
+addr g_quiet_pages[kMostQuiet];                            // of these, the ones opened by a write
+uint32_t g_quiet_count = 0;
+
+__attribute__((always_inline)) inline void set_rights(uint32_t pkru) { asm volatile("wrpkru" : : "a"(pkru), "c"(0), "d"(0) : "memory"); }
+__attribute__((always_inline)) inline void set_key(addr first, addr last, long key, int prot = PROT_READ | PROT_WRITE) {
+    if (last > first) raw(SYS_pkey_mprotect, first, last - first, prot, key);
+}
+void protect(Range r, int prot) { if (r.last > r.first) raw(SYS_mprotect, r.first, r.last - r.first, prot); }
+__attribute__((always_inline)) inline void open_page(addr page) {
+    if (g_key) set_key(page, page + kPage, 0); else raw(SYS_mprotect, page, kPage, PROT_READ | PROT_WRITE);
+}
+void close_pages(Range r) { if (g_key) set_key(r.first, r.last, g_key); else protect(r, PROT_READ); }
+void close_written_pages() {                               // neighbours in one call
+    const uint32_t n = std::min(g_used.load(), kMost);
+    for (uint32_t i = 0; i < n;) {
+        const addr first = g_slots[i].page;
+        uint32_t k = 1;
+        while (i + k < n && g_slots[i + k].page == first + k * kPage) ++k;
+        close_pages({first, first + k * kPage});
+        i += k;
+    }
+}
+
+__attribute__((no_stack_protector, no_sanitize("address"))) bool on_write(uint64_t where, ucontext_t* u) {
+    if (g_key && u->uc_mcontext.gregs[REG_ERR] & 0x20 && (!g_active.load(std::memory_order_acquire) || raw(SYS_gettid, 0) != g_thread)) {
+        // A thread that is older than the key: give it all rights once.
+        auto* const state = reinterpret_cast<uint8_t*>(u->uc_mcontext.fpregs);
+        *reinterpret_cast<uint64_t*>(state + 512) |= 1u << 9;
+        *reinterpret_cast<uint32_t*>(state + g_pkru_offset) = 0;
+        return true;
+    }
     if (!g_active.load(std::memory_order_acquire) || where >= 0x80000000) return false;
+    if (g_key && where >= g_quiet.first && where < g_quiet.last) {
+        const addr page = addr(where) & ~(kPage - 1);
+        if (g_quiet_count < kMostQuiet) g_quiet_pages[g_quiet_count++] = page; else g_foreign = true;
+        open_page(page);
+        return true;
+    }
     const addr page = addr(where) & ~(kPage - 1);
     bool watched = false;
     for (const Range& r : g_ranges) watched |= page >= r.first && page < r.last;
@@ -54,8 +100,12 @@ __attribute__((no_stack_protector, no_sanitize("address"))) bool on_write(uint64
             g_index[page / kPage].store(i + 1, std::memory_order_release);
         }
     }
-    raw(SYS_mprotect, page, kPage, PROT_READ | PROT_WRITE);
+    open_page(page);
     return true;
+}
+void on_pages_changed(Pages p, bool executable) {
+    if (executable) set_key(p.first, p.last, 0, PROT_READ | PROT_WRITE | PROT_EXEC); else set_key(p.first, p.last, g_key);
+    g_pages_changed = true;
 }
 void collect_ranges() {
     g_ranges.clear();
@@ -84,6 +134,24 @@ void collect_ranges() {
 }
 } // namespace
 
+void Journal::prepare() {
+    static bool done = false;
+    if (std::exchange(done, true)) return;
+    const char* const way = std::getenv("XMN_PORT_JOURNAL");
+    if (way && std::string_view(way) == "pages") return;
+    unsigned size = 0, offset = 0, c = 0, d = 0;
+    if (!__get_cpuid_count(0xd, 9, &size, &offset, &c, &d) || !offset) return;
+    const long key = raw(SYS_pkey_alloc, 0, 0);
+    if (key <= 0) return;
+    g_key = key;
+    g_pkru_offset = offset;
+    allow_protection_keys();
+    set_write_filter(&on_write);
+    set_rights(0);                                         // threads started from now on inherit this
+    collect_ranges();
+    for (const Range& r : g_ranges) set_key(r.first, r.last, g_key);
+    set_page_watcher(&on_pages_changed);
+}
 bool Journal::active() { return g_active; }
 bool Journal::foreign_write() { return g_foreign; }
 bool Journal::begin(Range ignored) {
@@ -93,17 +161,20 @@ bool Journal::begin(Range ignored) {
         g_memory = static_cast<Memory*>(p);
         set_write_filter(&on_write);
     }
-    collect_ranges();
+    if (!g_key || g_pages_changed.exchange(false)) collect_ranges();
     g_ignored = ignored;
     // Pages that lie completely in the ignored part stay writable.
     const Range quiet{(ignored.first + kPage - 1) & ~(kPage - 1), ignored.last & ~(kPage - 1)};
-    std::vector<Range> cut;
-    for (const Range& r : g_ranges) {
-        if (quiet.first >= r.last || quiet.last <= r.first) { cut.push_back(r); continue; }
-        if (quiet.first > r.first) cut.push_back({r.first, quiet.first});
-        if (quiet.last < r.last) cut.push_back({quiet.last, r.last});
+    g_quiet = quiet;
+    if (!g_key) {
+        std::vector<Range> cut;
+        for (const Range& r : g_ranges) {
+            if (quiet.first >= r.last || quiet.last <= r.first) { cut.push_back(r); continue; }
+            if (quiet.first > r.first) cut.push_back({r.first, quiet.first});
+            if (quiet.last < r.last) cut.push_back({quiet.last, r.last});
+        }
+        g_ranges = std::move(cut);
     }
-    g_ranges = std::move(cut);
     g_garbage.clear();
     g_released.clear();
     g_released.reserve(4096);
@@ -112,7 +183,7 @@ bool Journal::begin(Range ignored) {
     g_again = false;
     g_foreign = false;
     g_active.store(true, std::memory_order_release);
-    for (const Range& r : g_ranges) protect(r, PROT_READ);
+    if (g_key) set_rights(2u << (2 * g_key)); else for (const Range& r : g_ranges) protect(r, PROT_READ);
     return true;
 }
 void Journal::rewind() {
@@ -122,12 +193,16 @@ void Journal::rewind() {
         std::memcpy(ptr(g_slots[i].page), g_memory->before[i], kPage);
     }
     g_again = true;
-    for (uint32_t i = 0; i < n; ++i) protect({g_slots[i].page, g_slots[i].page + kPage}, PROT_READ);
+    close_written_pages();
 }
 void Journal::ignore(Range r) { g_garbage.push_back(r); }
 void Journal::stop() {
     watch_released_blocks(nullptr);
-    for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
+    if (g_key) {
+        set_rights(0);
+        close_written_pages();
+        for (; g_quiet_count; --g_quiet_count) close_pages({g_quiet_pages[g_quiet_count - 1], g_quiet_pages[g_quiet_count - 1] + kPage});
+    } else for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
     g_active.store(false, std::memory_order_release);
     const uint32_t n = std::min(g_used.load(), kMost);
     for (uint32_t i = 0; i < n; ++i) g_index[g_slots[i].page / kPage] = 0;
@@ -157,7 +232,7 @@ void Journal::restart() {
     for (uint32_t i = 0; i < n; ++i) std::memcpy(ptr(g_slots[i].page), g_memory->before[i], kPage); // unprotects as every write
 }
 void Journal::finish() {
-    for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
+    if (g_key) set_rights(0); else for (const Range& r : g_ranges) protect(r, PROT_READ | PROT_WRITE);
     const uint32_t n = std::min(g_used.load(), kMost);
     for (uint32_t i = 0; i < n; ++i) std::memcpy(ptr(g_slots[i].page), g_memory->first[i], kPage);
     stop();

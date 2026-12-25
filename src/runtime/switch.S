@@ -9,7 +9,7 @@
 #define TEB_THREAD 0xf70
 #define GUEST_CS 0x23
 
-// struct Frame of guest.h: xmm0 to xmm7, then Regs. At a call out of the guest it lies directly below HOST_RSP.
+// struct CpuState of guest.h: xmm0 to xmm7, then Regs. At a call out of the guest it lies directly below HOST_RSP.
 #define FRAME_BYTES 176
 #define R_EAX 128
 #define R_ECX 132
@@ -76,7 +76,7 @@ xmn_has_fsgsbase: .long 0
 2:
 .endm
 
-// Loads the guest registers from the Frame in rsi, with r8d = guest esp after the jump, and far-returns to eip.
+// Loads the guest registers from the CpuState in rsi, with r8d = guest esp after the jump, and far-returns to eip.
 .macro JUMP_GUEST
     LOAD_XMM %rsi
     sub $8, %r8
@@ -124,7 +124,7 @@ xmn_leave_entry:              // 64-bit mode, guest registers live
     mov %esp, %r9d
     mov %fs:TEB_THREAD, %r12
     mov HOST_RSP(%r12), %rsp
-    mov 8(%rsp), %r10         // Frame*
+    mov 8(%rsp), %r10         // CpuState*
     SAVE_XMM %r10
     mov %eax, R_EAX(%r10)
     mov %ecx, R_ECX(%r10)

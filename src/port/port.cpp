@@ -97,7 +97,7 @@ std::string places_of(uint32_t mask) {
     return s.empty() ? "-" : s;
 }
 // f: registers of the caller, afterwards those the original left. A result in st0 stays on the x87 stack.
-void run_original(Entry& e, const Call& c, Frame& f, const long double* st0) {
+void run_original(Entry& e, const Call& c, CpuState& f, const long double* st0) {
     if (e.running++ == 0) std::memcpy(ptr(e.where), e.original.data(), 5);
     call_at_depth(0);                                      // where the caller put the arguments: the stack is as without a bridge
     detail::invoke(e.where, f, {c.args, e.binding.slots}, st0, nullptr);
@@ -114,8 +114,8 @@ void run_original(Entry& e, const Call& c, Frame& f, const long double* st0) {
         e.no += uint8_t(f.r.eax) == 0;
     }
 }
-Frame frame_of(const Call& c) {
-    Frame f;
+CpuState frame_of(const Call& c) {
+    CpuState f;
     std::memcpy(f.xmm, c.xmm, sizeof f.xmm);
     f.r = c.r;
     return f;
@@ -161,7 +161,7 @@ void check(Call& c) {
     // Called by original code inside a function that is being compared: the original on both sides, so only one function differs. The
     // rewritten one leaves other garbage on the stack, and what is called later may read it.
     if (g_checking.load(std::memory_order_relaxed) == self) {
-        Frame f = frame_of(c);
+        CpuState f = frame_of(c);
         run_original(e, c, f, nullptr);                    // st0 is still where the caller put it, and the result stays there
         std::memcpy(&c.r, &f.r, offsetof(Regs, esp));      // original among originals: everything as it left it
         std::memcpy(c.xmm, f.xmm, sizeof f.xmm);
@@ -174,7 +174,7 @@ void check(Call& c) {
     const long double* const st0 = e.binding.takes_st0 ? &argument : nullptr;
     const HeapMark heap = mark_heap();
     const Range unused{self->stack_base, c.r.esp};         // up to the arguments: the return address is spent
-    const Frame before = frame_of(c);
+    const CpuState before = frame_of(c);
     Comparison comparison;
     g_comparison = &comparison;
     g_phase = Phase::Original;
@@ -183,7 +183,7 @@ void check(Call& c) {
     const uint32_t old_bytes = std::min(kOldStack, unused.last - unused.first);
     std::memcpy(old_stack, ptr(unused.last - old_bytes), old_bytes);
     if (!Journal::begin(unused)) { g_phase = Phase::None; g_checking = nullptr; run_native(st0); return; }
-    Frame f = before;
+    CpuState f = before;
     run_original(e, c, f, st0);
     const Outcome first = outcome(e.binding, f.r, f.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     if (comparison.outside) {
@@ -248,7 +248,7 @@ void garbage(const void* p, uint32_t bytes) {
     Journal::ignore({to_guest(p), to_guest(p) + bytes});
     g_garbage += bytes;
 }
-void detail::invoke(addr function, Frame& f, std::span<const uint32_t> stack, const long double* st0, long double* result) {
+void detail::invoke(addr function, CpuState& f, std::span<const uint32_t> stack, const long double* st0, long double* result) {
     if (st0) push_x87(*st0);
     run_guest(function, f, stack);
     if (result) *result = pop_x87();
@@ -280,6 +280,7 @@ addr place(const char* module, addr at) {
     const Module* const m = find_module(module);
     return m ? m->base + (at - m->preferred) : 0;
 }
+const Binding& binding_of(const Call& c) { return entry_of(c).binding; }
 Mode mode_from_environment() {
     const char* const v = std::getenv("XMN_PORT");
     const std::string_view s = v ? v : "";
@@ -287,6 +288,7 @@ Mode mode_from_environment() {
 }
 void install(std::span<const Binding> table, Mode mode) {
     if (mode == Mode::Original) return;
+    if (mode == Mode::Check) Journal::prepare();
     const char* const samples = std::getenv("XMN_PORT_SAMPLES");
     g_samples = samples ? std::bit_floor(uint64_t(std::clamp(std::atoi(samples), 1, 1 << 20))) : 64;
     const char* const only = std::getenv("XMN_PORT_ONLY");
@@ -300,6 +302,7 @@ void install(std::span<const Binding> table, Mode mode) {
         if (changed(where)) { log::error(log::Cat::Compat, "{}: something else already changed {:#x}", b.name, b.at); continue; }
         Entry& e = g_entries.emplace_back();
         std::snprintf(e.name.data(), e.name.size(), "%s", b.name);
+        std::ranges::replace(e.name, ' ', '_');           // one word in the report
         e.binding = b;
         e.where = where;
         g_bound.insert(where);
@@ -329,7 +332,8 @@ Total report() {
         t.never_called += e.calls == 0;
         if (e.changed) {
             ++t.changing;
-            log::warn(log::Cat::Compat, "{} ({:#x}): the original also changed {}. Garbage, or does a caller use one of them?", e.name.data(), e.binding.at, places_of(e.changed));
+            // Not for the thousands that make one global object each at the start.
+            if (e.calls > 1) log::warn(log::Cat::Compat, "{} ({:#x}): the original also changed {}. Garbage, or does a caller use one of them?", e.name.data(), e.binding.at, places_of(e.changed));
         }
         if (e.looks_like_bool()) {
             ++t.undeclared;

@@ -366,7 +366,7 @@ int destroy(Pool* p) {
     if (i >= all->count) return 0;
     remove_at(all, i);
     while (Link* const link = p->used.first.get()) {
-        if (p->destroy) p->destroy(static_cast<PoolLink*>(link) + 1);
+        if (p->destroy) p->destroy.at_depth(0x10, static_cast<PoolLink*>(link) + 1);
         if (p->used.first.get() == link) remove(&p->used, link); // destroy() may have given it back
     }
     while (p->unused.first) remove(&p->unused, p->unused.first.get());
