@@ -41,11 +41,18 @@ struct ModelInstance {                                  // several graphic objec
     GraphicObject* root() const { return flags & 4 ? single.get() : parts->object.get(); }
 };
 static_assert(sizeof(ModelInstance) == 0x68);
+ModelPart* find_part(const ModelInstance*, uint32_t bone); // 0 if there is none
+struct Zone;                                             // a room of the level
 struct Body {
-    uint32_t unknown_00[5];
+    uint32_t unknown_00;
+    uint8_t flags;                                      // 1: hidden
+    uint8_t unknown_05;
+    uint16_t users;
+    uint32_t unknown_08[2];
+    Ptr<Zone> zone;
     uint32_t unknown_14[3];
     Matrix matrix;                                      // +20
-    uint32_t unknown_60[12];
+    Vector unknown_60, unknown_70, unknown_80;          // 60 and 80: also the place
     AnyPtr unknown_90;
     uint32_t name;                                      // +94
     uint32_t unknown_98[2];
@@ -127,4 +134,8 @@ Entity* entity_of(const SceneObject*);
 int remove_scene_object(SceneObject*, void*);           // with everything below it; always 1
 void* brain_of(const Entity*);                         // of the thing that owns the graphic object
 uint32_t entity_type();
+
+Zone* zone_at(const Vector*);                           // 0: outside of all
+void move_body(Body*, const Matrix*);
+SceneObject* create_body_object(Body*, uint32_t listed); // listed: can be found by the name of the body
 } // namespace xmn::zge

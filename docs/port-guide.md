@@ -81,7 +81,9 @@ exact instead of excusing it, with the tools in `port/port.h`:
 - `call_at_depth(bytes)` places the next call of original code where the original has it. `Deeper(bytes)` does that for everything that happens while
   one rewritten function calls another one directly. Count what the original pushes, return address and arguments of the call included.
 - `AlignedFrame(alignment, bytes)` gives the local variables of a function that begins with `push ebp; mov ebp, esp; and esp, -alignment` the place
-  they had, `frame.at<T>(offset)` for `[esp + offset]`. Temporary results that the original stored there may matter, too (`zge::update`).
+  they had, `frame.at<T>(offset)` for `[esp + offset]`.
+- Better still, find the one function that hands the unset word on, rewrite it and mark exactly that word with `port::garbage`, naming the instruction.
+  `port::watch` marks it as well when the original of that function runs inside another comparison (`zge::body_updated`).
 - `undefined_number()` is the last resort: a NaN in a comparison, which excuses every word it gets into. Each use names in a comment the instruction that
   shows that the original never sets the value, and the number must reach neither a branch nor anything that matters later. At present nothing uses it.
 

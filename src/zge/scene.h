@@ -26,7 +26,7 @@ struct SceneType {                                      // what the kinds of tar
 struct SceneFamily { Ptr<SceneObject> parent; Ptr<ModelPart> part; Ptr<SceneObject> sibling, child; }; // part: the bone of the parent that carries it
 struct SceneObject {
     enum Kind : uint32_t { Empty = 0, Model = 1, Light = 2, Body = 4, Camera = 5, KindMask = 0x1f };
-    enum Flag : uint32_t { Hidden = 0x20, Attached = 0x80, Changed = 0x100, PoseMoves = 0x400, PoseStill = 0x800, KeepsTurn = 0x1000, TellsEnd = 0x2000, unknown_40000 = 0x40000 };
+    enum Flag : uint32_t { Hidden = 0x20, Attached = 0x80, Changed = 0x100, Listed = 0x200, PoseMoves = 0x400, PoseStill = 0x800, KeepsTurn = 0x1000, TellsEnd = 0x2000, unknown_40000 = 0x40000 };
     uint32_t flags;
     uint32_t unknown_04[3];
     Vector place;                                       // within the parent

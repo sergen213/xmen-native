@@ -33,7 +33,7 @@ template <class Do> void each_child(const SceneObject* o, Do run) {
     }
 }
 void put(Vector* to, const Vector& v) { to->x = v.x; to->y = v.y; to->z = v.z; }
-// The original computes without the fourth column and leaves it as it is: on its stack, the numbers of earlier calls.
+// The original computes without the fourth column and leaves it as it is.
 void set_matrix(Matrix* to, const SceneObject& o) {
     set_axes(to, o.turn);
     put(&to->row[3], o.place);
@@ -48,6 +48,10 @@ void multiply(Matrix* to, const Matrix& m, const Matrix& by) {
 }
 } // namespace
 
+ModelPart* find_part(const ModelInstance* m, uint32_t bone) {
+    for (uint32_t i = 0; i < m->count; ++i) if (m->parts.get()[i].bone == bone) return &m->parts.get()[i];
+    return nullptr;
+}
 // ---- life ----------------------------------------------------------------------------------------------------------------
 SceneObject* create_scene_object(uint32_t kind) {
     auto* const o = static_cast<SceneObject*>(take(objects()));
@@ -105,8 +109,7 @@ int copy_into(SceneObject* o, const CopyPlace* place) { // for a child of an obj
     SceneObject* const to = copy_one(o, flags);
     ModelPart* part = nullptr;
     if (o->family && o->family->parent && o->family->part) { // the same bone of the new parent
-        const auto* const model = static_cast<const ModelInstance*>(parent->target.get());
-        for (uint32_t i = 0; i < model->count && !part; ++i) if (model->parts.get()[i].bone == o->family->part->bone) part = &model->parts.get()[i];
+        part = find_part(static_cast<const ModelInstance*>(parent->target.get()), o->family->part->bone);
     }
     attach(to, parent, part);
     const CopyPlace inner{ptr_to(to), flags};
@@ -153,75 +156,43 @@ int hide_child(SceneObject* o, const uint32_t* hidden) {
 void hide(SceneObject* o, uint32_t hidden) { hide_child(o, &hidden); }
 
 namespace {
-// The function of a body that hears about its new place (0x462ce0) hands on the fourth column of a matrix that it never sets: old numbers on
-// the stack. So the calls below lie where the original has them, and what it leaves on the stack is written there, too.
-constexpr uint32_t kVisitFrame = 12 + 24;               // of visit_children(), which hands the matrix on
-void leave_products(const port::AlignedFrame& frame, const Quaternion& q, uint32_t wz, uint32_t xz, uint32_t xx) { // of the turn into a matrix
-    frame.at<float>(wz) = q.w * (q.z * 2);
-    frame.at<float>(xz) = q.x * (q.z * 2);
-    frame.at<float>(xx) = q.x * (q.x * 2);
-}
-void leave_arguments(const port::AlignedFrame& frame, const SceneObject* child, const Matrix& world) { // of update_child()
-    frame.at<Ptr<const SceneObject>>(0u - 36) = ptr_to(child);
-    frame.at<Ptr<const Matrix>>(0u - 32) = ptr_to(&world);
-}
-
 // Tells the object where it is in the world.
 void place_in_world(SceneObject* o, Matrix* parent) {
-    const port::AlignedFrame frame(32, 0xe0);
     const SceneFamily& f = *o->family;
-    port::call_at_depth(frame.depth(16));
     if (f.part) original::bone_matrix(static_cast<ModelInstance*>(f.parent->target.get()), f.part.get(), parent, 0);
     const Vector* const r = parent->row;
     const Vector p = o->place;
-    Vector& place = frame.at<Vector>(0x70);
     const auto carry = [&](float Vector::*c) { return p.x * r[0].*c + p.y * r[1].*c + (p.z * r[2].*c + r[3].*c); };
-    place = {carry(&Vector::x), carry(&Vector::y), carry(&Vector::z), carry(&Vector::w)};
-    if (o->type && o->type->moved) o->type->moved.at_depth(frame.depth(8), o, &place);
+    const port::Temporary<Vector> place;
+    *place = {carry(&Vector::x), carry(&Vector::y), carry(&Vector::z), 0};
+    if (o->type && o->type->moved) o->type->moved(o, &*place);
     if (o->flags & SceneObject::KeepsTurn) return;
-    leave_products(frame, o->turn, 0x10, 0x18, 0x1c);
-    frame.at<float>(0x14) = o->turn.w * (o->turn.x * 2);
-    Matrix &own = frame.at<Matrix>(0x20), &world = frame.at<Matrix>(0x80);
+    Matrix own{}, world{};
     set_matrix(&own, *o);
     own.row[3] = {0, 0, 0, 1};
     multiply(&world, own, *parent);
-    Quaternion& q = frame.at<Quaternion>(0xd0);
-    q = quaternion_of(world);
-    if (o->type && o->type->turned) o->type->turned.at_depth(frame.depth(8), o, &q);
+    const port::Temporary<Quaternion> q;
+    *q = quaternion_of(world);
+    if (o->type && o->type->turned) o->type->turned(o, &*q);
 }
 } // namespace
 int update_child(SceneObject* o, Matrix* parent) {
-    const port::AlignedFrame frame(32, 0x60);
-    {
-        const port::Deeper inner(frame.depth(0));
-        place_in_world(o, parent);
-    }
-    if (o->type && o->type->updated) o->type->updated.at_depth(frame.depth(4), o);
+    place_in_world(o, parent);
+    if (o->type && o->type->updated) o->type->updated(o);
     if (!o->family->child) return 1;
-    leave_products(frame, o->turn, 0x18, 0x14, 0x1c);
-    Matrix& world = frame.at<Matrix>(0x20);
-    set_matrix(&world, *o);
-    multiply(&world, world, *parent);
-    const port::Deeper inner(frame.depth(kVisitFrame));
-    each_child(o, [&](SceneObject* c) {
-        leave_arguments(frame, c, world);
-        update_child(c, &world);
-    });
+    const TemporaryMatrix world;
+    set_matrix(&*world, *o);
+    multiply(&*world, *world, *parent);
+    each_child(o, [&](SceneObject* c) { update_child(c, &*world); });
     return 1;
 }
 void update(SceneObject* o) {
-    const port::AlignedFrame frame(32, 0x60);
     o->flags &= ~SceneObject::Changed;
-    if (o->type && o->type->updated) o->type->updated.at_depth(frame.depth(4), o);
+    if (o->type && o->type->updated) o->type->updated(o);
     if (!o->family) return;
-    leave_products(frame, o->turn, 0x18, 0x14, 0x1c);
-    Matrix& world = frame.at<Matrix>(0x20);
-    set_matrix(&world, *o);
-    const port::Deeper inner(frame.depth(kVisitFrame));
-    each_child(o, [&](SceneObject* c) {
-        leave_arguments(frame, c, world);
-        update_child(c, &world);
-    });
+    const TemporaryMatrix world;
+    set_matrix(&*world, *o);
+    each_child(o, [&](SceneObject* c) { update_child(c, &*world); });
 }
 int start_scene() {
     ref<uint32_t>(original::kSceneFlags) |= 1;
@@ -237,15 +208,14 @@ int start_scene() {
     ref<uint32_t>(original::kGraphicsReady) = 1;
     start_cameras();
     ref<uint32_t>(original::kSceneReady) = 1;
-    ref<Ptr<Pool>>(original::kShadowPool) = ptr_to(create_pool(80, 0, 0, 0, 0));
-    ref<uint32_t>(original::kShadowsReady) = 1;
+    ref<Ptr<Pool>>(original::kBodyPlacePool) = ptr_to(create_pool(80, 0, 0, 0, 0));
+    ref<uint32_t>(original::kBodyPlacesReady) = 1;
     ref<uint32_t>(original::kLightsReady) = 1;
     add_chunk_handler(chunk_id("SDDA"), original::kReadShadow);
     return 1;
 }
 int update_scene_objects() {
     const Pool* const pool = objects();
-    const port::Deeper inner(12);
     for (Link* l = pool ? pool->used.first.get() : nullptr; l; l = l->next.get()) {
         SceneObject* const o = object_of(l);
         if (!(o->flags & SceneObject::Attached) && o->flags & SceneObject::Changed) update(o);

@@ -182,7 +182,7 @@ SceneObject* Entity::get_scene_object() {
     case WithModel:
     case WithObject: attach(scene_object_for_target()); break;
     case WithBody: {
-        SceneObject* const o = original::scene_object_for_body(body(), 0);
+        SceneObject* const o = create_body_object(body(), 0);
         scene_object = to(o);
         attach(o);
         break;
@@ -239,7 +239,7 @@ int Entity::set_place(const Vector* v) {
         copy_axes(&*m, body()->matrix);
         put(m->row[3]);
         m->row[3].w = body()->matrix.row[3].w;
-        original::move_body(body(), &*m);
+        move_body(body(), &*m);
         return 1;
     }
     case WithLight: original::move_light(light(), v); return 1;
@@ -284,7 +284,7 @@ int Entity::set_matrix(const Matrix* axes) {
         copy_axes(&*m, *axes);
         if (kind == WithBody) {
             zge::set_row(&*m, body()->matrix.row[3]);
-            original::move_body(body(), &*m);
+            move_body(body(), &*m);
         } else {
             zge::set_row(&*m, object()->matrix.row[3]);
             original::set_object_matrix(object(), &*m);

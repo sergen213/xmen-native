@@ -1,4 +1,5 @@
 // Vectors, matrices, entities.
+#include "zge/animation.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/entity.h"
@@ -10,6 +11,16 @@ int hide_child(SceneObject*, const uint32_t* hidden);
 int copy_into(SceneObject*, const CopyPlace*);
 int find_visited(SceneObject*, uint32_t name);
 void sort_new_objects();
+int body_moved(SceneObject*, const Vector*);
+int body_turned(SceneObject*, const Quaternion*);
+int body_updated(SceneObject*);
+int body_hidden(SceneObject*, uint32_t);
+uint32_t body_name(SceneObject*);
+void body_bone_names(SceneObject*, uint32_t*);
+void list_body(SceneObject*);
+void unlist_body(SceneObject*);
+int body_object_removed(SceneObject*);
+SceneObject* copy_body_object(SceneObject*, uint32_t flags);
 namespace {
 using port::At;
 using port::function;
@@ -113,6 +124,36 @@ constexpr port::Binding kScene[] = {
     function<&find_child>(0x40db80, "zge::find_child"),
     function<&name_of>(0x40dff0, "zge::SceneObject.name"),
 };
+
+constexpr port::Binding kBodies[] = {
+    function<&move_body>(0x4416f0, "zge::move_body"),
+    function<&body_moved>(0x4614c0, "zge::body_moved"),
+    function<&body_turned>(0x4614f0, "zge::body_turned"),
+    registers<&list_body, At::None, At::Esi>(0x462ba0, "zge::list_body"),
+    registers<&unlist_body, At::None, At::Edi>(0x462c00, "zge::unlist_body"),
+    function<&body_object_removed>(0x462c60, "zge::body_object_removed"),
+    function<&copy_body_object>(0x462ca0, "zge::copy_body_object"),
+    function<&body_updated>(0x462ce0, "zge::body_updated"),
+    function<&body_hidden>(0x463270, "zge::body_hidden"),
+    function<&body_name>(0x4632a0, "zge::body_name"),
+    function<&body_bone_names>(0x4632b0, "zge::body_bone_names"),
+    function<&create_body_object>(0x4632d0, "zge::create_body_object"),
+    function<&zone_at>(0x4779f0, "zge::zone_at"),
+};
+// The same garbage as in body_updated(), when the original runs inside another comparison.
+void watch_body(const guest::Call& c, bool after) {
+    static thread_local bool turned = false;
+    const auto& o = guest::ref<SceneObject>(c.args[0]);
+    const addr place = o.unknown_44;
+    if (!after) {
+        const Pose* pose = o.poses.get();
+        while (pose && pose->name != Pose::kMain) pose = pose->next.get();
+        turned = guest::ref<uint32_t>(place + 0x44) || (pose && pose->changed & BonePose::Turned);
+    } else if (turned) for (const Vector& row : static_cast<const Body*>(o.target.get())->matrix.row) port::garbage(&row.w, 4);
+}
 } // namespace
-std::vector<std::span<const port::Binding>> entity_bindings() { return {kMath, kEntity, kScene}; }
+std::vector<std::span<const port::Binding>> entity_bindings() {
+    port::watch(0x462ce0, &watch_body);
+    return {kMath, kEntity, kScene, kBodies};
+}
 } // namespace xmn::zge

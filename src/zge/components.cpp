@@ -216,31 +216,48 @@ Component* ComponentHub::find(uint32_t number) const {
     for_each(classes.get(), {original::kSearchNumber}, &*s);
     return s->entry ? s->entry->component.get() : find_waiting(number);
 }
+// The visitors lead to any part of the game, so all of this lies on the stack as in the original: see port::call_at_depth.
 void ComponentHub::visit(ComponentClass* of, addr f, void* context) {
-    const port::Temporary<ComponentVisit> v;
-    *v = {f, {guest::to_guest(context)}, 1};
+    ComponentVisit& v = port::AlignedFrame(4, 8).at<ComponentVisit>(0);
+    v = {f, {guest::to_guest(context)}, 1};
     ++walks;
-    for_each(of->entries.get(), {original::kVisitEntry}, &*v);
+    {
+        const port::Deeper inner(32);
+        for_each(of->entries.get(), {original::kVisitEntry}, &v);
+    }
     walk_ended();
 }
-void ComponentHub::visit(uint32_t name, addr f, void* context) { if (ComponentClass* const of = find_class(name)) visit(of, f, context); }
+void ComponentHub::visit(uint32_t name, addr f, void* context) {
+    ComponentClass* const of = find_class(name);
+    const port::Deeper inner(16);
+    if (of) visit(of, f, context);
+}
 void ComponentHub::visit_all(addr f, void* context) {
     PointerArray& a = *classes;
     if (a.flags & PointerArray::Unsorted) {
         original::c_qsort(a.items.get(), a.count, 4, original::kByFirstWord);
         a.flags &= uint16_t(~PointerArray::Unsorted);
     }
-    for_each(&a, {original::kSortClass}, nullptr);
-    const port::Temporary<ComponentVisit> v;
-    *v = {f, {guest::to_guest(context)}, 1};
+    {
+        const port::Deeper inner(36);
+        for_each(&a, {original::kSortClass}, nullptr);
+    }
+    ComponentVisit& v = port::AlignedFrame(4, 8).at<ComponentVisit>(0);
+    v = {f, {guest::to_guest(context)}, 1};
     ++walks;
-    for_each(&a, {original::kVisitClass}, &*v);
+    {
+        const port::Deeper inner(48);
+        for_each(&a, {original::kVisitClass}, &v);
+    }
     walk_ended();
 }
 void ComponentHub::send_to(uint32_t name, uint32_t message, void* data) {
-    const port::Temporary<Delivery> d;
-    *d = {message, {guest::to_guest(data)}};
-    visit(name, original::kDeliver, &*d);
+    ComponentClass* const of = find_class(name);
+    if (!of) return;
+    Delivery& d = port::AlignedFrame(4, 4).at<Delivery>(0);
+    d = {message, {guest::to_guest(data)}};
+    const port::Deeper inner(24);
+    visit(of, original::kDeliver, &d);
 }
 void ComponentHub::send(uint32_t message, void* data) {
     if (sending) {
@@ -257,14 +274,16 @@ void ComponentHub::send(uint32_t message, void* data) {
         for (Link* l = listeners.next.get(); l != &listeners;) {
             Component* const c = listener(l);
             l = l->next.get();
+            port::call_at_depth(36);
             if (!port::virtual_call<int>(c, Component::Receive, message, data) && drop) leave(c);
         }
         if (drop) may_drop = 0;
         walk_ended();
     } else {
-        const port::Temporary<Delivery> d;
-        *d = {message, {guest::to_guest(data)}};
-        visit_all(original::kDeliver, &*d);
+        Delivery& d = port::AlignedFrame(4, 12).at<Delivery>(8);
+        d = {message, {guest::to_guest(data)}};
+        const port::Deeper inner(32);
+        visit_all(original::kDeliver, &d);
     }
     registry->collect();
     sending = 0;
@@ -311,7 +330,7 @@ void ComponentRegistry::remove_class(const char* name) {
 Component* ComponentRegistry::make(uint32_t name_of_class, const char* name, const ComponentSource* source, uint32_t number) {
     const auto* const m = zge::find<ComponentMaker>(makers, name_of_class);
     if (!m) return nullptr;
-    Component* const c = m->create(name, source);
+    Component* const c = m->create.at_depth(20, name, source);
     if (number) c->number = number == ~0u ? ++hub.last_number : number;
     hub.add(c);
     if (starts) port::virtual_call<void>(c, Component::Start);
