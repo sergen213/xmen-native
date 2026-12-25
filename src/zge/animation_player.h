@@ -76,8 +76,13 @@ struct AnimationLibrary {
     uint32_t unknown_18[5];
 };
 static_assert(sizeof(AnimationName) == 0x20 && sizeof(AnimationLibrary) == 0x2c);
+struct NamedSearch { uint32_t name; Ptr<const AnimationName> found; };
+struct LibraryPlace { Ptr<AnimationLibrary> library; uint32_t number; };
 Animation* find_animation(uint32_t name);
 Animation* find_animation(const char* name);
+uint32_t open_library(const char* path);                // reads it if it is not open yet; its number, 0 if it does not work
+Animation* load_animation(uint32_t library, const char* path, uint32_t name); // name 0: the hash of the path
+int start_players();                                    // always 1
 uint32_t create_library();                              // empty; its number, from 1
 void close_library(uint32_t number);                    // when nobody uses it any more
 void close_libraries();

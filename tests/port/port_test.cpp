@@ -472,6 +472,34 @@ TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
     EXPECT_EQ(compare<&fill_wrong>(old_stack(), use).different, 1u);
 }
 
+int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }
+TEST_F(Compare, UndefinedNumbersAreGarbage) {
+    // mov dword [ecx],5; mov dword [ecx+4],7; mov eax,1; ret
+    const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    EXPECT_EQ(compare<&fill_undefined>(original(), [](addr f) { const addr object = alloc(64); thiscall(f, object); EXPECT_EQ(ref<int>(object + 4), 7); }).different, 0u);
+    EXPECT_EQ(port::undefined_number(), 0.0f);
+}
+// A nested function leaves something on the stack, and the next one takes it for a variable of its own.
+addr g_leaves, g_takes;
+void leaves(int*) {}
+int calls_both(int* self) {
+    port::Original<void(int*)>::call(g_leaves, Convention::Cdecl, self);
+    port::call_at_depth(8);
+    port::Original<void(int*)>::call(g_takes, Convention::Cdecl, self);
+    return 1;
+}
+TEST_F(Compare, GarbageOfANestedFunctionIsGarbage) {
+    g_leaves = code({0xc7, 0x44, 0x24, 0xc0, 0x07, 0, 0, 0, 0xc3}); // mov dword [esp-64],7; ret
+    g_takes = code({0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c, 0x24, 0xc0, 0x89, 0x48, 0x04, 0xc3}); // mov eax,[esp+4]; mov ecx,[esp-64]; mov [eax+4],ecx; ret
+    const port::Binding b[] = {port::bind<&leaves, Convention::Cdecl>(nullptr, g_leaves, "leaves")};
+    port::install(b, port::Mode::Check);
+    // push ecx; call leaves; call takes; pop ecx; mov eax,1; ret. The C++ function calls the first one from another depth.
+    const addr f = code({0x51, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x59, 0xb8, 1, 0, 0, 0, 0xc3});
+    std::memcpy(ptr(f + 2), &g_leaves, 4);
+    std::memcpy(ptr(f + 9), &g_takes, 4);
+    EXPECT_EQ(compare<&calls_both>(f, [](addr at) { thiscall(at, alloc(64)); }).different, 0u);
+}
+
 // ---- memory that the game gave back ---------------------------------------------------------------------
 int fill_and_release(int* self) { self[0] = 5; self[1] = 0; port::block_released(to_guest(self + 1), 4); return 1; }
 int fill_and_take_again(int* self) { fill_and_release(self); port::block_taken(to_guest(self), 8); return 1; }

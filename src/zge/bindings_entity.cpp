@@ -5,6 +5,11 @@
 #include "zge/math.h"
 
 namespace xmn::zge {
+int update_child(SceneObject*, Matrix* parent);
+int hide_child(SceneObject*, const uint32_t* hidden);
+int copy_into(SceneObject*, const CopyPlace*);
+int find_visited(SceneObject*, uint32_t name);
+void sort_new_objects();
 namespace {
 using port::At;
 using port::function;
@@ -35,6 +40,9 @@ constexpr port::Binding kMath[] = {
 };
 
 int has_scene_object(const Entity* e) { return e->has_scene_object(); }
+
+uint32_t target_of(const SceneObject* o) { return o->target.value; }
+Quaternion* turn_of(SceneObject* o) { return &o->turn; }
 
 constexpr port::Binding kEntity[] = {
     method<&has_scene_object>(0x411f90, "zge::Entity.has_scene_object"),
@@ -72,6 +80,39 @@ constexpr port::Binding kEntity[] = {
     registers<plain<&Entity::remove_components>, At::None, At::Edi>(0x413930, "zge::Entity.remove_components"),
     method<plain<&Entity::add_component>>(0x4139b0, "zge::Entity.add_component"),
 };
+
+// Functions that only pointers of the scene lead to.
+constexpr port::Binding kScene[] = {
+    function<&update_child>(0x40c500, "zge::update_child"),
+    function<pick<void(SceneObject*)>(&update)>(0x40c7f0, "zge::SceneObject.update"),
+    function<&update_scene_objects>(0x40c980, "zge::update_scene_objects"),
+    function<&hide_child>(0x40c9c0, "zge::hide_child"),
+    function<&create_scene_object>(0x40cbc0, "zge::create_scene_object"),
+    function<&create_empty_object>(0x40cc50, "zge::create_empty_object"),
+    function<pick<int(SceneObject*)>(&destroy)>(0x40cc90, "zge::SceneObject.destroy"),
+    function<&destroy_tree>(0x40cda0, "zge::SceneObject.destroy_tree"),
+    function<&copy_into>(0x40cdf0, "zge::copy_child"),
+    function<&copy>(0x40ceb0, "zge::SceneObject.copy"),
+    function<&target_of>(0x40cf20, "zge::SceneObject.target"),
+    function<&move>(0x40cf30, "zge::SceneObject.move"),
+    function<&world_matrix>(0x40cfa0, "zge::world_matrix"),
+    function<&scale>(0x40d430, "zge::SceneObject.scale"),
+    function<pick<void(SceneObject*, const Quaternion*)>(&turn)>(0x40d490, "zge::SceneObject.turn"),
+    function<&turn_of>(0x40d510, "zge::SceneObject.turn_of"),
+    function<pick<void(SceneObject*, const Matrix*)>(&turn)>(0x40d520, "zge::SceneObject.turn_to_matrix"),
+    function<&hide>(0x40d580, "zge::SceneObject.hide"),
+    function<&text_of>(0x40d5d0, "zge::SceneObject.text"),
+    function<&mark_moved>(0x40d600, "zge::mark_moved"),
+    registers<&visit_kind, At::Eax, At::Stack, At::Edi, At::Ebx>(0x40d640, "zge::visit_kind"),
+    function<&sort_new_objects>(0x40d690, "zge::sort_new_objects"),
+    function<&find_scene_object>(0x40d750, "zge::find_scene_object"),
+    function<&attach>(0x40d8c0, "zge::SceneObject.attach"),
+    registers<&detach, At::None, At::Esi, At::Stack>(0x40d990, "zge::SceneObject.detach"),
+    function<&visit_children>(0x40daf0, "zge::visit_children"),
+    function<&find_visited>(0x40db40, "zge::find_visited_child"),
+    function<&find_child>(0x40db80, "zge::find_child"),
+    function<&name_of>(0x40dff0, "zge::SceneObject.name"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> entity_bindings() { return {kMath, kEntity}; }
+std::vector<std::span<const port::Binding>> entity_bindings() { return {kMath, kEntity, kScene}; }
 } // namespace xmn::zge
