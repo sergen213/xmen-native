@@ -6,9 +6,9 @@ need the owner's agreement before anything is copied.
 **Validation** says what is known today. *Theirs* = tests or measurements recorded in the source repository. *None here* applies to every
 row: nothing has been built in this project yet. When a part is taken, add its state and list it in `THIRD_PARTY_NOTICES.md`.
 
-Folders: `FF` = `/mnt/1TBNVME/Projects/FleshFeast`, `AX` = `/mnt/1TBNVME/Projects/AirXonix/runtime/axy-runtime/renderer`,
-`REF` = `/mnt/1TBNVME/Projects/PizzaConnection2/.references`, `IJH` = `/mnt/1TBNVME/Projects/IronJohnHawkTheShardsOfPower/.references`,
-`CM4` = `/mnt/1TBNVME/Projects/CM4/.references`.
+Folders: `FF` = `../FleshFeast`, `AX` = `../AirXonix/runtime/axy-runtime/renderer`,
+`REF` = `../PizzaConnection2/.references`, `IJH` = `../IronJohnHawkTheShardsOfPower/.references`,
+`CM4` = `../CM4/.references`.
 
 ## Take first
 

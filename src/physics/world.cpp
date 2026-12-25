@@ -16,15 +16,18 @@
 
 namespace xmn::physics {
 namespace {
-// Jolt's layer of a body holds the whole filter: bits 0 to 4 layer, bit 5 "never moves", bits 16 to 31 group.
-constexpr JPH::ObjectLayer kFixed = 1u << 5;
-JPH::ObjectLayer pack(Filter f, bool fixed) { return (f.layer & 31u) | (fixed ? kFixed : 0) | JPH::ObjectLayer(f.group) << 16; }
+// Jolt's layer of a body holds the whole filter: bits 0 to 4 layer, 5 to 9 part, 10 to 14 avoided part, 15 "never moves", 16 to 31 group.
+constexpr JPH::ObjectLayer kFixed = 1u << 15;
+JPH::ObjectLayer pack(Filter f, bool fixed) {
+    return (f.layer & 31u) | (f.part & 31u) << 5 | (f.avoids & 31u) << 10 | (fixed ? kFixed : 0) | JPH::ObjectLayer(f.group) << 16;
+}
 
 struct Touching final : JPH::ObjectLayerPairFilter {
     std::array<uint32_t, 32> table;
     Touching() { table.fill(~0u); }
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
-        if (a & b & kFixed || (a >> 16 && a >> 16 == b >> 16)) return false;
+        if (a & b & kFixed) return false;
+        if (a >> 16 && a >> 16 == b >> 16) return (a >> 5 & 31) != (b >> 10 & 31) && (b >> 5 & 31) != (a >> 10 & 31);
         return table[a & 31] >> (b & 31) & 1;
     }
 };
