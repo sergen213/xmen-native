@@ -187,6 +187,8 @@ void read_actions(XmlDocument* xml, Script* s, ScriptObject* o) {
         if (!a) continue;
         // 0x5e9d00 copies nine words of its stack into the action and sets only two bytes of the last one, "pass" and "clearZ" at esp + 0x28.
         if (c->create == original::kMakeSaturationStep) port::garbage(ptr(guest::to_guest(a) + 0x46), 2);
+        // 0x5e66e0 copies eight words and never reads the last one, a probability for "director4" at esp + 0x28.
+        if (c->create == original::kMakeCallStep) port::garbage(ptr(guest::to_guest(a) + 0x44), 4);
         if (a->event) insert(&s->late_actions, &a->node);
         else {
             insert(&s->actions, &a->node);

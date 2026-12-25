@@ -3,6 +3,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/entity.h"
+#include "zge/light.h"
 #include "zge/math.h"
 
 namespace xmn::zge {
@@ -144,11 +145,9 @@ constexpr port::Binding kBodies[] = {
 void watch_body(const guest::Call& c, bool after) {
     static thread_local bool turned = false;
     const auto& o = guest::ref<SceneObject>(c.args[0]);
-    const addr place = o.unknown_44;
     if (!after) {
-        const Pose* pose = o.poses.get();
-        while (pose && pose->name != Pose::kMain) pose = pose->next.get();
-        turned = guest::ref<uint32_t>(place + 0x44) || (pose && pose->changed & BonePose::Turned);
+        const Pose* const pose = main_pose(&o);
+        turned = guest::ref<TargetPlace>(o.unknown_44).turned || (pose && pose->changed & BonePose::Turned);
     } else if (turned) for (const Vector& row : static_cast<const Body*>(o.target.get())->matrix.row) port::garbage(&row.w, 4);
 }
 } // namespace

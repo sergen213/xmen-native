@@ -5,7 +5,7 @@
 namespace xmn::zge {
 struct FrameCall;
 struct FrameList : List {
-    enum Number : uint32_t { Drawn = 4, BeforeOverlay = 3, Overlay = 5, Files = 8, Scene = 9 };
+    enum Number : uint32_t { Effects = 1, Drawn = 4, BeforeOverlay = 3, Overlay = 5, Files = 8, Scene = 9, Last = 10 };
     uint32_t used;                                      // 0: nothing runs
 };
 struct FrameCall : Link {

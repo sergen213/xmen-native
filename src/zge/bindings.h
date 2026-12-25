@@ -14,4 +14,6 @@ std::vector<std::span<const port::Binding>> file_bindings();
 std::vector<std::span<const port::Binding>> frame_bindings();
 std::vector<std::span<const port::Binding>> component_bindings();
 std::vector<std::span<const port::Binding>> director_bindings();
+std::vector<std::span<const port::Binding>> light_bindings();
+std::vector<std::span<const port::Binding>> engine_bindings();
 }
