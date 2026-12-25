@@ -1,4 +1,5 @@
 #include "world/weapons.h"
+#include "world/definitions.h"
 #include "world/geometry.h"
 
 namespace xmn::world {
@@ -69,6 +70,151 @@ int meeting_place(Vec* to, const Vec* from, float speed, const Vec* target, cons
     to->z = time * v.z + target->z;
     return 1;
 }
+// ---- the component
+ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t unknown_20, uint32_t bone, WeaponSounds* sounds) {
+    w->unknown_04 = w->shown = 1;
+    w->unknown_0c = 0;
+    w->owner = {};
+    w->begin_time = w->end_time = 0;
+    w->table = original::kProjectileWeaponTable;
+    w->sounds = to_ptr(sounds);
+    const addr sound = guest::to_guest(&w->sound);
+    original::construct_sound_slot(sound);
+    original::construct_sound_slot(sound + 8);
+    w->sound.flags &= ~1;
+    w->sound.since = -1;
+    guest::ref<uint8_t>(sound + 0x10) &= ~1;
+    w->figure_name = figure;
+    w->unknown_20 = unknown_20;
+    w->bone_name = bone;
+    w->clip = w->loaded = 20;
+    w->figure = 0;
+    w->sound_is_flat &= ~1;
+    w->unknown_48[0] = 0;
+    w->target = {};
+    w->unknown_40[0] = w->unknown_40[1] = 0;
+    w->most_ammunition = 100;
+    w->fire_time = w->burst_delay = 0.5f;
+    w->reload_time = 1.5f;
+    w->burst = 3;
+    w->fired = 0;
+    w->wait = 0;
+    w->stops = 0;
+    w->aims_ahead = 1;
+    w->next_hits = 0;
+    original::identity_rotation(&w->aim_turn);
+    w->state = ProjectileWeapon::Ready;
+    w->target_velocity = {};
+    w->projectile = 14;                                    // none
+    w->random_clip = w->attached = 0;
+    w->hit_chance = 0;
+    w->unknown_d4 = w->muzzle = 0;
+    w->instance = w->bone = w->muzzle_figure = 0;
+    w->shoots_level = w->does_not_lead = 0;
+    return w;
+}
+ProjectileWeapon* destroy_gun(ProjectileWeapon* w, uint32_t free) {
+    w->table = original::kProjectileWeaponTable;
+    const addr sound = guest::to_guest(&w->sound);
+    original::destruct_sound_slot(sound + 8);
+    original::destruct_sound_slot(sound);
+    if (free & 1) zge::operator_delete(w);
+    return w;
+}
+void attach_gun(ProjectileWeapon* w, AIEntity* owner) {
+    w->owner = to_ptr(owner);
+    w->skeleton = original::skeleton_of(owner->model());
+    if (w->figure_name) {
+        w->bone = original::find_bone(w->skeleton, w->bone_name);
+        w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
+        w->instance = original::instance_of_figure(w->figure);
+        original::set_visible(w->figure, 1);
+        if (w->instance) original::prepare_instance(w->instance, 0, 1);
+        original::attach_figure(w->figure, owner->model(), w->bone);
+        original::move_figure(w->figure, &original::nowhere());
+        Local<Vec> turn;
+        original::rotation_of(&*turn, original::figure_rotation());
+        original::turn_figure(w->figure, &*turn);
+    } else w->muzzle_figure = original::find_child(owner->model(), w->bone_name);
+    w->attached = 1;
+    w->speed = port::virtual_call<float>(original::projectile_kind(w->projectile), 1);
+    w->fired = 0;
+    w->wait = 0;
+    if (w->random_clip) {
+        const x87 part = random_part();
+        const uint32_t half = w->clip / 2;
+        w->loaded = uint32_t(int32_t(float(part * half))) + half;
+    } else w->loaded = w->clip;
+    w->stops = 0;
+    w->aims_ahead = 1;
+    w->next_hits = 0;
+    original::identity_rotation(&w->aim_turn);
+    w->state = ProjectileWeapon::Ready;
+    w->target_velocity = {};
+}
+void detach_gun(ProjectileWeapon* w) {
+    if (!w->figure) return;
+    original::stop_animations(w->figure);
+    original::destroy_figure(w->figure, 0xffff);
+    w->figure = 0;
+}
+void show_gun_figure(ProjectileWeapon* w, uint32_t on) {
+    if (w->shown == on) return;
+    w->shown = on;
+    if (w->figure) original::set_visible(w->figure, on);
+    if (w->instance) original::show_instance(w->instance, on, 1);
+    if (!on) w->state = ProjectileWeapon::Hidden;
+    else if (w->state == ProjectileWeapon::Hidden) w->state = ProjectileWeapon::Ready;
+}
+void animate_gun(ProjectileWeapon* w, uint32_t name, uint32_t blend, uint32_t flags, uint32_t, uint32_t) {
+    if (w->figure) original::play_animation(w->figure, name, blend, flags, 0, 0);
+}
+int shoot_once(ProjectileWeapon* w, AIEntity* target) {
+    if (w->state != ProjectileWeapon::Ready) return 0;
+    w->sound_is_flat &= ~1;
+    w->target = to_ptr(target);
+    const int flies = w->call<int>(10, target);
+    if (flies) {
+        w->wait = w->fire_time;
+        w->state = ProjectileWeapon::FiresOnce;
+    }
+    return flies;
+}
+int shoot_burst(ProjectileWeapon* w, AIEntity* target) {
+    if (w->state != ProjectileWeapon::Ready) return 0;
+    w->sound_is_flat |= 1;
+    w->target = to_ptr(target);
+    const int flies = w->call<int>(10, target);
+    if (flies) {
+        w->wait = w->fire_time;
+        w->left_in_burst = w->burst - 1;
+        w->state = ProjectileWeapon::FiresBurst;
+    }
+    return flies;
+}
+int stop_burst(ProjectileWeapon* w) { return w->stops = 1; }
+int reload_gun(ProjectileWeapon* w) {
+    if (w->sounds->shot) {
+        const addr sound = w->sounds->shot + 4;
+        const Vec* const where = original::voice_place(w->owner.get(), w->owner->voice_bone);
+        const bool too_soon = w->sound.since != -1 && w->sound.since < guest::ref<float>(sound + 0x34);
+        if (!too_soon && w->sound.flags & 1) {
+            original::start_sound(&w->sound, sound, 0, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
+            w->sound.flags &= ~1;
+            w->sound.since = 0;
+        }
+    }
+    w->wait = w->reload_time;
+    w->state = ProjectileWeapon::Reloads;
+    return 1;
+}
+void forget_gun(ProjectileWeapon* w) { w->attached = 0; }
+void set_muzzle(ProjectileWeapon* w, uint32_t bone) { w->muzzle = bone; }
+void collect_gun_body(ProjectileWeapon* w, void* array) {
+    const addr body = w->instance ? original::body_of_instance(w->instance) : 0;
+    if (body) static_cast<Array<addr>*>(array)->push_back(body + 0x14);
+}
+
 int shoot(ProjectileWeapon* w, AIEntity* target) {
     AIEntity* const owner = w->owner.get();
     if (!w->loaded) {

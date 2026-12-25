@@ -1,4 +1,5 @@
 #include "world/bindings.h"
+#include "world/attack_group.h"
 #include "world/entity.h"
 #include "world/weapons.h"
 #include <cstring>
@@ -61,9 +62,56 @@ constexpr port::Binding kEntity[] = {
     method<&reaction_at>(0x4f2f80, "world::reaction_at"),
     method<&reaction_against>(0x4f3010, "world::reaction_against"),
 };
+constexpr port::Binding kGroups[] = {
+    method<&mark_member>(0x536e80, "world::mark_member"),
+    method<&start_spawner>(0x536ed0, "world::start_spawner"),
+    method<&stop_spawner>(0x536ef0, "world::stop_spawner"),
+    method<&tell_spawners>(0x536f00, "world::tell_spawners"),
+    method<&add_spawner>(0x536f30, "world::add_spawner"),
+    method<&prepare_next_group>(0x536fa0, "world::prepare_next_group"),
+    method<&start_spawners>(0x537040, "world::start_spawners"),
+    method<&stop_spawners>(0x537080, "world::stop_spawners"),
+    method<&member_in_place>(0x5370b0, "world::member_in_place"),
+    method<&nth_member>(0x5370d0, "world::nth_member"),
+    method<&add_group_listener>(0x537180, "world::add_group_listener"),
+    method<&reset_group>(0x5371c0, "world::reset_group"),
+    method<&despawn_members>(0x537250, "world::despawn_members"),
+    method<&construct_group>(0x5372e0, "world::construct_group"),
+    method<&group_type>(0x537480, "world::group_type"),
+    method<&set_group_active>(0x5374a0, "world::set_group_active"),
+    method<&destruct_group>(0x537500, "world::destruct_group"),
+    method<&share_spawns>(0x537580, "world::share_spawns"),
+    method<&start_next_group>(0x537cb0, "world::start_next_group"),
+    method<&set_group_fights>(0x537db0, "world::set_group_fights"),
+    method<&destroy_group>(0x537ec0, "world::destroy_group"),
+    method<&group_message>(0x537ee0, "world::group_message"),
+    method<&update_group>(0x5381a0, "world::update_group"),
+    method<&remove_group_listener>(0x5382f0, "world::remove_group_listener"),
+    method<&add_member>(0x538350, "world::add_member"),
+    method<&remove_member>(0x538410, "world::remove_member"),
+    function<&required_group>(0x537290, "world::required_group"),
+    function<&create_group>(0x537550, "world::create_group"),
+    function<&tell_end>(0x537d20, "world::tell_end"),
+    function<&tell_new_member>(0x537d40, "world::tell_new_member"),
+    function<&tell_lost_member>(0x537d60, "world::tell_lost_member"),
+    function<&is_other_listener>(0x537d90, "world::is_other_listener"),
+};
 constexpr port::Binding kWeapons[] = {
     method<&will_hit>(0x53a370, "world::will_hit"),
     method<&shoot>(0x53a650, "world::shoot"),
+    method<&construct_gun>(0x53a230, "world::construct_gun"),
+    method<&attach_gun>(0x53a3e0, "world::attach_gun"),
+    method<&detach_gun>(0x53a080, "world::detach_gun"),
+    method<&animate_gun>(0x53a0b0, "world::animate_gun"),
+    method<&shoot_once>(0x53a100, "world::shoot_once"),
+    method<&shoot_burst>(0x53a150, "world::shoot_burst"),
+    method<&stop_burst>(0x53a1f0, "world::stop_burst"),
+    method<&forget_gun>(0x53a200, "world::forget_gun"),
+    method<&set_muzzle>(0x53a220, "world::set_muzzle"),
+    method<&show_gun_figure>(0x53a5b0, "world::show_gun_figure"),
+    method<&destroy_gun>(0x53a610, "world::destroy_gun"),
+    method<&reload_gun>(0x53af40, "world::reload_gun"),
+    method<&collect_gun_body>(0x53afd0, "world::collect_gun_body"),
     function<&meeting_place>(0x4e1260, "world::meeting_place"),
 };
 // Two words that the original never sets are read during a shot, so both sides must find the same there when it runs inside a function that
@@ -76,6 +124,6 @@ void clear_frame_of_shot(const guest::Call& c, bool after) {
 } // namespace
 std::vector<std::span<const port::Binding>> entity_bindings() {
     port::watch(0x53a650, &clear_frame_of_shot);
-    return {kEntity, kWeapons};
+    return {kEntity, kGroups, kWeapons};
 }
 } // namespace xmn::world
