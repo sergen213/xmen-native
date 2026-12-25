@@ -40,7 +40,6 @@ constexpr port::Binding kRayWeapons[] = {
     method<&set_effect_place>(0x53b9a0, "world::set_effect_place"),
     function<&effect_named>(0x53b9c0, "world::effect_named"),
     function<&effect_at>(0x51fd50, "world::effect_at"),
-    function<&effect_without_place>(0x53ba10, "world::effect_without_place"),
     method<&attach_ray_weapon>(0x53ba60, "world::attach_ray_weapon"),
     method<&find_ray_start>(0x53bbe0, "world::find_ray_start"),
     method<&find_ray_frame>(0x53bcb0, "world::find_ray_frame"),
