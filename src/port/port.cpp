@@ -24,6 +24,7 @@ struct Entry {
     addr where = 0;
     std::array<uint8_t, 5> original{}, jump{};
     Watch watch = nullptr;
+    bool original_only = false;                            // watched, but XMN_PORT_ONLY leaves it out: its C++ function never runs
     uint32_t running = 0;                                  // how often the original is on the stack
     uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0;
     std::string first_outside;
@@ -162,7 +163,27 @@ void tell(Entry& e, const Call& c, const Outcome& a, const Outcome& b, const std
     log::error(log::Cat::Compat, "{}", text);
 }
 
-void native(Call& c) { const GuestPrecision precision; const OwnDepth depth; Entry& e = entry_of(c); ++e.calls; e.binding.run(c); }
+// As if there were no C++ function, but its watch hears about the call.
+void pass_to_original(Entry& e, Call& c) {
+    CpuState f = frame_of(c);
+    if (e.watch) e.watch(c, false);
+    run_original(e, c, f, nullptr);                        // st0 is still where the caller put it, and the result stays there
+    std::memcpy(&c.r, &f.r, offsetof(Regs, esp));          // everything as it left it
+    std::memcpy(c.xmm, f.xmm, sizeof f.xmm);
+    if (Thread* const self = current(); g_fill >= 0 && g_checking.load(std::memory_order_relaxed) == self) { // what this call left there is garbage for the next one
+        const addr bottom = std::max(self->stack_base, c.r.esp - 0x1000);
+        std::memset(ptr(bottom), g_fill, c.r.esp - bottom);
+    }
+    if (e.watch) e.watch(c, true);
+}
+void native(Call& c) {
+    const GuestPrecision precision;
+    const OwnDepth depth;
+    Entry& e = entry_of(c);
+    if (e.original_only) { pass_to_original(e, c); return; }
+    ++e.calls;
+    e.binding.run(c);
+}
 
 void check(Call& c) {
     const GuestPrecision precision;
@@ -172,19 +193,7 @@ void check(Call& c) {
     const auto run_native = [&](const long double* st0) { if (st0) detail::push_x87(*st0); e.binding.run(c); };
     // Called by original code inside a function that is being compared: the original on both sides, so only one function differs. The
     // rewritten one leaves other garbage on the stack, and what is called later may read it.
-    if (g_checking.load(std::memory_order_relaxed) == self) {
-        CpuState f = frame_of(c);
-        if (e.watch) e.watch(c, false);
-        run_original(e, c, f, nullptr);                    // st0 is still where the caller put it, and the result stays there
-        std::memcpy(&c.r, &f.r, offsetof(Regs, esp));      // original among originals: everything as it left it
-        std::memcpy(c.xmm, f.xmm, sizeof f.xmm);
-        if (g_fill >= 0) {                                 // what this call left there is garbage for the next one
-            const addr bottom = std::max(self->stack_base, c.r.esp - 0x1000);
-            std::memset(ptr(bottom), g_fill, c.r.esp - bottom);
-        }
-        if (e.watch) e.watch(c, true);
-        return;
-    }
+    if (e.original_only || g_checking.load(std::memory_order_relaxed) == self) { pass_to_original(e, c); return; }
     ++e.calls;
     Thread* nobody = nullptr;
     if (!wanted(e.calls) || !g_checking.compare_exchange_strong(nobody, self)) { e.binding.run(c); return; }
@@ -327,7 +336,9 @@ void install(std::span<const Binding> table, Mode mode) {
     const char* const only = std::getenv("XMN_PORT_ONLY");
     const std::string list = only ? "," + std::string(only) + "," : "";
     for (const Binding& b : table) {
-        if (only && !b.library && list.find("," + std::string(b.name) + ",") == std::string::npos) continue; // both sides need the same library
+        const auto watch = g_watches.find(b.at);
+        const bool wanted = !only || b.library || list.contains("," + std::string(b.name) + ","); // both sides need the same library
+        if (!wanted && watch == g_watches.end()) continue;
         const addr where = place(b.module, b.at);
         if (provided(b.module)) continue;         // inner functions of a module that is gone
         if (!where) { log::error(log::Cat::Compat, "{}: module {} is not loaded", b.name, b.module ? b.module : "-"); continue; }
@@ -338,7 +349,8 @@ void install(std::span<const Binding> table, Mode mode) {
         std::ranges::replace(e.name, ' ', '_');           // one word in the report
         e.binding = b;
         e.where = where;
-        if (const auto w = g_watches.find(b.at); w != g_watches.end()) e.watch = w->second;
+        if (watch != g_watches.end()) e.watch = watch->second;
+        e.original_only = !wanted;
         g_bound.insert(where);
         g_names.insert(e.name.data());
         const addr thunk = make_thunk(e.name.data(), mode == Mode::Check && !b.library ? &check : &native, b.convention == Convention::Cdecl ? 0u : b.slots * 4u);
@@ -355,6 +367,7 @@ Total report() {
     const char* const path = std::getenv("XMN_PORT_REPORT");
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
+        if (e.original_only) continue;
         if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
             static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), e.first_outside.c_str());
