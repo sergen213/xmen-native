@@ -22,7 +22,7 @@ namespace {
 // Left to right, wrapping, one row height per line.
 class FlowLayout : public QLayout {
 public:
-    ~FlowLayout() override { while (auto* item = takeAt(0)) delete item; }
+    ~FlowLayout() override { while (auto* item = FlowLayout::takeAt(0)) delete item; }
     void addItem(QLayoutItem* item) override { items_.append(item); }
     int count() const override { return int(items_.size()); }
     QLayoutItem* itemAt(int i) const override { return items_.value(i); }
@@ -103,7 +103,7 @@ Toggle::Toggle(QWidget* parent) : QAbstractButton(parent) {
     setCheckable(true);
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::PointingHandCursor);
-    setFixedSize(sizeHint());
+    setFixedSize(Toggle::sizeHint());
 }
 void Toggle::paintEvent(QPaintEvent*) {
     QPainter p(this);

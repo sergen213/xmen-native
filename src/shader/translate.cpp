@@ -341,8 +341,7 @@ private:
             need(kMulZ);
             return {"mulz(" + source(a, mask).text + ", " + source(b, mask).text + ")"};
         }
-        const bool ua = uniform(a, mask), ub = uniform(b, mask);
-        return source(a, mask, vector_elsewhere || !ub) * source(b, mask, true || ua);
+        return source(a, mask, vector_elsewhere || !uniform(b, mask)) * source(b, mask, true);
     }
     static Source row(Source o, unsigned n) { return o.index += static_cast<uint16_t>(n), o; }
     std::string dot(const Source& a, const Source& b, uint8_t mask) {
@@ -450,8 +449,7 @@ Computed Translator::arithmetic(const Instruction& i, uint8_t mask) {
         keep = true;
         break;
     case Op::Add: case Op::Sub: {
-        const bool ua = uniform(o[0], mask), ub = uniform(o[1], mask);
-        const Expr a = source(o[0], mask, !ub), b = source(o[1], mask, true || ua);
+        const Expr a = source(o[0], mask, !uniform(o[1], mask)), b = source(o[1], mask, true);
         r.value = i.op == Op::Add ? a + b : a - b;
         range_all = i.op == Op::Add ? R(0) + R(1) : R(0) - R(1);
         size_all = sum(S(0, mask), S(1, mask));

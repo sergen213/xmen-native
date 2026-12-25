@@ -110,7 +110,8 @@ std::optional<Module> load_module(const std::filesystem::path& path, bool is_dll
     void* want = ptr(m.base);
     void* got = m.base >= kArenaBase && m.base < kArenaEnd ? (alloc_pages(m.size, true, m.base) ? want : MAP_FAILED)
               : m.base >= kImageBase && m.base + m.size <= kCodeBase && !is_dll
-              ? mmap(want, m.size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) // replaces the placeholder
+              // Replaces the placeholder. NOLINTNEXTLINE(clang-analyzer-security.MmapWriteExec): a 32-bit program may write to its own code
+              ? mmap(want, m.size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0)
               : MAP_FAILED;
     if (got != want) {
         if (got != MAP_FAILED) munmap(got, m.size);

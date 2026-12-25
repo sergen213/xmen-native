@@ -55,11 +55,11 @@ private:
             std::ranges::sort(places, {}, &Vec::y);
             for (const Vec v : places) log(std::format("a teleport goes to {}, {:.1f} m away", text_of(v), length(v - w.player.position)));
         }
-        else if (order.verb == "explore") explore(*order.place);
+        else if (order.verb == "explore") explore(order.given_place());
         else if (order.verb == "lure") lure();
         else if (order.verb == "defuse") defuse();
         else if (order.verb == "hop") travel();
-        else teleport(*order.place, order.within, false);
+        else teleport(order.given_place(), order.within, false);
     }
     // Heals until somebody hits him: the shadow is gone then and comes back only after a while.
     void hide() {
@@ -174,7 +174,7 @@ private:
     }
     // To a place at any height.
     void travel() {
-        const Vec goal = *order.place;
+        const Vec goal = order.given_place();
         for (int close = 0; !finished();) {
             const Vec here = w.player.position;
             if (hop_rest == 0 && flat_distance(here, goal) < order.within && std::abs(here.y - goal.y) < 2) break;

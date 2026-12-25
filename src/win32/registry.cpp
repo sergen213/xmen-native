@@ -10,6 +10,7 @@
 
 namespace xmn::win32 {
 namespace {
+// NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): compares no more than the shorter text has
 struct Less { using is_transparent = void; bool operator()(std::string_view a, std::string_view b) const { const int c = strncasecmp(a.data(), b.data(), std::min(a.size(), b.size())); return c ? c < 0 : a.size() < b.size(); } };
 struct Value { uint32_t type = 1; std::string data; };         // text includes the terminating NUL, in code page 1252
 using Key = std::map<std::string, Value, Less>;
@@ -69,7 +70,8 @@ void flush_locked() {
 
 uint32_t open(uint32_t key, const char* sub, uint32_t* out, bool create, uint32_t* disposition) {
     const std::string path = path_of(key, sub);
-    if (out) *out = 0;
+    if (!out) return 87;
+    *out = 0;
     if (path.empty()) return 6;
     std::lock_guard l(g_mutex);
     const bool there = exists(path);
@@ -114,7 +116,7 @@ uint32_t RegQueryValueExA(uint32_t key, const char* name, uint32_t, uint32_t* ty
     *bytes = size;
     if (!data) return 0;
     if (room < size) return 234;
-    std::memcpy(data, v->second.data.data(), size);
+    std::memcpy(data, v->second.data.data(), size); // NOLINT(bugprone-not-null-terminated-result): a stored text includes its terminating NUL
     return 0;
 }
 uint32_t RegDeleteValueA(uint32_t key, const char* name) {
