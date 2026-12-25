@@ -44,8 +44,10 @@ class Image:
 
     def may_start(self, address):
         """The compiler starts functions at multiples of 16, behind padding or directly behind the end of another one."""
-        if not self.is_code(address) or address % 16 or address == self.start:
+        if not self.is_code(address) or address % 16:
             return False
+        if address == self.start:
+            return True
         at = address - self.start
         return self.text[at - 1] in (0xCC, 0x90, 0xC3) or self.text[at - 3] == 0xC2 or self.text[at - 5] == 0xE9
 
@@ -90,6 +92,11 @@ def base_names(image, types, hierarchy):
     return names[1:]
 
 
+def nearby(known, at):
+    """Functions that may reach up to this place."""
+    return (b for b in range(at - 4096, at) if b in known)
+
+
 def owner_of(method, places, bases):
     """The most basic class among those whose tables contain the method is the one that defined it."""
     names = {name for name, _ in places}
@@ -105,6 +112,14 @@ def functions(args):
     for line in open(args.index):
         if m := re.match(r"([0-9a-f]{8}) (\S+) size=(\d+) callers=(.*)", line):
             known[int(m[1], 16)] = (m[2], int(m[3]), re.findall(r"\b[0-9a-f]{8}\b", m[4]))
+    # The index lets some functions begin a few bytes late, behind their first instructions.
+    for at in [a for a in known if image.is_code(a) and a % 16 and (a & ~15) not in known and image.text[(a & ~15) - image.start] not in (0xCC, 0x90, 0)]:
+        start = at & ~15
+        behind_padding = start > image.start and image.text[start - image.start - 1] in (0xCC, 0x90)
+        begins_there = image.text[at - image.start : at - image.start + 2] == b"\x8b\xff"  # mov edi, edi
+        if behind_padding and not begins_there and not any(start - 4096 < b < start < b + known[b][1] for b in nearby(known, start)):
+            name, size, callers = known.pop(at)
+            known[start] = (name, size + at - start, callers)
     tables = virtual_tables(image, known)
     bases = {name: base for _, name, offset, _, base in tables if offset == 0}
     places = collections.defaultdict(list)
@@ -123,7 +138,7 @@ def functions(args):
                 if image.text[value - image.start - 1] in (0xCC, 0x90, 0xC3):
                     found[value] = "pointer"
     for k in range(0, len(covered) - 3, 16):  # the compiler starts functions at multiples of 16, after padding
-        if not covered[k] and image.text[k] not in (0xCC, 0x90, 0) and image.start + k not in found and k and image.text[k - 1] in (0xCC, 0x90):
+        if not covered[k] and image.text[k] not in (0xCC, 0x90, 0) and image.start + k not in found and image.start + k not in known and (k == 0 or image.text[k - 1] in (0xCC, 0x90)):
             found[image.start + k] = "gap"
 
     def extent(at, stop):
@@ -180,7 +195,7 @@ def load():
     first_caller = collections.defaultdict(set)
     for line in open(ROOT / ".local/port/used.txt"):
         at, caller = (int(x, 16) for x in line.split())
-        first_caller[at].add(caller)
+        first_caller[at if at in rows else at & ~15].add(caller)  # recorded before a late start was corrected
     return rows, first_caller
 
 
