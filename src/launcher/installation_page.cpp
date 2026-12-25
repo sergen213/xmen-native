@@ -106,12 +106,15 @@ public:
         connect(&context_, &Context::busy_changed, this, [this] { refresh_buttons(); });
         refresh();
         if (context_.state.route == Route::Repair || context_.state.condition() == Condition::Playable || (context_.state.installation && !context_.state.validation.missing.empty())) show_validation(context_.state.validation);
-        else if (context_.state.switched && (!context_.state.missing.empty() || !context_.state.installation->managed))
-            banner_->show_message(Tone::Info, tr("Using the copy found on this computer"), context_.state.missing.empty() ? qs(context_.state.installation->game_dir) : tr("%1\nThe earlier folder is no longer there: %2").arg(qs(context_.state.installation->game_dir), qs(context_.state.missing)));
+        else if (const auto& s = context_.state; s.switched && s.installation && (!s.missing.empty() || !s.installation->managed))
+            banner_->show_message(Tone::Info, tr("Using the copy found on this computer"), s.missing.empty() ? qs(s.installation->game_dir) : tr("%1\nThe earlier folder is no longer there: %2").arg(qs(s.installation->game_dir), qs(s.missing)));
     }
     ~InstallationView() override { if (progress_) progress_->cancel = true; }
 
 private:
+    // Only for work that starts from an installation: without one the buttons for it are disabled and the page shows no result.
+    const installer::Installation& current() const { return *context_.state.installation; } // NOLINT(bugprone-unchecked-optional-access): see above
+
     void refresh() {
         const auto& s = context_.state;
         if (s.installation) {
@@ -166,7 +169,7 @@ private:
     }
 
     void show_validation(const installer::Validation& v) {
-        const Condition condition = condition_of(*context_.state.installation, v);
+        const Condition condition = condition_of(current(), v);
         if (condition == Condition::Incomplete || condition == Condition::Unsupported)
             return banner_->show_message(Tone::Warn, condition == Condition::Incomplete ? tr("Files the game needs are missing") : tr("This version cannot be started"),
                                          condition == Condition::Incomplete ? tr("The list below shows them. Import the game again from an original that has them.") : program_text(v.version.program));
@@ -182,7 +185,7 @@ private:
         const bool playable = condition == Condition::Playable;
         banner_->show_message(playable ? Tone::Warn : Tone::Bad, tr("%n files have a problem", nullptr, int(v.issues.size())), lines.join('\n') + "\n" +
                               (playable ? tr("The game starts without them, but something may be missing in it. Import your original to get a complete copy.")
-                               : context_.state.installation->managed ? tr("Choose Repair to restore them from your original. Saved games are not touched.") : tr("Import your original to get a complete copy.")));
+                               : current().managed ? tr("Choose Repair to restore them from your original. Saved games are not touched.") : tr("Import your original to get a complete copy.")));
     }
 
     void busy_look(bool on) {
@@ -201,7 +204,7 @@ private:
         progress_ = std::make_shared<SharedProgress>();
         busy_look(true);
         poll_.start();
-        const auto dir = context_.state.installation->game_dir;
+        const auto dir = current().game_dir;
         run_async(context_, this, [validate = context_.services.installer.validate, dir, progress = progress_] { return validate(dir, true, [&](const installer::Progress& p) { progress->set(p); }, &progress->cancel); }, [this](const installer::Validation& v) {
             poll_.stop();
             const bool stopped = progress_->cancel;
@@ -220,7 +223,7 @@ private:
         busy_look(true);
         disc_->follow_job(progress_, media);
         poll_.start();
-        run_async(context_, this, [services = context_.services, i = *context_.state.installation, media, work, progress = progress_] {
+        run_async(context_, this, [services = context_.services, i = current(), media, work, progress = progress_] {
             return work(services, i, media, *progress);
         }, [this, cancelled](const installer::Result& r) {
             poll_.stop();
@@ -247,7 +250,7 @@ private:
         run_job(to, tr("The game stays where it is"), [](const Services& s, const installer::Installation& i, const auto& root, SharedProgress& p) { return s.installer.move(s.paths, i, root, report_to(p), p.cancel); });
     }
     void forget() {
-        run_async(context_, this, [services = context_.services, i = *context_.state.installation] { return services.installer.remove(services.paths, i); }, [this](const installer::Result& r) {
+        run_async(context_, this, [services = context_.services, i = current()] { return services.installer.remove(services.paths, i); }, [this](const installer::Result& r) {
             if (!r) return banner_->show_message(Tone::Bad, error_headline(r.error), QString::fromStdString(r.message));
             context_.forget_installation();
             banner_->show_message(Tone::Good, tr("Done"), QString::fromStdString(r.message));

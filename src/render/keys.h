@@ -3,7 +3,6 @@
 // list of known pipelines on disk. Bump kKeyVersion when a visited structure changes.
 #include "gpu/gpu.h"
 #include "shader/shader.h"
-#include <cstring>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -21,7 +20,7 @@ struct Reader {
     template <class T> requires (std::is_arithmetic_v<T> || std::is_enum_v<T>) void operator()(T& v) {
         if (bytes.size() < sizeof v) { ok = false; v = T{}; return; }
         if constexpr (std::is_same_v<T, bool>) v = bytes[0] != 0;
-        else std::memcpy(&v, bytes.data(), sizeof v);
+        else bytes.copy(reinterpret_cast<char*>(&v), sizeof v);
         bytes.remove_prefix(sizeof v);
     }
     std::string_view take(size_t n) {

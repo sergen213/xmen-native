@@ -206,7 +206,7 @@ void physics_probe_step() {
     static const char* const path = std::getenv("XMN_PHYSICS_PROBE");
     if (!path) return;
     static std::ofstream out(path);
-    static const uint64_t every = [] { const char* e = std::getenv("XMN_PHYSICS_PROBE_EVERY"); return std::max(1l, e ? std::atol(e) : 600); }();
+    static const uint64_t every = [] { const char* e = std::getenv("XMN_PHYSICS_PROBE_EVERY"); return std::max(1l, e ? std::strtol(e, nullptr, 10) : 600); }();
     if (global<uint32_t>(at::state) == 0 && sub_state() == 1 && step() % every == 0) probe(out);
 }
 } // namespace xmn::game

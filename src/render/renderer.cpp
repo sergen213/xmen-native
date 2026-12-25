@@ -341,8 +341,7 @@ void RendererImpl::run() {
                     frame = std::move(queue_.front());
                     queue_.pop_front();
                 } else if (stop_) break;
-                else again = true;
-                redraw_ = false;
+                redraw_ = false;                   // without a new frame the last one is drawn again
             }
         }
         space_.notify_one();

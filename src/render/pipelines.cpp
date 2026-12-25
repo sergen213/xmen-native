@@ -4,6 +4,7 @@
 #include "render/clock.h"
 #include "render/keys.h"
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <sys/resource.h>
@@ -92,6 +93,7 @@ void PipelineCache::translate(StageText& s) {
     case 'P': { shader::PixelKey k; r(code_hash); visit(r, k); s.result = shader::translate_pixel(s.code, k); break; }
     case 'v': { shader::FixedVertexKey k; visit(r, k); s.result = shader::fixed_vertex(k); break; }
     case 'p': { shader::FixedPixelKey k; visit(r, k); s.result = shader::fixed_pixel(k); break; }
+    default: break;                                // the result stays "not ok", reported below
     }
     if (!s.result.ok) log::error(Cat::Renderer, "{} shader {:016x} cannot be translated: {}", s.vertex ? "vertex" : "pixel", code_hash, s.result.error);
 }
@@ -368,7 +370,7 @@ void PipelineCache::load() {
         p.desc = k.desc;
         remember(p, k.formats);
         jobs_.emplace_back(k.vertex, k.fragment);
-        warm_.push_back(std::move(k));
+        warm_.push_back(k);
     }
     saved_count_ = known_.size();
 }

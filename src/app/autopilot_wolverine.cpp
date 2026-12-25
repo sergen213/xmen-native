@@ -271,7 +271,8 @@ private:
         // Some waves appear only when nobody stands at their places: after three seconds of peace he walks about.
         idle = playing() && !somebody ? idle + 1 : 0;
         if (idle > 90) {
-            const float angle = float((idle - 91) / 50) * 2.4f;
+            const int leg = (idle - 91) / 50;     // another direction every 50 steps
+            const float angle = float(leg) * 2.4f;
             plan = "walking about";
             return walk({std::cos(angle), 0, std::sin(angle)});
         }
@@ -306,7 +307,7 @@ private:
                 }
                 resting = 0;
                 plan = std::format("going away to heal, the next one is {:.0f} m away, does {}", distance, e ? e->task : 0);
-                approach(*order.place, 1.5f);
+                approach(order.given_place(), 1.5f);
                 continue;
             }
             if (const Thing* e = nearest_enemy(1e9f)) attack(*e);

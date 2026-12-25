@@ -1,0 +1,3 @@
+# This code follows the original program function by function: a state is a plain number there, and a switch does nothing for other numbers.
+InheritParentConfig: true
+Checks: '-bugprone-switch-missing-default-case,-bugprone-unhandled-code-paths'

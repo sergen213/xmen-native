@@ -126,7 +126,7 @@ std::optional<fs::path> cue_beside(const fs::path& image) {
         try {
             for (const auto& f : read_cue(it->path()).files)
                 if (ascii_lower(base_name(f.name)) == wanted) return it->path();
-        } catch (const Failure&) {} // another disc's broken sheet does not matter here
+        } catch (const Failure&) { continue; } // another disc's broken sheet does not matter here
     }
     return std::nullopt;
 }

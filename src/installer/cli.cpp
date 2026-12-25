@@ -274,7 +274,7 @@ std::optional<int> run_cli(std::span<const std::string> args, Paths paths) {
             const Result r = import_media(paths, request, progress, g_cancel);
             printer.finish();
             if (r.installation) print_installation(*r.installation, "imported");
-            if (r && r.installation->version.supported) {
+            if (r && r.installation && r.installation->version.supported) {
                 Settings settings = Settings::load(paths.config_file());
                 std::error_code ec;
                 if (settings.game_dir.empty() || !std::filesystem::exists(settings.game_dir, ec)) {
@@ -283,7 +283,7 @@ std::optional<int> run_cli(std::span<const std::string> args, Paths paths) {
                 }
             }
             const int code = finish(r);
-            return r ? state_code(*r.installation) : code;
+            return r && r.installation ? state_code(*r.installation) : code;
         }
 
         const auto installations = list_installations(paths);
