@@ -39,6 +39,7 @@ on that list; Classic executes it unchanged.
 | `src/shader` | Direct3D 9 shader bytecode and fixed-function state to GLSL |
 | `src/gpu` | `gpu.h` device interface; `vk/` Vulkan, `gl/` OpenGL 4.5 |
 | `src/render` | Executes recorded frames; Classic and Enhanced pipelines, developer overlay |
+| `src/physics` | Bodies, shapes, rays and casts on Jolt Physics, which replaces Havok; the only module that sees Jolt |
 | `src/game` | What is special to this game: settings, camera, timing, saves |
 | `src/formats` | Read-only parsers of the game's files; `tools/` has the command-line inspectors |
 | `src/installer`, `src/launcher` | Import and repair; Qt 6 launcher |
