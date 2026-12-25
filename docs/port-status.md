@@ -5,17 +5,17 @@
 warning: world::VortexBehavior::create is bound to 0x54a170, which is no known function
 | Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 573 | 107 | 45.3 % | 36 |
-| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 110 | 20 | 5.9 % | 13 |
-| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 907 | 152 | 35.3 % | 40 |
-| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 241 | 69 | 16.4 % | 27 |
+| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 590 | 111 | 47.3 % | 35 |
+| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 118 | 21 | 6.1 % | 10 |
+| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 907 | 152 | 35.3 % | 30 |
+| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 241 | 69 | 16.4 % | 25 |
 | Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 0 | 0 | 0.0 % | 0 |
 | Libraries for films and sound | 3026 | 547 | 512 | 88 | 0 | 0 | 0.0 % | 0 |
 | Havok | 1416 | 306 | 809 | 188 | 0 | 0 | 0.0 % | 0 |
 | Libraries | 968 | 196 | 559 | 135 | 0 | 0 | 0.0 % | 0 |
 | Havok, second part, and C library | 215 | 144 | 108 | 73 | 0 | 0 | 0.0 % | 0 |
 | Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
-| **Together** | 20864 | 3480 | 13545 | 2267 | 5886 | 488 | 21.4 % | 116 |
+| **Together** | 20864 | 3480 | 13545 | 2267 | 5911 | 494 | 21.6 % | 100 |
 
 Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
 code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
