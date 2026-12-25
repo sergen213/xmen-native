@@ -136,6 +136,7 @@ void delete_poses(SceneObject*);
 void reset(SceneObject*, Pose*);                        // to the pose at rest
 Pose* find_pose(SceneObject*, uint32_t name);
 BonePose* find_bone(Pose*, uint32_t name);
+BonePose* find_bone(SceneObject*, uint32_t name);      // of the main pose
 void mark_changed(SceneObject*);                        // it and everything above it
 void set_turn(BonePose*, const Quaternion*);
 void set_place(BonePose*, const Vector*);

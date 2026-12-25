@@ -6,6 +6,7 @@ namespace xmn::zge {
 struct Animation;
 struct AnimationListener;
 struct Body;
+struct Camera;
 struct Entity;
 struct GraphicObject;
 struct Light;
@@ -22,6 +23,7 @@ struct Vector;
 }
 namespace xmn::zge::original {
 using guest::addr;
+inline constexpr addr kDevice = 0x49cf1a8;                 // IDirect3DDevice9*
 // ---- variables ----
 inline constexpr addr kEngineHeap = 0x9b4df0, kEngineHeapReady = 0x4aaf2d4;
 inline constexpr addr kEngineHeapMemory = 0x9b4e70, kEngineHeapEnd = 0x49b4e70;
@@ -34,6 +36,8 @@ inline constexpr addr kStringTable = 0x7abf68;             // virtual table of S
 inline constexpr addr kRandomState = 0x4bdf178;
 inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
 inline constexpr addr kSceneObjects = 0x49b50c4, kSceneFamilies = 0x49b50c8, kSortedObjects = 0x49b50dc, kNewObjects = 0x49b50e0, kFoundChild = 0x49b50d4;
+inline constexpr addr kSceneFlags = 0x49b50c0, kSceneCall = 0x49b50d0, kSceneReady = 0x49b50e4, kDestroySceneObject = 0x40cc90, kUpdateSceneObjects = 0x40c980, kSceneSource = 0x7f9e74;
+inline constexpr addr kModelsReady = 0x4a47494, kGraphicsReady = 0x4a4803c, kBodyPlacePool = 0x4a4c09c, kBodyPlacesReady = 0x4a4c098, kReadShadow = 0x465e50, kLightsReady = 0x4a552a0;
 inline constexpr addr kWorldMatrix = 0x49b5080, kEmptyObjectType = 0x85cc50, kNoText = 0x4aaf300;
 inline constexpr addr kCompareObjects = 0x40df90, kObjectName = 0x40dff0;
 inline constexpr addr kNoRun = 0x85cce4;                    // number that no running animation has; its listener is kLooseListener
@@ -76,9 +80,126 @@ inline void c_free(void* p) { port::Original<void(void*)>{"xmen", 0x775a9e, port
 inline void c_qsort(void* first, uint32_t count, uint32_t size, addr compare) { port::Original<void(void*, uint32_t, uint32_t, addr)>{"xmen", 0x775da8, port::Convention::Cdecl}(first, count, size, compare); }
 inline void c_atexit(addr function) { port::Original<int(addr)>{"xmen", 0x7759e6, port::Convention::Cdecl}(function); }
 inline int c_sscanf(const char* text, const char* format, void* to) { return port::Original<int(const char*, const char*, void*)>::call(guest::ref<addr>(0x85cbf0), port::Convention::Cdecl, text, format, to); }
+inline int c_isalnum(int c) { return port::Original<int(int)>{"xmen", 0x775dc6, port::Convention::Cdecl}(c); }
+inline int c_vsprintf(char* to, const char* format, addr values) { return port::Original<int(char*, const char*, addr)>{"xmen", 0x775dae, port::Convention::Cdecl}(to, format, values); }
 // ---- files ----
-inline void* open_file(const char* path, uint32_t mode, addr done) { return port::Original<void*(const char*, uint32_t, addr)>{"xmen", 0x406770, port::Convention::Cdecl}(path, mode, done); }
-inline int queue_file_work(uint32_t kind, const addr* done, uint32_t a, uint32_t b, uint32_t c, uint32_t d) { return port::Original<int(uint32_t, const addr*, uint32_t, uint32_t, uint32_t, uint32_t)>{"xmen", 0x406170, port::Convention::Cdecl}(kind, done, a, b, c, d); }
+inline constexpr addr kFilesReady = 0x4bdf420, kFinishedPool = 0x4bdf4b0, kWorkPool = 0x4bdf4b4, kWorker = 0x4bdf4ac, kLater = 0x85cbe0, kRunFileWork = 0x405d20, kFileSource = 0x7f90fc;
+inline constexpr addr kFileLogPath = 0x4bdf4c0, kMemoryNodes = 0x4aaf66c, kMemoryFiles = 0x8a6bf0, kCloseFile = 0x406310, kOpenedFiles = 0x4aaf2d8;
+inline int start_windows_files(uint32_t* count) { return port::OriginalAt<int(uint32_t*), port::At::Eax, port::At::Esi>{0x48fd60}(count); }
+inline int end_windows_files() { return port::Original<int()>{"xmen", 0x48fda0, port::Convention::Cdecl}(); }
+inline constexpr addr kEmptyText = 0x7f7c8a;
+// ---- texts ----
+inline constexpr addr kTexts = 0x4aaf2e4, kMissingText = 0x4aaf2e0, kPlatform = 0x8e0340, kPlatformTexts = 0x8e03f4;
+inline constexpr addr kSaveDamaged = 0x7f916c, kUnableToSave = 0x7f915c, kNoSpace = 0x7f9148, kAlkaliObjective = 0x7f9134;
+inline constexpr addr kNextFormatted = 0x4ab6b08, kFormatted = 0x4abf498, kJoined = 0x49b4e70, kXmlError = 0x4aaf2f0;
+inline const char* platform_text(addr texts, addr name) { return port::Original<const char*(addr, addr)>{"xmen", 0x62cf70, port::Convention::Cdecl}(texts, name); }
+// ---- bodies ----
+inline constexpr addr kNamedEntries = 0x49cdf04, kNamesReady = 0x49cdefc, kBodyObjectType = 0x85d008, kZoneBoxes = 0x4a912ac, kZones = 0x4a91eac, kFirstZone = 0x4a912a8;
+// ---- lights, things tied to a bone ----
+inline constexpr addr kLightFlags = 0x4a48040, kFirstLight = 0x4a48044, kLastLight = 0x4a48048, kLightCount = 0x4a4804c, kLightPool = 0x4a48050, kLightCall = 0x4a48054, kUnknownLight = 0x4a48058;
+inline constexpr addr kLightNumbers = 0x4a48060, kLightSearch = 0x4a48074, kLightObjectType = 0x85cfd4, kAttachedType = 0x85d1a8, kLevelNumber = 0x49cdea8, kMayAttach = 0x4aaf4ec;
+inline constexpr addr kReadSpotLight = 0x4b6ae0, kReadLight = 0x4617e0, kForgetFoundLights = 0x475780, kFindLight = 0x461e90, kFindLightsIn = 0x461fa0;
+inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t type) { return port::OriginalAt<GraphicObject*(uint32_t, uint32_t, uint32_t), port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>{0x443330}(name, index, type); }
+// ---- what is thrown away: it lives for two more frames ----
+inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
+inline void delete_object(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42dd70}(o); }
+inline void delete_mesh(void* m) { port::Original<void(void*)>{"xmen", 0x46c450, port::Convention::Cdecl}(m); }
+inline void delete_material(void* m) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x440b70}(m); }
+// ---- start of the renderer ----
+inline constexpr addr kRendererState = 0x49c55e0, kScreenState = 0x85cd90, kDesktopWidth = 0x49cf1c8, kDesktopHeight = 0x49cf1cc, kScreenNumbers = 0x85cdb8, kClearColour = 0x49c52c8, kWantedClearColour = 0x4aaf3e0;
+inline constexpr addr kPicture = 0x85cdd8, kPictureOfLevel = 0x85cde4, kPassesOn = 0x85cdd4, kNamesFlag = 0x49ce0dc, kDebugTextOn = 0x4a91290, kDrawing = 0x85cd98, kFrameNumber = 0x85cda4;
+inline constexpr addr kStartParts[] = {0x480270, 0x46c210, 0x45aa10, 0x461a40, 0x44b490, 0x440640, 0x442550}; // shaders, meshes, models, lights, ?, materials, scene
+inline int start_device() { return port::Original<int()>{"xmen", 0x420430, port::Convention::Cdecl}(); }
+inline void set_screen(uint32_t width, uint32_t height, uint32_t a) { port::Original<void(uint32_t, uint32_t, uint32_t)>{"xmen", 0x420920, port::Convention::Cdecl}(width, height, a); }
+inline void show_picture() { port::Original<void()>{"xmen", 0x46d010, port::Convention::Cdecl}(); }
+inline int end_scene_parts() { return port::Original<int()>{"xmen", 0x4425e0, port::Convention::Cdecl}(); }
+inline int end_materials() { return port::Original<int()>{"xmen", 0x4407b0, port::Convention::Cdecl}(); }
+inline int end_meshes() { return port::Original<int()>{"xmen", 0x46c2f0, port::Convention::Cdecl}(); }
+inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::Convention::Cdecl}(); }
+inline void end_device() { port::Original<int()>{"xmen", 0x420b80, port::Convention::Cdecl}(); }
+inline int draw_everything() { return port::Original<int()>{"xmen", 0x421a30, port::Convention::Cdecl}(); }
+// ---- effects over the picture ----
+inline constexpr addr kEffectsOn = 0x4aaf3e4, kEffectsUpdated = 0x4aaf3e8, kEffectsRemoved = 0x4aaf3ec, kEffectKinds = 0x4aaf3f0, kEffectPool = 0x4aaf3fc, kEffectCalls = 0x4aaf400, kEffectSource = 0x7fa4a4;
+inline constexpr addr kUpdateEffects = 0x422fb0, kDrawEffects = 0x4230b0, kDeleteEffectKind = 0x422f70;
+inline constexpr addr kLensFlare[] = {0x4b2710, 0, 0x4b2780, 0x4b3190, 0x4b2760}, kSunGlare[] = {0x4b3010, 0, 0, 0x4b3190, 0x4b30f0}, kSea[] = {0x4b3220, 0x4b3550, 0, 0x4b3690, 0x564780}; // create, update, draw, remove, change
+inline void start_screen_effects() { port::Original<int()>{"xmen", 0x4b1be0, port::Convention::Cdecl}(); }
+// ---- animation scripts ----
+inline constexpr addr kAnimationScripts = 0x49c5794, kScriptsReady = 0x4aaf408, kScriptHook = 0x4aaf40c, kReadCommands = 0x4aaf414, kScriptCount = 0x4aaf418, kScriptCameraName = 0x4aaf41c, kScriptObject = 0x4aaf420;
+inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4aaf428, kStoredCount = 0x4aaf42c, kStartedCount = 0x4aaf430, kLevelStarts = 0x4aaf438, kStoredAnimations = 0x4bdf180, kStarted = 0x4bdf360;
+inline constexpr addr kReadScript = 0x4234a0, kStartScriptFile = 0x4234c0;
+inline void show_object(GraphicObject* o, uint32_t shown, uint32_t children) { port::Original<void(GraphicObject*, uint32_t, uint32_t)>{"xmen", 0x457670, port::Convention::Cdecl}(o, shown, children); }
+// ---- lists of things to draw ----
+inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawHeapBytes = 0x85cdf0, kDrawHeapName = 0x7fa538, kDrawLists = 0x49cd854, kDrawListsReady = 0x49cd850, kNoTexture = 0x4aaf628, kDrawState = 0x4aaf620, kQuadRoom = 0x49c5858;
+inline void set_world(const Matrix* m) { port::Original<void(addr, const Matrix*)>{"xmen", 0x48a5e0, port::Convention::Stdcall}(guest::ref<addr>(kDrawState), m); }
+inline void use_material(const uint32_t* flags, uint32_t texture) { port::OriginalAt<void(const uint32_t*, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x44b300}(flags, texture, 0); }
+inline int draw_primitive(uint32_t type, uint32_t count, const void* vertices, uint32_t stride) { // IDirect3DDevice9::DrawPrimitiveUP
+    const addr device = guest::ref<addr>(kDevice);
+    return port::Original<int(addr, uint32_t, uint32_t, const void*, uint32_t)>::call(guest::ref<addr>(guest::ref<addr>(device) + 83 * 4), port::Convention::Stdcall, device, type, count, vertices, stride);
+}
+// ---- start and end of the engine ----
+inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile = 0x49c5830, kUpdateGame = 0x49c5834, kSceneFileText = 0x49c57a8, kSecond = 0x49c5840, kFrameRate = 0x49c5844, kFrameTime = 0x49c5848, kFramesOfSecond = 0x49c584c;
+inline constexpr addr kEngineFlags = 0x49c5854, kFramesRun = 0x4bdf17c, kWantedFrameTime = 0x4aaf4b0, kGameEnds = 0x85cd94, kTexturesAllocate = 0x4a9f498, kTexturesReady = 0x4aaf614, kLevelsReady = 0x4aaacd8, kGameUpdate = 0x4d8090;
+inline constexpr addr kAllocateTexture = 0x485dc0, kObjectNew = 0x424a40, kReadNewObject = 0x425c10, kReadSpline = 0x425fe0, kDesignReaders = 0x49cd8e0;
+inline void loading_picture(port::Ptr<const char>* file, uint32_t* width, uint32_t* height, uint32_t* bits) { port::Original<void(void*, uint32_t*, uint32_t*, uint32_t*)>{"xmen", 0x4d7e10, port::Convention::Cdecl}(file, width, height, bits); }
+inline void show_loading_picture(const char* file, uint32_t width, uint32_t height, uint32_t bits) { port::OriginalAt<void(const char*, uint32_t, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Stack, port::At::Stack, port::At::Stack>{0x42fe20}(file, width, height, bits); }
+inline int start_menus() { return port::Original<int()>{"xmen", 0x41f760, port::Convention::Cdecl}(); }
+inline int end_menus() { return port::Original<int()>{"xmen", 0x41f7a0, port::Convention::Cdecl}(); }
+inline int start_levels() { return port::Original<int()>{"xmen", 0x4b3750, port::Convention::Cdecl}(); }
+inline int start_physics(const char* scene_file) { return port::OriginalAt<int(const char*), port::At::Eax, port::At::Eax>{0x4322f0}(scene_file); }
+inline int end_physics() { return port::Original<int()>{"xmen", 0x432470, port::Convention::Cdecl}(); }
+inline int end_scene_objects() { return port::Original<int()>{"xmen", 0x40cb10, port::Convention::Cdecl}(); }
+inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::Convention::Cdecl}(); }
+inline void forget_shadows() { port::Original<void()>{"xmen", 0x441c40, port::Convention::Cdecl}(); }
+inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
+inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
+inline void place_new_object(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42ef00}(o); }
+inline void find_sectors_of(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42ef30}(o); }
+// ---- space of the level ----
+inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4a912a4;
+// ---- components ----
+inline constexpr addr kNothing = 0x594ff0, kFirstWord = 0x41a480, kByFirstWord = 0x43a190, kVisitEntry = 0x43a1b0, kVisitClass = 0x43a1e0, kSortClass = 0x43a210;
+inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearchClass = 0x43a2b0, kDeliver = 0x43a2e0, kMakeForObject = 0x41dba0, kEndComponent = 0x41dbe0;
+inline constexpr addr kModelInstances = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
+inline int visit_graphic_objects(addr visit, void* context) { return port::Original<int(addr, void*)>{"xmen", 0x4430d0, port::Convention::Cdecl}(visit, context); }
+inline void find_bodies(void* list, uint32_t a, uint32_t b) { port::Original<void(void*, uint32_t, uint32_t)>{"xmen", 0x435160, port::Convention::Cdecl}(list, a, b); }
+inline void forget_bodies(void* list) { port::Original<void(void*)>{"xmen", 0x435230, port::Convention::Cdecl}(list); }
+// ---- directors ----
+inline constexpr addr kActiveDirectors = 0x49b503c, kWaitingDirectors = 0x49b5030, kWatches = 0x49cf02c, kTrackers = 0x49cf020, kWatchPool = 0x4ab0e8c, kDirectorCount = 0x4aaf4a8, kDirectorTree = 0x4aa92c8;
+inline constexpr addr kScriptLibraries = 0x49b5060, kActionClasses = 0x49b5054, kConditionClasses = 0x49b5048, kLibraryCount = 0x4aaf538, kActionsFrom = 0x4ab6b3c, kActionsTo = 0x4ab6b38;
+inline constexpr addr kScriptPool = 0x4ab0838, kLibraryPool = 0x4ab0eb0, kScriptObjectPool = 0x4ab0ed4, kTriggerPool = 0x4ab1060, kScopePool = 0x4ab0814, kEffectObjectPool = 0x4ab114c;
+inline constexpr addr kDirectorTable = 0x7fa8e4, kScriptObjectTable = 0x7fe590, kEffectObjectTable = 0x7cd700, kPartContainerTable = 0x7fb18c, kScriptScopeTable = 0x7f93e4, kScopeLoaderTable = 0x7ab6a0;
+inline constexpr addr kScopeLoaders = 0x4aaf3c8, kScriptScope = 0x4aaf2fc, kWideScreen = 0x85cdb0;
+inline constexpr addr kObjectEnds = 0x43b370, kDropFromDirector = 0x43b3c0, kUndoAction = 0x43b3e0, kRunAction = 0x43b7a0, kFindScriptObject = 0x43b7e0, kSpawnScriptObject = 0x43be30, kPlaceScriptObject = 0x43d3b0;
+inline constexpr addr kSpawnDelayed = 0x43d3f0, kCallScript = 0x43d490, kContainerMoved = 0x43c790, kTimeLess = 0x4312a0, kEventLess = 0x4312f0;
+inline constexpr addr kDeleteScriptObject = 0x4314f0, kDeleteAction = 0x431510, kLeaveScript = 0x479070, kDeleteTrigger = 0x4790a0, kSearchLibrary = 0x40bcb0, kLinkScriptObject = 0x409db0, kLinkAction = 0x409cc0;
+inline constexpr addr kActionType = 0x8baf90, kActionWithObject = 0x8baf64, kActionWithSecondObject = 0x8baf38, kMakeSaturationStep = 0x5e9d00, kMakeCallStep = 0x5e66e0; // type descriptors
+inline void* dynamic_cast_to(void* p, addr from, addr to) { return port::Original<void*(void*, int32_t, addr, addr, int32_t)>{"xmen", 0x7759f8, port::Convention::Cdecl}(p, 0, from, to, 0); }
+inline bool is_right_handed(const Matrix* m) { return port::OriginalAt<int(const Matrix*), port::At::Eax, port::At::Eax>{0x4341c0}(m) != 0; }
+inline void turn_x_axis(Matrix* to, const Matrix* from) { port::OriginalAt<void(Matrix*, const Matrix*), port::At::None, port::At::Eax, port::At::Ecx>{0x42ee70}(to, from); }
+inline void* rigid_body(SceneObject* o) { return port::Original<void*(SceneObject*)>{"xmen", 0x457580, port::Convention::Cdecl}(o); }
+inline void wake_body(void* b) { port::Original<void(void*)>{"xmen", 0x6f4ed0, port::Convention::Thiscall}(b); }
+inline void* take_container() { return port::Original<void*(uint32_t)>{"xmen", 0x44ddf0, port::Convention::Cdecl}(40); }
+inline void* take_part_container() { return port::Original<void*()>{"xmen", 0x44de20, port::Convention::Cdecl}(); }
+inline void create_container(void* c, SceneObject* o, addr moved, void* effect) { port::Original<void*(void*, SceneObject*, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(c, o, moved, effect); }
+inline void create_object_container(void* c, SceneObject* o, addr moved, void* effect) { port::Original<void*(void*, SceneObject*, addr, void*)>{"xmen", 0x43b0e0, port::Convention::Thiscall}(c, o, moved, effect); }
+inline void add_container(void* c, addr* to) { port::OriginalAt<void(void*, addr*), port::At::None, port::At::Eax, port::At::Ecx>{0x43b090}(c, to); }
+inline void effect_moved(void* e) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x44e3a0}(e); }
+inline void end_effect(void* e) { port::Original<void(void*)>{"xmen", 0x44e950, port::Convention::Thiscall}(e); }
+// ---- calls in every frame ----
+inline constexpr addr kFrameCallPool = 0x49c5694, kFrameLists = 0x49c55e4;
+// ---- cameras ----
+inline constexpr addr kCameraPool = 0x49b50fc, kCamerasReady = 0x49b50f8, kMainCamera = 0x49b5104, kCurrentCamera = 0x49b5100, kDrawingCamera = 0x4bdf408, kNotCurrentCamera = 0x4bdf404;
+inline constexpr addr kWorldCameras = 0x4bdf400, kScreenWidth = 0x85cd9c, kScreenHeight = 0x85cda0, kLensNumbers = 0x85cda8, kOldClip = 0x49b50e8;
+inline constexpr addr kCameraType = 0x85cc84, kFirstEye = 0x85ccc0, kFirstView = 0x4aaf310, kDestroyCamera = 0x40ed70;
+inline void create_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45ce30}(c); }
+inline void release_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45d130}(c); }
+inline void draw_camera(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Ebx>{0x45d2d0}(c); }
+inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
+inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
+inline void end_scene() { // IDirect3DDevice9::EndScene
+    const addr device = guest::ref<addr>(kDevice);
+    port::Original<int(addr)>::call(guest::ref<addr>(guest::ref<addr>(device) + 42 * 4), port::Convention::Stdcall, device);
+}
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;
 inline constexpr addr kMemorySystem = 0x85cbe4, kPathInSystem = 0x49b4f30, kFileError = 0x4bdf46c, kPackDone = 0x564780;
 inline constexpr addr kNameAddress = 0x7f9074, kNameSize = 0x7f906c; // texts "ADDRESS", "SIZE"
@@ -90,7 +211,7 @@ inline constexpr addr kPackReaders[] = {0x457900, 0x457950, 0x4579b0, 0x457a10, 
 inline int unpack(void* to, uint32_t* bytes, const void* from, uint32_t packed) { return port::Original<int(void*, uint32_t*, const void*, uint32_t)>{"xmen", 0x4b8530, port::Convention::Cdecl}(to, bytes, from, packed); } // LZO
 // ---- tuning ----
 inline TuningTable* tuning_table() { return port::Original<TuningTable*()>{"xmen", 0x4ce140, port::Convention::Cdecl}(); }
-inline void register_tuning(TuningTable* t, TuningVariable* v) { port::OriginalAt<void(TuningTable*, TuningVariable*), port::At::None, port::At::Eax, port::At::Ebx>{0x426ba0}(t, v); }
+inline constexpr addr kLoadedTuningTable = 0x7fa690;
 // ---- start ----
 inline constexpr addr kHavokMemory = 0x9b1660, kSingleBase = 0x563ac0, kSingleBaseEnd = 0x563a50;
 inline void create_shader_part(const char* source, const char* name, void* object) { port::OriginalAt<void(const char*, const char*, void*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Edx>{0x4ca9d0}(source, name, object); }
@@ -108,11 +229,9 @@ inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float ti
 inline void visit_objects(GraphicObject* o, addr visit, void* context) { cdecl_call<void>(0x42e790, o, visit, context); }
 inline void forget_target(uint32_t ecx, uint32_t kind, void* target, uint32_t a) { port::OriginalAt<void(uint32_t, uint32_t, void*, uint32_t), At::None, At::Ecx, At::Ebx, At::Edi>{0x431b40}(ecx, kind, target, a); }
 inline SceneObject* scene_object_for(GraphicObject* o, uint32_t a) { return cdecl_call<SceneObject*>(0x458500, o, a); }
-inline SceneObject* scene_object_for_body(Body* b, uint32_t a) { return cdecl_call<SceneObject*>(0x4632d0, b, a); }
 inline ModelInstance* find_model(uint32_t name, uint32_t index) { return cdecl_call<ModelInstance*>(0x45acd0, name, index); }
 inline void object_moved(GraphicObject* o) { cdecl_call<void>(0x42ea00, o); }
 inline void set_object_matrix(GraphicObject* o, const Matrix* m) { cdecl_call<void>(0x42e860, o, m); }
-inline void move_body(Body* b, const Matrix* m) { cdecl_call<void>(0x4416f0, b, m); }
+inline Body* copy_body(Body* b, uint32_t a) { return cdecl_call<Body*>(0x441440, b, a); }
 inline void release_body(Body* b) { cdecl_call<void>(0x441340, b); }
-inline void move_light(Light* l, const Vector* v) { port::OriginalAt<void(Light*, const Vector*), At::None, At::Esi, At::Edi>{0x461e10}(l, v); }
 } // namespace xmn::zge::original

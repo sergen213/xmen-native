@@ -1,6 +1,7 @@
 #pragma once
 // Tuning values: named numbers of the program that Tuning.xml may change. All of them are objects that register themselves at the start.
-#include "zge/callback.h"
+#include "zge/string.h"
+#include "zge/xml.h"
 #include <bit>
 
 namespace xmn::zge {
@@ -18,8 +19,18 @@ struct TuningVariable {
     TuningRange number;                                 // a Bool has only the first byte of it, and other objects follow
 };
 static_assert(sizeof(TuningVariable) == 0x18);
-struct TuningTable;
+struct LoadedTuning : TuningVariable { String own_name; }; // of a file that was read before its variable came
+static_assert(sizeof(LoadedTuning) == 0x68);
+struct TuningTable;                                     // only its virtual functions are known
 
 TuningVariable* create(TuningVariable*, TuningKind, const char* name, const TuningRange&, TuningTable*); // table 0: not registered
 void forget(TuningVariable*);                           // the destructor; it stays registered
+void set(TuningVariable*, const TuningVariable* from);  // from: always with float numbers
+void set_unsigned(TuningVariable*, const TuningVariable* from);
+void set_signed(TuningVariable*, const TuningVariable* from);
+void set_bool(TuningVariable*, const TuningVariable* from);
+void add(TuningTable*, TuningVariable*);                // takes the numbers that were loaded for this name
+TuningVariable* find(TuningTable*, const char* name);   // 0 if there is none
+int load(TuningTable*, const char* path, uint32_t* error); // always 1, and error 0
+int read_group(TuningTable*, XmlDocument*, const String* group, uint32_t* error); // always 1
 } // namespace xmn::zge
