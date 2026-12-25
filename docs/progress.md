@@ -35,8 +35,9 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 | 1 to 8 | Won one after the other, twice, with equal saves. 4 to 8 were also repeated on clean builds of committed code; the game's own save marks 1 to 8 as completed |
 | 9 to 28 | OPEN. Several have been won when started on their own, which does not count yet |
 
-In one sitting, without a restart, 1 to 4 were won on one build and 4 was lost on the next: the scripts fit one course of events,
-and without a restart that course depends on everything before it.
+In one sitting, without a restart, 1 to 4 were won on some builds and 4 was lost on another. Every build repeats its own course
+exactly, but two builds with the same game code can part: at one step of mission 4 something of the host program reaches the
+simulation. The cause is OPEN ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)). With a restart between missions, 1 to 8 gave equal logs on two builds.
 
 ## Tools
 
@@ -46,7 +47,7 @@ and without a restart that course depends on everything before it.
 | Launcher | PASS | Pages looked at in three languages |
 | Editor | PASS | 156 of 156 level files and 295 model files open; a changed value and texture work in the game |
 | AppImage | PARTIAL | An older build passed in a clean Ubuntu 24.04. The editor is not in it yet |
-| Tests | PASS | 383 of 386, 2 skipped, and 1 whose expectation was out of date and has been corrected |
+| Tests | PASS | 417 of 419 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
 1. Win missions 9 to 28 in order, then the final proof.

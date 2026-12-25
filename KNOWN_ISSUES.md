@@ -7,6 +7,8 @@
   developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
 - **A crash on quitting right after a save** was seen once in a test (`0x47f0f5`) and could not be repeated in nine attempts. Saves
   are meant to be replaced only when completely written; whether that holds for a crash at any moment is being tested.
+- **Two builds can play the same input differently.** Seen once, after 38,937 equal steps. One build always repeats itself. The cause
+  is not known; recordings are therefore only reliable with the build that made them.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.
 - **Moving characters have rougher edges in Ultra.** Temporal smoothing leaves them out, because it smeared them.
 
