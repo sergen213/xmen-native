@@ -49,7 +49,7 @@ void Enhancer::frame_begins(const ScenePoint& p) {
     const int64_t now = now_ns();
     if (last_ns_) seconds_ = std::clamp(double(now - last_ns_) / 1e9, 1e-4, 0.25);
     last_ns_ = now;
-    if (scene) follow_lights(scene_.facts().lights);
+    if (scene) lamps_.follow(scene_.facts().lights, seconds_, cut_);
 }
 
 bool Enhancer::leave_out(const d3d9::Draw& d) {
@@ -68,7 +68,7 @@ bool Enhancer::describe(const ScenePoint& p, enhanced::SceneInput& in) {
     in.up = {0, -1, 0};                            // the y axis of the world points down
     const SceneFacts& f = scene_.facts();
     in.viewport = f.viewport.width > 0 ? f.viewport : p.viewport;
-    in.lights = lights_;
+    in.lights = lamps_.lights();
     in.fog = f.fog;
     in.shadows = tiles_;
     in.material = material_;
@@ -192,28 +192,6 @@ gpu::Texture* Enhancer::draw_materials(const ScenePoint& p, const enhanced::Scen
     device.end_pass();
     device.end_scope();
     return materials_resolved_ ? materials_resolved_.get() : materials_.get();
-}
-
-void Enhancer::follow_lights(std::span<const enhanced::Light> found) {
-    for (Lamp& l : lamps_) l.seen = false;
-    for (const enhanced::Light& f : found) {
-        const auto same = std::ranges::find_if(lamps_, [&](const Lamp& l) {
-            float off = 0;
-            for (int n = 0; n < 3; ++n) off += std::abs(l.light.position[n] - f.position[n]);
-            return !l.seen && l.light.kind == f.kind && off < 0.6f;
-        });
-        Lamp& l = same != lamps_.end() ? *same : lamps_.emplace_back();
-        l.light = f;
-        l.seen = true;
-    }
-    const float up = cut_ ? 1.f : float(seconds_ / 0.25), down = cut_ ? 1.f : float(seconds_ / 1.0);
-    for (Lamp& l : lamps_) l.level = std::clamp(l.seen ? l.level + up : l.level - down, 0.f, 1.f);
-    std::erase_if(lamps_, [](const Lamp& l) { return l.level <= 0; });
-    lights_.clear();
-    for (const Lamp& l : lamps_) {
-        lights_.push_back(l.light);
-        for (float& c : lights_.back().color) c *= l.level;
-    }
 }
 
 void Enhancer::draw_ice(const enhanced::SceneInput& in) {

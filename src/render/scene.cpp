@@ -259,4 +259,33 @@ const SceneFacts& SceneReader::read(const Frame& frame, const Targets& targets, 
     }
     return facts_;
 }
+
+void LampMemory::follow(std::span<const Light> found, double seconds, bool cut) {
+    const float up = cut ? 1.f : float(seconds / 0.25), down = cut ? 1.f : float(seconds / 1.0);
+    for (Lamp& l : lamps_) l.seen = false;
+    for (const Light& f : found) {
+        const auto same = std::ranges::find_if(lamps_, [&](const Lamp& l) {
+            float off = 0;
+            for (int n = 0; n < 3; ++n) off += std::abs(l.light.position[n] - f.position[n]);
+            return !l.seen && l.light.kind == f.kind && off < 0.6f;
+        });
+        const bool known = same != lamps_.end();
+        Lamp& l = known ? *same : lamps_.emplace_back();
+        const Vec3 before = l.light.color;
+        l.light = f;
+        const float bright = std::max({f.color[0], f.color[1], f.color[2]});
+        l.most = std::max(l.most, bright);
+        if (known && !cut)
+            for (size_t n = 0; n < 3; ++n) l.light.color[n] = std::clamp(f.color[n], before[n] - down * l.most, before[n] + up * l.most);
+        if (l.light.color == f.color) l.most = bright;
+        l.seen = true;
+    }
+    for (Lamp& l : lamps_) l.level = std::clamp(l.seen ? l.level + up : l.level - down, 0.f, 1.f);
+    std::erase_if(lamps_, [](const Lamp& l) { return l.level <= 0; });
+    lights_.clear();
+    for (const Lamp& l : lamps_) {
+        lights_.push_back(l.light);
+        for (float& v : lights_.back().color) v *= l.level;
+    }
+}
 } // namespace xmn::render

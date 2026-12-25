@@ -46,6 +46,18 @@ struct SceneFacts {
     gpu::Viewport viewport;                        // of most solid draws; the sky is drawn first, with a depth range of its own
 };
 
+// The game names only the lights of what it draws, and fades each of them for every object, so one may be reported dark for a single
+// picture. Here lamps come and go within a quarter of a second and a second, and their brightness changes no faster.
+class LampMemory {
+public:
+    void follow(std::span<const enhanced::Light> found, double seconds, bool cut); // cut: everything is taken as it is
+    std::span<const enhanced::Light> lights() const { return lights_; }
+private:
+    struct Lamp { enhanced::Light light; float level = 0, most = 0; bool seen = false; }; // most: brightest since its colour last stood still
+    std::vector<Lamp> lamps_;
+    std::vector<enhanced::Light> lights_;
+};
+
 class SceneReader {
 public:
     using Contents = std::span<const std::byte> (*)(const d3d9::BufferResource&);

@@ -15,6 +15,9 @@ namespace {
 constexpr float kCutShift = 0.5f;                  // median movement in half screens within one step
 constexpr float kCutCosine = 0.866f;               // camera turned by more than 30 degrees
 constexpr float kTeleport = 0.6f;                  // movement on its own, relative to the distance from the camera
+constexpr double kUnlike = 2;                      // clouds that share no constant are as unlikely a pair as with two metres between them
+constexpr double kCloudStep = 4;                   // metres that a cloud can move within one step
+constexpr double kMostUnlike = 0.1;                // measured: at most 0.05 for the same cloud one step later, 0.15 for others
 constexpr float kTurnCosine = 0.707f;              // a faster turn would make the object shrink on the way
 
 using Vec4 = std::array<double, 4>;
@@ -132,6 +135,11 @@ uint64_t shape_of(const Frame& f, const Draw& d) {
 // What has to be equal for two draws to be the same object. Animated textures change the texture, distance and light the pipeline,
 // lightning and trails the shape, so whatever finds no partner is compared again with less.
 enum class Match { Everything, Mesh, Size };
+// Smoke, fire, sparks: transparent, and the game makes the vertices anew for each step. Their number says nothing about which cloud it is.
+bool is_cloud(const Draw& d) {
+    const gpu::PipelineDesc& p = d.pipeline->desc;
+    return p.blend[0].enable && !p.depth_write && !d.streams[0].buffer;
+}
 // Addresses are compared, never followed.
 Key key_of(const Frame& f, const Draw& d, Match match) {
     const auto& s = d.streams[0];
@@ -139,10 +147,27 @@ Key key_of(const Frame& f, const Draw& d, Match match) {
     Key k{d.pipeline, s.buffer, d.indices.buffer, d.texture_count ? d.textures[0].texture : nullptr, s.buffer || match == Match::Size ? 0 : shape_of(f, d), d.caller,
           s.buffer && (!d.indexed || d.indices.buffer) ? d.first : 0, d.count, s.buffer ? uint32_t(d.base_vertex) ^ s.offset : 0, t.width << 16 ^ t.height};
     if (match != Match::Everything) { k.pipeline = d.vs; k.texture = nullptr; }
+    if (is_cloud(d)) k.shape = k.first = k.count = 0;
     return k;
 }
 struct Item { const Draw* draw; Matrix clip; bool taken = false; };
 struct Pair { const Draw *a, *b; Matrix ma, mb; };
+
+// 0 to 1: the share of constants that tell two draws apart, without their matrices. Several clouds of smoke may stand at one place and
+// differ only in their colours and times there.
+double unlike(const Frame& f, const Draw& a, const Frame& g, const Draw& b) {
+    uint32_t seen = 0, other = 0;
+    const auto compare = [&](uint32_t at, uint32_t from, uint32_t first, uint32_t end) {
+        const float *u = f.at<float>(at), *v = g.at<float>(from);
+        for (uint32_t n = first * 4; n < end * 4; ++n) { ++seen; other += !(std::abs(u[n] - v[n]) <= 0.05f * (std::abs(u[n]) + std::abs(v[n])) + 1e-4f); }
+    };
+    if (a.vs_float != kNone && b.vs_float != kNone && a.vs_float_bytes == b.vs_float_bytes) {
+        const uint32_t end = std::min(b.vs_float_bytes / 16, 64u);
+        for (const auto [first, last] : {std::pair{0u, 10u}, {14u, 18u}, {22u, 53u}, {57u, 64u}}) compare(a.vs_float, b.vs_float, first, std::max(first, std::min(last, end)));
+    }
+    if (a.ps_float != kNone && b.ps_float != kNone && a.ps_float_bytes == b.ps_float_bytes) compare(a.ps_float, b.ps_float, 0, b.ps_float_bytes / 16);
+    return seen ? double(other) / seen : 0;
+}
 
 // The movement that most objects have in common comes from the camera, since most of a level stands still.
 std::optional<Matrix> common_movement(const std::vector<Pair>& pairs) {
@@ -227,7 +252,7 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
             if (!i.taken)
                 if (const auto g = groups.find(key_of(previous, *i.draw, match)); g != groups.end()) g->second.before.push_back(&i);
         if (match == Match::Everything) {          // unique objects show how the camera moved
-            for (auto& [key, g] : groups) if (g.now.size() == 1 && g.before.size() == 1) join(*g.before[0], *g.now[0]);
+            for (auto& [key, g] : groups) if (g.now.size() == 1 && g.before.size() == 1 && !is_cloud(*g.now[0]->draw)) join(*g.before[0], *g.now[0]);
             camera = common_movement(pairs);
             drop_jumps();
         }
@@ -236,13 +261,21 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         for (auto& [key, g] : groups) {
             if (g.before.empty() || g.now.size() * g.before.size() > 65536) continue;
             candidates.clear();
+            const bool clouds = is_cloud(*g.now[0]->draw);
             for (Item* a : g.before) {
                 if (a->taken) continue;
                 const Vec4 p = origin(a->clip), e = camera ? origin(*camera * a->clip) : p;
                 for (Item* b : g.now) {
                     if (b->taken) continue;
                     const Vec4 q = origin(b->clip);
-                    candidates.push_back({std::min(std::hypot(e[0] - q[0], e[1] - q[1], e[3] - q[3]), std::hypot(p[0] - q[0], p[1] - q[1], p[3] - q[3])), a, b});
+                    double distance = std::min(std::hypot(e[0] - q[0], e[1] - q[1], e[3] - q[3]), std::hypot(p[0] - q[0], p[1] - q[1], p[3] - q[3]));
+                    if (clouds) {
+                        if (distance > kCloudStep) continue;
+                        const double other = unlike(previous, *a->draw, current, *b->draw);
+                        if (other > kMostUnlike) continue;
+                        distance += kUnlike * other;
+                    }
+                    candidates.push_back({distance, a, b});
                 }
             }
             std::ranges::stable_sort(candidates, {}, &Candidate::distance);

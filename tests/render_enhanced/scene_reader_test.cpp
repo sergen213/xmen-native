@@ -1,6 +1,7 @@
 // What render::SceneReader finds in a frame made by hand. The shaders are small ones of our own that fetch their constants the way
 // the game's do.
 #include <gtest/gtest.h>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include "../shader/asm.h"
@@ -236,6 +237,32 @@ TEST(SceneReader, ShadowsFindTheirCharacterAndItsSize) {
     EXPECT_TRUE(alone.shadows_complete);
     EXPECT_TRUE(alone.shadows[0].casters.empty());
     EXPECT_EQ(alone.shadows[0].volume, 3u) << "its own shape casts the shadow";
+}
+
+TEST(LampMemory, OneDarkPictureIsNotAFlicker) {
+    // As recorded in the first mission: a lamp in use again is reported at 0.08 for one picture.
+    const auto lamp = [](float bright, float x = 0) { return Light{.kind = Light::Kind::Point, .position = {x, 0, 0}, .color = {bright, bright / 2, 0}, .range = 6}; };
+    constexpr double step = 1 / 30.;
+    LampMemory m;
+    for (int n = 0; n < 10; ++n) m.follow(std::array{lamp(0.93f)}, step, false);
+    ASSERT_EQ(m.lights().size(), 1u);
+    EXPECT_FLOAT_EQ(m.lights()[0].color[0], 0.93f);
+    m.follow(std::array{lamp(0.08f)}, step, false);
+    EXPECT_GT(m.lights()[0].color[0], 0.89f);
+    m.follow(std::array{lamp(1.f)}, step, false);
+    EXPECT_GT(m.lights()[0].color[0], 0.93f);
+    // A lamp that really goes dark does so within a second, one that is no longer named as well.
+    for (int n = 0; n < 31; ++n) m.follow(std::array{lamp(0.08f)}, step, false);
+    EXPECT_NEAR(m.lights()[0].color[0], 0.08f, 0.001f);
+    for (int n = 0; n < 31; ++n) m.follow({}, step, false);
+    EXPECT_TRUE(m.lights().empty());
+    // New lamps come up slowly; after a cut everything is there at once.
+    m.follow(std::array{lamp(1.f), lamp(1.f, 5)}, step, false);
+    EXPECT_LT(m.lights()[0].color[0], 0.2f);
+    m.follow(std::array{lamp(0.5f), lamp(1.f, 5)}, step, true);
+    ASSERT_EQ(m.lights().size(), 2u);
+    EXPECT_FLOAT_EQ(m.lights()[0].color[0], 0.5f);
+    EXPECT_FLOAT_EQ(m.lights()[1].color[0], 1.f);
 }
 
 TEST(ReadMesh, BendsVerticesAndUnrollsStrips) {

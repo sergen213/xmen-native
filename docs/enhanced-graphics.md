@@ -103,6 +103,18 @@ The aim is 4 ms for High and 8 ms for Ultra. An earlier run gave 4.63 ms for Hig
 Largest passes of Ultra: bounced light 1.4, character shadows 1.0, light in the air 0.5, reflections 0.5. The shadow maps themselves
 take 0.05 ms. OpenGL was measured with a made-up scene only and was at most 5 percent slower.
 
+With the picture rate limited to 30 the card lowers its clock and the same passes take longer: 5.0 ms for High instead of 3.3, 7.5 ms
+for Ultra instead of 5.2 (laboratory, 2 samples or 4).
+
+## Long runs
+Six missions of the campaign (1 to 5 and 11), 105 seconds each, in Classic, High and Ultra on the GTX 1080 Ti: one picture for each step
+of the game, at its real speed, 2560 x 1440. No fault of the card and no renderer error. Memory stood still after the level was loaded
+(video memory about 0.7 GB in High and 1.1 GB in Ultra, program about 0.5 GB). These were separate programs of 105 seconds, not one of ten minutes.
+
+Every picture was compared with the same step in Classic: a place that changes for one picture while Classic stands still is flicker. That
+found lamps that went dark for one picture, and smoke that vanished between two steps. What is left is up to 14 of 255 at places where
+the shadow of a fast limb or a dark edge passes; Classic does not draw those.
+
 ## Tests
 `tests/render_enhanced` draws rectangles with a camera like the game's, casts rays through them on the CPU, and compares distance,
 normals, the place of reflections, shadows (against the geometry), light in the air (against the integral), rays, tone curves, PQ values and edges (against 64 samples a

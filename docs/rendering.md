@@ -49,6 +49,8 @@ data and never belongs in a bug report or the repository. A change of `PipelineD
     samples of the indices and texture coordinates stand in for the identity of a mesh. What is left over is compared again without
     texture and pipeline, then without the samples. Among several copies of one object the nearest one is the partner, after the
     camera's movement is taken out. In `Alk.AlkWOB`, while walking, 97 to 100 % of the 3D draws of most steps found their partner.
+  - Smoke, fire and sparks have another number of vertices in each step, so the number does not count for them. Several clouds may stand
+    at one place: the partner is the one with the most similar constants, and none when more than a tenth of them differ.
   - Vertex and pixel constants, fixed-function matrices, and positions of vertices that the game computes itself are blended.
   - Nothing is blended after a camera cut (the camera turned by more than 30 degrees, half of the objects moved by more than half
     a screen half, or less than half of the draws were found again). An object that jumps, or turns by more than 45 degrees in a step,

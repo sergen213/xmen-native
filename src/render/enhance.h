@@ -31,7 +31,6 @@ private:
     void prepare();                                // the pipeline, with the options of now
     bool describe(const ScenePoint&, enhanced::SceneInput&);
     void draw_shadow_maps(const ScenePoint&, bool draw); // false: only finds out where they would be
-    void follow_lights(std::span<const enhanced::Light>);
     void draw_ice(const enhanced::SceneInput&);
     gpu::Texture* draw_materials(const ScenePoint&, const enhanced::SceneInput&);
     bool wants_materials() const { return graphics_.reflections != Reflections::Off || graphics_.post_aa == PostAa::Taa; }
@@ -42,9 +41,7 @@ private:
     float headroom_ = 1;
     SceneReader scene_{&Executor::contents};
     RayScene rays_{&Executor::contents};
-    struct Lamp { enhanced::Light light; float level = 0; bool seen = false; };
-    std::vector<Lamp> lamps_;                      // the game names only the lights of what it draws; they fade in and out here
-    std::vector<enhanced::Light> lights_;
+    LampMemory lamps_;
     std::vector<enhanced::ShadowTile> tiles_;
     gpu::Ref<gpu::Texture> atlas_, materials_, materials_resolved_;
     bool changed_ = true, cut_ = true;
