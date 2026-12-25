@@ -38,6 +38,8 @@ struct Binding {
     bool library = false;                          // replaces part of the C library: always used and never compared
 };
 
+const Binding& binding_of(const guest::Call&);     // for a handler that serves many places
+
 namespace detail {
 template <class R> constexpr Result result_of() {
     if constexpr (std::is_void_v<R>) return Result::None;

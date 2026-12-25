@@ -12,6 +12,8 @@ struct ModelInstance;
 struct Quaternion;
 struct SceneObject;
 struct TreeNode;
+struct TuningTable;
+struct TuningVariable;
 struct Vector;
 }
 namespace xmn::zge::original {
@@ -28,6 +30,7 @@ inline constexpr addr kStringTable = 0x7abf68;             // virtual table of S
 inline constexpr addr kRandomState = 0x4bdf178;
 inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
 inline constexpr addr kAnimatedObjects = 0x9b4858;         // tree, key: address of the scene object
+inline constexpr addr kTuningTables[] = {0x7fa048, 0x7fa02c, 0x7fa010, 0x7fa064}, kTuningBaseTable = 0x7ab35c; // virtual, by TuningKind
 // ---- functions that the original calls through pointers ----
 inline constexpr addr kSetOwner = 0x4122b0, kRemoveSceneObject = 0x412150;
 inline constexpr addr kKeyLess = 0x4043d0;
@@ -36,6 +39,13 @@ inline constexpr addr kAllocateChunk = 0x462410, kAllocateChunkHigh = 0x462450, 
 inline void* c_malloc(uint32_t bytes) { return port::Original<void*(uint32_t)>{"xmen", 0x775a98, port::Convention::Cdecl}(bytes); }
 inline void c_free(void* p) { port::Original<void(void*)>{"xmen", 0x775a9e, port::Convention::Cdecl}(p); }
 inline void c_qsort(void* first, uint32_t count, uint32_t size, addr compare) { port::Original<void(void*, uint32_t, uint32_t, addr)>{"xmen", 0x775da8, port::Convention::Cdecl}(first, count, size, compare); }
+inline void c_atexit(addr function) { port::Original<int(addr)>{"xmen", 0x7759e6, port::Convention::Cdecl}(function); }
+// ---- tuning ----
+inline TuningTable* tuning_table() { return port::Original<TuningTable*()>{"xmen", 0x4ce140, port::Convention::Cdecl}(); }
+inline void register_tuning(TuningTable* t, TuningVariable* v) { port::OriginalAt<void(TuningTable*, TuningVariable*), port::At::None, port::At::Eax, port::At::Ebx>{0x426ba0}(t, v); }
+// ---- start ----
+inline constexpr addr kHavokMemory = 0x9b1660, kSingleBase = 0x563ac0, kSingleBaseEnd = 0x563a50;
+inline void create_shader_part(const char* source, const char* name, void* object) { port::OriginalAt<void(const char*, const char*, void*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Edx>{0x4ca9d0}(source, name, object); }
 // ---- scene ----
 using port::At;
 using port::Convention;

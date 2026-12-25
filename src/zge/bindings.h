@@ -7,4 +7,5 @@ namespace xmn::zge {
 std::vector<std::span<const port::Binding>> bindings();    // one table for each group of functions: the engine
 std::vector<std::span<const port::Binding>> base_bindings();
 std::vector<std::span<const port::Binding>> entity_bindings();
+std::vector<std::span<const port::Binding>> start_bindings();
 }

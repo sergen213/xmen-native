@@ -280,6 +280,7 @@ addr place(const char* module, addr at) {
     const Module* const m = find_module(module);
     return m ? m->base + (at - m->preferred) : 0;
 }
+const Binding& binding_of(const Call& c) { return entry_of(c).binding; }
 Mode mode_from_environment() {
     const char* const v = std::getenv("XMN_PORT");
     const std::string_view s = v ? v : "";
@@ -300,6 +301,7 @@ void install(std::span<const Binding> table, Mode mode) {
         if (changed(where)) { log::error(log::Cat::Compat, "{}: something else already changed {:#x}", b.name, b.at); continue; }
         Entry& e = g_entries.emplace_back();
         std::snprintf(e.name.data(), e.name.size(), "%s", b.name);
+        std::ranges::replace(e.name, ' ', '_');           // one word in the report
         e.binding = b;
         e.where = where;
         g_bound.insert(where);
