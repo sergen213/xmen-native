@@ -33,8 +33,7 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 
 | Missions | State |
 |---|---|
-| 1 to 20 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
-| 21 to 24 | Won from the real saves, each twice; not yet repeated on a clean build in one chain |
+| 1 to 24 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
 | 25 to 28 | OPEN. 26 and 28 have been won from hand-made saves, which does not count |
 
 Of the three danger rooms, A was finished from the real save after mission 10, and E from a rehearsal save; neither within the time for
