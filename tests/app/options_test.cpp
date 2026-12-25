@@ -1,4 +1,5 @@
 #include "app/options.h"
+#include <unistd.h>
 #include <filesystem>
 #include <gtest/gtest.h>
 
@@ -6,7 +7,7 @@ using namespace xmn;
 using app::CommandLine;
 namespace {
 struct Options : testing::Test {
-    std::filesystem::path folder = std::filesystem::path(testing::TempDir()) / "xmn-options";
+    std::filesystem::path folder = std::filesystem::path(testing::TempDir()) / ("xmn-options-" + std::to_string(getpid())); // tests run side by side
     Paths paths{.data = folder / "data", .config = folder / "config", .cache = folder / "cache", .state = folder / "state"};
     Settings settings;
     void TearDown() override { std::filesystem::remove_all(folder); }
