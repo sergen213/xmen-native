@@ -1,3 +1,4 @@
+#include "world/level_things.h"
 #include "world/behaviors.h"
 
 namespace xmn::world {
@@ -130,7 +131,7 @@ int reset_times_played_condition(BehaviorTree* tree, BehaviorSettings* s, uint32
     return 0;
 }
 int send_script_message_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
-    original::send_script_message(s->ex_data, tree->owner.get());
+    send_script_message(s->ex_data, tree->owner.get());
     count(tree, node);
     return 0;
 }

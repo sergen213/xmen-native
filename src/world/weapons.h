@@ -10,23 +10,6 @@ struct SoundSource {                                       // xmen "SoundInstanc
     uint8_t flags;                                         // 1: plays
     uint8_t unknown_19[3];
 };
-// The original leaves the two bytes behind the flags of an EffectOrder unset and copies them into the effect. For the comparison only: they
-// do not matter in the effects that are made while this exists. One order may make several.
-class UnsetEffectFlags {
-    addr effects_[8];
-public:
-    UnsetEffectFlags() {
-        addr next = original::next_effect();
-        for (addr& e : effects_) e = next, next = next ? guest::ref<addr>(next) : 0;
-    }
-    UnsetEffectFlags(const UnsetEffectFlags&) = delete;
-    ~UnsetEffectFlags() {
-        for (const addr e : effects_) {
-            if (!e || e == original::next_effect()) return;
-            port::garbage(guest::ptr(e + 0x92), 2);
-        }
-    }
-};
 struct ProjectileWeapon {                                  // xmenProjectileWeaponAIComponent
     enum State : uint32_t { Hidden, Ready, FiresOnce, FiresBurst, FiresOn, Reloads, Pauses };
     addr table;

@@ -1,5 +1,6 @@
 #include "zge/engine.h"
 #include "zge/chunk_file.h"
+#include "zge/graphic_object.h"
 #include "zge/entity.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
@@ -15,7 +16,6 @@ using guest::ref;
 int start_packs();
 namespace {
 constexpr uint32_t kLoadingPictureShown = 4;
-enum ObjectState : uint32_t { NotPlaced = 0x4000000, NotTurned = 0x8000000 }; // GraphicObject::unknown_00[0]
 struct DesignReader : TreeNode { ReadDesign read; };
 }
 
@@ -82,13 +82,7 @@ float frame_time() {
     return t;
 }
 int place_object(GraphicObject* o, void*) {             // the first time that it is updated
-    uint32_t& state = o->unknown_00[0];
-    if (!(state & NotPlaced)) return 1;
-    port::call_at_depth(4);                              // its first half stands here in the original
-    original::place_new_object(o);
-    port::call_at_depth(8);
-    original::find_sectors_of(o);
-    state &= ~uint32_t(NotPlaced);
+    bring_up_to_date(o);
     return 1;
 }
 int run_engine(float seconds) {

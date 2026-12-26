@@ -86,7 +86,7 @@ constexpr port::Binding kScripts[] = {
     method<&leave_and_wait>(0x4314c0, "zge::Script.leave"),
     function<&delete_object>(0x4314f0, "zge::delete_script_object"),
     function<&delete_action>(0x431510, "zge::delete_action"),
-    function<&find_part_of>(0x458890, "zge::find_part"),
+    function<&find_part_of>(0x458890, "zge::find_part_of"),
     registers<&clear_library, At::None, At::Eax>(0x478ff0, "zge::ScriptLibrary.clear"),
     function<&leave_script_node>(0x479070, "zge::leave_script_node"),
     registers<&create_object, At::Eax, At::Eax, At::Ecx>(0x4b5680, "zge::ScriptObject.create"),

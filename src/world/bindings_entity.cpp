@@ -1,3 +1,4 @@
+#include "world/setters.h"
 #include "world/bindings.h"
 #include "world/attack_group.h"
 #include "world/entity.h"
@@ -114,6 +115,8 @@ constexpr port::Binding kWeapons[] = {
     method<&reload_gun>(0x53af40, "world::reload_gun"),
     method<&collect_gun_body>(0x53afd0, "world::collect_gun_body"),
     function<&meeting_place>(0x4e1260, "world::meeting_place"),
+    function<&create_effect>(0x420200, "world::create_effect"),
+    method<&set_effect_matrix>(0x43b1f0, "world::set_effect_matrix"),
 };
 // Two words that the original never sets are read during a shot, so both sides must find the same there when it runs inside a function that
 // is being compared. shoot() leaves out the fourth word of the muzzle's place, [esp+0x9c] of 0x53a650: 0x609b0e (mov eax,[ebp+0xc]) copies it
@@ -122,9 +125,36 @@ constexpr port::Binding kWeapons[] = {
 void clear_frame_of_shot(const guest::Call& c, bool after) {
     if (!after) std::memset(guest::ptr(c.r.esp - 0x2000), 0, 0x2000);
 }
+// Matrices that original functions of the engine hand on without having set the fourth words of their rows. The callers are told apart by
+// where the call returns to, because others do set them.
+struct Setter { addr target, caller; };
+Setter setter(const guest::Call& c, addr target) { return {target, c.r.eip}; }
+void mark_rows(addr matrix, uint32_t rows) { for (uint32_t i = 0; i < rows; ++i) port::garbage(guest::ptr(matrix + i * 16 + 12), 4); }
+void watch_object_matrix(const guest::Call& c, bool after) { // called by 0x45a070, which poses a figure; the second matrix is a copy
+    static thread_local Setter s;
+    if (!after) s = setter(c, c.args[0]);
+    else if (s.caller == 0x45a094) mark_rows(s.target + 0x20, 3), mark_rows(s.target + 0x60, 3);
+}
+void watch_new_effect(const guest::Call& c, bool after) { // the same as in create_effect()
+    if (after && c.r.eax) port::garbage(guest::ptr(c.r.eax + 0x92), 2);
+}
+void watch_effect_matrix(const guest::Call& c, bool after) { // called by 0x43c7a0: [esp+0x4c], 5c, 6c and 7c of its frame
+    static thread_local Setter s;
+    if (!after) s = setter(c, c.r.ecx);
+    else if (s.caller == 0x43cbeb) mark_rows(s.target + 0x40, 4);
+}
+void watch_body_owner(const guest::Call& c, bool after) { // called by 0x4576f0, which has the matrix from 0x460380
+    static thread_local Setter s;
+    if (!after) s = setter(c, c.r.ecx);
+    else if (s.caller == 0x45778d) mark_rows(s.target + 0x20, 4);
+}
 } // namespace
 std::vector<std::span<const port::Binding>> entity_bindings() {
     port::watch(0x53a650, &clear_frame_of_shot);
+    port::watch(0x42e860, &watch_object_matrix);
+    port::watch(0x420200, &watch_new_effect);
+    port::watch(0x43b1f0, &watch_effect_matrix);
+    port::watch(0x456ad0, &watch_body_owner);
     return {kEntity, kGroups, kWeapons};
 }
 } // namespace xmn::world

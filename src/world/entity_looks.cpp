@@ -1,4 +1,5 @@
 // The figure of an enemy: its animations, the way they carry it along, and the head and spine that turn to what it looks at.
+#include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
 #include "zge/animation.h"
@@ -40,7 +41,7 @@ uint32_t play_animation(AIEntity* e, const uint32_t* animation, float blend, uin
         if (const Vec* const p = e->call<const Vec*>(13)) e->played_at.x = p->x, e->played_at.y = p->y, e->played_at.z = p->z;
     }
     if (!(e->flags_50c & AIEntity::FollowsSpline)) e->stop();
-    const uint32_t run = original::start_animation(e, animation, blend, flags, done, who);
+    const uint32_t run = start_animation(anim(e), guest::to_guest(animation), blend, flags, done, who);
     original::playing_time(e->model(), &e->animation_start);
     e->root_time = e->animation_time = e->animation_start;
     port::Temporary<News> news;

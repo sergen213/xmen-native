@@ -1,4 +1,5 @@
 #include "heroes/targets.h"
+#include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "zge/memory.h"
 
@@ -22,7 +23,7 @@ template <class T> void take_out(PhysicsArray<Ptr<T>>* a, int32_t i) { // the la
     a->data.get()[i] = a->data.get()[a->count];
 }
 template <class T> void free_all(PhysicsArray<T>* a) {
-    if (int32_t(a->room) >= 0) free_physics(guest::to_guest(a->data.get()), (a->room & 0x3fffffff) * 4, 0x14);
+    free_array(*a);
     *a = {{}, 0, (a->room & 0xc0000000) | 0x80000000};
 }
 void* cast(void* e, addr from, addr type) { return dynamic_cast_(static_cast<Entity*>(e), 0, from, type, 0); }
@@ -292,7 +293,7 @@ uint32_t IcemanList::accepts(Targetable* t) {
 }
 void IcemanList::prepare() {
     read_bone_place(hero.get(), "Neck"_id, &neck);
-    read_aim_axes(hero->own_commands.get(), &aim);
+    static_cast<IcemanCommands*>(hero->own_commands.get())->aim_in_world(&aim);
 }
 void IcemanList::score(TargetEntry* e) {
     static const float kOne = 1, kZero = 0, kDegrees = 0.00549316406f;

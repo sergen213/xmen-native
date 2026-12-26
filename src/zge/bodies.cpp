@@ -1,0 +1,177 @@
+#include "zge/bodies.h"
+#include "zge/graphic_object.h"
+#include "zge/entity.h"
+#include "zge/memory.h"
+#include "zge/original.h"
+#include "zge/shape_file.h"
+
+namespace xmn::zge {
+using guest::ptr;
+using guest::ref;
+using namespace original;
+namespace {
+constexpr addr kSingleBodyTable = 0x7faee4, kBodyLinkTable = 0x7fa1a0;
+constexpr float kNoTime = 1e-05f;
+void set_axes_only(Matrix* m) { for (Vector& v : m->row) v.w = 0; }
+template <class F> void each_child(const GraphicObject* o, F f) {
+    if (!o->links) return;
+    for (GraphicObject* c = o->links->child.get(); c; c = c->links ? c->links->sibling.get() : nullptr) f(c);
+}
+BodyDescription* description_of(const GraphicObject* o) {
+    BodySet* const set = o->geometry->bodies.get();
+    return set ? set->bodies.items.get() : nullptr;
+}
+SingleBody* link_of(void* collidable) {
+    auto* const b = static_cast<char*>(collidable) + static_cast<const int32_t*>(collidable)[4];
+    BodyLink* const l = port::Original<BodyLink*(void*)>{"xmen", 0x41e450, port::Convention::Cdecl}(b);
+    return l && !l->is_ragdoll() ? static_cast<SingleBody*>(l) : nullptr;
+}
+} // namespace
+
+void set_body_place(RigidBody* b, const Matrix* place) {
+    void* const world = fields(b).world.get();
+    if (!is_fixed(b) || !world) { set_body_transform(b, place); return; }
+    add_user(b);                                         // the world keeps fixed bodies in another tree: out and in again
+    const port::Temporary<uint32_t> result;
+    take_body(world, &*result, b);
+    set_body_transform(b, place);
+    put_body(world, b, 1);
+    remove_user(b);
+}
+void SingleBody::set_place(const Matrix* m) {
+    place = *m;
+    invert_rigid(&object_place, m);
+}
+SingleBody* SingleBody::create(GraphicObject* o, RigidBody* b, const Matrix* m) {
+    object = ptr_to(o);
+    unknown_04 = unknown_08 = 1;
+    table = kSingleBodyTable;
+    o->body = ptr_to(static_cast<BodyLink*>(this));
+    set_place(m);
+    body = ptr_to(b);
+    follow(0, 0);
+    set_owner(b, this);
+    return this;
+}
+void SingleBody::end() {
+    port::virtual_call<void>(this, Leave);
+    RigidBody* const b = body.get();
+    const auto& all = fields(b).properties;
+    for (int32_t i = 0; i < all.count; ++i) if (all.items.get()[i].key == kOwner) {
+        const port::Temporary<std::array<uint32_t, 2>> old;
+        remove_property(b, old->data(), kOwner);
+        break;
+    }
+    remove_user(body.get());
+    body = {};
+}
+SingleBody* SingleBody::destroy(uint32_t release) {
+    table = kSingleBodyTable;
+    end();
+    object->body = {};
+    object = {};
+    table = kBodyLinkTable;
+    if (release & 1) operator_delete(this);
+    return this;
+}
+void SingleBody::follow(uint32_t as_movement, uint32_t children) {
+    const AlignedTemporary<Matrix> to;
+    multiply(&*to, place, object->world);
+    make_orthogonal(&*to, &*to);
+    if (!is_right_handed(&*to)) mirror_x_axis(&*to, &*to);
+    set_axes_only(&*to);
+    RigidBody* const b = body.get();
+    if (as_movement) {
+        float& seconds = ref<float>(kFrameTime);
+        if (seconds <= 0) seconds = 0;
+        if (!(kNoTime > __builtin_fabsf(seconds))) {
+            const AlignedTemporary<Quaternion> turn;
+            quaternion_of_transform(&*turn, &*to);
+            pull_body(&to->row[3], &*turn, 1.0f / seconds, b);
+        }
+    } else {
+        set_body_place(b, &*to);
+        set_speed(b, &nothing_moves());
+        set_spin(b, &nothing_moves());
+    }
+    if (children) each_child(object.get(), [&](GraphicObject* c) { if (SingleBody* const s = single_body(c)) s->follow(as_movement, children); });
+}
+void SingleBody::lead() {
+    const AlignedTemporary<Matrix> to;
+    multiply(&*to, object_place, transform_of(body.get()));
+    GraphicObject* const o = object.get();
+    if (Entity* const e = o->entity.get()) {
+        port::virtual_call<void>(e, 2, &to->row[3]);
+        port::virtual_call<void>(e, 3, &*to);
+    } else set_matrix(o, &*to);
+}
+void SingleBody::enter() {
+    if (fields(body.get()).world) return;
+    follow(0, 0);
+    put_body(physics_world(), body.get(), 1);
+}
+void SingleBody::leave() {
+    if (!fields(body.get()).world) return;
+    const port::Temporary<uint32_t> result;
+    take_body(physics_world(), &*result, body.get());
+}
+void SingleBody::restart() {
+    port::virtual_call<void>(this, Leave);
+    follow(0, 0);
+    const BodyDescription* const d = description_of(object.get());
+    fields(body.get()).layer = d->layer;
+    set_motion(body.get(), d->motion, 1, 0);
+    if (!(object->flags & GraphicObject::InWorld)) return;
+    port::virtual_call<void>(this, Enter);
+    if (!d->awake) put_to_sleep(body.get());
+}
+
+SingleBody* single_body(GraphicObject* o) {
+    BodyLink* const l = o->body.get();
+    return l && !l->is_ragdoll() ? static_cast<SingleBody*>(l) : nullptr;
+}
+RigidBody* body_of(GraphicObject* o) {
+    SingleBody* const s = single_body(o);
+    return s ? s->body.get() : nullptr;
+}
+RigidBody* rigid_body(SceneObject* o) { return o->kind() == SceneObject::Model ? body_of(static_cast<ModelInstance*>(o->target.get())->root()) : nullptr; }
+SingleBody* create_body(GraphicObject* o) {
+    if (o->flags & GraphicObject::WithoutBody || o->body) return nullptr;
+    BodyDescription* const d = description_of(o);
+    if (!d) return nullptr;
+    RigidBody* const b = make_rigid_body(d, !is_right_handed(&o->world));
+    const AlignedTemporary<Matrix> place;
+    d->place_matrix(&*place);
+    SingleBody* const s = static_cast<SingleBody*>(operator_new(0xc0))->create(o, b, &*place);
+    for (const Vector& v : s->place.row) port::garbage(&v.w, 4);
+    s->follow(0, 0);
+    if (o->flags & GraphicObject::InWorld) {
+        port::virtual_call<void>(s, BodyLink::Enter);
+        if (!d->awake) put_to_sleep(b);
+    }
+    return s;
+}
+int create_bodies(GraphicObject* o) {
+    create_body(o);
+    each_child(o, [](GraphicObject* c) { create_body(c); });
+    return 1;
+}
+void object_follows(GraphicObject* o, uint32_t as_movement, uint32_t children) { if (SingleBody* const s = single_body(o)) s->follow(as_movement, children); }
+void bodies_follow(SceneObject* o, uint32_t as_movement, uint32_t children) {
+    if (o->kind() == SceneObject::Model) object_follows(static_cast<ModelInstance*>(o->target.get())->root(), as_movement, 1);
+    if (!children || !o->family) return;
+    for (SceneObject* c = o->family->child.get(); c; c = c->family ? c->family->sibling.get() : nullptr) bodies_follow(c, as_movement, children);
+}
+void set_in_world(GraphicObject* o, uint32_t in, uint32_t children) {
+    if (SingleBody* const s = single_body(o)) port::virtual_call<void>(s, in ? BodyLink::Enter : BodyLink::Leave);
+    if (children) each_child(o, [&](GraphicObject* c) { set_in_world(c, in, children); });
+}
+GraphicObject* object_of(void* collidable) {
+    SingleBody* const s = link_of(collidable);
+    return s ? s->object.get() : nullptr;
+}
+Entity* entity_of(void* collidable) {
+    GraphicObject* const o = object_of(collidable);
+    return o ? o->entity.get() : nullptr;
+}
+} // namespace xmn::zge

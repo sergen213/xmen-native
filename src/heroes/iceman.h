@@ -1,6 +1,6 @@
 #pragma once
 // Iceman: flying, his ice trail, the shield and healing by themselves.
-#include "heroes/hero.h"
+#include "heroes/hero_body.h"
 
 namespace xmn::heroes {
 struct IcemanMover : Mover {
@@ -89,6 +89,10 @@ struct Iceman : Hero {
     void award(Entity* victim, float damage, uint32_t with_rank);
     void continue_trail(float seconds);
     void set_shield(uint32_t on);
+    void plough(float seconds);
+    void find_walls(float seconds);
+    void throw_hail(float seconds);
+    auto& ploughed() { return guest::ref<PhysicsArray<Ptr<Entity>>>(guest::to_guest(this) + 0x1328); } // in the last step
     x87 beam_factor(), stability();
     void score_speed(float seconds);
     x87 healing_rate();

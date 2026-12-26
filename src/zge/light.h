@@ -30,7 +30,7 @@ SceneObject* create_attached_object();
 int read_attached_object(ChunkReader*, void*);          // the chunk SDDA; always 1
 int attach_if_there(SceneObject*, const AttachRequest*); // always 1. object 0: searched by its name
 
-// ---- the place of a light, a body: the object, and its first bone within it ----
+// ---- the place of a light, an emitter: the object, and its first bone within it ----
 struct TargetPlace {
     Vector place;
     Quaternion turn;

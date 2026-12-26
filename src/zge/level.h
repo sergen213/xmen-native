@@ -8,9 +8,10 @@ void set_sector_size(const Vector*);                    // of the next level, in
 const Vector* level_box();                              // 0 without a level
 
 int visit_objects(VisitItem, void* context);            // all graphic objects; 0 if a visit stopped it
-int visit_materials(VisitItem, void* context);
+int visit_geometries(VisitItem, void* context);
 GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t with_children); // the index-th with this name
-void* find_material(uint32_t name);
+void* find_geometry(uint32_t name);
+void remove_geometry(const void*);
 void add_to_level(GraphicObject*);
 void remove_from_level(GraphicObject*);
 
