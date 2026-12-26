@@ -296,15 +296,13 @@ uint32_t collect_edges(uint8_t* node, TeleportList* list) {
     }
     return 1;
 }
-void add_wall_hit(uint8_t* collector, Collidable* c, const RayHit* hit) {
-    const addr at = guest::to_guest(collector);
-    if (!(hit->distance < guest::ref<float>(at + 0x24))) return;
-    const auto parent = [](Collidable* x) { return guest::ref<Ptr<Collidable>>(guest::to_guest(x) + 0xc).get(); };
-    while (Collidable* const p = parent(c)) c = p;
+void add_wall_hit(NearestHit* collector, Collidable* c, const RayHit* hit) {
+    if (!(hit->distance < collector->hit.distance)) return;
+    while (Collidable* const p = c->parent.get()) c = p;
     const uint32_t material = material_of(c);
     if (!material || lets_teleport(material)) return;
-    guest::ref<RayHit>(at + 0x10) = *hit;
-    guest::ref<uint32_t>(at + 0x30) = guest::to_guest(c);
-    guest::ref<uint32_t>(at + 4) = 0;              // the first one is enough
+    collector->hit = *hit;
+    collector->what = guest::to_guest(c);
+    collector->least = 0;                          // the first one is enough
 }
 } // namespace xmn::heroes

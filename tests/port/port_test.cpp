@@ -1,4 +1,5 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
+#include "port/frame.h"
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
@@ -245,6 +246,13 @@ TEST_F(Compare, NoticesAnAnswerThatWasNotDeclared) {
     EXPECT_EQ(undeclared(garbage()), 0u);
 }
 
+// A forgotten parameter that nobody uses would break every caller, although all results are equal.
+TEST_F(Compare, NoticesAnotherNumberOfArguments) {
+    const auto original = [] { return code({0x8b, 0x44, 0x24, 0x04, 0x01, 0x01, 0x8b, 0x01, 0xc2, 0x08, 0x00}); }; // adder() with ret 8
+    const addr object = alloc(64);
+    EXPECT_EQ(compare<&add>(original(), [&](addr f) { for (uint32_t i = 0; i < 3; ++i) thiscall(f, object, {1}); }).different, 1u);
+}
+
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 TEST_F(Compare, RecursiveOriginal) {
     const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});
@@ -448,6 +456,31 @@ TEST_F(Compare, CallbackAtTheDepthOfTheOriginal) {
     std::memcpy(ptr(f + 2), &g_callback, 4);
     EXPECT_EQ(compare(places<&calls_back, At::Eax, At::Ecx>(f, "calls back"), [](addr at) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) thiscall(at, object); }).different, 0u);
     EXPECT_NE(report_line("calls_back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
+}
+
+// The same with a frame, and for a rewritten function that another one calls.
+addr g_inner;
+int aligned_frame(int* self) {
+    const port::Frame frame = port::Frame::aligned(0x1c);
+    frame.next_call(1);
+    port::Original<void(int*)>::call(g_callback, Convention::Cdecl, self);
+    return 1;
+}
+int plain_frame(int* self) {
+    int result = 0;
+    port::Frame::plain(4).inside(0, [&] { result = aligned_frame(self); });
+    return result;
+}
+TEST_F(Compare, FramesOfTheOriginal) {
+    g_callback = code({0x8b, 0x44, 0x24, 0x04, 0x89, 0x20, 0x8b, 0x4c, 0x24, 0xc0, 0x89, 0x48, 0x04, 0x89, 0x44, 0x24, 0xc0, 0xc3}); // as above
+    g_inner = code({0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf0, 0x83, 0xec, 0x1c, 0x51, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x8b, 0xe5, 0x5d, 0xb8, 1, 0, 0, 0, 0xc3});
+    std::memcpy(ptr(g_inner + 11), &g_callback, 4);        // push ebp; mov ebp,esp; and esp,-16; sub esp,0x1c; push ecx; mov eax,callback; call eax; mov esp,ebp; pop ebp; mov eax,1; ret
+    const addr outer = code({0x53, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x5b, 0xc3}); // push ebx; mov eax,inner; call eax; pop ebx; ret
+    std::memcpy(ptr(outer + 2), &g_inner, 4);
+    const auto use = [](addr at) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) thiscall(at, object); };
+    EXPECT_EQ(compare(places<&plain_frame, At::Eax, At::Ecx>(outer, "plain frame"), use).different, 0u);
+    EXPECT_EQ(compare(places<&aligned_frame, At::Eax, At::Ecx>(g_inner, "aligned frame"), use).different, 0u);
+    for (const char* const name : {"plain_frame", "aligned_frame"}) EXPECT_NE(report_line(name).find(" garbage=0 "), std::string::npos) << name;
 }
 
 // ---- garbage ---------------------------------------------------------------------------------------------

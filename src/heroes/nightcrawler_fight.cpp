@@ -6,15 +6,6 @@ namespace xmn::heroes {
 namespace {
 using port::addr;
 const float kOne = 1, kNothing = 9.99999975e-06f;
-struct Contacts {                                  // what the physics finds on the way of a sphere
-    uint32_t table;
-    float nearest;
-    uint8_t unknown_08[8];
-    PhysicsArray<ContactPoint> found;
-    uint8_t unknown_1c[4];
-    ContactPoint room[8];
-};
-struct Way { Vector to; float unknown_10[2]; };
 constexpr uint32_t kLimbPlace = 0x50, kFrom = 0x80, kWay = 0xd0; // in the frame of fight()
 }
 
@@ -53,20 +44,18 @@ void Nightcrawler::fight(float seconds) {
         *from = swing.valid ? Vector{swing.last.x, swing.last.y, swing.last.z, 0} : way->to;
         for (Vector* const v : {from, &way->to}) *v = {v->x + 0.1f * front->x, v->y + 0.1f * front->y, v->z + 0.1f * front->z, 0};
 
-        contacts->table = original::kContactsTable;
-        contacts->nearest = 3.40282347e+38f;
-        contacts->found = {{guest::to_guest(&contacts->room[0])}, 0, 0x80000008};
+        contacts->begin();
         frame.next_call(2);
         original::set_phantom_place(sphere, from, 0);
         frame.next_call(4);
-        original::cast_shape(world, guest::to_guest(sphere) + 0x14, way, contacts, 0);
+        original::cast_shape(world, original::collidable_in(sphere), way, contacts, 0);
         for (int32_t i = 0; i < contacts->found.count; ++i) meet(frame, limb, &contacts->found.data.get()[i], seconds);
         swing.last.x = place->x;
         swing.last.y = place->y;
         swing.last.z = place->z;
         swing.valid = 1;
         frame.next_call(3);
-        if (int32_t(contacts->found.room) >= 0) original::free_physics(guest::to_guest(contacts->found.data.get()), (contacts->found.room & 0x3fffffff) * sizeof(ContactPoint), 0x14);
+        contacts->end();
     }
     frame.next_call(1);
     original::remove_phantom(world, sphere);
@@ -109,7 +98,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
             hit->direction.y = float(x87(ahead.y) * kSpeed);
             hit->direction.z = float(x87(ahead.z) * kSpeed);
         }
-        hit->unknown_40 = ~0u;
+        hit->material = ~0u;
         Damage* const blow = frame.local<Damage>(0x12c);
         std::memset(static_cast<void*>(blow), 0, sizeof *blow);
         blow->amount = 10;
@@ -137,8 +126,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
     if (fighter && guest::ref<uint32_t>(guest::to_guest(fighter) + 0x544) == kLies) {
         sound(1);
         shadow_flags |= HitSomething;
-        frame.next_call(0);
-        original::unknown_589710(commands.get());
+        frame.inside(0, [&] { controls()->ends_vault(); });
         frame.next_call(2);
         fighter->receive(kBlocks, original::kBlockText);
         return;
