@@ -25,6 +25,7 @@ std::vector<std::span<const port::Binding>> objective_bindings();
 std::vector<std::span<const port::Binding>> thing_bindings();
 std::vector<std::span<const port::Binding>> breakable_bindings();
 std::vector<std::span<const port::Binding>> special_bindings();
+std::vector<std::span<const port::Binding>> mission_bindings();
 std::vector<std::span<const port::Binding>> sound_bindings();
 std::vector<std::span<const port::Binding>> attack_bindings();
 }

@@ -456,6 +456,36 @@ inline constexpr auto construct_laser_attack = method<void*(void*, void* turret)
 inline constexpr auto prepare_turret = method<void(void* turret)>(0x54da70);                 // mostly for lasers
 inline constexpr auto find_projectile = plain<addr(uint32_t kind)>(0x4da9a0);
 
+// ---- Storm and seekers
+inline constexpr addr kStormTable = 0x7c0b54, kStormDamageTable = 0x7c0b20, kStormWatcherTable = 0x7c0b0c, kStormBlipTable = 0x7c0af0, kNoStormDamageTable = 0x7b7600, kStormSpawnTable = 0x7c0c34;
+inline constexpr addr kStormType = 0x828db4, kSeekerTable = 0x7c0d0c;
+inline uint32_t& storm_type() { return guest::ref<uint32_t>(0x8ce6a8); }
+inline uint32_t& storm_spawn_type() { return guest::ref<uint32_t>(0x8ce6ac); }
+inline uint32_t& storm_unknown() { return guest::ref<uint32_t>(0x8ce698); }
+inline float& storm_time() { return guest::ref<float>(0x8ce69c); }          // since she does what she does
+inline uint32_t& storm_is_animated() { return guest::ref<uint32_t>(0x8ce6a0); }
+inline uint32_t& storm_does() { return guest::ref<uint32_t>(0x8ce6a4); }
+inline void* storm_beam() { return guest::ptr(guest::ref<addr>(0x8d0dd4)); }
+inline constexpr auto strike_lightning = method<void(void* beam, void* from, float dt, void* target)>(0x5a6780);
+inline constexpr auto clear_list = plain<void(void* list)>(0x403900);
+inline constexpr auto open_library = plain<addr(const char* path)>(0x401580);
+inline constexpr auto close_library = plain<void(addr)>(0x4016d0);
+inline constexpr auto load_figure = plain<addr(const char* path, uint32_t name, uint32_t new_name, int)>(0x4df920);
+inline constexpr auto set_bone_name = plain<void(addr skeleton, int, uint32_t name)>(0x45b790);
+
+// ---- missions
+inline constexpr addr kMissionTable = 0x7c0df8, kMissionGroupListenerTable = 0x7c0e10, kMissionButtonListenerTable = 0x7c0e20, kMissionSpawnListenerTable = 0x7c0e34, kMissionDamageListenerTable = 0x7c0e3c,
+    kNoButtonListenerTable = 0x7c0de4;
+struct MissionProgram { char name[12]; addr open, close, start, end; uint32_t is_open; }; // what each level brings along
+inline MissionProgram* mission_programs() { return guest::ptr<MissionProgram>(0x828e80); }
+inline addr* level_functions() { return guest::ptr<addr>(0x8ce6bc); }       // one that lives as long as the level: 0 PlayDirector, 1 DisplayHaltedText, 3 to 5
+inline constexpr addr kActivateButtonPrompt = 0x616d60, kDeactivateButtonPrompt = 0x616d80, kDisplayText = 0x617370, kDisplayHaltedText = 0x4d37d0, kPlayDirectorCode = 0x563820;
+inline constexpr addr kEnemySpawnerType = 0x825310;
+inline constexpr auto allocate_with_line = plain<void*(uint32_t bytes, uint32_t line, const char* file)>(0x405ba0);
+inline constexpr auto set_function_code = method<void(void* function, addr code)>(0x6243f0);
+inline constexpr auto material_named = plain<addr(uint32_t name, uint32_t index)>(0x46c7c0);
+inline constexpr auto set_material_state = plain<void(addr material, int, int, int)>(0x46c7a0);
+
 // ---- groups of enemies
 inline constexpr addr kAttackGroupTable = 0x7bc864, kGameEntityTable = 0x7ab5bc;
 inline constexpr addr kTellEnd = 0x537d20, kTellNewMember = 0x537d40, kTellLostMember = 0x537d60, kIsOtherListener = 0x537d90;
@@ -900,6 +930,9 @@ inline const char* damage_type_attribute() { return guest::ptr<const char>(guest
 } // namespace original
 
 namespace text {
+inline constexpr OriginalText kStormAnimations{0x7c0c14}, kNpcFile{0x7b9850}, kStormClass{0x7acd00}, kStormName{0x7c0c84};
+inline constexpr OriginalText kFunction{0x7acf78}, kFunctionUpdate{0x7c0e44}, kFunctionReset{0x7c0e50}, kActivateButtonPrompt{0x7c0db4}, kDeactivateButtonPrompt{0x7c0d94}, kDisplayText{0x7c0d88},
+    kDisplayHaltedText{0x7c0d74}, kPlayDirector{0x7c0d64}, kAlarmClass{0x7acda8}, kSetFunctionData{0x7b8794};
 inline constexpr OriginalText kAttackImpactLabel{0x7b78dc}, kImpactLabel{0x7b7b88}, kDeathLabel{0x7b7bbc}, kBlockLabel{0x7b7bf0}, kBlockLeftLabel{0x7b7c24}, kBlockRightLabel{0x7b7c5c};
 inline constexpr OriginalText kPositionAtClosestPoint{0x7ba974}, kTriggerAtClosestPoint{0x7ba95c}, kPanWidth{0x7ba950}, kOneShot{0x7ba948}, kAttachActivate{0x7ba938}, kTriggerDistance{0x7ba928}, kOneShotDeactivate{0x7ba914}, kAmbiencePitch{0x7ba904}, kFadeInTime{0x7ac360}, kfadeInTime{0x7ba998}, kFadeOutTime{0x7ac354}, kfadeOutTime{0x7ba98c}, kAmbienceSound{0x7ba9e8}, kAmbience2Sound{0x7ba9d8}, kActivateSound{0x7ba9c8}, kDeactivateSound{0x7ba9b8}, kDeactivate2Sound{0x7ba9a4}, kFireEmptySound{0x7baa1c}, kFireGateTime{0x7baa0c}, kCollisionSound{0x7baaa4}, kCollisionGateTime{0x7baa90}, kMinGainSpeed{0x7baa80}, kMaxGainSpeed{0x7baa70}; // attributes of sounds
 inline constexpr OriginalText kAlarm{0x7b9744}, kRelay{0x7acd70};
