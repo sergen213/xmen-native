@@ -15,7 +15,7 @@ port::addr part(Commands* c, uint32_t offset) { return guest::to_guest(c) + offs
 
 void Iceman::make_commands() {
     void* const room = zge::operator_new(0xae0);
-    commands = own_commands = keep(room ? original::make_iceman_commands(room, camera.get(), this) : nullptr);
+    commands = own_commands = keep(room ? original::make_iceman_commands(room, player.get(), this) : nullptr);
 }
 uint32_t Iceman::receive_message(uint32_t message, const port::addr* arguments) {
     if (port::virtual_call<uint32_t>(own_commands.get(), 60, message, arguments) == 1) return 1;

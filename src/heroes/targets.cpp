@@ -1,4 +1,5 @@
 #include "heroes/targets.h"
+#include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "zge/memory.h"
 
@@ -292,7 +293,7 @@ uint32_t IcemanList::accepts(Targetable* t) {
 }
 void IcemanList::prepare() {
     read_bone_place(hero.get(), "Neck"_id, &neck);
-    read_aim_axes(hero->own_commands.get(), &aim);
+    static_cast<IcemanCommands*>(hero->own_commands.get())->aim_in_world(&aim);
 }
 void IcemanList::score(TargetEntry* e) {
     static const float kOne = 1, kZero = 0, kDegrees = 0.00549316406f;

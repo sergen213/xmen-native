@@ -3,6 +3,7 @@
 #include "heroes/hero_body.h"
 #include "heroes/mission.h"
 #include "heroes/hero_parts.h"
+#include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
 
@@ -213,7 +214,7 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
         taken[1] = 0;
     }
     const bool alive = port::virtual_call<x87>(this, 55, 0u) > 0;
-    original::cry_of_wolverine(guest::to_guest(this) + 0x80, guest::to_guest(this) + 0x4c, alive, position(), 0, 0, 1, 0, 1);
+    play_one_of_two(guest::to_guest(this) + 0x80, guest::to_guest(this) + 0x4c, alive, position(), 0, 0, 1, 0, 1);
     return result;
 }
 

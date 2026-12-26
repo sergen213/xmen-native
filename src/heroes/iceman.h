@@ -90,7 +90,7 @@ struct Iceman : Hero {
     void continue_trail(float seconds);
     void set_shield(uint32_t on);
     void plough(float seconds);
-    void find_walls();
+    void find_walls(float seconds);
     void throw_hail(float seconds);
     auto& ploughed() { return guest::ref<PhysicsArray<Ptr<Entity>>>(guest::to_guest(this) + 0x1328); } // in the last step
     x87 beam_factor(), stability();

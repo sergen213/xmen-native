@@ -209,7 +209,7 @@ uint32_t SceneInstance::find_object(uint32_t name, uint32_t, const uint8_t* flag
     case kNobody: case "VFXDEFs"_id: return 0;
     case kWhereItIs: return place;
     case "Camera"_id: {
-        const addr camera = mode ? guest::to_guest(the_camera()) : guest::ref<uint32_t>(guest::to_guest(the_hero()->camera.get()) + 0xd8);
+        const addr camera = mode ? guest::to_guest(the_camera()) : guest::to_guest(the_hero()->player->view.get());
         return port::virtual_call<uint32_t>(guest::ptr<void>(camera), 6);
     }
     case kBoss: {

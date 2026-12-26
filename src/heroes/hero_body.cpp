@@ -66,7 +66,7 @@ void choose_constraints(Hero* h, const PhysicsArray<ContactPoint>* contacts, Con
 }
 // Nightcrawler can walk on walls: up is where his head is.
 void choose_constraints_of_nightcrawler(Hero* h, const PhysicsArray<ContactPoint>* contacts, ConstraintInput* input) {
-    if (original::keeps_usual_constraints(h->commands.get())) return choose_constraints(h, contacts, input);
+    if (static_cast<Nightcrawler*>(h)->controls()->keeps_usual_constraints()) return choose_constraints(h, contacts, input);
     const Capsule* const capsule = capsule_of(h);
     const int32_t most = capsule->contacts.count + capsule->planes - input->count;
     const Vector& down = h->mover->axes.row[1];
@@ -254,7 +254,7 @@ void create(Hero* h) {
     struct Name { char text[32]; };
     const port::Temporary<Name> name;
     zge::copy_text(name->text, "Player_");
-    *std::to_chars(name->text + 7, name->text + sizeof name->text, h->camera.get()[4]).ptr = 0;
+    *std::to_chars(name->text + 7, name->text + sizeof name->text, h->player->pad).ptr = 0;
     set_name(h, name->text);
     guest::ref<uint32_t>(model_of(h) + 0x1c) |= 0x10000;
     void* const mover = zge::operator_new(0x5c0);

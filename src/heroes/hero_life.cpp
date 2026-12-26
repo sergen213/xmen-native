@@ -58,7 +58,8 @@ constexpr WoundNames kWoundNames[Wolverine::kWounds] = {
 }
 
 // ---- all heroes ------------------------------------------------------------------------------------------------------------------
-Hero* construct(Hero* h, Who who, uint8_t* camera, uint32_t name) {
+uint32_t index_of_hero(Hero* h) { return index_of(h->who); }
+Hero* construct(Hero* h, Who who, Player* player, uint32_t name) {
     construct_entity(h);
     clear(h, {0x34, 0x38});
     at(h, 0x3c) = kOwnsNothing;
@@ -78,7 +79,7 @@ Hero* construct(Hero* h, Who who, uint8_t* camera, uint32_t name) {
     at(h, 0xb4) = kOwnsNothing;
     at(h, 0xbc) = find_statistic(kTotalPoints);
     h->who = who;
-    h->camera = keep(camera);
+    h->player = keep(player);
     h->mover = {};
     h->commands = {};
     h->health_now = 0;
@@ -167,8 +168,8 @@ void make_shape_of_nightcrawler(Hero* h, addr* phantom, addr* shape, Vector* off
 }
 
 // ---- Wolverine -----------------------------------------------------------------------------------------------------------------------
-Wolverine* construct_wolverine(Wolverine* w, uint8_t* camera) {
-    construct(w, Who::Wolverine, camera, kWolverineText);
+Wolverine* construct_wolverine(Wolverine* w, Player* player) {
+    construct(w, Who::Wolverine, player, kWolverineText);
     make_wolverine_sounds(guest::to_guest(w) + 0xda4, kWolverineText, kDestructibleText);
     make_wolverine_playing(guest::to_guest(w) + 0xe78);
     become(w, kWolverineTables);
@@ -251,8 +252,8 @@ void end_wolverine_camera(addr behaviour) {
 }
 
 // ---- Nightcrawler ---------------------------------------------------------------------------------------------------------------------
-Nightcrawler* construct_nightcrawler(Nightcrawler* n, uint8_t* camera) {
-    construct(n, Who::Nightcrawler, camera, kNightcrawlerText);
+Nightcrawler* construct_nightcrawler(Nightcrawler* n, Player* player) {
+    construct(n, Who::Nightcrawler, player, kNightcrawlerText);
     make_nightcrawler_sounds(guest::to_guest(n) + 0xda4, kNightcrawlerText, kNightcrawlerText);
     make_nightcrawler_playing(guest::to_guest(n) + 0xe98);
     clear(n, {0xf68, 0xf74, 0xf78, 0xf7c, 0xf80, 0xf84});
@@ -447,8 +448,8 @@ void request_teleport_picture(Nightcrawler* n) {
 }
 
 // ---- Iceman ------------------------------------------------------------------------------------------------------------------------------
-Iceman* construct_iceman(Iceman* i, uint8_t* camera) {
-    construct(i, Who::Iceman, camera, kIcemanText);
+Iceman* construct_iceman(Iceman* i, Player* player) {
+    construct(i, Who::Iceman, player, kIcemanText);
     make_iceman_sounds(guest::to_guest(i) + 0xda4, kIcemanText, kIcemanText);
     make_iceman_playing(guest::to_guest(i) + 0x1080);
     become(i, kIcemanTables);

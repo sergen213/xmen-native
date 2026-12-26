@@ -151,6 +151,25 @@ struct Contacts {                                  // what is on the way of a sh
 };
 static_assert(offsetof(Contacts, found) == 0x10 && offsetof(Contacts, room) == 0x20);
 struct Pair { port::addr unknown_00, collidable; };
+struct FirstContact {                              // the first thing on the way of a shape
+    uint32_t table;
+    float unknown_04;
+    uint8_t found, unknown_09[0x23];
+    float part, limit;                             // 2c
+    uint8_t unknown_34[0xc];
+    static constexpr uint32_t kTable = 0x7c3d64, kEnded = 0x7ab528;
+    FirstContact* begin(uint32_t limit_);
+};
+static_assert(offsetof(FirstContact, part) == 0x2c);
+struct Caster : RayHits {                          // casts rays within a box that it has looked at before
+    Ptr<uint8_t> phantom;                          // 1a0
+    uint32_t done, unknown_1a8[2];
+    Vector from, to;                               // 1b0: of the last ray
+    float margin;
+    void prepare(const Vector* from, const Vector* to);
+    void cast(const Ray*);
+};
+static_assert(offsetof(Caster, phantom) == 0x1a0 && offsetof(Caster, margin) == 0x1d0);
 
 namespace original {
 template <class S> consteval port::Original<S> plain(port::addr at) { return {"xmen", at, port::Convention::Cdecl}; }
@@ -205,6 +224,13 @@ inline uint32_t collision_rules(const void* world) { return guest::ref<uint32_t>
 inline void find_in_box(const void* world, const zge::Box* box, PhysicsArray<Pair>* pairs) {
     port::virtual_call<void>(guest::ref<Ptr<void*>>(guest::to_guest(world) + 0x64).get(), 10, box, pairs);
 }
+inline addr body_of_entity(void* entity) { return port::Original<addr(void*)>{"xmen", 0x412920, port::Convention::Thiscall}(entity); }
+inline const Vector& velocity_of_body(addr body) { return guest::ref<Vector>(guest::to_guest(motion_of(body).get()) + 0xd0); }
+inline const Vector& place_of_phantom(const void* phantom) { return guest::ref<Vector>(guest::to_guest(phantom) + 0xa0); }
+inline void cast_phantom(void* phantom, const Vector* from, const Way* to, FirstContact* found) { port::virtual_call<void>(phantom, 12, from, to, found, 0u); }
+// The box around a body where it stands now.
+inline void read_box(addr collidable, addr body, zge::Box* to) { port::virtual_call<void>(guest::ref<Ptr<uint8_t>>(collidable).get(), 3, guest::to_guest(motion_of(body).get()) + 0x10, 0u, to); }
+inline constexpr auto velocity_of_capsule = method<const Vector*(Capsule*)>(0x70fbb0);
 // Tables of the collectors, and of the box phantom that collects the walls around Iceman.
 constexpr addr kContactsTable = 0x7ab534, kRayHitsTable = 0x7bba50, kIcemanPhantomTable = 0x7cc430;
 

@@ -414,7 +414,7 @@ void Wolverine::shake_camera() {
     const Shake& s = kShakes[blow_is_heavy];
     if (!guest::ref<uint8_t>(s.enabled)) return;
     shakes_camera = 0;
-    void* const view = original::view_of(guest::ref<uint32_t>(guest::to_guest(camera.get()) + 0xd8));
+    void* const view = original::view_of(guest::to_guest(player->view.get()));
     void* const room = zge::operator_new(0x40);
     void* const shake = room ? original::make_shake(room, number(s.duration), number(s.period[0]), number(s.period[1]), number(s.period[2]), number(s.magnitude[0]), number(s.magnitude[1]), number(s.magnitude[2]), number(s.focus)) : nullptr;
     add_shake(view, shake);

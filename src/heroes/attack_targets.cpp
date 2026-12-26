@@ -164,7 +164,7 @@ void AttackList::search(const Vector* direction) {
     const Vector& mine = n->mover->place;
     set(&q->place, mine);
     q->least_ahead = -0.5f;
-    q->least_level = 0.173648193f;
+    q->least_level = 0.173648179f;
     q->reach = 35;
     q->most_distance = 1225;
     frame.next_call(0);
@@ -174,9 +174,9 @@ void AttackList::search(const Vector* direction) {
     else {
         q->direction = {};
         frame.next_call(1);
-        read_wanted_direction(n->commands.get(), &q->direction);
+        n->controls()->read_camera_direction(&q->direction);
         frame.next_call(0);
-        if (const Vector* const eye = port::virtual_call<const Vector*>(guest::ptr<void>(guest::ref<uint32_t>(guest::to_guest(n->camera.get()) + 0xd8)), 13)) set(&q->place, *eye);
+        if (const Vector* const eye = port::virtual_call<const Vector*>(n->player->view.get(), 13)) set(&q->place, *eye);
         q->place.y = mine.y;
         for (float Vector::* const a : {&Vector::x, &Vector::y, &Vector::z}) q->place.*a = float((x87(q->place.*a) - mine.*a) * kBetween + mine.*a);
     }
@@ -188,9 +188,9 @@ void AttackList::search(const Vector* direction) {
 void AttackList::turn(float) {
     before = keep(slot<Targetable*>(19));
     NightcrawlerCommands* const c = hero->controls();
-    const uint32_t button = lock_button(), pad = c->unknown_00[8];
-    if (!can_look_for_targets(c)) return;
-    uint32_t to = side_of_stick(c->stick[0], c->stick[1]);
+    const uint32_t button = lock_button_mask(), pad = c->pad;
+    if (!c->can_look_for_targets()) return;
+    uint32_t to = direction_of(c->look_stick[0], c->look_stick[1]);
     if (to == stick) to = 0;
     else stick = to;
     if (!is_held_down(button, pad)) {
@@ -199,7 +199,7 @@ void AttackList::turn(float) {
     }
     if (to) {
         const StackObject<Vector> way;
-        const float x = c->stick[0], z = -c->stick[1], y = 0;
+        const float x = c->look_stick[0], z = -c->look_stick[1], y = 0;
         const Vector& none = *origin;
         if (!(is_none(float(x87(x) - none.x)) && is_none(float(x87(y) - none.y)) && is_none(float(x87(z) - none.z)))) {
             const Matrix& m = hero->remembered_axes;
@@ -280,8 +280,8 @@ void AttackList::choose_nearest() {
 
     Targetable* const now = slot<Targetable*>(19);
     NightcrawlerCommands* const c = hero->controls();
-    const uint32_t button = lock_button(), pad = c->unknown_00[8];
-    const auto view = [&] { return guest::ref<Ptr<uint8_t>>(guest::to_guest(hero->camera.get()) + 0xd8).get(); };
+    const uint32_t button = lock_button_mask(), pad = c->pad;
+    const auto view = [&] { return hero->player->view.get(); };
     if (now && (is_held_down(button, pad) || !c->teleports())) {
         if (!camera) {
             void* const room = zge::operator_new(0x200);

@@ -127,7 +127,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
         sound(1);
         shadow_flags |= HitSomething;
         frame.next_call(0);
-        original::unknown_589710(commands.get());
+        controls()->ends_vault();
         frame.next_call(2);
         fighter->receive(kBlocks, original::kBlockText);
         return;

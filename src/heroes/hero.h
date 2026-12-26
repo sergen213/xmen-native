@@ -1,6 +1,7 @@
 #pragma once
 // The characters that the player controls: Wolverine, Nightcrawler and Iceman. What all three have in common.
 #include "port/frame.h"
+#include "heroes/commands.h"
 #include "heroes/objects.h"
 #include "heroes/physics_original.h"
 #include <cstring>
@@ -8,17 +9,6 @@
 namespace xmn::heroes {
 using port::Frame;
 enum class Who : uint32_t { Wolverine = 0, Nightcrawler = 2, Iceman = 7 };
-
-// Interprets the controls of a hero.
-struct Commands {
-    uint8_t unknown_00[9];
-    uint8_t current;                               // number of the command that is running; 0: standing and walking
-    uint8_t action;                                // what he does within the command
-    uint8_t phase;                                 // part of the action
-    static constexpr uint8_t kDying = 9;
-    void cancel() { port::virtual_call<void>(this, 43); }
-    void reset() { port::virtual_call<void>(this, 45, 0u, 0u, 0u, 0u, 0u, 0u, 0u); }
-};
 
 // Moves a hero against the world.
 struct Mover {
@@ -65,7 +55,7 @@ struct Hero : Entity {
     uint8_t unknown_02c[0xc0 - 0x2c];
     Who who;                                       // c0
     uint32_t flags, animation_done;                // c4; the second one: bit 0
-    Ptr<uint8_t> camera;                           // cc
+    Ptr<Player> player;                            // cc
     Ptr<Mover> mover;                              // d0
     Ptr<Commands> commands;                        // d4
     float health_now;                              // d8

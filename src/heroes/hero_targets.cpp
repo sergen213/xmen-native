@@ -219,7 +219,7 @@ void update_nightcrawler_look(Nightcrawler* n, float seconds) {
     if (!(at<uint8_t>(n->commands.get(), 0x614) & kKeepsAxes)) {
         Matrix* const view = frame.local<Matrix>(0x60);
         frame.next_call(1);
-        port::virtual_call<void>(guest::ptr<void>(at(n->camera.get(), 0xd8)), 14, view);
+        port::virtual_call<void>(n->player->view.get(), 14, view);
         const Vector ahead = view->row[2];
         Matrix& m = *frame.local<Matrix>(0x20);
         const x87 none = x87(ahead.y) * kZero;
@@ -250,7 +250,7 @@ void Nightcrawler::take_health(float amount) {
     set_health(left);
     const StackObject<Vector> middle;
     port::virtual_call<void>(this, 32, middle.get());
-    const PadSettings& pad = pads()[commands->unknown_00[8]];
+    const PadSettings& pad = pads()[commands->pad];
     if (pad.flags & kVibrates) vibrate(pad.device, 0, 37500, 400, 0);
     play_scene("Nightcrawler_LoseHealth"_id);
     const float part = health.maximum() == 0 ? 0 : float(amount / health.maximum());

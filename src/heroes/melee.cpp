@@ -115,7 +115,7 @@ void MeleeCombo::start_step() {
     else if (now == RelocatePunch || now == RelocateKick) radius = 0.8f;
     hero->set_punch_radius(radius);
 
-    const bool steers = MeleeTuning::steers_jump_punch && hero->controls()->unknown_00f != 5;
+    const bool steers = MeleeTuning::steers_jump_punch && hero->controls()->before.at[0] != 5;
     const bool keeps_moving = now == RelocatePunch || (now == AirPunch && step == 0 && steers);
     uint32_t when_done = 0, argument = 0;
     if (!keeps_moving) {

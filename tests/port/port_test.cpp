@@ -233,6 +233,13 @@ TEST_F(Compare, NoticesAnAnswerThatWasNotDeclared) {
     EXPECT_EQ(undeclared(garbage()), 0u);
 }
 
+// A forgotten parameter that nobody uses would break every caller, although all results are equal.
+TEST_F(Compare, NoticesAnotherNumberOfArguments) {
+    const auto original = [] { return code({0x8b, 0x44, 0x24, 0x04, 0x01, 0x01, 0x8b, 0x01, 0xc2, 0x08, 0x00}); }; // adder() with ret 8
+    const addr object = alloc(64);
+    EXPECT_EQ(compare<&add>(original(), [&](addr f) { for (uint32_t i = 0; i < 3; ++i) thiscall(f, object, {1}); }).different, 1u);
+}
+
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 TEST_F(Compare, RecursiveOriginal) {
     const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});

@@ -4,7 +4,7 @@
 
 namespace xmn::heroes {
 struct WolverineCommands : Commands {
-    uint8_t unknown_00c[0x8b8 - 0xc];
+    uint8_t unknown_748[0x8b8 - 0x748];
     uint32_t unknown_8b8;
     uint8_t unknown_8bc[0x1c];
     uint32_t interrupted;                          // 8d8

@@ -7,18 +7,55 @@ struct Nightcrawler;
 struct ContactPoint;
 struct TargetChoice;
 struct TargetPictures;
+struct AttackList;
 struct NightcrawlerCommands : Commands {
-    uint8_t unknown_00c[3], unknown_00f;
-    uint8_t unknown_010[0xf0 - 0x10];
-    float unknown_0f0, unknown_0f4;
-    float stick[2];                                // f8: across, ahead
-    uint8_t unknown_100[0x74c - 0x100];
+    uint8_t unknown_748[4];
     Ptr<Nightcrawler> hero;                        // 74c
-    uint8_t unknown_750[0x7a4 - 0x750];
-    float since_attacked, unknown_7a8, since_teleport; // 7a4: seconds
-    uint8_t unknown_7b0[8];
-    uint32_t unknown_7b8;
-    enum Group : uint8_t { Moving = 0, Climbing = 1, Attacking = 7 };
+    uint8_t unknown_750[0x20];
+    Vector climbing;                               // 770: his speed on a wall; x also keeps the speed of time while he teleports
+    uint8_t unknown_780[0x20];
+    Ptr<uint8_t> teleport_camera;                  // 7a0
+    float since_attacked, unknown_7a8, since_teleport, since_relocation; // 7a4: seconds
+    float relocations;                             // 7b4: one after the other; from a table of levels, thus a float
+    uint32_t near_target;                          // 7b8: as an object of the first unknown type
+    uint32_t climbing_flags;                       // 7bc
+    enum Group : uint8_t { Moving = 0, Climbing = 1, Teleporting = 5, Attacking = 7 };
+    enum MovingAction : uint8_t { Vaults = 0xc, IsHit = 0xe, Unknown12 = 0x12 };
+    enum AttackingAction : uint8_t { Unknown8 = 8, Unknown0b = 0xb, IsHitInFight = 0xc, IsKnockedDown = 0xd };
+    enum TeleportKind : uint32_t { ToEdge = 0, ToEdgeBehind = 1, Shoulder = 2, Middle = 3, Above = 4, FarAbove = 5, Unknown6 = 6, Behind = 7, Beside = 8 };
+    enum Buttons : uint32_t { Vault = 1, UsesTarget = 3, Unknown7 = 7, Unknown0f = 0xf, Punch = 0x12, Kick = 0x13, Relocate = 0x15 };
+
+    NightcrawlerCommands* construct_for(Nightcrawler*);
+    void reset_times();
+    void each_step_of(float seconds);
+    uint32_t search_targets(float);
+    uint32_t reset_view();
+    void leave_attack(uint32_t level, const Doing* next), leave_climbing(uint32_t level, const Doing* next), leave_moving(uint32_t level, const Doing* next), leave_teleport(uint32_t level, const Doing* next);
+
+    // ---- what the player wants
+    uint32_t is_just_pressed(uint32_t button);
+    uint32_t was_pressed(uint32_t button, float* before, float* since, uint32_t released); // a short time ago
+    uint32_t is_direction_pressed(uint32_t button, Vector* direction);
+    uint32_t teleport_direction(Vector* to, float before, float since); // 0: none, 1: the stick, 2: straight ahead
+    uint32_t wants_punch(Vector* direction), wants_kick(Vector* direction), locks_and_punches(Vector* direction), locks_and_kicks(Vector* direction);
+    uint32_t wants_to_hit(Vector* direction), wants_relocation(Vector* direction);
+    uint32_t wants_teleport(), aims_teleport(Vector* direction);
+    Vector* read_teleport_direction(Vector* to), *read_camera_direction(Vector* to);
+    uint32_t begins_shadow(), begins_teleport(), begins_vault();
+    void call_scream(uint32_t);
+
+    // ---- what happens
+    uint32_t keeps_usual_constraints(), can_look_for_targets();
+    void ends_vault(), falls_or_stands();
+    uint32_t was_hit(), reacts_to_hit();
+    uint32_t looks_away(const Vector* direction);
+    uint32_t teleport(Vector* direction, uint32_t kind, uint32_t unknown_2);
+    uint32_t teleport_within(uint32_t unknown_1, uint32_t kind, float distance);
+    void begin_teleport(), end_teleport();
+    uint32_t climbing_animation();
+    void climb(float seconds);
+    uint32_t finds_vault();
+    AttackList& attacks();
 
     bool hangs_hidden();
     uint32_t teleports();                          // to an enemy
@@ -26,8 +63,12 @@ struct NightcrawlerCommands : Commands {
     uint32_t recoils(uint32_t, uint32_t);              // when he is hit
     uint32_t begins_jump_attack();
     x87 cooldown();                                // milliseconds until he can disappear again
+private:
+    bool locks(), aims_at_enemy(uint32_t slot);
+    uint32_t wants_blow(uint32_t button, Vector* direction);
+    void look_ahead(Vector* to);
 };
-static_assert(offsetof(NightcrawlerCommands, hero) == 0x74c && offsetof(NightcrawlerCommands, since_teleport) == 0x7ac && offsetof(NightcrawlerCommands, unknown_7b8) == 0x7b8);
+static_assert(offsetof(NightcrawlerCommands, hero) == 0x74c && offsetof(NightcrawlerCommands, since_teleport) == 0x7ac && offsetof(NightcrawlerCommands, near_target) == 0x7b8 && offsetof(NightcrawlerCommands, climbing) == 0x770);
 
 // A series of blows; the next one starts when the player asks for it in time.
 struct MeleeCombo {
@@ -115,7 +156,8 @@ struct Nightcrawler : Hero {
     Ptr<TargetChoice> unknown_f7c, unknown_f80;
     Ptr<TargetPictures> target_pictures;
     Ptr<uint8_t> teleport_picture;                 // f88
-    uint8_t unknown_f8c[8];
+    Ptr<uint8_t> caster;                           // f8c: rays that find everything on their way
+    uint32_t unknown_f90;
     Ptr<Cloth> tail, clothes[2], unknown_fa0[2], unknown_fa8; // f94
     float tail_freedom;                            // fac: 0: stiff
     uint32_t unknown_fb0, unknown_fb4;             // Cloth::State of fa4 and fa0

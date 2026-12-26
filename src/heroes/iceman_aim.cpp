@@ -1,5 +1,6 @@
 // Iceman: things that he breaks while he ploughs through them, the walls around his way, and his hail.
 #include "heroes/hero_parts.h"
+#include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
 
@@ -54,8 +55,9 @@ void Iceman::plough(float seconds) {
     frame.next_call(0);
     const void* const phantom = port::virtual_call<Capsule*>(this, 59)->phantom.get();
     contacts->begin();
+    void* const world = physics();
     frame.next_call(4);
-    cast_shape(physics(), collidable_in(phantom), to, contacts, 0);
+    cast_shape(world, collidable_in(phantom), to, contacts, 0);
 
     Entities* const met = frame.local<Entities>(0x14);
     *met = {{}, 0, 0x80000000};
@@ -133,7 +135,7 @@ void Iceman::plough(float seconds) {
 
 // ---- walls around his way ---------------------------------------------------------------------------------------------------------------
 // For each of four sides one ray straight ahead and two beside it. Two hits give the direction of the wall, one only a guess.
-void Iceman::find_walls() {
+void Iceman::find_walls(float) {
     static const float kUp = -0.800000012f, kAhead = 20, kAside = 10, kAsideBack = -10, kAcross = 6, kAcrossBack = -6;
     static const volatile float kMinus = -1;
     const Mover& m = *mover;
@@ -231,8 +233,7 @@ void Iceman::find_walls() {
 // ---- hail -------------------------------------------------------------------------------------------------------------------------------
 // The direction of his hand comes from the commands; with a target it leads and lifts the shot.
 void Iceman::throw_hail(float) {
-    static const float kHalf = 0.5f, kDegrees = 0.00549316406f, kPerRadian = 10430.3779f, kZero = 0;
-    static const volatile float kMinus = -1;
+    static const float kHalf = 0.5f;
     constexpr uint32_t kHail = 10;
     const Mover& m = *mover;
     const StackObject<Vector> hand;
@@ -252,7 +253,7 @@ void Iceman::throw_hail(float) {
         void* const hail = projectile_kind(kHail);
         lead->speed = float(port::virtual_call<x87>(hail, 1));
         target->read_place(&lead->place);
-        read_velocity_of_target(own_commands.get(), entity, &lead->velocity);
+        static_cast<IcemanCommands*>(own_commands.get())->read_velocity_of(guest::ptr<void>(entity), &lead->velocity);
         const StackObject<Vector> meeting, way;
         lead_target(lead.get(), meeting.get());
         way->x = float(x87(meeting->x) - hand->x);
@@ -277,24 +278,7 @@ void Iceman::throw_hail(float) {
         const auto part = [&](float Vector::* a) { return (own.row[0].*a * v.x + own.row[1].*a * v.y) + (own.row[2].*a * v.z + own.row[3].*a); };
         *way = {part(&Vector::x), part(&Vector::y), part(&Vector::z), part(&Vector::w)};
         look_along(&aim, way.get());
-        const int32_t up = int16_t(int32_t(float(arc_sine(-x87(way->y)) * kPerRadian)));
-        yaw = 0;
-        way->y = 0;
-        pitch = float(x87(up) * kDegrees);
-        if (zge::absolute(float(x87(way->x) * way->x + x87(way->z) * way->z)) < kNothing) return;
-        const x87 length = zge::square_root(square());
-        if (length <= kZero) {
-            const Vector ones{1, 1, 1, 1};
-            zge::normalize(way.get(), &ones);
-        } else {
-            const x87 one = kOne / length;
-            way->x = float(one * way->x);
-            way->y = float(one * way->y);
-            way->z = float(one * way->z);
-        }
-        const x87 side = x87(int32_t(int16_t(angle_of_cosine(way->z)))) * kDegrees;
-        yaw = float(side);
-        if (way->x < kZero) yaw = float(side * kMinus);
+        angles_of(way.get(), &yaw, &pitch);
     };
     if (auto* const target = port::virtual_call<Targetable*>(targets, 23)) aim_at(target);
 
@@ -302,15 +286,7 @@ void Iceman::throw_hail(float) {
     unknown_1544 = 0;
     at(this, 0x1548) = 1;
     const StackMatrix world;
-    const Matrix& a = m.axes;
-    const auto turned = [&](const Vector& v, float Vector::* k) { return (a.row[0].*k * v.x + a.row[1].*k * v.y) + a.row[2].*k * v.z; };
-    for (uint32_t i = 0; i < 3; ++i) {
-        const Vector v = aim.row[i];
-        set(&world.get()->row[i], {turned(v, &Vector::x), turned(v, &Vector::y), turned(v, &Vector::z), 0});
-    }
-    const Vector v = aim.row[3];
-    const auto placed = [&](float Vector::* k) { return ((a.row[3].*k + a.row[0].*k * v.x) + a.row[1].*k * v.y) + a.row[2].*k * v.z; };
-    set(&world.get()->row[3], {placed(&Vector::x), placed(&Vector::y), placed(&Vector::z), 0});
+    compose(world.get(), aim, m.axes);
     const StackObject<Quaternion> turn;
     turn_of_matrix(turn.get(), world.get());
     const float damage = tuning_array<float>(kHailUpgrades, upgrade_of(who, 2));
