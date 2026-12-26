@@ -34,22 +34,17 @@ to 24 that happened 865,034 times. The words are mostly 1/30, an address and 0, 
 Functions that only new code calls are compared by switching them on alone (`scripts/port/inner.sh`).
 
 ## Open
-With 64 instead of 16 samples, over all 24 missions (25 December 2026), two functions differed once each, in bytes that the new function itself does not
-repeat, so probably in old contents of memory. The cause has not been found. The logs of all missions were equal.
+Proof of 26 December 2026, 64 samples: missions 1 to 24 and their restarts repeat the recorded course exactly, and none of the functions compared differs, apart
+from these two.
 
-| Function | Differences | Where |
+| Function | Differences | |
 |---|---|---|
-| `zge::update_directors` (0x40a470) | 1 of 14,528 comparisons | mission 15, two bytes on the heap |
-| `heroes::TargetPictures::show` (0x5d58f0) | 1 of 3,355 comparisons | mission 10, one byte at 0xbdde6f |
+| `heroes::TargetPictures::show` (0x5d58f0) | 1 of 3,355 comparisons on 25 December, 0 of 3,054 on the 26th | mission 10, one byte at 0xbdde6f. The cause has not been found |
+| `zge::read_mesh_shape` (0x4bf970) | each of 1,281, only when compared alone | one byte of padding |
 
-## Written, but the original still runs
-These are not counted above.
-
-| Functions | Why |
-|---|---|
-| 70 of an enemy's body, figure, voice and damage (`src/world/bindings_life.cpp`) | With some of them together, mission 19 leaves its recorded course at step 4917 when every function is compared four times as often. No single one of them is the cause, and normal play is equal. `world::turn_bone` (0x521ed0) also differs in every comparison of its own |
-| `heroes::make_edges` (0x5e0a20) | 1 difference in 2 comparisons |
-| `world::effect_without_place` (0x53ba10) | 4 differences in mission 17, in bytes the original leaves unset |
+Little proven, apart from the equal course of the missions: `heroes::make_edges` (0x5e0a20) has been compared twice, `world::effect_without_place`
+(0x53ba10) never. Functions that create or release Direct3D objects cannot be compared at all; for the copies of meshes and models their fields were compared
+instead (305 copies, 0 different), and for the drawing 41 pictures ([parity.md](parity.md)).
 
 ## Libraries
 - Havok is not rewritten: Jolt Physics takes its place ([architecture-decisions.md](architecture-decisions.md), decision 4).

@@ -23,12 +23,18 @@ inline bool is_free(addr body) {                           // sphere, box, and t
     return table == 0x7f2d64 || table == 0x7f2de4 || table == 0x7f3634 || table == 0x7f36b4;
 }
 inline bool is_led(addr body) { return ref<addr>(motion_of(body)) == 0x7f357c; }  // moved by the game
-inline bool is_jointed(addr body) {                        // part of a ragdoll: property 1 leads to the object of the game that owns the body
+inline addr ragdoll_of(addr body) {                        // 0: not a part of one. Property 1 leads to the object of the game that owns the body
     const List all = ref<List>(body + 0x44);
     for (int32_t i = 0; i < all.count; ++i)
-        if (const addr p = all.items + 16 * uint32_t(i); ref<uint32_t>(p) == 1) return ref<addr>(p + 8) && ref<addr>(ref<addr>(p + 8)) == 0x7fb118;
-    return false;
+        if (const addr p = all.items + 16 * uint32_t(i); ref<uint32_t>(p) == 1) return ref<addr>(p + 8) && ref<addr>(ref<addr>(p + 8)) == 0x7fb118 ? ref<addr>(p + 8) : 0;
+    return 0;
 }
+inline List joints_of(addr ragdoll) {                      // hkaRagdollInstance at +1c, its hkConstraintInstance at +14
+    const addr parts = ref<addr>(ragdoll + 0x1c);
+    return parts ? ref<List>(parts + 0x14) : List{};
+}
+// The limits of a joint (0x6cdec0, 0x6fca20), the first end belonging to the body at +10 of the joint, the second to the one at +14.
+constexpr addr kRagdollJoint = 0x7f090c, kLimitedHinge = 0x7f2ff0;
 inline physics::Vec3 speed_of(addr body) { return vec(motion_of(body) + 0xd0); }
 inline physics::Vec3 spin_of(addr body) { return vec(motion_of(body) + 0xe0); }
 

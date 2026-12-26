@@ -66,7 +66,8 @@ scripts/port/inner.sh PROGRAM OUT/functions.txt OUT2 01 09 21   # compares what 
 scripts/port/check.sh PROGRAM OUT native             # missions 1 to 24 must repeat the recorded course exactly; about three minutes
 ```
 
-Both must end with SAME for every mission before a commit. `OUT/functions.txt` tells for each function how often it was called, compared, different, and
+All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64`. `inner.sh` is not optional: on 26 December 2026 it found nine functions that
+the other two had passed. `OUT/functions.txt` tells for each function how often it was called, compared, different, and
 `outside`: the function reached Windows (files, graphics, sound), so that comparison could not be made. Such functions, and those that no mission calls,
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
 
@@ -89,7 +90,8 @@ exact instead of excusing it, with the tools in `port/port.h`:
 - `call_at_depth(bytes)` places the next call of original code where the original has it. `Deeper(bytes)` does that for everything that happens while
   one rewritten function calls another one directly. Count what the original pushes, return address and arguments of the call included.
 - `AlignedFrame(alignment, bytes)` gives the local variables of a function that begins with `push ebp; mov ebp, esp; and esp, -alignment` the place
-  they had, `frame.at<T>(offset)` for `[esp + offset]`.
+  they had, `frame.at<T>(offset)` for `[esp + offset]`. It does not protect that memory: temporaries of our own functions land on it. Use it for words that the
+  function we call shall find there, never for data that we still need.
 - Better still, find the one function that hands the unset word on, rewrite it and mark exactly that word with `port::garbage`, naming the instruction.
   `port::watch` marks it as well when the original of that function runs inside another comparison (`zge::body_updated`).
 - `undefined_number()` is the last resort: a NaN in a comparison, which excuses every word it gets into. Each use names in a comment the instruction that

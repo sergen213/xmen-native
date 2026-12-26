@@ -13,6 +13,8 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
+#include <Jolt/Physics/Constraints/HingeConstraint.h>
+#include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <algorithm>
 #include <array>
@@ -113,6 +115,31 @@ JPH::RShapeCast cast_of(const ShapeRef& shape, Place from, Vec3 to) {
 }
 } // namespace
 
+namespace {
+constexpr float kLookAhead = 0.02f;                        // contacts that will be there within a step
+constexpr float kMostSkin = 0.06f;                         // of one body, for the search of pairs
+// Moves the surfaces of both bodies outwards by their skin.
+class Thicker final : public JPH::CollideShapeCollector {
+public:
+    Thicker(JPH::CollideShapeCollector& to, float first, float second) : to_(to), first_(first), second_(second) { ResetEarlyOutFraction(to.GetEarlyOutFraction() + first + second); }
+    void AddHit(const JPH::CollideShapeResult& hit) override {
+        JPH::CollideShapeResult h = hit;
+        const JPH::Vec3 n = h.mPenetrationAxis.NormalizedOr(JPH::Vec3::sAxisY()), out = n * first_, back = n * second_; // from the first to the second
+        h.mContactPointOn1 += out;
+        h.mContactPointOn2 -= back;
+        h.mPenetrationDepth += first_ + second_;
+        for (JPH::Vec3& v : h.mShape1Face) v += out;
+        for (JPH::Vec3& v : h.mShape2Face) v -= back;
+        to_.SetContext(GetContext());
+        to_.AddHit(h);
+        if (to_.ShouldEarlyOut()) ForceEarlyOut(); else UpdateEarlyOutFraction(to_.GetEarlyOutFraction() + first_ + second_);
+    }
+private:
+    JPH::CollideShapeCollector& to_;
+    float first_, second_;
+};
+} // namespace
+
 struct World::Impl {
     using Accept = World::Accept;
     Touching touching;
@@ -122,6 +149,9 @@ struct World::Impl {
     std::function<void(const Contact&)> listener;
     std::map<float, uint32_t> skins{{0.f, 1}};             // how many bodies have which; 0 is always asked for
     std::unordered_map<BodyId, float> skin_of;
+    struct Held { JPH::Ref<JPH::TwoBodyConstraint> joint; BodyId first, second; };
+    std::map<JointId, Held> joints;
+    JointId last_joint = kNoJoint;
     JPH::TempAllocatorImplWithMallocFallback memory{16 << 20};
     JPH::JobSystemSingleThreaded jobs{JPH::cMaxPhysicsJobs}; // one thread: contacts come in the same order in every run
     JPH::PhysicsSystem system;
@@ -179,6 +209,17 @@ World::World(const Settings& settings) {
     impl_->system.Init(settings.most_bodies, 0, 65536, 16384, impl_->phases, impl_->pairs, impl_->touching);
     impl_->system.SetGravity(to_jolt(settings.gravity));
     impl_->system.SetContactListener(&impl_->contacts);
+    JPH::PhysicsSettings how = impl_->system.GetPhysicsSettings();
+    how.mSpeculativeContactDistance = kLookAhead + 2 * kMostSkin;
+    impl_->system.SetPhysicsSettings(how);
+    impl_->system.SetSimCollideBodyVsBody([impl = impl_.get()](const JPH::Body& a, const JPH::Body& b, JPH::Mat44Arg at, JPH::Mat44Arg bt, JPH::CollideShapeSettings& s,
+        JPH::CollideShapeCollector& found, const JPH::ShapeFilter& filter) {
+        const auto skin = [impl](const JPH::Body& body) { const auto i = impl->skin_of.find(body.GetID().GetIndexAndSequenceNumber()); return i == impl->skin_of.end() ? 0.f : i->second; };
+        const float first = skin(a), second = skin(b);
+        s.mMaxSeparationDistance = kLookAhead + first + second;
+        Thicker thicker(found, first, second);
+        JPH::PhysicsSystem::sDefaultSimCollideBodyVsBody(a, b, at, bt, s, thicker, filter);
+    });
 }
 World::~World() {
     JPH::BodyIDVector all;
@@ -235,6 +276,12 @@ BodyId World::add(const BodySettings& s) {
 void World::remove(BodyId body) {
     const JPH::BodyID id(body);
     if (!impl_->bodies().IsAdded(id)) return;
+    std::erase_if(impl_->joints, [&](const auto& entry) {
+        const Impl::Held& h = entry.second;
+        if (h.first != body && h.second != body) return false;
+        impl_->system.RemoveConstraint(h.joint);
+        return true;
+    });
     impl_->contacts.ghosts.erase(body);
     if (const auto at = impl_->skin_of.find(body); at != impl_->skin_of.end()) {
         if (const auto s = impl_->skins.find(at->second); --s->second == 0) impl_->skins.erase(s);
@@ -265,6 +312,55 @@ void World::set_velocity(BodyId id, Vec3 linear, Vec3 angular) {
     impl_->bodies().SetLinearAndAngularVelocity(JPH::BodyID(id), to_jolt(linear), to_jolt(angular));
 }
 void World::push(BodyId id, Vec3 impulse, Vec3 at) { impl_->bodies().AddImpulse(JPH::BodyID(id), to_jolt(impulse), to_jolt(at)); }
+JointId World::join(const Joint& j) {
+    const JPH::BodyLockInterface& all = impl_->system.GetBodyLockInterfaceNoLock();
+    JPH::Body* const first = all.TryGetBody(JPH::BodyID(j.first.body));
+    JPH::Body* const second = all.TryGetBody(JPH::BodyID(j.second.body));
+    if (!first || !second || first == second) return kNoJoint;
+    struct Frame { JPH::Vec3 at, axis, side; };
+    const auto frame = [](const JPH::Body& body, const JointEnd& e) {
+        const JPH::Vec3 axis = to_jolt(e.axis).NormalizedOr(JPH::Vec3::sAxisX()), side = to_jolt(e.side);
+        return Frame{to_jolt(e.at) - body.GetShape()->GetCenterOfMass(), axis, (side - axis * axis.Dot(side)).NormalizedOr(axis.GetNormalizedPerpendicular())};
+    };
+    Frame a = frame(*first, j.first);
+    const Frame b = frame(*second, j.second);
+    // Jolt wants limits on both sides of 0. Where they are not, the first frame is turned to the middle of them.
+    Range turn = j.turn;
+    if (turn.from > 0 || turn.to < 0) {
+        const float middle = (turn.from + turn.to) / 2;
+        a.side = JPH::Quat::sRotation(a.axis, middle) * a.side;
+        turn = {turn.from - middle, turn.to - middle};
+    }
+    const float least = std::max(turn.from, -JPH::JPH_PI), most = std::min(turn.to, JPH::JPH_PI);
+    JPH::Ref<JPH::TwoBodyConstraint> joint;
+    if (j.hinge) {
+        JPH::HingeConstraintSettings s;
+        s.mSpace = JPH::EConstraintSpace::LocalToBodyCOM;
+        s.mPoint1 = a.at, s.mHingeAxis1 = a.axis, s.mNormalAxis1 = a.side;
+        s.mPoint2 = b.at, s.mHingeAxis2 = b.axis, s.mNormalAxis2 = b.side;
+        s.mLimitsMin = least, s.mLimitsMax = most, s.mMaxFrictionTorque = j.friction;
+        joint = s.Create(*first, *second);
+    } else {
+        const JPH::Quat tilted = JPH::Quat::sRotation(a.axis.Cross(a.side), (j.tilt.from + j.tilt.to) / 2);
+        JPH::SwingTwistConstraintSettings s;
+        s.mSpace = JPH::EConstraintSpace::LocalToBodyCOM;
+        s.mPosition1 = a.at, s.mTwistAxis1 = tilted * a.axis, s.mPlaneAxis1 = tilted * a.side;
+        s.mPosition2 = b.at, s.mTwistAxis2 = b.axis, s.mPlaneAxis2 = b.side;
+        s.mNormalHalfConeAngle = std::clamp(j.cone, 0.f, JPH::JPH_PI);
+        s.mPlaneHalfConeAngle = std::clamp((j.tilt.to - j.tilt.from) / 2, 0.f, s.mNormalHalfConeAngle); // towards the plane axis
+        s.mTwistMinAngle = least, s.mTwistMaxAngle = most, s.mMaxFrictionTorque = j.friction;
+        joint = s.Create(*first, *second);
+    }
+    impl_->system.AddConstraint(joint);
+    impl_->joints[++impl_->last_joint] = {joint, j.first.body, j.second.body};
+    return impl_->last_joint;
+}
+void World::part(JointId id) {
+    const auto at = impl_->joints.find(id);
+    if (at == impl_->joints.end()) return;
+    impl_->system.RemoveConstraint(at->second.joint);
+    impl_->joints.erase(at);
+}
 void World::set_motion(BodyId body, Motion motion) {
     const JPH::BodyID id(body);
     const JPH::Body* b = impl_->system.GetBodyLockInterfaceNoLock().TryGetBody(id);

@@ -47,6 +47,10 @@ covered by the pictures.
 - **Animated materials** (scrolling, flicker) are changed on purpose: they follow real time and have their own random numbers
   (`src/game/loop.cpp`). The reference does the same with `like_native 1`; `--raw` leaves it alone.
 - **Vertex shader registers c30 to c37**, y and z: the original sends uninitialised stack memory (0x4899E2). No shader reads it.
+- **Fourth numbers of c31, c80, c84 and c88**: the original leaves stack memory there, the rewritten functions send 0 or other leftovers. 26 December 2026: 41
+  pictures of missions 1, 3, 5, 7, 17, 19 and 21 with 15,384 draws, original against rewritten functions in software rendering. Apart from these numbers all
+  draws are equal, and so is every finished picture, byte by byte. Do not compare runs that draw at different steps (`--picture-every`): the game itself then
+  takes another course, also with the original functions.
 - **Alpha test.** `xmen-native` rounds alpha to 8 bits before the test, Wine does not. No visible effect was found.
 
 Three differences were faults of the reference, not of `xmen-native`: Wine's own C runtime, resting particles that Wine

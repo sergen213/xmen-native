@@ -46,10 +46,29 @@ camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok doe
 | In the air, mission 1 | 1,246 | 0.003 mm | 5.1 mm | 94 mm |
 | In the air, mission 16 | 85,856 | below 0.001 mm | below 0.001 mm | 0.004 mm |
 | With contact, mission 1 | 3,148 | 0.8 mm | 11 mm | 79 mm |
-| Parts of ragdolls, both | 75,075 | 11 mm | 36 to 39 mm | 181 to 186 mm |
+| Parts of ragdolls, both | 75,075 | 5 mm | 21 to 25 mm | 80 to 81 mm |
 
-Mass, centre, inertia, damping and gravity are therefore taken over correctly. Jolt does not know the joints of ragdolls yet. "In the air" means that Jolt saw
-no contact; Havok may have seen one, which explains part of the large values (*hypothesis*). Bodies pass through areas and characters, as in Havok.
+Mass, centre, inertia, damping and gravity are therefore taken over correctly. "In the air" means that Jolt saw no contact; Havok may have seen one, which
+explains part of the large values (*hypothesis*). Bodies pass through areas and characters, as in Havok.
+
+The skin of 0.05 m around triangles and convex bodies also holds falling bodies apart. Without it ragdolls at rest hang above the floor for Jolt, and it lets
+them fall: the mean difference in speed was then 0.24 m/s in mission 16, with it 0.0001 m/s.
+
+### Joints
+Read from the limits of Havok (kinds 0x7f090c and 0x7f2ff0), and confirmed on 46,200 ragdoll joints and 23,100 hinges of these missions: the angles that Havok
+allows itself lie within the limits, apart from its softness of 0.02 to 0.08 rad. The ends of its joints stand 7 mm apart on average; those of Jolt do not give.
+
+| Ragdoll joint | Offset | |
+|---|---|---|
+| Ends a, b | 10, 40 | |
+| Side of a, b | 20, 50 | what Havok calls the plane axis |
+| Axis of a, b | 30, 60 | what Havok calls the twist axis |
+| Cone | 70 | most angle between the two axes |
+| Tilt, from and to | 74, 78 | of the axis of **a** towards the side of **b** |
+| Turn, from and to | 7c, 80 | round the axis; the same both ways in all files seen |
+| Friction | 84 | torque |
+
+Hinge: lowest, highest, friction at 0c, 10, 14; ends 20, 60; axes 30, 70; sides 50, 80. The angle is that of a against b.
 
 ## Random rays
 `XMN_PHYSICS_PROBE=FILE` stops a running mission now and then, builds everything that is in Havok's world in Jolt too, and sends 2,000 random
