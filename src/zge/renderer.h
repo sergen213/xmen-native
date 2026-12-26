@@ -5,7 +5,7 @@
 namespace xmn::zge {
 // The picture that the graphics card still draws may need a thing, so its memory lives a while longer: there are two lists, and every
 // release empties the older one.
-enum class Thrown : uint32_t { Object, Mesh, OldLight, Model, Material };
+enum class Thrown : uint32_t { Object, Material, OldLight, Model, Emitter };
 void throw_away(void*, Thrown);
 int release_thrown();                                   // 1 if there was something
 void release_all_thrown();

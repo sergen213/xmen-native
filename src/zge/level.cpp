@@ -1,4 +1,5 @@
 #include "zge/level.h"
+#include "zge/geometry.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -62,7 +63,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     std::memcpy(&g->low, box, sizeof *box);
     measure(g);
     g->unknown_68 = ptr_to(create_array(128));
-    g->unknown_60 = ptr_to(create_array(256));
+    g->geometries = ptr_to(create_array(256));
     g->objects = ptr_to(create_array(1024));
     g->unknown_64 = ptr_to(create_array(512));
     g->sector_pool = {guest::to_guest(create_pool(0x60, 1024, 0, 0, 0))};
@@ -86,7 +87,7 @@ const Vector* level_box() { return level_grid() ? &level_grid()->low : nullptr; 
 
 // ---- its things ----------------------------------------------------------------------------------------------------------
 int visit_objects(VisitItem visit, void* context) { return level_grid() ? visit_items(level_grid(), &LevelGrid::objects, visit, context, true, 28) : 1; }
-int visit_materials(VisitItem visit, void* context) { return level_grid() ? visit_items(level_grid(), &LevelGrid::unknown_60, visit, context, false, 24) : 1; }
+int visit_geometries(VisitItem visit, void* context) { return level_grid() ? visit_items(level_grid(), &LevelGrid::geometries, visit, context, false, 24) : 1; }
 struct ObjectSearch { uint32_t name; int32_t left; Ptr<GraphicObject> found; };
 int count_object(GraphicObject* o, ObjectSearch* s) {
     if (o->name != s->name || --s->left > 0) return 1;
@@ -110,17 +111,17 @@ GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t with_
     g->objects->current = before;
     return found;
 }
-void* find_material(uint32_t name) {
-    PointerArray* const a = level_grid()->unknown_60.get();
+void* find_geometry(uint32_t name) {
+    PointerArray* const a = level_grid()->geometries.get();
     for (int32_t i = 0; i < a->count; ++i) {
-        auto* const m = static_cast<uint8_t*>(a->items.get()[i].get());
-        if (!m) break;
-        if (reinterpret_cast<uint32_t*>(m)[0x15] == name && !(m[2] & 0x10)) return m;
+        auto* const g = static_cast<Geometry*>(a->items.get()[i].get());
+        if (!g) break;
+        if (g->id_54 == name && !(g->flags & 0x10)) return g;
     }
     return nullptr;
 }
-void remove_material(const void* m) {
-    PointerArray* const a = level_grid()->unknown_60.get();
+void remove_geometry(const void* m) {
+    PointerArray* const a = level_grid()->geometries.get();
     int32_t i = 0;
     while (i < a->count && a->items.get()[i].get() != m) ++i;
     remove_at(a, i < a->count ? i : -1);
