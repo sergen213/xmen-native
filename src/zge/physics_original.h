@@ -115,8 +115,8 @@ inline constexpr auto start_hinge = physics<void*(addr memory)>(0x6fe270);
 inline constexpr auto start_limited_hinge = physics<void*(addr memory)>(0x6fc990);
 inline constexpr auto start_ragdoll_joint = physics<void*(addr memory)>(0x6cde30);
 inline constexpr auto place_hinge = physics<void(void*, const Vector* at, const Vector* parent_at, const Vector* axis, const Vector* parent_axis)>(0x6fe2c0);
-using PlaceJoint = void(void*, const Vector* at, const Vector* parent_at, const Vector* axis, const Vector* parent_axis, const Vector* side, const Vector* parent_side);
-inline constexpr auto place_limited_hinge = physics<PlaceJoint>(0x6fca20), place_ragdoll_joint = physics<PlaceJoint>(0x6cdec0);
+inline constexpr auto place_limited_hinge = physics<void(void*, const Vector* at, const Vector* parent_at, const Vector* axis, const Vector* parent_axis, const Vector* side, const Vector* parent_side)>(0x6fca20);
+inline constexpr auto place_ragdoll_joint = physics<void(void*, const Vector* at, const Vector* parent_at, const Vector* plane, const Vector* parent_plane, const Vector* twist, const Vector* parent_twist)>(0x6cdec0);
 inline constexpr auto set_joint_friction = physics<void(void*, float)>(0x6cddb0);
 inline void set_cone(void* joint, float lowest, float highest) { port::OriginalAt<void(void*, float, float), port::At::None, port::At::Esi>{0x4bfe30}(joint, lowest, highest); }
 // ---- bodies ----
