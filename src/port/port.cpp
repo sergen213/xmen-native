@@ -245,7 +245,7 @@ void check(Call& c) {
         std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
         push_stack(shift);
         const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
-        g_fill = int(uint8_t(shift >> 4));
+        g_fill = int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0
         std::memset(ptr(bottom), g_fill, top - bottom);
         g_phase = original ? Phase::Original : Phase::Native;
         f = before;

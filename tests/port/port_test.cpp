@@ -486,6 +486,33 @@ TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
     EXPECT_EQ(compare<&fill_wrong>(old_stack(), use).different, 1u);
 }
 
+// The original finds a positive number in an unset word and keeps the 0. Called from the C++ function it finds a negative one.
+addr g_leave_negative, g_keep_smaller;
+int calls_keep_smaller(int* self) {
+    thiscall(g_leave_negative, to_guest(self));
+    return int(thiscall(g_keep_smaller, to_guest(self)));
+}
+int calls_keep_smaller_wrong(int* self) { self[0] = 6; return calls_keep_smaller(self); }
+TEST_F(Compare, TheSmallerOneOfANumberAndGarbageIsGarbage) {
+    g_leave_negative = code({0xc7, 0x44, 0x24, 0xc0, 0, 0, 0x80, 0xbf, 0xc3}); // mov dword [esp-64],-1.0f; ret
+    const addr leave_positive = code({0xc7, 0x44, 0x24, 0xc0, 0, 0, 0x80, 0x3f, 0xc3});
+    // movss xmm0,[esp-64]; minss xmm0,[ecx+4]; movss [ecx+4],xmm0; mov eax,1; ret
+    const auto keep_smaller = [] { return code({0xf3, 0x0f, 0x10, 0x44, 0x24, 0xc0, 0xf3, 0x0f, 0x5d, 0x41, 0x04, 0xf3, 0x0f, 0x11, 0x41, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    g_keep_smaller = keep_smaller();
+    const auto use = [&](addr f) {
+        const addr object = alloc(64);
+        ref<int>(object) = 5;
+        ref<float>(object + 4) = 0;
+        thiscall(leave_positive, object);
+        thiscall(f, object);
+        EXPECT_EQ(ref<float>(object + 4), 0.0f);           // that of the original
+        calls_keep_smaller(ptr<int>(object));
+        EXPECT_EQ(ref<float>(object + 4), -1.0f);          // the C++ function does get another one
+    };
+    EXPECT_EQ(compare<&calls_keep_smaller>(keep_smaller(), use).different, 0u);
+    EXPECT_EQ(compare<&calls_keep_smaller_wrong>(keep_smaller(), use).different, 1u);
+}
+
 int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }
 TEST_F(Compare, UndefinedNumbersAreGarbage) {
     // mov dword [ecx],5; mov dword [ecx+4],7; mov eax,1; ret
