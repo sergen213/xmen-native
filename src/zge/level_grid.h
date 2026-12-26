@@ -32,7 +32,7 @@ struct LevelGrid {
     Ptr<Ptr<Sector>> sectors;                           // by x, y, z; made at the first use
     AnyPtr sector_pool;
     uint32_t unknown_58;
-    Ptr<PointerArray> objects, unknown_60, unknown_64, unknown_68;
+    Ptr<PointerArray> objects, geometries, unknown_64, unknown_68;
     uint32_t unknown_6c;
 };
 static_assert(sizeof(LevelGrid) == 0x70);

@@ -10,7 +10,7 @@ int end_objects();
 enum CreateObject : uint32_t { InTheLevel = 1, NameMayRepeat = 2, NoBody = 4 };
 GraphicObject* create_object(void* geometry, uint32_t flags); // geometry 0: nothing to see yet
 // What copy_object() does with parts of the original.
-enum CopyObject : uint32_t { CopyGeometry = 0xfffff, CopyExtra = 0x100000, CopyName = 0x200000, CopyChildren = 0x400000, CopyNameMayRepeat = 0x800000, CopyWithoutBody = 0x1000000 };
+enum CopyObject : uint32_t { CopyTheGeometry = 0xfffff, CopyExtra = 0x100000, CopyName = 0x200000, CopyChildren = 0x400000, CopyNameMayRepeat = 0x800000, CopyWithoutBody = 0x1000000 };
 GraphicObject* copy_object(GraphicObject*, uint32_t flags);
 int release(GraphicObject*, uint32_t with_children);     // the last user deletes it, two frames later. Always 1
 int delete_object(GraphicObject*);                       // at once; always 1
@@ -25,6 +25,7 @@ void update_moved_objects();
 void find_world(GraphicObject*, const PartPose* parent); // parent 0: none
 void find_place_in_level(GraphicObject*);                // box, sectors and zone
 void find_box(GraphicObject*);                           // of a new geometry
+void thicken(Box*);                                      // a flat one, a little
 int find_whole_box(GraphicObject*, void*);               // from where its bones are; also of its children. Always 1
 
 void attach(GraphicObject* parent, GraphicObject*);
