@@ -55,6 +55,7 @@ TargetChoice* TargetChoice::construct_for(Hero* h) {
 }
 void TargetChoice::look(const ChoiceQuery* q) {
     std::memcpy(static_cast<void*>(&query), q, sizeof query);
+    query.forget_padding();
     update();
 }
 uint32_t TargetChoice::can_hit(Targetable* t) {
@@ -99,7 +100,7 @@ AttackList* AttackList::construct_for(Nightcrawler* n) {
     construct_locking(kAttackListTable);
     hero = keep(n);
     clear(&query);
-    before = wanted = {};
+    wanted = {};                                   // but not `before`, which stays as it is
     since_wanted = 0;
     camera = {};
     stick = in_reach = searches = 0;
@@ -180,6 +181,7 @@ void AttackList::search(const Vector* direction) {
         for (float Vector::* const a : {&Vector::x, &Vector::y, &Vector::z}) q->place.*a = float((x87(q->place.*a) - mine.*a) * kBetween + mine.*a);
     }
     std::memcpy(static_cast<void*>(&query), q, sizeof query);
+    query.forget_padding();
     frame.next_call(0);
     slot(16);
 }

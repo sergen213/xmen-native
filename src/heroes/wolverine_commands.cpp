@@ -424,7 +424,7 @@ void WolverineCommands::update_fury(float seconds) {
 void WolverineCommands::show(uint32_t scene) {
     const void* const definition = find_director(scene);
     if (!definition) return;
-    Director* const d = new_director(definition);
+    Director* const d = new_free_director(definition);
     d->model = hero->model();
     d->unknown_3c = 0;
     d->start();

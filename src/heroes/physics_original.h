@@ -8,6 +8,7 @@
 //   the phantom around a hero                hero_life.cpp makes it, hero_body.cpp puts it into the world
 //   spheres cast from step to step           wolverine_fight.cpp, nightcrawler_fight.cpp, iceman_aim.cpp (plough)
 //   rays                                     attack_targets.cpp, hero_targets.cpp (is_visible), iceman_aim.cpp (find_walls, in a box phantom)
+//   spheres along a beam                     ice_beam.cpp
 //   everything in a box                      hero_targets.cpp (aim_throw)
 #include "heroes/objects.h"
 
@@ -196,6 +197,10 @@ inline constexpr auto make_box_phantom = method<PhysicsObject*(PhysicsObject*, c
 inline constexpr auto reserve_array = plain<void(void*, int32_t, uint32_t)>(0x6d23c0);
 inline constexpr auto add_to_phantom = method<void(uint8_t*, Collidable*)>(0x6fb620);
 inline constexpr auto cast_ray = method<void(void*, const void*, void*)>(0x6f5f20);
+inline constexpr auto meet_in_shape_phantom = method<void(PhysicsObject*, Collidable*)>(0x6fa250);
+inline constexpr auto destroy_shape_phantom = method<void(PhysicsObject*)>(0x6fa390);
+inline constexpr auto add_contact = method<void(void*, const void*)>(0x6d4da0);
+inline constexpr auto sort_contacts = method<void(void*)>(0x6d5000);
 inline constexpr auto sort_ray_hits = method<void(void*)>(0x6d8dc0);
 inline constexpr auto mass_of_motion = method<zge::x87(uint8_t*)>(0x6fbd70);
 inline constexpr auto listen_to_overlaps = method<void(uint8_t*, addr)>(0x6f59b0);

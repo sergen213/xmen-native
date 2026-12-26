@@ -82,6 +82,11 @@ struct ChoiceQuery {
     Ptr<Nightcrawler> hero;
     uint32_t message;                              // 40: for everybody that has a score; 0: none
     uint8_t unknown_44[0xc];
+    void forget_padding() const {                  // the original never sets it
+        port::garbage(&place.w, 4);
+        port::garbage(&direction.w, 4);
+        port::garbage(unknown_44, sizeof unknown_44);
+    }
 };
 static_assert(sizeof(ChoiceQuery) == 0x50);
 struct TargetChoice : LockingList {                // the nearest: to hit or to vault over

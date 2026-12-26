@@ -69,6 +69,7 @@ uint32_t wanted_direction(Vector* to, Hero*, uint32_t upright);
 void look_for_targets(Nightcrawler*, const Vector* direction, uint32_t message, float reach);
 void look_for_vault(Nightcrawler*, const Vector* direction);
 uint32_t is_landing(const uint8_t* support);
+void forget_turn(const Mover&);
 uint32_t tell_teleported(Hero*, void* entity);
 NearestHit* begin_wall_hit(NearestHit*);
 void face_direction(Hero*, const Vector* direction, uint32_t at_once);

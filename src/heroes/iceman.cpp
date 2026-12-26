@@ -1,3 +1,4 @@
+#include "heroes/iceman_commands.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
@@ -80,8 +81,8 @@ void Iceman::end_effects() {
 void Iceman::show_effects(uint32_t on) {
     if (frost[1]) original::show_picture(frost[1].get(), on);
     if (trail) original::show_trail(trail.get(), on);
-    const port::addr beam = part(own_commands.get(), 0xa20);
-    if (!on && original::is_beam_on(beam)) original::end_beam(part(own_commands.get(), 0xa20), on);
+    IceBeam& beam = static_cast<IcemanCommands*>(own_commands.get())->beam;
+    if (!on && beam.is_on()) beam.show(on);
 }
 void Iceman::update_effects(float seconds) {
     const Frame frame = Frame::aligned(0x60, 32);

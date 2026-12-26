@@ -1,6 +1,7 @@
 #pragma once
 // What Iceman does: flying with all its actions, falling after a hit, and whom he aims at.
 #include "heroes/commands.h"
+#include "heroes/ice_beam.h"
 #include "heroes/iceman.h"
 #include "heroes/targets.h"
 
@@ -53,7 +54,9 @@ struct IcemanCommands : Commands {
     uint32_t locked;                               // a08
     uint8_t reticle_picture[0xc];
     float reticle_yaw, reticle_pitch;              // a18
-    struct IceBeam { uint8_t unknown_00[0x70]; uint32_t misses; uint8_t unknown_74[0xc]; Vector unknown_80; } beam; // a20
+    IceBeam beam;                                  // a20
+    uint8_t unknown_a94[0xc];
+    Vector unknown_aa0;
     PhysicsArray<uint32_t> victims;                // ab0: names of those whom he can finish
     uint32_t recovers, unknown_ac0;                // abc
     uint32_t slow_steps;                           // ac4

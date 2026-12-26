@@ -106,7 +106,7 @@ IcemanCommands* IcemanCommands::construct_for(Player* p, Iceman* i) {
     since_next = 0;
     make_screen_picture(reticle_picture, kIcemanReticuleText);
     reticle_yaw = reticle_pitch = 0;
-    make_beam(&beam, i);
+    beam.construct_for(i);
     victims = {{}, 0, PhysicsArray<uint32_t>::kBorrowed};
     recovers = unknown_ac0 = slow_steps = 0;
     recovery_speed = stall_time = 0;
@@ -116,7 +116,7 @@ IcemanCommands* IcemanCommands::construct_for(Player* p, Iceman* i) {
 void IcemanCommands::destroy_iceman() {
     table = kIcemanCommandsTable;
     free_array(victims);
-    destroy_beam(&beam);
+    beam.destroy();
     destroy_screen_picture(reticle_picture);
     end_iceman_list(&targets);
     destroy_arrow(&marker);
@@ -326,7 +326,7 @@ void IcemanCommands::end_flying(uint32_t level, const Doing*) {
         wants_turn = 0;
         break;
     case Beam:
-        end_beam(guest::to_guest(&beam), 0);
+        beam.show(0);
         no_direction();
         hero->straightened = Iceman::NoArm;
         break;
@@ -341,7 +341,7 @@ void IcemanCommands::end_flying(uint32_t level, const Doing*) {
         break;
     case Unknown6:
         unknown_5d0500(hero.get());
-        put(&body().velocity, beam.unknown_80);
+        put(&body().velocity, unknown_aa0);
         body().speed = length(body().velocity);
         break;
     case Stalls: stall_time = 0; break;
@@ -495,8 +495,8 @@ uint32_t IcemanCommands::turn_around(float seconds) {
     float& duration = guest::ref<float>(guest::to_guest(&notes[1][2]));
     if (!phase) {
         if (given) {
-            const Vector &ahead = m.axes.row[2], &wanted = glide.row[2];
-            side = x87(ahead.z) * wanted.z + x87(ahead.y) * wanted.y + x87(ahead.x) * wanted.x > kZero;
+            const Vector &right = m.axes.row[0], &wanted = glide.row[2];
+            side = x87(right.z) * wanted.z + x87(right.y) * wanted.y + x87(right.x) * wanted.x > kZero;
             half_turn = kStraight;
             const Vector &x = glide.row[0], &y = glide.row[1], &z = glide.row[2];
             put(&half_turn.row[0], {-x.x, -x.y, -x.z, 0});
@@ -568,15 +568,14 @@ uint32_t IcemanCommands::shoot_beam(float seconds) {
         play_on_all(style ? kBraking : kUsual, 0.2f, 1);
         return next_phase();
     }
-    const addr b = guest::to_guest(&beam);
-    if (!(since[2] < kBegins) && !is_beam_on(b)) end_beam(b, 1);
+    if (!(since[2] < kBegins) && !beam.is_on()) beam.show(1);
     if (style != flying().brakes) {
         change(2, 1);
         return 0;
     }
     const x87 to_side = x87(yaw) * kPerDegree + kHalf;
     hero->set_direction_weights(flying().across, to_side < kOne ? (to_side > kZero ? float(to_side) : 0) : 1, 0);
-    if (!beam.misses) hitting = float(x87(seconds) + hitting);
+    if (!beam.victims) hitting = float(x87(seconds) + hitting);
     if (since[1] < float(Attacks::least_beam)) return 1;
     if (is_held(FireBeam) && hitting < float(Attacks::most_beam)) return 1;
     return action_ends(0);
@@ -924,7 +923,7 @@ void IcemanCommands::show_aim() {
         marker.shown = 0;
     }
     update_reticle(seconds);
-    update_beam(&beam, seconds);
+    beam.update(seconds);
 }
 // The stick moves the reticle within a window around the middle; he aims at a place 100 m behind it.
 void IcemanCommands::update_reticle(float seconds) {

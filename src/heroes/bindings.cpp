@@ -1119,6 +1119,21 @@ constexpr port::Binding kNightcrawlerCommands[] = {
     port::registers<&finds_wall, port::At::Eax, port::At::Eax>(0x58dcc0, "heroes::finds_wall"),
 };
 } // namespace
+constexpr port::Binding kIceBeam[] = {
+    method<zge::plain<&IceBeam::construct_for>>(0x59ef30, "heroes::IceBeam::construct_for"),
+    method<zge::plain<&IceBeam::destroy>>(0x59ee10, "heroes::IceBeam::destroy"),
+    method<zge::plain<&IceBeam::is_on>>(0x59ef10, "heroes::IceBeam::is_on"),
+    method<zge::plain<&IceBeam::show>>(0x59eaf0, "heroes::IceBeam::show"),
+    method<zge::plain<&IceBeam::update>>(0x59f3a0, "heroes::IceBeam::update"),
+    method<zge::plain<&IceBeam::show_hit>>(0x59ed00, "heroes::IceBeam::show_hit"),
+    method<zge::plain<&IceBeam::leave_ice>>(0x59eb30, "heroes::IceBeam::leave_ice"),
+    method<zge::plain<&IceBeam::is_way_free>>(0x59f220, "heroes::IceBeam::is_way_free"),
+    method<&add_beam_contact>(0x59f180, "heroes::add_beam_contact"),
+    method<&meet_beam>(0x59ea30, "heroes::meet_beam"),
+    method<&destroy_beam_phantom>(0x59ea70, "heroes::destroy_beam_phantom"),
+    method<&switch_beam_sound>(0x59eda0, "heroes::switch_beam_sound"),
+};
+
 constexpr port::Binding kWolverineCommands[] = {
     method<zge::plain<&WolverineCommands::construct_for>>(0x597e60, "heroes::WolverineCommands::construct_for"),
     method<zge::plain<&WolverineCommands::destroy_parts>>(0x597ff0, "heroes::WolverineCommands::destroy_parts"),
@@ -1198,5 +1213,20 @@ constexpr port::Binding kWolverineCommands[] = {
     port::registers<&set_walking_speed, port::At::None, port::At::Esi, port::At::Ecx>(0x595a10, "heroes::set_walking_speed"),
 };
 
-std::vector<std::span<const port::Binding>> bindings() { return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands}; }
+// The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
+void watch_box(const guest::Call& c, bool after) {
+    if (!after) return;
+    port::garbage(guest::ptr<uint8_t>(c.args[0] + 0xc), 4);
+    port::garbage(guest::ptr<uint8_t>(c.args[0] + 0x1c), 4);
+}
+// Inside of a comparison the original attack step runs, and leaves the direction of the blow in its own stack.
+void watch_attack_step(const guest::Call& c, bool after) {
+    const guest::addr frame = ((guest::to_guest(c.args) - 8) & ~31u) - 0x160;
+    if (after) take_blow_direction(guest::ptr<Vector>(frame + 0x40));
+}
+std::vector<std::span<const port::Binding>> bindings() {
+    port::watch(0x410370, &watch_box);
+    port::watch(0x58e690, &watch_attack_step);
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+}
 } // namespace xmn::heroes

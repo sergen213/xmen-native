@@ -368,9 +368,6 @@ inline constexpr addr kIcemanCommandsTable = 0x7c3c04, kTargetSelectedText = 0x7
 inline constexpr addr kCameraType = 0x822470, kFollowingCameraType = 0x82c814, kFreezableType = 0x828938;
 inline constexpr auto make_arrow = method<void(void*)>(0x5ace30), destroy_arrow = method<void(void*)>(0x5acd80);
 inline constexpr auto set_arrow_place = method<void(void*, const Vector*)>(0x5aceb0);
-inline constexpr auto make_beam = method<void(void*, Iceman*)>(0x59ef30);
-inline constexpr auto destroy_beam = method<void(void*)>(0x59ee10);
-inline constexpr auto update_beam = method<void(void*, float)>(0x59f3a0);
 inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
 inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
 inline constexpr auto make_turn_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6830), make_back_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6cd0);
@@ -509,8 +506,6 @@ inline constexpr auto destroy_trail = method<void(uint8_t*)>(0x5ab790);
 inline constexpr auto show_trail = method<void(uint8_t*, uint32_t)>(0x5ab0f0);
 inline constexpr auto update_trail = method<void(uint8_t*, float)>(0x5abd50);
 inline constexpr auto add_to_trail = method<void(uint8_t*, const Matrix*, float)>(0x5ac990);
-inline constexpr auto is_beam_on = method<uint32_t(addr)>(0x59ef10);
-inline constexpr auto end_beam = method<void(addr, uint32_t)>(0x59eaf0);
 
 // Values of tuning variables that were registered one after the other.
 template <class T> T tuning_array(addr first, uint32_t i) { return guest::ref<T>(first + i * 0x18); }
@@ -600,6 +595,12 @@ inline constexpr auto rotate = plain<void(Vector*, const Quaternion*, const Vect
 inline constexpr auto time_of_animation = plain<uint32_t(uint32_t, float*)>(0x402020);
 inline constexpr auto unknown_4ec6b0 = plain<void(Hero*)>(0x4ec6b0);
 inline constexpr addr kUnknown4df9a0 = 0x4df9a0;
+// The ice beam
+inline constexpr addr kIceBeamTable = 0x7c4210, kIceBeamPhantomTable = 0x7c41c4, kIceMaterials = 0x7c4200, kBeamContactsTable = 0x7c4238;
+inline constexpr Global<float> beam_step{0x82d358};
+inline constexpr auto join_pictures = method<void(uint8_t*, uint8_t*)>(0x44e750);
+inline constexpr auto set_picture_direction = method<void(uint8_t*, uint32_t, const Vector*)>(0x44ebb0);
+inline constexpr auto add_wall_picture = plain<void(const void*)>(0x5b0010);
 // Wolverine's commands
 inline constexpr addr kFighterBaseType = 0x8256dc;
 inline constexpr addr kRememberRun = 0x594f30, kAskForDive = 0x595c10, kWarnOfAttack = 0x595bb0;

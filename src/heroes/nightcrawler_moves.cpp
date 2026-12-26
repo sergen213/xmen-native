@@ -255,6 +255,7 @@ uint32_t NightcrawlerCommands::use_object(float seconds) {
     const auto goes_back = [&] {
         put_hero(hero.get(), &place_before);
         turn_hero_to(hero.get(), &turn_before);
+        forget_turn(*hero->mover);
     };
     if (phase && phase != kLoops) {
         bool interrupted = true;
@@ -290,7 +291,10 @@ uint32_t NightcrawlerCommands::use_object(float seconds) {
         const StackObject<Vector> place;
         if (object.read_place(place.get())) put_hero(hero.get(), place.get());
         const StackObject<Quaternion> turn;
-        if (object.read_turn(turn.get())) turn_hero_to(hero.get(), turn.get());
+        if (object.read_turn(turn.get())) {
+            turn_hero_to(hero.get(), turn.get());
+            forget_turn(*hero->mover);
+        }
         const uint32_t name = object.animation(kWhat);
         uint32_t animation = name ? find_animation_by_hash(name) : 0;
         struct Way { uint32_t phase, animation, mode; };

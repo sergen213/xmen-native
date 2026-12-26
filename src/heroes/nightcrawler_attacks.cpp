@@ -1,8 +1,11 @@
 // Nightcrawler in the air: jumping, falling, vaulting over somebody, and the blows from there.
 #include "heroes/hero_parts.h"
+#include "port/frame.h"
+#include "heroes/physics_original.h"
 #include "heroes/objects.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
+#include <utility>
 
 namespace xmn::heroes {
 using namespace original;
@@ -32,6 +35,16 @@ bool lies_still(Mover* m) { return (at(m, 0x2a0) || at(m, 0x294)) && speed(m) < 
 void stop(Mover* m) {
     set_velocity(m, &*origin);
     speed(m) = 0;
+}
+// The original does not set the direction in which relocation_blow() looks for enemies. It finds what the call before has left at this place
+// of its stack: the direction of the blow that has led there in the same step, or some addresses, which are numbers next to 0.
+float time_of_game() { return guest::ref<float>(guest::to_guest(physics()) + 0xc); }
+float square_length(const Vector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+float g_time = -1;                                 // of the last call
+Vector g_left, g_direction, g_direction_before;    // by the last call; by this one; what this one finds
+bool keep_direction(uint32_t wants, const Vector* d) {
+    if (wants) g_direction = *d;
+    return wants != 0;
 }
 void push_up(Mover* m, float by) {
     const Vector& up = guest::ref<Vector>(kUp);
@@ -63,7 +76,24 @@ void NightcrawlerCommands::leap(float angle, float fast) {
 }
 
 // ---- all of it -----------------------------------------------------------------------------------------------------------------------------
+void take_blow_direction(const Vector* place) {
+    const float square = square_length(*place);
+    g_left = square > 0.99f && square < 1.01f ? *place : Vector{};
+    g_time = time_of_game();
+}
 uint32_t NightcrawlerCommands::attack_step(float seconds) {
+    g_direction_before = g_time == time_of_game() ? g_left : Vector{};
+    g_direction = {};
+    const uint32_t result = attack(seconds);
+    g_left = g_direction;
+    g_time = time_of_game();
+    if (square_length(g_left) > 0) {               // for the original, if the next call is compared with it
+        const Frame frame = Frame::aligned(0x160, 32);
+        *frame.local<Vector>(0x40) = g_left;
+    }
+    return result;
+}
+uint32_t NightcrawlerCommands::attack(float seconds) {
     constexpr uint8_t kFalls = 2;
     call_scream(std::bit_cast<uint32_t>(seconds));
     if (current == kFalls) return reacts_to_hit() ? action ? 1 : fall_down() : 0;
@@ -117,11 +147,11 @@ uint32_t NightcrawlerCommands::leave_wall() {
     if (parts[0] == 2 && !begins_climbing()) return 0;
     if (since[1] > 0 && lands_or_stops()) return 0;
     const StackObject<Vector> direction;
-    if (phase != 3 && wants_punch(direction.get())) {
+    if (phase != 3 && keep_direction(wants_punch(direction.get()), direction.get())) {
         change(1, Unknown0b, kPunches + 1u);
         return 0;
     }
-    if (phase == 1 && wants_kick(direction.get())) {
+    if (phase == 1 && keep_direction(wants_kick(direction.get()), direction.get())) {
         change(1, Unknown0b, kKicks + 1u);
         return 0;
     }
@@ -536,6 +566,7 @@ uint32_t NightcrawlerCommands::relocation_blow(float seconds) {
     if (parts[0] > 2) return 1;
     const StackObject<BlowQuery> query;            // the choice of targets still asks it later
     const StackObject<Vector> direction;
+    Vector* const d = direction.get();
     const port::Temporary<MeleeCombo::Series> series;
     if (!parts[0]) {
         hero->set_used(Power(1), 1);
@@ -565,11 +596,12 @@ uint32_t NightcrawlerCommands::relocation_blow(float seconds) {
         query->hero = keep<Hero>(hero.get());
         query->one = 1;
         query->what = combo.unknown_08_of_step();
-        look_for_targets(hero.get(), direction.get(), guest::to_guest(query.get()), kGroundReach); // in a direction that nobody has set
+        *d = g_direction_before;
+        look_for_targets(hero.get(), d, guest::to_guest(query.get()), kGroundReach);
         advance(3);
     }
-    if (!is_none(since[3]) && !stands_after(hero.get(), seconds) && combo.flags & MeleeCombo::Interrupted && phase == kPunches && wants_punch(direction.get())) combo.want(MeleeCombo::RelocatePunch, ahead, 1);
-    if (wants_relocation(direction.get()) && teleport(direction.get(), Beside, 0)) return 0;
+    if (!is_none(since[3]) && !stands_after(hero.get(), seconds) && combo.flags & MeleeCombo::Interrupted && phase == kPunches && keep_direction(wants_punch(d), d)) combo.want(MeleeCombo::RelocatePunch, ahead, 1);
+    if (keep_direction(wants_relocation(d), d) && teleport(d, Beside, 0)) return 0;
     if (!begins_teleport()) return 0;
     if (combo.can_go_on(&*series, reinterpret_cast<uint32_t*>(query.get()), nullptr) && (*series == MeleeCombo::RelocatePunch || *series == MeleeCombo::RelocateKick)) {
         change(2, *series == MeleeCombo::RelocatePunch ? kPunches : kKicks, 1);

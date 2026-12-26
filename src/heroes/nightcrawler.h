@@ -57,7 +57,7 @@ struct NightcrawlerCommands : Commands {
     uint32_t teleport(Vector* direction, uint32_t kind, uint32_t unknown_2);
     uint32_t teleport_beyond(Vector* direction, uint32_t kind, float distance);
     uint32_t fly_to_place(float seconds);
-    uint32_t move(float seconds), climb_step(float seconds), attack_step(float seconds);
+    uint32_t move(float seconds), climb_step(float seconds), attack_step(float seconds), attack(float seconds);
     uint32_t begins_ground_blow(), begins_air_blow(), begins_teleport_blow_on_ground(), begins_teleport_blow_in_air(), begins_climbing();
     void begin_teleport(), end_teleport();
     uint32_t climbing_animation();
@@ -239,4 +239,5 @@ struct Nightcrawler : Hero {
 static_assert(offsetof(Nightcrawler, tail_state) == 0xf5c && offsetof(Nightcrawler, combo) == 0xf68 && offsetof(Nightcrawler, target) == 0xf74 && offsetof(Nightcrawler, teleport_picture) == 0xf88);
 static_assert(offsetof(Nightcrawler, tail) == 0xf94 && offsetof(Nightcrawler, tail_freedom) == 0xfac && offsetof(Nightcrawler, shadow_flags) == 0xfc0 && offsetof(Nightcrawler, mood) == 0xfcc);
 static_assert(offsetof(Nightcrawler::Target, place) == 0xc0);
+void take_blow_direction(const Vector* place);      // that the original attack_step() has left on its stack
 } // namespace xmn::heroes

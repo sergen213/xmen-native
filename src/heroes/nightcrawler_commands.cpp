@@ -324,10 +324,6 @@ void look_for(TargetChoice* choice, Nightcrawler* n, const Vector* direction, ui
     q->hero = keep(n);
     q->message = message;
     choice->look(q.get());
-    ChoiceQuery& kept = choice->query;             // with the padding that the original has never set
-    port::garbage(&kept.place.w, 4);
-    port::garbage(&kept.direction.w, 4);
-    port::garbage(kept.unknown_44, sizeof kept.unknown_44);
 }
 }
 void look_for_targets(Nightcrawler* n, const Vector* direction, uint32_t message, float reach) { look_for(n->unknown_f7c.get(), n, direction, message, reach, float(x87(reach) * reach), 0); }
@@ -425,13 +421,10 @@ void NightcrawlerCommands::leave_moving(uint32_t level, const Doing* next) {
     }
 }
 
-namespace {
-// begin_way() turns him with a matrix that has these numbers from the stack.
+// Original functions turn a hero with a matrix that has these numbers from the stack.
 void forget_turn(const Mover& m) {
-    port::garbage(&m.axes.row[1].w, 4);
-    port::garbage(&m.axes.row[2].w, 4);
+    for (uint32_t i = 0; i < 3; ++i) port::garbage(&m.axes.row[i].w, 4);
     port::garbage(&m.axes.row[3], sizeof m.axes.row[3]);
-}
 }
 // ---- teleporting -----------------------------------------------------------------------------------------------------------------------
 void NightcrawlerCommands::begin_teleport() {
