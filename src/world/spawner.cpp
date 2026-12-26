@@ -552,7 +552,7 @@ int load_enemy(Spawner* s) {
         for (int32_t k = 0; k < motions.count; ++k) {
             Motion& m = *motions.items.get()[k];
             if (m.is_loaded) continue;
-            old::load_animation(old::animation_named(m.name));
+            old::load_animation(old::animation_banks(), m.name);
             std::snprintf(path->text, sizeof path->text, "%s", old::path_of_animation_bank(m.name));
             char* const end = std::strrchr(path->text, '\\');
             *(end ? end : path->text) = 0;

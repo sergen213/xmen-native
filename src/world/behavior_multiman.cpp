@@ -131,7 +131,7 @@ void show_trail(AIEntity* self, const Vec& place, const Vec& turn) {
     Trail t;
     self->rotation(&*t.start);
     set_axes(&order->matrix, *t.start);
-    t.effect = original::create_effect(&*order);
+    t.effect = create_effect(&*order);
     if (t.effect) {
         const Vec& from = self->position();
         *t.from = {from.x, from.y, from.z, 0};
@@ -246,7 +246,6 @@ void reabsorb_copies(AIEntity* self) {
     choose_multiman_phase(self);
 }
 addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
-    const UnsetEffectFlags unset;
     Local<EffectOrder> order;
     original::construct_effect_order(&*order, name, 0);
     Local<Vec> turn;
@@ -255,7 +254,7 @@ addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
     set_axes(&*matrix, *turn);
     matrix->position = {place.x, place.y, place.z, 0};
     set_effect_matrix(guest::to_guest(&*order), &*matrix);
-    const addr effect = original::create_effect(&*order);
+    const addr effect = create_effect(&*order);
     // The fourth words are never set.
     if (effect) for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
     order->table = original::kEffectOrderTable;

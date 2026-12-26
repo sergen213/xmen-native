@@ -275,7 +275,6 @@ void set_camera(AIEntity* e) {
 }
 }
 AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at) {
-    const UnsetEffectFlags unset;
     const auto& source = *static_cast<const EntitySource*>(source_at);
     Target::construct(reinterpret_cast<Target*>(e), name, source_at);
     e->on_radar = (e->on_radar & ~0xffu) | 1;

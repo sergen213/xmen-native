@@ -118,7 +118,6 @@ template <class W> void hit_what_it_touches(W* w, const Vec& place) {
         event->place[0] = place.x;
         event->place[1] = place.y;
         event->place[2] = place.z;
-        const UnsetEffectFlags unset;
         runner_event(w->owner->tasks.get(), w->owner.get(), &*event);
         w->last_hit = guest::to_guest(entity);
         original::destruct_event(&*event);

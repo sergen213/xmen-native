@@ -121,7 +121,6 @@ void show_hit(MeleeAttackAction* self, AIEntity* entity, Entity* other, const Ve
         hit->material = port::virtual_call<uint32_t>(other, 5);
         hit->attacker = entity->model();
         hit->victim = port::virtual_call<addr>(other, 6);
-        const UnsetEffectFlags unset;
         original::play_hit_effect(entity->definition->effects, &*hit, 1);
     }
 }

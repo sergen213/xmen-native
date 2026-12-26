@@ -203,7 +203,6 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
 static_assert(offsetof(EffectOrder, owner) == 0x88 && sizeof(EffectOrder) == 0xa0);
 namespace original {
 inline constexpr addr kEffectOrderTable = 0x7bb1a4;
-inline addr next_effect() { return guest::ref<addr>(0x4ab1148); }       // that the pool of effects gives out next
 inline constexpr auto construct_hash_entry = plain<void(void*)>(0x404d40);
 inline constexpr auto end_effect_at = method<void(addr effect, addr other)>(0x44e750);
 inline constexpr auto set_effect_kind = method<void(addr effect, uint32_t)>(0x44e7f0);
@@ -211,7 +210,6 @@ inline constexpr auto tell_effect = method<void(addr effect, uint32_t name, cons
 inline uint32_t effect_in_air() { return guest::ref<uint32_t>(0x49c5240); }
 inline uint32_t effect_on_wall() { return guest::ref<uint32_t>(0x49c5260); }
 inline constexpr auto construct_effect_order = method<EffectOrder*(EffectOrder*, uint32_t name, addr owner)>(0x43b140);
-inline constexpr auto create_effect = plain<addr(EffectOrder*)>(0x420200);
 inline constexpr auto figure_owner_memory = plain<addr()>(0x44ddf0);
 inline constexpr auto construct_figure_owner = method<void(addr memory, addr model, int, int)>(0x46b830);
 inline constexpr addr kFigureOwnerTable = 0x7bb16c;
@@ -666,8 +664,8 @@ inline uint32_t& mobiles_living() { return guest::ref<uint32_t>(0x8ca974); }
 inline zge::HashTable& characters() { return guest::ref<zge::HashTable>(0x8d073c); }
 inline constexpr auto find_animation_bank = plain<int(int, int, uint32_t name, int, int)>(0x431a00);
 inline constexpr auto path_of_animation_bank = plain<const char*(uint32_t name)>(0x4328c0);
-inline constexpr auto animation_named = plain<addr(uint32_t name)>(0x432540);
-inline constexpr auto load_animation = plain<void(addr)>(0x432820);
+inline constexpr auto animation_banks = plain<addr()>(0x432540);
+inline constexpr auto load_animation = plain<void(addr banks, uint32_t name)>(0x432820);
 inline constexpr auto construct_character = method<addr(addr memory, uint32_t name, const char* path)>(0x5a4840);
 inline uint32_t& newest_character_effects() { return guest::ref<uint32_t>(0x8c93e0); }
 inline constexpr auto find_script = plain<addr(addr library, uint32_t name)>(0x4313d0);
@@ -854,6 +852,8 @@ inline constexpr auto animation_of_name = plain<addr(const char*)>(0x401790);
 inline constexpr auto name_sound_by_text = method<void(void* sound, const char*, int, int)>(0x60ae80);
 inline constexpr auto sound_for_material = plain<addr(addr sound, uint32_t material)>(0x6014c0);
 inline constexpr auto resolve_sound = method<void(addr slot, addr sound, int)>(0x60a500);
+inline zge::ClassPool& effect_pool() { return guest::ref<zge::ClassPool>(0x4ab1128); }
+inline constexpr port::OriginalAt<addr(void* effect, EffectOrder*), port::At::Eax, port::At::Esi, port::At::Stack> construct_ordered_effect{0x44e030};
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }

@@ -1,3 +1,4 @@
+#include "world/setters.h"
 #include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/weapons_ray.h"
@@ -247,25 +248,22 @@ EffectOrder* construct_named_effect_order(EffectOrder* order, const char* name, 
     return order;
 }
 static addr create_and_forget(EffectOrder& order) {
-    const addr effect = original::create_effect(&order);
+    const addr effect = create_effect(&order);
     order.table = original::kEffectOrderTable;
     if (order.owner) port::virtual_call<void>(guest::ptr(order.owner), 0, 1);
     return effect;
 }
 addr effect_named(const char* name) {
-    const UnsetEffectFlags unset;
     Local<EffectOrder> order;
     construct_named_effect_order(&*order, name, 0);
     return create_and_forget(*order);
 }
 addr effect_without_place(uint32_t name, addr owner) {
-    const UnsetEffectFlags unset;
     Local<EffectOrder> order;
     original::construct_effect_order(&*order, name, owner);
     return create_and_forget(*order);
 }
 addr effect_at(uint32_t name, addr model) {
-    const UnsetEffectFlags unset;
     addr owner = 0;
     if (model) {
         owner = original::figure_owner_memory();
