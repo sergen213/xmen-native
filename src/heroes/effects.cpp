@@ -180,9 +180,13 @@ using Sets = Ptr<ParticleEffect>[kSets][std::size(kParts)];
 Sets& particles() { return guest::ref<Sets>(kIceBoulderParticles); }
 using Slots = Ptr<IceBoulder>[kSlots];
 Slots& armed() { return guest::ref<Slots>(kArmedIceBoulders); }
-void set_filter(addr body, uint32_t group, uint32_t layer) { // bodies of one group do not touch each other
+// Bodies of one group do not touch each other. Havok keeps contacts with padding from the stack.
+void set_filter(const port::Frame& frame, addr body, uint32_t group, uint32_t layer) {
     guest::ref<uint32_t>(body + 0x30) = group << 16 | layer;
-    if (is_in_world(guest::ptr<PhysicsObject>(body))) refresh_filter(physics(), body, 0, 1);
+    if (!is_in_world(guest::ptr<PhysicsObject>(body))) return;
+    Physics* const world = physics();
+    frame.next_call(3);
+    refresh_filter(world, body, 0, 1);
 }
 void show_model(IceBoulder* b, uint32_t on) {
     show_node(model_of(b), on, 1);
@@ -270,34 +274,45 @@ void IceBoulder::place_at(Matrix* at, const Vector* scale_) {
     set_model_opacity(model_of(this), 0xff);
 }
 void disarm_ice_boulders() {
+    const port::Frame frame = port::Frame::plain(8);
     for (const Ptr<IceBoulder>& b : armed())
-        if (b) set_filter(body_of_entity(b.get()), *ice_boulder_group, *ice_boulder_layer);
+        if (b) set_filter(frame, body_of_entity(b.get()), *ice_boulder_group, *ice_boulder_layer);
 }
 void IceBoulder::arm() {
-    enable_node(model_of(this), 1, 1);
+    const port::Frame frame = port::Frame::aligned(0x20);
+    const uint32_t node = model_of(this);
+    frame.next_call(3);
+    enable_node(node, 1, 1);
     const addr body = body_of_entity(this);
     if (!body) return;
     const StackObject<Vector> rest;
+    frame.next_call(0);
     wake_body(body);
+    frame.next_call(1);
     port::virtual_call<void>(motion_of(body).get(), 21, rest.get());
+    frame.next_call(0);
     wake_body(body);
+    frame.next_call(1);
     port::virtual_call<void>(motion_of(body).get(), 22, rest.get());
-    set_filter(body, guest::ref<uint32_t>(guest::to_guest(the_hero()) + 0xd60), *ice_boulder_layer);
+    set_filter(frame, body, guest::ref<uint32_t>(guest::to_guest(the_hero()) + 0xd60), *ice_boulder_layer);
     Ptr<IceBoulder>& slot = armed()[*next_ice_boulder];
     IceBoulder* const before = slot.get();
     slot = keep(this);
     if (++*next_ice_boulder >= kSlots) *next_ice_boulder = 0;
-    if (before) set_filter(body_of_entity(before), *ice_boulder_group, *ice_boulder_layer);
+    if (before) set_filter(frame, body_of_entity(before), *ice_boulder_group, *ice_boulder_layer);
 }
 void IceBoulder::update(float) {
     constexpr uint32_t kFalls = 1, kStops = 2, kMoving = 1, kFallingLayer = 3, kStillLayer = 1;
     static const float kHealthWhenFalling = 100;
+    const port::Frame frame = port::Frame::aligned(0x20);
     if (!(state & Appears)) return;
     const uint32_t request = state / Request;
     if (request == kFalls) {
         const addr body = body_of_entity(this);
-        set_filter(body, *ice_boulder_group, kFallingLayer);
+        set_filter(frame, body, *ice_boulder_group, kFallingLayer);
+        frame.next_call(3);
         set_motion(body, kMoving, 1, 0);
+        frame.next_call(0);
         wake_body(body);
         state &= ~uint32_t(Still);
         reinterpret_cast<HealthState*>(&guest::ref<uint32_t>(guest::to_guest(this) + 0xbc))->set(kHealthWhenFalling);
@@ -307,12 +322,13 @@ void IceBoulder::update(float) {
         state &= Request - 1;
     } else if (request == kStops) {
         const addr body = body_of_entity(this);
-        set_filter(body, *ice_boulder_group, kStillLayer);
+        set_filter(frame, body, *ice_boulder_group, kStillLayer);
+        frame.next_call(3);
         set_motion(body, kFixedMotion, 1, 0);
         state = (state & (Appears | Arms)) | Still;
     }
     if (state & Arms) {
-        arm();
+        frame.inside(0, [&] { arm(); });
         state &= ~uint32_t(Arms);
     }
     if (destroyed() && !port::virtual_call<uint32_t>(this, 34) && *ice_boulder_listener) tell_ice_boulder_listener(*ice_boulder_listener, listener_argument);
