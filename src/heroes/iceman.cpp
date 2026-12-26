@@ -70,7 +70,7 @@ void Iceman::end_effects() {
             original::forget_picture(&f);
         }
     if (trail) {
-        original::destroy_trail(trail.get());
+        trail->destroy();
         zge::operator_delete(trail.get());
         trail = {};
     }
@@ -80,7 +80,7 @@ void Iceman::end_effects() {
 }
 void Iceman::show_effects(uint32_t on) {
     if (frost[1]) original::show_picture(frost[1].get(), on);
-    if (trail) original::show_trail(trail.get(), on);
+    if (trail) trail->show(on);
     IceBeam& beam = static_cast<IcemanCommands*>(own_commands.get())->beam;
     if (!on && beam.is_on()) beam.show(on);
 }
@@ -99,7 +99,7 @@ void Iceman::update_effects(float seconds) {
         original::move_picture(frost[0].get(), hand);
     }
     frame.next_call(1);
-    if (trail) original::update_trail(trail.get(), seconds);
+    if (trail) trail->update(seconds);
 }
 void Iceman::continue_trail(float) {
     static const float kStep = 0.01f;              // square of the distance
@@ -118,7 +118,7 @@ void Iceman::continue_trail(float) {
     const float speed = guest::ref<float>(guest::to_guest(mover.get()) + 0x208);
     const x87 width = (x87(float(IceTuning::trail_fast)) - float(IceTuning::trail_slow)) * speed + float(IceTuning::trail_slow);
     frame.next_call(2);
-    original::add_to_trail(trail.get(), &trail_frame, float(width));
+    trail->move(&trail_frame, float(width));
 }
 void Iceman::set_shield(uint32_t on) {
     if (!body_scene) return;

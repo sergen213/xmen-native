@@ -31,7 +31,7 @@ Ptr<uint8_t> make_beam_picture(const char* name) {
     with_text(name, [&](const char* text) { request_free_picture(r.get(), guest::to_guest(text), 0); });
     uint8_t* const p = make_picture(r.get());
     r->table = kPictureRequestTable;
-    if (uint32_t* const more = r->unknown_88.get()) port::virtual_call<void>(more, 0, 1u);
+    if (uint32_t* const more = r->holder.get()) port::virtual_call<void>(more, 0, 1u);
     return keep(p);
 }
 struct BeamHits : RayHits {
@@ -223,7 +223,7 @@ uint32_t IceBeam::is_way_free(const Vector* from, const Vector* to, Entity* targ
     return free;
 }
 void IceBeam::update(float seconds) {
-    const port::Frame frame = port::Frame::aligned(0x3e0, 32); // for show_hit() and leave_ice()
+    const port::Frame frame = port::Frame::aligned(0x3e0, 32); // for show_hit(), leave_ice() and the wounds
     const auto show = [&](uint32_t which, const Vector* place) { frame.inside(2, [&] { show_hit(which, place); }); };
     constexpr uint32_t kPlays = 1, kEndPlace = 0x165b2f1, kNeverIcy = 5, kIceDamage = 5;
     static const float kGrows = 5, kLeastRadius = 0.0500000007f, kTolerance = 0x1p-23f;
@@ -340,17 +340,21 @@ void IceBeam::update(float seconds) {
                     put(&hit->unknown_30, p.normal);
                     hit->material = ~0u;
                     const StackObject<Damage> damage;
-                    make_damage(damage.get(), float(hero->beam_factor() * float(BeamTuning::damage) * seconds), kIceDamage, guest::to_guest(hero.get()));
+                    const float strength = float(hero->beam_factor() * float(BeamTuning::damage) * seconds);
+                    frame.next_call(3);
+                    make_damage(damage.get(), strength, kIceDamage, guest::to_guest(hero.get()));
                     damage->hit = {guest::to_guest(hit.get())};
                     const StackObject<AttackInfo> attack;
+                    frame.next_call(0);
                     make_attack_info(attack.get());
                     attack->unknown_4c = "iceman.icebeam"_id;
                     put(&attack->place, *place);
                     put(&attack->normal, p.normal);
                     damage->attack = {guest::to_guest(attack.get())};
                     attack->reaction = 0;
-                    port::virtual_call<void>(health, 0, damage.get(), 0u);
-                    hero->award(e, damage->amount, 0);
+                    frame.next_call(2);
+                    port::virtual_call<void>(health, 0, damage.get(), 0u); // the picture of a wound keeps padding from the stack, too
+                    frame.inside(3, [&] { hero->award(e, damage->amount, 0); });
                 }
                 show(shown, place.get());
                 ++shown;

@@ -1,4 +1,6 @@
 #include "heroes/lightning.h"
+#include "heroes/character_effects.h"
+#include "heroes/geometry.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "port/frame.h"
@@ -6,6 +8,7 @@
 
 namespace xmn::heroes {
 using namespace original;
+using namespace geometry;
 namespace {
 using port::addr;
 const float kHalf = 0.5f;
@@ -14,11 +17,6 @@ struct StormTuning {
     static constexpr Tuning<uint32_t> bolts_9{0x8d0e60}, bolts{0x8d0e48};
     static constexpr Tuning<float> charge{0x8d0de8}, cost{0x8d0e00}, charge_9{0x8d0e18}, cost_9{0x8d0e30}, single{0x8d0e78}, many{0x8d0e90}, single_9{0x8d0ea8}, many_9{0x8d0ec0}, delay{0x8d0f08};
 };
-void put(Vector* to, const Vector& v) {
-    to->x = v.x;
-    to->y = v.y;
-    to->z = v.z;
-}
 void set_mode(uint32_t mode) {
     *storm_mode = mode;
     if (mode != Ends) *storm_mode_time = *storm_mode_part = 0;
@@ -38,20 +36,6 @@ template <class T> T& at(void* object, uint32_t offset) { return guest::ref<T>(g
 void place_picture(void* picture_or_request, const Vector& v) {
     put(&at<Vector>(picture_or_request, 0x70), v);
     at<uint16_t>(picture_or_request, 0x90) |= kPlaced;
-}
-uint8_t* new_picture(const char* name, const Vector* place) {
-    const StackObject<PictureRequest> r;
-    with_text(name, [&](const char* text) { request_free_picture(r.get(), guest::to_guest(text), 0); });
-    if (place) place_picture(r.get(), *place);
-    uint8_t* const p = make_picture(r.get());
-    r->table = kPictureRequestTable;
-    if (uint32_t* const more = r->unknown_88.get()) port::virtual_call<void>(more, 0, 1u);
-    return p;
-}
-void drop_picture(Ptr<uint8_t>* p) {               // it lasts as long as somebody counts it
-    if (!*p) return;
-    --at<uint32_t>(p->get(), 0x10c);
-    forget_picture(p);
 }
 float length_between(const Vector& from, const Vector& to) {
     const x87 x = x87(to.x) - from.x, y = x87(to.y) - from.y, z = x87(to.z) - from.z;
@@ -264,8 +248,8 @@ ElectricArc* ElectricArc::create(uint32_t index_, const Vector* from_, const Vec
     middle = {float((x87(to.x) + from.x) * kHalf), float((x87(to.y) + from.y) * kHalf), float((x87(to.z) + from.z) * kHalf), length_between(from, to)};
     sounds = keep(sounds_);
     if (sounds) update_steps(guest::to_guest(this), guest::to_guest(sounds.get()), 1, &from, 0, 1, 1, 0, 0, 0, 0, 1, 0);
-    keep_picture(&end, new_picture("NuclearB_Trap_Target", nullptr));
-    keep_picture(&strip, new_picture("NuclearB_Trap_Lightning", nullptr));
+    keep_picture(&end, new_picture("NuclearB_Trap_Target"));
+    keep_picture(&strip, new_picture("NuclearB_Trap_Lightning"));
     if (!end || !strip) return this;
     join_pictures(strip.get(), end.get());
     place_picture(end.get(), to);

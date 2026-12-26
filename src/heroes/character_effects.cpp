@@ -1,0 +1,244 @@
+#include "heroes/character_effects.h"
+#include "heroes/geometry.h"
+#include "heroes/original.h"
+#include "heroes/original_scenes.h"
+#include "zge/memory.h"
+#include "zge/string.h"
+#include "zge/xml.h"
+#include "zge/xml_loader.h"
+
+namespace xmn::heroes {
+using namespace original;
+using port::addr;
+namespace {
+using zge::x87;
+enum PictureFlags : uint16_t { Follows = 3, Usual = 2, Placed = 0x200 };
+void read_text(zge::String* to, const zge::XmlDocument& xml, const char* name) {
+    const zge::TemporaryString raw, clean;
+    xml.attribute(&*raw, name);
+    zge::trimmed(&*clean, *raw);
+    to->assign(*clean);
+}
+uint8_t* show_requested(PictureRequest* r) {
+    uint8_t* const made = make_picture(r);
+    r->table = kPictureRequestTable;
+    if (uint32_t* const holder = r->holder.get()) port::virtual_call<void>(holder, 0, 1u);
+    return made;
+}
+const Vector* voice_place(uint32_t model) { return guest::ptr<const Vector>(model + 0x10); }
+template <class F> void take_all(zge::HashTable* table, F&& f) {
+    for (zge::HashEntry* e = zge::first(table); e;) {
+        zge::HashEntry* const next = zge::following(table, e);
+        f(e);
+        e = next;
+    }
+    zge::destroy(table);
+}
+}
+
+CharacterEffects* effects_of(const Hero* f) { return guest::ref<Ptr<CharacterEffects>>(guest::to_guest(f) + 0xd68).get(); }
+PictureRequest* request_picture(PictureRequest* r, uint32_t name, uint32_t model) {
+    r->table = kPictureRequestTable;
+    r->place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+    r->name = name;
+    r->unknown_8c = 0;
+    r->holder = {};
+    if (uint32_t* const holder = model ? take_holder() : nullptr) {
+        make_holder(holder, model, 0, 0);
+        holder[0] = kModelHolderTable;
+        holder[7] = model;
+        r->holder = keep(holder);
+    }
+    r->unknown_80 = 0;
+    zge::create(&r->unknown_20);
+    r->flags = Usual;
+    return r;
+}
+uint8_t* new_picture(const char* name, const Vector* place) {
+    const StackObject<PictureRequest> r;
+    with_text(name, [&](const char* text) { request_free_picture(r.get(), guest::to_guest(text), 0); });
+    if (place) {
+        geometry::put(&r->place.row[3], *place);
+        r->flags |= Placed;
+    }
+    return show_requested(r.get());
+}
+void drop_picture(Ptr<uint8_t>* p) {
+    if (!*p) return;
+    --guest::ref<uint32_t>(guest::to_guest(p->get()) + 0x10c);
+    forget_picture(p);
+}
+
+CharacterEffects* CharacterEffects::create(uint32_t name, const char* file) {
+    zge::create(static_cast<zge::HashEntry*>(this));
+    key = name;
+    combat = type_of_text(name, ".CombatFX");
+    event_scenes = type_of_text(name, ".EventFX");
+    constexpr uint32_t kBuckets = 10;
+    zge::create(&events, kBuckets);
+    *events_being_read = keep(&events);
+    scope = combat;
+    set_scope_library(scope);
+    read_effects_file(*effect_files, file, 0, 1);
+    add_library(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get(), scope, kNoText);
+    if (const void* const scene = scene_of_library(scope, type_of_text(0, "CharacterFX"))) {
+        Director* const made = new_free_director(scene);
+        made->unknown_3c = 0;
+        made->start();
+    }
+    zge::insert(&*character_effects, this);
+    unknown_20 = 0;
+    *events_being_read = {};
+    unknown_2c = 0;
+    return this;
+}
+void CharacterEffects::destroy() {
+    zge::remove(&*character_effects, this);
+    take_all(&events, [](zge::HashEntry* e) { zge::operator_delete(e); });
+}
+void destroy_all_character_effects() {
+    take_all(&*character_effects, [](zge::HashEntry* e) {
+        static_cast<CharacterEffects*>(e)->destroy();
+        zge::operator_delete(e);
+    });
+}
+uint32_t CharacterEffects::find_sounds(uint32_t name) const { return sounds_of_attack(name, combat); }
+CharacterEvent* CharacterEffects::find_event(uint32_t name) const { return static_cast<CharacterEvent*>(zge::find(&events, name)); }
+
+uint32_t CharacterEffects::show_effect(uint32_t name, const SoundRequest* s) {
+    static const float kNothing = 9.99999975e-06f;
+    const StackObject<PictureRequest> r;
+    request_picture(r.get(), name, s->other_model);
+    r->flags &= uint16_t(~Follows);
+    if (const Vector* const place = s->place.get()) {
+        const Vector* const v = s->velocity.get();
+        if (v && x87(v->x) * v->x + x87(v->y) * v->y + x87(v->z) * v->z > kNothing) {
+            const StackObject<Vector> back;
+            back->x = -v->x;
+            back->y = -v->y;
+            back->z = -v->z;
+            stand_on(&r->place, back.get());
+        }
+        r->place.row[3].x = place->x;
+        r->place.row[3].y = place->y;
+        r->place.row[3].z = place->z;
+    }
+    last_picture = keep(show_requested(r.get()));
+    return 1;
+}
+uint32_t CharacterEffects::play(const SoundRequest* s, bool shows) {
+    struct Sound { uint32_t voice[2], effect; };
+    struct Sounds { uint32_t unknown_00; Ptr<Sound> all; uint8_t kind; };
+    enum Kind : uint8_t { Only = 1, WithEffect, Many };
+    const Sounds* const found = static_cast<const Sounds*>(sounds_of_surface(s->sounds, s->surface, "Default"_id));
+    if (!found || found->kind < Only || found->kind > Many) return 0;
+    Sound* const sound = found->all.get() + (found->kind == Many ? s->which : 0);
+    play_voice(reinterpret_cast<Voice*>(sound), guest::to_guest(s->place.get()), guest::to_guest(s->velocity.get()), 0, 1);
+    if (found->kind != Only && shows) show_effect(sound->effect, s);
+    return 1;
+}
+void CharacterEffects::play_sound(uint32_t sounds, const Vector* place, const Vector* velocity, const Vector* normal, uint32_t surface, uint32_t which) {
+    const StackObject<SoundRequest> s;
+    *s = {sounds, {guest::to_guest(place)}, {guest::to_guest(velocity)}, {guest::to_guest(normal)}, surface, which, 0, 0};
+    play(s.get(), true);
+}
+uint32_t CharacterEffects::show_event(const CharacterEvent* e, uint32_t model, Ptr<uint8_t>* picture, uint32_t flags) {
+    if (e->picture) {
+        const StackObject<PictureRequest> r;
+        request_picture(r.get(), e->picture, model);
+        r->flags |= uint16_t(flags);
+        uint8_t* const made = show_requested(r.get());
+        if (picture) *picture = keep(made);
+    }
+    if (e->sound) {
+        const StackObject<Voice> v;
+        make_voice(v.get(), 0);
+        load_voice(v.get(), e->sound, 0, 1);
+        play_voice(v.get(), guest::to_guest(voice_place(model)), 0, 0, 1);
+        forget_voice(v.get());
+    }
+    return 1;
+}
+uint32_t CharacterEffects::play_event(uint32_t name, uint32_t model, Ptr<uint8_t>* picture, uint32_t flags) {
+    if (const CharacterEvent* const e = find_event(name)) return show_event(e, model, picture, flags);
+    if (picture) *picture = {};
+    return 0;
+}
+
+// ---- files ----------------------------------------------------------------------------------------------------------------------------
+bool read_character_events(uint32_t, zge::XmlDocument* xml, uint32_t target, uint32_t argument) {
+    return xml->into() && port::virtual_call<bool>(readers(), 1, xml, target, xml->hashed_name(), argument, 1u);
+}
+bool read_character_scenes(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) { // the scenes for how strong the hero has become
+    const uint8_t strength = upgrade_of(Who(*chosen_hero), 1);
+    const zge::TemporaryString text("");
+    const auto load = [&](const char* attribute) {
+        read_text(&*text, *xml, attribute);
+        return load_scenes(scene_file(type_of_text(0, text->text.get())));
+    };
+    read_text(&*text, *xml, strength < 2 ? "UpgradeScene1" : strength < 4 ? "UpgradeScene2" : "UpgradeScene3");
+    if (!text->length || !load_scenes(scene_file(type_of_text(0, text->text.get())))) load("Scene");
+    return true;
+}
+bool read_character_event(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) {
+    if (!*events_being_read) return true;
+    const zge::TemporaryString text("");
+    read_text(&*text, *xml, "name");
+    auto* const e = static_cast<CharacterEvent*>(zge::operator_new(sizeof(CharacterEvent)));
+    if (e) {
+        const uint32_t name = type_of_text(0, text->text.get());
+        zge::create(static_cast<zge::HashEntry*>(e));
+        e->key = name;
+        e->picture = e->sound = 0;
+    }
+    zge::insert(events_being_read->get(), e);
+    read_text(&*text, *xml, "vfx");
+    if (text->length) e->picture = type_of_text(0, text->text.get());
+    read_text(&*text, *xml, "sound");
+    if (text->length) e->sound = type_of_text(0, text->text.get());
+    return true;
+}
+
+// ---- blur -----------------------------------------------------------------------------------------------------------------------------
+void make_blur() {
+    auto* const b = static_cast<Blur*>(zge::operator_new(sizeof(Blur)));
+    if (b) *b = {};
+    *blur = keep(b);
+}
+void destroy_blur() {
+    if (Blur* const b = blur->get()) {
+        zge::operator_delete(b);
+        *blur = {};
+    }
+    end_screen_blur(screen_effects->get());
+}
+void start_blur(uint32_t strength) {
+    (*blur)->fades = 0;
+    begin_screen_blur(screen_effects->get(), strength);
+}
+void stop_blur(float seconds) {
+    const uint8_t strength = screen_effects->get()[0x104];
+    Blur* const b = blur->get();
+    b->now = strength;
+    b->seconds = seconds;
+    b->fades = 1;
+    b->from = strength;
+}
+void update_blur(float seconds) {
+    static const float kFull = 1, kMost = 255;
+    Blur* const b = blur->get();
+    if (!b->fades) return;
+    if (b->now == 0) {
+        end_screen_blur(screen_effects->get());
+        b->fades = 0;
+        return;
+    }
+    x87 part = x87(seconds) / b->seconds;
+    if (part > kFull) part = kFull;
+    x87 now = part * -b->from + b->now;
+    if (!(now < kMost)) now = kMost;
+    else if (now < 0) now = 0;
+    b->now = float(now);
+    set_screen_blur(screen_effects->get(), uint32_t(int64_t(now)));
+}
+} // namespace xmn::heroes

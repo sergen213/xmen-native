@@ -65,8 +65,7 @@ Director* start_scene_named(uint32_t name, Hero* at) {
     made->start();
     return made;
 }
-uint8_t* voice_of(Hero* h) { return guest::ref<Ptr<uint8_t>>(guest::to_guest(h) + 0xd68).get(); }
-void play_smoke_event(Hero* h, uint32_t name, uint32_t picture) { play_event(voice_of(h), name, h->model(), picture, 0); }
+void play_smoke_event(Hero* h, uint32_t name, uint32_t picture) { effects_of(h)->play_event(name, h->model(), guest::ptr<Ptr<uint8_t>>(picture), 0); }
 }
 
 TeleportSmoke* TeleportSmoke::create() {
@@ -173,7 +172,7 @@ void update_teleport_smoke(float seconds) {
     set_material_opacity(uint32_t(int32_t(opacity)));
 }
 void vanish(Hero* h, uint32_t particles, uint32_t screen, uint32_t kind) {
-    if (!*smoke_uses_voice && voice_of(h) && has_event(voice_of(h), "TeleBamfEnter"_id)) *smoke_uses_voice = 1;
+    if (!*smoke_uses_voice && effects_of(h) && effects_of(h)->find_event("TeleBamfEnter"_id)) *smoke_uses_voice = 1;
     if (kind == Smoke::Third) {
         *current_smoke = {};
         if (!*smoke_uses_voice) start_scene_named(0x3e70924, h);

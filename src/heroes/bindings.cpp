@@ -1419,6 +1419,73 @@ constexpr port::Binding kLightning[] = {
     function<&make_electric_arcs>(0x5a8630, "heroes::make_electric_arcs"),
 };
 
+constexpr port::Binding kCharacterEffects[] = {
+    method<zge::plain<&CharacterEffects::find_sounds>>(0x5a4710, "heroes::CharacterEffects::find_sounds"),
+    method<zge::plain<&CharacterEffects::find_event>>(0x5a4730, "heroes::CharacterEffects::find_event"),
+    method<zge::plain<&CharacterEffects::create>>(0x5a4840, "heroes::CharacterEffects::create"),
+    method<zge::plain<&CharacterEffects::show_effect>>(0x5a4930, "heroes::CharacterEffects::show_effect"),
+    method<zge::plain<&CharacterEffects::play>>(0x5a4a40, "heroes::CharacterEffects::play"),
+    method<zge::plain<&CharacterEffects::show_event>>(0x5a4b20, "heroes::CharacterEffects::show_event"),
+    method<zge::plain<&CharacterEffects::play_event>>(0x5a4bd0, "heroes::CharacterEffects::play_event"),
+    method<zge::plain<&CharacterEffects::play_sound>>(0x5a4c20, "heroes::CharacterEffects::play_sound"),
+    method<zge::plain<&CharacterEffects::destroy>>(0x5a4e50, "heroes::CharacterEffects::destroy"),
+    method<&request_picture>(0x5a4750, "heroes::request_picture"),
+    method<&read_character_events>(0x5a4800, "heroes::read_character_events"),
+    method<&read_character_scenes>(0x5a4c70, "heroes::read_character_scenes"),
+    method<&read_character_event>(0x5a4f30, "heroes::read_character_event"),
+    function<&destroy_all_character_effects>(0x5a5170, "heroes::destroy_all_character_effects"),
+    function<&make_blur>(0x5a45a0, "heroes::make_blur"),
+    function<&destroy_blur>(0x5a45d0, "heroes::destroy_blur"),
+    function<&update_blur>(0x5a4600, "heroes::update_blur"),
+    function<&start_blur>(0x5a46b0, "heroes::start_blur"),
+    function<&stop_blur>(0x5a46d0, "heroes::stop_blur"),
+};
+constexpr port::Binding kLightningStrips[] = {
+    method<zge::plain<&LightningStrip::set_unknown_80>>(0x5a37a0, "heroes::LightningStrip::set_unknown_80"),
+    method<zge::plain<&LightningStrip::get_unknown_80>>(0x5a37c0, "heroes::LightningStrip::get_unknown_80"),
+    method<zge::plain<&LightningStrip::set_size>>(0x5a37e0, "heroes::LightningStrip::set_size"),
+    method<zge::plain<&LightningStrip::set_width>>(0x5a3800, "heroes::LightningStrip::set_width"),
+    method<zge::plain<&LightningStrip::set_color>>(0x5a3820, "heroes::LightningStrip::set_color"),
+    method<zge::plain<&LightningStrip::set_faded_ends>>(0x5a3850, "heroes::LightningStrip::set_faded_ends"),
+    method<zge::plain<&LightningStrip::draw>>(0x5a3890, "heroes::LightningStrip::draw"),
+    method<zge::plain<&LightningStrip::set_ends>>(0x5a38c0, "heroes::LightningStrip::set_ends"),
+    method<zge::plain<&LightningStrip::choose_steps>>(0x5a38f0, "heroes::LightningStrip::choose_steps"),
+    method<zge::plain<&LightningStrip::create>>(0x5a3e60, "heroes::LightningStrip::create"),
+    method<zge::plain<&LightningStrip::destroy>>(0x5a3fd0, "heroes::LightningStrip::destroy"),
+    method<zge::plain<&LightningStrip::place_points>>(0x5a4000, "heroes::LightningStrip::place_points"),
+    function<&new_lightning_strip>(0x5a3e10, "heroes::new_lightning_strip"),
+    function<&free_lightning_strip>(0x5a3e40, "heroes::free_lightning_strip"),
+};
+
+constexpr port::Binding kIceTrail[] = {
+    method<zge::plain<&IceSled::appear>>(0x5a9d30, "heroes::IceSled::appear"),
+    method<zge::plain<&IceSled::hide>>(0x5a9d90, "heroes::IceSled::hide"),
+    method<zge::plain<&IcePiece::apply_opacity>>(0x5a9dc0, "heroes::IcePiece::apply_opacity"),
+    method<zge::plain<&IceTrail::is_held>>(0x5a9e10, "heroes::IceTrail::is_held"),
+    method<zge::plain<&IceSled::follow>>(0x5a9f60, "heroes::IceSled::follow"),
+    method<zge::plain<&IcePiece::appear>>(0x5aa940, "heroes::IcePiece::appear"),
+    method<zge::plain<&IcePiece::vanish>>(0x5aaa30, "heroes::IcePiece::vanish"),
+    method<zge::plain<&IcePiece::release>>(0x5aaa80, "heroes::IcePiece::release"),
+    function<&break_piece>(0x5aab20, "heroes::break_piece"),
+    method<zge::plain<&IcePiece::fall>>(0x5aad40, "heroes::IcePiece::fall"),
+    method<zge::plain<&IceTrail::clear>>(0x5aada0, "heroes::IceTrail::clear"),
+    method<zge::plain<&IceTrail::drop_oldest>>(0x5aaec0, "heroes::IceTrail::drop_oldest"),
+    method<zge::plain<&IceTrail::begin>>(0x5aaf60, "heroes::IceTrail::begin"),
+    method<zge::plain<&IceTrail::pause>>(0x5aafd0, "heroes::IceTrail::pause"),
+    method<zge::plain<&IceTrail::show>>(0x5ab0f0, "heroes::IceTrail::show"),
+    method<zge::plain<&IceTrail::drop_loose>>(0x5ab190, "heroes::IceTrail::drop_loose"),
+    function<&drop_broken>(0x5ab1f0, "heroes::drop_broken"),
+    port::registers<&tilt_of, port::At::None, port::At::Esi, port::At::Edi>(0x5ab200, "heroes::tilt_of"),
+    method<zge::plain<&IcePiece::create>>(0x5ab510, "heroes::IcePiece::create"),
+    method<zge::plain<&IcePiece::update>>(0x5ab5d0, "heroes::IcePiece::update"),
+    method<zge::plain<&IceTrail::destroy>>(0x5ab790, "heroes::IceTrail::destroy"),
+    method<zge::plain<&IceTrail::load>>(0x5ab7c0, "heroes::IceTrail::load"),
+    method<zge::plain<&IceTrail::update>>(0x5abd50, "heroes::IceTrail::update"),
+    method<zge::plain<&IceTrail::add>>(0x5ac150, "heroes::IceTrail::add"),
+    method<zge::plain<&IceTrail::create>>(0x5ac940, "heroes::IceTrail::create"),
+    method<zge::plain<&IceTrail::move>>(0x5ac990, "heroes::IceTrail::move"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1433,6 +1500,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

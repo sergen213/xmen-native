@@ -444,7 +444,7 @@ void request_teleport_picture(Nightcrawler* n) {
     at(r.get(), 0x28) = name;
     keep_picture(&n->teleport_picture, make_picture(r.get()));
     r->table = kPictureRequestTable;
-    if (uint32_t* const more = r->unknown_88.get()) port::virtual_call<void>(more, 0, 1u);
+    if (uint32_t* const more = r->holder.get()) port::virtual_call<void>(more, 0, 1u);
 }
 
 // ---- Iceman ------------------------------------------------------------------------------------------------------------------------------
@@ -517,8 +517,8 @@ void switch_trail(Iceman* i, uint32_t on) {
     }
     auto& sound = at<uint8_t>(i, 0x10b0);
     sound = uint8_t((sound & ~1) | (on != 0));
-    if (i->trail_on) begin_trail(i->trail.get(), i);
-    else pause_trail(i->trail.get());
+    if (i->trail_on) i->trail->begin(i);
+    else i->trail->pause();
 }
 
 // Six animations are mixed: straight ahead, left, right, and the other three for flying upside down (?). `frozen` is one more, that keeps

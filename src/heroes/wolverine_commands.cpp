@@ -78,11 +78,11 @@ void WolverineCommands::prepare() {
         h->commands = hero->commands;
     }
     heartbeat = keep(h);
-    uint8_t* const groups = at<Ptr<uint8_t>>(hero.get(), 0xd68).get();
+    const CharacterEffects* const groups = effects_of(hero.get());
     for (uint32_t i = 0; i < kBlows; ++i) {
         WolverineBlow& b = blows()[i];
-        b.sounds = groups ? find_attack_sounds(groups, b.name) : 0;
-        if (groups && !b.sounds) b.sounds = find_attack_sounds(at<Ptr<uint8_t>>(hero.get(), 0xd68).get(), usual);
+        b.sounds = groups ? groups->find_sounds(b.name) : 0;
+        if (groups && !b.sounds) b.sounds = groups->find_sounds(usual);
     }
 }
 void WolverineCommands::reset_listener() {
@@ -364,7 +364,7 @@ void WolverineCommands::set_claws(uint32_t out, uint32_t sounds) {
     claws = uint8_t(out);
     if (on) {
         claws_left = stay_out;
-        if (!claw_flash) play_event(at<Ptr<uint8_t>>(hero.get(), 0xd68).get(), "ClawFlash"_id, hero->model(), guest::to_guest(&claw_flash), 0);
+        if (!claw_flash) effects_of(hero.get())->play_event("ClawFlash"_id, hero->model(), reinterpret_cast<Ptr<uint8_t>*>(&claw_flash), 0);
     } else if (claw_flash) {
         stop_effect(claw_flash);
         claw_flash = 0;

@@ -284,7 +284,7 @@ void Nightcrawler::set_punch_radius(float radius) { punch_shape->radius = radius
 void Nightcrawler::play_sound(uint32_t series, const Vector* place, const Vector* velocity, uint32_t surface, uint32_t, Entity* other, uint32_t which) {
     const uint32_t sounds = combo->sounds_of(series);
     if (!sounds) return;
-    const port::Temporary<original::SoundRequest> request;
+    const port::Temporary<SoundRequest> request;
     request->sounds = sounds;
     request->place = {guest::to_guest(place)};
     request->velocity = {guest::to_guest(velocity)};
@@ -293,7 +293,7 @@ void Nightcrawler::play_sound(uint32_t series, const Vector* place, const Vector
     request->model = model();
     request->other_model = other ? other->model() : 0;
     request->which = which;
-    original::play_attack_sound(guest::ref<Ptr<uint8_t>>(guest::to_guest(this) + 0xd68).get(), &*request, 1);
+    effects_of(this)->play(&*request, true);
 }
 // Collects what hits him; the mover works it off in the next step.
 uint32_t Nightcrawler::take_damage(const Damage* damage) {
