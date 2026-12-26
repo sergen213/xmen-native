@@ -211,4 +211,27 @@ void load_mobile_definition(MobileDefinitions* all, MobileDefinition* d, const c
     }
     d->is_loaded = 1;
 }
+void forget_mobile_definitions(MobileDefinitions* all) {
+    const auto count = [&] { return guest::ref<int32_t>(all->map + 4); };
+    while (count()) {
+        const addr at = old::first_key(all->map);
+        if (MobileDefinition* const d = guest::ptr<MobileDefinition>(old::value_of_key(all->map, at))) {
+            old::destruct_mobile_sounds(&d->sound_parts);
+            d->sounds = old::kNoMobileSoundsTable;
+            zge::operator_delete(d);
+        }
+        old::remove_key(all->map, at);
+    }
+    if (!all->map) return;
+    old::destruct_map(all->map);
+    old::release_physics_block(all->map, 0xc, 0x19);
+}
+void delete_mobile_definitions() {
+    Ptr<MobileDefinitions>& all = old::all_mobile_definitions();
+    if (all) {
+        forget_mobile_definitions(all.get());
+        zge::operator_delete(all.get());
+    }
+    all = {};
+}
 } // namespace xmn::world

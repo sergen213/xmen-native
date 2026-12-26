@@ -1,5 +1,6 @@
 #include "world/attack_group.h"
 #include "world/behavior_tree.h"
+#include "world/spawner.h"
 #include "world/task_runner.h"
 
 namespace xmn::world {
@@ -9,20 +10,19 @@ constexpr uint32_t kFightMask = 0x1c;                      // branches of the be
 constexpr uint32_t kChangeSpawns = 0x41d1548;              // message to a spawner: that many more
 uint32_t whole(uint32_t v) { return v; }
 }
-struct GroupSpawner {
-    template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
-    bool is_finished() { return call<bool>(30); }
-    uint32_t left() { return call<uint32_t>(31); }         // that it may still make
-    uint32_t living() { return call<uint32_t>(32); }
-    uint32_t most_at_once() { return call<uint32_t>(33); }
-    int has_no_limit() { return call<int>(34); }
-    int keeps_spawns() { return call<int>(35); }
+struct GroupSpawner : Spawner {
+    bool is_finished() { return call<bool>(IsDone); }
+    uint32_t most_living() { return call<uint32_t>(Most); }
+    uint32_t living() { return call<uint32_t>(Spawned); }
+    uint32_t most_at_once() { return call<uint32_t>(Total); }
+    int has_no_limit() { return call<int>(HasNoLimit); }
+    int keeps_spawns() { return call<int>(CountLiving); }
     void change(int32_t by) { call<void>(8, kChangeSpawns, by); }
-    void enable(int on) { original::enable_spawner(this, on); }
+    void enable(int on) { enable_spawner(this, uint32_t(on)); }
     // How many it can make now.
     uint32_t room() {
         const uint32_t most = most_at_once(), free = most - living();
-        if (left() < free) return left();
+        if (most_living() < free) return most_living();
         const uint32_t again = most_at_once();
         return again - living();
     }
@@ -134,12 +134,12 @@ void share_spawns(AttackGroup* g) {
         GroupSpawner* const s = p.spawner.get();
         if (!s) continue;
         if (s->is_finished() && !s->keeps_spawns()) {
-            if (const uint32_t left = s->left()) {
-                spare += s->left();
+            if (const uint32_t left = s->most_living()) {
+                spare += s->most_living();
                 s->change(-int32_t(left));
             }
         } else if (!s->has_no_limit()) wanted += s->room();
-        else wanted = s->left();                           // forgets the ones before, as in the original
+        else wanted = s->most_living();                           // forgets the ones before, as in the original
     }
     if (!spare || !wanted) return;
     const uint32_t shared = std::min(spare, wanted);
@@ -149,7 +149,7 @@ void share_spawns(AttackGroup* g) {
         GroupSpawner* const s = p.spawner.get();
         if (!s || s->is_finished()) continue;
         int32_t more = 0;
-        const uint32_t room = s->has_no_limit() ? s->left() : s->room();
+        const uint32_t room = s->has_no_limit() ? s->most_living() : s->room();
         for (uint32_t i = 0; i < room && given != shared; ++i, ++asked)
             if (random_part() * whole(wanted - asked) < whole(shared - given)) ++more, ++given;
         s->change(more);

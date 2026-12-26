@@ -52,6 +52,8 @@ MobileDefinitions* mobile_definitions();
 MobileDefinition* mobile_definition(MobileDefinitions*, const char* name); // reads the file at the first time
 MobileDefinition* add_mobile_definition(MobileDefinitions*, const char* name);
 void load_mobile_definition(MobileDefinitions*, MobileDefinition*, const char* path);
+void forget_mobile_definitions(MobileDefinitions*);
+void delete_mobile_definitions();
 int enter_mobile_section(void* unused, zge::XmlDocument*, const char* root, const char* section);
 
 struct MobileOrder {                                       // what a spawner wants

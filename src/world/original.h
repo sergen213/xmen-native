@@ -1,6 +1,9 @@
 #pragma once
 // Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
 #include "world/physics_original.h"
+#include "zge/containers.h"
+
+namespace xmn::zge { struct Pack; struct SceneObject; }
 
 namespace xmn::world {
 struct AIEntity;
@@ -435,7 +438,6 @@ inline constexpr auto properties_of = method<addr(void* entity)>(0x412980);
 inline constexpr auto flag_property = plain<uint8_t(addr properties, int kind, uint32_t bit)>(0x434990);
 inline constexpr auto number_property = plain<uint32_t(addr properties, int kind, uint32_t at)>(0x4349e0);
 inline constexpr auto float_property = plain<float(addr properties, int kind, uint32_t at)>(0x434a00);
-inline constexpr auto enable_spawner = method<void(void*, int on)>(0x506c50);
 inline constexpr auto mask_members = method<void(void* group, uint32_t key)>(0x537e50);
 inline constexpr auto report_missing = plain<void(const char* text, int)>(0x505ed0);
 
@@ -654,6 +656,41 @@ inline const MobileBehaviorKind (&mobile_behavior_kinds())[3] { return guest::re
 inline uint8_t& mobile_warned() { return guest::ref<uint8_t>(0x8ca968); }
 inline constexpr auto properties_of_path = plain<addr(addr path)>(0x438f60);
 inline constexpr auto construct_simple_phantom = method<addr(addr memory, void* entity, addr shape, const Matrix* place, int kind)>(0x463550);
+// ---- spawners
+inline constexpr addr kSpawnerTable = 0x7b987c, kSpawnerWatcherTable = 0x7b986c, kEnemySpawnerTable = 0x7b749c, kEnemySpawnerWatcherTable = 0x7b7490, kMobileSpawnerTable = 0x7b8e84,
+    kMobileSpawnerWatcherTable = 0x7b8e78, kAddSpawnPoint = 0x507160;
+inline constexpr addr kFigureLoaderTable = 0x7b7484, kEnemyFigureLoaderTable = 0x7b75a0, kMobileFigureLoaderTable = 0x7b8f6c, kLibraryWasRead = 0x4ee910;
+inline constexpr addr kFarSight = 0x51aa50, kEndlessSight = 0x51a820, kUnlimitedSight = 0x51a970, kNearSight = 0x519df0;
+inline constexpr auto properties_of_object = plain<addr(const zge::SceneObject*)>(0x4664e0);
+inline constexpr auto properties_of_graphic = plain<addr(addr object)>(0x4dc6c0);
+inline constexpr auto text_of_object = plain<const char*(void* graphic)>(0x42e550);
+inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
+inline constexpr auto figure_named = plain<addr(int, uint32_t name)>(0x431ab0);
+inline constexpr auto figure_from_memory = plain<addr(int, uint32_t name, addr memory, uint32_t bytes)>(0x432c20);
+inline constexpr auto finish_loader = plain<void(void* loader)>(0x507090);
+inline constexpr auto construct_catalog = method<void(void*, addr done, void* context)>(0x5feb80);
+inline constexpr auto destruct_catalog = method<void(void*)>(0x5febb0);
+inline constexpr auto alignment_of_selected = plain<uint32_t(void* pack)>(0x4580a0);
+inline constexpr auto size_of_selected = plain<uint32_t(void* pack)>(0x458070);
+inline Ptr<zge::Pack>& figure_pack() { return guest::ref<Ptr<zge::Pack>>(0x8cb228); }
+inline zge::List& enemy_figure_loaders() { return guest::ref<zge::List>(0x8c8e68); }
+inline zge::List& mobile_figure_loaders() { return guest::ref<zge::List>(0x8ca97c); }
+inline uint32_t& enemies_living() { return guest::ref<uint32_t>(0x8c8e60); }
+inline uint32_t& mobiles_living() { return guest::ref<uint32_t>(0x8ca974); }
+inline zge::HashTable& characters() { return guest::ref<zge::HashTable>(0x8d073c); }
+inline constexpr auto find_animation_bank = plain<int(int, int, uint32_t name, int, int)>(0x431a00);
+inline constexpr auto path_of_animation_bank = plain<const char*(uint32_t name)>(0x4328c0);
+inline constexpr auto animation_named = plain<addr(uint32_t name)>(0x432540);
+inline constexpr auto load_animation = plain<void(addr)>(0x432820);
+inline constexpr auto construct_character = method<addr(addr memory, uint32_t name, const char* path)>(0x5a4840);
+inline uint32_t& newest_character_effects() { return guest::ref<uint32_t>(0x8c93e0); }
+inline constexpr auto share_attacks = method<void(void* attacks)>(0x4f2bf0);
+inline constexpr auto find_script = plain<addr(addr library, uint32_t name)>(0x4313d0);
+inline constexpr auto effect_record = plain<addr(uint32_t name)>(0x45e2e0);
+inline addr registry_of_game() { return guest::ref<addr>(game_registries() + 0xc) + 4; }
+inline constexpr auto make_component = method<addr(addr registry, uint32_t class_name, const char* name, void* source, int)>(0x41df40);
+inline constexpr auto make_named_component = method<addr(addr registry, const char* class_name, const char* name, void* source, int)>(0x41df10);
+inline constexpr auto destruct_mobile_sounds = method<void(void*)>(0x4fef40);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }
@@ -668,6 +705,7 @@ inline const char* damage_type_attribute() { return guest::ptr<const char>(guest
 } // namespace original
 
 namespace text {
+inline constexpr OriginalText kMobile{0x7accdc};
 inline constexpr OriginalText kLightChannels[] = {{0x7fd4cc}, {0x7b77c4}, {0x7b77ac}, {0x7b7798}}; // colour, multiplier, both ends of the attenuation
 inline constexpr OriginalText kNameNotActivated{0x7fa158}, kRun{0x7bd604}, kWalk{0x7bbd24}, kIdle{0x7bb5c4}, kCombatIdle{0x7bc074}, kReload{0x7bc684}, kReloadKneeling{0x7bc68c}, kImpactLight{0x7bbb64}, kDeathLight{0x7bbb54}, kDot{0x7fa6d0}, kNoBehaviorNamed{0x7bae64}, kNoBehaviorNumbered{0x7bae24}, kNoEntityWithHash{0x7bc838}, kAdvance{0x7bdf38},
     kKneelShoot{0x7bdff4}, kBurstFire{0x7bdfd8}, kTurnLeft{0x7bba30}, kTurnRight{0x7bba3c};

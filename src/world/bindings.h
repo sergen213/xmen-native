@@ -19,4 +19,5 @@ std::vector<std::span<const port::Binding>> aiming_bindings();
 std::vector<std::span<const port::Binding>> movement_bindings();
 std::vector<std::span<const port::Binding>> object_bindings();
 std::vector<std::span<const port::Binding>> mobile_bindings();
+std::vector<std::span<const port::Binding>> spawner_bindings();
 }
