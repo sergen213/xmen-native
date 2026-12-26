@@ -77,8 +77,8 @@ void Iceman::create_effects() {
         waves[i].strength = number(3);
     }
     auto* const room = static_cast<IceTrail*>(zge::operator_new(sizeof(IceTrail)));
-    frame.next_call(1);
-    trail = keep(room ? room->create(this) : nullptr);
+    if (room) frame.inside(1, [&] { room->create(this); });
+    trail = keep(room);
     trail_frame = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
 
     frame.next_call(2);

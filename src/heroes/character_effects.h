@@ -53,6 +53,14 @@ bool read_character_events(uint32_t, zge::XmlDocument*, uint32_t target, uint32_
 bool read_character_scenes(uint32_t, zge::XmlDocument*, uint32_t, uint32_t);
 bool read_character_event(uint32_t, zge::XmlDocument*, uint32_t, uint32_t);
 
+PictureRequest* request_defined_picture(PictureRequest*, const void* definition, uint32_t* holder);
+bool show_footprint(const Vector* place, uint32_t ground, uint32_t who);
+
+struct PictureFade { Ptr<uint8_t> picture; float left, from, now, to; }; // left: seconds
+void remove_picture_fades(), update_picture_fades(float seconds);
+void update_beams(float seconds), forget_beams();
+void apply_picture_tuning();
+
 struct Blur {                                      // of the whole picture, that goes away
     uint32_t fades;
     float from, now, seconds;                      // 0 to 255

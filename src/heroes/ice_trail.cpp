@@ -4,6 +4,7 @@
 #include "heroes/iceman.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
+#include "port/frame.h"
 #include <cstdio>
 
 namespace xmn::heroes {
@@ -27,23 +28,29 @@ void copy(Matrix* to, const Matrix& from) { *to = from; }
 // ---- pieces ---------------------------------------------------------------------------------------------------------------------------
 void IcePiece::create(uint32_t geometry, uint32_t index_, IceTrail* trail_) {
     constexpr uint32_t kMeshKind = 0xfc8003ff, kIce = 0x800000;
+    const port::Frame frame = port::Frame::plain(0x50); // bodies keep padding from the stack
     index = index_;
     age = 0;
+    frame.next_call(2);
     const uint32_t node = make_mesh_node(geometry, 1);
     const StackObject<char[64]> name;
     const char* const kind = guest::ptr<const char>(kIceBoulderKind);
     std::snprintf(*name.get(), sizeof *name.get(), "%s_IceTrail%d", kind, int(index));
-    body.value = make_component(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 4, kind, *name.get(), node);
+    uint8_t* const registry = guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 4;
+    frame.next_call(3);
+    body.value = make_component(registry, kind, *name.get(), node);
     at<uint32_t>(body.get(), 0x520) = guest::to_guest(this);
+    frame.next_call(3);
     hide_node(node);
+    frame.next_call(6);
     enable_node(node, 0, 1);
     guest::ref<uint32_t>(node) = (guest::ref<uint32_t>(node) & kMeshKind) | kIce;
-    body->set_listener(kBreakPiece, guest::to_guest(this));
+    frame.inside(2, [&] { body->set_listener(kBreakPiece, guest::to_guest(this)); });
     at<uint32_t>(body.get(), 0x520) = guest::to_guest(this);
     trail = keep(trail_);
 }
 bool IcePiece::apply_opacity() {
-    set_model_opacity(body->model(), whole(opacity));
+    set_model_opacity(model_of(body.get()), whole(opacity));
     if (opacity > 0) return true;
     state = Rests;
     shown = lives = 0;
@@ -81,7 +88,7 @@ void IcePiece::appear(Matrix* place, float) {
 }
 void IcePiece::vanish(float) {
     static const float kSeconds = 0.200000003f;
-    const uint32_t model = body->model();
+    const uint32_t model = model_of(body.get());
     seconds = time = kSeconds;
     state = Vanishes;
     has_anchor = solid = 0;
@@ -170,7 +177,7 @@ void break_piece(IcePiece* p) {
         *sphere = *p->body->position();
         sphere->w = 2;
         if (is_out_of_view(guest::ptr<void>(camera), sphere.get()) != 1)
-            if (const void* const scene = find_director(type_of_text(0, "IceTrail_Frag"))) {
+            if (const void* const scene = find_director("IceTrail_Frag"_id)) {
                 Director* const made = new_free_director(scene);
                 made->unknown_3c = 0;
                 made->model = p->body->model();
@@ -328,10 +335,11 @@ IceTrail* IceTrail::create(Iceman* of) {
     anchors = {};
     is_first = 1;
     iceman = keep(of);
-    load();
+    port::Frame::plain(4).inside(0, [&] { load(); });
     return this;
 }
 bool IceTrail::load() {
+    const port::Frame frame = port::Frame::aligned(0xe0, 32);
     constexpr uint32_t kGeometries = 10, kLevelGeometries = 5, kHeader = 16;
     static const float kLead = 2;
     just_began = 1;
@@ -342,10 +350,15 @@ bool IceTrail::load() {
     auto* const s = static_cast<IceSled*>(zge::operator_new(sizeof(IceSled)));
     if (s) s->create();
     sled = keep(s);
+    frame.next_call(2);
     if (const uint32_t skeleton = find_skeleton("Skin_IcemanSled"_id, 0)) {
-        s->model = make_from_files(mesh_of_skeleton(skeleton));
+        frame.next_call(1);
+        const uint32_t mesh = mesh_of_skeleton(skeleton);
+        frame.next_call(2);
+        s->model = make_from_files(mesh);
+        frame.next_call(4);
         hide_model(s->model, 0);
-        s->bone_count = count_bones(skeleton);
+        s->bone_count = count_skeleton_bones(skeleton);
         s->bones.value = allocate(s->bone_count * 4);
         bone_names(skeleton, s->bones.get());
         s->node = mesh_of_skeleton(skeleton);
@@ -386,13 +399,20 @@ bool IceTrail::load() {
     places.value = allocate(kPlaces * sizeof(TrailPlace));
     unknown_d8 = 0;
     uint32_t geometries[kGeometries];
-    for (uint32_t i = 0; i < kGeometries; ++i) geometries[i] = select_geometry("DestructibleIceTrailDef_IceTrailA"_id + i);
+    for (uint32_t i = 0; i < kGeometries; ++i) {
+        frame.next_call(2 + i);
+        geometries[i] = select_geometry("DestructibleIceTrailDef_IceTrailA"_id + i);
+    }
     for (uint32_t i = 0; i < kAnchors; ++i) {
+        frame.next_call(1);
         const uint32_t geometry = select_geometry("PropDef_IceAnchor"_id);
         if (!geometry) continue;
+        frame.next_call(2);
         const uint32_t node = make_mesh_node(geometry, 5);
         anchors.get()[i].node = node;
+        frame.next_call(5);
         hide_node(node);
+        frame.next_call(8);
         enable_node(node, 0, 1);
     }
     // Never the same shape twice in a row, and behind a high one always a low one.
@@ -408,7 +428,7 @@ bool IceTrail::load() {
         } while (kind == before);
         p.is_gap = 0;
         before = kind;
-        p.create(geometries[kind], i, this);
+        frame.inside(3, [&] { p.create(geometries[kind], i, this); });
         p.on_break = kDropBroken;
         p.own_trail = keep(this);
     }
@@ -479,7 +499,7 @@ void IceTrail::pause() {
 void IceTrail::show(uint32_t on_) {
     if (sled->model) hide_model(sled->model, on_);
     for (uint32_t i = 0; i < kPieces; ++i)
-        if (IcePiece& p = pieces.get()[i]; p.shown) show_node(p.body->model(), on_, 1);
+        if (IcePiece& p = pieces.get()[i]; p.shown) show_node(model_of(p.body.get()), on_, 1);
     for (uint8_t* const p : {cold.get(), cold_target.get(), joint.get()})
         if (p) show_picture(p, on_);
     if (unknown_cc) show_node(unknown_cc, on_, 1);

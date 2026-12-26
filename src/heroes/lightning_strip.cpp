@@ -5,6 +5,7 @@
 namespace xmn::heroes {
 using namespace original;
 using namespace geometry;
+struct SpriteStrip { uint8_t unknown_00[0x1c]; float unknown_1c[4]; uint32_t columns; };
 namespace {
 const float kLeast = 9.99999975e-06f, kOne = 1, kHalf = 0.5f;
 struct Bits {                                      // one random number for all steps: each turns it further
@@ -40,9 +41,9 @@ LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint
     SpriteStrip* const s = new_sprite_strip();
     strip = {guest::to_guest(s ? make_sprite_strip(s, count, 1, 2, unknown_6, unknown_7, unknown_3, unknown_4, 1, unknown_2, 1, unknown_9) : nullptr)};
     const StackObject<SpriteSource> source;       // the original sets nothing but the columns
-    port::garbage(source->unknown_00, sizeof source->unknown_00);
     source->columns = columns;
     set_sprite_source(strip.get(), source.get(), points.get(), count, 0, 0);
+    port::garbage(strip->unknown_1c, sizeof strip->unknown_1c);
     prepare_sprite_strip(strip.get());
     width = 0.0299999993f;
     from = to = {};

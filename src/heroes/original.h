@@ -9,6 +9,7 @@
 #include "heroes/effects.h"
 #include "heroes/ice_trail.h"
 #include "heroes/lightning_strip.h"
+#include "heroes/nav_marker.h"
 #include "heroes/lightning.h"
 #include "heroes/teleport_smoke.h"
 #include "zge/containers.h"
@@ -364,8 +365,6 @@ inline constexpr addr kCommandsTable = 0x7c3a4c;
 inline constexpr auto axis_of = plain<zge::x87(uint32_t, uint32_t)>(0x4cdb90);
 inline constexpr addr kIcemanCommandsTable = 0x7c3c04, kTargetSelectedText = 0x7c3cf8, kIcemanReticuleText = 0x7c3be4, kShowAim = 0x589560, kIcemanCommandsFile = 0x7c3d18;
 inline constexpr addr kCameraType = 0x822470, kFollowingCameraType = 0x82c814, kFreezableType = 0x828938;
-inline constexpr auto make_arrow = method<void(void*)>(0x5ace30), destroy_arrow = method<void(void*)>(0x5acd80);
-inline constexpr auto set_arrow_place = method<void(void*, const Vector*)>(0x5aceb0);
 inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
 inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
 inline constexpr auto make_turn_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6830), make_back_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6cd0);
@@ -713,7 +712,28 @@ inline constexpr auto destroy_sprite_strip = method<void(SpriteStrip*)>(0x5b2fa0
 inline constexpr auto set_sprite_source = method<uint32_t(SpriteStrip*, const SpriteSource*, const void* points, uint32_t count, uint32_t, uint32_t)>(0x5b2b10);
 inline constexpr auto set_sprite_color = method<void(SpriteStrip*, const uint32_t*)>(0x5b2ad0);
 inline constexpr auto draw_sprite_strip = method<void(SpriteStrip*, uint32_t, float, float, uint32_t, uint32_t)>(0x5b41e0);
+// The marker of a target
+struct MarkerTriangle { uint32_t unknown_00; Ptr<ScreenPoint> corners[3]; };
+inline constexpr addr kNavMarkerTable = 0x7c5e1c, kDrawMarker = 0x5acd60, kNavMarkerSource = 0x7c5e24;
+inline constexpr Global<uint32_t> screen_width{0x85cd9c}, screen_height{0x85cda0}, marker_color{0x82d9bc}, visible_marker_color{0x82d9c0};
+inline constexpr Global<MarkerTriangle> marker_triangle{0x8d1110};
+inline constexpr Global<ScreenPoint[3]> marker_corners{0x8d10b0};
+inline constexpr auto angle_of_camera = plain<uint32_t(uint32_t)>(0x40eda0);
+inline constexpr auto place_on_screen = plain<void(uint32_t camera, const Vector*, Vector* to, uint32_t)>(0x45de30);
+inline constexpr auto draw_triangles = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b430);
+// Small effects
+inline constexpr Global<PhysicsArray<Ptr<PictureFade>>> picture_fades{0x82d990};
+inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> all_beams{0x82d950};
+inline constexpr Global<float> added_meshes{0x85d224}, subtracted_meshes{0x85d228};
+inline constexpr auto update_beam = method<void(void*, float)>(0x5a95c0);
+inline constexpr auto find_picture = plain<const void*(uint32_t name)>(0x45e2e0);
+inline constexpr auto show_empty_picture = plain<void(uint32_t, uint32_t)>(0x421930);
+inline constexpr auto set_bloom_strength = plain<void(float)>(0x4743c0), set_bloom_extreme = plain<void(float)>(0x4743d0), set_bloom_light = plain<void(float)>(0x4743e0);
+inline constexpr auto set_saturation_color = plain<void(float)>(0x473690), set_saturation_alpha = plain<void(float)>(0x4736a0), set_saturation_added = plain<void(float)>(0x4736b0);
+inline constexpr auto set_added_particles = plain<void(float)>(0x46d6c0), set_merged_particles = plain<void(float)>(0x46d6d0), set_subtracted_particles = plain<void(float)>(0x46d6e0);
+inline constexpr auto set_picture_curve = plain<void(float brightness, float contrast, float gamma)>(0x46cfe0);
 // Iceman's trail
+inline constexpr auto count_skeleton_bones = plain<uint32_t(uint32_t)>(0x45b170);
 inline constexpr addr kIceBoulderKind = 0x7acddc, kBreakPiece = 0x5aab20, kDropBroken = 0x5ab1f0;
 inline constexpr Global<uint32_t> checked_part{0x8d10ac};
 inline constexpr auto make_component = method<uint32_t(uint8_t*, const char* kind, const char* name, uint32_t node)>(0x41dd60);

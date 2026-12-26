@@ -98,8 +98,7 @@ void Iceman::update_effects(float seconds) {
         frame.next_call(1);
         original::move_picture(frost[0].get(), hand);
     }
-    frame.next_call(1);
-    if (trail) trail->update(seconds);
+    if (trail) frame.inside(1, [&] { trail->update(seconds); });
 }
 void Iceman::continue_trail(float) {
     static const float kStep = 0.01f;              // square of the distance
@@ -117,8 +116,7 @@ void Iceman::continue_trail(float) {
     trail_frame.row[3].z = at.z;
     const float speed = guest::ref<float>(guest::to_guest(mover.get()) + 0x208);
     const x87 width = (x87(float(IceTuning::trail_fast)) - float(IceTuning::trail_slow)) * speed + float(IceTuning::trail_slow);
-    frame.next_call(2);
-    trail->move(&trail_frame, float(width));
+    frame.inside(2, [&] { trail->move(&trail_frame, float(width)); });
 }
 void Iceman::set_shield(uint32_t on) {
     if (!body_scene) return;

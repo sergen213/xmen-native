@@ -72,8 +72,8 @@ void drop_picture(Ptr<uint8_t>* p) {
 CharacterEffects* CharacterEffects::create(uint32_t name, const char* file) {
     zge::create(static_cast<zge::HashEntry*>(this));
     key = name;
-    combat = type_of_text(name, ".CombatFX");
-    event_scenes = type_of_text(name, ".EventFX");
+    combat = zge::name_hash(name, ".CombatFX");
+    event_scenes = zge::name_hash(name, ".EventFX");
     constexpr uint32_t kBuckets = 10;
     zge::create(&events, kBuckets);
     *events_being_read = keep(&events);
@@ -81,7 +81,7 @@ CharacterEffects* CharacterEffects::create(uint32_t name, const char* file) {
     set_scope_library(scope);
     read_effects_file(*effect_files, file, 0, 1);
     add_library(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get(), scope, kNoText);
-    if (const void* const scene = scene_of_library(scope, type_of_text(0, "CharacterFX"))) {
+    if (const void* const scene = scene_of_library(scope, "CharacterFX"_id)) {
         Director* const made = new_free_director(scene);
         made->unknown_3c = 0;
         made->start();
@@ -174,10 +174,10 @@ bool read_character_scenes(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) 
     const zge::TemporaryString text("");
     const auto load = [&](const char* attribute) {
         read_text(&*text, *xml, attribute);
-        return load_scenes(scene_file(type_of_text(0, text->text.get())));
+        return load_scenes(scene_file(zge::name_hash(0, text->text.get())));
     };
     read_text(&*text, *xml, strength < 2 ? "UpgradeScene1" : strength < 4 ? "UpgradeScene2" : "UpgradeScene3");
-    if (!text->length || !load_scenes(scene_file(type_of_text(0, text->text.get())))) load("Scene");
+    if (!text->length || !load_scenes(scene_file(zge::name_hash(0, text->text.get())))) load("Scene");
     return true;
 }
 bool read_character_event(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) {
@@ -186,16 +186,16 @@ bool read_character_event(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) {
     read_text(&*text, *xml, "name");
     auto* const e = static_cast<CharacterEvent*>(zge::operator_new(sizeof(CharacterEvent)));
     if (e) {
-        const uint32_t name = type_of_text(0, text->text.get());
+        const uint32_t name = zge::name_hash(0, text->text.get());
         zge::create(static_cast<zge::HashEntry*>(e));
         e->key = name;
         e->picture = e->sound = 0;
     }
     zge::insert(events_being_read->get(), e);
     read_text(&*text, *xml, "vfx");
-    if (text->length) e->picture = type_of_text(0, text->text.get());
+    if (text->length) e->picture = zge::name_hash(0, text->text.get());
     read_text(&*text, *xml, "sound");
-    if (text->length) e->sound = type_of_text(0, text->text.get());
+    if (text->length) e->sound = zge::name_hash(0, text->text.get());
     return true;
 }
 

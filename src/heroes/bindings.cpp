@@ -1486,6 +1486,22 @@ constexpr port::Binding kIceTrail[] = {
     method<zge::plain<&IceTrail::move>>(0x5ac990, "heroes::IceTrail::move"),
 };
 
+constexpr port::Binding kSmallEffects[] = {
+    function<&update_beams>(0x5a9790, "heroes::update_beams"),
+    function<&forget_beams>(0x5a98c0, "heroes::forget_beams"),
+    function<&apply_picture_tuning>(0x5a9910, "heroes::apply_picture_tuning"),
+    method<&request_defined_picture>(0x5a99c0, "heroes::request_defined_picture"),
+    function<&show_footprint>(0x5a9a50, "heroes::show_footprint"),
+    function<&remove_picture_fades>(0x5a9b30, "heroes::remove_picture_fades"),
+    function<&update_picture_fades>(0x5a9ba0, "heroes::update_picture_fades"),
+    function<&draw_marker>(0x5acd60, "heroes::draw_marker"),
+    method<zge::plain<&NavMarker::destroy>>(0x5acd80, "heroes::NavMarker::destroy"),
+    port::registers<&put_on_screen, port::At::None, port::At::Ecx, port::At::Esi, port::At::Stack>(0x5acda0, "heroes::put_on_screen"),
+    method<zge::plain<&NavMarker::create>>(0x5ace30, "heroes::NavMarker::create"),
+    method<zge::plain<&NavMarker::set_target>>(0x5aceb0, "heroes::NavMarker::set_target"),
+    method<zge::plain<&NavMarker::draw>>(0x5aced0, "heroes::NavMarker::draw"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1500,6 +1516,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes
