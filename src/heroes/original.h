@@ -4,6 +4,8 @@
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
 #include "heroes/nightcrawler.h"
+#include "heroes/projectiles.h"
+#include "zge/containers.h"
 #include "zge/memory.h"
 
 namespace xmn::heroes::original {
@@ -136,7 +138,6 @@ inline constexpr addr kOrigin = 0x4aaf480;
 inline constexpr auto bone_point = plain<void(uint32_t, uint32_t, addr, Vector*, uint32_t)>(0x45b1b0);
 inline constexpr auto send_to_all = method<void(uint8_t*, uint32_t, Hero*)>(0x43ae50);
 inline uint8_t* scene_objects() { return guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 0x38; }
-inline constexpr auto remove_projectiles = plain<void()>(0x4dadb0);
 inline constexpr addr kBelowTheWorld = 0x7ab394;
 struct LevelObjects { uint8_t unknown_00[0xb0]; float lowest_place; uint32_t respawns_below; uint8_t has_lowest_place; };
 struct Camera { uint8_t unknown_000[0x11c]; float unknown_11c; };
@@ -201,7 +202,6 @@ inline constexpr auto update_pair = method<void(addr, addr, float, const Vector*
 inline constexpr auto open_file = plain<uint32_t(addr, uint32_t*, uint32_t)>(0x406670);
 inline constexpr auto make_character_sounds = method<uint8_t*(void*, uint32_t, addr)>(0x5a4840);
 inline constexpr auto load_critical_times = method<void*(void*, addr)>(0x59e540);
-inline constexpr auto prepare_projectiles = plain<void(uint32_t)>(0x4da9a0);
 inline constexpr auto construct_entity = method<void(Hero*)>(0x411fc0), destroy_entity = method<void(Hero*)>(0x4121d0);
 inline constexpr auto listeners = plain<void*()>(0x61b5c0);
 inline constexpr auto add_listener = method<void(void*, addr*)>(0x4f44e0), remove_listener = method<void(void*, addr*)>(0x4f4540);
@@ -298,12 +298,10 @@ inline constexpr auto remove_camera = method<void(uint8_t*, uint8_t*)>(0x5c1410)
 inline constexpr addr kPlowText = 0x7cc854, kHailUpgrades = 0x8c5410;
 inline constexpr auto make_hit_place = method<void(HitPlace*)>(0x4dfa30);
 inline constexpr auto make_attack_info = method<void(AttackInfo*)>(0x50b820);
-inline constexpr auto projectile_kind = plain<void*(uint32_t)>(0x4da9d0);
 inline constexpr auto lead_target = plain<void(const void*, Vector*)>(0x4e0d90);
 inline constexpr auto limit_direction = plain<void(Vector*, const Vector*, const Vector*, float)>(0x4e07e0);
 inline constexpr auto invert_matrix = plain<void(Matrix*, const Matrix*)>(0x410280);
 inline constexpr port::OriginalAt<zge::x87(zge::x87), port::At::St0, port::At::St0> arc_sine{0x7759fe};
-inline constexpr auto throw_projectile = plain<void(uint32_t, const Vector*, const Quaternion*, uint32_t, Hero*, uint32_t, float, addr)>(0x4db120);
 struct PadSettings { uint32_t device; uint8_t unknown_04[0xc0]; uint8_t flags, unknown_c5[7]; }; // one for each controller
 static_assert(sizeof(PadSettings) == 0xcc);
 inline const PadSettings* pads() { return guest::ptr<const PadSettings>(0x8bda10); }
@@ -645,6 +643,35 @@ inline constexpr auto find_next_wall = plain<uint32_t(Hero*, Vector*, uint32_t, 
 inline constexpr auto find_wall = plain<uint32_t(Hero*, Vector*, Vector*, uint8_t*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4de9c0);
 inline constexpr Global<uint32_t> unknown_8bd9fc{0x8bd9fc};
 
+// Projectiles
+inline constexpr addr kProjectileDefinitions = 0x82d360, kStraightFlightTable = 0x7c45a4, kGuidedFlightTable = 0x7c45c0, kProjectileFilterType = 0x8256b4;
+inline constexpr addr kProjectileKindTables = 0x7c45dc, kProjectileKindTableSize = 0x30;
+inline constexpr Global<Ptr<ProjectileFlight>> straight_flight{0x8cfe38}, guided_flight{0x8cfe3c};
+inline constexpr Global<Ptr<ProjectilePool>> projectile_pools{0x8cfe40};
+inline constexpr Global<zge::List> flying_projectiles{0x8c3ba4}, free_projectiles{0x8c3bb0};
+inline constexpr Global<Ptr<FlyingProjectile>> all_projectiles{0x8c3bbc};
+inline constexpr Global<uint32_t> projectile_updates{0x8c3bc0};
+inline constexpr Global<uint8_t> projectiles_end{0x8c3bc4};
+inline constexpr auto weapon_definitions = plain<void*()>(0x50fa30);
+inline constexpr auto weapon_definition = method<addr(void*, addr name)>(0x511fc0);
+inline constexpr auto replace_object = method<void(SceneInstance*, uint32_t name, uint32_t object)>(0x43d560);
+inline constexpr auto first_moved_object = plain<uint32_t(SceneInstance*, uint32_t)>(0x4df9c0);
+inline constexpr auto make_flying_sounds = method<void(uint8_t*)>(0x4daa20), destroy_flying_sounds = method<void(uint8_t*)>(0x4daa80);
+inline constexpr auto start_flying_sound = method<void(uint8_t*, uint8_t*, const Vector* from, const Vector* velocity)>(0x609a80);
+inline constexpr auto move_flying_sound = method<void(uint8_t*, uint8_t*, float, const Vector*, uint32_t)>(0x609b70);
+inline constexpr auto end_flying_sound = method<void(uint8_t*, uint8_t*, const Vector*, uint32_t, uint32_t material, uint32_t, uint32_t)>(0x607190);
+inline constexpr auto set_sound_strength = method<void(uint8_t*, uint8_t*, float)>(0x53b890);
+inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
+inline constexpr auto material_number = plain<uint32_t(Collidable*, uint32_t part)>(0x4578d0);
+inline constexpr auto body_of = plain<addr(Collidable*)>(0x41e3d0);
+inline constexpr auto meeting_place = plain<uint32_t(Vector*, const Vector* from, float speed, const Vector* target, const Vector* its_velocity)>(0x4e1260);
+inline constexpr auto turn_about = plain<void(Vector*, const Vector*, const Vector* axis, float degrees)>(0x4e1720);
+inline constexpr auto matrix_along = plain<void(Matrix*, const Vector*)>(0x5b2700);
+inline constexpr auto reset_figure = plain<void(uint32_t)>(0x4dfb70);
+inline constexpr auto move_model = plain<void(uint32_t, const Vector*)>(0x40cf30);
+inline constexpr auto trail_of_projectile = plain<uint8_t*(uint32_t name, uint32_t figure)>(0x51fd50);
+// The times of finishing moves
+inline constexpr addr kCriticalSectionTable = 0x7c4154, kCriticalSetTable = 0x7c415c, kCriticalTimesTable = 0x7c41b0;
 // Tuning values
 template <class T> struct Tuning {
     addr at;

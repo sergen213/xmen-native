@@ -27,7 +27,7 @@ void describe(HitPlace* hit, const Vector* place, const Vector* direction) {
     hit->direction.x = direction->x;
     hit->direction.y = direction->y;
     hit->direction.z = direction->z;
-    hit->unknown_40 = ~0u;
+    hit->material = ~0u;
 }
 bool nearly_same(float a, float b) { return zge::absolute(float(x87(a) - b)) < kNothing; }
 }

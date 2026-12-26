@@ -322,7 +322,7 @@ void IceBeam::update(float seconds) {
                 put(&hit->place, *place);
                 at(hit.get(), 0x20) = guest::to_guest(p.other.get());
                 put(&hit->unknown_30, p.normal);
-                hit->unknown_40 = ~0u;
+                hit->material = ~0u;
                 const StackObject<Damage> damage;
                 make_damage(damage.get(), float(hero->beam_factor() * float(BeamTuning::damage) * seconds), kIceDamage, guest::to_guest(hero.get()));
                 damage->hit = {guest::to_guest(hit.get())};

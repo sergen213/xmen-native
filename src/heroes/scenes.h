@@ -20,7 +20,8 @@ struct SceneInstance {
     Ptr<uint8_t> definition;                       // 18
     uint8_t unknown_1c[8];
     Ptr<uint32_t> objects;                         // 24: models
-    uint8_t unknown_28[0x10];
+    Ptr<Ptr<const SceneTrack>> tracks;             // 28: one for each object, or none
+    uint8_t unknown_2c[0xc];
     uint32_t object_count;                         // 38
     uint32_t unknown_3c, unknown_40;
     uint8_t unknown_44[0x4c];

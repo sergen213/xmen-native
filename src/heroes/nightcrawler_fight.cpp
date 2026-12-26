@@ -98,7 +98,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
             hit->direction.y = float(x87(ahead.y) * kSpeed);
             hit->direction.z = float(x87(ahead.z) * kSpeed);
         }
-        hit->unknown_40 = ~0u;
+        hit->material = ~0u;
         Damage* const blow = frame.local<Damage>(0x12c);
         std::memset(static_cast<void*>(blow), 0, sizeof *blow);
         blow->amount = 10;

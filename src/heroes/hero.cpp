@@ -110,7 +110,7 @@ uint32_t Hero::rise_again() {
     set_health(float(health.maximum()));
     respawn_at(this, start_place, 0);
     original::send_to_all(original::scene_objects(), 0x98ba945, this);
-    original::remove_projectiles();
+    end_all_projectiles();
     return 1;
 }
 

@@ -251,7 +251,7 @@ void Iceman::throw_hail(float) {
         struct Lead { Vector place, velocity, from; float speed, unknown_34[3]; };
         const StackObject<Lead> lead;
         set(&lead->from, *hand);
-        void* const hail = projectile_kind(kHail);
+        ProjectileKind* const hail = projectile_kind(kHail);
         lead->speed = float(port::virtual_call<x87>(hail, 1));
         target->read_place(&lead->place);
         static_cast<IcemanCommands*>(own_commands.get())->read_velocity_of(guest::ptr<void>(entity), &lead->velocity);
@@ -291,7 +291,7 @@ void Iceman::throw_hail(float) {
     const StackObject<Quaternion> turn;
     turn_of_matrix(turn.get(), world.get());
     const float damage = tuning_array<float>(kHailUpgrades, upgrade_of(who, 2));
-    throw_projectile(kHail, hand.get(), turn.get(), 0, this, 0, damage, guest::to_guest(this) + 0x1030);
+    throw_projectile(kHail, hand.get(), turn.get(), nullptr, this, nullptr, damage, guest::to_guest(this) + 0x1030);
     play_voice(&at<Voice>(this, 0xdb8), guest::to_guest(position()), 0, 0, 1);
 }
 

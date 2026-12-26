@@ -353,7 +353,7 @@ void Wolverine::hit_thing(Contact& c, uint32_t object, Health* damageable) {
         const Vector& ahead = mover->axes.row[2];
         set(hit->direction, x87(ahead.x) * kSpeed, x87(ahead.y) * kSpeed, x87(ahead.z) * kSpeed);
     }
-    hit->unknown_40 = ~0u;
+    hit->material = ~0u;
     const StackObject<Damage> blow;
     blow->amount = blow_damage;
     blow->kind = 3;
