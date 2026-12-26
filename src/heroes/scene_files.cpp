@@ -128,7 +128,9 @@ SelectEvent* make_select_event(const SceneTrack* t, uint32_t node) {
     read(kSelectTexts[9], Choices + 5, 11, true);
     float when;
     std::memcpy(&when, &values[When], sizeof when);
-    return construct_select_event(take<SelectEvent>(kSelectEventPool), t, when, values[Name], values[Library], reinterpret_cast<const SelectEvent::Choice*>(&values[Choices]));
+    SelectEvent* const e = construct_select_event(take<SelectEvent>(kSelectEventPool), t, when, values[Name], values[Library], reinterpret_cast<const SelectEvent::Choice*>(&values[Choices]));
+    port::garbage(&e->choices[3].probability, 4); // no instruction from 0x5e66e0 to 0x5e67fe writes [esp+28]
+    return e;
 }
 
 // ---- the camera -----------------------------------------------------------------------------------------------------------------------------------

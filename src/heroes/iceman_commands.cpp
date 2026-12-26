@@ -906,6 +906,7 @@ void IcemanCommands::show_target(Targetable* target) {
     show_screen_picture(target_picture, place.get(), 0xff);
 }
 void IcemanCommands::show_aim() {
+    const Frame frame = Frame::aligned(0x20);  // the beam starts scenes
     const float seconds = float(seconds_of_step());
     const auto playing = [] { return guest::ref<uint32_t>(guest::ref<addr>(guest::to_guest(the_level()) + 8)) == 1; };
     if (playing()) {
@@ -922,8 +923,8 @@ void IcemanCommands::show_aim() {
         unknown_5b4fd0(guest::to_guest(reticle_picture));
         marker.shown = 0;
     }
-    update_reticle(seconds);
-    beam.update(seconds);
+    frame.inside(1, [&] { update_reticle(seconds); });
+    frame.inside(1, [&] { beam.update(seconds); });
 }
 // The stick moves the reticle within a window around the middle; he aims at a place 100 m behind it.
 void IcemanCommands::update_reticle(float seconds) {

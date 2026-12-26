@@ -13,6 +13,8 @@ struct GraphicLinks { Ptr<GraphicObject> child, sibling, parent; };
 struct BodyLink;
 struct Geometry;
 struct ObjectLights;
+struct PartPose;
+struct BonePose;
 struct GraphicObject {
     enum Flag : uint32_t { InWorld = 2, WithoutBody = 8 };
     uint32_t flags;
@@ -26,10 +28,14 @@ struct GraphicObject {
     Matrix world;                                       // +60
     Box box;                                            // +a0, in the world
     Vector middle;                                      // +c0; w: the diagonal
-    uint32_t unknown_d0[44];
+    float origin[3];                                    // +d0: how far the first bone is from where it stands without a pose
+    uint32_t unknown_dc[13];
+    char text[100];                                     // +110: the name
+    Ptr<PartPose> bones;                                // +174, of the model with the flag Single
+    uint32_t unknown_178[2];
     AnyPtr unknown_180;
     Ptr<Entity> entity;
-    Ptr<ObjectLights> lights;                    // made at the first use
+    Ptr<ObjectLights> lights;                           // made at the first use
     uint32_t unknown_18c;
     Ptr<BodyLink> body;                                 // +190
     Ptr<GraphicLinks> links;
@@ -38,9 +44,9 @@ static_assert(sizeof(GraphicObject) == 0x198);
 struct PartPose { Matrix in_parent, matrix; };          // matrix: in the world, or within the object when the model is a single one
 struct ModelPart {                                      // a bone
     Ptr<GraphicObject> object;
-    uint32_t unknown_04, bone;                          // bone: hash of its name
+    uint32_t number, bone;                              // number: of the file; bone: hash of its name
     Ptr<const char> name;
-    uint32_t unknown_10;
+    Ptr<BonePose> bone_pose;                            // that an animation sets
     Ptr<PartPose> pose;
     uint32_t unknown_18[2];
     Vector place;                                       // within the parent, when nothing moves
@@ -48,23 +54,32 @@ struct ModelPart {                                      // a bone
     uint32_t unknown_3c;
 };
 static_assert(sizeof(ModelPart) == 0x40);
-struct ModelInstance {                                  // several graphic objects that move together
-    uint32_t unknown_00[2];
+struct Pose;
+struct ModelInstance {                                  // several graphic objects that move together, or one whose shape follows bones
+    enum Flag : uint32_t { Scaled = 1, NewPose = 2, Single = 4, IsCopy = 8, Placed = 0x10, InLevel = 0x20 }; // IsCopy: its objects die with it
+    uint32_t type;                                      // the low byte: 1
+    uint32_t unknown_04;
     uint32_t flags;
-    uint32_t unknown_0c;
+    Ptr<SceneObject> scene_object;
     Vector place;
-    uint32_t unknown_20[4];
+    Vector size;                                        // +20: a factor for each axis
     Quaternion turn;                                    // +30
-    uint32_t unknown_40;
+    uint32_t room;                                      // +40, for how many parts there is memory
     uint32_t count;
     Ptr<ModelPart> parts;                               // +48
     uint32_t name;
     Ptr<const char> text;
-    uint32_t unknown_54[4];
-    Ptr<GraphicObject> single;                          // +64, with the flag 4
-    GraphicObject* root() const { return flags & 4 ? single.get() : parts->object.get(); }
+    uint32_t can_pose;                                  // +54
+    Ptr<Pose> pose;                                     // that is on the screen
+    Ptr<PartPose> poses;                                // with the flag Single its own; the others use the matrices of their objects
+    Ptr<char[32]> names;
+    Ptr<GraphicObject> single;                          // +64
+    uint8_t box_interval, box_age, unknown_6a[6];       // interval 0: the box is not computed from the bones
+    Vector margin;                                      // around the bones
+    Box box;
+    GraphicObject* root() const { return flags & Single ? single.get() : parts->object.get(); }
 };
-static_assert(sizeof(ModelInstance) == 0x68);
+static_assert(sizeof(ModelInstance) == 0xa0);
 ModelPart* find_part(const ModelInstance*, uint32_t bone); // 0 if there is none
 struct Zone;                                             // a room of the level
 struct Emitter {

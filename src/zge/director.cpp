@@ -1,7 +1,9 @@
 // Instances of scripts.
 #include "zge/director.h"
 #include "zge/bodies.h"
+#include "zge/graphic_object.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/ragdoll.h"
 #include "zge/random.h"
@@ -124,7 +126,7 @@ Base base_of(const Director* d, const ScriptObject& o, Matrix* room) {
     zge::update(p);
     if (ModelPart* const part = part_of(p, o.relative_part)) {
         bone_matrix(static_cast<ModelInstance*>(p->target.get()), part, room, 0);
-        if (!is_right_handed(room)) original::turn_x_axis(room, room);
+        if (!is_right_handed(room)) mirror_x(room, room);
     } else *room = *world_matrix(p);
     return {room, quaternion_of(*room), p};
 }
@@ -150,7 +152,7 @@ void Director::place_object(ScriptObject* o) {
         zge::turn(target, &*q);
         if (!initialized) attach(target, p, part);
         zge::update(p);
-        original::skin_again(target, 0, 1);
+        bodies_follow(target, 0, 1);
         return;
     }
     const TemporaryMatrix room;
@@ -160,7 +162,7 @@ void Director::place_object(ScriptObject* o) {
     move(target, &*at);
     zge::turn(target, &*q);
     zge::update(target);
-    original::skin_again(target, 0, 1);
+    bodies_follow(target, 0, 1);
     // It takes over the speed of what it comes from.
     RigidBody* const own = rigid_body(target);
     if (!own || original::fields(own).fixed) return;
@@ -563,7 +565,7 @@ void delete_directors() {
 }
 void update_directors(float seconds) {
     for (Director* d = director_of(active().first.get()); d;) {
-        port::call_at_depth(20);                        // things that are made in there copy old stack
+        port::call_at_depth(20);                        // a script that is made in there copies old stack
         if (!virtual_call<int>(d, Director::Update, seconds)) {
             if (d->loops) {
                 d->drop_objects();
