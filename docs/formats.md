@@ -83,7 +83,7 @@ A compressed entry is a bare LZO1X stream. This agrees with the ZDIR notes of Wa
 
 ## Geometry
 
-**.geo**: `FORM` with `HMTD` (u32 width, u32 height, width x height bytes; becomes a small texture at `0x450420`, use unknown) and `TGEO`:
+**.geo**: `FORM` with `HMTD` (u32 height, u32 width, width x height bytes; becomes a small texture at `0x450420`, use unknown) and `TGEO`:
 
 | Chunk | Content |
 |---|---|

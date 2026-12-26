@@ -33,7 +33,7 @@ int release_thrown() {
         void* const what = t->what.get();
         switch (t->kind) {
         case Thrown::Object: delete_object(static_cast<GraphicObject*>(what)); break;
-        case Thrown::Mesh: original::delete_mesh(what); break;
+        case Thrown::Material: original::delete_material(what); break;
         case Thrown::OldLight: {
             auto* const light = static_cast<Light*>(what);
             if (light->extra) engine_heap().release(light->extra.get());
@@ -41,7 +41,7 @@ int release_thrown() {
             break;
         }
         case Thrown::Model: give_back(ptr<Pool>(ref<addr>(original::kModelInstances)), what); break;
-        case Thrown::Material: original::delete_material(what); break;
+        case Thrown::Emitter: original::delete_emitter(what); break;
         }
         give_back(old, t);
         any = 1;

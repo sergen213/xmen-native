@@ -45,7 +45,7 @@ struct EntitySource {                                      // what the spawner w
     uint32_t way;                                          // name of its home place
     uint32_t unknown_28;
     Ptr<AIDefinition> definition;
-    uint32_t unknown_30, team;
+    uint32_t unknown_30, team, unknown_38;
 };
 static_assert(offsetof(EntitySource, definition) == 0x2c);
 AIEntity* construct_entity(AIEntity*, const char* name, const void* source);

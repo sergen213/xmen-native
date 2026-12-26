@@ -1,3 +1,5 @@
+#include "world/target.h"
+#include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
 #include "world/behavior_tree.h"
@@ -12,7 +14,7 @@ constexpr int kArmor = 2;
 constexpr uint32_t kDeath = name_hash(0, "DEATH"), kCreate = name_hash(0, "CREATE");
 bool dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
 uint32_t task_of(AIEntity* e) { return e->tasks->current; }
-const Vec* voice_place(AIEntity* e) { return original::voice_place(e, e->voice_bone); }
+const Vec* voice_place(AIEntity* e) { return world::voice_place(e, e->voice_bone); }
 void let_go(addr* effect) {
     if (!*effect) return;
     --guest::ref<int32_t>(*effect + 0x10c);
@@ -111,7 +113,7 @@ void update_entity(AIEntity* e, float dt) {
     if (near_zero(dt)) return;
     update_armor(e);
     original::update_scene_figure(e->model());
-    original::target_update(e, dt);
+    Target::update(reinterpret_cast<Target*>(e), dt);
     e->flags_504 &= ~AIEntity::AttackAnswered;
     if (!dead(e)) think(e, dt);
     update_tasks(e->tasks.get(), dt);
@@ -200,7 +202,7 @@ void next_turn() {
 
 // ---- the end
 void end_entity(AIEntity* e) {
-    original::target_end(e);
+    Target::beaten(reinterpret_cast<Target*>(e));
     const int loud = !(e->flags_508 & AIEntity::GoesAtOnce);
     e->play_flags |= AIEntity::Leaves;
     const Vec* const where = voice_place(e);

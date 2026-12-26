@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/weapons_melee.h"
 #include "world/task_runner.h"
@@ -117,7 +118,6 @@ template <class W> void hit_what_it_touches(W* w, const Vec& place) {
         event->place[0] = place.x;
         event->place[1] = place.y;
         event->place[2] = place.z;
-        const UnsetEffectFlags unset;
         runner_event(w->owner->tasks.get(), w->owner.get(), &*event);
         w->last_hit = guest::to_guest(entity);
         original::destruct_event(&*event);
@@ -161,7 +161,7 @@ template <class W> void end_update(W* w) {
     w->on = 0;
 }
 void go_on_with_sound(SoundSource* s, WeaponSounds* sounds, float dt, const Vec* where) {
-    if (s->flags & 1) original::update_sound(s, sounds->shot + 4, dt, where, 0);
+    if (s->flags & 1) world::update_sound(s, sounds->shot + 4, dt, where, 0);
     s->since = dt + x87(s->since);
 }
 bool refuses(const TouchEvent* e, bool also) {
@@ -253,7 +253,7 @@ void update_melee(MeleeWeapon* w, float dt) {
         original::rotation_of(&now->turn, &*at);
         original::normalize_rotation(&now->turn);
         sweep(w, *now, dt);
-        if (w->sounds->shot) go_on_with_sound(&w->sound, w->sounds.get(), dt, original::voice_place(w->owner.get(), w->owner->voice_bone));
+        if (w->sounds->shot) go_on_with_sound(&w->sound, w->sounds.get(), dt, world::voice_place(w->owner.get(), w->owner->voice_bone));
     }
     end_update(w);
 }

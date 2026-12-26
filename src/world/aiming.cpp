@@ -409,15 +409,6 @@ int room_in_physics(const void* box, uint32_t filter, uint32_t by_shape, const v
 
 // ---- explosions
 namespace {
-struct Push {                                              // of a damage; see clear_push()
-    Vec place, force;
-    addr touched;
-    uint32_t unknown_24[3];
-    Vec direction;
-    int32_t unknown_40;
-    uint32_t unknown_44[3];
-};
-static_assert(sizeof(Push) == 0x50 && offsetof(Push, direction) == 0x30);
 constexpr uint32_t kWhereToHit = 0x17b87cc;                // message: fills in the place
 constexpr Vec kUpwards{0, -1, 0, 0};
 struct Blast { const Vec& center; float radius, most; };

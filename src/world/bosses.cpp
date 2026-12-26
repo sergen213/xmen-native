@@ -1,3 +1,4 @@
+#include "world/level_things.h"
 #include "world/aiming.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
@@ -89,7 +90,7 @@ void end_multiman(AIEntity* e) {
     if (e->call<int>(35) == 2) {
         each_copy(e, call_copy_back);
         e->flags_504 &= ~AIEntity::HasSplit;
-    } else if (!e->call<int>(35)) original::send_script_message(0x429c584, e);
+    } else if (!e->call<int>(35)) send_script_message(0x429c584, e);
     end_entity(e);
 }
 void tire_multiman(AIEntity* e, uint32_t attack) { tire(e, attack); }
@@ -108,7 +109,7 @@ void multiman_pool_event(void* damageable, uint32_t, uint32_t what) {
     auto* const e = static_cast<AIEntity*>(original::dynamic_cast_to(damageable, 0, original::kDamageableType, original::kMultiManType, 0));
     if (e->call<int>(35) != 2) return;
     if (what == 0) reabsorb_copies(e);
-    else if (what == 2 && !HealthPools::is_active(pools_of(e), kStrength)) original::send_script_message(0xb98b3b4, e);
+    else if (what == 2 && !HealthPools::is_active(pools_of(e), kStrength)) send_script_message(0xb98b3b4, e);
 }
 int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
     AIEntity* const e = guest::ptr<AIEntity>(self - offsetof(AIEntity, damage_interface));

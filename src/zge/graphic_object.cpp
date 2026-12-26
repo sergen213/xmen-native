@@ -1,6 +1,7 @@
 #include "zge/graphic_object.h"
 #include "zge/bodies.h"
 #include "zge/frame.h"
+#include "zge/geometry.h"
 #include "zge/level.h"
 #include "zge/level_grid.h"
 #include "zge/memory.h"
@@ -26,21 +27,12 @@ constexpr uint32_t kFixedToParent = 2, kMirrored = 8, kNoZone = 0x20, kBoxFollow
 // GraphicObject::unknown_1c
 constexpr uint32_t kDetail = 0xf, kUsersMask = 0xf0000000, kOneUser = 0x10000000;
 
-struct GeometryFile {                                    // TGEO; what objects have at +0c
-    uint16_t users;
-    uint8_t unknown_02;
-    addr details;                                        // PointerArray
-    uint8_t unknown_07[9];
-    float box[8];
-    uint32_t unknown_30;
-    char name[32];
-} __attribute__((packed));
 struct Search { uint32_t name; int32_t index; Ptr<GraphicObject> found; };
 
 Pool* pool(addr at) { return ptr<Pool>(ref<addr>(at)); }
 PointerArray* moved() { return ref<Ptr<PointerArray>>(kMoved).get(); }
 GraphicObject* element(Link* l) { return reinterpret_cast<GraphicObject*>(static_cast<PoolLink*>(l) + 1); }
-GeometryFile* geometry_of(const GraphicObject* o) { return reinterpret_cast<GeometryFile*>(o->unknown_0c.get()); }
+Geometry* geometry_of(const GraphicObject* o) { return reinterpret_cast<Geometry*>(o->unknown_0c.get()); }
 const Box& own_box(const GraphicObject* o) { return ref<Box>(o->unknown_0c.value + 0x10); }
 uint32_t& number_19a(GraphicObject* o) { return ref<uint32_t>(guest::to_guest(o) + 0x19a); }
 Matrix unit() { return {{{1.0f, 0, 0, 0}, {0, 1.0f, 0, 0}, {0, 0, 1.0f, 0}, {0, 0, 0, 1.0f}}}; }
@@ -52,29 +44,24 @@ GraphicLinks& links_of(GraphicObject* o) {
     }
     return *o->links;
 }
-void release_geometry(GeometryFile* g) { port::Original<int(void*)>{"xmen", 0x44fdd0, port::Convention::Cdecl}(g); }
-GeometryFile* copy_geometry(GeometryFile* g, uint32_t flags) { return port::OriginalAt<GeometryFile*(GeometryFile*, uint32_t), port::At::Eax, port::At::Eax>{0x44fe80}(g, flags); }
-bool needs_own_geometry(const GeometryFile* g) { return port::Original<uint32_t(const void*)>{"xmen", 0x42d5b0, port::Convention::Cdecl}(g); }
-uint16_t& extra_users(const void* extra) { return ref<uint16_t>(guest::to_guest(extra) + 6); }
-void release_extra(void* extra) { if (!--extra_users(extra)) engine_heap().release(extra); }
 float radius_of(const Vector& corner, const Vector& middle) {
     const float x = corner.x - middle.x, y = corner.y - middle.y, z = corner.z - middle.z;
     return float(square_root(x87(z) * z + x87(y) * y + x87(x) * x));
 }
 Vector middle_of(const Vector& low, const Vector& high) { return {(high.x - low.x) * 0.5f + low.x, (high.y - low.y) * 0.5f + low.y, (high.z - low.z) * 0.5f + low.z, 0}; }
-void use(GraphicObject* o, GeometryFile* g) {
+void use(GraphicObject* o, Geometry* g) {
     o->unknown_0c.value = guest::to_guest(g);
-    number_19a(o) = g ? g->unknown_30 : 0;
+    number_19a(o) = g ? g->id : 0;
     if (!g) return;
     ++g->users;
     find_box(o);
 }
-void change_geometry(GraphicObject* o, GeometryFile* g) {
-    const bool own = needs_own_geometry(g);              // some materials belong to one object
-    if (own) g = copy_geometry(g, 0x6000);
-    if (o->unknown_0c) release_geometry(geometry_of(o));
+void change_geometry(GraphicObject* o, Geometry* g) {
+    const bool own = has_changing_material(g);              // some materials belong to one object
+    if (own) g = copy(g, OwnMaterials);
+    if (o->unknown_0c) release(geometry_of(o));
     use(o, g);
-    if (own) release_geometry(g);
+    if (own) release(g);
 }
 void set_mode(GraphicObject* o, uint32_t mode) {
     const uint32_t old = o->unknown_1c;
@@ -121,7 +108,7 @@ GraphicObject* find_any_object(uint32_t name) {
     return s.found.get();
 }
 GraphicObject* create_object(void* made_from, uint32_t flags) {
-    auto* const g = static_cast<GeometryFile*>(made_from);
+    auto* const g = static_cast<Geometry*>(made_from);
     const port::Temporary<std::array<char, 64>> text;
     uint32_t name;
     do {
@@ -157,7 +144,7 @@ GraphicObject* create_object(void* made_from, uint32_t flags) {
     return o;
 }
 void set_geometry(GraphicObject* o, void* geometry, uint32_t flags) {
-    change_geometry(o, static_cast<GeometryFile*>(geometry));
+    change_geometry(o, static_cast<Geometry*>(geometry));
     set_detail(o, uint8_t(o->unknown_1c & kDetail));
     const bool listed = o->flags & kInLevel;
     if (listed) put_into_sectors(o, 0);
@@ -166,18 +153,18 @@ void set_geometry(GraphicObject* o, void* geometry, uint32_t flags) {
     if (!(flags & NoBody)) create_body(o);
 }
 void set_extra(GraphicObject* o, void* extra) {
-    if (void* const old = o->unknown_180.get()) release_extra(old);
+    if (void* const old = o->unknown_180.get()) release(static_cast<Buffer*>(old));
     o->unknown_180.value = guest::to_guest(extra);
-    ++extra_users(extra);
+    ++static_cast<Buffer*>(extra)->users;
 }
 GraphicObject* copy_object(GraphicObject* from, uint32_t flags) {
     const bool on_its_own = !from->links || !from->links->parent;
     const uint32_t how = (flags & CopyNameMayRepeat ? uint32_t(NameMayRepeat) : 0u) | NoBody;
     GraphicObject* o;
-    if (flags & CopyGeometry) {
-        GeometryFile* const g = copy_geometry(geometry_of(from), flags | CopyWithoutBody);
+    if (flags & CopyTheGeometry) {
+        Geometry* const g = copy(geometry_of(from), flags | CopyWithoutBody);
         o = create_object(g, how);
-        release_geometry(g);
+        release(g);
     } else o = create_object(geometry_of(from), how);
     const auto take_over = [](uint32_t& to, uint32_t v, uint32_t bits) { to = (to & ~bits) | (v & bits); };
     take_over(o->flags, from->flags, 0x403fffff);
@@ -196,9 +183,9 @@ GraphicObject* copy_object(GraphicObject* from, uint32_t flags) {
     set_detail(o, uint8_t(from->unknown_1c & kDetail));
     if (void* extra = from->unknown_180.get()) {
         if (flags & CopyExtra) {
-            extra = port::OriginalAt<void*(void*), port::At::Eax, port::At::Ebx>{0x4348c0}(extra);
+            extra = copy(static_cast<const Buffer*>(extra));
             set_extra(o, extra);
-            release_extra(extra);
+            release(static_cast<Buffer*>(extra));
         } else set_extra(o, extra);
     }
     if (!(flags & CopyWithoutBody)) create_body(o);
@@ -236,8 +223,8 @@ int release(GraphicObject* o, uint32_t with_children) {
 int delete_object(GraphicObject* o) {
     if (o->body) port::virtual_call<void>(o->body.get(), BodyLink::Destroy, 1u);
     o->body = {};
-    release_geometry(geometry_of(o));
-    if (void* const extra = o->unknown_180.get()) release_extra(extra);
+    release(geometry_of(o));
+    if (void* const extra = o->unknown_180.get()) release(static_cast<Buffer*>(extra));
     if (o->unknown_18c) { give_back(pool(kSmallParts), ptr(o->unknown_18c)); o->unknown_18c = 0; }
     addr& memory = ref<addr>(guest::to_guest(o) + 0x170);
     if (memory) { engine_heap().release(ptr(memory)); memory = 0; }
@@ -436,7 +423,7 @@ void set_detail(GraphicObject* o, uint8_t detail) {
         ref<uint32_t>(guest::to_guest(o) + 0x140 + i * 0x20) = 0;
         ref<uint32_t>(guest::to_guest(o) + 0x148 + i * 0x20) = kNothing;
     }
-    const GeometryFile* const g = geometry_of(o);
+    const Geometry* const g = geometry_of(o);
     const PointerArray* const all = g ? ptr<PointerArray>(g->details) : nullptr;
     o->geometry.value = all && detail < all->count ? all->items.get()[detail].value : 0;
 }

@@ -1,10 +1,11 @@
+#include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/sights.h"
 
 namespace xmn::world {
 using zge::name_hash;
 namespace {
-const Vec* voice_place(AIEntity* e) { return original::voice_place(e, e->voice_bone); }
+const Vec* voice_place(AIEntity* e) { return world::voice_place(e, e->voice_bone); }
 void play_voice(AIEntity* e, int on) {
     port::virtual_call<void>(&e->speaker, 0, e->voice, guest::to_guest(e->speech.get()), on, voice_place(e), 0, on, 1, e->voice_about);
 }

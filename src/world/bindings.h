@@ -17,4 +17,13 @@ std::vector<std::span<const port::Binding>> life_bindings();
 std::vector<std::span<const port::Binding>> health_bindings();
 std::vector<std::span<const port::Binding>> aiming_bindings();
 std::vector<std::span<const port::Binding>> movement_bindings();
+std::vector<std::span<const port::Binding>> object_bindings();
+std::vector<std::span<const port::Binding>> mobile_bindings();
+std::vector<std::span<const port::Binding>> spawner_bindings();
+std::vector<std::span<const port::Binding>> trigger_bindings();
+std::vector<std::span<const port::Binding>> objective_bindings();
+std::vector<std::span<const port::Binding>> thing_bindings();
+std::vector<std::span<const port::Binding>> breakable_bindings();
+std::vector<std::span<const port::Binding>> sound_bindings();
+std::vector<std::span<const port::Binding>> attack_bindings();
 }

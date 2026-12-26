@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/weapons.h"
 #include "world/definitions.h"
@@ -87,7 +88,7 @@ void destruct_sound(SoundSource* s) {
 }
 void switch_sound(SoundSource* s, const WeaponSounds* sounds, AIEntity* owner, uint32_t on) {
     if (!sounds->shot) return;
-    switch_sound_at(s, sounds->shot + 4, original::voice_place(owner, owner->voice_bone), on);
+    switch_sound_at(s, sounds->shot + 4, world::voice_place(owner, owner->voice_bone), on);
 }
 void switch_sound_at(SoundSource* s, addr sound, const Vec* where, uint32_t on) {
     if (!sound) return;
@@ -260,8 +261,8 @@ void update_gun(ProjectileWeapon* w, float dt) {
     Local<Vec> turn;
     original::rotation_of(&*turn, &*at);
     if (w->sounds->shot) {
-        const Vec* const where = original::voice_place(w->owner.get(), w->owner->voice_bone);
-        if (w->sound.flags & 1) original::update_sound(&w->sound, w->sounds->shot + 4, dt, where, 0);
+        const Vec* const where = world::voice_place(w->owner.get(), w->owner->voice_bone);
+        if (w->sound.flags & 1) world::update_sound(&w->sound, w->sounds->shot + 4, dt, where, 0);
         w->sound.since = dt + x87(w->sound.since);
     }
     if (w->aims_ahead == 0) aim_ahead(w, *at, *turn);      // 1, the usual way: only shoot() leads its target
@@ -333,7 +334,7 @@ int shoot(ProjectileWeapon* w, AIEntity* target) {
     if (!w->loaded) {
         if (!w->sounds->shot) return 0;
         const addr sound = w->sounds->shot + 4;
-        const Vec* const where = original::voice_place(owner, guest::ref<addr>(guest::to_guest(owner) + 0x64));
+        const Vec* const where = world::voice_place(owner, guest::ref<addr>(guest::to_guest(owner) + 0x64));
         if (w->sound.since != -1 && w->sound.since < guest::ref<float>(sound + 0x34)) return 0; // too soon
         original::start_sound(&w->sound, sound, 0, where, 0, 0, 0, 0, 0, 0, 0, 1, 0);
         original::play_sound(guest::ptr(sound + 0x2c), where, 0, 0, 1.0f);

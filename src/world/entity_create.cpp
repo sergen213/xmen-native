@@ -1,3 +1,5 @@
+#include "world/target.h"
+#include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
@@ -197,7 +199,7 @@ void create_sounds(AIEntity* e) {
     e->unknown_4c8 = sounds ? sounds + 0x30 : 0;
     e->sound.sound = sounds ? sounds + 4 : 0;
     e->death_sound = sounds ? sounds + 0x48 : 0;
-    const Vec* const where = original::voice_place(e, e->voice_bone);
+    const Vec* const where = world::voice_place(e, e->voice_bone);
     if (e->sound.sound) original::start_sound(&e->sound, e->sound.sound, 1, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
     e->speech = {original::create_speech(e)};
     e->voice = e->voice_about = e->voice_task = 0;
@@ -273,13 +275,12 @@ void set_camera(AIEntity* e) {
 }
 }
 AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at) {
-    const UnsetEffectFlags unset;
     const auto& source = *static_cast<const EntitySource*>(source_at);
-    original::construct_target(e, name, source_at);
+    Target::construct(reinterpret_cast<Target*>(e), name, source_at);
     e->on_radar = (e->on_radar & ~0xffu) | 1;
     port::Temporary<addr> mark;                            // the list copies the address from here
     *mark = guest::to_guest(&e->radar_mark);
-    original::add_radar_mark(original::radar(), &*mark);
+    add_radar_mark(original::radar(), &*mark);
     e->unknown_4c4 = std::bit_cast<uint32_t>(-1.0f);
     e->unknown_4c8 = e->death_sound = 0;
     set_tables(e);
@@ -377,6 +378,7 @@ template <class T, class F> void destroy(Ptr<T> p, F destruct) {
     destruct(p.get());
     zge::operator_delete(p.get());
 }
+}
 void leave_radar(addr* mark) {
     original::Radar* const radar = original::radar();
     *mark = original::kNoRadarMarkTable;
@@ -386,7 +388,6 @@ void leave_radar(addr* mark) {
             --radar->count;
             return;
         }
-}
 }
 void destruct_entity(AIEntity* e) {
     set_tables(e);
@@ -450,6 +451,6 @@ void destruct_entity(AIEntity* e) {
     e->watcher = original::kNoWatcherTable;
     at<addr>(e, 0x4b4) = original::kNoPhantomListenerTable;
     at<addr>(e, 0x4b0) = original::kNoProxyListenerTable;
-    original::destruct_target(e);
+    Target::destruct(reinterpret_cast<Target*>(e));
 }
 } // namespace xmn::world
