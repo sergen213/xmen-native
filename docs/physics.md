@@ -78,6 +78,9 @@ Some rays differ by more. The worst six of each probe are logged; what they show
 - The game looks up the material under a foot with the number of the part that was hit: the triangle, or the place in a list of shapes. A missing
   number makes it read outside of its table.
 - A trigger in a box of its own (0x7b9c30) is not hit by rays and shapes.
+- **Areas compare boxes, not shapes.** An area (phantom) keeps a list of everything whose box around it touches its own (0x6f5b90, 0x6ffb60, 0x6ffa40; the
+  boxes are wider by half the tolerance at +8 of the world's collision input). Its listeners hear who comes and goes. The exact shapes are only used when the
+  game then asks for contacts.
 
 ## Still to be done
 The nine missions above, areas, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along
