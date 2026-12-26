@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
@@ -180,7 +181,7 @@ int react_to_damage(AIEntity* e, ReactionSet* set, const Damage* damage, uint32_
     }
     float part = 1;
     if (port::virtual_call<x87>(&e->damage_interface, 2, 0) != 0) part = damage->amount / port::virtual_call<x87>(&e->damage_interface, 2, 0);
-    original::play_death_sound(e->death_sound, part, original::voice_place(e, e->voice_bone), 0);
+    original::play_death_sound(e->death_sound, part, world::voice_place(e, e->voice_bone), 0);
     return reacts;
 }
 } // namespace xmn::world

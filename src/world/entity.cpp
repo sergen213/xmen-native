@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/entity.h"
 #include "world/health_pools.h"
 #include "world/behavior_tree.h"
@@ -35,7 +36,7 @@ Reaction* reaction_against(ReactionSet* set, uint32_t key) {
 }
 
 int activate(AIEntity* entity) {
-    original::activate_object(entity);
+    activate_object(anim(entity));
     if (original::scene_runs() && original::scene_hides_enemies()) entity->message(name_hash(0, "IGC_disable"), nullptr);
     return 1;
 }

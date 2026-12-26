@@ -88,6 +88,7 @@ void reach_of(uint32_t, uint32_t direction, float* degrees, float* distance);
 int is_on_radar(addr mark);
 void radar_place(addr mark, float* to);
 int radar_kind(addr mark);
+void leave_radar(addr* mark);
 int radar_angle(addr mark);
 int direction_from(const Vec* here, const Matrix* looks, const Vec* there); // 1 front, 8 left, 2 right, 4 back
 } // namespace xmn::world

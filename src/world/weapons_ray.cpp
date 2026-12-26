@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/weapons_ray.h"
 #include "world/rays.h"
@@ -169,7 +170,7 @@ void update_burning(RayWeapon* w, float dt) {
         move_sound(&w->beam_sound, sound_in(p->projectile_sounds), dt, &*end);
     }
     if (p->sounds) {
-        if (w->sound.flags & 1) original::update_sound(&w->sound, sound_in(p->sounds), dt, &w->from, 0);
+        if (w->sound.flags & 1) world::update_sound(&w->sound, sound_in(p->sounds), dt, &w->from, 0);
         w->sound.since = dt + x87(w->sound.since);
     }
 }

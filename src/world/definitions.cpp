@@ -59,34 +59,6 @@ template <class T> void release_array(AIDefinition::List<T>& a) {
     if (!(a.room & kForeignMemory)) old::release_physics(a.items.value, (a.room & 0x3fffffff) * sizeof(T));
 }
 
-// ---- readers of sounds: while they are open the loader of the game hands them the elements with their name
-struct Scope {
-    addr table;
-    uint32_t name, unknown_08[2];
-    uint8_t is_open, unknown_11[3];
-    addr target, targets;
-    uint32_t count, position;
-};
-class OpenScope {
-    port::Temporary<Scope> scope_;
-public:
-    OpenScope(uint32_t name, addr table, void* target, bool lists = true) {
-        scope_->table = old::kScopeTable;
-        scope_->name = name;
-        old::open_scope(old::xml_loader(), &*scope_);
-        scope_->table = table;
-        scope_->target = guest::to_guest(target);
-        if (!lists) return;
-        scope_->targets = guest::to_guest(&scope_->target);
-        scope_->count = 1;
-    }
-    ~OpenScope() {
-        scope_->table = old::kScopeTable;
-        if (scope_->is_open & 1) old::close_scope(old::xml_loader(), &*scope_);
-    }
-};
-void read_scopes(const Document& xml, const char* path) { port::virtual_call<void>(guest::ptr(old::xml_loader()), 3, xml.get(), path, 0, 1, 1); }
-
 addr new_ai_sounds(const char* name) {
     const addr sounds = old::allocate(0x5c);
     old::construct_sounds_base(sounds);

@@ -1,4 +1,5 @@
 // Messages of scripts, of animations and of other entities to an enemy.
+#include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
@@ -21,7 +22,7 @@ struct VelocityOrder { Vec velocity; float time; uint32_t unknown_14; };
 static_assert(offsetof(ThrowOrder, animations) == 0x24 && offsetof(VelocityOrder, time) == 0x10);
 
 bool dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
-const Vec* voice_place(AIEntity* e) { return original::voice_place(e, e->voice_bone); }
+const Vec* voice_place(AIEntity* e) { return world::voice_place(e, e->voice_bone); }
 uint32_t voice_of(AIEntity* e) { const AIDefinition* const d = e->definition.get(); return d ? d->voice : 0; }
 uint8_t field(const Mark* m, uint32_t name) { return *original::mark_field(m->fields, name, 0); }
 
@@ -116,8 +117,8 @@ uint32_t end_tracer(const Mark* m) {
 uint32_t step(AIEntity* e, void* data) {
     if (!e->ground || dead(e)) return 1;
     const Vec* const where = voice_place(e);
-    const uint32_t ground = original::material_of_ground(e->ground, e->ground_part);
-    return original::step_mark(data, where, 0, e->call<uint32_t>(5), ground, 0);
+    const uint32_t ground = world::material_of_ground(e->ground, e->ground_part);
+    return world::step_mark(static_cast<const AnimationMark*>(data), where, 0, e->call<uint32_t>(5), ground, 0);
 }
 }
 uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
@@ -128,7 +129,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
     case kStopSpawner: e->flags_508 |= AIEntity::Unknown508_4; break;
     case name_hash(0, "SOUND"):
         if (dead(e)) return 1;
-        return original::sound_mark(data, voice_place(e), 0, voice_of(e), 0x84a2884, 0);
+        return world::sound_mark(static_cast<const AnimationMark*>(data), voice_place(e), 0, voice_of(e), 0x84a2884, 0);
     case name_hash(0, "EnableRadar"): e->on_radar = 1; break;
     case name_hash(0, "DisableRadar"): e->on_radar = 0; break;
     case kAskPosition: case kIgnored1: case kIgnored2: return 1;
@@ -195,7 +196,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
     case kStepMark: return step(e, data);
     case kVoiceMark:
         if (dead(e)) return 1;
-        return original::voice_mark(data, voice_place(e), 0, voice_of(e), 0);
+        return world::voice_mark(static_cast<const AnimationMark*>(data), voice_place(e), 0, voice_of(e), 0);
     default: break;
     }
     return original::target_message(e, name, data);

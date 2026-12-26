@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
@@ -197,7 +198,7 @@ void create_sounds(AIEntity* e) {
     e->unknown_4c8 = sounds ? sounds + 0x30 : 0;
     e->sound.sound = sounds ? sounds + 4 : 0;
     e->death_sound = sounds ? sounds + 0x48 : 0;
-    const Vec* const where = original::voice_place(e, e->voice_bone);
+    const Vec* const where = world::voice_place(e, e->voice_bone);
     if (e->sound.sound) original::start_sound(&e->sound, e->sound.sound, 1, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
     e->speech = {original::create_speech(e)};
     e->voice = e->voice_about = e->voice_task = 0;
@@ -377,6 +378,7 @@ template <class T, class F> void destroy(Ptr<T> p, F destruct) {
     destruct(p.get());
     zge::operator_delete(p.get());
 }
+}
 void leave_radar(addr* mark) {
     original::Radar* const radar = original::radar();
     *mark = original::kNoRadarMarkTable;
@@ -386,7 +388,6 @@ void leave_radar(addr* mark) {
             --radar->count;
             return;
         }
-}
 }
 void destruct_entity(AIEntity* e) {
     set_tables(e);

@@ -1,3 +1,4 @@
+#include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
 #include "world/behavior_tree.h"
@@ -12,7 +13,7 @@ constexpr int kArmor = 2;
 constexpr uint32_t kDeath = name_hash(0, "DEATH"), kCreate = name_hash(0, "CREATE");
 bool dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
 uint32_t task_of(AIEntity* e) { return e->tasks->current; }
-const Vec* voice_place(AIEntity* e) { return original::voice_place(e, e->voice_bone); }
+const Vec* voice_place(AIEntity* e) { return world::voice_place(e, e->voice_bone); }
 void let_go(addr* effect) {
     if (!*effect) return;
     --guest::ref<int32_t>(*effect + 0x10c);

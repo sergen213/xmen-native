@@ -1,6 +1,6 @@
 #pragma once
 // Documents and the texts of their attributes, both on the guest's stack.
-#include "world/base.h"
+#include "world/original.h"
 #include "zge/original.h"
 #include "zge/xml.h"
 
@@ -34,4 +34,31 @@ public:
         return *number != 0;
     }
 };
+// ---- readers of sounds: while they are open the loader of the game hands them the elements with their name
+struct Scope {
+    addr table;
+    uint32_t name, unknown_08[2];
+    uint8_t is_open, unknown_11[3];
+    addr target, targets;
+    uint32_t count, position;
+};
+class OpenScope {
+    port::Temporary<Scope> scope_;
+public:
+    OpenScope(uint32_t name, addr table, void* target, bool lists = true) {
+        scope_->table = original::kScopeTable;
+        scope_->name = name;
+        original::open_scope(original::xml_loader(), &*scope_);
+        scope_->table = table;
+        scope_->target = guest::to_guest(target);
+        if (!lists) return;
+        scope_->targets = guest::to_guest(&scope_->target);
+        scope_->count = 1;
+    }
+    ~OpenScope() {
+        scope_->table = original::kScopeTable;
+        if (scope_->is_open & 1) original::close_scope(original::xml_loader(), &*scope_);
+    }
+};
+inline void read_scopes(const Document& xml, const char* path) { port::virtual_call<void>(guest::ptr(original::xml_loader()), 3, xml.get(), path, 0, 1, 1); }
 } // namespace xmn::world

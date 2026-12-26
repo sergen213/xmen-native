@@ -17,4 +17,6 @@ std::vector<std::span<const port::Binding>> life_bindings();
 std::vector<std::span<const port::Binding>> health_bindings();
 std::vector<std::span<const port::Binding>> aiming_bindings();
 std::vector<std::span<const port::Binding>> movement_bindings();
+std::vector<std::span<const port::Binding>> object_bindings();
+std::vector<std::span<const port::Binding>> mobile_bindings();
 }

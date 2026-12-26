@@ -1,4 +1,5 @@
 // Tasks that hit: with a weapon that shoots, and with the hands.
+#include "world/anim_object.h"
 #include "world/actions.h"
 #include "world/weapons.h"
 #include "world/entity.h"
@@ -218,7 +219,7 @@ int MeleeAttackAction::start(MeleeAttackAction* self, AIEntity* entity, AttackTa
     self->unknown_40 = self->unknown_44 = 0;
     entity->call<void>(50, self->attack);
     self->unknown_58 = info->starts_loud != 0;
-    if (info->starts_loud) original::play_sound(info->start_sound, original::voice_place(entity, entity->voice_bone), 0, 0, 1);
+    if (info->starts_loud) original::play_sound(info->start_sound, world::voice_place(entity, entity->voice_bone), 0, 0, 1);
     self->unknown_4c = 0.5f;
     return 1;
 }
@@ -237,9 +238,9 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
     self->unknown_40 = 1;
     if (self->exchange_done) {                             // both played one animation together
         const addr voices = info->hit_effect.get();
-        const Vec* const place = original::voice_place(entity, entity->voice_bone);
+        const Vec* const place = world::voice_place(entity, entity->voice_bone);
         if (voices)
-            if (void* const voice = original::named_voice(voices, port::virtual_call<uint32_t>(target, 10), name_hash(0, "Default"))) original::play_sound(voice, place, 0, 0, 1);
+            if (void* const voice = world::named_voice(guest::ptr(voices), port::virtual_call<uint32_t>(target, 10), name_hash(0, "Default"))) original::play_sound(voice, place, 0, 0, 1);
         entity->call<void>(55, self->attack);
         Local<Event> e;
         e->table = original::kExchangeDoneEvent;

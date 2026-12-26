@@ -29,6 +29,7 @@ struct ActionTimes;
 struct BehaviorLibrary;
 struct BehaviorRecords;
 struct Entity;                                             // anything in the scene
+struct MobileDefinitions;
 
 // A text of the program, for original functions that take one.
 struct OriginalText {
@@ -240,7 +241,6 @@ inline const Vec& straight_ahead() { return guest::ref<Vec>(0x85cf00); }
 inline constexpr auto projectile_kind = plain<void*(uint32_t number)>(0x4da9d0);
 inline constexpr addr kProjectileWeaponTable = 0x7bcc04, kMeleeTable = 0x7bcb00, kMeleeListenerTable = 0x7bcaf0, kPhantomMeleeTable = 0x7bcbd0,
     kPhantomMeleeListenerTable = 0x7bcbc0, kPlainListenerTable = 0x7b87c4, kPairCollectorTable = 0x7af14c, kAttackCollisionTable = 0x7bcb34;
-inline constexpr auto update_sound = method<void(void* source, addr sound, float dt, const Vec* where, int)>(0x4ef570);
 inline uint32_t& most_parts() { return guest::ref<uint32_t>(0x8ccfc8); }
 inline float& parts_factor() { return guest::ref<float>(0x8ccfe0); }
 inline constexpr auto matrix_away = plain<void(Matrix* to, Vec* direction)>(0x5b24d0);
@@ -260,7 +260,6 @@ inline constexpr auto find_transition = plain<addr(uint32_t name)>(0x4df9b0);
 inline constexpr auto construct_transition = method<addr(addr memory, addr definition, uint32_t)>(0x5e5a80);
 inline Pool& transition_pool() { return guest::ref<Pool>(0x8d8008); }
 inline constexpr auto delete_effect = plain<addr(addr)>(0x40a3b0);
-inline constexpr auto activate_object = method<int(AIEntity*)>(0x4f0db0);
 inline uint32_t& scene_runs() { return guest::ref<uint32_t>(0x8c17f8); } // a cut scene of the game's engine
 inline uint32_t& scene_hides_enemies() { return guest::ref<uint32_t>(0x8c17f0); }
 inline constexpr auto stop_watching = method<void(void* entity, addr* watcher)>(0x413a10);
@@ -278,9 +277,7 @@ inline constexpr auto set_ragdoll_part = method<void(void*, float)>(0x46b640);
 inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
 inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
 inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
-inline constexpr auto voice_place = method<const Vec*(AIEntity*, addr)>(0x4ef5d0);
 inline constexpr auto play_sound = method<int(const void* sound, const Vec* where, int, int, float volume)>(0x60ab80);
-inline constexpr auto named_voice = method<void*(addr sound, uint32_t name, uint32_t otherwise)>(0x4f0f20);
 inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
 // ---- creation, end and physics of an enemy
@@ -359,7 +356,6 @@ inline constexpr auto parent_of_bone = plain<addr(addr skeleton, addr bone)>(0x4
 inline constexpr auto unknown_step = plain<void(uint32_t)>(0x41a8a0);
 inline float hit_pause_bump() { return guest::ref<float>(0x8cc430); }     // setting Debug.AI.HitPauseBump
 inline constexpr auto find_blend = method<addr(addr blends, uint32_t from, uint32_t to)>(0x4cab70);
-inline constexpr auto start_animation = method<uint32_t(AIEntity*, const uint32_t* animation, float blend, uint32_t flags, addr done, uint32_t)>(0x4f0dd0);
 // ---- life of an enemy
 inline constexpr addr kCollisionEvent = 0x7bb10c, kContinueComboEvent = 0x7bb11c, kAboutToBeAttackedEvent = 0x7bb13c, kAttackCheckEvent = 0x7bb1ac,
     kVulnerableCheckEvent = 0x7bb1cc, kUnknownEvent1 = 0x7bb1f0, kReadyToTeleportEvent = 0x7bb20c, kTellComponent = 0x51fba0;
@@ -370,10 +366,6 @@ inline constexpr auto move_speech = method<void(addr speech, const Vec* where, i
 inline constexpr auto stop_speech = method<void(addr speech)>(0x60a3c0);
 inline constexpr auto speaks_words = plain<int(uint32_t slot)>(0x468030);
 inline constexpr auto play_death_sound = method<void(addr sounds, float part, const Vec* where, int)>(0x607080);
-inline constexpr auto sound_mark = plain<uint32_t(void* mark, const Vec* where, int, uint32_t voice, uint32_t field, int)>(0x4f0e10);
-inline constexpr auto voice_mark = plain<uint32_t(void* mark, const Vec* where, int, uint32_t voice, int)>(0x4f0e80);
-inline constexpr auto step_mark = plain<uint32_t(void* mark, const Vec* where, int, uint32_t material, uint32_t ground, int)>(0x4f14e0);
-inline constexpr auto material_of_ground = plain<uint32_t(addr ground, uint32_t part)>(0x4f0eb0);
 inline constexpr auto mark_number = plain<uint32_t(addr marks, uint32_t name)>(0x41ae30);
 inline constexpr auto mark_field = plain<const uint8_t*(addr marks, uint32_t name, int otherwise)>(0x41aea0);
 inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
@@ -630,6 +622,38 @@ inline constexpr auto time_held = method<x87(void* commands, uint32_t action, ui
 inline constexpr auto is_pressed = plain<bool(uint32_t mask, uint32_t pad)>(0x4cdb30);
 inline uint32_t stick_is_inverted() { return guest::ref<uint32_t>(game_settings() + 0x34); }
 }
+// ---- visible objects
+inline constexpr addr kAnimObjectTable = 0x7b782c, kAnimLightTable = 0x7b77d4, kLightChannelChanged = 0x4f08b0;
+inline constexpr auto play_in_slot = method<void(addr slot, addr sound, const Vec* where, uint32_t, uint32_t voice, int, int, int)>(0x60a6f0);
+inline constexpr auto set_layers = plain<void(void* object, uint32_t layers)>(0x42d890);
+inline constexpr auto first_bone = plain<addr(addr model)>(0x4588c0);
+inline constexpr auto sound_of_slot = method<addr(addr slot)>(0x60a260);
+inline constexpr auto sound_goes_on = method<int(addr sound)>(0x50f790);
+inline constexpr auto find_voice = method<addr(addr sound, uint32_t name, int)>(0x601480);
+inline constexpr auto step_was_heard = plain<void(const Vec* where, uint32_t ground, uint32_t voice)>(0x5a9a50);
+inline constexpr auto activate_components = plain<void(void* object, int)>(0x5eb000);
+inline constexpr auto activate_light_components = plain<void(void* object, int)>(0x5eb0b0);
+inline constexpr auto start_figure_animation = plain<uint32_t(addr model, uint32_t animation, float blend, uint32_t flags, uint32_t done, uint32_t who)>(0x401b10);
+inline constexpr auto listen_for_all = method<void(addr objects, void* object)>(0x43a6c0);
+inline constexpr auto ignore_all = method<void(addr objects, void* object)>(0x43a710);
+inline constexpr auto add_channel_listener = plain<void(const char* name, addr function, addr context)>(0x4030a0);
+inline constexpr auto remove_channel_listener = plain<void(const char* name)>(0x403130);
+// ---- mobiles
+inline constexpr addr kNoMobileSoundsTable = 0x7b8dec, kMobileSoundsTable = 0x7b8e28, kMobileOwnSoundsTable = 0x7b8e3c, kMobileDeathSoundsTable = 0x7b8e20;
+inline constexpr OriginalText kMobileDefinitionName{0x7b8ddc}, kMobileSoundsName{0x7b8e40};
+inline constexpr auto construct_mobile_sounds = method<addr(void*, const char* name, const char* kind)>(0x4fee60);
+inline Ptr<MobileDefinitions>& all_mobile_definitions() { return guest::ref<Ptr<MobileDefinitions>>(0x8ca970); }
+inline const char* type_attribute() { return guest::ptr<const char>(guest::ref<addr>(0x825a94)); } // "Type"
+inline constexpr addr kMobileTable = 0x7b8a04, kMobileInnerTables[] = {0x7b89d0, 0x7b89bc, 0x7b89a0, 0x7b898c, 0x7b8970}, kNoMobileInnerTables[] = {0x7b7600, 0x7b8674, 0x7ab5a0, 0x7b8924, 0x7b7fd0};
+inline constexpr auto join_targets = plain<void(addr* watcher)>(0x5e2f90);
+inline constexpr auto leave_targets = plain<void(addr* watcher)>(0x5e2d20);
+inline constexpr auto scale_figure = plain<void(addr model, const Vec*)>(0x40d430);
+inline constexpr auto text_property = plain<void(addr properties, int kind, uint32_t at, char* to)>(0x434a70);
+struct MobileBehaviorKind { uint32_t name; addr create; };
+inline const MobileBehaviorKind (&mobile_behavior_kinds())[3] { return guest::ref<MobileBehaviorKind[3]>(0x8259b4); }
+inline uint8_t& mobile_warned() { return guest::ref<uint8_t>(0x8ca968); }
+inline constexpr auto properties_of_path = plain<addr(addr path)>(0x438f60);
+inline constexpr auto construct_simple_phantom = method<addr(addr memory, void* entity, addr shape, const Matrix* place, int kind)>(0x463550);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }
@@ -644,6 +668,7 @@ inline const char* damage_type_attribute() { return guest::ptr<const char>(guest
 } // namespace original
 
 namespace text {
+inline constexpr OriginalText kLightChannels[] = {{0x7fd4cc}, {0x7b77c4}, {0x7b77ac}, {0x7b7798}}; // colour, multiplier, both ends of the attenuation
 inline constexpr OriginalText kNameNotActivated{0x7fa158}, kRun{0x7bd604}, kWalk{0x7bbd24}, kIdle{0x7bb5c4}, kCombatIdle{0x7bc074}, kReload{0x7bc684}, kReloadKneeling{0x7bc68c}, kImpactLight{0x7bbb64}, kDeathLight{0x7bbb54}, kDot{0x7fa6d0}, kNoBehaviorNamed{0x7bae64}, kNoBehaviorNumbered{0x7bae24}, kNoEntityWithHash{0x7bc838}, kAdvance{0x7bdf38},
     kKneelShoot{0x7bdff4}, kBurstFire{0x7bdfd8}, kTurnLeft{0x7bba30}, kTurnRight{0x7bba3c};
 }
