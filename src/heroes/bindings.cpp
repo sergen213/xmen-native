@@ -6,6 +6,7 @@
 #include "heroes/teleport_smoke.h"
 #include "heroes/iceman.h"
 #include "heroes/iceman_commands.h"
+#include "heroes/lightning.h"
 #include "heroes/levels.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/hero_parts.h"
@@ -1399,6 +1400,25 @@ constexpr port::Binding kTeleportSmoke[] = {
     function<&appear>(0x5a3680, "heroes::appear"),
 };
 
+constexpr port::Binding kLightning[] = {
+    function<&destroy_storm_lightning>(0x5a6470, "heroes::destroy_storm_lightning"),
+    method<zge::plain<&StormLightning::create>>(0x5a6510, "heroes::StormLightning::create"),
+    method<zge::plain<&StormLightning::forget_target>>(0x5a6600, "heroes::StormLightning::forget_target"),
+    method<zge::plain<&StormLightning::destroy>>(0x5a6610, "heroes::StormLightning::destroy"),
+    method<zge::plain<&StormLightning::choose_place>>(0x5a66a0, "heroes::StormLightning::choose_place"),
+    method<zge::plain<&StormLightning::strike>>(0x5a66f0, "heroes::StormLightning::strike"),
+    method<zge::plain<&StormLightning::strike_at>>(0x5a6780, "heroes::StormLightning::strike_at"),
+    method<zge::plain<&StormLightning::hurt>>(0x5a6870, "heroes::StormLightning::hurt"),
+    function<&make_storm_lightning>(0x5a6b80, "heroes::make_storm_lightning"),
+    method<zge::plain<&StormLightning::release_lightning>>(0x5a7590, "heroes::StormLightning::release_lightning"),
+    method<zge::plain<&StormLightning::update>>(0x5a75b0, "heroes::StormLightning::update"),
+    method<zge::plain<&ElectricArc::destroy>>(0x5a6bb0, "heroes::ElectricArc::destroy"),
+    method<zge::plain<&ElectricArc::create>>(0x5a7ba0, "heroes::ElectricArc::create"),
+    method<zge::plain<&ElectricArc::update>>(0x5a7db0, "heroes::ElectricArc::update"),
+    function<&destroy_electric_arcs>(0x5a8130, "heroes::destroy_electric_arcs"),
+    function<&make_electric_arcs>(0x5a8630, "heroes::make_electric_arcs"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1413,6 +1433,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

@@ -23,7 +23,7 @@ void WolverineCommands::stop() { hero->mover->velocity = {}; }
 void WolverineCommands::take_objects(float seconds) {
     constexpr uint32_t kUnknownState = 5;
     if (!button(Unknown15).pressed || *unknown_8bd9fc != kUnknownState) return;
-    if (void* const m = guest::ref<Ptr<uint8_t>>(kUnknown8d0dd4).get()) unknown_5a66f0(m, hero.get(), std::bit_cast<uint32_t>(seconds), 0);
+    if (StormLightning* const l = storm_lightning->get()) l->strike(hero.get(), std::bit_cast<uint32_t>(seconds), 0);
 }
 void WolverineCommands::jump_off() { unknown_4cc0d0(mover.get(), guest::ref<uint32_t>(kUnknown4cc0d0Values + index_of_hero(hero.get()) * 24 + 8)); }
 

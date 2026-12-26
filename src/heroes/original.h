@@ -6,6 +6,7 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/projectiles.h"
 #include "heroes/effects.h"
+#include "heroes/lightning.h"
 #include "heroes/teleport_smoke.h"
 #include "zge/containers.h"
 #include "zge/memory.h"
@@ -568,11 +569,10 @@ inline constexpr Global<Vector> origin{0x4aaf480};
 
 // Nightcrawler's commands
 inline constexpr addr kNightcrawlerCommandsTable = 0x7c3d74, kButtonMasks = 0x82c840, kTeleportCameraType = 0x82c938, kPassableType = 0x826b20, kTellTeleported = 0x589800;
-inline constexpr addr kRunningSpeeds = 0x8c8958, kRunningAcceleration = 0x8c8aa8, kTeleportPanel = 0x8ddb28, kUnknown8d0dd4 = 0x8d0dd4, kRayHitTable = 0x7bba20;
+inline constexpr addr kRunningSpeeds = 0x8c8958, kRunningAcceleration = 0x8c8aa8, kTeleportPanel = 0x8ddb28, kRayHitTable = 0x7bba20;
 inline constexpr auto axes_of_stick = method<void(Hero*, Matrix*)>(0x4e36e0);
 inline constexpr auto stands_after = plain<uint32_t(Hero*, float)>(0x4ec690);
 inline constexpr auto unknown_4cc010 = method<void(Mover*, uint32_t, uint32_t)>(0x4cc010);
-inline constexpr auto unknown_5a66f0 = method<void(void*, Hero*, uint32_t, uint32_t)>(0x5a66f0);
 inline constexpr auto unknown_524920 = method<void(Fighter*, Hero*)>(0x524920), unknown_5248a0 = method<void(Fighter*, Hero*)>(0x5248a0);
 inline constexpr auto unknown_517a60 = method<void(uint8_t*, Hero*)>(0x517a60);
 inline constexpr auto for_all_who_see = method<void(uint8_t*, Hero*, addr)>(0x517890);
@@ -701,6 +701,23 @@ inline constexpr auto make_mesh_node = plain<uint32_t(uint32_t, uint32_t)>(0x42d
 inline constexpr auto destroy_node = plain<void(uint32_t, uint32_t)>(0x42de60);
 inline constexpr auto colour_of_material = plain<uint32_t(uint32_t, uint32_t name)>(0x46cc00);
 inline constexpr auto set_node_matrix = plain<void(uint32_t, const Matrix*)>(0x42e860);
+// Lightning
+inline constexpr addr kStormLightningTable = 0x7c5824, kIdleText = 0x7bb5c4, kSoundLibrary = 0x82f5b8, kSoundsType = 0x82d904, kArcSoundsType = 0x8231b8;
+inline constexpr Global<uint32_t> storm_mode{0x8ce6a4}, electric_arc_count{0x8d0ddc};
+inline constexpr Global<float> storm_mode_time{0x8ce6a0}, storm_mode_part{0x8ce69c};
+inline constexpr Global<uint8_t> storm_is_ready{0x82d900};
+inline constexpr Global<Ptr<Entity>> storm_locator{0x8d0dc8};
+inline constexpr Global<Ptr<StormLightning>> storm_lightning{0x8d0dd4};
+inline constexpr Global<Ptr<uint8_t>> arc_sounds{0x8d0dd8};
+inline constexpr Global<Ptr<ElectricArc>[305]> electric_arcs{0x8d08c0};
+inline constexpr auto random_place_around = plain<void(Vector*, const Vector*, float)>(0x4e0500);
+inline constexpr auto middle_of = method<void(Entity*, Vector*)>(0x45e380);
+inline constexpr auto fill_target_list = method<void(addr*)>(0x519c70);
+inline constexpr auto show_storm_power = plain<void(float)>(0x6174e0);
+inline constexpr auto is_out_of_view = plain<uint32_t(const void* view, const Vector* sphere)>(0x45c850);
+inline constexpr auto find_sounds = plain<uint32_t(addr library, uint32_t name)>(0x5ea660);
+inline constexpr auto find_node = plain<uint32_t(uint32_t name)>(0x42d580);
+inline constexpr auto owner_of_body = plain<void*(addr)>(0x41e450);
 // The times of finishing moves
 inline constexpr addr kCriticalSectionTable = 0x7c4154, kCriticalSetTable = 0x7c415c, kCriticalTimesTable = 0x7c41b0;
 // Tuning values
