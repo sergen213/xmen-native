@@ -328,11 +328,20 @@ void remove_active(Ragdoll* r) {
 }
 void Ragdoll::pose(const Ptr<ModelPart>* parts, const Matrix* places) {
     const WorkMemory room(pose_bytes(bodies->skeleton->count));
-    const AlignedTemporary<BonePlace> root;
-    start_pose(parts, places, room.as<BonePlace>(), &*root);
-    set_ragdoll_pose(bodies.get(), room.as<BonePlace>(), &*root);
+    // Havok's calls stand exactly where the original has them. The world notes what it has to do later in records of 16 bytes: 0x6fff9b sets
+    // only the first byte of their first word, and the rest of it is what earlier calls (0x75b8f6) have left on the stack.
+    const port::AlignedFrame frame(16, 0x50);
+    BonePlace& root = frame.at<BonePlace>(0x20);
+    {
+        const port::Deeper inner(frame.depth(0x10));
+        start_pose(parts, places, room.as<BonePlace>(), &root);
+    }
+    port::call_at_depth(frame.depth(8));
+    set_ragdoll_pose(bodies.get(), room.as<BonePlace>(), &root);
+    port::call_at_depth(frame.depth(0));
     restart_pull(pull.get());
     pulled = 0;
+    port::call_at_depth(frame.depth(8));
     put_ragdoll(bodies.get(), physics_world(), 1);
     add_active(this);
 }
