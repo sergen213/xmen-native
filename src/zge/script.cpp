@@ -18,7 +18,7 @@ Tree& condition_classes() { return ref<Tree>(original::kConditionClasses); }
 template <class T> T* take_new(addr pool) { return static_cast<T*>(ref<ClassPool>(pool).take()); }
 template <class T> void put_back(addr pool, T* element) {
     AnyPtr& unused = ref<ClassPool>(pool).unused;
-    *static_cast<AnyPtr*>(static_cast<void*>(element)) = unused;
+    *reinterpret_cast<AnyPtr*>(element) = unused;
     unused = {guest::to_guest(element)};
 }
 ScriptObject* object_of(TreeNode* n) { return ptr<ScriptObject>(guest::to_guest(n) - offsetof(ScriptObject, node)); }

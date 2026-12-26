@@ -80,7 +80,7 @@ void choose_target(AIEntity* entity) {
     }
     if (entity->target) entity->known_target = to_ptr(target_info(target_manager(), entity, entity->target.get()));
 }
-int is_in_air(AIEntity* entity) { return entity->physics_proxy && guest::ref<uint32_t>(entity->physics_state + 0xc) == 2; }
+int is_in_air(AIEntity* entity) { return entity->physics_proxy && original::state_is_in_air(entity->physics_state); }
 int target_is_in_air(AIEntity* entity) {
     void* const target = entity->target.get();
     if (target == original::player_character(0)) return port::virtual_call<int>(target, 63) != 0;
@@ -135,14 +135,6 @@ void change_ragdoll_part(AIEntity* entity, float) {
     entity->ragdoll_part = part;
     if (entity->ragdoll) original::set_ragdoll_part(entity->ragdoll.get(), float(part));
 }
-// What a component of an entity hears.
-struct News {
-    enum Kind : uint32_t { Added, Updated, Animated, Unknown3, Removed, Collides, Unknown6, Unknown7 };
-    uint32_t kind;
-    addr entity;
-    float dt;
-    uint32_t animation[5], unknown_20[2], collides;
-};
 int tell_component(void* component, const void* what) {
     const News& n = *static_cast<const News*>(what);
     const addr c = guest::to_guest(component);

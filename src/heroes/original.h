@@ -1,14 +1,13 @@
 #pragma once
 // Functions and data of the original that are not rewritten yet.
 #include "heroes/levels.h"
+#include "heroes/hero_body.h"
+#include "heroes/physics_original.h"
+#include "heroes/iceman.h"
+#include "heroes/nightcrawler.h"
 #include "zge/memory.h"
 
 namespace xmn::heroes::original {
-template <class S> consteval port::Original<S> plain(port::addr at) { return {"xmen", at, port::Convention::Cdecl}; }
-template <class S> consteval port::Original<S> cleaning(port::addr at) { return {"xmen", at, port::Convention::Stdcall}; }
-template <class S> consteval port::Original<S> method(port::addr at) { return {"xmen", at, port::Convention::Thiscall}; }
-using port::addr;
-
 // Mission
 inline constexpr auto provide_function = method<void(Mission*, const char*, uint32_t)>(0x5640a0);
 inline constexpr auto withdraw_function = method<void(Mission*, const char*)>(0x564100);
@@ -50,16 +49,11 @@ inline constexpr auto boss_health = plain<void(float, float)>(0x6173f0);
 inline constexpr addr kHeroPanel = 0x8ddb28, kBossPanel = 0x8ddb2c, kGaugePanel = 0x8ddb34;
 
 // Objects
-inline constexpr auto the_hero = plain<Hero*(uint32_t)>(0x5cd600);
 inline constexpr auto find_entity = plain<Entity*(uint32_t, uint32_t)>(0x505cd0);
 inline constexpr auto require_group = plain<Group*(uint32_t, uint32_t)>(0x537290);
 inline constexpr auto group_slot = method<Fighter*(Group*, uint32_t)>(0x5370b0);
 inline constexpr auto living_member = method<Fighter*(Group*, uint32_t)>(0x5370d0);
-inline constexpr auto allow_power = method<void(Hero*, uint32_t, uint32_t)>(0x5cc930);
-inline constexpr auto has_used_power = method<uint32_t(Hero*, uint32_t)>(0x5cc970);
 inline constexpr auto healthy = method<uint32_t(Hero*)>(0x567fc0);
-inline constexpr auto cooldown = method<zge::x87(Hero*)>(0x589690);
-inline constexpr auto teleporting = method<uint32_t(Hero*)>(0x5d6920);
 inline constexpr auto dynamic_cast_ = plain<void*(void*, uint32_t, addr, addr, uint32_t)>(0x7759f8);
 inline constexpr addr kEntityType = 0x8bafd0, kDamageableType = 0x82512c;
 constexpr addr type_of(Kind k) {
@@ -132,9 +126,399 @@ inline constexpr auto bone_place = method<const Vector*(Fighter*, uint32_t)>(0x4
 inline constexpr auto speak = plain<void(Fighter*, uint32_t, const Vector*, uint32_t, float, uint32_t, uint32_t)>(0x60b850);
 inline constexpr addr kObjectives = 0x8cad90;
 inline constexpr auto find_objective = method<Objective*(void*, uint32_t)>(0x500cd0);
-inline constexpr auto grow_array = plain<void(void*, uint32_t)>(0x6d2430);
 inline constexpr auto make_vortex = method<Vortex*(Vortex*, const Vector*, float, float, float, float, float, float, float)>(0x56eb30);
 inline constexpr auto update_vortex = method<void(Vortex*, float)>(0x56eec0);
+
+// Heroes
+struct Profile { uint8_t costumes[3], upgrades[3][5]; };   // both: Wolverine, Iceman, Nightcrawler
+inline constexpr auto profile = plain<const Profile*()>(0x611c40);
+inline constexpr addr kCostumes = 0x82e558;            // texts, three for each Who
+inline constexpr addr kOrigin = 0x4aaf480;
+inline constexpr auto bone_point = plain<void(uint32_t, uint32_t, addr, Vector*, uint32_t)>(0x45b1b0);
+inline constexpr auto send_to_all = method<void(uint8_t*, uint32_t, Hero*)>(0x43ae50);
+inline uint8_t* scene_objects() { return guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 0x38; }
+inline constexpr auto remove_projectiles = plain<void()>(0x4dadb0);
+inline constexpr addr kBelowTheWorld = 0x7ab394;
+struct LevelObjects { uint8_t unknown_00[0xb0]; float lowest_place; uint32_t respawns_below; uint8_t has_lowest_place; };
+struct Camera { uint8_t unknown_000[0x11c]; float unknown_11c; };
+inline Camera* the_camera() { return guest::ref<Ptr<Camera>>(kCamera).get(); }
+inline constexpr auto place_mover = method<void(Mover*, const Vector*, const Matrix*)>(0x4cbf10);
+inline constexpr auto set_mover_state = plain<void(Hero*, uint32_t)>(0x4cc1f0);
+inline constexpr auto face = method<void(Mover*, const Vector*)>(0x4cbef0);
+inline constexpr auto element = plain<uint32_t(uint8_t*, uint32_t)>(0x403e80);
+inline constexpr auto reset_cloth = method<void(uint32_t)>(0x4e4de0), reset_view = method<void(uint32_t)>(0x5c2cf0);
+inline constexpr addr kPhantomOffset = 0x8c4648;
+inline constexpr auto set_length_of_health_bar = plain<void(float)>(0x61a450);
+inline constexpr auto show_health = plain<void(uint32_t, float, float, uint32_t, uint32_t)>(0x61a990);
+inline constexpr auto find_layer = plain<uint32_t(uint32_t, uint32_t)>(0x41a490);
+inline constexpr auto add_layer = plain<void(uint32_t, uint32_t)>(0x417850);
+inline constexpr auto running_animation = plain<const uint32_t*(uint32_t)>(0x403330);
+struct Transition { uint8_t unknown_00[0x18]; float seconds; };
+inline constexpr auto find_transition = method<const Transition*(uint8_t*, uint32_t, uint32_t)>(0x4cab70);
+inline constexpr auto start_animation = plain<uint32_t(uint32_t, uint32_t, const uint32_t*, float, uint32_t, uint32_t, uint32_t)>(0x401b40);
+inline constexpr auto track_of_layer = plain<uint32_t(uint32_t, uint32_t)>(0x4033b0);
+inline constexpr auto skip_animation = plain<void(uint32_t, uint32_t, uint32_t, float)>(0x41b6c0);
+inline constexpr auto advance_animation = plain<uint32_t(uint32_t, float)>(0x402d20);
+inline constexpr auto pair_bones = plain<uint32_t(uint32_t, addr)>(0x41a7e0);
+inline constexpr addr kBonePairs = 0x82e4a0;
+inline constexpr auto unknown_4eb2e0 = plain<void(Hero*)>(0x4eb2e0);
+inline constexpr auto unknown_403570 = plain<void(uint32_t)>(0x403570);
+inline constexpr auto make_wolverine_commands = method<Commands*(void*, uint8_t*)>(0x597e60), make_plain_commands = method<Commands*(void*, uint8_t*)>(0x5830d0);
+
+inline constexpr auto allocate_free_director = plain<void*(uint32_t)>(0x5e5440);
+inline constexpr auto make_free_director = method<Director*(void*, const void*, uint32_t)>(0x5e5480);
+inline constexpr auto field = plain<const uint8_t*(addr, uint32_t, uint32_t)>(0x41aea0);   // of the arguments of a message
+struct Options { uint8_t unknown_00[0x24]; uint32_t difficulty; };
+inline constexpr auto options = plain<const Options*()>(0x611c70);
+inline constexpr addr kScore = 0x8dde6c;
+inline constexpr auto count_victim = method<void(addr)>(0x61ca20);
+inline constexpr auto add_points = method<void(addr, uint32_t)>(0x61c9c0);
+inline uint8_t* hero_panel() { return guest::ref<Ptr<uint8_t>>(kHeroPanel).get(); }
+inline constexpr auto show_healing = method<void(uint8_t*)>(0x616fa0), hide_healing = method<void(uint8_t*)>(0x6181c0);
+
+// How heroes are made and end
+inline constexpr addr kSoundReaderTable = 0x7b8dec, kSoundBaseTable = 0x7b8e00, kSoundGroupTable = 0x7ac244, kSoundSetTable = 0x7cb228, kSoundSetGroupTable = 0x7cb220;
+inline constexpr addr kLongSetTable = 0x7cc998, kLongGroupTable = 0x7cc9ac, kBamfSetTable = 0x7ccaf4, kBamfGroupTable = 0x7ccb08;
+inline constexpr addr kWolverineSoundsTable = 0x7cce2c, kNightcrawlerSoundsTable = 0x7ccb1c, kIcemanSoundsTable = 0x7cc558;
+inline constexpr addr kScopeTable = 0x7ab6a0, kTargetScopeTable = 0x7b8e54, kCharacterScopeTable = 0x7cb310;
+inline constexpr addr kEverything = 0x7cce4c, kCriticalTimes = 0x7cd0dc, kObjText = 0x7cb570, kTotalPoints = 0x7cb32c, kCasterText = 0x7c7054;
+inline constexpr addr kWolverineText = 0x7ab260, kNightcrawlerText = 0x7ab250, kIcemanText = 0x8007bc, kDestructibleText = 0x7ad050, kBlockText = 0x7cce18;
+inline constexpr addr kReticuleText = 0x7cca2c, kTiredReticuleText = 0x7cca10;
+inline constexpr addr kHeroTables[] = {0x7cb3dc, 0x7cb3a8, 0x7cb398, 0x7cb390, 0x7cb374, 0x7cb360, 0x7cb34c, 0x7cb344, 0x7cb558};
+inline constexpr addr kWolverineTables[] = {0x7ccf5c, 0x7ccf28, 0x7ccf18, 0x7ccf10, 0x7ccef4, 0x7ccee0, 0x7ccecc, 0x7ccec4, 0x7ccea8, 0x7cce94, 0x7cce8c};
+inline constexpr addr kNightcrawlerTables[] = {0x7ccc14, 0x7ccbe0, 0x7ccbd0, 0x7ccbc8, 0x7ccbac, 0x7ccb98, 0x7ccb84, 0x7ccb7c, 0x7ccb60, 0x7ccb4c, 0x7ccb44};
+inline constexpr addr kIcemanTables[] = {0x7cc6cc, 0x7cc694, 0x7cc684, 0x7cc67c, 0x7cc660, 0x7cc64c, 0x7cc638, 0x7cc630, 0x7cc614, 0x7cc600, 0x7cc5f8};
+inline constexpr addr kEntityTable = 0x7ab5bc, kListenerTable = 0x7b7fd0, kTargetableTable = 0x7b8674, kContactListenerTable = 0x7ab5a0, kLimbListTable = 0x7cb31c, kOverlapListenerTable = 0x7b87c4;
+inline constexpr addr kWolverineCameraTable = 0x7ca914, kCameraBehaviourTable = 0x7c7358, kIcemanPhantomTable = 0x7cc430, kRayHitsTable = 0x7bba50;
+inline constexpr addr kTargetPicturesTable = 0x7cca44, kNightcrawlerChoiceTable = 0x7cca7c, kMeleeChoiceTable = 0x7cc86c, kLedgeListener = 0x82e718, kTargetableType = 0x825694;
+inline void* readers() { return guest::ref<Ptr<uint8_t>>(0x4aaf3c8).get(); }
+inline constexpr auto enter_scope = method<void(void*, void*)>(0x422910), leave_scope = method<void(void*, void*)>(0x422940);
+inline constexpr auto make_reader_scope = method<void(void*, addr, uint32_t, uint32_t, uint32_t)>(0x4ff280);
+inline constexpr auto read_sound = plain<uint32_t(uint32_t, const char*, uint32_t, Voice*, uint32_t)>(0x607710);
+inline constexpr auto load_sound_base = method<bool(addr, uint32_t, uint32_t)>(0x607c70), load_long_group = method<bool(addr, uint32_t, uint32_t)>(0x50e970);
+inline constexpr auto make_sound_base = method<void(addr, uint32_t, uint32_t)>(0x606f90);
+inline constexpr auto make_slot = method<void(addr)>(0x60a1c0), destroy_slot = method<void(addr)>(0x60a6e0);
+inline constexpr auto update_loop = method<void(addr, addr, float, const Vector*, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x608460);
+inline constexpr auto update_pair = method<void(addr, addr, float, const Vector*, uint32_t)>(0x4ef570);
+inline constexpr auto open_file = plain<uint32_t(addr, uint32_t*, uint32_t)>(0x406670);
+inline constexpr auto make_character_sounds = method<uint8_t*(void*, uint32_t, addr)>(0x5a4840);
+inline constexpr auto load_critical_times = method<void*(void*, addr)>(0x59e540);
+inline constexpr auto prepare_projectiles = plain<void(uint32_t)>(0x4da9a0);
+inline constexpr auto construct_entity = method<void(Hero*)>(0x411fc0), destroy_entity = method<void(Hero*)>(0x4121d0);
+inline constexpr auto listeners = plain<void*()>(0x61b5c0);
+inline constexpr auto add_listener = method<void(void*, addr*)>(0x4f44e0), remove_listener = method<void(void*, addr*)>(0x4f4540);
+inline constexpr auto find_statistic = plain<uint32_t(addr)>(0x5fecb0);
+inline constexpr auto make_damage_filter = method<void(addr, Health*)>(0x4d0460);
+inline constexpr auto destroy_damage_filter = method<void(addr)>(0x4d0620);
+inline constexpr auto end_cloth = method<void(Hero*)>(0x5cd9a0);
+inline constexpr auto unload_file = plain<void(uint32_t)>(0x4016d0);
+inline constexpr auto destroy_mover = method<void(Mover*)>(0x4cbee0);
+inline constexpr auto remove_from_scene = method<void(uint8_t*, Hero*)>(0x43a550);
+inline constexpr auto free_block = plain<void(uint32_t)>(0x405ca0);
+inline constexpr auto destroy_array = plain<void(uint32_t)>(0x403db0);
+inline constexpr auto make_hero_phantom = method<PhysicsObject*(PhysicsObject*, Hero*, PhysicsObject*, const Matrix*, uint32_t)>(0x46be40);
+inline constexpr auto find_material = plain<uint32_t(uint32_t, uint32_t)>(0x46c830);
+inline constexpr addr kHitSphereRadii = 0x8c6d44;
+inline constexpr auto reset_wolverine_commands = method<void(WolverineCommands*)>(0x598110);
+inline constexpr auto destroy_camera_behaviour = method<void(addr)>(0x4cb9b0);
+inline constexpr auto destroy_caster = method<void(addr)>(0x5c2c80);
+inline constexpr auto destroy_figure = plain<void(uint32_t)>(0x429260);
+inline constexpr auto make_ray_hits = method<void(void*)>(0x52c180);
+inline constexpr auto allocate_named = plain<addr(uint32_t, uint32_t, addr)>(0x405ba0);
+inline constexpr auto make_figure = plain<Cloth*(uint32_t, uint32_t, uint32_t)>(0x42bfe0);
+inline constexpr auto prepare_figure = plain<void(Cloth*)>(0x42b0c0);
+inline constexpr auto set_figure_time = plain<void(Cloth*, float)>(0x42cb90);
+inline constexpr auto make_ball = plain<uint32_t(uint32_t, uint32_t, const Vector*, float)>(0x458890);
+inline constexpr auto add_to_figure = plain<void(Cloth*, uint32_t)>(0x429430);
+inline constexpr auto make_unknown_f64 = method<uint8_t*(void*)>(0x492bf0);
+inline constexpr auto prepare_teleport_text = plain<void()>(0x5a31c0);
+inline constexpr auto make_iceman_sounds = method<void(addr, uint32_t, uint32_t)>(0x607e10);
+inline constexpr auto make_iceman_playing = method<void(addr)>(0x609370);
+inline constexpr auto leave_mover_state = plain<void(Hero*)>(0x4cc260);
+inline constexpr auto begin_trail = method<void(uint8_t*, Hero*)>(0x5aaf60);
+inline constexpr auto pause_trail = method<void(uint8_t*)>(0x5aafd0);
+inline constexpr auto add_weighted_layer = plain<Weight*(uint32_t, uint32_t)>(0x417850);
+inline constexpr auto set_layer_order = plain<void(uint32_t, uint32_t, uint32_t)>(0x41b810);
+inline constexpr auto count_bones = plain<int32_t(uint32_t)>(0x41b7f0);
+inline constexpr auto name_of_bone = plain<uint32_t(uint32_t, uint32_t)>(0x41b840);
+inline constexpr auto find_animation_by_hash = plain<uint32_t(uint32_t)>(0x4017b0);
+inline constexpr auto forget_aims = method<void(Commands*)>(0x583850);
+inline constexpr auto glide_to = method<void(Commands*, uint32_t)>(0x583cf0);
+inline constexpr addr kIcemanHealth = 0x8c52f0;
+inline constexpr auto refresh_layers = plain<void(uint32_t)>(0x41b650);
+
+// What heroes see and touch
+inline constexpr auto properties_of_group = plain<uint32_t(uint32_t)>(0x4dc6c0), properties_of_shape = plain<uint32_t(uint32_t)>(0x4dc4e0);
+inline constexpr auto has_property = plain<bool(uint32_t, uint32_t, uint32_t)>(0x434990);
+inline constexpr auto property = plain<uint32_t(uint32_t, uint32_t)>(0x434910);
+inline constexpr auto user_data_of = plain<uint32_t(Collidable*)>(0x41e490);
+inline constexpr auto set_held = method<void(Entity*, uint32_t)>(0x524f80);
+inline constexpr auto ignore_body = method<void(void*, addr)>(0x4cd1d0);
+inline constexpr auto collidable_of = plain<addr(addr)>(0x4578f0);
+inline constexpr auto make_screen_picture = method<uint8_t*(void*, addr)>(0x5b4ff0);
+inline constexpr auto destroy_screen_picture = method<void(uint8_t*)>(0x5b4fa0);
+inline constexpr auto show_screen_picture = method<void(uint8_t*, const Vector*, uint32_t)>(0x5b5180);
+inline constexpr addr kTargetRegister = 0x82ee88, kTargetListTable = 0x7cd59c, kEnemyListTable = 0x7cd2ec, kIcemanListTable = 0x7cd414, kTeleportListTable = 0x7cd12c, kEdgeTable = 0x7cd104;
+inline constexpr addr kLockingListTable = 0x7cd4dc, kLockingListTable17 = 0x7cd544, kPlainListTable = 0x7cc9c4;
+inline constexpr addr kGrabTargetTable = 0x7cd5f0, kGrabListenerTable = 0x7cd5e4, kGrabSpawnListenerTable = 0x7cd604, kGrabPool = 0x8c1838, kGrabSpawnListener = 0x8c183c;
+inline constexpr addr kFindGrabPlace = 0x5e3730, kAddGrabPlace = 0x5e3770, kAddGrabPlaces = 0x5e3860;
+inline constexpr addr kEdgePool = 0x8d7f18, kEdgeListener = 0x8d7f1c, kDeleteEdge = 0x5dff50, kLevelChanged = 0x5e0ba0, kCollect = 0x5e0770, kCollectOfLevel = 0x5e0a00, kTeleportFile = 0x7cd170, kNoSector = 0x4bdf168;
+inline constexpr auto name_of_node = plain<uint32_t(const uint32_t*)>(0x4664f0);
+inline constexpr auto frame_of_node = plain<const Matrix*(uint32_t)>(0x40cfa0);
+inline constexpr auto for_all_nodes_of = plain<void(uint32_t, addr, void*)>(0x40daf0);
+inline constexpr auto make_pool = plain<uint32_t(uint32_t, uint32_t, uint32_t, uint32_t, addr)>(0x462560);
+inline constexpr auto destroy_pool = plain<void(uint32_t)>(0x4627e0);
+inline constexpr auto take_from_pool = plain<void*(uint32_t)>(0x462910);
+inline constexpr auto return_to_pool = plain<void(uint32_t, void*)>(0x462990);
+inline addr* chooser_of_targets() { return plain<addr*()>(0x519c20)(); }
+inline constexpr auto relation_between = method<addr(uint8_t*, Entity*, Entity*)>(0x5172b0);
+inline constexpr auto read_direction_between = method<void(uint8_t*, Vector*, Entity*, Entity*)>(0x518ee0);
+inline constexpr auto angle_of_cosine = cleaning<uint32_t(float)>(0x410a70);
+inline constexpr auto closest_points = plain<bool(const Vector*, const Vector*, const Vector*, const Vector*, Vector*, uint32_t, float*, float*)>(0x4ec260);
+inline constexpr auto nearest_on_line = plain<void(const Vector*, const Vector*, const Vector*, const Vector*, Vector*)>(0x44cc00);
+inline constexpr auto sector_at = plain<addr(const Vector*)>(0x4779f0);
+inline constexpr auto sectors_of = plain<uint32_t(uint32_t)>(0x40f7a0);
+inline constexpr auto add_level_listener = plain<uint32_t(uint32_t, addr, void*, uint32_t, addr, uint32_t)>(0x422e50);
+inline constexpr auto remove_level_listener = plain<void(uint32_t)>(0x422ea0);
+inline constexpr auto construct_tree = method<uint8_t*(void*)>(0x477d90);
+inline constexpr auto destroy_tree = method<void(uint8_t*)>(0x477de0);
+inline constexpr auto start_tree = method<void(uint8_t*, float, float, float, uint32_t, uint32_t)>(0x477e00);
+inline constexpr auto add_to_tree = method<void(uint8_t*, const void*, uint32_t, void*)>(0x478120);
+inline constexpr auto find_in_tree = method<uint32_t(uint8_t*, const zge::Box*, void*, void*, uint32_t)>(0x477f00);
+inline constexpr auto size_of_level = plain<const float*()>(0x443160);
+inline constexpr auto for_all_scenes = plain<void(addr, addr, uint32_t)>(0x4430d0);
+inline constexpr auto for_all_nodes = plain<void(uint32_t, addr, void*)>(0x42e790);
+inline constexpr auto is_mesh_node = plain<uint32_t(uint8_t*)>(0x42f1c0);
+inline constexpr auto update_node = plain<void(uint8_t*)>(0x42f010);
+inline constexpr auto mesh_has = plain<uint32_t(uint32_t, uint32_t)>(0x451e10);
+inline constexpr auto lock_points = method<void(addr, uint32_t)>(0x454fd0), unlock_points = method<void(addr, uint32_t)>(0x455070);
+inline constexpr auto find_line = plain<void(uint32_t, uint32_t, addr*)>(0x451bc0);
+inline constexpr auto read_point = plain<void(uint32_t, uint32_t, Vector*)>(0x451f00);
+inline constexpr auto start_box = plain<void(zge::Box*, const Vector*)>(0x4759d0), widen_box = plain<void(zge::Box*, const Vector*)>(0x475a00);
+inline constexpr auto material_of = plain<uint32_t(Collidable*)>(0x4575d0);
+inline constexpr auto lets_teleport = plain<uint32_t(uint32_t)>(0x4de8f0);
+inline constexpr auto unknown_589710 = method<void(Commands*)>(0x589710);
+struct PadSettings { uint32_t device; uint8_t unknown_04[0xc0]; uint8_t flags, unknown_c5[7]; }; // one for each controller
+static_assert(sizeof(PadSettings) == 0xcc);
+inline const PadSettings* pads() { return guest::ptr<const PadSettings>(0x8bda10); }
+inline constexpr auto vibrate = plain<void(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x41f960);
+
+// The physics around a hero
+inline constexpr auto entity_of = plain<addr(Collidable*)>(0x4e0630);
+inline constexpr addr kFeelsContactsType = 0x825370, kAttackStateTable = 0x7cd224, kIdentity = 0x85cee0;
+inline constexpr auto velocity_at = method<void(uint8_t*, const ContactPoint*, Vector*)>(0x4cd6d0);
+inline constexpr auto side_of_contact = plain<uint32_t(const ContactPoint*)>(0x4cc700);
+inline constexpr auto keeps_usual_constraints = method<uint32_t(Commands*)>(0x5895f0);
+inline constexpr auto make_capsule_settings = method<void(CapsuleSettings*)>(0x4fcb00);
+inline constexpr auto make_capsule = method<Capsule*(void*, const CapsuleSettings*, Hero*)>(0x4cd0a0);
+inline constexpr auto look_below = method<void(Capsule*, const Vector*, Support*)>(0x4ccc30);
+inline constexpr auto after_move = plain<void(Hero*, Capsule*)>(0x4cc7e0);
+
+// A new hero
+struct HeroFiles { addr name; addr transitions; addr sounds; uint32_t loaded, used; };
+inline constexpr auto load_transitions = method<uint8_t*(void*, addr)>(0x4cabe0);
+inline constexpr auto load_model = plain<uint32_t(uint32_t, uint32_t)>(0x432c00);
+inline constexpr auto load_file = plain<uint32_t(addr)>(0x401580);
+inline constexpr auto set_model = method<void(Hero*, uint32_t)>(0x412760);
+inline constexpr auto set_unknown_4122f0 = method<void(Hero*, uint32_t)>(0x4122f0);
+inline constexpr auto unknown_4dfb20 = plain<uint32_t(uint32_t)>(0x4dfb20);
+inline constexpr auto set_name = method<void(Hero*, const char*)>(0x4122d0);
+inline constexpr auto make_mover = method<Mover*(void*, Hero*)>(0x4cca10);
+inline constexpr auto find_place = plain<const Vector*(uint32_t, uint32_t, uint32_t)>(0x435070);
+inline constexpr auto nearest_place = plain<Entity*(const Vector*, uint32_t)>(0x4da7d0);
+inline constexpr auto add_to_scene = method<void(uint8_t*, Hero*)>(0x43a440);
+inline constexpr auto collision_groups = plain<addr()>(0x41d840);
+inline constexpr auto add_to_senses = method<void(uint8_t*, Hero*, uint32_t, uint32_t, uint32_t, uint32_t)>(0x518aa0);
+inline constexpr auto make_shadow = plain<uint32_t*(uint32_t)>(0x5ff5d0);
+inline constexpr auto play_event = method<void(uint8_t*, uint32_t, uint32_t, uint32_t, uint32_t)>(0x5a4bd0);
+inline constexpr auto turn_of = plain<const Quaternion*(uint32_t)>(0x40d510);
+inline constexpr auto set_model_turn = plain<void(uint32_t, const Quaternion*)>(0x40d490);
+inline constexpr auto refresh_bones = plain<void(uint32_t, uint32_t)>(0x418400);
+inline constexpr auto count_cloths = plain<uint32_t(uint32_t, uint32_t)>(0x4e4e20);
+inline constexpr auto make_array = plain<addr(uint32_t)>(0x403c20);
+inline constexpr auto make_cloth = method<void*(void*)>(0x4e4cc0);
+inline constexpr auto load_cloth = method<void(void*, const char*, uint32_t, uint32_t)>(0x4e4ce0);
+inline constexpr auto add_to_array = plain<void(addr, void*)>(0x403ee0);
+
+// Messages to a hero
+inline constexpr auto name_field = plain<uint32_t(addr, uint32_t)>(0x41ae30);
+inline constexpr auto move_sound = method<void(Voice*, const Vector*, uint32_t, uint32_t)>(0x60a8d0);
+inline constexpr auto play_step = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f0e10);
+inline constexpr auto play_footfall = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f14e0);
+inline constexpr auto start_tracer = plain<void(const void*)>(0x5b7cd0);
+inline constexpr auto end_tracer = plain<void(const void*)>(0x5b7900);
+inline constexpr auto shoot_beam = plain<void(const void*)>(0x5a97d0);
+inline constexpr auto unknown_40d580 = plain<void(uint32_t, uint32_t)>(0x40d580);
+inline constexpr auto unknown_4202e0 = plain<void(uint32_t, uint32_t)>(0x4202e0);
+inline constexpr auto unknown_402020 = plain<void(uint32_t, uint32_t*)>(0x402020);
+inline constexpr auto whole_property = plain<int32_t(uint32_t, uint32_t, uint32_t)>(0x4349e0);
+inline constexpr auto flag_property = plain<uint8_t(uint32_t, uint32_t, uint32_t)>(0x4349d0);
+inline constexpr auto number_property = plain<zge::x87(uint32_t, uint32_t, uint32_t)>(0x434a00);
+
+// Wolverine
+inline constexpr addr kLimbs = 0x82eac0;               // names of bones: hands, feet, head, pelvis
+inline constexpr auto remember_limb = method<void(uint8_t*, const uint32_t*)>(0x5a21c0);
+inline constexpr auto play_whistle = method<void(uint8_t*, uint32_t, const Vector*, uint32_t, uint32_t, uint32_t, uint32_t)>(0x5a4c20);
+inline constexpr auto unknown_595450 = method<void(WolverineCommands*, addr*)>(0x595450);
+inline constexpr auto unknown_5953f0 = method<void(WolverineCommands*)>(0x5953f0);
+inline constexpr auto unknown_595420 = method<void(WolverineCommands*)>(0x595420);
+inline constexpr auto set_claws = method<void(WolverineCommands*, uint32_t, uint32_t)>(0x5961e0);
+inline constexpr auto unknown_595040 = method<bool(WolverineCommands*)>(0x595040);
+inline constexpr auto unknown_595720 = method<uint32_t(WolverineCommands*)>(0x595720);
+inline constexpr auto stands_still = method<uint32_t(WolverineCommands*)>(0x595000);
+inline constexpr auto is_dodging = method<bool(WolverineCommands*)>(0x595020);
+inline constexpr auto is_out_of_reach = method<bool(WolverineCommands*, Fighter*)>(0x5961b0);
+inline constexpr auto move_limb = method<void(uint8_t*, const void*)>(0x5a2220);
+inline constexpr addr kContactsTable = 0x7ab534;
+inline constexpr auto group_of_body = plain<uint32_t(addr)>(0x41e4d0);
+inline constexpr auto entity_of_group = plain<Entity*(uint32_t)>(0x4128b0);
+inline constexpr auto read_material = plain<uint32_t(uint32_t, uint32_t, uint32_t*)>(0x4dc070);
+inline constexpr auto show_hit = plain<void(uint32_t, uint32_t, Fighter*, uint32_t, const Vector*, const Vector*, uint32_t)>(0x5a5640);
+inline constexpr auto evades = method<uint32_t(Fighter*)>(0x522d30);
+inline constexpr auto unknown_51f5d0 = method<bool(Fighter*)>(0x51f5d0);
+inline constexpr auto blocked_sides = method<uint32_t(uint32_t*, uint32_t)>(0x4cf020);
+inline constexpr auto side_between = plain<uint32_t(const Vector*, const Matrix*, const Vector*)>(0x52b6e0);
+inline constexpr auto turn_towards = plain<void(Entity*, const Vector*, uint32_t)>(0x4e06e0);
+inline constexpr auto allocate_behaviour = plain<void*(uint32_t)>(0x50da60);
+inline constexpr auto make_throw = method<void*(void*, const void*, uint32_t)>(0x522e50);
+inline constexpr auto start_behaviour = method<void(uint32_t*, uint32_t, void*)>(0x50dcc0);
+inline constexpr auto release_behaviour = method<uint32_t(void*)>(0x4eec10);
+inline constexpr auto view_of = method<void*(uint32_t)>(0x4d0ef0);
+inline constexpr auto make_shake = method<void*(void*, float, float, float, float, float, float, float, float)>(0x5c74c0);
+inline constexpr auto cry_of_wolverine = method<void(addr, addr, uint32_t, const Vector*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x587280);
+inline constexpr auto unknown_4033f0 = plain<zge::x87(uint32_t)>(0x4033f0);
+inline constexpr addr kFuryLoss = 0x8c6fe8, kFuryDifficulty = 0x8c6248, kWolverineHealing = 0x8c6f58, kFuryHealingDifficulty = 0x8c6be8, kHealingDifficulty = 0x8c6ba0;
+
+inline constexpr auto show_fury = plain<void(uint32_t)>(0x61a410), show_mood = plain<void(uint32_t)>(0x61a3f0);
+inline constexpr auto change_controls_for_fury = method<void(WolverineCommands*, uint32_t, uint32_t)>(0x5974c0);
+inline constexpr auto is_free = method<bool(WolverineCommands*)>(0x596190);
+inline constexpr auto cry = method<void(uint8_t*, float, const Vector*, uint32_t)>(0x607080);
+inline constexpr addr kHintPanel = 0x8ddb40;
+inline constexpr auto show_hint_panel = method<void(uint8_t*, uint32_t)>(0x4f8c00);
+inline constexpr auto fighters = plain<uint8_t*()>(0x52a330);
+inline constexpr auto enemies_of = method<uint8_t*(uint8_t*, Hero*)>(0x52a360);
+inline constexpr auto enemy = method<Fighter*(uint8_t*, uint32_t)>(0x52a9c0);
+inline constexpr auto senses = plain<uint8_t*()>(0x519250);
+inline constexpr auto distance_between = method<zge::x87(uint8_t*, Entity*, Entity*)>(0x517030);
+inline constexpr auto side_of = plain<uint32_t(const Vector*, const Matrix*, const Vector*, float)>(0x4ec510);
+inline constexpr auto forget_limb = method<void(uint8_t*, const uint32_t*)>(0x5a21f0);
+inline constexpr auto mesh_of_skeleton = plain<uint32_t(uint32_t)>(0x45b8f0);
+inline constexpr auto mesh_data = plain<uint32_t(uint32_t, uint32_t)>(0x450030), first_part = plain<uint32_t(uint32_t, uint32_t)>(0x44fcc0);
+inline constexpr auto parts_of_mesh = plain<uint32_t(uint32_t)>(0x46cd60);
+inline constexpr auto materials = plain<uint32_t(uint32_t, uint32_t)>(0x451750);
+inline constexpr auto has_colour = plain<uint32_t(uint32_t, uint32_t, uint32_t)>(0x46ce00);
+inline constexpr auto set_colour = plain<void(uint32_t, uint32_t, uint32_t, int32_t)>(0x46cd70);
+
+// Nightcrawler
+inline constexpr auto model_of = method<uint32_t(Entity*)>(0x4128d0);
+inline constexpr auto set_drawing = plain<void(uint32_t, uint32_t)>(0x42d890);         // 0: not at all
+inline constexpr auto set_light = plain<void(uint32_t, const Vector*)>(0x475740);       // red, green, blue
+inline constexpr addr kImpactLight = 0x7bbb64, kDeathLight = 0x7bbb54;
+inline constexpr auto unknown_457550 = plain<addr(uint32_t)>(0x457550);
+inline constexpr auto settle_cloth = plain<void(Cloth*)>(0x42af90);
+inline constexpr auto finish_cloth = plain<void(Cloth*)>(0x4287a0);
+inline constexpr auto simulate_cloth = plain<void(Cloth*, float, uint32_t, uint32_t)>(0x42a5c0);
+inline constexpr auto restart_parts = plain<void(Cloth*, addr)>(0x4285b0);
+inline constexpr auto point_on_bone = plain<void(uint32_t, uint32_t, const Vector*, Vector*, uint32_t)>(0x4588d0);
+inline constexpr auto refresh_pose = plain<void(uint32_t)>(0x40c7f0);
+inline constexpr auto identity = plain<void(Quaternion*)>(0x41bb70);
+inline constexpr auto set_turn = plain<void(uint32_t, const Quaternion*)>(0x41a4e0);
+inline constexpr auto mark_changed = plain<void(uint32_t)>(0x41ae60);
+inline constexpr auto update_places = plain<void(uint32_t)>(0x4589d0);
+inline constexpr auto vanish = plain<void(Hero*, uint32_t, uint32_t, uint32_t)>(0x5a3470);
+inline constexpr auto appear = plain<void(Hero*)>(0x5a3680);
+inline constexpr auto end_vanishing = plain<void()>(0x5a3320);
+inline constexpr auto is_picture_shown = method<uint32_t(uint8_t*)>(0x53bf50);
+inline constexpr auto make_nightcrawler_commands = method<Commands*(void*, Hero*)>(0x5899a0);
+inline constexpr auto reset_nightcrawler_commands = method<void(Commands*)>(0x5896d0);
+inline constexpr auto choose_teleport_direction = method<void(Commands*, Vector*)>(0x58bd70);
+struct SoundRequest {
+    uint32_t sounds;
+    Ptr<const Vector> place, velocity;
+    Ptr<const Vector> normal;
+    uint32_t surface, which, model, other_model;
+};
+inline constexpr auto play_attack_sound = method<uint32_t(uint8_t*, const SoundRequest*, uint32_t)>(0x5a4a40);
+inline constexpr auto play_effect = method<void(uint8_t*, uint32_t, const SoundRequest*)>(0x5a4930);
+inline constexpr auto find_attack_sounds = method<uint32_t(uint8_t*, uint32_t)>(0x5a4710);
+inline constexpr auto numbered_animation = plain<const uint32_t*(uint32_t)>(0x4caa40);
+inline constexpr addr kUnknown4cbb80 = 0x4cbb80;
+inline constexpr auto start_root_motion = plain<void(Hero*, const uint32_t*, uint32_t)>(0x4cbac0);
+inline constexpr auto play_animation_of_kind = plain<uint32_t(Hero*, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4cba30);
+inline constexpr addr kHairBones = 0x82e7e8, kHandBones = 0x82e6f0, kUp = 0x825290, kComboTable = 0x7cd2e0;
+inline constexpr auto type_of_text = plain<uint32_t(uint32_t, const char*)>(0x407690);
+inline constexpr auto step_mover = plain<void(Hero*, float)>(0x4cc350);
+inline constexpr auto speed_of_time = plain<zge::x87()>(0x424bd0);
+inline constexpr auto unknown_41d460 = plain<uint32_t()>(0x41d460);
+struct Physics { uint8_t unknown_00[0xc]; float now; };
+inline constexpr auto physics = plain<Physics*()>(0x41d7e0);
+inline constexpr auto is_seen = method<uint32_t(uint8_t*, Hero*)>(0x519140);
+inline constexpr auto shown_hint = method<bool(uint8_t*, uint32_t*)>(0x617330);
+inline constexpr auto show_teleport_ready = method<void(uint8_t*, uint32_t)>(0x618300);
+inline constexpr auto stop_sound = method<void(addr)>(0x60a1e0);
+inline constexpr auto update_steps = method<void(addr, addr, uint32_t, const Vector*, uint32_t, uint32_t, uint32_t, addr, addr, addr, uint32_t, uint32_t, uint32_t)>(0x607a20);
+inline constexpr auto play_teleport = method<void(uint8_t*, uint8_t*, uint32_t, const Vector*, uint32_t)>(0x6089e0);
+inline constexpr auto play_shadow = method<void(uint8_t*, uint8_t*, uint32_t, const Vector*, uint32_t)>(0x608b40);
+inline constexpr auto play_healing = method<void(uint8_t*, uint8_t*, float, const Vector*, uint32_t)>(0x608930);
+inline constexpr auto play_climbing = method<void(uint8_t*, uint8_t*, uint32_t, const Vector*, uint32_t, uint32_t)>(0x5d7100);
+inline constexpr auto sound_of_ground = plain<uint32_t(uint32_t, uint32_t)>(0x4f0eb0);
+inline constexpr auto make_voice = method<void(Voice*, uint32_t)>(0x60a150);
+inline constexpr auto forget_voice = method<void(Voice*)>(0x60ae30);
+inline constexpr auto set_voice = method<void(addr, const Voice*)>(0x60ac20);
+inline constexpr auto make_vault_targets = method<Nightcrawler::List*(void*, Hero*)>(0x5e3bf0);
+inline constexpr auto turn_around = plain<void(Vector*, const Vector*, int32_t)>(0x40f8f0);
+inline constexpr auto across = plain<void(Vector*, addr, const Vector*)>(0x4ec200);    // the part at a right angle to the first direction
+inline constexpr auto look_along = plain<void(Matrix*, const Vector*)>(0x4dfec0);
+
+// Iceman
+struct PictureRequest { uint32_t table; uint8_t unknown_04[0x84]; Ptr<uint32_t> unknown_88; uint8_t unknown_8c[0x14]; };
+inline constexpr addr kPictureRequestTable = 0x7bb1a4;
+inline constexpr auto request_picture = method<void(PictureRequest*, uint32_t, uint32_t)>(0x5a4750);
+inline constexpr auto request_free_picture = method<void(PictureRequest*, addr, uint32_t)>(0x53b910);
+inline constexpr addr kIceBreath = 0x7cc46c;         // name of the picture
+inline constexpr auto make_picture = plain<uint8_t*(PictureRequest*)>(0x420200);
+inline constexpr auto keep_picture = method<void(Ptr<uint8_t>*, uint8_t*)>(0x44f7b0);
+inline constexpr auto picture_number = method<uint32_t(uint8_t*, uint32_t)>(0x44e530);
+inline constexpr auto make_trail = method<uint8_t*(void*, Hero*)>(0x5ac940);
+inline constexpr auto clear_trail = method<void(uint8_t*)>(0x5ab040);
+inline constexpr auto bone_of_layer = plain<uint32_t(uint32_t, uint32_t)>(0x41a4b0);
+inline constexpr auto place_of_bone = plain<const Vector*(uint32_t)>(0x4cde00);
+inline constexpr auto read_aim_axes = method<void(Commands*, Matrix*)>(0x585820);
+inline constexpr auto turn_between = plain<void(Quaternion*, const Vector*, const Vector*)>(0x41c4a0);
+inline constexpr auto turn_of_matrix = plain<void(Quaternion*, const Matrix*)>(0x41bf40);
+inline constexpr auto turn_back = plain<void(Quaternion*, const Quaternion*)>(0x41c160);
+inline constexpr auto combine_turns = plain<void(Quaternion*, const Quaternion*, const Quaternion*)>(0x41bc50);
+inline constexpr auto blend_turns = plain<void(Quaternion*, const Quaternion*, const Quaternion*, float)>(0x41c230);
+inline constexpr addr kArmDown = 0x85cf00;
+inline constexpr auto end_series = method<void(addr)>(0x61ca40);
+inline constexpr auto unknown_4cc4a0 = plain<void(Hero*, float, uint32_t)>(0x4cc4a0);
+inline constexpr auto read_view = method<void(uint32_t, Matrix*)>(0x5c1500);
+inline constexpr auto draw_ice = method<void(Hero*, float)>(0x5d37d0);
+inline constexpr auto update_slide_sound = method<void(addr, addr, float, const Vector*, uint32_t)>(0x5be300);
+inline constexpr auto update_ice_sound = method<void(addr, uint8_t*, float, const Vector*, const Matrix*, uint32_t, uint32_t)>(0x6095c0);
+
+inline constexpr auto make_iceman_commands = method<Commands*(void*, uint8_t*, Hero*)>(0x589290);
+inline constexpr auto unknown_5b4fd0 = method<void(addr)>(0x5b4fd0);
+inline constexpr auto power = plain<zge::x87(float, float)>(0x410a60);
+inline constexpr addr kIceTrailType = 0x828ad0;
+inline constexpr auto forget_picture = method<void(Ptr<uint8_t>*)>(0x44f790);
+inline constexpr auto show_picture = method<void(uint8_t*, uint32_t)>(0x44e8d0);
+inline constexpr auto move_picture = method<void(uint8_t*, const Matrix*)>(0x43b1f0);
+inline constexpr auto destroy_trail = method<void(uint8_t*)>(0x5ab790);
+inline constexpr auto show_trail = method<void(uint8_t*, uint32_t)>(0x5ab0f0);
+inline constexpr auto update_trail = method<void(uint8_t*, float)>(0x5abd50);
+inline constexpr auto add_to_trail = method<void(uint8_t*, const Matrix*, float)>(0x5ac990);
+inline constexpr auto is_beam_on = method<uint32_t(addr)>(0x59ef10);
+inline constexpr auto end_beam = method<void(addr, uint32_t)>(0x59eaf0);
+
+// Values of tuning variables that were registered one after the other.
+template <class T> T tuning_array(addr first, uint32_t i) { return guest::ref<T>(first + i * 0x18); }
+inline constexpr addr kPointsOfClass = 0x8d7878;       // from 1
+inline constexpr addr kRankScores[] = {0x8d7cc8, 0x8d7d88, 0x8d7e48}, kDifficultyFactors = 0x8d7bf0, kHealthBarLengths = 0x8c8198, kMasses = 0x8bd9a0;
+inline constexpr addr kWolverineUpgrades = 0x8c6da8, kFortitude = 0x8c6ec8;      // the first one: six levels for each upgrade
+inline constexpr addr kIceBeamUpgrades = 0x8c5380, kStabilityUpgrades = 0x8c5530, kHealingUpgrades = 0x8c54a0, kIcemanHealing = 0x8c52a8;
+inline constexpr addr kNightcrawlerUpgrades = 0x8c74c8;     // six levels for each upgrade
+inline constexpr addr kComboDamage[] = {0x8c7d08, 0x8c7d50, 0x8c7d98, 0x8c7de0, 0x8c7e28, 0x8c7e58};
 
 // Mission data outside the objects
 template <class T> struct Global {
@@ -153,6 +537,12 @@ inline constexpr Global<AlkWOF::Settings> alk_wof_settings{0x82b96c};
 
 inline constexpr Global<Ptr<Entity>[8]> drones{0x8cee50};
 inline constexpr Global<Ptr<DroneTracker>> drone_tracker{0x8cee70};
+inline constexpr Global<uint8_t> ignores_damage{0x8d768c}, sets_health_to_50{0x8c6a40};
+inline constexpr Global<uint32_t> surface_of_fury{0x8d7f14};
+inline constexpr Global<uint8_t> invincible{0x8d7680}, raw_animations{0x8c5684};
+inline constexpr Global<uint32_t> unknown_8dde7c{0x8dde7c}, effects_made{0x4aaf530};
+inline constexpr Global<uint32_t> level_number{0x8bd9fc};
+inline constexpr Global<Ptr<Matrix>> ice_forming{0x8d7f04};
 inline constexpr Global<StatueB::Lesson> statue_b{0x8cfb78};
 inline constexpr Global<SamuraiA::Progress> samurai_a{0x8cf9f8};
 inline constexpr Global<SamuraiA::Settings> samurai_a_settings{0x82c3c4};
@@ -179,9 +569,15 @@ inline constexpr Global<ChaseBB::Voices> chase_bb_voices{0x8cf394};
 inline constexpr Global<MMoldWOA::Progress> mold_woa{0x8cf634};
 inline constexpr Global<MMoldWOA::Settings> mold_woa_settings{0x82c034};
 
+inline constexpr Global<HeroFiles[8]> all_hero_files{0x82e3e8};
+inline constexpr Global<uint32_t> index_of_present_hero{0x8dde68};
+inline constexpr Global<MeleeCombo::Table[6]> combos{0x82edd0};
+inline constexpr Global<Vector> origin{0x4aaf480};
+
 // Tuning values
 template <class T> struct Tuning {
     addr at;
     operator T() const { return guest::ref<T>(at); }
 };
+inline constexpr Tuning<float> grind_radius{0x8c7078}, usual_flight_speed{0x8c8554}, iceman_reach{0x8d7f70}, iceman_angle_weight{0x8d7f88}, iceman_distance_weight{0x8d7fa0}, blow_push{0x82e710};
 } // namespace xmn::heroes::original

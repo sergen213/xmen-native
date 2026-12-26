@@ -28,5 +28,8 @@ P
 fi
 ((${#files[@]})) || { echo "analyse: nothing to check" >&2; exit 1; }
 # Generated headers of Qt and Wayland come from targets of the build.
-printf '%s\0' "${files[@]}" | xargs -0 -n 1 -P "$jobs" clang-tidy -p "$build" --quiet --extra-arg=-Wno-unknown-warning-option
+# The build folder is usually one of GCC: Qt asks for an option there that Clang does not have, and only a build with Clang gets the
+# limit for work at compile time from CMakeLists.txt.
+printf '%s\0' "${files[@]}" | xargs -0 -n 1 -P "$jobs" clang-tidy -p "$build" --quiet --removed-arg=-mno-direct-extern-access \
+    --extra-arg=-Wno-unknown-warning-option --extra-arg=-fconstexpr-steps=100000000
 echo "analyse: ${#files[@]} files, no findings"

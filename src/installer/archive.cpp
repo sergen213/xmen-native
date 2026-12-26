@@ -28,7 +28,9 @@ std::vector<std::string> parts_of(const fs::path& path) {
     const auto part = [&](size_t from, size_t digits) {
         std::vector<std::string> out;
         for (int n = 1; n <= 1000; ++n) {
-            const std::string at = name.substr(0, from) + std::format("{:0{}}", n, digits) + name.substr(from + digits);
+            std::string number = std::to_string(n);
+            if (number.size() < digits) number.insert(0, digits - number.size(), '0');
+            const std::string at = name.substr(0, from) + number + name.substr(from + digits);
             std::error_code ec;
             const auto found = resolve_nocase(path.parent_path().empty() ? "." : path.parent_path(), at);
             if (!found || !fs::is_regular_file(*found, ec)) break;

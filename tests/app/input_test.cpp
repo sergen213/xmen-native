@@ -3,6 +3,7 @@
 #include <SDL3/SDL_mouse.h>
 #include <fstream>
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 using namespace xmn;
 using app::Input;
@@ -14,7 +15,7 @@ struct InputTest : testing::Test {
     Settings settings;
     InputMode mode = InputMode::Play;
     std::vector<InputEvent> got;
-    std::filesystem::path file = std::filesystem::path(testing::TempDir()) / "xmn-recording.txt";
+    std::filesystem::path file = std::filesystem::path(testing::TempDir()) / ("xmn-recording-" + std::to_string(getpid()) + ".txt");
     std::unique_ptr<Input> make() { return std::make_unique<Input>(settings, [this] { return mode; }, [this](const InputEvent& e) { got.push_back(e); }); }
     void TearDown() override { std::filesystem::remove(file); }
     Binding& binding(std::string_view action) {

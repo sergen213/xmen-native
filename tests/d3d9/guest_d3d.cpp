@@ -2,6 +2,7 @@
 #include "runtime/internal.h"
 #include "runtime/sync.h"
 #include "win32/host.h"
+#include <unistd.h>
 #include <bit>
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -34,7 +35,7 @@ void prepare() {
         init_memory(); init_thunks(); install_signal_handlers();
         static NoWindow host;
         win32::Options o;
-        o.registry_file = std::filesystem::temp_directory_path() / "xmn-d3d9-test.reg";
+        o.registry_file = std::filesystem::temp_directory_path() / ("xmn-d3d9-test-" + std::to_string(getpid()) + ".reg");
         win32::install(o, host);
         register_d3d9();
     });

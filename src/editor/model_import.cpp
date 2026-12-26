@@ -166,12 +166,12 @@ Result<NewModel> read_obj(const fs::path& path, float scale) {
                 std::string_view text = w[i];
                 const std::array<std::size_t, 3> counts{positions.size(), uvs.size(), normals.size()};
                 for (std::size_t k = 0; k < 3 && !text.empty(); ++k) {
-                    const auto slash = std::min(text.find('/'), text.size());
+                    const std::string_view digits = text.substr(0, text.find('/'));
                     long v = 0;
-                    std::from_chars(text.data(), text.data() + slash, v);
+                    std::from_chars(digits.data(), digits.data() + digits.size(), v);
                     key[k] = v > 0 ? v - 1 : v < 0 ? long(counts[k]) + v : -1;
                     if (key[k] >= long(counts[k])) key[k] = -2;
-                    text.remove_prefix(std::min(slash + 1, text.size()));
+                    text.remove_prefix(std::min(digits.size() + 1, text.size()));
                 }
                 if (key[0] < 0 || key[1] == -2 || key[2] == -2) {
                     error = "a face names a corner that does not exist";

@@ -142,8 +142,8 @@ template <class Allocate> void* load(const char* path, uint32_t* bytes, Allocate
     File* const f = open(path, 1);
     if (!f) return nullptr;
     const port::Temporary<uint32_t> length;
-    void* data = nullptr;
-    if (size(f, &*length) == 1 && *length && (data = allocate(engine_heap(), *length))) {
+    void* data = size(f, &*length) == 1 && *length ? allocate(engine_heap(), *length) : nullptr;
+    if (data) {
         const uint32_t count = read(f, data, *length);
         if (count != *length) { engine_heap().release(data); data = nullptr; }
         else if (bytes) *bytes = count;

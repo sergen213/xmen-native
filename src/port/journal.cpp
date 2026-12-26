@@ -112,7 +112,7 @@ void on_pages_changed(Pages p, bool executable) {
 }
 // XMN_PORT_WATCH=address (hexadecimal): who writes this word while the two versions of a function run. The processor watches it; when the
 // comparison finds a difference there, the log gets the last writes of both, with the callers. Host addresses: for addr2line -e PROGRAM.
-extern "C" const char __executable_start, etext;
+extern "C" const char __executable_start, etext; // NOLINT(bugprone-reserved-identifier): the linker gives this symbol its name
 struct Hit { uint64_t code; uint32_t value; bool in_guest; uint32_t callers; uint64_t stack[24]; };
 constexpr uint32_t kMostHits = 16;
 addr g_watched = 0;

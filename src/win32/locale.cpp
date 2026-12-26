@@ -56,7 +56,7 @@ uint32_t WideCharToMultiByte(uint32_t, uint32_t, const uint16_t* s, int32_t n, u
     if (uint32_t(room) < len) { set_last_error(122); return 0; }
     for (uint32_t i = 0; i < len; ++i) {
         int c = narrow(s[i]);
-        if (c < 0) { c = fallback ? *fallback : '?'; if (used) *used = 1; }
+        if (c < 0) { c = fallback ? uint8_t(*fallback) : '?'; if (used) *used = 1; }
         out[i] = uint8_t(c);
     }
     return len;
@@ -175,7 +175,7 @@ std::string to_cp1252(std::string_view s) {
         for (int k = 1; k < n && i + size_t(k) < s.size(); ++k) c = c << 6 | (uint8_t(s[i + size_t(k)]) & 63);
         i += size_t(n);
         // Turkish letters without a 1252 code keep their base letter so names stay readable.
-        switch (c) { case 0x11f: c = 'g'; break; case 0x11e: c = 'G'; break; case 0x131: c = 'i'; break; case 0x130: c = 'I'; break; case 0x15f: c = 's'; break; case 0x15e: c = 'S'; break; }
+        switch (c) { case 0x11f: c = 'g'; break; case 0x11e: c = 'G'; break; case 0x131: c = 'i'; break; case 0x130: c = 'I'; break; case 0x15f: c = 's'; break; case 0x15e: c = 'S'; break; default: break; }
         if (const int v = narrow(c); v >= 0) out += char(v);
     }
     return out;

@@ -89,6 +89,7 @@ int destroy_tree(SceneObject* o, uint32_t kinds) {
 namespace {
 SceneObject* copy_one(SceneObject* o, uint32_t flags) {
     SceneObject* const to = o->type && o->type->copy ? o->type->copy(o, flags) : nullptr;
+    if (!to) return nullptr;                            // a kind that cannot be copied; the original crashes
     move(to, &o->place);
     turn(to, &o->turn);
     to->name = o->name;

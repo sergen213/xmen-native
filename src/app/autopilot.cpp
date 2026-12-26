@@ -123,10 +123,10 @@ bool parse(const std::vector<std::string>& w, Order& o, std::string& error) {
     if (o.verb == "play") o.fight = true;
     const auto numeric = [](std::string_view name) { return std::ranges::any_of(kCharacters, [&](const Character* c) { return std::ranges::find(c->numbers, name) != c->numbers.end(); }); };
     while (more()) {
-        const std::string option = w[i++];
+        const std::string& option = w[i++];
         if (option == "fighting") { o.fight = true; continue; }
         if (!more()) return bad(option + " needs a value");
-        const std::string value = w[i++];
+        const std::string& value = w[i++];
         bool ok = true;
         if (option == "within") ok = number(value, o.within);
         else if (option == "radius") ok = number(value, o.radius);
@@ -317,8 +317,8 @@ void Pilot::heal() {
 
 void Pilot::run() {
     if (order.verb == "wait") { plan = "waiting"; while (!finished()) step(); }
-    else if (order.verb == "jump") jump(*order.place, order.within);
-    else if (order.verb == "look") { plan = "looking"; while (!finished() && !look(*order.place)) step(); }
+    else if (order.verb == "jump") jump(order.given_place(), order.within);
+    else if (order.verb == "look") { plan = "looking"; while (!finished() && !look(order.given_place())) step(); }
     else if (order.verb == "use") use(order.target);
     else if (order.verb == "play") { while (!finished()) { play(); step(); } }
     else if (order.verb == "fight") {

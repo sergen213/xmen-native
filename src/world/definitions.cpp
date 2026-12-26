@@ -14,12 +14,6 @@ struct Text { char text[0x100]; };
 using Path = port::Temporary<Text>;
 Definitions* the_definitions() { return guest::ptr<Definitions>(old::definitions()); }
 
-// Up to 32 characters, zeros behind them; there may be no zero at the end.
-void fill_name(char* to, const char* from) {
-    uint32_t i = 0;
-    for (; i < 0x20 && from[i]; ++i) to[i] = from[i];
-    for (; i < 0x20; ++i) to[i] = 0;
-}
 
 class Document {
     port::Temporary<XmlDocument> xml_;
@@ -129,6 +123,11 @@ addr new_voices(const char* name) { return old::construct_voices(old::allocate(0
 addr new_projectile_sounds(const char* path) { return old::construct_projectile_sounds(old::allocate(0x48), path, guest::ptr<const char>(old::kProjectileSounds)); }
 }
 
+void fill_name(char* to, const char* from) {
+    uint32_t i = 0;
+    for (; i < 0x20 && from[i]; ++i) to[i] = from[i];
+    for (; i < 0x20; ++i) to[i] = 0;
+}
 bool enter_section(XmlDocument* xml, const char* root, const char* section) {
     xml->rewind();
     if (!xml->next(root)) return false;

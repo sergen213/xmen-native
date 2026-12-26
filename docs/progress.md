@@ -54,4 +54,4 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 ## Next
 1. The rewrite as native source: [port-status.md](port-status.md). It has begun; the original still runs.
 2. Jolt Physics in place of Havok: [physics.md](physics.md).
-3. Paused: missions 25 to 28 (25 is half scripted), and the user's graphics settings on the card.
+3. Paused: missions 25 to 28 (25 is half scripted), and longer runs with the user's graphics settings on the card (97 seconds on 26 December 2026: PASS).

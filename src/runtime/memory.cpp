@@ -92,6 +92,7 @@ bool init_memory() {
     std::lock_guard lock(g_mutex);
     if (g_ready) return true;
     const auto map = [](addr a, size_t n, int prot) {
+        // NOLINTNEXTLINE(clang-analyzer-security.MmapWriteExec): the area for guest code gets code at run time
         void* p = mmap(ptr(a), n, prot, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
         if (p == ptr(a)) return true;
         log::error(log::Cat::Compat, "cannot reserve guest memory at {:#x}: {}", a, std::strerror(errno));
@@ -134,7 +135,10 @@ void free_pages(addr a, size_t bytes) {
     std::lock_guard lock(g_mutex);
     // Fresh zero pages for the next owner, and no stale execute permission.
     std::erase_if(g_executable, [&](const Pages& p) { return p.first == a; });
-    mmap(ptr(a), n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
+    if (mmap(ptr(a), n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0) == MAP_FAILED) {
+        log::error(log::Cat::Compat, "cannot renew guest memory at {:#x}, it stays unused: {}", a, std::strerror(errno));
+        return;
+    }
     if (g_page_watcher) [[unlikely]] g_page_watcher({a, a + n}, false);
     give_pages(a, n);
 }
