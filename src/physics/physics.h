@@ -33,6 +33,8 @@ ShapeRef grown(ShapeRef, float by);                       // spheres, capsules a
 enum class Motion : uint8_t { Fixed, Moved, Free };        // Moved: goes where the game puts it and pushes others; Free: falls
 using BodyId = uint32_t;
 constexpr BodyId kNoBody = 0xffffffff;
+// Mass that does not follow from the shape. inertia: around the axes of the body through its centre.
+struct Weight { float mass = 1; Vec3 inertia{1, 1, 1}, centre; float most_speed = 500, most_spin = 50; };
 constexpr uint32_t kNoPart = 0xffffffff;
 struct BodySettings {
     ShapeRef shape = {};
@@ -41,6 +43,8 @@ struct BodySettings {
     Filter filter = {};
     float mass = 1, friction = 0.5f, bounce = 0, linear_damping = 0, angular_damping = 0.05f, gravity = 1; // gravity: a factor
     float skin = 0;                                        // this much thicker for shapes and near(); rays do not see it
+    std::optional<Weight> weight = {};                     // else mass, spread evenly over the shape
+    bool ghost = false;                                    // rays and shapes hit it, other bodies pass through
     bool area = false;                                     // notices what is inside, but stops nothing
     uint64_t owner = 0;                                    // for the game
 };

@@ -1,8 +1,9 @@
 #include "heroes/hero_body.h"
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include "heroes/nightcrawler.h"
+#include "heroes/wolverine.h"
 #include <bit>
 #include <cstring>
 
@@ -109,7 +110,7 @@ uint32_t Hero::rise_again() {
     set_health(float(health.maximum()));
     respawn_at(this, start_place, 0);
     original::send_to_all(original::scene_objects(), 0x98ba945, this);
-    original::remove_projectiles();
+    end_all_projectiles();
     return 1;
 }
 
@@ -165,7 +166,7 @@ void Hero::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     unknown_4dc.get()[4] = 0;
     if (cloth)
         for (uint32_t i = 0; i < guest::ref<uint16_t>(guest::to_guest(cloth.get()) + 0xa); ++i) original::reset_cloth(original::element(cloth.get(), i));
-    if (const uint32_t view = guest::ref<uint32_t>(guest::to_guest(camera.get()) + 0xd8)) original::reset_view(view);
+    if (const uint32_t view = guest::to_guest(player->view.get())) original::reset_view(view);
 }
 void Hero::respawn_with(const Vector* place, const Quaternion* q, uint32_t reason) {
     const StackMatrix axes;
@@ -224,7 +225,7 @@ void Hero::look(const Frame& frame, uint32_t matrix, float seconds) {
     if (!(guest::ref<uint8_t>(guest::to_guest(commands.get()) + 0x614) & 0x10)) {
         Matrix* const view = frame.local<Matrix>(matrix);
         frame.next_call(1);
-        original::read_view(guest::ref<uint32_t>(guest::to_guest(camera.get()) + 0xd8), view);
+        original::read_view(guest::to_guest(player->view.get()), view);
         remember_axes(view);
     }
     animation_done = 0;
@@ -236,7 +237,7 @@ void Hero::move(const Frame& frame, uint32_t room, float seconds) {
     static const x87 kOne = 1;
     struct Step { float from, to, seconds, rate; };
     Step* const step = frame.local<Step>(room);
-    original::Physics* const physics = original::physics();
+    Physics* const physics = original::physics();
     const float now = physics->now;
     const x87 then = x87(seconds) + now;
     step->from = now;
@@ -319,7 +320,9 @@ void Hero::make_commands() {
     if (who == Who::Nightcrawler || who == Who::Iceman) return; // they do it themselves
     const bool wolverine = who == Who::Wolverine;
     void* const room = zge::operator_new(wolverine ? 0xda0 : 0x74c);
-    commands = keep(room ? wolverine ? original::make_wolverine_commands(room, camera.get()) : original::make_plain_commands(room, camera.get()) : nullptr);
+    Commands* made = nullptr;
+    if (room) made = wolverine ? static_cast<WolverineCommands*>(room)->construct_for(player.get()) : static_cast<Commands*>(room)->construct(player.get());
+    commands = keep(made);
 }
 uint32_t Hero::costume() {
     const original::Profile* const p = original::profile();

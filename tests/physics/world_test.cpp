@@ -210,3 +210,21 @@ TEST(World, HitsNameTheirPlaceInAList) {
     EXPECT_EQ(part(placed(together(one), {{1, 0, 0}, {}}), 1), 0u);
     EXPECT_EQ(part(brick, 0), kNoPart);
 }
+TEST(World, WeightDecidesHowAPushTurnsABody) {
+    World w({.gravity = {0, 0, 0}});
+    const BodyId b = w.add({.shape = box({1, 1, 1}), .motion = Motion::Free, .angular_damping = 0, .weight = Weight{.mass = 4, .inertia = {2, 5, 10}, .centre = {1, 0, 0}}});
+    w.push(b, {0, 8, 0}, {2, 0, 0});                       // a metre beside the centre of the mass
+    EXPECT_NEAR(w.velocity(b).y, 2, 1e-4f);
+    EXPECT_NEAR(w.angular_velocity(b).z, 0.8f, 1e-4f);
+    EXPECT_NEAR(w.place(b).position.x, 0, 1e-5f);
+}
+TEST(World, BodiesFallThroughGhosts) {
+    World w({});
+    ground(w);
+    w.add({.shape = box({2, 0.5f, 2}), .place = {{0, 2, 0}, {}}, .motion = Motion::Moved, .ghost = true});
+    const BodyId b = ball(w, {0, 4, 0});
+    EXPECT_TRUE(w.cast_ray({0, 6, 0}, {0, 2.6f, 0}));      // the ball
+    for (int i = 0; i < 150; ++i) w.step(kStep);
+    EXPECT_NEAR(w.place(b).position.y, 0.5f, 0.03f);
+    EXPECT_NEAR(w.cast_ray({1.5f, 6, 0}, {1.5f, 0.1f, 0})->place.y, 2.5f, 1e-3f);
+}

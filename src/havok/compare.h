@@ -7,5 +7,8 @@ namespace xmn::havok {
 void compare_ray(guest::addr world, guest::addr ray, physics::Vec3 from, physics::Vec3 to, const std::vector<physics::Hit>& jolt);
 void compare_cast(guest::addr world, guest::addr asker, guest::addr cast, physics::Vec3 from, physics::Vec3 to, const std::vector<physics::Hit>& jolt,
     const std::vector<physics::Near>* start);
+// One step of the world: take before Havok makes it, compare afterwards.
+void take_step(guest::addr world);
+void compare_step(guest::addr world, float seconds);
 void report_comparison();
 } // namespace xmn::havok

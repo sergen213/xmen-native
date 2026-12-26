@@ -3,6 +3,7 @@
 #include "havok/compare.h"
 #include "havok/objects.h"
 #include "havok/twin.h"
+#include <bit>
 #include <cstdlib>
 #include <string_view>
 
@@ -124,11 +125,21 @@ void place_and_cast(guest::Call& c) {                      // hkShapePhantom::se
     answer_cast(world, asker, cast, guest::ptr<Collector>(hits), guest::ptr<Collector>(start));
 }
 
+// ---- time goes on
+void step(guest::Call& c) {                                // hkWorld::stepDeltaTime(seconds)
+    const addr world = c.r.ecx;
+    const float seconds = std::bit_cast<float>(c.args[0]);
+    if (g_compare) take_step(world);
+    port::run_original(c);
+    if (g_compare) compare_step(world, seconds);
+}
+
 constexpr port::Binding method(addr at, const char* name, guest::Handler run, uint8_t arguments) {
     return {"xmen", at, name, run, port::Convention::Thiscall, port::Result::None, arguments, port::At::None, false};
 }
 constexpr port::Binding kTable[] = {
     method(0x6f5f20, "havok::cast_ray", &cast_ray, 2),
+    {"xmen", 0x6f5e80, "havok::step", &step, port::Convention::Thiscall, port::Result::Dword, 1, port::At::Eax, false},
     method(0x6f6620, "havok::cast_in_world", &cast_in_world, 4),
     method(0x6f9d80, "havok::place_and_cast", &place_and_cast, 4),
     method(0x6fd8f0, "havok::place_and_cast_caching", &place_and_cast, 4),

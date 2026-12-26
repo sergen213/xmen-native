@@ -1,9 +1,10 @@
 // Iceman: what happens in every step, the pictures of ice, and the pose in which he flies.
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
 #include "heroes/hero_parts.h"
+#include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 
 namespace xmn::heroes {
@@ -110,9 +111,8 @@ void Iceman::feel_walls() {
         if (c.other->kind != Collidable::Body || !c.other->owner()) continue;
         const port::addr body = c.other->owner();
         if (!original::dynamic_cast_(guest::ptr<void>(original::entity_of(c.other.get())), 0, original::kEntityType, original::type_of(Kind::Destructible), 0)) {
-            constexpr uint32_t kFixed = 6;
-            touches_hard |= guest::ref<uint8_t>(body + 0x91) != 0;
-            touches_hard |= port::virtual_call<uint32_t>(guest::ref<Ptr<uint8_t>>(body + 0x50).get(), 2) == kFixed;
+            touches_hard |= original::unknown_91_of(body) != 0;
+            touches_hard |= original::kind_of_motion(body) == original::kFixedMotion;
         }
         set(wall, x87(normal.x) + wall.x, x87(normal.y) + wall.y, x87(normal.z) + wall.z);
         touches = 1;
@@ -230,7 +230,7 @@ void Iceman::stretch_arms(const Frame& frame) {
         my_model(0);
         at(1), original::refresh_pose(me);
     };
-    at(1), original::read_aim_axes(own_commands.get(), &l.aim);
+    at(1), static_cast<IcemanCommands*>(own_commands.get())->aim_in_world(&l.aim);
     update_pose();
     constexpr uint32_t kShoulders[] = {"Clavicle_L"_id, "Clavicle_R"_id}, kArms[] = {"UpArm_L"_id, "UpArm_R"_id};
     const float strengths[] = {arms[0], arms[1]};
@@ -295,7 +295,7 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     }
     port::virtual_call<void>(own_commands.get(), 45, 0u, 4u, 0u, 0u, 0u, 0u, 0u);
     unknown_4dc.get()[4] = 0;
-    if (const uint32_t view = guest::ref<uint32_t>(guest::to_guest(camera.get()) + 0xd8)) original::reset_view(view);
+    if (const uint32_t view = guest::to_guest(player->view.get())) original::reset_view(view);
     const StackObject<CapsuleSettings> settings;
     original::make_capsule_settings(settings.get());
     if (body) {
@@ -382,8 +382,7 @@ void Iceman::update(float seconds) {
         frame.next_call(1);
         original::refresh_pose(me);
     }
-    frame.next_call(1);
-    original::draw_ice(this, seconds);
+    frame.inside(1, [&] { throw_hail(seconds); });
     frame.inside(1, [&] { continue_trail(seconds); });
     frame.next_call(1);
     port::virtual_call<void>(this, 88, seconds);
@@ -407,7 +406,7 @@ void Iceman::update(float seconds) {
     const Vector* const place = position();
     Matrix* const aim = frame.local<Matrix>(0x40); // its padding is that of `view`
     frame.next_call(1);
-    original::read_aim_axes(own_commands.get(), aim);
+    static_cast<IcemanCommands*>(own_commands.get())->aim_in_world(aim);
     const port::addr at = guest::to_guest(this), mover_at = guest::to_guest(&m), sounds = at + 0xda4;
     guest::ref<uint32_t>(at + 0x1270) = guest::ref<uint32_t>(mover_at + 0x210);
     constexpr uint32_t kFlies = 6;
