@@ -239,6 +239,10 @@ inline constexpr auto velocity_of_capsule = method<const Vector*(Capsule*)>(0x70
 // Tables of the collectors, and of the box phantom that collects the walls around Iceman.
 constexpr addr kContactsTable = 0x7ab534, kRayHitsTable = 0x7bba50, kIcemanPhantomTable = 0x7cc430;
 
+inline constexpr auto wake_body = method<void(addr body)>(0x6f4ed0);
+inline constexpr auto set_motion = method<void(addr body, uint32_t kind, uint32_t, uint32_t)>(0x6faa70);
+inline constexpr auto refresh_filter = method<void(void* world, addr body, uint32_t, uint32_t)>(0x6f7ae0);
+
 // ---- functions of the game around it -----------------------------------------------------------------------------------------------
 inline constexpr auto entity_of = plain<addr(Collidable*)>(0x4e0630);
 inline constexpr auto user_data_of = plain<uint32_t(Collidable*)>(0x41e490);

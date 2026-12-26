@@ -1,5 +1,6 @@
 #include "heroes/bindings.h"
 #include "heroes/critical_strikes.h"
+#include "heroes/effects.h"
 #include "heroes/hero_body.h"
 #include "heroes/projectiles.h"
 #include "heroes/iceman.h"
@@ -1359,6 +1360,31 @@ constexpr port::Binding kProjectiles[] = {
     function<&number_at<0x8d0674>>(0x5a21b0, "heroes::projectile.FlySentBurst.Damage"),
 };
 
+constexpr port::Binding kEffects[] = {
+    method<zge::plain<&ParticleEffect::create>>(0x5a8e10, "heroes::ParticleEffect::create"),
+    method<zge::plain<&ParticleEffect::destroy>>(0x5a8e30, "heroes::ParticleEffect::destroy"),
+    method<zge::plain<&ParticleEffect::set_count>>(0x5a8e60, "heroes::ParticleEffect::set_count"),
+    method<zge::plain<&ParticleEffect::move>>(0x5a8e90, "heroes::ParticleEffect::move"),
+    method<zge::plain<&ParticleEffect::load_definition>>(0x5a8eb0, "heroes::ParticleEffect::load_definition"),
+    method<zge::plain<&ParticleEffect::load>>(0x5a8f10, "heroes::ParticleEffect::load"),
+    method<zge::plain<&ParticleEffect::show>>(0x5a8f50, "heroes::ParticleEffect::show"),
+    function<&destroy_hit_marks>(0x5a51c0, "heroes::destroy_hit_marks"),
+    function<&make_hit_marks>(0x5a5200, "heroes::make_hit_marks"),
+    function<&show_hit_mark>(0x5a5640, "heroes::show_hit_mark"),
+    function<&forget_ice_boulders>(0x5a5aa0, "heroes::forget_ice_boulders"),
+    method<zge::plain<&IceBoulder::hide>>(0x5a5ad0, "heroes::IceBoulder::hide"),
+    method<zge::plain<&IceBoulder::set_listener>>(0x5a5b10, "heroes::IceBoulder::set_listener"),
+    method<zge::plain<&IceBoulder::construct_boulder>>(0x5a5b30, "heroes::IceBoulder::construct_boulder"),
+    method<zge::plain<&IceBoulder::destroy_boulder>>(0x5a5d10, "heroes::IceBoulder::destroy_boulder"),
+    function<&new_ice_boulder>(0x5a5db0, "heroes::new_ice_boulder"),
+    method<zge::plain<&IceBoulder::receive_message>>(0x5a5de0, "heroes::IceBoulder::receive_message"),
+    method<zge::plain<&IceBoulder::place_at>>(0x5a5fa0, "heroes::IceBoulder::place_at"),
+    function<&disarm_ice_boulders>(0x5a6080, "heroes::disarm_ice_boulders"),
+    method<zge::plain<&IceBoulder::release_boulder>>(0x5a60e0, "heroes::IceBoulder::release_boulder"),
+    method<zge::plain<&IceBoulder::arm>>(0x5a6100, "heroes::IceBoulder::arm"),
+    method<zge::plain<&IceBoulder::update>>(0x5a6220, "heroes::IceBoulder::update"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1373,6 +1399,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

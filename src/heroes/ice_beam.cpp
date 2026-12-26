@@ -1,4 +1,5 @@
 #include "heroes/ice_beam.h"
+#include "heroes/effects.h"
 #include "heroes/hero_parts.h"
 #include "heroes/iceman.h"
 #include "heroes/iceman_commands.h"
@@ -23,14 +24,6 @@ void put(Vector* to, const Vector& v) {
     to->y = v.y;
     to->z = v.z;
 }
-struct WallPicture {                               // a flat picture on a wall
-    uint8_t one, unknown_01[3];
-    float seconds, fades_in, fades_out, size, fuzzy;
-    uint32_t material, unknown_1c;
-    Vector place, direction;                       // 20
-    uint8_t color[4], unknown_44[0xc];             // 40
-};
-static_assert(offsetof(WallPicture, place) == 0x20 && offsetof(WallPicture, color) == 0x40);
 float widest() { return float(BeamTuning::radius_near) > float(BeamTuning::radius_far) ? BeamTuning::radius_near : BeamTuning::radius_far; }
 Ptr<uint8_t> make_beam_picture(const char* name) {
     const StackObject<PictureRequest> r;
