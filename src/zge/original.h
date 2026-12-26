@@ -181,10 +181,7 @@ inline constexpr addr kSpawnDelayed = 0x43d3f0, kCallScript = 0x43d490, kContain
 inline constexpr addr kDeleteScriptObject = 0x4314f0, kDeleteAction = 0x431510, kLeaveScript = 0x479070, kDeleteTrigger = 0x4790a0, kSearchLibrary = 0x40bcb0, kLinkScriptObject = 0x409db0, kLinkAction = 0x409cc0;
 inline constexpr addr kActionType = 0x8baf90, kActionWithObject = 0x8baf64, kActionWithSecondObject = 0x8baf38, kMakeSaturationStep = 0x5e9d00, kMakeCallStep = 0x5e66e0; // type descriptors
 inline void* dynamic_cast_to(void* p, addr from, addr to) { return port::Original<void*(void*, int32_t, addr, addr, int32_t)>{"xmen", 0x7759f8, port::Convention::Cdecl}(p, 0, from, to, 0); }
-inline bool is_right_handed(const Matrix* m) { return port::OriginalAt<int(const Matrix*), port::At::Eax, port::At::Eax>{0x4341c0}(m) != 0; }
 inline void turn_x_axis(Matrix* to, const Matrix* from) { port::OriginalAt<void(Matrix*, const Matrix*), port::At::None, port::At::Eax, port::At::Ecx>{0x42ee70}(to, from); }
-inline void* rigid_body(SceneObject* o) { return port::Original<void*(SceneObject*)>{"xmen", 0x457580, port::Convention::Cdecl}(o); }
-inline void wake_body(void* b) { port::Original<void(void*)>{"xmen", 0x6f4ed0, port::Convention::Thiscall}(b); }
 inline void* take_container() { return port::Original<void*(uint32_t)>{"xmen", 0x44ddf0, port::Convention::Cdecl}(40); }
 inline void* take_part_container() { return port::Original<void*()>{"xmen", 0x44de20, port::Convention::Cdecl}(); }
 inline void create_container(void* c, SceneObject* o, addr moved, void* effect) { port::Original<void*(void*, SceneObject*, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(c, o, moved, effect); }

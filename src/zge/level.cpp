@@ -9,7 +9,7 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr uint32_t kInLevel = 0x20000000, kInAllSectors = 0x40000000, kSky = 0x10; // GraphicObject::unknown_00[0]
+constexpr uint32_t kInLevel = 0x20000000, kInAllSectors = 0x40000000, kSky = 0x10; // GraphicObject::flags
 void* first_of(PointerArray* a) {
     if (!a->count) { a->current = -1; return nullptr; }
     a->current = 0;
@@ -127,7 +127,7 @@ void remove_material(const void* m) {
     a->flags |= PointerArray::Unsorted;
 }
 void add_to_level(GraphicObject* o) {
-    uint32_t& flags = o->unknown_00[0];
+    uint32_t& flags = o->flags;
     flags |= kInLevel;
     append(level_grid()->objects.get(), o);
     if (flags & kSky) level_grid()->unknown_6c = guest::to_guest(o);
@@ -136,7 +136,7 @@ void add_to_level(GraphicObject* o) {
     if (ref<uint32_t>(original::kNotesObjects)) append(ptr<PointerArray>(ref<addr>(original::kNotedObjects)), ptr(guest::to_guest(o) | 1));
 }
 void remove_from_level(GraphicObject* o) {
-    uint32_t& flags = o->unknown_00[0];
+    uint32_t& flags = o->flags;
     if (!(flags & kInLevel)) return;
     flags &= ~kInLevel;
     remove(level_grid()->objects.get(), o);
@@ -144,14 +144,14 @@ void remove_from_level(GraphicObject* o) {
     else put_into_sectors(o, 0);
 }
 int find_zone_of_object(GraphicObject* o, void*) {      // the file has the number of the zone where its address belongs
-    uint32_t& state = o->unknown_00[1];
+    uint32_t& state = o->unknown_04[0];
     if (!(state & 0x10)) return 1;
     state = (state & ~0x10u) | 0x20;
     const Pool* const zones = ptr<Pool>(ref<addr>(original::kZonePool));
     Zone* found = nullptr;
     for (Link* l = zones ? zones->used.first.get() : nullptr; l && !found; l = l->next.get())
-        if (auto* const z = reinterpret_cast<Zone*>(static_cast<PoolLink*>(l) + 1); z->unknown_00 == o->unknown_00[2]) found = z;
-    o->unknown_00[2] = guest::to_guest(found);
+        if (auto* const z = reinterpret_cast<Zone*>(static_cast<PoolLink*>(l) + 1); z->unknown_00 == o->unknown_04[1]) found = z;
+    o->unknown_04[1] = guest::to_guest(found);
     return 1;
 }
 

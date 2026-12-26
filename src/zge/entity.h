@@ -10,17 +10,24 @@ struct Entity;
 // Objects of the renderer and of the physics. Only what entities need.
 struct GraphicObject;
 struct GraphicLinks { Ptr<GraphicObject> child, sibling, parent; };
+struct BodyLink;
+struct Geometry;
 struct GraphicObject {
-    uint32_t unknown_00[3];
+    enum Flag : uint32_t { InWorld = 2, WithoutBody = 8 };
+    uint32_t flags;
+    uint32_t unknown_04[2];
     Ptr<uint8_t> unknown_0c;
     uint32_t name;
-    uint32_t unknown_14[3];
-    Matrix matrix;                                      // +20
-    uint32_t unknown_60[72];
+    uint32_t unknown_14;
+    Ptr<Geometry> geometry;                             // +18
+    uint32_t unknown_1c;
+    Matrix matrix;                                      // +20, within its parent
+    Matrix world;                                       // +60
+    uint32_t unknown_a0[56];
     AnyPtr unknown_180;
     Ptr<Entity> entity;
     uint32_t unknown_188[2];
-    AnyPtr unknown_190;
+    Ptr<BodyLink> body;                                 // +190
     Ptr<GraphicLinks> links;
 };
 static_assert(sizeof(GraphicObject) == 0x198);

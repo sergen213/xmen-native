@@ -15,7 +15,7 @@ using guest::ref;
 int start_packs();
 namespace {
 constexpr uint32_t kLoadingPictureShown = 4;
-enum ObjectState : uint32_t { NotPlaced = 0x4000000, NotTurned = 0x8000000 }; // GraphicObject::unknown_00[0]
+enum ObjectState : uint32_t { NotPlaced = 0x4000000, NotTurned = 0x8000000 }; // GraphicObject::flags
 struct DesignReader : TreeNode { ReadDesign read; };
 }
 
@@ -82,7 +82,7 @@ float frame_time() {
     return t;
 }
 int place_object(GraphicObject* o, void*) {             // the first time that it is updated
-    uint32_t& state = o->unknown_00[0];
+    uint32_t& state = o->flags;
     if (!(state & NotPlaced)) return 1;
     port::call_at_depth(4);                              // its first half stands here in the original
     original::place_new_object(o);

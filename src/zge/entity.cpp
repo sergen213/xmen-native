@@ -1,4 +1,5 @@
 #include "zge/entity.h"
+#include "zge/bodies.h"
 #include "zge/light.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
@@ -357,9 +358,7 @@ void* word_14(AnyPtr p) { return p ? field<AnyPtr>(p.get(), 0x14).get() : nullpt
 }
 void* brain_of(const Entity* e) {
     GraphicObject* const o = e && e->target ? e->object() : nullptr;
-    if (!o || !o->unknown_190) return nullptr;
-    void* const thing = o->unknown_190.get();
-    return port::virtual_call<int>(thing, 4) ? nullptr : field<AnyPtr>(thing, 0xa0).get();
+    return o ? body_of(o) : nullptr;
 }
 void* Entity::unknown_11() const {
     if (placement) return placement->unknown_38.get();
