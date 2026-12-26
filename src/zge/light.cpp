@@ -4,6 +4,7 @@
 #include "zge/frame.h"
 #include "zge/level_grid.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/renderer.h"
 #include <cstring>
@@ -180,7 +181,7 @@ int read_light(ChunkReader* r, void*) {
         return 1;
     }
     SceneObject* parent = find_scene_object(l->parent_name, 0, nullptr);
-    if (!parent) if (GraphicObject* const o = original::find_graphic_object(l->parent_name, 0, 0)) parent = original::scene_object_for(o, 1);
+    if (!parent) if (GraphicObject* const o = original::find_graphic_object(l->parent_name, 0, 0)) parent = model_object_of(o, 1);
     if (!parent) return 1;
     if (SceneObject* const o = create_light_object(l, 1)) {
         const auto* const m = static_cast<const ModelInstance*>(parent->target.get());

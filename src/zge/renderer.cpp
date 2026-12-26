@@ -4,6 +4,7 @@
 #include "zge/draw_list.h"
 #include "zge/frame.h"
 #include "zge/light.h"
+#include "zge/graphic_object.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 
@@ -31,7 +32,7 @@ int release_thrown() {
         auto* const t = reinterpret_cast<ThrownThing*>(static_cast<PoolLink*>(l) + 1);
         void* const what = t->what.get();
         switch (t->kind) {
-        case Thrown::Object: original::delete_object(static_cast<GraphicObject*>(what)); break;
+        case Thrown::Object: delete_object(static_cast<GraphicObject*>(what)); break;
         case Thrown::Mesh: original::delete_mesh(what); break;
         case Thrown::OldLight: {
             auto* const light = static_cast<Light*>(what);

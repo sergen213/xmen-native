@@ -2,6 +2,7 @@
 #include "zge/animation.h"
 #include "zge/light.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/shape_file.h"
 #include <algorithm>
@@ -348,7 +349,7 @@ void Ragdoll::pose(const Ptr<ModelPart>* parts, const Matrix* places) {
 void Ragdoll::follow(float seconds) {
     if (kNoTime > __builtin_fabsf(seconds) || !in_world()) return;
     SceneObject* const o = object.get();
-    port::OriginalAt<int(void*), port::At::Eax, port::At::Eax>{0x45ad20}(o->target.get()); // brings its matrices up to date
+    zge::update(static_cast<ModelInstance*>(o->target.get()));
     o->flags &= ~SceneObject::Changed;
     const WorkMemory room(pose_bytes(bodies->skeleton->count));
     {

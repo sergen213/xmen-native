@@ -2,6 +2,7 @@
 #include "zge/animation_player.h"
 #include "zge/memory.h"
 #include "zge/bodies.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/text.h"
 #include <bit>
@@ -32,7 +33,7 @@ SceneObject* find_script_object(uint32_t name, FindObject find, void* context) {
     if (find) if (SceneObject* const o = find(name, context)) return o;
     if (SceneObject* const o = find_scene_object(name, 0, nullptr)) return o;
     for (int again = 0; again < 2; ++again)
-        if (GraphicObject* const g = original::find_graphic_object(name, 0, 0)) if (SceneObject* const o = original::scene_object_for(g, 1)) return o;
+        if (GraphicObject* const g = original::find_graphic_object(name, 0, 0)) if (SceneObject* const o = model_object_of(g, 1)) return o;
     return nullptr;
 }
 void link_script(AnimationScripts& all, AnimationScript& s, FindObject find, void* context) {

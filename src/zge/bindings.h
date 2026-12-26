@@ -18,4 +18,6 @@ std::vector<std::span<const port::Binding>> light_bindings();
 std::vector<std::span<const port::Binding>> engine_bindings();
 std::vector<std::span<const port::Binding>> physics_bindings();
 std::vector<std::span<const port::Binding>> zone_bindings();
+std::vector<std::span<const port::Binding>> model_bindings();
+std::vector<std::span<const port::Binding>> object_bindings();
 }

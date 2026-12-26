@@ -102,7 +102,6 @@ inline constexpr addr kReadSpotLight = 0x4b6ae0, kReadLight = 0x4617e0, kForgetF
 inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t type) { return port::OriginalAt<GraphicObject*(uint32_t, uint32_t, uint32_t), port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>{0x443330}(name, index, type); }
 // ---- what is thrown away: it lives for two more frames ----
 inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
-inline void delete_object(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42dd70}(o); }
 inline void delete_mesh(void* m) { port::Original<void(void*)>{"xmen", 0x46c450, port::Convention::Cdecl}(m); }
 inline void delete_material(void* m) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x440b70}(m); }
 // ---- render lists, device ----
@@ -153,8 +152,6 @@ inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::C
 inline void forget_shadows() { port::Original<void()>{"xmen", 0x441c40, port::Convention::Cdecl}(); }
 inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
 inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
-inline void place_new_object(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42ef00}(o); }
-inline void find_sectors_of(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x42ef30}(o); }
 // ---- space of the level ----
 inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kUnknownOfLevel = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
 inline constexpr addr kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
@@ -180,7 +177,6 @@ inline constexpr addr kSpawnDelayed = 0x43d3f0, kCallScript = 0x43d490, kContain
 inline constexpr addr kDeleteScriptObject = 0x4314f0, kDeleteAction = 0x431510, kLeaveScript = 0x479070, kDeleteTrigger = 0x4790a0, kSearchLibrary = 0x40bcb0, kLinkScriptObject = 0x409db0, kLinkAction = 0x409cc0;
 inline constexpr addr kActionType = 0x8baf90, kActionWithObject = 0x8baf64, kActionWithSecondObject = 0x8baf38, kMakeSaturationStep = 0x5e9d00, kMakeCallStep = 0x5e66e0; // type descriptors
 inline void* dynamic_cast_to(void* p, addr from, addr to) { return port::Original<void*(void*, int32_t, addr, addr, int32_t)>{"xmen", 0x7759f8, port::Convention::Cdecl}(p, 0, from, to, 0); }
-inline void turn_x_axis(Matrix* to, const Matrix* from) { port::OriginalAt<void(Matrix*, const Matrix*), port::At::None, port::At::Eax, port::At::Ecx>{0x42ee70}(to, from); }
 inline void* take_container() { return port::Original<void*(uint32_t)>{"xmen", 0x44ddf0, port::Convention::Cdecl}(40); }
 inline void* take_part_container() { return port::Original<void*()>{"xmen", 0x44de20, port::Convention::Cdecl}(); }
 inline void create_container(void* c, SceneObject* o, addr moved, void* effect) { port::Original<void*(void*, SceneObject*, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(c, o, moved, effect); }
@@ -219,17 +215,11 @@ using port::At;
 using port::Convention;
 template <class R, class... A> R cdecl_call(addr at, A... args) { return port::Original<R(A...)>{"xmen", at, Convention::Cdecl}(args...); }
 inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
-inline void skin_again(SceneObject* o, uint32_t a, uint32_t children) { cdecl_call<void>(0x457130, o, a, children); }
 inline int can_be_seen(GraphicObject* o) { return port::Original<int(GraphicObject*)>{"xmen", 0x42f320}(o); }
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }
-inline void visit_objects(GraphicObject* o, addr visit, void* context) { cdecl_call<void>(0x42e790, o, visit, context); }
 inline void forget_target(uint32_t ecx, uint32_t kind, void* target, uint32_t a) { port::OriginalAt<void(uint32_t, uint32_t, void*, uint32_t), At::None, At::Ecx, At::Ebx, At::Edi>{0x431b40}(ecx, kind, target, a); }
-inline SceneObject* scene_object_for(GraphicObject* o, uint32_t a) { return cdecl_call<SceneObject*>(0x458500, o, a); }
-inline ModelInstance* find_model(uint32_t name, uint32_t index) { return cdecl_call<ModelInstance*>(0x45acd0, name, index); }
-inline void object_moved(GraphicObject* o) { cdecl_call<void>(0x42ea00, o); }
-inline void set_object_matrix(GraphicObject* o, const Matrix* m) { cdecl_call<void>(0x42e860, o, m); }
 inline Emitter* copy_emitter(Emitter* b, uint32_t a) { return cdecl_call<Emitter*>(0x441440, b, a); }
 inline void release_emitter(Emitter* b) { cdecl_call<void>(0x441340, b); }
 } // namespace xmn::zge::original

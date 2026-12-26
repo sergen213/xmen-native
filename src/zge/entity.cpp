@@ -1,8 +1,10 @@
+#include "zge/graphic_object.h"
 #include "zge/entity.h"
 #include "zge/bodies.h"
 #include "zge/light.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/text.h"
 
@@ -70,7 +72,7 @@ void Entity::destroy() {
     table = original::kEntityTable;
     remove_components();
     if (GraphicObject* const o = target ? object() : nullptr) {
-        original::visit_objects(o, original::kSetOwner, nullptr);
+        visit_tree(o, VisitGraphic{original::kSetOwner}, nullptr);
         target = 0;
     }
     if (SceneObject* const o = scene_object.get()) {
@@ -122,7 +124,7 @@ void Entity::set_model(ModelInstance* model) {
     kind = WithModel;
     target = to_guest(model);
     GraphicObject* const root = model->root();
-    original::visit_objects(root, original::kSetOwner, this);
+    visit_tree(root, VisitGraphic{original::kSetOwner}, this);
     if (virtual_call<int>(this, HasSceneObject)) return;
     if (SceneObject* const o = scene_object_with(root)) attach(o);
 }
@@ -130,12 +132,12 @@ void Entity::set_object(GraphicObject* o) {
     if (o) {
         if (kind != Nothing && kind != WithObject) return;
         kind = WithObject;
-        if (ModelInstance* const model = original::find_model(o->name, 0)) {
+        if (ModelInstance* const model = find_model(o->name, 0)) {
             kind = WithModel;
             set_model(model);
             return;
         }
-        original::visit_objects(o, original::kSetOwner, this);
+        visit_tree(o, VisitGraphic{original::kSetOwner}, this);
     }
     target = to_guest(o);
     if (virtual_call<int>(this, HasSceneObject) || !o || !o->name) return;
@@ -166,7 +168,7 @@ void Entity::attach(SceneObject* o) {
     if (o) o->entity = to(this);
     else kind = Nothing;
 }
-SceneObject* Entity::scene_object_for_target() const { return original::scene_object_for(object(), 0); }
+SceneObject* Entity::scene_object_for_target() const { return model_object_of(object(), 0); }
 SceneObject* Entity::get_scene_object() {
     if (scene_object) return scene_object.get();
     switch (kind) {
@@ -233,7 +235,7 @@ int Entity::set_place(const Vector* v) {
         GraphicObject* o = object();
         put(o->matrix.row[3]);
         while (o->links && o->links->parent) o = o->links->parent.get();
-        original::object_moved(o);
+        object_moved(o);
         return 1;
     }
     case WithEmitter: {
@@ -267,7 +269,7 @@ int Entity::set_turn(const Quaternion* q) {
     ptr<ModelInstance>(target)->turn = *q;
     set_axes(&*m, *q);
     zge::set_row(&*m, object()->matrix.row[3]);
-    original::set_object_matrix(object(), &*m);
+    zge::set_matrix(object(), &*m);
     return 1;
 }
 int Entity::set_matrix(const Matrix* axes) {
@@ -289,7 +291,7 @@ int Entity::set_matrix(const Matrix* axes) {
             move_emitter(emitter(), &*m);
         } else {
             zge::set_row(&*m, object()->matrix.row[3]);
-            original::set_object_matrix(object(), &*m);
+            zge::set_matrix(object(), &*m);
         }
         return 1;
     }
