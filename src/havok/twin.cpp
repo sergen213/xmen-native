@@ -8,8 +8,59 @@ namespace xmn::havok {
 using namespace physics;
 Twin& twin() { static Twin one; return one; }
 
+std::optional<Held> joint_from(addr joint) {
+    const addr d = ref<addr>(joint + 0xc), a = ref<addr>(joint + 0x10), b = ref<addr>(joint + 0x14);
+    Joint j;
+    if (ref<addr>(d) == kRagdollJoint) {                   // tilt: of the axis of a towards the side of b, so b is the first
+        j.first = {.at = vec(d + 0x40), .axis = vec(d + 0x60), .side = vec(d + 0x50)};
+        j.second = {.at = vec(d + 0x10), .axis = vec(d + 0x30), .side = vec(d + 0x20)};
+        j.cone = ref<float>(d + 0x70), j.tilt = {ref<float>(d + 0x74), ref<float>(d + 0x78)};
+        j.turn = {-ref<float>(d + 0x80), -ref<float>(d + 0x7c)}, j.friction = ref<float>(d + 0x84); // the files have only equal limits for both ways
+        return Held{j, b, a};
+    }
+    if (ref<addr>(d) == kLimitedHinge) {
+        j.hinge = true;
+        j.first = {.at = vec(d + 0x60), .axis = vec(d + 0x70), .side = vec(d + 0x80)};
+        j.second = {.at = vec(d + 0x20), .axis = vec(d + 0x30), .side = vec(d + 0x50)};
+        j.turn = {ref<float>(d + 0xc), ref<float>(d + 0x10)}, j.friction = ref<float>(d + 0x14); // of a against b
+        return Held{j, b, a};
+    }
+    return {};
+}
+void Twin::take_joints(addr havok_world) {
+    ++round_;
+    addr last = 0;
+    std::unordered_set<addr> done;
+    each_thing(havok_world, [&](addr thing) {
+        const addr ragdoll = is_body(thing) ? ragdoll_of(thing) : 0;
+        if (!ragdoll || ragdoll == last || !done.insert(last = ragdoll).second) return;
+        const List all = joints_of(ragdoll);
+        for (int32_t i = 0; i < all.count; ++i) {
+            const addr joint = ref<addr>(all.items + 4 * uint32_t(i));
+            if (!joint || !ref<addr>(joint + 8)) continue; // not in the world
+            const addr limits = ref<addr>(joint + 0xc);
+            const BodyId first = body(collidable_of(ref<addr>(joint + 0x10))), second = body(collidable_of(ref<addr>(joint + 0x14)));
+            Bond& h = joints_[joint];
+            h.seen = round_;
+            if (h.joint != kNoJoint && h.first == first && h.second == second && h.limits == limits) continue;
+            world_->part(h.joint);
+            h.first = first, h.second = second, h.limits = limits, h.joint = kNoJoint;
+            if (std::optional<Held> held = joint_from(joint)) {
+                held->joint.first.body = body(collidable_of(held->first)), held->joint.second.body = body(collidable_of(held->second));
+                h.joint = world_->join(held->joint);
+            } else if (unknown_joints_.insert(ref<addr>(limits)).second) log::warn(log::Cat::App, "physics: joints of the unknown kind {:x} are left out", ref<addr>(limits));
+        }
+    });
+    std::erase_if(joints_, [&](const auto& entry) {
+        if (entry.second.seen == round_) return false;
+        world_->part(entry.second.joint);
+        return true;
+    });
+}
+
 void Twin::begin(addr havok_world) {
     things_.clear();
+    joints_.clear();
     shapes_ = {};
     world_ = std::make_unique<World>(World::Settings{.gravity = vec(havok_world + 0x20)});
     const addr table = ref<addr>(kFilter) + 0x1c;

@@ -1,6 +1,6 @@
 #pragma once
 // The physics of the game: bodies, shapes, rays, casts and movement. The rest of the program knows only this header; behind it is Jolt Physics.
-// Lengths are metres, times seconds, angles radians, right-handed with y up, as in the game.
+// Lengths are metres, times seconds, angles radians, axes right-handed. No axis is up here: in the game y points down (docs/formats.md).
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -42,12 +42,26 @@ struct BodySettings {
     Motion motion = Motion::Fixed;
     Filter filter = {};
     float mass = 1, friction = 0.5f, bounce = 0, linear_damping = 0, angular_damping = 0.05f, gravity = 1; // gravity: a factor
-    float skin = 0;                                        // this much thicker for shapes and near(); rays do not see it
+    float skin = 0;                                        // this much thicker for shapes, near() and other bodies, at most 0.06; rays do not see it
     std::optional<Weight> weight = {};                     // else mass, spread evenly over the shape
     bool ghost = false;                                    // rays and shapes hit it, other bodies pass through
     bool area = false;                                     // notices what is inside, but stops nothing
     uint64_t owner = 0;                                    // for the game
 };
+
+// Two bodies held together at one point. Each end is seen from its body: the point, an axis, and a side at right angles to the axis.
+struct JointEnd { BodyId body = kNoBody; Vec3 at = {}, axis = {1, 0, 0}, side = {0, 1, 0}; };
+struct Range { float from = -3.1415926f, to = 3.1415926f; };
+struct Joint {
+    JointEnd first = {}, second = {};
+    bool hinge = false;                                    // turns round the axis and in no other way; else cone and tilt hold it
+    Range turn = {};                                       // of the second round the axis against the first; 0 where the sides agree
+    float cone = 3.1415926f;                               // most angle between the two axes
+    Range tilt = {-1.5707963f, 1.5707963f};                // of the axis of the second towards the side of the first
+    float friction = 0;                                    // torque that a movement of the joint has to overcome
+};
+using JointId = uint32_t;
+constexpr JointId kNoJoint = 0;
 
 struct Hit {
     BodyId body = kNoBody;
@@ -81,6 +95,8 @@ public:
     Vec3 angular_velocity(BodyId) const;
     void set_velocity(BodyId, Vec3 linear, Vec3 angular);
     void push(BodyId, Vec3 impulse, Vec3 at);              // both in the world
+    JointId join(const Joint&);                            // kNoJoint: a body is missing. The joint goes with either of its bodies
+    void part(JointId);                                    // also of one that has gone already
     void set_motion(BodyId, Motion);
     void set_filter(BodyId, Filter);
     void wake(BodyId);
