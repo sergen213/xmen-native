@@ -1,4 +1,6 @@
+#include "world/aiming.h"
 #include "world/entity_life.h"
+#include "world/health_pools.h"
 #include "world/bosses.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
@@ -16,10 +18,10 @@ void set_tables(AIEntity* e, const addr (&tables)[8]) {
     for (uint32_t i = 0; i < 8; ++i) guest::ref<addr>(guest::to_guest(e) + kPlaces[i]) = tables[i];
 }
 void set_multiman_tables(AIEntity* e) { set_tables(e, original::kMultiManTables); }
-addr pools_of(AIEntity* e) { return port::virtual_call<addr>(&e->damage_interface, 9); }
+HealthPools* pools_of(AIEntity* e) { return port::virtual_call<HealthPools*>(&e->damage_interface, 9); }
 bool is_dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
 bool is_split(AIEntity* e) { return e->call<int>(35) == 2 && !(e->flags_504 & AIEntity::HasSplit); }
-void change_pool(addr pools, float by, uint32_t which) { port::virtual_call<void>(guest::ptr(pools), 16, by, which); }
+void change_pool(HealthPools* pools, float by, uint32_t which) { port::virtual_call<void>(pools, 16, by, which); }
 // For all others of his team, which may change while they are told.
 template <class F> void each_copy(AIEntity* self, F f) {
     Team* const team = team_of(team_manager(), self);
@@ -27,7 +29,7 @@ template <class F> void each_copy(AIEntity* self, F f) {
 }
 bool tire(AIEntity* e, uint32_t attack) {
     if (!is_split(e)) return false;
-    if (original::pool_is_empty(pools_of(e), kStrength) || !attack) return false;
+    if (HealthPools::is_active(pools_of(e), kStrength) || !attack) return false;
     float cost = 1;
     if (const Setting* const s = e->setting(attack)) cost = s->number;
     else if (const Setting* const usual = e->setting(name_hash(0, "FatiguePerAttack"))) cost = usual->number;
@@ -43,12 +45,12 @@ void call_copy_back(AIEntity* copy) {
     tree_message(copy->behaviors.get(), 0xdc2d6b5, &w->message);
     copy->behaviors->mask = ~8u;
     copy->tasks->finish();
-    original::open_pool(&copy->pools, 1, 0);
+    HealthPools::protect(health_pools(copy), 1, 0);
 }
 
 // ---- MultiMan
 AIEntity* construct_multiman(AIEntity* e, const char* name, const void* source) {
-    original::construct_enemy(e, name, source);
+    construct_entity(e, name, source);
     set_multiman_tables(e);
     e->death_animation = guest::to_guest(own_animation(e, text::kDeathLight));
     if (e->definition->body == AIDefinition::Boss) {
@@ -60,19 +62,19 @@ AIEntity* construct_multiman(AIEntity* e, const char* name, const void* source) 
 AIEntity* create_multiman(const char* name, const void* source) { return construct_multiman(guest::ptr<AIEntity>(original::allocate(0x860)), name, source); }
 AIEntity* destroy_multiman(AIEntity* e, uint32_t free) {
     set_multiman_tables(e);
-    original::destruct_enemy(e);
+    destruct_entity(e);
     if (free & 1) zge::operator_delete(e);
     return e;
 }
 uint32_t multiman_type(AIEntity*) { return original::multiman_type(); }
 void update_multiman(AIEntity* e, float dt) {
     if (e->call<int>(35) == 2) {
-        if (!(e->flags_504 & AIEntity::HasSplit) && !original::pool_is_empty(pools_of(e), kStrength)) {
+        if (!(e->flags_504 & AIEntity::HasSplit) && !HealthPools::is_active(pools_of(e), kStrength)) {
             float cost = 0;
             if (const Setting* const s = e->setting(name_hash(0, "FatiguePerSec"))) cost = s->number;
             change_pool(pools_of(e), float(dt * x87(cost)), kStrength);
         }
-        original::show_wounds(guest::ref<float>(pools_of(e) + 0xe8));
+        original::show_wounds(pools_of(e)->pools[3].now);
     }
     update_entity(e, dt);
 }
@@ -88,13 +90,13 @@ void end_multiman(AIEntity* e) {
         each_copy(e, call_copy_back);
         e->flags_504 &= ~AIEntity::HasSplit;
     } else if (!e->call<int>(35)) original::send_script_message(0x429c584, e);
-    original::end_enemy(e);
+    end_entity(e);
 }
 void tire_multiman(AIEntity* e, uint32_t attack) { tire(e, attack); }
 void tire_multiman_and_drop(AIEntity* e, uint32_t attack) { if (tire(e, attack)) e->call<void>(64, 0, 0); }
 void choose_multiman_phase(AIEntity* e) {
     constexpr uint32_t kPhase1 = 0x80, kPhase2 = 0x100, kPhase3 = 0x200;
-    const uint32_t phase = original::phase_of_pool(pools_of(e), 0);
+    const uint32_t phase = HealthPools::phase_of(pools_of(e), 0);
     uint32_t& mask = e->behaviors->mask;
     switch (phase) {
     case 0: mask = (mask | kPhase1) & ~kPhase2; break;
@@ -106,7 +108,7 @@ void multiman_pool_event(void* damageable, uint32_t, uint32_t what) {
     auto* const e = static_cast<AIEntity*>(original::dynamic_cast_to(damageable, 0, original::kDamageableType, original::kMultiManType, 0));
     if (e->call<int>(35) != 2) return;
     if (what == 0) reabsorb_copies(e);
-    else if (what == 2 && !original::pool_is_empty(pools_of(e), kStrength)) original::send_script_message(0xb98b3b4, e);
+    else if (what == 2 && !HealthPools::is_active(pools_of(e), kStrength)) original::send_script_message(0xb98b3b4, e);
 }
 int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
     AIEntity* const e = guest::ptr<AIEntity>(self - offsetof(AIEntity, damage_interface));
@@ -137,7 +139,7 @@ int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
 
 // ---- Sabretooth
 Sabretooth* construct_sabretooth(Sabretooth* e, const char* name, const void* source) {
-    original::construct_enemy(e, name, source);
+    construct_entity(e, name, source);
     e->flags_504 |= 8;
     set_tables(e, original::kSabretoothTables);
     e->wounds = e->hero_time = 0;
@@ -183,7 +185,7 @@ void update_sabretooth(Sabretooth* e, float dt) {
         else original::heal_sabretooth(e, number(i * 2 - 2), number(i * 2), float(percent), number(14 + i), number(i * 2 - 1), dt);
     } else if (phase == 7 && e->rest > 0) {
         e->rest = e->rest - x87(dt);
-        change_pool(guest::to_guest(&e->pools), float(-(number(20) / x87(number(9)) * dt)), 0);
+        change_pool(health_pools(e), float(-(number(20) / x87(number(9)) * dt)), 0);
     }
     if (e->flags_504 & kUnbeaten) e->vulnerable = 1;
     if (void* const hero = original::cast<void>(e->target.get(), original::kCharacterType)) {
@@ -191,7 +193,7 @@ void update_sabretooth(Sabretooth* e, float dt) {
         else if (e->hero_time > 0) e->hero_time = e->hero_time - x87(dt);
     }
     if (health > 0 && e->healing > 0 && e->phase)
-        change_pool(guest::to_guest(&e->pools), float(-(e->healing_factor * x87(e->healing) * number(11) * dt)), 2);
+        change_pool(health_pools(e), float(-(e->healing_factor * x87(e->healing) * number(11) * dt)), 2);
     update_entity(e, dt);
 }
 
@@ -240,7 +242,7 @@ void quake(QuakeAttack* q, const Vec* place) {
     Local<Vec> there;                                      // of the one before if somebody has no place
     const uint32_t count = near->count;
     for (uint32_t i = 0; i < count; ++i) {
-        void* const entity = original::entity_of_body(original::entity_of_hit_body(near->items.get()[i].second));
+        void* const entity = entity_of_place(original::entity_of_hit_body(near->items.get()[i].second));
         if (!entity) continue;
         const addr at = guest::to_guest(entity);
         bool again = false;

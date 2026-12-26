@@ -19,8 +19,15 @@ constexpr uint32_t kForeignMemory = 0x80000000;
 
 struct WeaponOfDefinition { addr weapon; uint32_t attached_to, name; uint32_t kind; float damage_factor; };
 struct Director { uint32_t key, name, slave_to; int32_t member_of; }; // an effect that belongs to something the enemy does
-struct HealthPool { uint32_t unknown_00[0x13]; };
-struct DamageFilter { uint32_t unknown_00[9]; };
+struct HealthPool {                                        // see health_pools.h
+    uint32_t used;
+    float most, now, change, health_change;
+    int32_t inverted, clears, active_from, limit_count;
+    float limits[8];
+    addr changed;
+    uint32_t changed_phases;
+};
+struct DamageFilter { uint32_t flags; int32_t match_change, change, match_pool, match_phase, pool, source, type; float factor; };
 static_assert(sizeof(WeaponOfDefinition) == 0x14 && sizeof(HealthPool) == 0x4c && sizeof(DamageFilter) == 0x24);
 
 // What does not depend on the kind of weapon; the three kinds go on behind it.

@@ -55,7 +55,7 @@ constexpr port::Binding kHub[] = {
 // Forms in which the original has make(): with the name of the class, and one for each kind of source.
 Component* make_by_name(ComponentRegistry* r, const char* class_name, const char* name, addr object) { return r->make(name_hash(0, class_name), name, SourceOf(&ComponentSource::object, guest::ptr(object))); }
 Component* make_from_object(ComponentRegistry* r, addr object, uint32_t class_name, const char* name) { return r->make(class_name, name, SourceOf(&ComponentSource::object, guest::ptr(object))); }
-Component* make_from_body(ComponentRegistry* r, addr body, uint32_t class_name, const char* name) { return r->make(class_name, name, SourceOf(&ComponentSource::body, guest::ptr(body))); }
+Component* make_from_emitter(ComponentRegistry* r, addr emitter, uint32_t class_name, const char* name) { return r->make(class_name, name, SourceOf(&ComponentSource::emitter, guest::ptr(emitter))); }
 Component* make_from_light(ComponentRegistry* r, addr light, uint32_t class_name, const char* name) { return r->make(class_name, name, SourceOf(&ComponentSource::light, guest::ptr(light))); }
 Component* make_from(ComponentRegistry* r, uint32_t class_name, const char* name, const ComponentSource* s, uint32_t number) { return r->make(class_name, name, s, number); }
 Component* make_named_from(ComponentRegistry* r, const char* class_name, const char* name, const ComponentSource* s, uint32_t number) { return r->make(name_hash(0, class_name), name, s, number); }
@@ -77,7 +77,7 @@ constexpr port::Binding kRegistry[] = {
     method<plain<&ComponentRegistry::remove_class>>(0x41dd10, "zge::ComponentRegistry.remove_class"),
     method<&make_by_name>(0x41dd60, "zge::ComponentRegistry.make_by_name"),
     registers_std<&make_from_object, At::Eax, At::Esi, At::Ecx, At::Edx>(0x41dd90, "zge::ComponentRegistry.make_from_object"),
-    registers_std<&make_from_body, At::Eax, At::Esi, At::Ecx, At::Edx>(0x41de10, "zge::ComponentRegistry.make_from_body"),
+    registers_std<&make_from_emitter, At::Eax, At::Esi, At::Ecx, At::Edx>(0x41de10, "zge::ComponentRegistry.make_from_emitter"),
     registers_std<&make_from_light, At::Eax, At::Esi, At::Ecx, At::Edx>(0x41de90, "zge::ComponentRegistry.make_from_light"),
     method<&make_named_from>(0x41df10, "zge::ComponentRegistry.make_named"),
     method<&make_from>(0x41df40, "zge::ComponentRegistry.make"),

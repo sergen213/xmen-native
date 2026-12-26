@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/weapons_melee.h"
 #include "world/task_runner.h"
 
@@ -107,7 +108,7 @@ template <class W> void hit_what_it_touches(W* w, const Vec& place) {
     port::virtual_call<void>(guest::ptr(w->phantom), 14, &*touched);
     const int32_t count = touched->count;
     for (int32_t i = 0; i < count; ++i) {
-        void* const entity = original::entity_of_body(touched->pairs.get()[i].body);
+        void* const entity = entity_of_place(touched->pairs.get()[i].body);
         if (!entity || guest::to_guest(entity) == w->last_hit) continue;
         if constexpr (std::is_same_v<W, MeleeWeapon>) port::virtual_call<void>(w, 10, entity);
         Local<TouchedEntity> event;
@@ -164,7 +165,7 @@ void go_on_with_sound(SoundSource* s, WeaponSounds* sounds, float dt, const Vec*
     s->since = dt + x87(s->since);
 }
 bool refuses(const TouchEvent* e, bool also) {
-    void* const entity = original::entity_of_body(e->body);
+    void* const entity = entity_of_place(e->body);
     return entity && also && original::cast<AIEntity>(entity, original::kCharacterType);
 }
 template <class W> W* owner_of(TouchListener* l) { return reinterpret_cast<W*>(reinterpret_cast<uint8_t*>(l) - offsetof(W, listener)); }
@@ -213,7 +214,7 @@ void attach_melee(MeleeWeapon* w, AIEntity* owner) {
     const addr bone = original::find_bone(original::skeleton_of(owner->model()), w->bone_name);
     if (!bone) return;
     w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
-    w->instance = original::instance_of_figure(w->figure);
+    w->instance = mesh_of_model(guest::ptr<zge::SceneObject>(w->figure));
     original::set_visible(w->figure, 1);
     original::prepare_instance(w->instance, 0, 1);
     original::attach_figure(w->figure, owner->model(), bone);
