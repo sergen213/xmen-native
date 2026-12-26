@@ -27,8 +27,8 @@ struct Flying {
 static_assert(offsetof(Flying, up) == 0x68 && offsetof(Flying, added_speed) == 0x7c && offsetof(Flying, unknown_a8) == 0xa8 && offsetof(Flying, pitch) == 0xb0);
 
 struct IcemanCommands : Commands {
-    enum Command : uint8_t { Falling = 0, Flies = 4 };
-    enum FallingAction : uint8_t { Crashes = 0, IsHit = 1, FromFlight = 4, Stalled = 7 };
+    enum Command : uint8_t { Falling = 0, Flies = 4, Tumbles = 7 };
+    enum FallingAction : uint8_t { Crashes = 0, IsHit = 1, FromFlight = 4 };
     enum FlyingAction : uint8_t { Normal, TurnsAround, Beam, Hail, Blocks, Stumbles, Unknown6, Stalls };
     enum Buttons : uint32_t { FireBeam = 0x12, ThrowHail = 0x14, Block = 0x17, Recover = 0x18, NextTarget = 0x19, Lock = 0x1a, Accelerate = 0x1b, TurnAround = 0x1c, LookBehind = 0x21 };
     uint8_t unknown_748[4];

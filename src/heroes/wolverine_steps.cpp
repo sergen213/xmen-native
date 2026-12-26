@@ -61,7 +61,7 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
         original::forget_limb(spheres, &*limb);
         break;
     }
-    case "claws_out"_id: original::set_claws(c, 1, 0); return 1;
+    case "claws_out"_id: c->set_claws(1, 0); return 1;
     case kFuryEnds:
         port::virtual_call<void>(this, 94);
         stop_fury_picture();
@@ -127,7 +127,7 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
         unavoidable = attack && attack->unavoidable;
         allow(Power::Teleport, true);              // the same bit is something else for Wolverine
         c->attacker = keep(fighter);
-        if (damage->kind >= 1 && damage->kind <= 3 && original::is_free(c)) {
+        if (damage->kind >= 1 && damage->kind <= 3 && c->is_free()) {
             ++blocked_hits;
             const float all = float(x87(severe) + severe + damage->amount);
             if (fortitude() < all) unavoidable = true;
@@ -140,11 +140,11 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
                 look_at(fighter, 1);
             }
         }
-        if (original::unknown_595040(c)) reacts = false;
-        if (original::unknown_595720(c) && !heavy) reacts = false;
+        if (c->unknown_595040()) reacts = false;
+        if (c->hits_ten_times() && !heavy) reacts = false;
         if (!port::virtual_call<uint32_t>(this, 56, 0u, 0u)) hurts = reacts = false;
         if (in_fury) reacts = false;
-        original::set_claws(c, 1, 1);
+        c->set_claws(1, 1);
     }
     if (!StepTuning::recoils || !unknown_f6c || c->unknown_9e0) reacts = false;
 
@@ -188,15 +188,15 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
             const uint32_t side = original::side_of(&mover->place, &mover->axes, guest::ptr<Vector>(guest::to_guest(damage->source.get()) + 0x40), 0.342f);
             react(side == 2 ? kFromFront : side == 3 ? kFromLeft : side == 4 ? kFromRight : kFromBehind);
         }
-        original::set_claws(c, 1, 0);
+        c->set_claws(1, 0);
         break;
     default:
         if (!attack) break;
-        attack->missed = original::is_out_of_reach(c, fighter);
+        attack->missed = c->is_out_of_reach(fighter);
         if (attack->missed) break;
         if (hurts) open_wound(damage);
         if (reacts) react(reaction_to(attack->reaction, damage->attacker.get(), unavoidable));
-        original::set_claws(c, 1, 0);
+        c->set_claws(1, 0);
     }
     if (counts) {
         if (hurts) {
@@ -253,14 +253,14 @@ void Wolverine::update_healing(float seconds) {
     else if (c->healing) severe_rate = healing_rate = StepTuning::full_healing;
     else {
         healing_rate = original::tuning_array<float>(original::kWolverineHealing, upgrade_of(who, 3));
-        if (in_combat && !original::stands_still(c)) healing_rate = float(x87(float(StepTuning::healing_in_motion)) * healing_rate);
+        if (in_combat && !c->stands_still()) healing_rate = float(x87(float(StepTuning::healing_in_motion)) * healing_rate);
     }
     const auto scale = [&](float factor) {
         healing_rate = float(x87(factor) * healing_rate);
         severe_rate = float(x87(factor) * severe_rate);
     };
     scale(original::tuning_array<float>(in_fury ? original::kFuryHealingDifficulty : original::kHealingDifficulty, original::options()->difficulty));
-    if (original::is_dodging(c)) scale(StepTuning::healing_in_dodge);
+    if (c->is_dodging()) scale(StepTuning::healing_in_dodge);
     const x87 waited = x87(seconds) + since_damage;
     since_damage = float(waited);
     if (waited > StepTuning::healing_pause) {

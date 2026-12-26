@@ -40,7 +40,7 @@ bool Wolverine::add_fury(float by) {
 bool Wolverine::has_full_fury() { return zge::absolute(float(x87(fury) - kFull)) < kNearlyFull || fury > kFull; }
 void Wolverine::set_fury(uint32_t on) {
     original::show_fury(on);
-    original::change_controls_for_fury(controls(), uint8_t(on), in_fury);
+    controls()->change_controls(uint8_t(on), in_fury);
     in_fury = uint8_t(on);
 }
 void Wolverine::hit(uint32_t victim, uint32_t) {
@@ -224,7 +224,7 @@ uint32_t Wolverine::dodges(Entity* attacker) {
     const x87 along = float(z) * part * ahead.z + y * part * ahead.y + x * part * ahead.x;
     return x87(kOne) - float(FightTuning::dodge_cone) < along;
 }
-bool Wolverine::is_animation_free() { return commands && original::is_free(controls()); }
+bool Wolverine::is_animation_free() { return commands && controls()->is_free(); }
 uint32_t Wolverine::stance() {
     const uint8_t a = controls()->action;
     switch (controls()->current) {

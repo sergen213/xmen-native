@@ -173,8 +173,7 @@ void AttackList::search(const Vector* direction) {
     if (direction) set(&q->direction, *direction);
     else {
         q->direction = {};
-        frame.next_call(1);
-        n->controls()->read_camera_direction(&q->direction);
+        frame.inside(1, [&] { n->controls()->read_camera_direction(&q->direction); });
         frame.next_call(0);
         if (const Vector* const eye = port::virtual_call<const Vector*>(n->player->view.get(), 13)) set(&q->place, *eye);
         q->place.y = mine.y;

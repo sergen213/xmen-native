@@ -3,6 +3,7 @@
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include "heroes/nightcrawler.h"
+#include "heroes/wolverine.h"
 #include <bit>
 #include <cstring>
 
@@ -319,7 +320,9 @@ void Hero::make_commands() {
     if (who == Who::Nightcrawler || who == Who::Iceman) return; // they do it themselves
     const bool wolverine = who == Who::Wolverine;
     void* const room = zge::operator_new(wolverine ? 0xda0 : 0x74c);
-    commands = keep(room ? wolverine ? original::make_wolverine_commands(room, player.get()) : original::make_plain_commands(room, player.get()) : nullptr);
+    Commands* made = nullptr;
+    if (room) made = wolverine ? static_cast<WolverineCommands*>(room)->construct_for(player.get()) : static_cast<Commands*>(room)->construct(player.get());
+    commands = keep(made);
 }
 uint32_t Hero::costume() {
     const original::Profile* const p = original::profile();

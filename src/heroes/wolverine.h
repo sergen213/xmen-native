@@ -1,27 +1,9 @@
 #pragma once
 // Wolverine: fury, wounds that close again, and how he reacts to being hit.
 #include "heroes/hero.h"
+#include "heroes/wolverine_commands.h"
 
 namespace xmn::heroes {
-struct WolverineCommands : Commands {
-    uint8_t unknown_748[0x8b8 - 0x748];
-    uint32_t unknown_8b8;
-    uint8_t unknown_8bc[0x1c];
-    uint32_t interrupted;                          // 8d8
-    uint8_t unknown_8dc, unknown_8dd[0x1f];
-    uint32_t reaction;                             // 8fc: how he moves when he is hit; name
-    Ptr<Fighter> attacker;
-    uint8_t unknown_904[4];
-    Ptr<uint8_t> attack;                           // 908: definition of his own attack that is running
-    uint8_t unknown_90c[0xd1];
-    uint8_t unknown_9dd, unknown_9de, unknown_9df;
-    uint32_t unknown_9e0;
-    uint8_t unknown_9e4[0xa8];
-    uint32_t healing;                              // a8c
-    static constexpr uint8_t kDodge = 0xd;
-};
-static_assert(offsetof(WolverineCommands, reaction) == 0x8fc && offsetof(WolverineCommands, unknown_9e0) == 0x9e0 && offsetof(WolverineCommands, healing) == 0xa8c);
-
 // One of eleven places of his body that show what he has suffered.
 struct Wolverine;
 struct Wound {

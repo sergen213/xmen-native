@@ -141,10 +141,15 @@ public:
     const Vector* get() const { return at_; }
 };
 
+// What nobody writes into it, like the place of a rotation, is garbage in the original.
 class StackMatrix {
     struct Room { uint8_t bytes[sizeof(Matrix) + 32]; };
     port::Temporary<Room> room_;
 public:
+    StackMatrix() {
+        const float unset = port::undefined_number();
+        for (Vector& row : get()->row) row = {unset, unset, unset, unset};
+    }
     Matrix* get() const { return guest::ptr<Matrix>((guest::to_guest(&*room_) + 31) & ~31u); }
 };
 

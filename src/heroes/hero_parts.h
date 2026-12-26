@@ -62,6 +62,8 @@ void make_layers(Iceman*);
 uint32_t index_of_hero(Hero*);
 
 // ---- Nightcrawler's commands
+struct GrabTarget;
+const Matrix* frame_of_grab(GrabTarget*);
 uint32_t lock_button_mask();
 uint32_t wanted_direction(Vector* to, Hero*, uint32_t upright);
 void look_for_targets(Nightcrawler*, const Vector* direction, uint32_t message, float reach);
@@ -69,10 +71,14 @@ void look_for_vault(Nightcrawler*, const Vector* direction);
 uint32_t is_landing(const uint8_t* support);
 uint32_t tell_teleported(Hero*, void* entity);
 NearestHit* begin_wall_hit(NearestHit*);
-void face(Hero*, const Vector* direction, uint32_t at_once);
+void face_direction(Hero*, const Vector* direction, uint32_t at_once);
 void put_at_wall(Hero*, uint32_t at_once), put_along_wall(Hero*, uint32_t at_once), face_wall(Hero*), face_along_wall(Hero*);
 uint32_t is_wall_smooth(Hero*);
-uint32_t finds_next_wall(Nightcrawler*), finds_wall(Nightcrawler*);
+uint32_t finds_next_wall(Nightcrawler*), finds_next_wall_near(Nightcrawler*), finds_wall(Nightcrawler*);
+uint32_t looks_along_next_wall(Hero*);
+void put_at_next_wall(Hero*, const uint8_t* wall);
+void face_level(Hero*, const Vector* direction, uint32_t at_once);
+uint32_t read_teleport_place(const void* target, Vector* to);
 const Vector* place_of_wound(Entity*);
 void make_ray_phantom(Iceman*);
 void forget_pose(Iceman*);

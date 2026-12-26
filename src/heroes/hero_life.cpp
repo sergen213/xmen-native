@@ -239,7 +239,7 @@ void reset_wolverine(Wolverine* w) {
     w->update_mood(1);
     w->unknown_f6c = 1;
     at<uint8_t>(w, 0xea8) &= ~1;
-    reset_wolverine_commands(c);
+    c->reset_listener();
 }
 void end_wolverine_camera(addr behaviour) {
     auto* const phantom = &guest::ref<Ptr<PhysicsObject>>(behaviour + 0x1c);

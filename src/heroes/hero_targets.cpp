@@ -258,4 +258,5 @@ void Nightcrawler::take_health(float amount) {
     restart_steps(health.current() > 0);
     shadow_flags |= Unknown10;
 }
+const Matrix* frame_of_grab(GrabTarget* g) { return frame_of_node(g->node); }
 } // namespace xmn::heroes

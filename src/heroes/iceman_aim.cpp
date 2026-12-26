@@ -55,6 +55,7 @@ void Iceman::plough(float seconds) {
     frame.next_call(0);
     const void* const phantom = port::virtual_call<Capsule*>(this, 59)->phantom.get();
     contacts->begin();
+    frame.next_call(0);
     void* const world = physics();
     frame.next_call(4);
     cast_shape(world, collidable_in(phantom), to, contacts, 0);

@@ -72,6 +72,7 @@ struct IcemanList : LockingList {
 };
 static_assert(offsetof(IcemanList, aim) == 0x40);
 
+struct BlowQuery { uint32_t unknown_00, one; Ptr<Hero> hero; uint32_t what; uint8_t unknown_10[0x10]; }; // for everybody whom a blow could reach
 // What Nightcrawler looks for.
 struct ChoiceQuery {
     Vector place, direction;

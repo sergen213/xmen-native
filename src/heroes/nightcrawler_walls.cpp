@@ -83,12 +83,28 @@ void Caster::cast(const Ray* r) {
 }
 
 // ---- turning ---------------------------------------------------------------------------------------------------------------------------
-void face(Hero* h, const Vector* direction, uint32_t at_once) {
+void face_direction(Hero* h, const Vector* direction, uint32_t at_once) {
     const Vector& none = *origin;
     if (is_none(float(x87(direction->x) - none.x)) && is_none(float(x87(direction->y) - none.y)) && is_none(float(x87(direction->z) - none.z))) return;
     const StackMatrix m;
     look_along(m.get(), direction);
     turn(h, m.get(), at_once != 0);
+}
+void face_level(Hero* h, const Vector* direction, uint32_t at_once) {
+    const StackObject<Vector> level;
+    *level.get() = {direction->x, 0, direction->z, direction->w};
+    face_direction(h, level.get(), at_once);
+}
+// Before the wall, as far away as he is thick.
+void put_at_next_wall(Hero* h, const uint8_t* wall) {
+    static const float kGap = 0.100000001f;
+    const x87 distance = x87(at<float>(h->player->hero->mover.get(), 0x594)) + kGap;
+    const Vector &normal = at<Vector>(wall, 0x40), &place = at<Vector>(wall, 0x50);
+    const StackObject<Vector> to;
+    to->x = float(distance * normal.x + place.x);
+    to->y = float(x87(float(distance * normal.y)) + place.y);
+    to->z = float(x87(float(distance * normal.z)) + place.z);
+    put_hero(h, to.get());
 }
 void put_at_wall(Hero* h, uint32_t at_once) {
     if (at_once) put_hero(h, &place_at_wall(h));
@@ -110,13 +126,28 @@ uint32_t is_wall_smooth(Hero* h) {
     constexpr uint32_t kSmooth = 0x64;
     return has_property(properties_of_place(at(h->mover.get(), 0x460), at(h->mover.get(), 0x450)), 1, kSmooth);
 }
+uint32_t looks_along_next_wall(Hero* h) {
+    static const float kDegrees = 0.00549316406f, kRight = 90;
+    constexpr Tuning<float> most{0x8c790c};
+    const Mover* const m = h->mover.get();
+    const Vector &n = at<Vector>(m, 0x500), &ahead = m->axes.row[2];
+    const float cosine = float(x87(n.z) * ahead.z + x87(n.y) * ahead.y + x87(n.x) * ahead.x);
+    return x87(int32_t(int16_t(angle_of_cosine(cosine)))) * kDegrees - kRight <= x87(float(most));
+}
+uint32_t read_teleport_place(const void* target, Vector* to) {
+    const auto* const t = static_cast<const Nightcrawler::Target*>(target);
+    put(to, t->place);
+    return t->found != 0;
+}
 // Another place on a wall in the direction of the stick, without anything in between.
-uint32_t finds_next_wall(Nightcrawler* n) {
+static uint32_t finds_next_wall(Nightcrawler* n, float unknown_3) {
     Mover* const m = n->mover.get();
-    const uint32_t found = find_next_wall(n, &at<Vector>(m, 0x4c0), n->unknown_f90, 0, 0.4f, 0);
+    const uint32_t found = find_next_wall(n, &at<Vector>(m, 0x4c0), n->unknown_f90, std::bit_cast<uint32_t>(unknown_3), 0.4f, 0);
     if (!found) return 0;
     return is_way_free(caster_of(n), m->place, at<Vector>(m, 0x510), [&](Collidable* c) { return material_of(c) == at(m, 0x4c8); }) ? found : 0;
 }
+uint32_t finds_next_wall(Nightcrawler* n) { return finds_next_wall(n, 0); }
+uint32_t finds_next_wall_near(Nightcrawler* n) { return finds_next_wall(n, 2); }
 uint32_t finds_wall(Nightcrawler* n) {
     Mover* const m = n->mover.get();
     n->move_phantom();

@@ -381,7 +381,7 @@ uint32_t IcemanCommands::fly(float seconds) {
     constexpr uint32_t kSlots[] = {48, 49, 50, 51, 53, 52, 54, 55};
     constexpr int32_t kMostSlowSteps = 3;
     IcemanMover& m = body();
-    const auto falls = [&] { change(0, Falling, Stalled); return 0u; };
+    const auto falls = [&] { change(0, Tumbles); return 0u; };
     if ((action < Stumbles || action > Unknown6) && hero->touches) {
         const bool blocks = action == Blocks;
         const auto too_fast = [&](float limit) { return hero->stability() * limit <= hero->speed_at_wall && hero->touches_hard && !blocks; };
@@ -937,7 +937,7 @@ void IcemanCommands::update_reticle(float seconds) {
     if (const Vector* const at = port::virtual_call<const Vector*>(v, 13)) put(&eye, *at);
     bool visible = Reticle::visible && current != Dying;
     if (visible) {
-        if ((current == Flies && action == TurnsAround) || (current == 7 && action == 0)) visible = false;
+        if ((current == Flies && action == TurnsAround) || (current == Tumbles && !action)) visible = false;
         else if (back_camera.get()) visible = false;
         else visible = guest::ref<uint32_t>(guest::ref<addr>(guest::to_guest(the_level()) + 8)) == 1;
     }
