@@ -363,7 +363,7 @@ struct MeshNode {                                        // of the list of all m
     uint8_t unknown_04[16];
     uint16_t users;
     uint8_t unknown_16[8];
-    addr indices;                                        // the triangles follow 0x22 bytes behind
+    addr faces;                                          // 0x20 bytes, then for each face its material slot, flags and three numbers of points
     uint8_t unknown_22[0x30];
     uint16_t points, triangles;
     uint8_t unknown_56[8];
@@ -375,7 +375,7 @@ struct MeshNode {                                        // of the list of all m
 struct MeshPart {                                        // hkMeshShape::Part
     addr points;
     uint32_t point_bytes, point_count;
-    addr triangles;                                      // three numbers of points and one of a material, 16 bits each
+    addr triangles;                                      // the first of three numbers of points
     uint8_t index_kind, material_kind, unknown_12[2];
     uint32_t triangle_bytes, triangle_count, unknown_1c[4], unknown_2c;
 };
@@ -396,7 +396,7 @@ int read_triangles(ChunkReader* r, Reading* c) {
     mesh->flags |= 1;
     ++mesh->users;
     const port::Temporary<MeshPart> part;
-    *part = {mesh->vertices, 16, mesh->points, mesh->indices + 0x22, 1, 1, {}, 8, mesh->triangles, {}, 1};
+    *part = {mesh->vertices, 16, mesh->points, mesh->faces + 0x22, 1, 1, {}, 8, mesh->triangles, {}, 1};
     Shape* const s = make_mesh(allocate_counted(0x40, kShapes), extra_radius(), 12);
     add_triangles(s, &*part);
     add_shape(c, s, guest::to_guest(materials));
