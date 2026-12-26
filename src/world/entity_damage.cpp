@@ -1,4 +1,9 @@
+#include "world/setters.h"
+#include "world/target.h"
+#include "world/anim_object.h"
+#include "world/aiming.h"
 #include "world/entity_life.h"
+#include "world/health_pools.h"
 #include "world/sights.h"
 #include "world/task_runner.h"
 #include "world/teams.h"
@@ -34,14 +39,14 @@ void show_ice(AIEntity* e, const Damage* damage) {
     Local<Vec> direction, middle;
     Local<Matrix> at;
     *direction = {-push.direction.x, -push.direction.y, -push.direction.z, 0};
-    original::matrix_facing(&*at, &*direction);
+    basis_with_up(&*at, &*direction);
     if (!e->definition->freezes_at_origin) {
         original::middle_of(e, &*middle);
         at->position.x = push.place.x - x87(middle->x);
         at->position.y = push.place.y - x87(middle->y);
         at->position.z = push.place.z - x87(middle->z);
     }
-    original::set_effect_matrix(e->frozen_effect, &*at);
+    set_effect_matrix(e->frozen_effect, &*at);
     e->frozen_time = 0;
 }
 void tell_friend(AIEntity* e, AIEntity* killer) {
@@ -127,10 +132,13 @@ int damage_entity(addr self, Damage* damage, uint32_t unknown) {
     }
     if (e->vulnerable == 2) damage->amount = d->vulnerable_factor * x87(damage->amount);
     const bool untouchable = e->flags_504 & AIEntity::Untouchable;
-    if (original::pool_is_used(&e->pools, kArmor) && !untouchable) damage_armor(e, damage, percent);
+    if (HealthPools::is_used(health_pools(e), kArmor) && !untouchable) damage_armor(e, damage, percent);
     int hurt = 0;
     if (e->flags_504 & AIEntity::Untouchable) port::virtual_call<void>(&e->pools, 11, damage);
-    else hurt = original::target_damage(self, damage, unknown);
+    else {
+        const port::Deeper inner(port::AlignedFrame(32, 0xa0).depth(8));
+        hurt = Target::hurt(self, static_cast<const Damage*>(damage), guest::ptr<HealthPools::Result>(unknown));
+    }
     e->call<void>(91, set, damage, (e->flags_504 & AIEntity::Untouchable ? 1 : 0) | hurt);
     if (hurt && damage->type == kFrozenDamage && e->frozen_definition && guest::ref<addr>(e->frozen_definition + 0x10)) show_ice(e, damage);
     if (!dead(e)) return hurt;
@@ -178,7 +186,7 @@ int react_to_damage(AIEntity* e, ReactionSet* set, const Damage* damage, uint32_
     }
     float part = 1;
     if (port::virtual_call<x87>(&e->damage_interface, 2, 0) != 0) part = damage->amount / port::virtual_call<x87>(&e->damage_interface, 2, 0);
-    original::play_death_sound(e->death_sound, part, original::voice_place(e, e->voice_bone), 0);
+    original::play_death_sound(e->death_sound, part, world::voice_place(e, e->voice_bone), 0);
     return reacts;
 }
 } // namespace xmn::world

@@ -1,5 +1,5 @@
 #include "heroes/hero_body.h"
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
 #include "heroes/nightcrawler.h"
@@ -66,7 +66,7 @@ void choose_constraints(Hero* h, const PhysicsArray<ContactPoint>* contacts, Con
 }
 // Nightcrawler can walk on walls: up is where his head is.
 void choose_constraints_of_nightcrawler(Hero* h, const PhysicsArray<ContactPoint>* contacts, ConstraintInput* input) {
-    if (original::keeps_usual_constraints(h->commands.get())) return choose_constraints(h, contacts, input);
+    if (static_cast<Nightcrawler*>(h)->controls()->keeps_usual_constraints()) return choose_constraints(h, contacts, input);
     const Capsule* const capsule = capsule_of(h);
     const int32_t most = capsule->contacts.count + capsule->planes - input->count;
     const Vector& down = h->mover->axes.row[1];
@@ -119,7 +119,7 @@ void touch(Hero* h, const ContactPoint* contact) {
 void push(Hero* h, const PushInput* input, PushOutput* output) {
     output->place = input->place;
     output->impulse = input->normal;
-    const x87 mass = input->body ? original::mass_of_motion(guest::ref<Ptr<uint8_t>>(guest::to_guest(input->body.get()) + 0x50).get()) : x87(0);
+    const x87 mass = input->body ? original::mass_of_motion(original::motion_of(guest::to_guest(input->body.get())).get()) : x87(0);
     x87 part = mass / (mass + mass_of(h));
     if (part > kOne) part = kOne;
     output->impulse = output->impulse * float((kOne - part) * input->impulse);
@@ -254,7 +254,7 @@ void create(Hero* h) {
     struct Name { char text[32]; };
     const port::Temporary<Name> name;
     zge::copy_text(name->text, "Player_");
-    *std::to_chars(name->text + 7, name->text + sizeof name->text, h->camera.get()[4]).ptr = 0;
+    *std::to_chars(name->text + 7, name->text + sizeof name->text, h->player->pad).ptr = 0;
     set_name(h, name->text);
     guest::ref<uint32_t>(model_of(h) + 0x1c) |= 0x10000;
     void* const mover = zge::operator_new(0x5c0);

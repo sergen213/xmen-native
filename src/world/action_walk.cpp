@@ -1,4 +1,5 @@
 // Tasks that walk: over the navigation mesh to a place, and along paths of the level.
+#include "world/aiming.h"
 #include "world/sights.h"
 #include "world/actions.h"
 
@@ -474,7 +475,7 @@ int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
     self->pause = self->pause - x87(dt);
     Local<Vec> here;
     *here = entity->position();
-    const float t = original::closest_on_path(self->path, &*here, &self->segment, self->unknown_20, 10);
+    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->unknown_20), 10);
     const Vec way = difference(*original::path_place(self->path, t), *here);
     const bool near = squared_zyx(way.x, way.y, way.z) <= 1;
     if (!self->on_path && near) {

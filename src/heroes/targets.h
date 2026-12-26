@@ -72,6 +72,55 @@ struct IcemanList : LockingList {
 };
 static_assert(offsetof(IcemanList, aim) == 0x40);
 
+struct BlowQuery { uint32_t unknown_00, one; Ptr<Hero> hero; uint32_t what; uint8_t unknown_10[0x10]; }; // for everybody whom a blow could reach
+// What Nightcrawler looks for.
+struct ChoiceQuery {
+    Vector place, direction;
+    float least_ahead, least_level;                // 20: cosines
+    float least_distance, reach, most_distance;    // 28: the first and the last squared
+    float most_height, angle_weight;
+    Ptr<Nightcrawler> hero;
+    uint32_t message;                              // 40: for everybody that has a score; 0: none
+    uint8_t unknown_44[0xc];
+    void forget_padding() const {                  // the original never sets it
+        port::garbage(&place.w, 4);
+        port::garbage(&direction.w, 4);
+        port::garbage(unknown_44, sizeof unknown_44);
+    }
+};
+static_assert(sizeof(ChoiceQuery) == 0x50);
+struct TargetChoice : LockingList {                // the nearest: to hit or to vault over
+    ChoiceQuery query;                             // 20
+    Ptr<Hero> hero;                                // 70: only when it is for hitting
+    TargetChoice* construct();
+    TargetChoice* construct_for(Hero*);
+    void look(const ChoiceQuery*);
+    uint32_t can_hit(Targetable*), can_vault(Targetable*);
+    void score_to_hit(EntityEntry*), score_to_vault(EntityEntry*);
+};
+static_assert(offsetof(TargetChoice, hero) == 0x70);
+struct AttackList : LockingList {                  // those to whom he can teleport; the player goes from one to the next
+    Ptr<Nightcrawler> hero;                        // 20
+    uint8_t unknown_24[0xc];
+    ChoiceQuery query;                             // 30
+    Ptr<Targetable> before;                        // 80: chosen at the last change
+    Ptr<Targetable> wanted;                        // 84: is chosen again as soon as possible
+    float since_wanted;
+    Ptr<uint8_t> camera;                           // 8c: looks at the chosen one
+    uint32_t stick;                                // 90: in which of nine positions; 0: the same as before
+    uint32_t in_reach, searches;
+    float since_hidden;                            // 9c: seconds
+    AttackList* construct_for(Nightcrawler*);
+    uint32_t accepts(Targetable*);
+    void score(TargetEntry*);
+    void search(const Vector* direction);          // nullptr: where he looks
+    void turn(float seconds);
+    void choose_nearest();
+};
+static_assert(offsetof(AttackList, before) == 0x80 && offsetof(AttackList, since_hidden) == 0x9c);
+uint8_t* make_target_camera(uint8_t* room, void* view);
+uint32_t can_be_hit(Destructible*);                // by Nightcrawler's blows
+
 // Objects tell the lists that they are there at the next update of the register.
 struct TargetRegister {
     PhysicsArray<Ptr<Targetable>> targets;
@@ -151,5 +200,5 @@ uint32_t collect_edges(uint8_t* node, TeleportList*);
 uint32_t collect_edges_of_level(uint32_t scene, TeleportList*);
 void make_edges(), end_edges();
 uint32_t delete_edge(void*);
-void add_wall_hit(uint8_t* collector, Collidable*, const RayHit*);
+void add_wall_hit(NearestHit* collector, Collidable*, const RayHit*);
 } // namespace xmn::heroes

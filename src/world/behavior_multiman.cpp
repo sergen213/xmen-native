@@ -1,6 +1,9 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
+#include "world/setters.h"
+#include "world/level_things.h"
 #include "world/behaviors.h"
 #include "world/bosses.h"
+#include "world/health_pools.h"
 #include "world/entity.h"
 #include "world/geometry.h"
 #include "world/teams.h"
@@ -28,7 +31,7 @@ struct Trail {
     addr effect;
     void set() {
         set_axes(&*matrix, *turn);
-        original::set_effect_matrix(effect, &*matrix);
+        set_effect_matrix(effect, &*matrix);
         // The original never sets the fourth words of its matrix, which the effect copies.
         for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
         original::advance_effect(effect, kFrame);
@@ -98,7 +101,7 @@ bool copies_for(AIEntity* self, uint32_t kind, Copies* c) {
     case kDecoy: *c = {kMelee, 1, 1, 0, ~0x10u}; return true;
     case name_hash(0, "SplitMelee"): {
         *c = {name_hash(0, "SplitSpawner"), 5, 1, 1, 8};
-        const uint32_t phase = original::phase_of_pool(port::virtual_call<addr>(&self->damage_interface, 9), 0);
+        const uint32_t phase = HealthPools::phase_of(port::virtual_call<HealthPools*>(&self->damage_interface, 9), 0);
         constexpr uint32_t kNumbers[] = {name_hash(0, "SplitNumPhase1"), name_hash(0, "SplitNumPhase2"), name_hash(0, "SplitNumPhase3")};
         if (phase < 3) if (const Setting* const s = self->setting(kNumbers[phase])) c->count = s->integer;
         return true;
@@ -128,7 +131,7 @@ void show_trail(AIEntity* self, const Vec& place, const Vec& turn) {
     Trail t;
     self->rotation(&*t.start);
     set_axes(&order->matrix, *t.start);
-    t.effect = original::create_effect(&*order);
+    t.effect = create_effect(&*order);
     if (t.effect) {
         const Vec& from = self->position();
         *t.from = {from.x, from.y, from.z, 0};
@@ -198,7 +201,7 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
             if (c.split) self->flags_504 |= AIEntity::HasSplit;
         }
     }
-    original::send_script_message(s->ex_data, self);
+    send_script_message(s->ex_data, self);
     record->delay = s->delay_time;
     finish_impulse(tree, node);
     return 0;
@@ -232,7 +235,7 @@ void reabsorb_copies(AIEntity* self) {
     Team* const team = team_of(team_manager(), self);
     for (int32_t i = 0; i < team->count; ++i) {
         AIEntity* const copy = team_member(team, i);
-        if (copy == self || port::virtual_call<int>(&copy->damage_interface, 5) || original::pool_is_open(&copy->pools, 0)) continue;
+        if (copy == self || port::virtual_call<int>(&copy->damage_interface, 5) || HealthPools::is_protected(health_pools(copy), 0)) continue;
         original::prepare_figure(copy->model());
         call_copy_back(copy);
         Trail t;
@@ -243,7 +246,6 @@ void reabsorb_copies(AIEntity* self) {
     choose_multiman_phase(self);
 }
 addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
-    const UnsetEffectFlags unset;
     Local<EffectOrder> order;
     original::construct_effect_order(&*order, name, 0);
     Local<Vec> turn;
@@ -251,8 +253,8 @@ addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
     Local<Matrix> matrix;
     set_axes(&*matrix, *turn);
     matrix->position = {place.x, place.y, place.z, 0};
-    original::set_effect_matrix(guest::to_guest(&*order), &*matrix);
-    const addr effect = original::create_effect(&*order);
+    set_effect_matrix(guest::to_guest(&*order), &*matrix);
+    const addr effect = create_effect(&*order);
     // The fourth words are never set.
     if (effect) for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
     order->table = original::kEffectOrderTable;

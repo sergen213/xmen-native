@@ -3,7 +3,9 @@
 #include "zge/chunk_file.h"
 #include "zge/light.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
+#include "zge/ragdoll.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -137,7 +139,7 @@ int attach_if_there(SceneObject* o, const AttachRequest* request) {
     if (request && a->parent_name != request->name) return 1;
     SceneObject* parent = request ? request->object.get() : nullptr;
     if (!parent) parent = find_scene_object(a->parent_name, 0, nullptr);
-    if (!parent) if (GraphicObject* const g = original::find_graphic_object(a->parent_name, 0, 0)) parent = original::scene_object_for(g, 1);
+    if (!parent) if (GraphicObject* const g = original::find_graphic_object(a->parent_name, 0, 0)) parent = model_object_of(g, 1);
     if (!parent) return 1;
     auto* const m = static_cast<ModelInstance*>(parent->target.get());
     ModelPart* part = a->parent_bone ? find_part(m, a->parent_bone) : nullptr;
@@ -149,7 +151,7 @@ int attach_if_there(SceneObject* o, const AttachRequest* request) {
     const TemporaryMatrix world;
     set_axes(&*world, a->turn);
     put(&(*world).row[3], a->place);
-    original::bone_matrix(m, part, &*bone, 0);
+    bone_matrix(m, part, &*bone, 0);
     invert_rigid(&*inverse, &*bone);
     multiply(&*inside, *world, *inverse);
     move(o, &(*inside).row[3]);

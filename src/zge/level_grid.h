@@ -7,15 +7,17 @@
 namespace xmn::zge {
 struct Zone {                                           // a room of the level
     enum Flag : uint16_t { Closed = 2, WithPlanes = 8 }; // Closed: nothing is seen through it
-    uint32_t unknown_00;
+    uint32_t name;                                      // hash
     uint32_t seen[2];                                   // the numbers of the last looks into it, see kLook
     uint16_t flags, neighbour_count;
     Ptr<Ptr<Zone>> neighbours;
     Ptr<const float> box;                               // low x, y, z, high x, y, z
     uint32_t unknown_18[2];
     Quaternion planes[6];                               // the inside is where x * a + y * b + z * c + w is not below 0
+    Matrix from_world;                                  // the box stands axis-parallel in there; only of zones that are turned
+    Box own_box;                                        // in there
 };
-static_assert(sizeof(Zone) == 0x80);
+static_assert(sizeof(Zone) == 0xe0);
 struct Sector : Box {
     Vector middle;                                      // w: half of the diagonal
     Ptr<PointerArray> objects, lights, unknown_38;      // made at the first use
@@ -30,7 +32,7 @@ struct LevelGrid {
     Ptr<Ptr<Sector>> sectors;                           // by x, y, z; made at the first use
     AnyPtr sector_pool;
     uint32_t unknown_58;
-    Ptr<PointerArray> objects, unknown_60, unknown_64, unknown_68;
+    Ptr<PointerArray> objects, geometries, unknown_64, unknown_68;
     uint32_t unknown_6c;
 };
 static_assert(sizeof(LevelGrid) == 0x70);

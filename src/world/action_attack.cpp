@@ -1,4 +1,5 @@
 // Tasks that hit: with a weapon that shoots, and with the hands.
+#include "world/anim_object.h"
 #include "world/actions.h"
 #include "world/weapons.h"
 #include "world/entity.h"
@@ -120,7 +121,6 @@ void show_hit(MeleeAttackAction* self, AIEntity* entity, Entity* other, const Ve
         hit->material = port::virtual_call<uint32_t>(other, 5);
         hit->attacker = entity->model();
         hit->victim = port::virtual_call<addr>(other, 6);
-        const UnsetEffectFlags unset;
         original::play_hit_effect(entity->definition->effects, &*hit, 1);
     }
 }
@@ -139,7 +139,7 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
     impact->death_animation = {info->death_animation ? info->death_animation : text::kDeathLight.at};
     impact->unknown_10 = 3;
     impact->unknown_40 = 1;
-    impact->unknown_70 = info->unknown_18;
+    impact->unknown_70 = info->severe_damage;
     push->unknown_40 = -1;
     if (info->push > 0) {
         Local<Vec> middle;
@@ -151,7 +151,7 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
     }
     impact->hit_name = hit_name(self);
     impact->unknown_4c = info->move;
-    impact->unknown_20 = info->unknown_6c;
+    impact->unknown_20 = info->breaks_blocks;
     port::virtual_call<void>(victim, 0, &*damage, 0);
     if (info->tells_victim) port::virtual_call<void>(other, 8, kWasHit, entity);
     if (info->asks_victim) port::virtual_call<void>(other, 8, kPushQuestion, &*direction);
@@ -213,12 +213,12 @@ int MeleeAttackAction::start(MeleeAttackAction* self, AIEntity* entity, AttackTa
     set_direction(entity, info->direction);
     self->exchange = info->exchange;
     if (data->detail == name_hash(0, "Combo")) self->combo = 1;
-    self->unknown_10 = info->unknown_30;
+    self->unknown_10 = info->recovery_time;
     entity->vulnerable = 0;
     self->unknown_40 = self->unknown_44 = 0;
     entity->call<void>(50, self->attack);
     self->unknown_58 = info->starts_loud != 0;
-    if (info->starts_loud) original::play_sound(info->start_sound, original::voice_place(entity, entity->voice_bone), 0, 0, 1);
+    if (info->starts_loud) original::play_sound(info->start_sound, world::voice_place(entity, entity->voice_bone), 0, 0, 1);
     self->unknown_4c = 0.5f;
     return 1;
 }
@@ -237,9 +237,9 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
     self->unknown_40 = 1;
     if (self->exchange_done) {                             // both played one animation together
         const addr voices = info->hit_effect.get();
-        const Vec* const place = original::voice_place(entity, entity->voice_bone);
+        const Vec* const place = world::voice_place(entity, entity->voice_bone);
         if (voices)
-            if (void* const voice = original::named_voice(voices, port::virtual_call<uint32_t>(target, 10), name_hash(0, "Default"))) original::play_sound(voice, place, 0, 0, 1);
+            if (void* const voice = world::named_voice(guest::ptr(voices), port::virtual_call<uint32_t>(target, 10), name_hash(0, "Default"))) original::play_sound(voice, place, 0, 0, 1);
         entity->call<void>(55, self->attack);
         Local<Event> e;
         e->table = original::kExchangeDoneEvent;
@@ -272,7 +272,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
         else entity->play(animation, info->blend, 4);
         self->started = 1;
         self->unknown_0c = 0;
-        if (info->unknown_2c) entity->flags_504 |= 1;
+        if (info->counterable) entity->flags_504 |= 1;
         else entity->flags_504 &= ~1u;
         Local<Vec> place;
         *place = entity->position();

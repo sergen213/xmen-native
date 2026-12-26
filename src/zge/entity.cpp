@@ -1,7 +1,10 @@
+#include "zge/graphic_object.h"
 #include "zge/entity.h"
+#include "zge/bodies.h"
 #include "zge/light.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/text.h"
 
@@ -33,8 +36,8 @@ SceneObject* scene_object_with(const GraphicObject* root) {
 SceneObject* scene_object_with(const Light* l) {
     return find_shown(l->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Light) ? guest::to_guest(light_of(o)) : 0) == to_guest(l); });
 }
-SceneObject* scene_object_with(const Body* b) {
-    return find_shown(b->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Body) ? o->target.value : 0) == to_guest(b); });
+SceneObject* scene_object_with(const Emitter* b) {
+    return find_shown(b->name, [&](const SceneObject* o) { return (is_kind(o, SceneObject::Emitter) ? o->target.value : 0) == to_guest(b); });
 }
 void take_out(SceneObject* o) {
     stop_animations(o);
@@ -62,14 +65,14 @@ Entity* Entity::create(const char* text, const EntitySource& from) {
     else if (from.object) set_object(from.object.get());
     else if (from.placement) set_placement(from.placement.get());
     else if (from.light) set_light(from.light.get());
-    else if (from.body) set_body(from.body.get());
+    else if (from.emitter) set_emitter(from.emitter.get());
     return this;
 }
 void Entity::destroy() {
     table = original::kEntityTable;
     remove_components();
     if (GraphicObject* const o = target ? object() : nullptr) {
-        original::visit_objects(o, original::kSetOwner, nullptr);
+        visit_tree(o, VisitGraphic{original::kSetOwner}, nullptr);
         target = 0;
     }
     if (SceneObject* const o = scene_object.get()) {
@@ -79,8 +82,8 @@ void Entity::destroy() {
         zge::destroy(o);
         scene_object = {};
     }
-    if (kind == WithBody && target) {
-        original::release_body(body());
+    if (kind == WithEmitter && target) {
+        original::release_emitter(emitter());
         target = 0;
     }
 }
@@ -121,7 +124,7 @@ void Entity::set_model(ModelInstance* model) {
     kind = WithModel;
     target = to_guest(model);
     GraphicObject* const root = model->root();
-    original::visit_objects(root, original::kSetOwner, this);
+    visit_tree(root, VisitGraphic{original::kSetOwner}, this);
     if (virtual_call<int>(this, HasSceneObject)) return;
     if (SceneObject* const o = scene_object_with(root)) attach(o);
 }
@@ -129,12 +132,12 @@ void Entity::set_object(GraphicObject* o) {
     if (o) {
         if (kind != Nothing && kind != WithObject) return;
         kind = WithObject;
-        if (ModelInstance* const model = original::find_model(o->name, 0)) {
+        if (ModelInstance* const model = find_model(o->name, 0)) {
             kind = WithModel;
             set_model(model);
             return;
         }
-        original::visit_objects(o, original::kSetOwner, this);
+        visit_tree(o, VisitGraphic{original::kSetOwner}, this);
     }
     target = to_guest(o);
     if (virtual_call<int>(this, HasSceneObject) || !o || !o->name) return;
@@ -145,9 +148,9 @@ void Entity::set_placement(Placement* p) {
     placement = to(p);
     virtual_call<void>(this, Placed);
 }
-void Entity::set_body(Body* b) {
-    if (kind != Nothing && kind != WithBody) return;
-    kind = WithBody;
+void Entity::set_emitter(Emitter* b) {
+    if (kind != Nothing && kind != WithEmitter) return;
+    kind = WithEmitter;
     target = to_guest(b);
     if (virtual_call<int>(this, HasSceneObject)) return;
     if (SceneObject* const o = scene_object_with(b)) attach(o);
@@ -165,7 +168,7 @@ void Entity::attach(SceneObject* o) {
     if (o) o->entity = to(this);
     else kind = Nothing;
 }
-SceneObject* Entity::scene_object_for_target() const { return original::scene_object_for(object(), 0); }
+SceneObject* Entity::scene_object_for_target() const { return model_object_of(object(), 0); }
 SceneObject* Entity::get_scene_object() {
     if (scene_object) return scene_object.get();
     switch (kind) {
@@ -182,8 +185,8 @@ SceneObject* Entity::get_scene_object() {
         break;
     case WithModel:
     case WithObject: attach(scene_object_for_target()); break;
-    case WithBody: {
-        SceneObject* const o = create_body_object(body(), 0);
+    case WithEmitter: {
+        SceneObject* const o = create_emitter_object(emitter(), 0);
         scene_object = to(o);
         attach(o);
         break;
@@ -232,15 +235,15 @@ int Entity::set_place(const Vector* v) {
         GraphicObject* o = object();
         put(o->matrix.row[3]);
         while (o->links && o->links->parent) o = o->links->parent.get();
-        original::object_moved(o);
+        object_moved(o);
         return 1;
     }
-    case WithBody: {
+    case WithEmitter: {
         port::Temporary<Matrix> m;
-        copy_axes(&*m, body()->matrix);
+        copy_axes(&*m, emitter()->matrix);
         put(m->row[3]);
-        m->row[3].w = body()->matrix.row[3].w;
-        move_body(body(), &*m);
+        m->row[3].w = emitter()->matrix.row[3].w;
+        move_emitter(emitter(), &*m);
         return 1;
     }
     case WithLight: move_light(light(), v); return 1;
@@ -266,7 +269,7 @@ int Entity::set_turn(const Quaternion* q) {
     ptr<ModelInstance>(target)->turn = *q;
     set_axes(&*m, *q);
     zge::set_row(&*m, object()->matrix.row[3]);
-    original::set_object_matrix(object(), &*m);
+    zge::set_matrix(object(), &*m);
     return 1;
 }
 int Entity::set_matrix(const Matrix* axes) {
@@ -280,15 +283,15 @@ int Entity::set_matrix(const Matrix* axes) {
     case Nothing: return placement ? as_turn() : 0;
     case WithModel: return as_turn();
     case WithObject:
-    case WithBody: {
+    case WithEmitter: {
         port::Temporary<Matrix> m;
         copy_axes(&*m, *axes);
-        if (kind == WithBody) {
-            zge::set_row(&*m, body()->matrix.row[3]);
-            move_body(body(), &*m);
+        if (kind == WithEmitter) {
+            zge::set_row(&*m, emitter()->matrix.row[3]);
+            move_emitter(emitter(), &*m);
         } else {
             zge::set_row(&*m, object()->matrix.row[3]);
-            original::set_object_matrix(object(), &*m);
+            zge::set_matrix(object(), &*m);
         }
         return 1;
     }
@@ -307,7 +310,7 @@ const Vector* Entity::place() {
     case Nothing: return &placement->place;             // 0 without one
     case WithModel: return &ptr<ModelInstance>(target)->place;
     case WithObject: return &object()->matrix.row[3];
-    case WithBody: return &ptr<Body>(target)->matrix.row[3];
+    case WithEmitter: return &ptr<Emitter>(target)->matrix.row[3];
     case WithLight: return &ptr<Light>(target)->place;
     }
     return nullptr;
@@ -324,7 +327,7 @@ int Entity::matrix(Matrix* to) {
     }
     switch (kind) {
     case WithObject: copy_axes(to, object()->matrix); return 1;
-    case WithBody: copy_axes(to, body()->matrix); return 1;
+    case WithEmitter: copy_axes(to, emitter()->matrix); return 1;
     case WithLight: set_axes_towards(to, light()->direction); return 1;
     default: return 0;
     }
@@ -357,16 +360,14 @@ void* word_14(AnyPtr p) { return p ? field<AnyPtr>(p.get(), 0x14).get() : nullpt
 }
 void* brain_of(const Entity* e) {
     GraphicObject* const o = e && e->target ? e->object() : nullptr;
-    if (!o || !o->unknown_190) return nullptr;
-    void* const thing = o->unknown_190.get();
-    return port::virtual_call<int>(thing, 4) ? nullptr : field<AnyPtr>(thing, 0xa0).get();
+    return o ? body_of(o) : nullptr;
 }
 void* Entity::unknown_11() const {
     if (placement) return placement->unknown_38.get();
     switch (kind) {
     case WithModel:
     case WithObject: return word_14(object()->unknown_180);
-    case WithBody: return word_14(body()->unknown_a0);
+    case WithEmitter: return word_14(emitter()->extra);
     case WithLight: return light()->extra.get();
     default: return nullptr;
     }
@@ -375,7 +376,7 @@ void* Entity::unknown_12() const {
     switch (kind) {
     case WithModel:
     case WithObject: { uint8_t* const p = object()->unknown_0c.get(); return p ? word_14(field<AnyPtr>(p, 7)) : nullptr; }
-    case WithBody: { void* const p = body()->unknown_90.get(); return p ? word_14(field<AnyPtr>(p, 0x1a0)) : nullptr; }
+    case WithEmitter: { void* const p = emitter()->settings.get(); return p ? word_14(field<AnyPtr>(p, 0x1a0)) : nullptr; }
     default: return nullptr;
     }
 }

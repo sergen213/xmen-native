@@ -268,7 +268,7 @@ void create_iceman(Iceman* i) {
     make_ray_phantom(i);
     set_mover_state(i, kFlies);
     guest::ref<uint32_t>(guest::to_guest(i->mover.get()) + 0x1b0) = i->unknown_1504;
-    prepare_projectiles(10);
+    find_projectile(10);
     guest::ref<uint32_t>(object + 0x1280) = 1;
 }
 }

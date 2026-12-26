@@ -70,7 +70,7 @@ constexpr port::Binding kEntity[] = {
     method<plain<&Entity::set_object>>(0x4122f0, "zge::Entity.set_object"),
     method<plain<&Entity::set_model>>(0x412400, "zge::Entity.set_model"),
     method<plain<&Entity::set_placement>>(0x412500, "zge::Entity.set_placement"),
-    method<plain<&Entity::set_body>>(0x412530, "zge::Entity.set_body"),
+    method<plain<&Entity::set_emitter>>(0x412530, "zge::Entity.set_emitter"),
     method<plain<&Entity::set_light>>(0x4125e0, "zge::Entity.set_light"),
     method<plain<&Entity::scene_object_for_target>>(0x412690, "zge::Entity.scene_object_for_target"),
     method<plain<&Entity::attach>>(0x412760, "zge::Entity.attach"),
@@ -78,7 +78,7 @@ constexpr port::Binding kEntity[] = {
     function<&owner>(0x4128b0, "zge::owner"),
     function<&entity_of>(0x4128c0, "zge::entity_of"),
     method<plain<&Entity::object>>(0x4128d0, "zge::Entity.object"),
-    method<plain<&Entity::body>>(0x412900, "zge::Entity.body"),
+    method<plain<&Entity::emitter>>(0x412900, "zge::Entity.emitter"),
     method<plain<&Entity::light>>(0x412910, "zge::Entity.light"),
     method<&brain_of>(0x412920, "zge::brain_of"),
     method<plain<&Entity::unknown_11>>(0x412980, "zge::Entity.unknown_11"),
@@ -127,7 +127,7 @@ constexpr port::Binding kScene[] = {
 };
 
 constexpr port::Binding kBodies[] = {
-    function<&move_body>(0x4416f0, "zge::move_body"),
+    function<&move_emitter>(0x4416f0, "zge::move_emitter"),
     function<&body_moved>(0x4614c0, "zge::body_moved"),
     function<&body_turned>(0x4614f0, "zge::body_turned"),
     registers<&list_body, At::None, At::Esi>(0x462ba0, "zge::list_body"),
@@ -138,7 +138,7 @@ constexpr port::Binding kBodies[] = {
     function<&body_hidden>(0x463270, "zge::body_hidden"),
     function<&body_name>(0x4632a0, "zge::body_name"),
     function<&body_bone_names>(0x4632b0, "zge::body_bone_names"),
-    function<&create_body_object>(0x4632d0, "zge::create_body_object"),
+    function<&create_emitter_object>(0x4632d0, "zge::create_emitter_object"),
     function<&zone_at>(0x4779f0, "zge::zone_at"),
 };
 // The same garbage as in body_updated(), when the original runs inside another comparison.
@@ -148,11 +148,19 @@ void watch_body(const guest::Call& c, bool after) {
     if (!after) {
         const Pose* const pose = main_pose(&o);
         turned = guest::ref<TargetPlace>(o.unknown_44).turned || (pose && pose->changed & BonePose::Turned);
-    } else if (turned) for (const Vector& row : static_cast<const Body*>(o.target.get())->matrix.row) port::garbage(&row.w, 4);
+    } else if (turned) for (const Vector& row : static_cast<const Emitter*>(o.target.get())->matrix.row) port::garbage(&row.w, 4);
+}
+// The fourth numbers of a box come from the stack of box_around(); everything that puts a figure into the level hands them on.
+void watch_box(const guest::Call& c, bool after) {
+    if (!after) return;
+    const Box& box = guest::ref<Box>(c.args[0]);
+    port::garbage(&box.low.w, 4);
+    port::garbage(&box.high.w, 4);
 }
 } // namespace
 std::vector<std::span<const port::Binding>> entity_bindings() {
     port::watch(0x462ce0, &watch_body);
+    port::watch(0x410370, &watch_box);
     return {kMath, kEntity, kScene, kBodies};
 }
 } // namespace xmn::zge

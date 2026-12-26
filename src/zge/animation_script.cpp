@@ -1,6 +1,8 @@
 #include "zge/animation_script.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
+#include "zge/bodies.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/text.h"
 #include <bit>
@@ -31,7 +33,7 @@ SceneObject* find_script_object(uint32_t name, FindObject find, void* context) {
     if (find) if (SceneObject* const o = find(name, context)) return o;
     if (SceneObject* const o = find_scene_object(name, 0, nullptr)) return o;
     for (int again = 0; again < 2; ++again)
-        if (GraphicObject* const g = original::find_graphic_object(name, 0, 0)) if (SceneObject* const o = original::scene_object_for(g, 1)) return o;
+        if (GraphicObject* const g = original::find_graphic_object(name, 0, 0)) if (SceneObject* const o = model_object_of(g, 1)) return o;
     return nullptr;
 }
 void link_script(AnimationScripts& all, AnimationScript& s, FindObject find, void* context) {
@@ -207,7 +209,7 @@ const uint32_t* hide_command(const uint32_t* at) {
     return at + 3;
 }
 const uint32_t* show_command(const uint32_t* at) {
-    if (const SceneObject* const o = object_of(at[1])) if (GraphicObject* const g = static_cast<const ModelInstance*>(o->target.get())->root()) original::show_object(g, at[2], 1);
+    if (const SceneObject* const o = object_of(at[1])) if (GraphicObject* const g = static_cast<const ModelInstance*>(o->target.get())->root()) set_in_world(g, at[2], 1);
     return at + 3;
 }
 const uint32_t* place_command(const uint32_t* at) {     // object, x, y, z, quaternion

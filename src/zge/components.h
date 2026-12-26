@@ -61,7 +61,7 @@ static_assert(sizeof(ComponentHub) == 0x60);
 
 struct ComponentSource {                                // what a component is made for: one of them. Makers of some classes get more behind it
     uint32_t unknown_00;
-    AnyPtr object, body, model, light;
+    AnyPtr object, emitter, model, light;
     uint32_t unknown_14;
 };
 class SourceOf {                                        // for the time of a call

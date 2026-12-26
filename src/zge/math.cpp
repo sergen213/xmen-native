@@ -188,4 +188,28 @@ void multiply(Matrix* to, const Matrix& m, const Matrix& by) {
     const auto carry = [&](float Vector::*c) { return r[3].*c + v.x * r[0].*c + v.y * r[1].*c + v.z * r[2].*c; };
     put(to->row[3], carry(&Vector::x), carry(&Vector::y), carry(&Vector::z));
 }
+namespace {
+float along(const Vector& a, const Vector& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+void turn_round(Vector& v) { v.x = v.x * -1.0f; v.y = v.y * -1.0f; v.z = v.z * -1.0f; }
+} // namespace
+bool is_right_handed(const Matrix* m) {
+    const Vector *const r = m->row;
+    return !(along(r[2], cross(r[0], r[1])) < 0) && !(along(r[0], cross(r[1], r[2])) < 0) && !(along(r[1], cross(r[2], r[0])) < 0);
+}
+void make_orthogonal(Matrix* to, const Matrix* from) {
+    if (to != from) *to = *from;
+    Vector *const r = to->row;
+    normalize(&r[0], &r[0]);
+    const Vector z = r[2];
+    r[2] = cross(r[0], r[1]);
+    if (along(r[2], z) < 0) turn_round(r[2]);
+    normalize(&r[2], &r[2]);
+    const Vector y = r[1];
+    r[1] = cross(r[2], r[0]);
+    if (along(r[1], y) < 0) turn_round(r[1]);
+}
+void mirror_x_axis(Matrix* to, const Matrix* from) {
+    if (to != from) *to = *from;
+    turn_round(to->row[0]);
+}
 } // namespace xmn::zge

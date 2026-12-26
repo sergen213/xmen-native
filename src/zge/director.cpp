@@ -1,7 +1,11 @@
 // Instances of scripts.
 #include "zge/director.h"
+#include "zge/bodies.h"
+#include "zge/graphic_object.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
+#include "zge/ragdoll.h"
 #include "zge/random.h"
 #include "zge/scene.h"
 #include "zge/entity.h"
@@ -121,8 +125,8 @@ Base base_of(const Director* d, const ScriptObject& o, Matrix* room) {
     if (!p) return {room, kNoTurn, nullptr};
     zge::update(p);
     if (ModelPart* const part = part_of(p, o.relative_part)) {
-        original::bone_matrix(static_cast<ModelInstance*>(p->target.get()), part, room, 0);
-        if (!original::is_right_handed(room)) original::turn_x_axis(room, room);
+        bone_matrix(static_cast<ModelInstance*>(p->target.get()), part, room, 0);
+        if (!is_right_handed(room)) mirror_x(room, room);
     } else *room = *world_matrix(p);
     return {room, quaternion_of(*room), p};
 }
@@ -148,7 +152,7 @@ void Director::place_object(ScriptObject* o) {
         zge::turn(target, &*q);
         if (!initialized) attach(target, p, part);
         zge::update(p);
-        original::skin_again(target, 0, 1);
+        bodies_follow(target, 0, 1);
         return;
     }
     const TemporaryMatrix room;
@@ -158,19 +162,15 @@ void Director::place_object(ScriptObject* o) {
     move(target, &*at);
     zge::turn(target, &*q);
     zge::update(target);
-    original::skin_again(target, 0, 1);
+    bodies_follow(target, 0, 1);
     // It takes over the speed of what it comes from.
-    struct Body { uint32_t unknown_00[20]; AnyPtr motion; uint32_t unknown_54[15]; uint8_t unknown_90, fixed; };
-    const auto body = [](SceneObject* so) { return static_cast<Body*>(original::rigid_body(so)); };
-    Body* const own = body(target);
-    if (!own || own->fixed) return;
-    Body* const other = body(base.object);
-    if (!other || other->fixed) return;
-    const addr from = other->motion.value;
-    original::wake_body(own);
-    virtual_call<void>(own->motion.get(), 21, from + 0xd0);
-    original::wake_body(own);
-    virtual_call<void>(own->motion.get(), 22, from + 0xe0);
+    RigidBody* const own = rigid_body(target);
+    if (!own || original::fields(own).fixed) return;
+    RigidBody* const other = rigid_body(base.object);
+    if (!other || original::fields(other).fixed) return;
+    const addr from = original::fields(other).motion.value;
+    original::set_speed(own, &ref<Vector>(from + 0xd0));
+    original::set_spin(own, &ref<Vector>(from + 0xe0));
 }
 void Director::place_effect(ScriptObject* o) {
     const port::AlignedFrame frame(32, 0xc0);
@@ -565,6 +565,7 @@ void delete_directors() {
 }
 void update_directors(float seconds) {
     for (Director* d = director_of(active().first.get()); d;) {
+        port::call_at_depth(20);                        // a script that is made in there copies old stack
         if (!virtual_call<int>(d, Director::Update, seconds)) {
             if (d->loops) {
                 d->drop_objects();

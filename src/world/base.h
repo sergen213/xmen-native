@@ -25,6 +25,13 @@ static_assert(sizeof(Matrix) == 64);
 inline x87 root(x87 v) { return zge::square_root(v); }
 inline bool near_zero(x87 v) { return absolute(v) < 1e-5f; }
 
+// Close to the length of a vector with these two parts.
+inline x87 about_length(float a, float b) {
+    const x87 x = absolute(a), y = absolute(b);
+    constexpr float kMore = 0.94805944f, kLess = 0.392699093f;
+    return x > y ? x * kMore + y * kLess : x * kLess + y * kMore;
+}
+
 // The order of the two additions decides about the last bit.
 inline x87 squared_xyz(x87 x, x87 y, x87 z) { return x * x + y * y + z * z; }
 inline x87 squared_zyx(x87 x, x87 y, x87 z) { return z * z + y * y + x * x; }

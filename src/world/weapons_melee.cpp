@@ -1,3 +1,5 @@
+#include "world/anim_object.h"
+#include "world/aiming.h"
 #include "world/weapons_melee.h"
 #include "world/task_runner.h"
 
@@ -107,7 +109,7 @@ template <class W> void hit_what_it_touches(W* w, const Vec& place) {
     port::virtual_call<void>(guest::ptr(w->phantom), 14, &*touched);
     const int32_t count = touched->count;
     for (int32_t i = 0; i < count; ++i) {
-        void* const entity = original::entity_of_body(touched->pairs.get()[i].body);
+        void* const entity = entity_of_place(touched->pairs.get()[i].body);
         if (!entity || guest::to_guest(entity) == w->last_hit) continue;
         if constexpr (std::is_same_v<W, MeleeWeapon>) port::virtual_call<void>(w, 10, entity);
         Local<TouchedEntity> event;
@@ -116,7 +118,6 @@ template <class W> void hit_what_it_touches(W* w, const Vec& place) {
         event->place[0] = place.x;
         event->place[1] = place.y;
         event->place[2] = place.z;
-        const UnsetEffectFlags unset;
         runner_event(w->owner->tasks.get(), w->owner.get(), &*event);
         w->last_hit = guest::to_guest(entity);
         original::destruct_event(&*event);
@@ -160,11 +161,11 @@ template <class W> void end_update(W* w) {
     w->on = 0;
 }
 void go_on_with_sound(SoundSource* s, WeaponSounds* sounds, float dt, const Vec* where) {
-    if (s->flags & 1) original::update_sound(s, sounds->shot + 4, dt, where, 0);
+    if (s->flags & 1) world::update_sound(s, sounds->shot + 4, dt, where, 0);
     s->since = dt + x87(s->since);
 }
 bool refuses(const TouchEvent* e, bool also) {
-    void* const entity = original::entity_of_body(e->body);
+    void* const entity = entity_of_place(e->body);
     return entity && also && original::cast<AIEntity>(entity, original::kCharacterType);
 }
 template <class W> W* owner_of(TouchListener* l) { return reinterpret_cast<W*>(reinterpret_cast<uint8_t*>(l) - offsetof(W, listener)); }
@@ -213,7 +214,7 @@ void attach_melee(MeleeWeapon* w, AIEntity* owner) {
     const addr bone = original::find_bone(original::skeleton_of(owner->model()), w->bone_name);
     if (!bone) return;
     w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
-    w->instance = original::instance_of_figure(w->figure);
+    w->instance = mesh_of_model(guest::ptr<zge::SceneObject>(w->figure));
     original::set_visible(w->figure, 1);
     original::prepare_instance(w->instance, 0, 1);
     original::attach_figure(w->figure, owner->model(), bone);
@@ -252,7 +253,7 @@ void update_melee(MeleeWeapon* w, float dt) {
         original::rotation_of(&now->turn, &*at);
         original::normalize_rotation(&now->turn);
         sweep(w, *now, dt);
-        if (w->sounds->shot) go_on_with_sound(&w->sound, w->sounds.get(), dt, original::voice_place(w->owner.get(), w->owner->voice_bone));
+        if (w->sounds->shot) go_on_with_sound(&w->sound, w->sounds.get(), dt, world::voice_place(w->owner.get(), w->owner->voice_bone));
     }
     end_update(w);
 }

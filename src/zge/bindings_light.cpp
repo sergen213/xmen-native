@@ -12,7 +12,6 @@
 
 namespace xmn::zge {
 struct LightSearch;
-void remove_material(const void*);
 int find_zone_of_object(GraphicObject*, void*);
 void draw_bucket(RenderBucket*, uint32_t, uint32_t);
 void draw_shadowed_bucket(RenderBucket*, uint32_t, uint32_t);
@@ -142,11 +141,11 @@ constexpr port::Binding kLevel[] = {
     function<&find_zone_of_object>(0x442390, "zge::find_zone_of_object"),
     registers<&create_level, At::Eax, At::Eax, At::Stack>(0x442a20, "zge::create_level"),
     function<&set_sector_size>(0x442e30, "zge::set_sector_size"),
-    function<&visit_materials>(0x443050, "zge::visit_materials"),
+    function<&visit_geometries>(0x443050, "zge::visit_geometries"),
     function<pick<int(VisitItem, void*)>(&visit_objects)>(0x4430d0, "zge::visit_graphic_objects"),
     function<&level_box>(0x443160, "zge::level_box"),
-    registers<&remove_material, At::None, At::Edx>(0x443170, "zge::remove_material"),
-    function<&find_material>(0x4431b0, "zge::find_material"),
+    registers<&remove_geometry, At::None, At::Edx>(0x443170, "zge::remove_geometry"),
+    function<&find_geometry>(0x4431b0, "zge::find_geometry"),
     registers<&add_to_level, At::None, At::Eax>(0x443240, "zge::add_to_level"),
     registers<&remove_from_level, At::None, At::Eax>(0x4432b0, "zge::remove_from_level"),
     registers<&find_graphic_object, At::Eax, At::Ecx, At::Edx, At::Stack>(0x443330, "zge::find_graphic_object"),

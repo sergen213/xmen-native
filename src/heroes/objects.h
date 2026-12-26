@@ -141,10 +141,15 @@ public:
     const Vector* get() const { return at_; }
 };
 
+// What nobody writes into it, like the place of a rotation, is garbage in the original.
 class StackMatrix {
     struct Room { uint8_t bytes[sizeof(Matrix) + 32]; };
     port::Temporary<Room> room_;
 public:
+    StackMatrix() {
+        const float unset = port::undefined_number();
+        for (Vector& row : get()->row) row = {unset, unset, unset, unset};
+    }
     Matrix* get() const { return guest::ptr<Matrix>((guest::to_guest(&*room_) + 31) & ~31u); }
 };
 
@@ -200,9 +205,10 @@ struct AttackInfo {
 };
 struct HitPlace {
     Vector place, direction;
-    uint8_t unknown_20[0x10];
-    Vector unknown_30;                             // counts instead of `direction` as long as the victim has none in this step
-    uint32_t unknown_40;
+    Ptr<struct Collidable> what;                   // 20
+    uint8_t unknown_24[0xc];
+    Vector unknown_30;                             // counts instead of `direction` as long as the victim has none in this step; of projectiles: the normal
+    uint32_t material;                             // 40: number of the material at the place
     uint8_t unknown_44[0xc];
 };
 struct Damage {
@@ -221,7 +227,8 @@ struct BlastDamage {
     float amount;
     uint8_t unknown_04[0xc];
     uint32_t kind;
-    uint8_t unknown_14[0x10];
+    Ptr<Entity> attacker;
+    uint32_t source, unknown_1c, unknown_20;
 };
 static_assert(sizeof(BlastDamage) == 0x24);
 

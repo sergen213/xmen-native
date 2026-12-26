@@ -1,9 +1,13 @@
+#include "world/target.h"
+#include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
+#include "world/health_pools.h"
 #include "world/sights.h"
 #include "world/task_runner.h"
 #include "world/teams.h"
+#include "world/weapons.h"
 #include "world/weapons_melee.h"
 #include "world/weapons_ray.h"
 #include <cstring>
@@ -127,30 +131,26 @@ Factors factors_of(const AIDefinition* d) {
     return {original::health_factor(original::hero_kind(), difficulty), 1, 1};
 }
 void create_pools(AIEntity* e) {
-    struct PoolValues { uint32_t unknown_00; float most, start, regeneration, second_regeneration; uint32_t unknown_14[14]; };
-    struct Filter { uint32_t unknown_00[8]; float factor; };
-    static_assert(sizeof(PoolValues) == 0x4c && sizeof(Filter) == 0x24);
     const AIDefinition* const d = e->definition.get();
     const Factors f = factors_of(d);
     for (uint32_t i = 0; i < 8; ++i) {
-        port::Temporary<PoolValues> pool;
-        std::memcpy(static_cast<void*>(&*pool), &d->pools[i], sizeof(PoolValues));
+        port::Temporary<HealthPool> pool;
+        std::memcpy(static_cast<void*>(&*pool), &d->pools[i], sizeof(HealthPool));
         if (i == 0 || i == 2) {
             pool->most = pool->most * x87(f.health);
-            pool->start = pool->start * x87(f.health);
-            pool->regeneration = pool->regeneration * x87(f.regeneration);
-        } else if (i == 7) pool->second_regeneration = pool->second_regeneration * x87(f.regeneration);
-        original::set_pool(&e->pools, i, &*pool);
+            pool->now = pool->now * x87(f.health);
+            pool->change = pool->change * x87(f.regeneration);
+        } else if (i == 7) pool->health_change = pool->health_change * x87(f.regeneration);
+        HealthPools::set_pool_of(health_pools(e), int32_t(i), &*pool);
     }
-    if (original::pool_is_used(&e->pools, 2)) port::virtual_call<void>(&e->pools, 4, at<float>(e, 0xc0), 2);
+    if (HealthPools::is_used(health_pools(e), 2)) port::virtual_call<void>(&e->pools, 4, at<float>(e, 0xc0), 2);
     port::virtual_call<void>(&e->pools, 7);
     for (int32_t i = 0; i < d->filters.count; ++i) {
-        port::Temporary<Filter> filter;
-        std::memcpy(static_cast<void*>(&*filter), d->filters.items.get() + i, sizeof(Filter));
-        filter->factor = filter->factor * x87(f.armor);
-        original::add_damage_filter(&e->pools, &*filter);
+        DamageFilter filter = d->filters.items.get()[i];
+        filter.factor = filter.factor * x87(f.armor);
+        HealthPools::add_filter_of(health_pools(e), &filter);
     }
-    if (d->invulnerable) original::open_pool(&e->pools, 1, 0);
+    if (d->invulnerable) HealthPools::protect(health_pools(e), 1, 0);
 }
 void set_first_values(AIEntity* e, const EntitySource& source) {
     e->definition = source.definition;
@@ -199,7 +199,7 @@ void create_sounds(AIEntity* e) {
     e->unknown_4c8 = sounds ? sounds + 0x30 : 0;
     e->sound.sound = sounds ? sounds + 4 : 0;
     e->death_sound = sounds ? sounds + 0x48 : 0;
-    const Vec* const where = original::voice_place(e, e->voice_bone);
+    const Vec* const where = world::voice_place(e, e->voice_bone);
     if (e->sound.sound) original::start_sound(&e->sound, e->sound.sound, 1, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
     e->speech = {original::create_speech(e)};
     e->voice = e->voice_about = e->voice_task = 0;
@@ -276,9 +276,11 @@ void set_camera(AIEntity* e) {
 }
 AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at) {
     const auto& source = *static_cast<const EntitySource*>(source_at);
-    original::construct_target(e, name, source_at);
+    Target::construct(reinterpret_cast<Target*>(e), name, source_at);
     e->on_radar = (e->on_radar & ~0xffu) | 1;
-    original::add_radar_mark(original::radar(), &e->radar_mark);
+    port::Temporary<addr> mark;                            // the list copies the address from here
+    *mark = guest::to_guest(&e->radar_mark);
+    add_radar_mark(original::radar(), &*mark);
     e->unknown_4c4 = std::bit_cast<uint32_t>(-1.0f);
     e->unknown_4c8 = e->death_sound = 0;
     set_tables(e);
@@ -376,6 +378,7 @@ template <class T, class F> void destroy(Ptr<T> p, F destruct) {
     destruct(p.get());
     zge::operator_delete(p.get());
 }
+}
 void leave_radar(addr* mark) {
     original::Radar* const radar = original::radar();
     *mark = original::kNoRadarMarkTable;
@@ -385,7 +388,6 @@ void leave_radar(addr* mark) {
             --radar->count;
             return;
         }
-}
 }
 void destruct_entity(AIEntity* e) {
     set_tables(e);
@@ -449,6 +451,6 @@ void destruct_entity(AIEntity* e) {
     e->watcher = original::kNoWatcherTable;
     at<addr>(e, 0x4b4) = original::kNoPhantomListenerTable;
     at<addr>(e, 0x4b0) = original::kNoProxyListenerTable;
-    original::destruct_target(e);
+    Target::destruct(reinterpret_cast<Target*>(e));
 }
 } // namespace xmn::world

@@ -98,7 +98,7 @@ void RenderList::clear() {
 
 // ---- how the buckets of a list are drawn ----
 void draw_bucket(RenderBucket* b, uint32_t, uint32_t) { draw_all(b, [](GraphicObject* o, const auto& v) { v.draw(o, v.a, v.b, v.order, -1, -1); }); }
-void draw_shadowed_bucket(RenderBucket* b, uint32_t, uint32_t) { // everything but one body, which has a shadow of its own
+void draw_shadowed_bucket(RenderBucket* b, uint32_t, uint32_t) { // everything but one object, which has a shadow of its own
     draw_all(b, [](GraphicObject* o, const auto& v) {
         if (!std::strstr(reinterpret_cast<const char*>(o) + 0x110, "Skin_Object_SSamurai")) v.draw(o, 0, 0, 0, -1, -1);
     });

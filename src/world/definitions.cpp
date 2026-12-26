@@ -1,5 +1,10 @@
+#include "world/attack_files.h"
+#include "world/sound_sets.h"
+#include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity.h"
+#include "world/health_pools.h"
+#include "world/xml.h"
 #include "zge/animation.h"
 #include "zge/animation_player.h"
 #include "zge/original.h"
@@ -15,34 +20,6 @@ using Path = port::Temporary<Text>;
 Definitions* the_definitions() { return guest::ptr<Definitions>(old::definitions()); }
 
 
-class Document {
-    port::Temporary<XmlDocument> xml_;
-public:
-    Document() { xml_->create(); }
-    ~Document() { xml_->destroy(); }
-    XmlDocument* operator->() const { return &*xml_; }
-    XmlDocument* get() const { return &*xml_; }
-};
-// Text of an attribute, without the white space around it.
-class Value {
-    zge::TemporaryString text_;
-public:
-    Value(const Document& xml, const char* name) {
-        zge::TemporaryString whole;
-        xml->attribute(&*whole, name);
-        zge::trimmed(&*text_, *whole);
-    }
-    explicit operator bool() const { return text_->length >= 1; }
-    const char* text() const { return text_->text.get(); }
-    uint32_t hash() const { return name_hash(0, text()); }
-    int scan(float* to) const { return zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kFloatFormat), to); }
-    int scan(int32_t* to) const { return zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kIntegerFormat), to); }
-    bool flag() const {
-        port::Temporary<int32_t> number;                   // 0 if the text is no number
-        scan(&*number);
-        return *number != 0;
-    }
-};
 // All of these leave `to` alone when the attribute is missing or empty.
 template <class T> void read(const Document& xml, const char* name, T& to) { if (const Value v(xml, name); v) v.scan(&to); }
 void read(const Document& xml, const char* name, uint32_t& to) { read(xml, name, reinterpret_cast<int32_t&>(to)); }
@@ -84,43 +61,15 @@ template <class T> void release_array(AIDefinition::List<T>& a) {
     if (!(a.room & kForeignMemory)) old::release_physics(a.items.value, (a.room & 0x3fffffff) * sizeof(T));
 }
 
-// ---- readers of sounds: while they are open the loader of the game hands them the elements with their name
-struct Scope {
-    addr table;
-    uint32_t name, unknown_08[2];
-    uint8_t is_open, unknown_11[3];
-    addr target, targets;
-    uint32_t count, position;
-};
-class OpenScope {
-    port::Temporary<Scope> scope_;
-public:
-    OpenScope(uint32_t name, addr table, void* target, bool lists = true) {
-        scope_->table = old::kScopeTable;
-        scope_->name = name;
-        old::open_scope(old::xml_loader(), &*scope_);
-        scope_->table = table;
-        scope_->target = guest::to_guest(target);
-        if (!lists) return;
-        scope_->targets = guest::to_guest(&scope_->target);
-        scope_->count = 1;
-    }
-    ~OpenScope() {
-        scope_->table = old::kScopeTable;
-        if (scope_->is_open & 1) old::close_scope(old::xml_loader(), &*scope_);
-    }
-};
-void read_scopes(const Document& xml, const char* path) { port::virtual_call<void>(guest::ptr(old::xml_loader()), 3, xml.get(), path, 0, 1, 1); }
-
 addr new_ai_sounds(const char* name) {
     const addr sounds = old::allocate(0x5c);
     old::construct_sounds_base(sounds);
-    old::construct_ai_sounds(sounds + 4, name, guest::ptr<const char>(old::kAISounds));
+    AISoundSet::construct(guest::ptr<AISoundSet>(sounds + 4), name, guest::ptr<const char>(old::kAISounds));
     old::finish_ai_sounds(sounds);
     return sounds;
 }
 addr new_voices(const char* name) { return old::construct_voices(old::allocate(0x10), name, guest::ptr<const char>(old::kAITaskList)); }
-addr new_projectile_sounds(const char* path) { return old::construct_projectile_sounds(old::allocate(0x48), path, guest::ptr<const char>(old::kProjectileSounds)); }
+addr new_projectile_sounds(const char* path) { return guest::to_guest(construct_projectile_reader(guest::ptr<ProjectileSoundReader>(old::allocate(sizeof(ProjectileSoundReader))), path, guest::ptr<const char>(old::kProjectileSounds))); }
 }
 
 void fill_name(char* to, const char* from) {
@@ -194,8 +143,8 @@ AIDefinition* construct_definition(AIDefinition* d) {
     d->boss_camera_offset = 0;
     d->minds_allies = 1;
     d->animation_library = 0;
-    old::construct_attacks(&d->attacks);
-    old::construct_reactions(&d->reactions);
+    construct_attacks(reinterpret_cast<Attacks*>(&d->attacks));
+    construct_reactions(reinterpret_cast<Reactions*>(&d->reactions));
     d->animation_factor = d->turn_speed = 0;
     d->movement = AIDefinition::Walks;
     d->health_bar = -1;
@@ -234,8 +183,8 @@ void destruct_definition(AIDefinition* d) {
     release_array(d->directors);
     release_array(d->filters);
     release_array(d->weapons);
-    old::destruct_reactions(&d->reactions);
-    old::destruct_attacks(&d->attacks);
+    destruct_reactions(reinterpret_cast<Reactions*>(&d->reactions));
+    destruct_attacks(reinterpret_cast<Attacks*>(&d->attacks));
 }
 void destruct_weapon(WeaponType* w) {
     if (WeaponProperties* const p = w->properties.get()) {
@@ -352,10 +301,10 @@ AIDefinition* definition_named(Definitions* all, const char* name, uint8_t as_pa
     load_animations(all, all->animations, path->text);
     if (*d->attack_file) {
         set_path(path, "Assets/AIAttack/%s.xml", d->attack_file);
-        old::read_attacks(&d->attacks, path->text);
+        read_attacks(reinterpret_cast<Attacks*>(&d->attacks), path->text);
     }
     set_path(path, "Assets/AIReact/%s.xml", d->reaction_file);
-    old::read_reactions(&d->reactions, path->text);
+    read_reactions(reinterpret_cast<Reactions*>(&d->reactions), path->text);
     set_path(path, "assets/NPCs/NPCAnims/%s.mad", d->animation_bank);
     d->animations = {old::construct_blends(old::allocate(0x10), path->text)};
     return d;
@@ -374,7 +323,7 @@ void load_animations(Definitions* all, uint32_t library, const char* file) {
         xml->attribute(&*animation, "file");
         xml->attribute(&*name, "hashname");
         Path path;
-        std::snprintf(path->text, sizeof path->text, "Assets/NPCs/NADs/%s", old::file_name(animation->text.get()));
+        std::snprintf(path->text, sizeof path->text, "Assets/NPCs/NADs/%s", file_name(animation->text.get()));
         zge::load_animation(library, path->text, name_hash(0, name->text.get()));
     });
     zge::end_loading();
@@ -384,7 +333,7 @@ void load_animations(Definitions* all, uint32_t library, const char* file) {
 static void read_weapon_sounds(const Document& xml, WeaponType* w, const char* path, addr* projectile, addr* scanning) {
     const addr sounds = old::allocate(0x3c);
     old::construct_sounds_base(sounds);
-    old::construct_weapon_sounds(sounds + 4, 0, 0);
+    WeaponSoundSet::construct(guest::ptr<WeaponSoundSet>(sounds + 4), nullptr, nullptr);
     guest::ref<addr>(sounds) = old::kWeaponSoundsTable;
     const OpenScope whole(name_hash(0, "WeaponSounds"), old::kSoundScopeTable, guest::ptr(sounds));
     if (projectile) {
@@ -726,7 +675,7 @@ void load_definition(Definitions* all, AIDefinition* d, const char* path) {
         if (!is_called(xml, "Pool")) return;
         port::Temporary<int32_t> index;
         zge::read_number(xml.get(), "Index", -1, &*index);
-        old::read_health_pool(xml.get(), d->pools[*index]);
+        read_health_pool(xml.get(), reinterpret_cast<HealthPool*>(d->pools[*index]));
     });
     if (section("Health")) read_health(xml, d);
     if (section("Targeting")) read_targeting(xml, d);
@@ -736,7 +685,7 @@ void load_definition(Definitions* all, AIDefinition* d, const char* path) {
         if (is_called(xml, "ClearFilters")) d->filters.count = 0;
         else if (is_called(xml, "Filter")) {
             port::Temporary<DamageFilter> filter;
-            if (old::read_damage_filter(xml.get(), &*filter)) d->filters.array().push_back(*filter);
+            if (read_damage_filter(xml.get(), &*filter)) d->filters.array().push_back(*filter);
         }
     });
     if (enter("Directors")) each(xml, [&] {

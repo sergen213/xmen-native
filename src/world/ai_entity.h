@@ -126,7 +126,7 @@ struct Reaction {
     Ptr<const char> block_animation;
     uint32_t unknown_44[2];
     Ptr<const char> message;                               // for its behaviours
-    uint32_t mask, unknown_54, blocks_again, may_go_on, unknown_60;
+    uint32_t mask, unknown_54, blocks_again, may_go_on, unknown_60; // 54: percent of the damage that gets through armor
 };
 static_assert(offsetof(Reaction, block_animation) == 0x40 && offsetof(Reaction, unknown_60) == 0x60);
 struct ReactionSet {
@@ -141,17 +141,18 @@ struct SoundRef { addr sound; uint32_t flags; addr get() const { return (flags &
 struct AttackInfo {
     uint32_t unknown_00, name, move, animation_data, weapon; // move: number in front of ".front", ".left" and ".right"
     float damage;
-    uint32_t unknown_18, damage_type, most_hits;
+    uint32_t severe_damage, damage_type, most_hits;
     float push;
-    uint32_t tells_victim, unknown_2c, unknown_30, asks_victim;
-    uint32_t unknown_38, turns_first, impact_animation, death_animation, turns_always, exchange, unknown_50, starts_loud, hit_name, unknown_5c[2];
+    uint32_t tells_victim, counterable, recovery_time, asks_victim;
+    uint32_t end_blend, turns_first, impact_animation, death_animation, turns_always, exchange, checks_group, starts_loud, hit_name, forward_speed, up_speed;
     uint32_t direction;                                    // number of "dir_left" and so on
-    uint32_t blocked_value, unknown_6c, unknown_70, unknown_74, unknown_78; float radius; uint32_t power;
+    uint32_t blocked_value, breaks_blocks, director, first_director, last_director; float radius; uint32_t power;
     float blend;
     SoundRef hit_effect_2, hit_effect;
     uint32_t voice[2], blocked_effect[2], start_sound[2];
+    uint32_t grabbed_sound[2], throw_sound[2];
 };
-static_assert(offsetof(AttackInfo, unknown_38) == 0x38 && offsetof(AttackInfo, direction) == 0x64 && offsetof(AttackInfo, start_sound) == 0xa8);
+static_assert(sizeof(AttackInfo) == 0xc0 && offsetof(AttackInfo, end_blend) == 0x38 && offsetof(AttackInfo, direction) == 0x64 && offsetof(AttackInfo, start_sound) == 0xa8);
 
 // "May I hit you?"
 struct AttackNotice {
@@ -164,6 +165,7 @@ struct AttackNotice {
 struct TaskRunner;
 struct BehaviorTree;
 struct Damageable;
+struct HealthPools;
 struct WeaponSlot;
 struct Cloth;
 struct Component;                                          // part of an entity that hears of all its changes: weapons, ...
@@ -181,7 +183,7 @@ struct AIEntity {
     uint32_t unknown_068[2];
     addr damage_interface;                                 // object inside the entity: its virtual functions get this address
     uint8_t unknown_074[0xa4 - 0x74];
-    addr pools;                                            // object inside the entity: health and others
+    addr pools;                                            // object inside the entity: health and others, see health_pools()
     uint8_t unknown_0a8[0x4a4 - 0xa8];
     addr middle_bone;
     uint8_t unknown_4a8[0x4b8 - 0x4a8];
