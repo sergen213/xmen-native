@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/entity_life.h"
 #include "world/behaviors.h"
 #include "world/entity.h"
@@ -174,7 +175,7 @@ CoverNode* choose_teleport_place(Behavior* behavior, int also_seen, int only_clo
             const x87 part2 = random_part();
             mark = base + (part2 + part2);
         }
-        if (!near_zero(on_screen_bias) && !original::on_screen(&p)) mark = far_away ? mark - x87(on_screen_bias) : mark + x87(on_screen_bias);
+        if (!near_zero(on_screen_bias) && !is_on_screen(&p)) mark = far_away ? mark - x87(on_screen_bias) : mark + x87(on_screen_bias);
         if (best && !(far_away ? mark > best_mark : mark < best_mark)) continue;
         if (!has_place(owner, &p, 0, nullptr)) continue;
         best_mark = mark;
@@ -192,7 +193,7 @@ int teleport_attack_can_start(Behavior* behavior, BehaviorTree* tree, float dt) 
     if (into_air && !into_air->integer && target_is_in_air(owner)) return 0;
     if (!behavior_can_start(self, tree, dt)) return 0;
     const Setting* const chance = owner->setting(name_hash(0, "TeleportAttackOffscreenChance"));
-    if (!chance || !(chance->number > 0) || original::on_screen(&owner->position())) return 1;
+    if (!chance || !(chance->number > 0) || is_on_screen(&owner->position())) return 1;
     if (random_part() <= chance->number) return 1;
     self->record->delay = self->settings->delay_time * x87(0.25f);
     return 0;

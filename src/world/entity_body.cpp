@@ -26,7 +26,6 @@ zge::Angles body_angles(const AIDefinition* d) {
 
 // ---- bones
 void create_bone_bodies(AIEntity* e) {
-    struct BodyInfo { uint32_t filter; uint8_t unknown_04[0xb0 - 4], motion; uint8_t unknown_b1[0xb0 - 0xb1 + 0x10]; };
     e->bone_bodies = {};
     e->flags_50c &= ~0x80u;
     const addr look = original::look_of(e);
@@ -35,7 +34,7 @@ void create_bone_bodies(AIEntity* e) {
     e->bone_bodies = {original::allocate_array(original::count_shapes(shapes) * 4)};
     addr first = 0;
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
-        Local<BodyInfo> info;
+        Local<original::BodyInfo> info;
         original::construct_body_info(&*info);
         const addr shape = original::shape_at(shapes, i);
         original::body_info_of_shape(shape, &*info, 0);
@@ -80,7 +79,7 @@ bool create_ragdoll(AIEntity* e) {
     const uint32_t filter = (original::collision_filter(e->physics_body) & 0xffff0000) | 0x11;
     const addr ragdoll = original::construct_ragdoll(original::allocate(0x3c), e->model(), filter);
     e->ragdoll = {ragdoll};
-    if (!at<addr>(ragdoll, 0x1c)) {
+    if (!original::ragdoll_is_built(ragdoll)) {
         port::virtual_call<void>(guest::ptr(ragdoll), 0, 1);
         e->ragdoll = {};
         return false;
@@ -162,18 +161,6 @@ void set_ragdoll(AIEntity* e, uint8_t on) {
 
 // ---- the capsule
 void create_proxy(AIEntity* e) {
-    struct ProxyInfo {                                     // hkCharacterProxyCinfo
-        Vec position;
-        uint32_t unknown_10[4];
-        float dynamic_friction, static_friction;
-        uint32_t unknown_28[2];
-        Vec up;
-        float unknown_40, unknown_44;
-        addr phantom;
-        float keep_distance;
-        uint32_t unknown_50, most_planes, unknown_58[10];
-    };
-    static_assert(offsetof(ProxyInfo, up) == 0x30 && offsetof(ProxyInfo, phantom) == 0x48 && offsetof(ProxyInfo, most_planes) == 0x54);
     if (!(e->flags_50c & 1)) return;
     const AIDefinition* const d = e->definition.get();
     const Vec here = e->position();
@@ -197,7 +184,7 @@ void create_proxy(AIEntity* e) {
     e->show(1);
     original::add_phantom_listener(e->physics_body, guest::ptr(guest::to_guest(e) + 0x4b4));
 
-    Local<ProxyInfo> info;
+    Local<original::ProxyInfo> info;
     original::construct_proxy_info(&*info);
     info->position = *place;
     info->static_friction = 0;
@@ -261,19 +248,6 @@ const Vec* floor_under(addr proxy) {
 }
 }
 void step_proxy(AIEntity* e, float dt) {
-    struct Input {                                         // hkCharacterInput
-        float x, z;
-        uint8_t jumps, unknown_09[7];
-        Vec up, forward;
-        uint8_t at_ladder, supported, unknown_32[14];
-        Vec unknown_40, ground_velocity;
-        uint32_t unknown_60[2];
-        float dt, per_second;
-        Vec position, velocity, gravity;
-        addr user;
-        uint32_t unknown_a4[3];
-    };
-    static_assert(offsetof(Input, dt) == 0x68 && offsetof(Input, user) == 0xa0);
     Vec& wanted = e->velocity_wanted;
     Local<Vec> velocity;
     if (is_dead(e)) *velocity = {};
@@ -283,7 +257,7 @@ void step_proxy(AIEntity* e, float dt) {
         e->flags_50c &= ~AIEntity::Pushed;
     } else *velocity = {wanted.x, wanted.y, wanted.z, 0};
     const addr proxy = e->physics_proxy;
-    Local<Input> input;
+    Local<original::CharacterInput> input;
     input->x = velocity->x;
     input->z = velocity->z;
     input->jumps = (e->flags_50c & 0x1000) != 0;
@@ -330,8 +304,7 @@ void turn_body(AIEntity* e) {
     original::move_phantom(e->physics_body, &*to);
 }
 void move_proxy(AIEntity* e, float dt) {
-    struct StepInfo { float start, end, dt, per_second; }; // the first two are never set
-    Local<StepInfo> info;
+    Local<original::StepInfo> info;                        // start and end are never set
     *info = {0, 0, dt, float(1 / x87(dt))};
     original::step_proxy(e->physics_proxy, &*info, &original::gravity_of(e->physics_world));
     const Vec* const place = original::place_of_body(e->physics_proxy);
@@ -362,11 +335,8 @@ void update_physics(AIEntity* e, float dt) {
 
 // Havok asks before the capsule slides along these planes. Slopes that are not quite flat get a second, upright plane against sliding.
 void limit_slopes(addr listener, addr, void* input_at) {
-    struct Constraint { float plane[4]; Vec velocity; float friction, unknown_24; uint32_t unknown_28, priority; uint32_t unknown_30, unknown_34[3]; };
-    struct Input { uint32_t unknown_00[18]; Ptr<Constraint> list; int32_t count; };
-    static_assert(sizeof(Constraint) == 0x40 && offsetof(Input, list) == 0x48);
     AIEntity* const e = guest::ptr<AIEntity>(listener - 0x4b0);
-    auto& input = *static_cast<Input*>(input_at);
+    auto& input = *static_cast<original::ProxyConstraints*>(input_at);
     const addr proxy = e->physics_proxy;
     const int32_t room = original::plane_count(proxy) + original::spare_planes(proxy) - input.count;
     int32_t added = 0;
@@ -374,7 +344,7 @@ void limit_slopes(addr listener, addr, void* input_at) {
         Local<Matrix> looks;
         e->transform(&*looks);
         const float up[4] = {-looks->up.x, -looks->up.y, -looks->up.z, 0};
-        Constraint& c = input.list.get()[i];
+        original::ProxyConstraint& c = input.list.get()[i];
         const float along = c.plane[2] * up[2] + (c.plane[1] * up[1] + c.plane[0] * up[0]);
         if (!(along > 0.00999999978f)) continue;
         if (!(along < 0.600000024f)) {
@@ -382,7 +352,7 @@ void limit_slopes(addr listener, addr, void* input_at) {
             continue;
         }
         if (added < room) {
-            Constraint& wall = input.list.get()[input.count];
+            original::ProxyConstraint& wall = input.list.get()[input.count];
             const uint32_t kept[3] = {wall.unknown_34[0], wall.unknown_34[1], wall.unknown_34[2]};
             wall = c;
             for (uint32_t k = 0; k < 3; ++k) wall.unknown_34[k] = kept[k];

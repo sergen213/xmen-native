@@ -75,7 +75,7 @@ inline void apply_impulse(addr b, const Vec* v) { port::virtual_call<void>(motio
 inline const Vec& middle_of_body(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0x60); }
 inline Matrix& transform_of_phantom(addr p) { return guest::ref<Matrix>(p + 0x70); }
 inline Vec& shape_offset_of_proxy(addr p) { return guest::ref<Vec>(p + 0xc0); }
-struct PlaneOfProxy { Vec place, normal; uint32_t unknown_20[4]; };       // what the capsule touches
+struct PlaneOfProxy { Vec place, normal; uint32_t unknown_20[2]; addr touched; uint32_t part; }; // what the capsule touches; touched: a BodyPlace
 inline const PlaneOfProxy* planes_of_proxy(addr p) { return guest::ref<Ptr<PlaneOfProxy>>(p + 0x74).get(); }
 inline int32_t plane_count(addr p) { return guest::ref<int32_t>(p + 0x78); }
 inline int32_t spare_planes(addr p) { return guest::ref<int32_t>(p + 0x64); }
@@ -85,6 +85,94 @@ inline const Vec& gravity_of(addr w) { return guest::ref<Vec>(w + 0x20); }
 inline const Vec& end_of_world(addr w) { return guest::ref<Vec>(w + 0x280); }
 inline addr broad_phase_of(addr w) { return guest::ref<addr>(w + 0x64); }
 inline void find_in_box(addr w, const void* box, void* pairs) { port::virtual_call<void>(guest::ptr(broad_phase_of(w)), 10, box, pairs); }
+inline addr entity_of_proxy(addr p) { return guest::ref<addr>(p + 0xb0); } // the game's own class adds these two
+inline PhysicsArray& ignored_by_proxy(addr p) { return guest::ref<PhysicsArray>(p + 0xd0); }
+inline bool ragdoll_is_built(addr ragdoll) { return guest::ref<addr>(ragdoll + 0x1c) != 0; }
+// ---- what its functions take and what it tells its listeners
+struct BodyPlace {                                         // hkCollidable
+    enum Kind : uint8_t { OfBody = 1, OfPhantom = 2 };
+    addr shape;
+    uint32_t part;
+    Ptr<Matrix> transform;
+    Ptr<BodyPlace> parent;
+    int32_t owner_offset;
+    uint32_t unknown_14;
+    uint8_t kind, unknown_19[3];
+    uint32_t filter;                                       // group << 16 | layer
+    addr owner() const { return guest::to_guest(this) + owner_offset; }
+    addr body() const { return kind == OfBody ? owner() : 0; }
+};
+static_assert(offsetof(BodyPlace, kind) == 0x18);
+struct BodyInfo { uint32_t filter; uint8_t unknown_04[0xb0 - 4], motion, unknown_b1[0xf]; }; // hkRigidBodyCinfo
+static_assert(sizeof(BodyInfo) == 0xc0);
+struct ProxyInfo {                                         // hkCharacterProxyCinfo
+    Vec position;
+    uint32_t unknown_10[4];
+    float dynamic_friction, static_friction;
+    uint32_t unknown_28[2];
+    Vec up;
+    float unknown_40, unknown_44;
+    addr phantom;
+    float keep_distance;
+    uint32_t unknown_50, most_planes, unknown_58[10];
+};
+static_assert(offsetof(ProxyInfo, up) == 0x30 && offsetof(ProxyInfo, phantom) == 0x48 && offsetof(ProxyInfo, most_planes) == 0x54);
+struct CharacterInput {                                    // hkCharacterInput
+    float x, z;
+    uint8_t jumps, unknown_09[7];
+    Vec up, forward;
+    uint8_t at_ladder, supported, unknown_32[14];
+    Vec unknown_40, ground_velocity;
+    uint32_t unknown_60[2];
+    float dt, per_second;
+    Vec position, velocity, gravity;
+    addr user;
+    uint32_t unknown_a4[3];
+};
+static_assert(offsetof(CharacterInput, dt) == 0x68 && offsetof(CharacterInput, user) == 0xa0);
+struct StepInfo { float start, end, dt, per_second; };     // hkStepInfo
+struct ProxyConstraint { float plane[4]; Vec velocity; float friction, unknown_24; uint32_t unknown_28, priority, unknown_30, unknown_34[3]; }; // hkSurfaceConstraintInfo
+struct ProxyConstraints { uint32_t unknown_00[18]; Ptr<ProxyConstraint> list; int32_t count; }; // hkCharacterProxy asks with these
+static_assert(sizeof(ProxyConstraint) == 0x40 && offsetof(ProxyConstraints, list) == 0x48);
+struct ProxyTouchesBody { uint32_t unknown_00[4]; float normal[3]; uint32_t unknown_1c[3]; addr body; };
+struct ProxyPushesBody { uint32_t unknown_00[12]; addr body; };
+static_assert(offsetof(ProxyTouchesBody, body) == 0x28 && offsetof(ProxyPushesBody, body) == 0x30);
+struct PhantomTouches { uint32_t unknown_00; addr shape_place; uint32_t refused; };
+struct BodyTouches { Ptr<BodyPlace> first; uint32_t place, unknown_08[2], speed, unknown_14, unknown_18; };
+struct BodyLeaves { uint32_t unknown_00[2]; addr body; };
+struct PlacePair { addr first, second; };                  // hkBroadPhaseHandlePair
+inline constexpr auto place_of_handle = plain<BodyPlace*(addr handle)>(0x4578f0);
+inline int kind_of_phantom(addr p) { return port::virtual_call<int>(guest::ptr(p), 4); }
+enum : int { PhantomOfEntity = 4, ProxyPhantom = 5 };      // the two kinds of the game's own phantoms
+inline void* entity_of_phantom(addr p) { return guest::ptr(guest::ref<addr>(p + 0x130)); }
+inline uint8_t& body_is_fixed(addr b) { return guest::ref<uint8_t>(b + 0x91); }
+inline int kind_of_motion(addr b) { return port::virtual_call<int>(motion_of(b), 2); }
+inline constexpr int kKeyframed = 6;
+inline const Vec& place_of_motion(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0x40); }
+inline constexpr addr kGroupFilterType = 0x825190, kCollisionFilterType = 0x825170;
+inline addr filter_of_world(addr w) { return guest::ref<addr>(w + 0x78); }
+inline constexpr auto layers_collide = method<const uint8_t*(void* group_filter, uint8_t* to, uint32_t a, uint32_t b)>(0x6d6200);
+struct CollisionInput { uint32_t unknown_00[13]; };
+inline const CollisionInput& collision_input_of(addr w) { return guest::ref<Ptr<CollisionInput>>(w + 0x74).operator*(); }
+struct TouchedPlaces { uint32_t unknown_00[2]; struct Item { uint32_t unknown_00[2]; addr place; uint32_t unknown_0c; }; Ptr<Item> items; int32_t count; uint32_t room; Item own[16]; };
+inline constexpr auto construct_touched = method<void(TouchedPlaces*)>(0x4de950);
+inline constexpr auto destruct_touched = method<void(TouchedPlaces*)>(0x4de980);
+inline constexpr auto collect_touched = method<void(void* world, const void* shape_place, const CollisionInput*, TouchedPlaces*)>(0x6f9210);
+// Collects what a capsule touches (xmenCharacterProxyCdPointCollector); on the stack.
+struct PointCollector {
+    addr table;
+    float early_out;
+    uint32_t unknown_08[2];
+    Ptr<PlaneOfProxy> items;
+    int32_t count;
+    uint32_t room, unknown_1c;
+    PlaneOfProxy own[8];
+    addr proxy;                                            // 1a0
+    uint32_t unknown_1a4[3];
+};
+static_assert(offsetof(PointCollector, own) == 0x20 && offsetof(PointCollector, proxy) == 0x1a0);
+inline constexpr auto collect_support = method<void(addr proxy, PointCollector*)>(0x711ac0);
+inline constexpr addr kPointCollectorTable = 0x7ab540;
 // Objects that count their users and remember their size for the way back.
 inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
     const addr memory = allocate_physics_block(bytes, kind);

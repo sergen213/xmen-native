@@ -1,4 +1,5 @@
 // Does one entity see another one? The answers of the tests stay in the sight manager.
+#include "world/aiming.h"
 #include "world/ai_task.h"
 #include "world/rays.h"
 #include "world/sights.h"
@@ -31,7 +32,7 @@ int line_is_free(const Vec* from, const Vec* to) {
     line.ray().filter = 3;
     line.cast();
     for (const RayHit& h : line)
-        if (original::is_body(h.body) && !original::entity_of_body(h.body)) return 0;
+        if (original::is_body(h.body) && !entity_of_place(h.body)) return 0;
     return 1;
 }
 namespace {
