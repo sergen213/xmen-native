@@ -19,8 +19,8 @@ struct ParticleEffect {
 static_assert(sizeof(ParticleEffect) == 0x10);
 
 struct WallPicture {                               // a flat picture on a wall
-    uint8_t one, unknown_01[3];
-    float seconds, fades_in, fades_out, size, fuzzy;
+    uint8_t turned, unknown_01[3];                 // at random
+    float seconds, fades_in, fades_out, size, scatter; // seconds: 0 is for ever; scatter: 0 to 1
     uint32_t material, unknown_1c;
     Vector place, direction;                       // 20
     uint8_t color[4], unknown_44[0xc];             // 40

@@ -15,13 +15,15 @@ inline Vector cross(const Vector& a, const Vector& b) {
 }
 inline Vector between(const Vector& from, const Vector& to) { return {float(x87(to.x) - from.x), float(x87(to.y) - from.y), float(x87(to.z) - from.z), 0}; }
 inline void scale(Vector* v, x87 by) { put(v, {float(by * v->x), float(by * v->y), float(by * v->z), 0}); }
-inline void make_unit(Vector* v) {                 // a zero vector becomes the direction (1, 1, 1)
+// A zero vector becomes the direction (1, 1, 1). The order of the sum decides about the last digits.
+inline void make_unit(Vector* v, x87 square) {
     static const float kOne = 1;
-    const x87 length = zge::square_root(x87(v->z) * v->z + x87(v->y) * v->y + x87(v->x) * v->x);
+    const x87 length = zge::square_root(square);
     if (length > 0) return scale(v, kOne / length);
     const port::Temporary<Vector> diagonal, result;
     *diagonal = {1, 1, 1, 1};
     zge::normalize(&*result, &*diagonal);
     *v = *result;
 }
+inline void make_unit(Vector* v) { make_unit(v, x87(v->z) * v->z + x87(v->y) * v->y + x87(v->x) * v->x); }
 } // namespace xmn::heroes::geometry

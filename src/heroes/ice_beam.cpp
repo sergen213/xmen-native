@@ -4,6 +4,7 @@
 #include "heroes/iceman.h"
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
+#include "heroes/wall_pictures.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
 #include "port/frame.h"
@@ -202,7 +203,7 @@ void IceBeam::leave_ice(const Vector* place, const Vector*, const Vector* direct
     static const float kPerRandom = 4.65661287e-10f, kKinds = 3, kTwo = 2;
     const port::Frame frame = port::Frame::aligned(0x60); // the picture keeps padding from the stack
     const StackObject<WallPicture> w;
-    w->one = 1;
+    w->turned = 1;
     const x87 random = x87(int32_t(next_random() & 0x7fffffff)) * kPerRandom * kKinds;
     w->material = find_material(guest::ref<uint32_t>(kIceMaterials + (random < 1 ? 0 : random < kTwo ? 4 : 8)), 0);
     w->seconds = BeamTuning::ice_seconds;
@@ -212,7 +213,7 @@ void IceBeam::leave_ice(const Vector* place, const Vector*, const Vector* direct
     put(&w->place, *place);
     put(&w->direction, *direction);
     for (uint32_t i = 0; i < 4; ++i) w->color[i] = uint8_t(int32_t(float(BeamTuning::ice_color[i])));
-    w->fuzzy = BeamTuning::ice_fuzzy;
+    w->scatter = BeamTuning::ice_fuzzy;
     frame.next_call(3);
     add_wall_picture(w.get());
 }

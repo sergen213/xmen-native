@@ -1502,6 +1502,29 @@ constexpr port::Binding kSmallEffects[] = {
     method<zge::plain<&NavMarker::draw>>(0x5aced0, "heroes::NavMarker::draw"),
 };
 
+constexpr port::Binding kWallPictures[] = {
+    function<&reset_patch>(0x5ad9a0, "heroes::reset_patch"),
+    method<zge::plain<&CornerRing::take>>(0x5ada00, "heroes::CornerRing::take"),
+    method<zge::plain<&CornerRange::add>>(0x5adab0, "heroes::CornerRange::add"),
+    method<&is_wall_picture_valid>(0x5adb40, "heroes::is_wall_picture_valid"),
+    method<zge::plain<&Patch::create>>(0x5adc30, "heroes::Patch::create"),
+    function<&forget_patch>(0x5addf0, "heroes::forget_patch"),
+    function<&forget_oldest_patch>(0x5adfb0, "heroes::forget_oldest_patch"),
+    method<zge::plain<&Clipper::change>>(0x5ae020, "heroes::Clipper::change"),
+    method<zge::plain<&Clipper::normal>>(0x5ae120, "heroes::Clipper::normal"),
+    function<&draw_wall_pictures>(0x5ae240, "heroes::draw_wall_pictures"),
+    port::registers<&make_sides, port::At::None, port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>(0x5ae810, "heroes::make_sides"),
+    function<&clip>(0x5ae960, "heroes::clip"),
+    function<&cut_out>(0x5aeb90, "heroes::cut_out"),
+    function<&update_wall_pictures>(0x5af1b0, "heroes::update_wall_pictures"),
+    method<zge::plain<&PatchPool::create>>(0x5af390, "heroes::PatchPool::create"),
+    function<&start_wall_pictures>(0x5af430, "heroes::start_wall_pictures"),
+    method<zge::plain<&PatchPool::destroy>>(0x5af4c0, "heroes::PatchPool::destroy"),
+    function<&lay_patch>(0x5af510, "heroes::lay_patch"),
+    function<&end_wall_pictures>(0x5aff70, "heroes::end_wall_pictures"),
+    function<&add_wall_picture>(0x5b0010, "heroes::add_wall_picture"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1516,6 +1539,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

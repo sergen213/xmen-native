@@ -10,6 +10,7 @@
 #include "heroes/ice_trail.h"
 #include "heroes/lightning_strip.h"
 #include "heroes/nav_marker.h"
+#include "heroes/wall_pictures.h"
 #include "heroes/lightning.h"
 #include "heroes/teleport_smoke.h"
 #include "zge/containers.h"
@@ -577,7 +578,6 @@ inline constexpr addr kIceBeamTable = 0x7c4210, kIceBeamPhantomTable = 0x7c41c4,
 inline constexpr Global<float> beam_step{0x82d358};
 inline constexpr auto join_pictures = method<void(uint8_t*, uint8_t*)>(0x44e750);
 inline constexpr auto set_picture_direction = method<void(uint8_t*, uint32_t, const Vector*)>(0x44ebb0);
-inline constexpr auto add_wall_picture = plain<void(const void*)>(0x5b0010);
 // Wolverine's commands
 inline constexpr addr kFighterBaseType = 0x8256dc;
 inline constexpr addr kRememberRun = 0x594f30, kAskForDive = 0x595c10, kWarnOfAttack = 0x595bb0;
@@ -697,8 +697,8 @@ inline constexpr auto scene_of_library = plain<const void*(uint32_t library, uin
 inline constexpr auto sounds_of_attack = plain<uint32_t(uint32_t name, uint32_t library)>(0x6014c0);
 inline constexpr auto sounds_of_surface = method<const void*(uint32_t, uint32_t surface, uint32_t otherwise)>(0x601480);
 inline constexpr auto stand_on = plain<void(Matrix*, const Vector* up)>(0x4e00d0);
-inline constexpr auto scene_file = plain<uint32_t(uint32_t name)>(0x432540);
-inline constexpr auto load_scenes = plain<uint32_t(uint32_t file)>(0x432820);
+inline constexpr auto animation_banks = plain<uint32_t()>(0x432540);
+inline constexpr auto load_animations = plain<uint32_t(uint32_t banks, uint32_t name)>(0x432820);
 inline constexpr auto end_screen_blur = method<void(uint8_t*)>(0x5c0e40);
 inline constexpr auto set_screen_blur = method<void(uint8_t*, uint32_t)>(0x5c0e70);
 inline constexpr auto begin_screen_blur = method<void(uint8_t*, uint32_t)>(0x5c1240);
@@ -732,6 +732,13 @@ inline constexpr auto set_bloom_strength = plain<void(float)>(0x4743c0), set_blo
 inline constexpr auto set_saturation_color = plain<void(float)>(0x473690), set_saturation_alpha = plain<void(float)>(0x4736a0), set_saturation_added = plain<void(float)>(0x4736b0);
 inline constexpr auto set_added_particles = plain<void(float)>(0x46d6c0), set_merged_particles = plain<void(float)>(0x46d6d0), set_subtracted_particles = plain<void(float)>(0x46d6e0);
 inline constexpr auto set_picture_curve = plain<void(float brightness, float contrast, float gamma)>(0x46cfe0);
+// Pictures on walls
+inline constexpr addr kDrawWallPictures = 0x5ae240, kWallPictureSource = 0x7c5ed0;
+inline constexpr Global<Ptr<PatchPool>> patch_pool{0x8d5990};
+inline constexpr Global<Ptr<CornerRing>> corner_ring{0x8d5994};
+inline constexpr Global<uint32_t> wall_picture_listener{0x8d5998};
+inline constexpr auto matrix_from_physics = plain<void(Matrix* to, const Matrix* from)>(0x4577d0);
+inline constexpr auto take_patch_over = method<void(void*, Patch*)>(0x5adce0);
 // Iceman's trail
 inline constexpr auto count_skeleton_bones = plain<uint32_t(uint32_t)>(0x45b170);
 inline constexpr addr kIceBoulderKind = 0x7acddc, kBreakPiece = 0x5aab20, kDropBroken = 0x5ab1f0;

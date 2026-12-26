@@ -169,15 +169,16 @@ uint32_t CharacterEffects::play_event(uint32_t name, uint32_t model, Ptr<uint8_t
 bool read_character_events(uint32_t, zge::XmlDocument* xml, uint32_t target, uint32_t argument) {
     return xml->into() && port::virtual_call<bool>(readers(), 1, xml, target, xml->hashed_name(), argument, 1u);
 }
-bool read_character_scenes(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) { // the scenes for how strong the hero has become
+bool read_character_scenes(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) { // the animations for how strong the hero has become
     const uint8_t strength = upgrade_of(Who(*chosen_hero), 1);
     const zge::TemporaryString text("");
     const auto load = [&](const char* attribute) {
         read_text(&*text, *xml, attribute);
-        return load_scenes(scene_file(zge::name_hash(0, text->text.get())));
+        return text->length ? load_animations(animation_banks(), zge::name_hash(0, text->text.get())) : 0;
     };
-    read_text(&*text, *xml, strength < 2 ? "UpgradeScene1" : strength < 4 ? "UpgradeScene2" : "UpgradeScene3");
-    if (!text->length || !load_scenes(scene_file(zge::name_hash(0, text->text.get())))) load("Scene");
+    if (load(strength < 2 ? "UpgradeScene1" : strength < 4 ? "UpgradeScene2" : "UpgradeScene3")) return true;
+    read_text(&*text, *xml, "Scene");
+    load_animations(animation_banks(), zge::name_hash(0, text->text.get()));
     return true;
 }
 bool read_character_event(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) {
