@@ -37,5 +37,7 @@ void add_description(BodySet*, const BodyDescription*);
 void add_joint(BodySet*, const Joint*);
 void empty(BodySet*);                                    // and gives its memory back
 RigidBody* make_rigid_body(BodyDescription*, uint32_t mirrored);
-Shape* mirrored_in_x(Shape*, uint32_t in_tree, addr memory); // in_tree: only meshes change, they are asked through a tree. memory: always 0
+// in_tree: for a mesh with its tree, which mirrors what it hands out. A mirrored mesh asks for one of its children this way: then the new
+// shape is made in the given memory and only used for a moment. Without memory only meshes, lists and trees can be made in_tree.
+Shape* mirrored_in_x(Shape*, uint32_t in_tree, addr memory);
 } // namespace xmn::zge

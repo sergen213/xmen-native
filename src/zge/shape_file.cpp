@@ -8,7 +8,7 @@ using guest::ptr;
 using guest::ref;
 using namespace original;
 namespace {
-constexpr float kRadians = 0.0174533f;
+constexpr float kRadians = 0.0174532925f;
 constexpr uint16_t kNoMaterial = 0xffff;
 struct MaterialTable { uint32_t unknown_00[3], sizes, unknown_10; addr first; }; // sizes: 6 to 15 the bytes of one
 constexpr addr kTables = 0x4a453f4, kTable = 0x4aaf4c4, kMaterialLists = 0x4aaf4c8, kGeometries = 0x4a453ec, kWantedGeometry = 0x4a453f0, kGeometry = 0x4a453f4, kMeshes = 0x4a47484;
@@ -379,6 +379,11 @@ struct MeshPart {                                        // hkMeshShape::Part
     uint8_t index_kind, material_kind, unknown_12[2];
     uint32_t triangle_bytes, triangle_count, unknown_1c[4], unknown_2c;
 };
+MeshPart* last_part(Shape* mesh) {                       // the shape keeps a copy
+    struct MeshShape { uint32_t unknown_00[9]; Ptr<MeshPart> parts; int32_t count; };
+    const auto& m = *reinterpret_cast<MeshShape*>(mesh);
+    return &m.parts.get()[m.count - 1];
+}
 struct TrianglesRecord { uint32_t mesh, materials; };
 int read_triangles(ChunkReader* r, Reading* c) {
     const port::Temporary<TrianglesRecord> f;
@@ -399,6 +404,7 @@ int read_triangles(ChunkReader* r, Reading* c) {
     *part = {mesh->vertices, 16, mesh->points, mesh->faces + 0x22, 1, 1, {}, 8, mesh->triangles, {}, 1};
     Shape* const s = make_mesh(allocate_counted(0x40, kShapes), extra_radius(), 12);
     add_triangles(s, &*part);
+    port::garbage(last_part(s)->unknown_12, 2);
     add_shape(c, s, guest::to_guest(materials));
     c->mesh.value = guest::to_guest(mesh) + 0x10;
     return 1;
