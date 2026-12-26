@@ -6,6 +6,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
+#include "port/frame.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -34,13 +35,18 @@ Ptr<uint8_t> make_beam_picture(const char* name) {
     return keep(p);
 }
 struct BeamHits : RayHits {
-    static uint32_t cast(RayHits* hits, const Vector& from, const Vector& to) {
+    static uint32_t cast(RayHits* hits, const Vector& from, const Vector& to, const port::Frame* frame = nullptr) {
         const StackObject<Ray> ray;
         put(&ray->from, from);
         put(&ray->to, to);
         ray->filter = kBeamLayer;
+        const auto at_depth = [&](uint32_t arguments) { if (frame) frame->next_call(arguments); };
+        at_depth(0);
         make_ray_hits(hits);
-        cast_ray(physics(), ray.get(), hits);
+        Physics* const world = physics();
+        at_depth(2);
+        cast_ray(world, ray.get(), hits);
+        at_depth(0);
         sort_ray_hits(hits);
         return uint32_t(hits->found.count);
     }
@@ -172,19 +178,23 @@ void switch_beam_sound(uint8_t* state, SoundGroup* sounds, uint32_t on, const Ve
     }
 }
 void IceBeam::show_hit(uint32_t which, const Vector* place) {
+    const port::Frame frame = port::Frame::plain(0x10); // a scene that starts makes models with padding from the stack
     if (which >= kHits) return;
     if (hit_shown[which] != (place != nullptr)) {
         hit_shown[which] = place != nullptr;
         const void* const definition = find_director(place ? 0xcb80b1eu : "IceBeamHit_Off"_id);
         Director* const d = new_director(definition);
+        frame.next_call(1);
         d->attach(guest::to_guest(hits[which].get()));
         d->model = hero->model();
+        frame.next_call(1);
         d->start();
     }
-    if (place) place_free_scene(hits[which].get(), reinterpret_cast<const Matrix*>(place));
+    if (place) frame.inside(2, [&] { place_free_scene(hits[which].get(), reinterpret_cast<const Matrix*>(place)); });
 }
 void IceBeam::leave_ice(const Vector* place, const Vector*, const Vector* direction) {
     static const float kPerRandom = 4.65661287e-10f, kKinds = 3, kTwo = 2;
+    const port::Frame frame = port::Frame::aligned(0x60); // the picture keeps padding from the stack
     const StackObject<WallPicture> w;
     w->one = 1;
     const x87 random = x87(int32_t(next_random() & 0x7fffffff)) * kPerRandom * kKinds;
@@ -197,6 +207,7 @@ void IceBeam::leave_ice(const Vector* place, const Vector*, const Vector* direct
     put(&w->direction, *direction);
     for (uint32_t i = 0; i < 4; ++i) w->color[i] = uint8_t(int32_t(float(BeamTuning::ice_color[i])));
     w->fuzzy = BeamTuning::ice_fuzzy;
+    frame.next_call(3);
     add_wall_picture(w.get());
 }
 uint32_t IceBeam::is_way_free(const Vector* from, const Vector* to, Entity* target) {
@@ -212,6 +223,8 @@ uint32_t IceBeam::is_way_free(const Vector* from, const Vector* to, Entity* targ
     return free;
 }
 void IceBeam::update(float seconds) {
+    const port::Frame frame = port::Frame::aligned(0x3e0, 32); // for show_hit() and leave_ice()
+    const auto show = [&](uint32_t which, const Vector* place) { frame.inside(2, [&] { show_hit(which, place); }); };
     constexpr uint32_t kPlays = 1, kEndPlace = 0x165b2f1, kNeverIcy = 5, kIceDamage = 5;
     static const float kGrows = 5, kLeastRadius = 0.0500000007f, kTolerance = 0x1p-23f;
     if (**guest::ptr<Ptr<uint32_t>>(guest::to_guest(the_level()) + 8) != kPlays || zge::absolute(seconds) < kNothing || seconds <= 0) return;
@@ -219,7 +232,7 @@ void IceBeam::update(float seconds) {
     since_ice = float(x87(seconds) + since_ice);
     switch_beam_sound(&at<uint8_t>(hero.get(), 0x1080), hero ? &at<SoundGroup>(hero.get(), 0xda4) : nullptr, is_on() != 0, hero->position(), nullptr, nullptr);
     if (!is_on()) {
-        for (uint32_t i = 0; i < kHits; ++i) show_hit(i, nullptr);
+        for (uint32_t i = 0; i < kHits; ++i) show(i, nullptr);
         return;
     }
     const x87 grown = (x87(float(BeamTuning::range)) - range) * seconds * kGrows + range;
@@ -237,7 +250,7 @@ void IceBeam::update(float seconds) {
     // The first thing on its way ends it, and gets ice from time to time.
     {
         const StackObject<RayHits> found;
-        const uint32_t count = BeamHits::cast(found.get(), *from, *to);
+        const uint32_t count = BeamHits::cast(found.get(), *from, *to, &frame);
         const RayHits::Hit* hit = nullptr;
         for (uint32_t i = 0; i < count && !hit; ++i)
             if (found->found.data.get()[i].what->kind != Collidable::Phantom) hit = &found->found.data.get()[i];
@@ -253,8 +266,17 @@ void IceBeam::update(float seconds) {
             if (since_ice > float(BeamTuning::ice_every) || is_far()) {
                 since_ice = 0;
                 put(&last_ice, *to);
-                const uint32_t group = user_data_of(hit->what.get()), properties = group ? properties_of_group(group) : 0;
-                if (!properties || !has_property(properties, 1, kNeverIcy)) leave_ice(to.get(), normal.get(), &ahead);
+                const auto is_icy = [&] {
+                    frame.next_call(1);
+                    const uint32_t group = user_data_of(hit->what.get());
+                    if (!group) return true;
+                    frame.next_call(1);
+                    const uint32_t properties = properties_of_group(group);
+                    if (!properties) return true;
+                    frame.next_call(3);
+                    return !has_property(properties, 1, kNeverIcy);
+                };
+                if (is_icy()) frame.inside(3, [&] { leave_ice(to.get(), normal.get(), &ahead); });
             }
         }
         found->end();
@@ -267,7 +289,7 @@ void IceBeam::update(float seconds) {
     place_picture(picture.get(), *from);
     place_picture(target_picture.get(), *to);
     set_picture_direction(target_picture.get(), kEndPlace, normal.get());
-    show_hit(0, to.get());
+    show(0, to.get());
     put(&at<Vector>(hero.get(), 0x1250), *to);
 
     // A sphere goes along it and gets wider. Its steps get longer, too: each one begins at the end of the last one, and has the whole way
@@ -311,24 +333,26 @@ void IceBeam::update(float seconds) {
                 put(start_of_ray.get(), {float(x - ahead.x), float(y - ahead.y), float(x87(z) - ahead.z), 0});
                 if (!is_way_free(start_of_ray.get(), place.get(), e)) continue;
                 seen.add(e);
-                const StackObject<HitPlace> hit;
-                put(&hit->place, *place);
-                at(hit.get(), 0x20) = guest::to_guest(p.other.get());
-                put(&hit->unknown_30, p.normal);
-                hit->material = ~0u;
-                const StackObject<Damage> damage;
-                make_damage(damage.get(), float(hero->beam_factor() * float(BeamTuning::damage) * seconds), kIceDamage, guest::to_guest(hero.get()));
-                damage->hit = {guest::to_guest(hit.get())};
-                const StackObject<AttackInfo> attack;
-                make_attack_info(attack.get());
-                attack->unknown_4c = "iceman.icebeam"_id;
-                put(&attack->place, *place);
-                put(&attack->normal, p.normal);
-                damage->attack = {guest::to_guest(attack.get())};
-                attack->reaction = 0;
-                port::virtual_call<void>(health, 0, damage.get(), 0u);
-                hero->award(e, damage->amount, 0);
-                show_hit(shown, place.get());
+                {
+                    const StackObject<HitPlace> hit;
+                    put(&hit->place, *place);
+                    at(hit.get(), 0x20) = guest::to_guest(p.other.get());
+                    put(&hit->unknown_30, p.normal);
+                    hit->material = ~0u;
+                    const StackObject<Damage> damage;
+                    make_damage(damage.get(), float(hero->beam_factor() * float(BeamTuning::damage) * seconds), kIceDamage, guest::to_guest(hero.get()));
+                    damage->hit = {guest::to_guest(hit.get())};
+                    const StackObject<AttackInfo> attack;
+                    make_attack_info(attack.get());
+                    attack->unknown_4c = "iceman.icebeam"_id;
+                    put(&attack->place, *place);
+                    put(&attack->normal, p.normal);
+                    damage->attack = {guest::to_guest(attack.get())};
+                    attack->reaction = 0;
+                    port::virtual_call<void>(health, 0, damage.get(), 0u);
+                    hero->award(e, damage->amount, 0);
+                }
+                show(shown, place.get());
                 ++shown;
                 ++victims;
             }
@@ -341,6 +365,6 @@ void IceBeam::update(float seconds) {
         } while (true);
         contacts->end();
     }
-    for (; shown < kHits; ++shown) show_hit(shown, nullptr);
+    for (; shown < kHits; ++shown) show(shown, nullptr);
 }
 } // namespace xmn::heroes
