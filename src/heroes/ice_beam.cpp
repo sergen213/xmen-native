@@ -34,30 +34,36 @@ Ptr<uint8_t> make_beam_picture(const char* name) {
     if (uint32_t* const more = r->holder.get()) port::virtual_call<void>(more, 0, 1u);
     return keep(p);
 }
-struct BeamHits : RayHits {
-    static uint32_t cast(RayHits* hits, const Vector& from, const Vector& to, const port::Frame* frame = nullptr) {
-        const StackObject<Ray> ray;
+struct Search {                                    // for what lies on a line
+    Ray ray_;
+    RayHits hits;                                  // from 30
+    uint32_t cast(const Vector& from, const Vector& to, const port::Frame& frame) {
+        Ray* const ray = &ray_;
         put(&ray->from, from);
         put(&ray->to, to);
         ray->filter = kBeamLayer;
-        const auto at_depth = [&](uint32_t arguments) { if (frame) frame->next_call(arguments); };
-        at_depth(0);
-        make_ray_hits(hits);
+        frame.next_call(0);
+        make_ray_hits(&hits);
+        frame.next_call(2);
         Physics* const world = physics();
-        at_depth(2);
-        cast_ray(world, ray.get(), hits);
-        at_depth(0);
-        sort_ray_hits(hits);
-        return uint32_t(hits->found.count);
+        frame.next_call(2);
+        cast_ray(world, ray, &hits);
+        frame.next_call(0);
+        sort_ray_hits(&hits);
+        return uint32_t(hits.found.count);
     }
 };
 // The bodies that the beam has already looked at in this step.
 struct Seen {
-    const StackObject<PhysicsArray<uint32_t>> list;
-    Seen() { list->room = PhysicsArray<uint32_t>::kBorrowed; }
+    const port::Temporary<PhysicsArray<uint32_t>> list;
+    const port::Frame& frame;
+    explicit Seen(const port::Frame& f) : frame(f) { list->room = PhysicsArray<uint32_t>::kBorrowed; }
     ~Seen() { free_array(*list); }
     void add(const Entity* e) {
-        if (uint32_t(list->count) == list->most()) grow_array(list.get(), 4);
+        if (uint32_t(list->count) == list->most()) {
+            frame.next_call(2);
+            grow_array(&*list, 4);
+        }
         list->data.get()[list->count++] = guest::to_guest(e);
     }
     bool has(const Entity* e) const {
@@ -211,14 +217,21 @@ void IceBeam::leave_ice(const Vector* place, const Vector*, const Vector* direct
     add_wall_picture(w.get());
 }
 uint32_t IceBeam::is_way_free(const Vector* from, const Vector* to, Entity* target) {
-    const StackObject<RayHits> found;
-    const uint32_t count = BeamHits::cast(found.get(), *from, *to);
+    // What it has found stays on the stack, and gets from there into the pictures of wounds: all of it lies where the original has it.
+    const port::Frame frame = port::Frame::aligned(0x1f0);
+    Search* const search = frame.local<Search>(0x20);
+    search->ray_ = {};
+    RayHits* const found = &search->hits;
+    const uint32_t count = search->cast(*from, *to, frame);
     uint32_t free = 1;
     for (uint32_t i = 0; i < count && free; ++i) {
+        frame.next_call(1);
         void* const e = guest::ptr<void>(entity_of(found->found.data.get()[i].what.get()));
         if (e == hero.get()) continue;
+        if (e) frame.next_call(5);
         if (!e || (!dynamic_cast_(e, 0, kEntityType, type_of(Kind::Trigger), 0) && e != target)) free = 0;
     }
+    if (!(found->found.room & PhysicsArray<RayHits::Hit>::kBorrowed)) frame.next_call(3);
     found->end();
     return free;
 }
@@ -238,27 +251,30 @@ void IceBeam::update(float seconds) {
     const x87 grown = (x87(float(BeamTuning::range)) - range) * seconds * kGrows + range;
     range = float(grown);
     float length = float(grown);
-    Seen seen;
+    Seen seen(frame);
     seen.add(hero.get());
-    const StackObject<Vector> from, to, normal;
-    port::virtual_call<void>(hero.get(), 29, from.get());
+    struct Line { Vector from, to, normal; };
+    const StackObject<Line> line;
+    Vector *const from = &line->from, *const to = &line->to, *const normal = &line->normal;
+    port::virtual_call<void>(hero.get(), 29, from);
     const StackMatrix aim;
     static_cast<IcemanCommands*>(hero->own_commands.get())->aim_in_world(aim.get());
     const Vector& ahead = aim.get()->row[2];
-    put(to.get(), {float(from->x + x87(ahead.x) * length), float(from->y + x87(ahead.y) * length), float(x87(from->z) + float(x87(ahead.z) * length)), 0});
+    put(to, {float(from->x + x87(ahead.x) * length), float(from->y + x87(ahead.y) * length), float(x87(from->z) + float(x87(ahead.z) * length)), 0});
 
     // The first thing on its way ends it, and gets ice from time to time.
     {
-        const StackObject<RayHits> found;
-        const uint32_t count = BeamHits::cast(found.get(), *from, *to, &frame);
+        const StackObject<Search> search;
+        RayHits* const found = &search->hits;
+        const uint32_t count = search->cast(*from, *to, frame);
         const RayHits::Hit* hit = nullptr;
         for (uint32_t i = 0; i < count && !hit; ++i)
             if (found->found.data.get()[i].what->kind != Collidable::Phantom) hit = &found->found.data.get()[i];
         if (hit) {
             const x87 part = hit->hit.distance;
-            put(to.get(), {float((x87(to->x) - from->x) * part + from->x), float((x87(to->y) - from->y) * part + from->y), float((x87(to->z) - from->z) * part + from->z), 0});
+            put(to, {float((x87(to->x) - from->x) * part + from->x), float((x87(to->y) - from->y) * part + from->y), float((x87(to->z) - from->z) * part + from->z), 0});
             length = float(x87(length) * hit->hit.distance);
-            put(normal.get(), hit->hit.normal);
+            put(normal, hit->hit.normal);
             const auto is_far = [&] {
                 const x87 x = x87(last_ice.x) - to->x, y = x87(last_ice.y) - to->y, z = x87(last_ice.z) - to->z;
                 return zge::square_root(zge::absolute(float(z * z + y * y + x * x))) > float(BeamTuning::ice_distance);
@@ -276,7 +292,7 @@ void IceBeam::update(float seconds) {
                     frame.next_call(3);
                     return !has_property(properties, 1, kNeverIcy);
                 };
-                if (is_icy()) frame.inside(3, [&] { leave_ice(to.get(), normal.get(), &ahead); });
+                if (is_icy()) frame.inside(3, [&] { leave_ice(to, normal, &ahead); });
             }
         }
         found->end();
@@ -288,21 +304,30 @@ void IceBeam::update(float seconds) {
     };
     place_picture(picture.get(), *from);
     place_picture(target_picture.get(), *to);
-    set_picture_direction(target_picture.get(), kEndPlace, normal.get());
-    show(0, to.get());
+    set_picture_direction(target_picture.get(), kEndPlace, normal);
+    show(0, to);
     put(&at<Vector>(hero.get(), 0x1250), *to);
 
     // A sphere goes along it and gets wider. Its steps get longer, too: each one begins at the end of the last one, and has the whole way
     // from the start added.
     uint32_t shown = 1;
     if (length > 0) {
-        const StackObject<Contacts> contacts;
+        struct Locals {                            // together, so that all of it fits into the frame
+            Contacts contacts;
+            Way way;
+            Vector start, start_of_ray, place;
+            HitPlace hit;
+            AttackInfo attack;
+            Damage damage;
+        };
+        const StackObject<Locals> locals;
+        Contacts* const contacts = &locals->contacts;
         contacts->begin();
         contacts->table = kBeamContactsTable;
-        const StackObject<Way> way;
+        Way* const way = &locals->way;
         way->unknown_10[0] = way->unknown_10[1] = kTolerance;
-        const StackObject<Vector> start, start_of_ray, place;
-        put(start.get(), *from);
+        Vector *const start = &locals->start, *const start_of_ray = &locals->start_of_ray, *const place = &locals->place;
+        put(start, *from);
         float done = 0;
         do {
             const x87 next = x87(done) + *beam_step;
@@ -314,15 +339,22 @@ void IceBeam::update(float seconds) {
             const float radius_before = float(slope * done + near);
             const x87 radius_now = end * slope + near, radius = radius_before > radius_now ? x87(radius_before) : radius_now;
             at<float>(sphere.get(), 0xc) = radius > kLeastRadius ? float(radius) : kLeastRadius;
-            port::virtual_call<void>(phantom.get(), 12, start.get(), way.get(), contacts.get(), 0u);
-            if (contacts->found.count > 0) sort_contacts(contacts.get());
+            frame.next_call(4);
+            port::virtual_call<void>(phantom.get(), 12, start, way, contacts, 0u);
+            if (contacts->found.count > 0) {
+                frame.next_call(0);
+                sort_contacts(contacts);
+            }
             const uint32_t count = contacts->found.count > 0 ? uint32_t(contacts->found.count) : 0;
             for (uint32_t i = 0; i < count; ++i) {
                 const ContactPoint& p = contacts->found.data.get()[i];
-                put(place.get(), p.place);
+                put(place, p.place);
+                frame.next_call(1);
                 Entity* const e = guest::ptr<Entity>(entity_of(p.other.get()));
                 if (!e || seen.has(e)) continue;
+                frame.next_call(5);
                 auto* const health = static_cast<Health*>(dynamic_cast_(e, 0, kEntityType, kDamageableType, 0));
+                if (health) frame.next_call(0);
                 if (!health || health->dead()) {
                     seen.add(e);
                     continue;
@@ -330,33 +362,40 @@ void IceBeam::update(float seconds) {
                 const x87 back = widest();
                 const x87 x = place->x - x87(ahead.x) * back, y = x87(place->y) - float(x87(ahead.y) * back);
                 const float z = float(x87(place->z) - float(x87(ahead.z) * back));
-                put(start_of_ray.get(), {float(x - ahead.x), float(y - ahead.y), float(x87(z) - ahead.z), 0});
-                if (!is_way_free(start_of_ray.get(), place.get(), e)) continue;
+                put(start_of_ray, {float(x - ahead.x), float(y - ahead.y), float(x87(z) - ahead.z), 0});
+                uint32_t free = 0;
+                frame.inside(3, [&] { free = is_way_free(start_of_ray, place, e); });
+                if (!free) continue;
                 seen.add(e);
                 {
-                    const StackObject<HitPlace> hit;
+                    HitPlace* const hit = &locals->hit;
+                    *hit = {};
                     put(&hit->place, *place);
-                    at(hit.get(), 0x20) = guest::to_guest(p.other.get());
+                    at(hit, 0x20) = guest::to_guest(p.other.get());
                     put(&hit->unknown_30, p.normal);
                     hit->material = ~0u;
-                    const StackObject<Damage> damage;
+                    Damage* const damage = &locals->damage;
                     const float strength = float(hero->beam_factor() * float(BeamTuning::damage) * seconds);
                     frame.next_call(3);
-                    make_damage(damage.get(), strength, kIceDamage, guest::to_guest(hero.get()));
-                    damage->hit = {guest::to_guest(hit.get())};
-                    const StackObject<AttackInfo> attack;
+                    make_damage(damage, strength, kIceDamage, guest::to_guest(hero.get()));
+                    damage->hit = {guest::to_guest(hit)};
+                    AttackInfo* const attack = &locals->attack;
                     frame.next_call(0);
-                    make_attack_info(attack.get());
+                    make_attack_info(attack);
                     attack->unknown_4c = "iceman.icebeam"_id;
                     put(&attack->place, *place);
                     put(&attack->normal, p.normal);
-                    damage->attack = {guest::to_guest(attack.get())};
+                    damage->attack = {guest::to_guest(attack)};
                     attack->reaction = 0;
+                    // The picture of a wound (0x5241e4) keeps two words from the stack that nobody has set: the memory of the list above, and
+                    // the register ebx, which is the victim here, as make_damage() has saved it.
+                    constexpr uint32_t kSavedVictim = -0x28u;
+                    *frame.local<uint32_t>(kSavedVictim) = guest::to_guest(e);
                     frame.next_call(2);
-                    port::virtual_call<void>(health, 0, damage.get(), 0u); // the picture of a wound keeps padding from the stack, too
+                    port::virtual_call<void>(health, 0, damage, 0u);
                     frame.inside(3, [&] { hero->award(e, damage->amount, 0); });
                 }
-                show(shown, place.get());
+                show(shown, place);
                 ++shown;
                 ++victims;
             }
