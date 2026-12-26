@@ -28,6 +28,16 @@ void explode(const Vec* center, float radius, Damage*, float force, uint32_t hur
 // Nothing is in the way in this box. With by_shape bodies that never move count as well, and what touches the shape exactly.
 int room_in_physics(const void* box, uint32_t filter, uint32_t by_shape, const void* shape_place, void* without);
 
+struct Push {                                              // of a damage; see clear_push()
+    Vec place, force;
+    addr touched;
+    uint32_t unknown_24[3];
+    Vec direction;
+    int32_t unknown_40;
+    uint32_t unknown_44[3];
+};
+static_assert(sizeof(Push) == 0x50 && offsetof(Push, direction) == 0x30);
+Impact* construct_impact(Impact*);
 void* clear_push(void* push);                              // of a damage
 const char* file_name(const char* path);
 addr play_director(uint32_t name, uint32_t stays);

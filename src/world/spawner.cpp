@@ -263,7 +263,10 @@ void Spawner::update(Spawner* s, float dt) {
     for (uint32_t i = 0; i < s->at_once && uint32_t(s->member_count) <= s->most && s->may_spawn(); ++i) s->call<int>(Spawn);
 }
 void Spawner::start(Spawner* s) {
-    if (s->member_count) return;
+    if (s->member_count) {
+        s->starts_with_update = 1;                         // when it is asked again after its last one is gone
+        return;
+    }
     for (uint32_t i = 0; i < s->at_start; ++i) s->call<int>(Spawn);
     s->starts_with_update = 0;
 }

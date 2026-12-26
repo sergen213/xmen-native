@@ -655,7 +655,7 @@ struct MobileBehaviorKind { uint32_t name; addr create; };
 inline const MobileBehaviorKind (&mobile_behavior_kinds())[3] { return guest::ref<MobileBehaviorKind[3]>(0x8259b4); }
 inline uint8_t& mobile_warned() { return guest::ref<uint8_t>(0x8ca968); }
 inline constexpr auto properties_of_path = plain<addr(addr path)>(0x438f60);
-inline constexpr auto construct_simple_phantom = method<addr(addr memory, void* entity, addr shape, const Matrix* place, int kind)>(0x463550);
+inline constexpr auto construct_simple_phantom = method<addr(addr memory, void* entity, addr shape, const Matrix* place, uint32_t filter)>(0x463550);
 // ---- spawners
 inline constexpr addr kSpawnerTable = 0x7b987c, kSpawnerWatcherTable = 0x7b986c, kEnemySpawnerTable = 0x7b749c, kEnemySpawnerWatcherTable = 0x7b7490, kMobileSpawnerTable = 0x7b8e84,
     kMobileSpawnerWatcherTable = 0x7b8e78, kAddSpawnPoint = 0x507160;
@@ -691,6 +691,28 @@ inline addr registry_of_game() { return guest::ref<addr>(game_registries() + 0xc
 inline constexpr auto make_component = method<addr(addr registry, uint32_t class_name, const char* name, void* source, int)>(0x41df40);
 inline constexpr auto make_named_component = method<addr(addr registry, const char* class_name, const char* name, void* source, int)>(0x41df10);
 inline constexpr auto destruct_mobile_sounds = method<void(void*)>(0x4fef40);
+// ---- triggers
+inline constexpr addr kTriggerTable = 0x7b9c8c, kTriggerListenerTable = 0x7b9c78, kNoTriggerListenerTable = 0x7b87c4, kTriggerCallbackTable = 0x7b9c50, kTriggerShapeTable = 0x7b9c30,
+    kCameraTriggerTable = 0x7b7ec4, kCameraTriggerListenerTable = 0x7b7eb0, kSplineTriggerTable = 0x7b8594, kSplineTriggerListenerTable = 0x7b8580, kDoorTriggerTable = 0x7b9dec,
+    kDoorTriggerListenerTable = 0x7b9ddc, kHurtTriggerTable = 0x7b9e5c, kHurtTriggerListenerTable = 0x7b9e4c, kTeleportTriggerTable = 0x7b9fdc, kTeleportTriggerListenerTable = 0x7b9fcc,
+    kLevelTriggerTable = 0x7b9ecc, kLevelTriggerListenerTable = 0x7b9ebc, kNotifyTriggerTable = 0x7b9f3c, kNotifyTriggerListenerTable = 0x7b9f2c, kDeathTriggerTable = 0x7b9d7c,
+    kDeathTriggerListenerTable = 0x7b9d6c, kEdgeTriggerTable = 0x7b93dc, kEdgeTriggerListenerTable = 0x7b93c8;
+inline constexpr addr kMobileType = 0x8259f8, kIcemanType = 0x82318c;
+inline constexpr auto owner_of_bodies = plain<addr(addr object)>(0x457520);
+inline constexpr auto update_body_owner = method<void(addr owner, uint32_t, uint32_t)>(0x456d80);
+inline constexpr auto construct_zone = plain<void(void* zone, const Vec* size, const Matrix* axes, int kind)>(0x4687d0);
+inline constexpr auto set_sound = method<void(addr to, const void* sound)>(0x60ac20);
+inline constexpr auto stream_of = plain<uint32_t(uint32_t sound)>(0x468710);
+inline constexpr auto has_zone = plain<int(uint32_t stream, const void* zone)>(0x4685e0);
+inline constexpr auto add_zone = plain<void(uint32_t stream, const void* zone)>(0x4685a0);
+inline constexpr auto remove_zone = plain<void(uint32_t stream, const void* zone)>(0x468620);
+inline constexpr auto count_zones = plain<int(uint32_t stream)>(0x468690);
+inline constexpr auto place_of_stream = plain<const Vec*(uint32_t stream)>(0x468540);
+inline constexpr auto carries = method<int(addr things, uint32_t name)>(0x4d38e0);
+inline constexpr auto follow_path_with_camera = plain<addr(addr camera, addr path, addr look_path)>(0x4f8c90);
+inline addr camera_of_hero(void* hero) { return guest::ref<addr>(guest::ref<addr>(guest::to_guest(hero) + 0xcc) + 0xd8); }
+inline uint32_t teleport_places(int i) { return guest::ref<uint32_t>(0x7b9f9c + uint32_t(i) * 8); }
+inline void go_to_level(uint32_t level) { level_kind() = level, guest::ref<uint32_t>(0x8c15e0) = 1, guest::ref<uint32_t>(0x823188) = 0; }
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }

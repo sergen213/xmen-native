@@ -182,6 +182,9 @@ inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
     return memory;
 }
 inline void add_user(addr o) { if (guest::ref<uint16_t>(o + 4)) ++guest::ref<uint16_t>(o + 6); }
+inline const void* transform_of_body(addr b) { return guest::ptr(guest::ref<addr>(b + 0x50) + 0x10); }
+inline constexpr auto construct_box = method<addr(addr memory, const Vec* half, float skin)>(0x6d7220);
+inline float skin_of_boxes() { return guest::ref<float>(0x85b1ec); }
 inline void remove_user(addr o) { if (guest::ref<uint16_t>(o + 4) && !--guest::ref<uint16_t>(o + 6)) port::virtual_call<void>(guest::ptr(o), 0, 1); }
 } // namespace original
 } // namespace xmn::world

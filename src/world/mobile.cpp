@@ -239,13 +239,14 @@ void Mobile::create_body(Mobile* m) {
     const addr world = guest::to_guest(old::physics_world());
     const Vec* const p = m->call<const Vec*>(Place);
     const Vec here = p ? *p : Vec{};
+    constexpr uint32_t kLayer = 5;
     const float radius = m->definition->radius;
     const addr memory = old::allocate_physics_block(0x10, 0x24);
     guest::ref<uint16_t>(memory + 4) = 0x10;
     const addr shape = old::construct_sphere(memory, radius);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
-    m->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), m, shape, &*at, old::ProxyPhantom);
+    m->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), m, shape, &*at, kLayer);
     old::remove_user(shape);
     old::add_phantom(world, m->phantom);
     Local<old::ProxyInfo> info;
