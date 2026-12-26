@@ -21,8 +21,8 @@ in the physics, and a win proves only that the mission can be won.
 | Rays and moving shapes | 16 | 8: missions 1, 4, 7, 9, 10, 13, 15, 17 | 0 |
 
 On the course of the lost missions Havok was asked the same questions (`XMN_PHYSICS=jolt` with `XMN_PHYSICS_REPORT`). It names the same walls: in missions 1
-and 10, where the autopilot stays at one place, no body stops it that Havok would let pass. Known exception: a pillar in mission 9, which Jolt alone hit
-241 times. In mission 1 the two courses stay within millimetres for 1,800 steps of fighting.
+and 10, where the autopilot stays at one place, no body stops it that Havok would let pass. In mission 9 the
+camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok does not (241 times). In mission 1 the two courses stay within millimetres for 1,800 steps of fighting.
 
 ## Questions of the game, answered by both
 `compare`, missions 1, 3, 4, 6, 12 and 24. "Start points" are the surfaces around a character when it begins to move.

@@ -22,7 +22,8 @@ struct Tally {
     uint64_t both = 0, neither = 0, only_havok = 0, only_jolt = 0, other_body = 0, other_part = 0, turned = 0;
     std::vector<float> off = {};
     std::vector<std::pair<float, std::string>> worst = {};
-    std::map<std::string, uint32_t> bodies = {};           // how often one engine alone hits which body
+    struct Often { uint32_t count = 0; std::string example; };
+    std::map<std::string, Often> bodies = {};              // which one engine alone hits
     std::set<std::string> parts = {};                      // other numbers for the same place
     void note(float size, std::string text) {
         worst.emplace_back(size, std::move(text));
@@ -36,7 +37,7 @@ struct Tally {
         std::ranges::sort(worst, std::greater{}, [](const auto& w) { return w.first; });
         for (size_t i = 0; i < std::min<size_t>(worst.size(), 12); ++i) out << "  " << worst[i].second << "\n";
         std::vector<std::pair<uint32_t, std::string>> often;
-        for (const auto& [name, n] : bodies) often.emplace_back(n, name);
+        for (const auto& [name, o] : bodies) often.emplace_back(o.count, name + "\n    " + o.example);
         std::ranges::sort(often, std::greater{});
         for (size_t i = 0; i < std::min<size_t>(often.size(), 10); ++i) out << std::format("  often {} {}\n", often[i].first, often[i].second);
         for (const std::string& p : parts) out << "  part " << p << "\n";
@@ -57,7 +58,9 @@ void count(Tally& t, const First& h, const First& j, float length, const auto& d
     const auto text = [&](std::string_view what) { return std::format("{} {}: havok {:.5f} normal {:.3f} {:.3f} {:.3f} {}, jolt {:.5f} normal {:.3f} {:.3f} {:.3f} {}", what, describe(),
         h.fraction, h.normal.x, h.normal.y, h.normal.z, thing(h.body), j.fraction, j.normal.x, j.normal.y, j.normal.z, thing(j.body)); };
     if (!h.body || !j.body) { ++(h.body ? t.only_havok : t.only_jolt); t.note(length * (1 - std::min(h.fraction, j.fraction)), text(h.body ? "only havok" : "only jolt"));
-        ++t.bodies[(h.body ? "only havok " : "only jolt ") + thing(h.body ? h.body : j.body)]; return; }
+        Tally::Often& o = t.bodies[(h.body ? "only havok " : "only jolt ") + thing(h.body ? h.body : j.body)];
+        if (++o.count == 1) o.example = text("such as");
+        return; }
     ++t.both;
     const float metres = std::abs(h.fraction - j.fraction) * length;
     t.off.push_back(metres);
