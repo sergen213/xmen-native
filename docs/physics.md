@@ -38,6 +38,19 @@ camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok doe
 - Havok can name one body twice at the start, with equal values. These count as "only Havok".
 - Mission 12: bodies that contradict themselves (below) give differences of metres.
 
+## Falling bodies, one step at a time
+`compare` also gives Jolt the state of all loose bodies before each step of Havok (1/30 s) and compares after it. Missions 1 and 16, 26 December 2026:
+
+| | Bodies | Place, median | 90 % | 99 % |
+|---|---:|---:|---:|---:|
+| In the air, mission 1 | 1,246 | 0.003 mm | 5.1 mm | 94 mm |
+| In the air, mission 16 | 85,856 | below 0.001 mm | below 0.001 mm | 0.004 mm |
+| With contact, mission 1 | 3,148 | 0.8 mm | 11 mm | 79 mm |
+| Parts of ragdolls, both | 75,075 | 11 mm | 36 to 39 mm | 181 to 186 mm |
+
+Mass, centre, inertia, damping and gravity are therefore taken over correctly. Jolt does not know the joints of ragdolls yet. "In the air" means that Jolt saw
+no contact; Havok may have seen one, which explains part of the large values (*hypothesis*). Bodies pass through areas and characters, as in Havok.
+
 ## Random rays
 `XMN_PHYSICS_PROBE=FILE` stops a running mission now and then, builds everything that is in Havok's world in Jolt too, and sends 2,000 random
 rays around the player through both. 25 December 2026, missions 1 to 24, software rendering, one probe every 600 steps, 412 probes:
@@ -78,6 +91,9 @@ Some rays differ by more. The worst six of each probe are logged; what they show
 - The game looks up the material under a foot with the number of the part that was hit: the triangle, or the place in a list of shapes. A missing
   number makes it read outside of its table.
 - A trigger in a box of its own (0x7b9c30) is not hit by rays and shapes.
+- **Areas compare boxes, not shapes.** An area (phantom) keeps a list of everything whose box around it touches its own (0x6f5b90, 0x6ffb60, 0x6ffa40; the
+  boxes are wider by half the tolerance at +8 of the world's collision input). Its listeners hear who comes and goes. The exact shapes are only used when the
+  game then asks for contacts.
 
 ## Still to be done
 The nine missions above, areas, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along

@@ -147,11 +147,74 @@ void compare_cast(addr world, addr asker, addr cast, Vec3 from, Vec3 to, const s
     for (size_t i = 0; i < start->size(); ++i) if (!used[i]) count(g_starts, {}, {(*start)[i].distance, (*start)[i].normal, twin().collidable((*start)[i].body)}, 1, describe);
 }
 
+namespace {
+struct Falling { addr body; BodyId id; bool free; Vec3 at; };
+std::vector<Falling> g_falling;
+float g_gravity = 0, g_seconds = 0;
+struct StepTally { uint64_t bodies = 0; Vec3 drift; std::vector<float> place, turn, speed, spin; std::vector<std::pair<float, std::string>> worst; } g_flying, g_touching, g_jointed;
+} // namespace
+void take_step(addr world) {
+    g_falling.clear();
+    World& w = twin().world(world);
+    each_thing(world, [&](addr thing) {
+        if (!is_body(thing) || (!is_free(thing) && !is_led(thing))) return;
+        const BodyId id = twin().body(collidable_of(thing));
+        if (id == kNoBody || (is_free(thing) && ref<uint8_t>(ref<addr>(thing + 0x54) + 0x28) == 0)) return; // its island sleeps
+        g_falling.push_back({thing, id, is_free(thing), vec(motion_of(thing) + 0x40)});
+        if (is_free(thing)) w.set_motion(id, Motion::Free);
+        w.set_velocity(id, speed_of(thing), spin_of(thing));
+    });
+}
+void compare_step(addr world, float seconds) {
+    if (g_falling.empty()) return;
+    World& w = twin().as_it_is();
+    std::set<BodyId> touched;
+    g_gravity = ref<float>(world + 0x24), g_seconds = seconds;
+    w.on_contact([&](const Contact& c) { touched.insert(c.first), touched.insert(c.second); });
+    w.step(seconds);
+    w.on_contact({});
+    std::set<addr> still;
+    each_thing(world, [&](addr thing) { still.insert(thing); });
+    for (const Falling& f : g_falling) {
+        if (f.free && still.contains(f.body)) {
+            const Place p = w.place(f.id), h = place(motion_of(f.body) + 0x10);
+            const Vec3 v = w.velocity(f.id), s = w.angular_velocity(f.id);
+            StepTally& t = is_jointed(f.body) ? g_jointed : touched.contains(f.id) ? g_touching : g_flying;
+            const float off = distance(p.position, h.position);
+            ++t.bodies;
+            t.place.push_back(off);
+            t.turn.push_back(2 * std::acos(std::min(1.f, std::abs(p.turn.x * h.turn.x + p.turn.y * h.turn.y + p.turn.z * h.turn.z + p.turn.w * h.turn.w))));
+            t.speed.push_back(distance(v, speed_of(f.body)));
+            t.drift.x += v.x - speed_of(f.body).x, t.drift.y += v.y - speed_of(f.body).y, t.drift.z += v.z - speed_of(f.body).z;
+            t.spin.push_back(distance(s, spin_of(f.body)));
+            if (off > 0.005f && t.worst.size() < 4000) t.worst.emplace_back(off, std::format("off {:.4f} m, moved {:.4f}: shape {:x} mass {:.2f} at {:.3f} {:.3f} {:.3f}, speed havok {:.3f} {:.3f} {:.3f} jolt {:.3f} {:.3f} {:.3f}", off,
+                distance(f.at, h.position), ref<addr>(shape_of(collidable_of(f.body))), 1 / ref<float>(motion_of(f.body) + 0xc0), h.position.x, h.position.y, h.position.z,
+                speed_of(f.body).x, speed_of(f.body).y, speed_of(f.body).z, v.x, v.y, v.z));
+        }
+        w.set_velocity(f.id, {}, {});
+        if (f.free) w.set_motion(f.id, Motion::Moved);
+    }
+    twin().forget_places();
+}
+
 void report_comparison() {
     const char* const path = std::getenv("XMN_PHYSICS_REPORT");
     std::ofstream file(path ? path : "/dev/null");
     std::ostringstream text;
     for (Tally* t : {&g_rays, &g_casts, &g_starts}) t->print(text);
+    for (const auto& [name, t] : {std::pair{"one step in the air", &g_flying}, std::pair{"one step with contact", &g_touching}, std::pair{"one step with joints, which Jolt does not know yet", &g_jointed}}) {
+        text << std::format("{}: {} bodies", name, t->bodies);
+        const auto show = [&](const char* what, std::vector<float>& v) {
+            std::ranges::sort(v);
+            const auto part = [&](double p) { return v.empty() ? 0.f : v[size_t(p * double(v.size() - 1))]; };
+            text << std::format(" | {} median {:.6f} p90 {:.6f} p99 {:.6f} max {:.6f}", what, part(0.5), part(0.9), part(0.99), part(1));
+        };
+        show("place m", t->place), show("turn rad", t->turn), show("speed m/s", t->speed), show("spin rad/s", t->spin);
+        const float n = float(std::max<uint64_t>(t->bodies, 1));
+        text << std::format(" | mean of speed jolt - havok {:.4f} {:.4f} {:.4f}, gravity {:.3f}, step {:.5f}\n", t->drift.x / n, t->drift.y / n, t->drift.z / n, g_gravity, g_seconds);
+        std::ranges::sort(t->worst, std::greater{}, [](const auto& e) { return e.first; });
+        for (size_t i = 0; i < std::min<size_t>(t->worst.size(), 10); ++i) text << "  " << t->worst[i].second << "\n";
+    }
     file << text.str();
     if (!path) log::info(log::Cat::App, "Jolt against Havok\n{}", text.str());
 }
