@@ -1,4 +1,4 @@
-#include "world/setters.h"
+#include "zge/graphic_object.h"
 #include "world/level_things.h"
 #include "world/movement_tools.h"
 #include "world/original.h"
@@ -105,7 +105,7 @@ void Sensor::swing(Sensor* s, float dt) {
     *axes = s->entity()->object()->matrix;
     zge::turn_axes_x(&*axes, &*axes, steps(pitch));
     zge::turn_axes_y(&*axes, &*axes, steps(yaw));
-    set_matrix_of_object(s->entity()->object(), &*axes);
+    zge::set_matrix(s->entity()->object(), &*axes);
     if (old::flag_property(s->call<addr>(11), 1, 0xc)) return;
     s->yaw = yaw + x87(s->yaw);
     s->pitch = pitch + x87(s->pitch);

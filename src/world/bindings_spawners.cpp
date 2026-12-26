@@ -24,8 +24,8 @@ constexpr port::Binding kSpawners[] = {
     method<&FigureLoader::destroy_enemy>(0x4eebe0, "world::FigureLoader::destroy_enemy"),
     method<&delete_enemy_spawner>(0x4eec90, "world::delete_enemy_spawner"),
     method<&create_enemy>(0x4eecb0, "world::create_enemy"),
-    method<&load_enemy>(0x4eef00, "world::load_enemy"),
-    function<&create_enemy_spawner>(0x4ef3d0, "world::create_enemy_spawner"),
+    // Not bound: load_enemy (0x4eef00), which leaves a figure out so that the game ends while it loads (mission 04), and create_enemy_spawner
+    // (0x4ef3d0), which calls it. A check cannot tell, because they read files.
     method<&forget_mobile_definitions>(0x500330, "world::forget_mobile_definitions"),
     function<&delete_mobile_definitions>(0x5003d0, "world::delete_mobile_definitions"),
     function<&start_mobile_spawners>(0x500420, "world::start_mobile_spawners"),

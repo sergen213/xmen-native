@@ -854,7 +854,6 @@ inline constexpr auto animation_of_name = plain<addr(const char*)>(0x401790);
 inline constexpr auto name_sound_by_text = method<void(void* sound, const char*, int, int)>(0x60ae80);
 inline constexpr auto sound_for_material = plain<addr(addr sound, uint32_t material)>(0x6014c0);
 inline constexpr auto resolve_sound = method<void(addr slot, addr sound, int)>(0x60a500);
-inline constexpr auto object_moved = plain<void(void* topmost)>(0x42ea00);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }

@@ -115,7 +115,6 @@ constexpr port::Binding kWeapons[] = {
     method<&reload_gun>(0x53af40, "world::reload_gun"),
     method<&collect_gun_body>(0x53afd0, "world::collect_gun_body"),
     function<&meeting_place>(0x4e1260, "world::meeting_place"),
-    function<&set_matrix_of_object>(0x42e860, "world::set_matrix_of_object"),
     method<&set_effect_matrix>(0x43b1f0, "world::set_effect_matrix"),
 };
 // Two words that the original never sets are read during a shot, so both sides must find the same there when it runs inside a function that
