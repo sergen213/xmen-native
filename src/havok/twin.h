@@ -10,6 +10,9 @@ public:
     physics::World& world(guest::addr havok_world);        // up to date
     guest::addr collidable(physics::BodyId id) const { return guest::addr(world_->owner(id)); }
     physics::ShapeRef shape(guest::addr s) { return shapes_.get(s); }
+    physics::BodyId body(guest::addr collidable) const { const auto at = things_.find(collidable); return at == things_.end() ? physics::kNoBody : at->second.body; }
+    physics::World& as_it_is() { return *world_; }
+    void forget_places();                                  // after a step of the twin: all places are taken over anew
 private:
     struct Thing { physics::BodyId body = physics::kNoBody; guest::addr shape = 0; uint32_t filter = 0; uint64_t mark = 0; uint32_t seen = 0; float transform[16] = {}; };
     void begin(guest::addr havok_world);

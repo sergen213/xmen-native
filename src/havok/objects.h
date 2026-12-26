@@ -15,6 +15,23 @@ inline addr transform_of(addr collidable) { return ref<addr>(collidable + 8); } 
 inline uint32_t filter_of(addr collidable) { return ref<uint32_t>(collidable + 0x1c); }
 inline physics::Filter filter(uint32_t f) { return {uint8_t(f & 31), uint16_t(f >> 16), uint8_t(f >> 5 & 31), uint8_t(f >> 10 & 31)}; }
 
+// A body (0x7f2e60): its motion, and what the motion keeps. Lengths of 16 bytes for vectors.
+inline bool is_body(addr thing) { return ref<uint8_t>(collidable_of(thing) + 0x18) == 1; }
+inline addr motion_of(addr body) { return ref<addr>(body + 0x50); }
+inline bool is_free(addr body) {                           // sphere, box, and the two that calm themselves down
+    const addr table = ref<addr>(motion_of(body));
+    return table == 0x7f2d64 || table == 0x7f2de4 || table == 0x7f3634 || table == 0x7f36b4;
+}
+inline bool is_led(addr body) { return ref<addr>(motion_of(body)) == 0x7f357c; }  // moved by the game
+inline bool is_jointed(addr body) {                        // part of a ragdoll: property 1 leads to the object of the game that owns the body
+    const List all = ref<List>(body + 0x44);
+    for (int32_t i = 0; i < all.count; ++i)
+        if (const addr p = all.items + 16 * uint32_t(i); ref<uint32_t>(p) == 1) return ref<addr>(p + 8) && ref<addr>(ref<addr>(p + 8)) == 0x7fb118;
+    return false;
+}
+inline physics::Vec3 speed_of(addr body) { return vec(motion_of(body) + 0xd0); }
+inline physics::Vec3 spin_of(addr body) { return vec(motion_of(body) + 0xe0); }
+
 // Every body and phantom of the world: the fixed island, the active and the sleeping ones, then the phantoms.
 template <class F> void each_thing(addr world, F&& f) {
     const auto island = [&](addr i) {

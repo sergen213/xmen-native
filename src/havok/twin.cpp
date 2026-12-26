@@ -1,6 +1,7 @@
 #include "havok/twin.h"
 #include "core/log.h"
 #include "havok/objects.h"
+#include <cmath>
 #include <cstring>
 
 namespace xmn::havok {
@@ -15,6 +16,24 @@ void Twin::begin(addr havok_world) {
     for (uint32_t a = 0; a < 32; ++a) for (uint32_t b = 0; b < 32; ++b) world_->set_touching(uint8_t(a), uint8_t(b), ref<uint32_t>(table + 4 * a) >> b & 1);
     of_ = havok_world;
 }
+
+void Twin::forget_places() { for (auto& [c, t] : things_) t.transform[0] = NAN; }
+namespace {
+std::optional<Weight> weight_of(addr thing, addr shape) {
+    if (!is_body(thing) || !is_free(thing)) return {};
+    const addr m = motion_of(thing);
+    const auto inverse = [](float v) { return v > 0 ? 1 / v : 1e6f; };
+    const bool ball = ref<addr>(m) == 0x7f2d64 || ref<addr>(m) == 0x7f2de4; // one number for all axes
+    Weight w;
+    w.mass = inverse(ref<float>(m + 0xc0)), w.most_speed = ref<float>(m + 0xb4), w.most_spin = ref<float>(m + 0xb8);
+    w.inertia = ball ? Vec3{inverse(ref<float>(m + 0xc4)), inverse(ref<float>(m + 0xc4)), inverse(ref<float>(m + 0xc4))}
+                     : Vec3{inverse(ref<float>(m + 0xf0)), inverse(ref<float>(m + 0xf4)), inverse(ref<float>(m + 0xf8))};
+    const Vec3 d{ref<float>(m + 0x60) - ref<float>(m + 0x40), ref<float>(m + 0x64) - ref<float>(m + 0x44), ref<float>(m + 0x68) - ref<float>(m + 0x48)};
+    const auto along = [&](addr column) { return d.x * ref<float>(column) + d.y * ref<float>(column + 4) + d.z * ref<float>(column + 8); };
+    w.centre = {along(m + 0x10), along(m + 0x20), along(m + 0x30)};
+    return shape ? std::optional(w) : std::nullopt;
+}
+} // namespace
 
 World& Twin::world(addr havok_world) {
     if (of_ != havok_world) begin(havok_world);
@@ -37,7 +56,10 @@ World& Twin::world(addr havok_world) {
             if (t.body != kNoBody) world_->remove(t.body);
             t.shape = s, t.mark = mark, t.filter = filter_of(c);
             std::memcpy(t.transform, transform, sizeof t.transform);
-            t.body = world_->add({.shape = shapes_.get(s), .place = place(transform_of(c)), .motion = Motion::Moved, .filter = filter(t.filter), .skin = Shapes::skin(s), .owner = c});
+            t.body = world_->add({.shape = shapes_.get(s), .place = place(transform_of(c)), .motion = Motion::Moved, .filter = filter(t.filter),
+                .friction = is_body(thing) ? ref<float>(thing + 0x5c) : 0.5f, .bounce = is_body(thing) ? ref<float>(thing + 0x60) : 0,
+                .linear_damping = is_body(thing) ? ref<float>(motion_of(thing) + 0xc8) : 0, .angular_damping = is_body(thing) ? ref<float>(motion_of(thing) + 0xcc) : 0,
+                .skin = Shapes::skin(s), .weight = weight_of(thing, s), .ghost = !is_body(thing), .owner = c});
             changed = true;
             return;
         }

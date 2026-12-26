@@ -11,6 +11,7 @@
 #include <Jolt/Physics/Collision/Shape/CompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/DecoratedShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
+#include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <algorithm>
@@ -18,6 +19,7 @@
 #include <map>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace xmn::physics {
 namespace {
@@ -61,6 +63,11 @@ struct Accepted final : JPH::BodyFilter {
 // Runs inside a step, on the thread of the step.
 struct Contacts final : JPH::ContactListener {
     std::vector<Contact> list;
+    std::unordered_set<BodyId> ghosts;
+    JPH::ValidateResult OnContactValidate(const JPH::Body& a, const JPH::Body& b, JPH::RVec3Arg, const JPH::CollideShapeResult&) override {
+        return !ghosts.empty() && (ghosts.contains(a.GetID().GetIndexAndSequenceNumber()) || ghosts.contains(b.GetID().GetIndexAndSequenceNumber()))
+            ? JPH::ValidateResult::RejectAllContactsForThisBodyPair : JPH::ValidateResult::AcceptAllContactsForThisBodyPair;
+    }
     void note(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, bool begins) {
         const JPH::Vec3 at = m.GetWorldSpaceContactPointOn1(0);
         const float speed = (a.GetPointVelocity(at) - b.GetPointVelocity(at)).Dot(m.mWorldSpaceNormal);
@@ -89,6 +96,7 @@ uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
         at = rest;
         break;
     }
+    case JPH::EShapeSubType::OffsetCenterOfMass: s = static_cast<const JPH::DecoratedShape*>(s)->GetInnerShape(); break;
     case JPH::EShapeSubType::RotatedTranslated:
         if (const uint64_t n = s->GetUserData()) part = uint32_t(n - 1); // together() with one shape
         s = static_cast<const JPH::DecoratedShape*>(s)->GetInnerShape();
@@ -189,12 +197,23 @@ void World::set_touching(uint8_t layer, uint8_t other, bool touch) {
 
 BodyId World::add(const BodySettings& s) {
     if (!s.shape || (s.motion == Motion::Free && s.shape->jolt->MustBeStatic())) return kNoBody;
-    JPH::BodyCreationSettings b(s.shape->jolt.GetPtr(), to_jolt(s.place.position), to_jolt(s.place.turn), motion_type(s.motion),
+    JPH::ShapeRefC shape = s.shape->jolt;
+    if (s.weight) {                                        // Jolt puts the centre of the mass where the shape has it
+        const JPH::Vec3 off = to_jolt(s.weight->centre) - shape->GetCenterOfMass();
+        if (!off.IsNearZero(1e-10f)) shape = new JPH::OffsetCenterOfMassShape(shape, off);
+    }
+    JPH::BodyCreationSettings b(shape, to_jolt(s.place.position), to_jolt(s.place.turn), motion_type(s.motion),
         pack(s.filter, s.motion == Motion::Fixed));
     b.mAllowDynamicOrKinematic = true;                     // set_motion
     if (s.shape->jolt->MustBeStatic()) {                   // a mesh has no mass of its own; as a Moved body it needs none
         b.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
         b.mMassPropertiesOverride.SetMassAndInertiaOfSolidBox(JPH::Vec3::sOne(), 1);
+    } else if (s.weight) {
+        b.mOverrideMassProperties = JPH::EOverrideMassProperties::MassAndInertiaProvided;
+        b.mMassPropertiesOverride.mMass = s.weight->mass;
+        b.mMassPropertiesOverride.mInertia = JPH::Mat44::sScale(to_jolt(s.weight->inertia));
+        b.mMaxLinearVelocity = s.weight->most_speed;
+        b.mMaxAngularVelocity = s.weight->most_spin;
     } else {
         b.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         b.mMassPropertiesOverride.mMass = std::max(s.mass, 1e-3f);
@@ -209,12 +228,14 @@ BodyId World::add(const BodySettings& s) {
     b.mUserData = s.owner;
     const JPH::BodyID id = impl_->bodies().CreateAndAddBody(b, s.motion == Motion::Fixed ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
     const BodyId body = id.GetIndexAndSequenceNumber();
+    if (body != kNoBody && s.ghost) impl_->contacts.ghosts.insert(body);
     if (body != kNoBody && s.skin > 0) impl_->skin_of[body] = s.skin, ++impl_->skins[s.skin];
     return body;
 }
 void World::remove(BodyId body) {
     const JPH::BodyID id(body);
     if (!impl_->bodies().IsAdded(id)) return;
+    impl_->contacts.ghosts.erase(body);
     if (const auto at = impl_->skin_of.find(body); at != impl_->skin_of.end()) {
         if (const auto s = impl_->skins.find(at->second); --s->second == 0) impl_->skins.erase(s);
         impl_->skin_of.erase(at);
