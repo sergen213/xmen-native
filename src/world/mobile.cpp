@@ -1,3 +1,4 @@
+#include "world/target.h"
 #include "world/mobile.h"
 #include "world/aiming.h"
 #include "world/entity.h"
@@ -74,7 +75,7 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     m->is_marked = 1;
     port::Temporary<addr> mark;                            // the list copies the address from here
     *mark = guest::to_guest(&m->radar_mark);
-    old::add_radar_mark(old::radar(), &*mark);
+    add_radar_mark(old::radar(), &*mark);
     m->table = old::kMobileTable;
     set_tables(m, true);
     old::construct_flying_sound(m->flying_sound);

@@ -1,3 +1,4 @@
+#include "world/level_things.h"
 #include "world/trigger.h"
 #include "world/aiming.h"
 #include "world/ai_entity.h"
@@ -19,7 +20,7 @@ AIEntity* as_enemy(void* who) { return cast<AIEntity>(who, old::kAIEntityType); 
 void* as_hero(void* who) { return cast<void>(who, old::kCharacterType); }
 uint32_t name_of(const void* who) { return static_cast<const AIEntity*>(who)->name; }
 uint32_t type_of(void* who) { return port::virtual_call<uint32_t>(who, 10); }
-void* find(uint32_t name, uint32_t type) { return old::find_object(name, int(type)); }
+void* find(uint32_t name, uint32_t type) { return find_object(name, type); }
 uint32_t number(Trigger* t, uint32_t at) { return old::number_property(Trigger::properties(t), Numbers, at); }
 uint32_t own_number(Trigger* t, uint32_t at) { return old::number_property(t->call<addr>(Trigger::OtherProperties), Numbers, at); }
 addr new_effect(uint32_t name) {

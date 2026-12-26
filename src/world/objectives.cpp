@@ -1,3 +1,5 @@
+#include "world/target.h"
+#include "world/level_things.h"
 #include "world/objectives.h"
 #include "world/aiming.h"
 #include "world/entity.h"
@@ -150,7 +152,7 @@ ObjectiveMark* ObjectiveMark::construct(ObjectiveMark* m, uint32_t place) {
     m->is_listed = 1;
     port::Temporary<addr> mark;                            // the list copies the address from here
     *mark = guest::to_guest(m);
-    old::add_radar_mark(old::radar(), &*mark);
+    add_radar_mark(old::radar(), &*mark);
     m->objective = {};
     m->is_shown = 1;
     m->table = old::kObjectiveMarkTable;
@@ -620,14 +622,14 @@ void update_defeat(ObjectiveManager* m, float dt) {
     case 4:
         switch (old::answer_of_player()) {
         case Again:
-            old::send_script_message(kMissionFailed, nullptr);
+            send_script_message(kMissionFailed, nullptr);
             tell_all(kMissionFailed);
             old::enter_game_state(1);
             old::restart_objectives(m);
             if (!m->fade_effect) ObjectiveManager::fade(m, ObjectiveManager::In, 0);
             break;
         case ToMenu:
-            old::send_script_message(kMissionFailed, nullptr);
+            send_script_message(kMissionFailed, nullptr);
             tell_all(kMissionFailed);
             old::leave_level(1);
             break;

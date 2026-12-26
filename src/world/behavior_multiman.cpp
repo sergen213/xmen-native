@@ -1,4 +1,5 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
+#include "world/level_things.h"
 #include "world/behaviors.h"
 #include "world/bosses.h"
 #include "world/health_pools.h"
@@ -199,7 +200,7 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
             if (c.split) self->flags_504 |= AIEntity::HasSplit;
         }
     }
-    original::send_script_message(s->ex_data, self);
+    send_script_message(s->ex_data, self);
     record->delay = s->delay_time;
     finish_impulse(tree, node);
     return 0;

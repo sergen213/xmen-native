@@ -1,3 +1,4 @@
+#include "world/target.h"
 #include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/entity_life.h"
@@ -133,7 +134,10 @@ int damage_entity(addr self, Damage* damage, uint32_t unknown) {
     if (HealthPools::is_used(health_pools(e), kArmor) && !untouchable) damage_armor(e, damage, percent);
     int hurt = 0;
     if (e->flags_504 & AIEntity::Untouchable) port::virtual_call<void>(&e->pools, 11, damage);
-    else hurt = original::target_damage(self, damage, unknown);
+    else {
+        const port::Deeper inner(port::AlignedFrame(32, 0xa0).depth(8));
+        hurt = Target::hurt(self, static_cast<const Damage*>(damage), guest::ptr<HealthPools::Result>(unknown));
+    }
     e->call<void>(91, set, damage, (e->flags_504 & AIEntity::Untouchable ? 1 : 0) | hurt);
     if (hurt && damage->type == kFrozenDamage && e->frozen_definition && guest::ref<addr>(e->frozen_definition + 0x10)) show_ice(e, damage);
     if (!dead(e)) return hurt;

@@ -1,3 +1,4 @@
+#include "world/target.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
@@ -276,11 +277,11 @@ void set_camera(AIEntity* e) {
 AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at) {
     const UnsetEffectFlags unset;
     const auto& source = *static_cast<const EntitySource*>(source_at);
-    original::construct_target(e, name, source_at);
+    Target::construct(reinterpret_cast<Target*>(e), name, source_at);
     e->on_radar = (e->on_radar & ~0xffu) | 1;
     port::Temporary<addr> mark;                            // the list copies the address from here
     *mark = guest::to_guest(&e->radar_mark);
-    original::add_radar_mark(original::radar(), &*mark);
+    add_radar_mark(original::radar(), &*mark);
     e->unknown_4c4 = std::bit_cast<uint32_t>(-1.0f);
     e->unknown_4c8 = e->death_sound = 0;
     set_tables(e);
@@ -451,6 +452,6 @@ void destruct_entity(AIEntity* e) {
     e->watcher = original::kNoWatcherTable;
     at<addr>(e, 0x4b4) = original::kNoPhantomListenerTable;
     at<addr>(e, 0x4b0) = original::kNoProxyListenerTable;
-    original::destruct_target(e);
+    Target::destruct(reinterpret_cast<Target*>(e));
 }
 } // namespace xmn::world

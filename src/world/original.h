@@ -33,6 +33,8 @@ struct BehaviorLibrary;
 struct BehaviorRecords;
 struct Entity;                                             // anything in the scene
 struct MobileDefinitions;
+struct Alarm;
+struct Clocks;
 
 // A text of the program, for original functions that take one.
 struct OriginalText {
@@ -281,17 +283,13 @@ inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
 inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
 inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
 inline constexpr auto play_sound = method<int(const void* sound, const Vec* where, int, int, float volume)>(0x60ab80);
-inline constexpr auto send_script_message = plain<int(uint32_t message, AIEntity*)>(0x505e40);
 inline constexpr addr kAnimationEvent = 0x529390;
 // ---- creation, end and physics of an enemy
 inline constexpr addr kAIEntityTables[] = {0x7bb3cc, 0x7bb398, 0x7bb390, 0x7bb37c, 0x7bb360, 0x7bb350, 0x7bb344, 0x7bb328};
 inline constexpr addr kSpeakerTable = 0x7bb160, kRagdollListenerTable = 0x7bb250, kNoRagdollListenerTable = 0x7b763c, kNoRadarMarkTable = 0x7b7fd0,
     kNoWatcherTable = 0x7b9848, kNoPhantomListenerTable = 0x7b87c4, kNoProxyListenerTable = 0x7ab5a0, kClimbingStateTable = 0x7bb22c, kCollectBone = 0x51fcf0;
-inline constexpr auto construct_target = method<void(AIEntity*, const char* name, const void* source)>(0x508400);
-inline constexpr auto destruct_target = method<void(AIEntity*)>(0x5081e0);
-struct Radar { zge::AnyPtr marks[0x80]; uint32_t count; };
+struct Radar { zge::AnyPtr marks[0x80]; uint32_t count; uint8_t is_sorted, unknown_205[3]; };
 inline constexpr auto radar = plain<Radar*()>(0x61b5c0);
-inline constexpr auto add_radar_mark = method<void(Radar*, addr* mark)>(0x4f44e0);
 inline constexpr auto construct_speech_sound = method<void(addr, int)>(0x60a150);
 inline constexpr auto destruct_speech_sound = method<void(addr)>(0x60ae30);
 inline constexpr auto stop_sound_slot = method<void(addr)>(0x60a3c0);
@@ -375,10 +373,6 @@ inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
 inline constexpr auto end_tracer = plain<void(const void* tracer)>(0x5b7900);
 inline constexpr auto freeze_figure = plain<void(addr model, int runs)>(0x4202e0);
 inline constexpr auto construct_thrown_task = method<addr(void* task, const void* order, uint32_t touches)>(0x522e50);
-inline constexpr auto target_message = method<uint32_t(AIEntity*, uint32_t name, void* data)>(0x5085a0);
-inline constexpr auto target_damage = method<int(addr damage_interface, const void* damage, uint32_t)>(0x508180);
-inline constexpr auto target_end = method<void(AIEntity*)>(0x5081c0);
-inline constexpr auto target_update = method<void(AIEntity*, float dt)>(0x508730);
 inline constexpr auto frozen_effect = method<void(addr effects, addr definition, addr model, addr* to, int)>(0x5a4b20);
 inline constexpr auto ragdoll_bodies = method<addr(void* ragdoll)>(0x46b5c0); // hkArray
 inline constexpr auto ragdoll_body_number = method<int(void* ragdoll, addr body)>(0x46b5d0);
@@ -508,7 +502,6 @@ inline constexpr auto upper_case = plain<const char*(const char*)>(0x4075d0);
 inline addr scan_text() { return guest::ref<addr>(0x85cbf0); } // sscanf of the C library
 
 // ---- variables and types
-inline constexpr auto find_object = plain<void*(uint32_t name, int)>(0x505cd0);
 inline constexpr auto construct_lightning = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t, uint32_t)>(0x53d7c0);
 inline constexpr auto construct_quake = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t)>(0x53dd50);
 inline constexpr addr kSilvSamType = 0x827c54;
@@ -766,6 +759,52 @@ template <class T> T* input_of_menu() { return guest::ptr<T>(kInputOfMenu()); }
 inline constexpr auto show_all_objectives = method<void(void* manager)>(0x502b60);
 inline constexpr auto flush_objectives = method<void(void* manager)>(0x5019b0);
 inline constexpr auto restart_objectives = method<void(void* manager)>(0x5031c0);
+// ---- targets, pickups, clocks, alarms, sounds at a place
+inline constexpr addr kTargetTable = 0x7b99e4, kTargetDamageTable = 0x7b99ac, kTargetInnerTable = 0x7b99a4, kTargetWatcherTable = 0x7b9990, kNoTargetWatcherTable = 0x7b8674,
+    kPickupTable = 0x7b9544, kPickupListenerTable = 0x7b9530, kRelayTable = 0x7b9654, kAlarmTable = 0x7b96fc, kSensorTable = 0x7b96a4, kPointSoundTable = 0x7b9594, kStateMachineTable = 0x7b9964;
+inline constexpr auto is_shown = plain<int(const void* object)>(0x42f1c0);
+struct SavedGame { uint32_t pickups; uint8_t technology, dossiers; }; // pickups: a bit for each
+inline SavedGame& saved_game() { return guest::ref<SavedGame>(0x8dda88); }
+inline SavedGame& checkpoint() { return guest::ref<SavedGame>(0x8dda80); }
+inline constexpr auto save_checkpoint = plain<void()>(0x611d40);
+inline constexpr auto clear_checkpoint = plain<void()>(0x611d70);
+inline constexpr auto current_slot = plain<addr()>(0x611db0);
+inline uint32_t pickups_of_slot(addr slot) { return guest::ref<uint32_t>(slot + 8); }
+inline addr pickup_display() { return guest::ref<addr>(0x8ddb48); }
+inline constexpr auto show_count_of_pickups = method<void(addr display, uint32_t kind, uint32_t count)>(0x619480);
+inline constexpr auto send_to_class = method<void(addr objects, uint32_t type, uint32_t message, void* data)>(0x43adf0);
+inline uint32_t& newest_timer() { return guest::ref<uint32_t>(0x8cb23c); }
+inline constexpr auto construct_timer_queue = plain<void(void*, int, int)>(0x466500);
+inline constexpr auto destruct_timer_queue = plain<void(void*)>(0x4667b0);
+inline constexpr auto add_to_queue = plain<int(uint32_t time, void* item, void* queue)>(0x466580);
+inline constexpr auto remove_from_queue = plain<int(void* item, void* queue)>(0x4667e0);
+inline constexpr auto queue_is_empty = plain<int(void* queue)>(0x4667a0);
+inline constexpr auto first_in_queue = plain<const uint32_t*(void* queue)>(0x466740);
+inline constexpr auto take_from_queue = plain<addr(void* queue)>(0x466640); // time and item, in static memory
+inline addr clock_display() { return guest::ref<addr>(0x8ddb4c); }
+inline constexpr auto show_clock = method<void(addr display, uint32_t)>(0x616ef0);
+inline constexpr auto hide_clock = method<void(addr display, uint32_t)>(0x616f20);
+inline constexpr auto set_clock = method<void(addr display, int32_t milliseconds)>(0x619730);
+inline constexpr auto find_in_class = method<addr(addr objects, uint32_t type, uint32_t name)>(0x43ab30);
+inline bool front_end_runs() { return guest::ref<uint32_t>(0x8bdd3c) != 0; }
+inline void* objective_manager() { return guest::ptr(guest::ref<addr>(0x8cad90)); }
+inline constexpr auto make_component_of_class = method<addr(addr registry, const char* class_name, const char* name, void* source)>(0x41dd60);
+inline void* globals_of_level() { return guest::ptr(guest::ref<addr>(0x8ca960)); }
+inline Ptr<Alarm>& the_alarm() { return guest::ref<Ptr<Alarm>>(0x8cb20c); }
+inline Ptr<Clocks>& all_clocks() { return guest::ref<Ptr<Clocks>>(0x8cb238); }
+inline constexpr auto set_matrix_of_object = plain<void(void* object, const void* matrix)>(0x42e860);
+inline constexpr auto inverse_of_object = plain<const Matrix*(const void* object)>(0x42e8f0);
+inline constexpr auto hero_teleports = plain<int(void* hero)>(0x4ee210);
+inline constexpr auto start_attached_sound = method<void(void* source, const void* sound, const Vec* where, int, int, uint32_t, int)>(0x4f85d0);
+inline constexpr auto construct_attached_sound = method<void(void*)>(0x60b0d0);
+inline constexpr auto destruct_attached_sound = method<void(void*)>(0x60b100);
+inline constexpr auto attach_sound = method<void(void*, void* entity)>(0x60aed0);
+inline constexpr auto name_sound = method<void(void* sound, uint32_t name, int, int)>(0x60abf0);
+inline constexpr auto sound_is_ready = method<int(void* sound)>(0x60a5c0);
+inline constexpr auto stop_point_sound = method<void(void*)>(0x504d60);
+inline constexpr auto nearest_listener = plain<addr(const Vec* place, float* distance)>(0x6011e0);
+inline constexpr auto place_of_listener = plain<const Vec*(uint32_t number)>(0x4657a0);
+inline constexpr auto set_slot_volume = method<void(addr slot, float)>(0x60a300);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }
@@ -780,6 +819,7 @@ inline const char* damage_type_attribute() { return guest::ptr<const char>(guest
 } // namespace original
 
 namespace text {
+inline constexpr OriginalText kAlarm{0x7b9744}, kRelay{0x7acd70};
 inline constexpr OriginalText kCameraControl{0x7b9120}, kMovementControl{0x7b9130}, kNoKeyBound{0x7b9110}, kObjectiveStorm{0x7b9180}, kCallStorm{0x7b9174}, kObjectiveManager{0x7b8f90}, kTwoTexts{0x7f9128},
     kConsoleText{0x7b91c8}, kObjectiveComplete{0x7b9230}, kObjectiveFailure{0x7b9218}, kObjectiveActivation{0x7b9200}, kObjectiveIncrement{0x7b91e8}, kObjectiveReminder{0x7b91d0},
     kMissionReset{0x7b929c}, kMissionFailed{0x7b92d4}, kMissionComplete{0x7b92b8};

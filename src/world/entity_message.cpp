@@ -1,4 +1,5 @@
 // Messages of scripts, of animations and of other entities to an enemy.
+#include "world/target.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/entity_life.h"
@@ -58,6 +59,10 @@ uint32_t thrown(AIEntity* e, const ThrowOrder* order) {
     return 1;
 }
 // An attack is on its way: defends itself, or lets the running task answer.
+uint32_t message_of_target(AIEntity* e, uint32_t name, void* data) {
+    const port::Deeper inner(port::AlignedFrame(16, 0x40).depth(8));
+    return uint32_t(Target::message(reinterpret_cast<Target*>(e), name, data));
+}
 uint32_t attack_comes(AIEntity* e, AttackNotice* attack) {
     if (e->flags_504 & AIEntity::AttackAnswered) return 1;
     e->flags_504 |= AIEntity::AttackAnswered;
@@ -87,7 +92,7 @@ uint32_t attack_comes(AIEntity* e, AttackNotice* attack) {
     EntityEvent event{};
     event.other = {attack->unknown_04};
     tell_task(e, original::kAboutToBeAttackedEvent, event);
-    return original::target_message(e, kAttackComes, attack);
+    return message_of_target(e, kAttackComes, attack);
 }
 uint32_t weapon_mark(AIEntity* e, const Mark* m, uint32_t name) {
     AnimationEvent event{};
@@ -199,6 +204,6 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
         return world::voice_mark(static_cast<const AnimationMark*>(data), voice_place(e), 0, voice_of(e), 0);
     default: break;
     }
-    return original::target_message(e, name, data);
+    return message_of_target(e, name, data);
 }
 } // namespace xmn::world

@@ -1,3 +1,4 @@
+#include "world/target.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
@@ -112,7 +113,7 @@ void update_entity(AIEntity* e, float dt) {
     if (near_zero(dt)) return;
     update_armor(e);
     original::update_scene_figure(e->model());
-    original::target_update(e, dt);
+    Target::update(reinterpret_cast<Target*>(e), dt);
     e->flags_504 &= ~AIEntity::AttackAnswered;
     if (!dead(e)) think(e, dt);
     update_tasks(e->tasks.get(), dt);
@@ -201,7 +202,7 @@ void next_turn() {
 
 // ---- the end
 void end_entity(AIEntity* e) {
-    original::target_end(e);
+    Target::beaten(reinterpret_cast<Target*>(e));
     const int loud = !(e->flags_508 & AIEntity::GoesAtOnce);
     e->play_flags |= AIEntity::Leaves;
     const Vec* const where = voice_place(e);

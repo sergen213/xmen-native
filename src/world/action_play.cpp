@@ -1,4 +1,5 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
+#include "world/level_things.h"
 #include "world/entity_life.h"
 #include "world/actions.h"
 #include "world/definitions.h"
@@ -407,7 +408,7 @@ int PlayAnimAction::end(PlayAnimAction* self, AIEntity* entity) {
     return 1;
 }
 static void send_script_command(uint32_t message) {
-    void* const manager = original::find_object(name_hash(0, "ScriptMessageManager"), 0);
+    void* const manager = find_object(name_hash(0, "ScriptMessageManager"), 0);
     if (!manager) return;
     struct Command { uint32_t message, unknown_4; };
     port::Temporary<Command> command;
@@ -703,7 +704,7 @@ int DeathAction::update(DeathAction* self, AIEntity* entity, float dt) {
         }
         self->started = 1;
         self->look = original::look_of(entity);
-        if (entity->definition->body == 2) original::send_script_message(0x878d1c8, nullptr);
+        if (entity->definition->body == 2) send_script_message(0x878d1c8, nullptr);
         return 0;
     }
     if (self->fades) {
