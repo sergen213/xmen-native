@@ -7,12 +7,43 @@ namespace xmn::zge {
 struct ChunkReader;
 struct DepthTable;
 struct LevelGrid;
+struct Particle;
+struct Birth;
+struct Ball;
+Particle* new_particle(EmitterKind*);
+void end_particle(EmitterKind*, Particle*);
+void end_emitter_particle(EmitterKind*, Particle*);
+Particle* begin_again(EmitterKind*, Particle*);
+void set_start(EmitterKind*, addr);
+void set_start_context(EmitterKind*, uint32_t);
+uint32_t start_context(const EmitterKind*);
+void random_angle(const EmitterKind*, int16_t*);
+void random_start(const EmitterKind*, Vector*);
+void begin(EmitterKind*, Birth*, float);
+Particle* add_particle(EmitterKind*, const Birth*);
+Particle* start_plain(EmitterKind*, uint32_t, float);
+Particle* start_turned(EmitterKind*, uint32_t, float);
+Particle* start_geometry(EmitterKind*, uint32_t, float);
+Particle* start_emitter(EmitterKind*, uint32_t, float);
+Particle* start_in_a_row(EmitterKind*, uint32_t, float);
+int32_t start_some(EmitterKind*, uint32_t);
+Vector* place_now(const Particle*, const EmitterKind*, Vector*, Vector*);
+void axes_now(Matrix*, const Vector*, const EmitterKind*, const Particle*);
+void bounce_from_planes(EmitterKind*, void*);
+void bounce_from_ball(EmitterKind*, const Ball*, const float*);
+void bounce_within_ball(EmitterKind*, void*);
+void bounce_within_box(EmitterKind*, void*);
+void follow_path(EmitterKind*, void*);
+void step_kind(EmitterKind*);
+void update_kind(EmitterKind*);
+void update_emitter_kind(EmitterKind*);
+void set_largest_shift(float);
+int draw_emitter(Emitter*);
 void start_particle_memory();
 void release_calls(EmitterKind*);
 void apply_forces(EmitterKind*);
 void add_start_call(EmitterKind*);
 void set_kind_values(EmitterKind*, Buffer*);
-uint32_t material_moves(const EmitterKind*);
 void* material_of_kind(const EmitterKind*);
 Buffer* values_of_kind(const EmitterKind*);
 uint32_t number_28_of_kind(const EmitterKind*);
@@ -109,6 +140,39 @@ constexpr port::Binding kEmitters[] = {
     registers<&release_textures, At::None, At::Esi>(0x4424d0, "zge::release_textures"),
     registers<&release_models, At::None, At::Esi>(0x442510, "zge::release_models"),
 };
+constexpr port::Binding kParticles[] = {
+    function<&random_start>(0x443480, "zge::random_start"),
+    registers<&random_angle, At::None, At::Esi, At::Edx>(0x443e00, "zge::random_angle"),
+    function<&set_start>(0x443e90, "zge::set_start"),
+    function<&set_start_context>(0x443ea0, "zge::set_start_context"),
+    function<&start_context>(0x443eb0, "zge::start_context"),
+    registers<&begin, At::None, At::Edi>(0x443ec0, "zge::begin_particle"),
+    function<&step_kind>(0x4441d0, "zge::step_kind"),
+    function<&start_plain>(0x4445b0, "zge::start_plain"),
+    function<&start_turned>(0x4445e0, "zge::start_turned"),
+    function<&end_particle>(0x444620, "zge::end_particle"),
+    function<&update_kind>(0x444660, "zge::update_kind"),
+    function<&set_largest_shift>(0x444680, "zge::set_largest_shift"),
+    function<&draw_emitter>(0x444690, "zge::draw_emitter"),
+    function<&start_geometry>(0x444870, "zge::start_geometry"),
+    function<&draw_emitter>(0x4448c0, "zge::draw_geometry_emitter"),
+    function<&start_emitter>(0x4448d0, "zge::start_emitter"),
+    function<&end_emitter_particle>(0x444960, "zge::end_emitter_particle"),
+    function<&update_emitter_kind>(0x4449b0, "zge::update_emitter_kind"),
+    function<&start_in_a_row>(0x444c80, "zge::start_in_a_row"),
+    function<&add_particle>(0x444e50, "zge::add_particle"),
+    function<&start_some>(0x445050, "zge::start_some"),
+    registers<&begin_again, At::Eax, At::Ebx, At::Eax>(0x445110, "zge::begin_again"),
+    registers<&place_now, At::Eax, At::Ecx, At::Esi, At::Edi>(0x445190, "zge::place_now"),
+    registers<&axes_now, At::None, At::Esi, At::Eax, At::Ecx>(0x445460, "zge::axes_now"),
+    function<&bounce_from_planes>(0x445910, "zge::bounce_from_planes"),
+    registers<&bounce_from_ball, At::None, At::Eax>(0x445bc0, "zge::bounce_from_ball"),
+    function<&bounce_within_ball>(0x445ea0, "zge::bounce_within_ball"),
+    function<&bounce_within_box>(0x445f60, "zge::bounce_within_box"),
+    function<&follow_path>(0x4460b0, "zge::follow_path"),
+    registers<&set_programs, At::None, At::Eax>(0x446160, "zge::set_programs"),
+    registers<&new_particle, At::Eax, At::Ecx>(0x4a9e40, "zge::new_particle"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> emitter_bindings() { return {kEmitters}; }
+std::vector<std::span<const port::Binding>> emitter_bindings() { return {kEmitters, kParticles}; }
 } // namespace xmn::zge
