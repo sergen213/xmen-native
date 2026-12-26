@@ -1,4 +1,5 @@
 #include "world/entity_life.h"
+#include "world/health_pools.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
 #include "world/task_runner.h"
@@ -27,11 +28,11 @@ void tell_components(AIEntity* e, News::Kind kind, float dt) {
 
 // ---- parts of the update
 void update_armor(AIEntity* e) {
-    if (!original::pool_is_used(&e->pools, kArmor)) return;
+    if (!HealthPools::is_used(health_pools(e), kArmor)) return;
     if (!dead(e)) port::virtual_call<void>(&e->pools, 4, float(port::virtual_call<x87>(&e->damage_interface, 1, 0)), kArmor);
     else {
         port::virtual_call<void>(&e->pools, 3, 0, kArmor);
-        original::set_pool_change(&e->pools, kArmor, 0, 0);
+        HealthPools::set_change(health_pools(e), kArmor, 0, 0);
     }
 }
 void think(AIEntity* e, float dt) {
@@ -209,7 +210,6 @@ void end_entity(AIEntity* e) {
         if (const uint32_t effect = director_named(d, kDeath)) e->call<void>(123, effect, 1);
         if (d->effects) {
             const addr model = e->model();
-            port::call_at_depth(28);                       // boxes of the figure's parts keep what lies on the stack behind their numbers
             original::start_figure_effect(d->effects, d->death_record, model, nullptr, 0x10);
             if (d->scene == name_hash(0, "Bruiser") || d->scene == name_hash(0, "Lancer") || d->scene == name_hash(0, "Slicer")) e->call<void>(63, 0, 0);
         }
@@ -334,11 +334,10 @@ int occupy_place(AIEntity* e, Vec* to, uint32_t place) {
             way = &looks->right;
             break;
         case Left:
-            if (any_side) {                                // The original takes the number of tries for the sign: it lands inside the target and has more tries.
-                const float number = -x87(std::bit_cast<float>(tries));
-                tries = std::bit_cast<int32_t>(number);
-                by = number * x87(sign);
-            } else by = -sign;
+            if (any_side) {                                // the side that was not tried yet
+                sign = -sign;
+                by = sign * x87(distance);
+            } else by = -distance;
             way = &looks->right;
             break;
         case Behind: by = -distance; break;

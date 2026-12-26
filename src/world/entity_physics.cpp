@@ -24,10 +24,8 @@ void append(void* array, addr body) { static_cast<Array<addr>*>(array)->push_bac
 
 // ---- what it hears
 void collides_with_ground(addr listener, const void* contact) {
-    struct Contact { uint32_t unknown_00[4]; float normal[3]; uint32_t unknown_1c[3]; addr body; };
-    static_assert(offsetof(Contact, body) == 0x28);
     AIEntity* const e = listening(listener, kProxyListener);
-    const Contact c = *static_cast<const Contact*>(contact);
+    const auto c = *static_cast<const original::ProxyTouchesBody*>(contact);
     void* const other = original::entity_of_ground(c.body);
     if (other && original::cast<void>(other, original::kCharacterType)) return;
     tell_collision(e, c.normal, guest::to_guest(other));
@@ -36,7 +34,7 @@ void collides_with_other(addr listener, addr mine, void* other, const void*) {
     AIEntity* const e = listening(listener, kProxyListener);
     if (mine != e->physics_proxy) return;
     const addr proxy = guest::to_guest(original::dynamic_cast_to(other, 0, original::kProxyType, original::kEntityProxyType, 0));
-    const addr entity = proxy ? guest::ref<addr>(proxy + 0xb0) : 0;
+    const addr entity = proxy ? original::entity_of_proxy(proxy) : 0;
     if (!entity) return;
     AIEntity* const enemy = original::cast<AIEntity>(guest::ptr(entity), original::kAIEntityType);
     if (e->flags_50c & (AIEntity::UnknownVelocity | AIEntity::Unknown400) && enemy) {
@@ -51,39 +49,34 @@ void collides_with_other(addr listener, addr mine, void* other, const void*) {
     tell_collision(e, nullptr, entity);
 }
 void velocity_for_ground(addr listener, addr, const void* contact, Vec* to) {
-    const addr body = guest::ref<addr>(guest::to_guest(contact) + 0x30);
+    const addr body = static_cast<const original::ProxyPushesBody*>(contact)->body;
     if (!body || original::ignores_ground(body)) return;
     const Vec& v = listening(listener, kProxyListener)->velocity_wanted;
     *to = {v.x, v.y, v.z, 0};
 }
 void phantom_touches(addr listener, void* contact) {
-    struct Contact { uint32_t unknown_00; addr body; uint32_t refused; };
     AIEntity* const e = listening(listener, kPhantomListener);
-    auto* const c = static_cast<Contact*>(contact);
+    auto* const c = static_cast<original::PhantomTouches*>(contact);
     if (e->flags_50c & AIEntity::IgnoresHeroes) return;
-    void* const other = original::entity_of_body(c->body);
+    void* const other = original::entity_of_body(c->shape_place);
     if (other && !(e->flags_50c & AIEntity::IgnoresHeroes) && original::cast<void>(other, original::kCharacterType)) c->refused = 1;
 }
 
 // ---- the ragdoll makes a sound where a bone begins to touch something
 namespace {
-struct Collidable { uint32_t unknown_00[3]; Ptr<Collidable> parent; int32_t owner_offset; uint32_t unknown_14; uint8_t kind; };
-static_assert(offsetof(Collidable, kind) == 0x18);
 int number_of(const AIEntity::RagdollListener* l, void* ragdoll, addr body) {
     const int i = original::ragdoll_body_number(ragdoll, body);
     return i >= 0 && i < int(std::size(l->touches)) ? i : -1;
 }
 }
 void ragdoll_touches(AIEntity::RagdollListener* l, const void* contact) {
-    struct Contact { Ptr<Collidable> first; uint32_t place, unknown_08[2], speed, unknown_14, unknown_18; };
     AIEntity* const e = l->entity.get();
     void* const ragdoll = e->ragdoll.get();
     if (!ragdoll) return;
-    const auto& c = *static_cast<const Contact*>(contact);
-    const Collidable* root = c.first.get();
+    const auto& c = *static_cast<const original::BodyTouches*>(contact);
+    const original::BodyPlace* root = c.first.get();
     while (root->parent) root = root->parent.get();
-    if (root->kind != 1) return;
-    const addr body = guest::to_guest(root) + root->owner_offset;
+    const addr body = root->body();
     if (!body) return;
     const int i = number_of(l, ragdoll, body);
     if (i < 0) return;
@@ -102,10 +95,7 @@ void ragdoll_touches(AIEntity::RagdollListener* l, const void* contact) {
 void ragdoll_leaves(AIEntity::RagdollListener* l, const void* contact) {
     void* const ragdoll = l->entity->ragdoll.get();
     if (!ragdoll) return;
-    const addr pair = guest::ref<addr>(guest::to_guest(contact) + 8);
-    const auto& mine = guest::ref<Collidable>(original::shape_place_of(pair));
-    if (mine.kind != 1) return;
-    const addr body = guest::to_guest(&mine) + mine.owner_offset;
+    const addr body = guest::ref<original::BodyPlace>(original::shape_place_of(static_cast<const original::BodyLeaves*>(contact)->body)).body();
     const int i = body ? number_of(l, ragdoll, body) : -1;
     if (i >= 0 && l->touches[i]) --l->touches[i];
 }
@@ -173,7 +163,7 @@ void collect_bodies(AIEntity* e, void* array) {
     }
 }
 void forget_ignored(addr proxy, addr collidable) {
-    auto& ignored = guest::ref<Array<addr>>(proxy + 0xd0);
+    original::PhysicsArray& ignored = original::ignored_by_proxy(proxy);
     addr* const all = ignored.items.get();
     for (int32_t i = 0; i < ignored.count; ++i) {
         if (all[i] != collidable) continue;

@@ -85,6 +85,56 @@ inline const Vec& gravity_of(addr w) { return guest::ref<Vec>(w + 0x20); }
 inline const Vec& end_of_world(addr w) { return guest::ref<Vec>(w + 0x280); }
 inline addr broad_phase_of(addr w) { return guest::ref<addr>(w + 0x64); }
 inline void find_in_box(addr w, const void* box, void* pairs) { port::virtual_call<void>(guest::ptr(broad_phase_of(w)), 10, box, pairs); }
+inline addr entity_of_proxy(addr p) { return guest::ref<addr>(p + 0xb0); } // the game's own class adds these two
+inline PhysicsArray& ignored_by_proxy(addr p) { return guest::ref<PhysicsArray>(p + 0xd0); }
+inline bool ragdoll_is_built(addr ragdoll) { return guest::ref<addr>(ragdoll + 0x1c) != 0; }
+// ---- what its functions take and what it tells its listeners
+struct BodyPlace {                                         // hkCollidable
+    uint32_t unknown_00[3];
+    Ptr<BodyPlace> parent;
+    int32_t owner_offset;
+    uint32_t unknown_14;
+    uint8_t kind;
+    addr body() const { return kind == 1 ? guest::to_guest(this) + owner_offset : 0; }
+};
+static_assert(offsetof(BodyPlace, kind) == 0x18);
+struct BodyInfo { uint32_t filter; uint8_t unknown_04[0xb0 - 4], motion, unknown_b1[0xf]; }; // hkRigidBodyCinfo
+static_assert(sizeof(BodyInfo) == 0xc0);
+struct ProxyInfo {                                         // hkCharacterProxyCinfo
+    Vec position;
+    uint32_t unknown_10[4];
+    float dynamic_friction, static_friction;
+    uint32_t unknown_28[2];
+    Vec up;
+    float unknown_40, unknown_44;
+    addr phantom;
+    float keep_distance;
+    uint32_t unknown_50, most_planes, unknown_58[10];
+};
+static_assert(offsetof(ProxyInfo, up) == 0x30 && offsetof(ProxyInfo, phantom) == 0x48 && offsetof(ProxyInfo, most_planes) == 0x54);
+struct CharacterInput {                                    // hkCharacterInput
+    float x, z;
+    uint8_t jumps, unknown_09[7];
+    Vec up, forward;
+    uint8_t at_ladder, supported, unknown_32[14];
+    Vec unknown_40, ground_velocity;
+    uint32_t unknown_60[2];
+    float dt, per_second;
+    Vec position, velocity, gravity;
+    addr user;
+    uint32_t unknown_a4[3];
+};
+static_assert(offsetof(CharacterInput, dt) == 0x68 && offsetof(CharacterInput, user) == 0xa0);
+struct StepInfo { float start, end, dt, per_second; };     // hkStepInfo
+struct ProxyConstraint { float plane[4]; Vec velocity; float friction, unknown_24; uint32_t unknown_28, priority, unknown_30, unknown_34[3]; }; // hkSurfaceConstraintInfo
+struct ProxyConstraints { uint32_t unknown_00[18]; Ptr<ProxyConstraint> list; int32_t count; }; // hkCharacterProxy asks with these
+static_assert(sizeof(ProxyConstraint) == 0x40 && offsetof(ProxyConstraints, list) == 0x48);
+struct ProxyTouchesBody { uint32_t unknown_00[4]; float normal[3]; uint32_t unknown_1c[3]; addr body; };
+struct ProxyPushesBody { uint32_t unknown_00[12]; addr body; };
+static_assert(offsetof(ProxyTouchesBody, body) == 0x28 && offsetof(ProxyPushesBody, body) == 0x30);
+struct PhantomTouches { uint32_t unknown_00; addr shape_place; uint32_t refused; };
+struct BodyTouches { Ptr<BodyPlace> first; uint32_t place, unknown_08[2], speed, unknown_14, unknown_18; };
+struct BodyLeaves { uint32_t unknown_00[2]; addr body; };
 // Objects that count their users and remember their size for the way back.
 inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
     const addr memory = allocate_physics_block(bytes, kind);

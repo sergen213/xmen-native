@@ -211,7 +211,6 @@ inline constexpr auto advance_effect = method<void(addr effect, float seconds)>(
 inline constexpr auto rotation_between = plain<void(Vec* to, const Vec* from, const Vec* other, float part)>(0x41c230);
 inline constexpr auto rotation_towards = plain<Vec*(Vec* to, const Vec* up, const Vec* direction)>(0x41cb50);
 inline constexpr auto add_scaled = plain<void(Vec* to, const Vec* from, const Vec* step, float)>(0x410a10);
-inline constexpr auto phase_of_pool = method<uint32_t(addr pools, uint32_t which)>(0x4cef70);
 
 // ---- weapons
 inline constexpr addr kRayWeaponTable = 0x7bcc9c;
@@ -282,8 +281,6 @@ inline constexpr auto fill_target_list = method<void(SharedTargetList*)>(0x519c7
 inline constexpr auto first_target = method<void*(void* targets, addr test)>(0x5e2350);
 inline constexpr auto update_cloth = method<void(void*, float dt)>(0x4e4ee0);
 inline constexpr auto set_ragdoll_part = method<void(void*, float)>(0x46b640);
-inline constexpr auto open_pool = method<void(void* pools, int open, int which)>(0x4cf040);
-inline constexpr auto pool_is_open = method<int(void* pools, int which)>(0x4cf020);
 inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
 inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
 inline uint32_t& level_kind() { return guest::ref<uint32_t>(0x8bd9fc); }
@@ -306,8 +303,6 @@ inline constexpr auto destruct_speech_sound = method<void(addr)>(0x60ae30);
 inline constexpr auto stop_sound_slot = method<void(addr)>(0x60a3c0);
 inline constexpr auto create_speech = plain<addr(AIEntity*)>(0x60b6f0);
 inline constexpr auto delete_speech = plain<void(addr)>(0x60b4b0);
-inline constexpr auto set_pool = method<void(void* pools, uint32_t which, const void* pool)>(0x4d0160);
-inline constexpr auto add_damage_filter = method<void(void* pools, const void* filter)>(0x4cf430);
 inline constexpr auto place_of_name = plain<const Vec*(uint32_t type, uint32_t name)>(0x4350d0);
 inline constexpr auto collision_groups = plain<addr()>(0x41d840);
 inline constexpr auto count_bones = plain<uint32_t(addr skeleton)>(0x45b170);
@@ -395,8 +390,6 @@ inline constexpr auto target_message = method<uint32_t(AIEntity*, uint32_t name,
 inline constexpr auto target_damage = method<int(addr damage_interface, const void* damage, uint32_t)>(0x508180);
 inline constexpr auto target_end = method<void(AIEntity*)>(0x5081c0);
 inline constexpr auto target_update = method<void(AIEntity*, float dt)>(0x508730);
-inline constexpr auto pool_is_used = method<int(void* pools, int which)>(0x4cf090);
-inline constexpr auto set_pool_change = method<void(void* pools, int which, int, int)>(0x4cecf0);
 inline constexpr auto frozen_effect = method<void(addr effects, addr definition, addr model, addr* to, int)>(0x5a4b20);
 inline constexpr auto matrix_facing = plain<void(Matrix* to, const Vec* direction)>(0x4e00d0);
 inline constexpr auto ragdoll_bodies = method<addr(void* ragdoll)>(0x46b5c0); // hkArray
@@ -436,12 +429,7 @@ inline constexpr addr kSabretoothTables[] = {0x7bd084, 0x7bd050, 0x7bd048, 0x7bd
 inline constexpr addr kMagicTable = 0x7bcce0, kQuakeTable = 0x7bcd10, kMultiManType = 0x8279d4;
 inline uint32_t& multiman_type() { return guest::ref<uint32_t>(0x8cd014); }
 inline uint32_t& sabretooth_type() { return guest::ref<uint32_t>(0x8cd018); }
-inline constexpr auto pool_is_empty = method<int(addr pools, uint32_t which)>(0x4cf070);
 inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
-inline constexpr auto construct_enemy = method<void(AIEntity*, const char* name, const void* source)>(0x5293c0);
-inline constexpr auto destruct_enemy = method<void(AIEntity*)>(0x526ef0);
-inline constexpr auto end_enemy = method<void(AIEntity*)>(0x524a70);
-inline constexpr auto occupy_place = method<int(AIEntity*, const Vec* to, addr place)>(0x529fe0);
 inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
 inline constexpr auto game_settings = plain<addr()>(0x611c70);
 inline constexpr auto heal_sabretooth = method<void(AIEntity*, float before, float least, float percent, float, float seconds, float dt)>(0x53f0d0);
@@ -478,8 +466,6 @@ inline constexpr auto construct_reactions = method<void(void*)>(0x4f30b0);
 inline constexpr auto destruct_reactions = method<void(void*)>(0x4f3100);
 inline constexpr auto read_reactions = method<void(void*, const char* path)>(0x4f3f10);
 inline constexpr auto construct_blends = method<addr(addr memory, const char* path)>(0x4cabe0);
-inline constexpr auto read_health_pool = plain<int(void* xml, uint32_t* pool)>(0x4d02e0);
-inline constexpr auto read_damage_filter = plain<int(void* xml, void* filter)>(0x4cf8f0);
 inline constexpr auto prepare_projectile = plain<void(void* weapon)>(0x4da9b0);
 inline constexpr addr kByRank = 0x519800, kByScore = 0x519480, kByKind = 0x519440, kChooseSentinelTarget = 0x519a90, kChooseNightcrawlerTarget = 0x5198c0,
     kChooseGivenTarget = 0x519a30, kChooseColossusTarget = 0x5194e0;
@@ -557,6 +543,17 @@ inline Vec& room_end() { return guest::ref<Vec>(0x8cdeb0); }
 inline constexpr addr kEntityType = 0x8bafd0, kAIEntityType = 0x823058, kCharacterType = 0x82303c, kTargetableDestructibleType = 0x826c30,
     kTargetType = 0x8256dc, kTargetableType = 0x825694, kNightcrawlerType = 0x8276f4, kDamageableType = 0x82512c, kSpawnerType = 0x8250c8;
 template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(dynamic_cast_to(entity, 0, kEntityType, to, 0)); }
+// ---- health
+struct RegisteredPools { addr owner, pools; };
+inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }
+inline int32_t& health_pools_count() { return guest::ref<int32_t>(0x8c15c8); }
+inline int32_t& health_pools_made() { return guest::ref<int32_t>(0x8c15c4); }
+inline int32_t& most_hit_listeners() { return guest::ref<int32_t>(0x8c15c0); }
+inline constexpr addr kHealthPoolsTable = 0x7abf74, kDynamicType = 0x823020, kHexFormat = 0x8002b0, kSilvSamHealthChanged = 0x54b190, kSentinelFrozen = 0x526dd0, kMultiManTired = 0x53ecd0;
+inline constexpr auto read_damage_source = plain<int(void* xml, const char* attribute)>(0x5e75f0);
+inline constexpr auto read_damage_type = plain<int(void* xml, const char* attribute)>(0x5e76e0);
+inline const char* damage_source_attribute() { return guest::ptr<const char>(guest::ref<addr>(0x822fa8)); } // "DamageSource"
+inline const char* damage_type_attribute() { return guest::ptr<const char>(guest::ref<addr>(0x822fac)); }
 } // namespace original
 
 namespace text {

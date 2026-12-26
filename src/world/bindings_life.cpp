@@ -1,4 +1,3 @@
-// Not installed: see bindings.cpp.
 #include "world/bindings.h"
 #include "world/entity_life.h"
 
@@ -89,6 +88,14 @@ constexpr port::Binding kLife[] = {
     method<&combo_time>(0x527be0, "world::combo_time"),
     method<&most_juggles>(0x527bf0, "world::most_juggles"),
     method<&hit_pause>(0x527c00, "world::hit_pause"),
+    function<&create_entity>(0x529fb0, "world::create_entity"),
+    method<&construct_entity>(0x5293c0, "world::construct_entity"),
+    method<&destruct_entity>(0x526ef0, "world::destruct_entity"),
+    method<&create_weapons>(0x5284f0, "world::create_weapons"),
+    method<&occupy_place>(0x529fe0, "world::occupy_place"),
+    method<&entity_message>(0x522f40, "world::entity_message"),
+    method<&end_entity>(0x524a70, "world::end_entity"),
+    method<&start_effect>(0x522710, "world::start_effect"),
 };
 }
 std::vector<std::span<const port::Binding>> life_bindings() { return {kLife}; }

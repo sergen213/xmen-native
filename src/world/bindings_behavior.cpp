@@ -413,6 +413,7 @@ constexpr port::Binding kCombat[] = {
 };
 constexpr port::Binding kTeleport[] = {
     method<&teleport_move_reset>(0x549770, "world::teleport_move_reset"),
+    function<&play_effect_condition>(0x545d30, "world::play_effect_condition"),
     function<&teleport_move_condition>(0x5498e0, "world::teleport_move_condition"),
     function<&teleport_evade_condition>(0x5497c0, "world::teleport_evade_condition"),
     method<&teleport_move_can_start>(0x549930, "world::teleport_move_can_start"),
