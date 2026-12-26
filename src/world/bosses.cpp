@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
 #include "world/bosses.h"
@@ -241,7 +242,7 @@ void quake(QuakeAttack* q, const Vec* place) {
     Local<Vec> there;                                      // of the one before if somebody has no place
     const uint32_t count = near->count;
     for (uint32_t i = 0; i < count; ++i) {
-        void* const entity = original::entity_of_body(original::entity_of_hit_body(near->items.get()[i].second));
+        void* const entity = entity_of_place(original::entity_of_hit_body(near->items.get()[i].second));
         if (!entity) continue;
         const addr at = guest::to_guest(entity);
         bool again = false;

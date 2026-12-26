@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/weapons.h"
 #include "world/definitions.h"
 #include "world/entity.h"
@@ -146,7 +147,7 @@ void attach_gun(ProjectileWeapon* w, AIEntity* owner) {
     if (w->figure_name) {
         w->bone = original::find_bone(w->skeleton, w->bone_name);
         w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
-        w->instance = original::instance_of_figure(w->figure);
+        w->instance = mesh_of_model(guest::ptr<zge::SceneObject>(w->figure));
         original::set_visible(w->figure, 1);
         if (w->instance) original::prepare_instance(w->instance, 0, 1);
         original::attach_figure(w->figure, owner->model(), w->bone);
@@ -233,12 +234,12 @@ void aim_ahead(ProjectileWeapon* w, const Matrix& at, const Vec& turn) {
     w->target_velocity.x = moves.x;
     w->target_velocity.y = moves.y;
     w->target_velocity.z = moves.z;
-    Local<Lead> lead;
+    Local<Shot> lead;
     lead->target = {float(there->x + x87(0)), float(there->y + x87(0)), float(there->z + x87(0)), 0};
     lead->velocity = w->target_velocity;
     lead->from = {float(own->x + x87(0)), float(own->y + x87(0)), float(own->z + x87(0)), 0};
     lead->speed = w->speed;
-    original::find_meeting(&*lead, &*meeting);
+    lead_target(&*lead, &*meeting);
     *way = difference(*meeting, lead->from);
     const float length = length_xzy(*way);
     if (near_zero(length)) *way = original::straight_ahead();

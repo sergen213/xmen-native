@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
 #include "world/sights.h"
@@ -35,7 +36,7 @@ void show_ice(AIEntity* e, const Damage* damage) {
     Local<Vec> direction, middle;
     Local<Matrix> at;
     *direction = {-push.direction.x, -push.direction.y, -push.direction.z, 0};
-    original::matrix_facing(&*at, &*direction);
+    basis_with_up(&*at, &*direction);
     if (!e->definition->freezes_at_origin) {
         original::middle_of(e, &*middle);
         at->position.x = push.place.x - x87(middle->x);

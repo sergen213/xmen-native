@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/weapons_ray.h"
 #include "world/rays.h"
 #include "world/sights.h"
@@ -39,7 +40,7 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
     line.sort();
     for (const RayHit& h : line) {
         found->part = h.part;
-        if (void* const entity = original::entity_of_body(h.body); entity && entity != w->owner.get()) {
+        if (void* const entity = entity_of_place(h.body); entity && entity != w->owner.get()) {
             if (tells) {
                 Local<EntityEvent> event;
                 event->table = original::kAttackCollisionTable;
@@ -82,7 +83,7 @@ void sweep_end(RayWeapon* w, Vec* end) {
         *way = difference(w->goal, w->from);
         normalize_zxy(*way);
         *side = cross(*way, {0, -1, 0, 0});
-        original::turn_about(&*way, &*way, &*side, w->tilt);
+        rotate_about(&*way, &*way, &*side, w->tilt);
         w->axis = cross(*way, *side);
         normalize_xyz(w->axis);
         if (w->to_the_left) negate(w->axis);
@@ -91,12 +92,12 @@ void sweep_end(RayWeapon* w, Vec* end) {
         const float cone = w->properties->aim_cone > w->spread ? w->properties->aim_cone : w->spread;
         const int32_t steps = int16_t(int32_t(float(cone * x87(kStepsPerDegree))));
         if (zge::cosine(float(steps * x87(kRadiansPerStep))) <= inside) {
-            original::turn_about(&w->first_way, &*way, &w->axis, float(w->spread * x87(-0.5f)));
+            rotate_about(&w->first_way, &*way, &w->axis, float(w->spread * x87(-0.5f)));
             stretch(w->first_way, w->length);
         }
         if (w->warning_name && !w->warning) original::hold_effect(&w->warning, effect_without_place(w->warning_name, 0));
     } else if (w->warning) original::end_effect(w->warning);
-    original::turn_about(end, &w->first_way, &w->axis, degrees);
+    rotate_about(end, &w->first_way, &w->axis, degrees);
     end->x = end->x + x87(w->from.x);
     end->y = end->y + x87(w->from.y);
     end->z = end->z + x87(w->from.z);
@@ -441,11 +442,11 @@ void burn(RayWeapon* w, uint8_t on, float) {
         *side = cross(*way, {0, -1, 0, 0});
         const x87 least = -w->error, part = random_part();
         w->tilt = part * (w->error - least) + least;
-        original::turn_about(&*way, &*way, &*side, w->tilt);
+        rotate_about(&*way, &*way, &*side, w->tilt);
         w->axis = cross(*way, *side);
         w->to_the_left = int32_t(next_random()) < 0;
         if (w->to_the_left) negate(w->axis);
-        original::turn_about(&w->first_way, &*way, &w->axis, float(w->spread * x87(-0.5f)));
+        rotate_about(&w->first_way, &*way, &w->axis, float(w->spread * x87(-0.5f)));
         stretch(w->first_way, w->length);
         const x87 once = w->spread / x87(w->duration), speed = once + once;
         w->first_speed = speed;

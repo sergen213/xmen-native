@@ -1,4 +1,5 @@
 // Tasks that fly: up and down, along splines of the level, and in a circle around the target.
+#include "world/aiming.h"
 #include "world/actions.h"
 #include "world/places.h"
 #include "world/sights.h"
@@ -169,7 +170,7 @@ int FlyOnSplineAction::update(FlyOnSplineAction* self, AIEntity* entity, float d
     if (!self->path) return 0;
     Local<Vec> here;
     *here = entity->position();
-    const float t = original::closest_on_path(self->path, &*here, &self->segment, self->unknown_30, 10);
+    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->unknown_30), 10);
     const Vec way = difference(*original::path_place(self->path, t), *here);
     if (!self->on_path) {
         if (!(squared_zyx(way.x, way.y, way.z) <= 1)) {
@@ -272,7 +273,7 @@ int FlyOnSplineVRegAction::update(FlyOnSplineVRegAction* self, AIEntity* entity,
     if (!self->path) return 0;
     Local<Vec> here;
     *here = entity->position();
-    const float t = original::closest_on_path(self->path, &*here, &self->segment, self->unknown_20, 10);
+    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->unknown_20), 10);
     const Vec way = difference(*original::path_place(self->path, t), *here);
     const float off = length_zyx(way);
     const bool near = off <= original::spline_near();

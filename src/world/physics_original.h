@@ -90,12 +90,17 @@ inline PhysicsArray& ignored_by_proxy(addr p) { return guest::ref<PhysicsArray>(
 inline bool ragdoll_is_built(addr ragdoll) { return guest::ref<addr>(ragdoll + 0x1c) != 0; }
 // ---- what its functions take and what it tells its listeners
 struct BodyPlace {                                         // hkCollidable
-    uint32_t unknown_00[3];
+    enum Kind : uint8_t { OfBody = 1, OfPhantom = 2 };
+    addr shape;
+    uint32_t part;
+    Ptr<Matrix> transform;
     Ptr<BodyPlace> parent;
     int32_t owner_offset;
     uint32_t unknown_14;
-    uint8_t kind;
-    addr body() const { return kind == 1 ? guest::to_guest(this) + owner_offset : 0; }
+    uint8_t kind, unknown_19[3];
+    uint32_t filter;                                       // group << 16 | layer
+    addr owner() const { return guest::to_guest(this) + owner_offset; }
+    addr body() const { return kind == OfBody ? owner() : 0; }
 };
 static_assert(offsetof(BodyPlace, kind) == 0x18);
 struct BodyInfo { uint32_t filter; uint8_t unknown_04[0xb0 - 4], motion, unknown_b1[0xf]; }; // hkRigidBodyCinfo
@@ -135,6 +140,24 @@ static_assert(offsetof(ProxyTouchesBody, body) == 0x28 && offsetof(ProxyPushesBo
 struct PhantomTouches { uint32_t unknown_00; addr shape_place; uint32_t refused; };
 struct BodyTouches { Ptr<BodyPlace> first; uint32_t place, unknown_08[2], speed, unknown_14, unknown_18; };
 struct BodyLeaves { uint32_t unknown_00[2]; addr body; };
+struct PlacePair { addr first, second; };                  // hkBroadPhaseHandlePair
+inline constexpr auto place_of_handle = plain<BodyPlace*(addr handle)>(0x4578f0);
+inline int kind_of_phantom(addr p) { return port::virtual_call<int>(guest::ptr(p), 4); }
+enum : int { PhantomOfEntity = 4, ProxyPhantom = 5 };      // the two kinds of the game's own phantoms
+inline void* entity_of_phantom(addr p) { return guest::ptr(guest::ref<addr>(p + 0x130)); }
+inline uint8_t& body_is_fixed(addr b) { return guest::ref<uint8_t>(b + 0x91); }
+inline int kind_of_motion(addr b) { return port::virtual_call<int>(motion_of(b), 2); }
+inline constexpr int kKeyframed = 6;
+inline const Vec& place_of_motion(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0x40); }
+inline constexpr addr kGroupFilterType = 0x825190, kCollisionFilterType = 0x825170;
+inline addr filter_of_world(addr w) { return guest::ref<addr>(w + 0x78); }
+inline constexpr auto layers_collide = method<const uint8_t*(void* group_filter, uint8_t* to, uint32_t a, uint32_t b)>(0x6d6200);
+struct CollisionInput { uint32_t unknown_00[13]; };
+inline const CollisionInput& collision_input_of(addr w) { return guest::ref<Ptr<CollisionInput>>(w + 0x74).operator*(); }
+struct TouchedPlaces { uint32_t unknown_00[2]; struct Item { uint32_t unknown_00[2]; addr place; uint32_t unknown_0c; }; Ptr<Item> items; int32_t count; uint32_t room; Item own[16]; };
+inline constexpr auto construct_touched = method<void(TouchedPlaces*)>(0x4de950);
+inline constexpr auto destruct_touched = method<void(TouchedPlaces*)>(0x4de980);
+inline constexpr auto collect_touched = method<void(void* world, const void* shape_place, const CollisionInput*, TouchedPlaces*)>(0x6f9210);
 // Objects that count their users and remember their size for the way back.
 inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
     const addr memory = allocate_physics_block(bytes, kind);

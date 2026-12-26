@@ -1,4 +1,5 @@
 // An enemy in the physics world: the capsule that walks (a proxy), its phantom, the bodies of its bones and the ragdoll it becomes.
+#include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
@@ -58,7 +59,7 @@ void phantom_touches(addr listener, void* contact) {
     AIEntity* const e = listening(listener, kPhantomListener);
     auto* const c = static_cast<original::PhantomTouches*>(contact);
     if (e->flags_50c & AIEntity::IgnoresHeroes) return;
-    void* const other = original::entity_of_body(c->shape_place);
+    void* const other = entity_of_place(c->shape_place);
     if (other && !(e->flags_50c & AIEntity::IgnoresHeroes) && original::cast<void>(other, original::kCharacterType)) c->refused = 1;
 }
 
@@ -198,12 +199,12 @@ addr has_place(AIEntity* e, const Vec* place, uint32_t by_shape, void* without) 
     Local<Box> box;
     box->low = {float(-x87(radius) + place->x), float(-x87(height) + place->y), float(-x87(radius) + place->z), 0};
     box->high = {float(radius + x87(place->x)), float(0 + x87(place->y)), float(radius + x87(place->z)), 0};
-    if (!by_shape) return original::room_in_physics(&*box, kFilter, 0, nullptr, without);
+    if (!by_shape) return room_in_physics(&*box, kFilter, 0, nullptr, without);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
     at->position = {place->x, float(place->y - e->call<x87>(96)), place->z, 0};
     port::Temporary<Query> query;
     *query = {e->definition->body_shape, -1, guest::to_guest(&*at), 0, 0, 0, 0, -0x14, kFilter};
-    return original::room_in_physics(&*box, kFilter, by_shape, &*query, without);
+    return room_in_physics(&*box, kFilter, by_shape, &*query, without);
 }
 } // namespace xmn::world

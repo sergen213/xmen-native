@@ -1,3 +1,4 @@
+#include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity.h"
 #include "world/health_pools.h"
@@ -348,7 +349,7 @@ void load_animations(Definitions* all, uint32_t library, const char* file) {
         xml->attribute(&*animation, "file");
         xml->attribute(&*name, "hashname");
         Path path;
-        std::snprintf(path->text, sizeof path->text, "Assets/NPCs/NADs/%s", old::file_name(animation->text.get()));
+        std::snprintf(path->text, sizeof path->text, "Assets/NPCs/NADs/%s", file_name(animation->text.get()));
         zge::load_animation(library, path->text, name_hash(0, name->text.get()));
     });
     zge::end_loading();
