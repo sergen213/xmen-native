@@ -3,6 +3,7 @@
 #include "zge/bodies.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/ragdoll.h"
 #include "zge/random.h"
 #include "zge/scene.h"
 #include "zge/entity.h"
@@ -122,7 +123,7 @@ Base base_of(const Director* d, const ScriptObject& o, Matrix* room) {
     if (!p) return {room, kNoTurn, nullptr};
     zge::update(p);
     if (ModelPart* const part = part_of(p, o.relative_part)) {
-        original::bone_matrix(static_cast<ModelInstance*>(p->target.get()), part, room, 0);
+        bone_matrix(static_cast<ModelInstance*>(p->target.get()), part, room, 0);
         if (!is_right_handed(room)) original::turn_x_axis(room, room);
     } else *room = *world_matrix(p);
     return {room, quaternion_of(*room), p};

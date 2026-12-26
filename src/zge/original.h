@@ -5,7 +5,7 @@
 namespace xmn::zge {
 struct Animation;
 struct AnimationListener;
-struct Body;
+struct Emitter;
 struct Camera;
 struct Entity;
 struct GraphicObject;
@@ -37,7 +37,7 @@ inline constexpr addr kRandomState = 0x4bdf178;
 inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
 inline constexpr addr kSceneObjects = 0x49b50c4, kSceneFamilies = 0x49b50c8, kSortedObjects = 0x49b50dc, kNewObjects = 0x49b50e0, kFoundChild = 0x49b50d4;
 inline constexpr addr kSceneFlags = 0x49b50c0, kSceneCall = 0x49b50d0, kSceneReady = 0x49b50e4, kDestroySceneObject = 0x40cc90, kUpdateSceneObjects = 0x40c980, kSceneSource = 0x7f9e74;
-inline constexpr addr kModelsReady = 0x4a47494, kGraphicsReady = 0x4a4803c, kBodyPlacePool = 0x4a4c09c, kBodyPlacesReady = 0x4a4c098, kReadShadow = 0x465e50, kLightsReady = 0x4a552a0;
+inline constexpr addr kModelsReady = 0x4a47494, kGraphicsReady = 0x4a4803c, kEmitterPlacePool = 0x4a4c09c, kEmitterPlacesReady = 0x4a4c098, kReadShadow = 0x465e50, kLightsReady = 0x4a552a0;
 inline constexpr addr kWorldMatrix = 0x49b5080, kEmptyObjectType = 0x85cc50, kNoText = 0x4aaf300;
 inline constexpr addr kCompareObjects = 0x40df90, kObjectName = 0x40dff0;
 inline constexpr addr kNoRun = 0x85cce4;                    // number that no running animation has; its listener is kLooseListener
@@ -133,7 +133,6 @@ inline void start_screen_effects() { port::Original<int()>{"xmen", 0x4b1be0, por
 inline constexpr addr kAnimationScripts = 0x49c5794, kScriptsReady = 0x4aaf408, kScriptHook = 0x4aaf40c, kReadCommands = 0x4aaf414, kScriptCount = 0x4aaf418, kScriptCameraName = 0x4aaf41c, kScriptObject = 0x4aaf420;
 inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4aaf428, kStoredCount = 0x4aaf42c, kStartedCount = 0x4aaf430, kLevelStarts = 0x4aaf438, kStoredAnimations = 0x4bdf180, kStarted = 0x4bdf360;
 inline constexpr addr kReadScript = 0x4234a0, kStartScriptFile = 0x4234c0;
-inline void show_object(GraphicObject* o, uint32_t shown, uint32_t children) { port::Original<void(GraphicObject*, uint32_t, uint32_t)>{"xmen", 0x457670, port::Convention::Cdecl}(o, shown, children); }
 // ---- lists of things to draw ----
 inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawHeapBytes = 0x85cdf0, kDrawHeapName = 0x7fa538, kDrawLists = 0x49cd854, kDrawListsReady = 0x49cd850, kNoTexture = 0x4aaf628, kDrawState = 0x4aaf620, kQuadRoom = 0x49c5858;
 inline void set_world(const Matrix* m) { port::Original<void(addr, const Matrix*)>{"xmen", 0x48a5e0, port::Convention::Stdcall}(guest::ref<addr>(kDrawState), m); }
@@ -220,7 +219,6 @@ using port::At;
 using port::Convention;
 template <class R, class... A> R cdecl_call(addr at, A... args) { return port::Original<R(A...)>{"xmen", at, Convention::Cdecl}(args...); }
 inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
-inline void bone_matrix(ModelInstance* m, ModelPart* part, Matrix* to, uint32_t a) { cdecl_call<void>(0x45b370, m, part, to, a); }
 inline void skin_again(SceneObject* o, uint32_t a, uint32_t children) { cdecl_call<void>(0x457130, o, a, children); }
 inline int can_be_seen(GraphicObject* o) { return port::Original<int(GraphicObject*)>{"xmen", 0x42f320}(o); }
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
@@ -232,6 +230,6 @@ inline SceneObject* scene_object_for(GraphicObject* o, uint32_t a) { return cdec
 inline ModelInstance* find_model(uint32_t name, uint32_t index) { return cdecl_call<ModelInstance*>(0x45acd0, name, index); }
 inline void object_moved(GraphicObject* o) { cdecl_call<void>(0x42ea00, o); }
 inline void set_object_matrix(GraphicObject* o, const Matrix* m) { cdecl_call<void>(0x42e860, o, m); }
-inline Body* copy_body(Body* b, uint32_t a) { return cdecl_call<Body*>(0x441440, b, a); }
-inline void release_body(Body* b) { cdecl_call<void>(0x441340, b); }
+inline Emitter* copy_emitter(Emitter* b, uint32_t a) { return cdecl_call<Emitter*>(0x441440, b, a); }
+inline void release_emitter(Emitter* b) { cdecl_call<void>(0x441340, b); }
 } // namespace xmn::zge::original

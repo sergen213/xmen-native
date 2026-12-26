@@ -10,7 +10,6 @@ using guest::ref;
 using namespace original;
 namespace {
 constexpr addr kSingleBodyTable = 0x7faee4, kBodyLinkTable = 0x7fa1a0;
-constexpr uint32_t kOwner = 1;                           // the property of a body that leads back to its link
 constexpr float kNoTime = 1e-05f;
 void set_axes_only(Matrix* m) { for (Vector& v : m->row) v.w = 0; }
 template <class F> void each_child(const GraphicObject* o, F f) {
@@ -50,7 +49,7 @@ SingleBody* SingleBody::create(GraphicObject* o, RigidBody* b, const Matrix* m) 
     set_place(m);
     body = ptr_to(b);
     follow(0, 0);
-    set_property(b, kOwner, this, 0);
+    set_owner(b, this);
     return this;
 }
 void SingleBody::end() {

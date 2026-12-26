@@ -148,10 +148,86 @@ struct RigidBodyFields {
     uint8_t unknown_90, fixed;
 };
 inline RigidBodyFields& fields(RigidBody* b) { return *reinterpret_cast<RigidBodyFields*>(b); }
+constexpr uint32_t kOwner = 1;                           // the property of a body that leads back to its BodyLink
+inline void set_owner(RigidBody* b, const void* link) {
+    set_property(b, kOwner, link, 0);
+    const auto& all = fields(b).properties;
+    port::garbage(&all.items.get()[all.count - 1].unknown_04, 4); // what was on the stack of the library
+}
 inline void* motion_of(RigidBody* b) { return fields(b).motion.get(); }
 inline const Matrix& transform_of(RigidBody* b) { return guest::ref<Matrix>(fields(b).motion.value + 0x10); }
 inline bool is_fixed(RigidBody* b) { return port::virtual_call<uint32_t>(motion_of(b), 2) == uint32_t(Motion::Fixed); }
 inline void set_speed(RigidBody* b, const Vector* v) { wake(b); port::virtual_call<void>(motion_of(b), 21, v); }
 inline void set_spin(RigidBody* b, const Vector* v) { wake(b); port::virtual_call<void>(motion_of(b), 22, v); }
+inline constexpr auto take_joint = physics<void(void* world, uint32_t* result, void* joint)>(0x6f63f0);
+// ---- ragdolls: a skeleton for the bodies beside the one of the model, and what carries poses from one to the other ----
+struct BonePlace { Vector place; Quaternion turn; Vector scale; }; // hkQsTransform
+struct SkeletonBone { Ptr<const char> name; uint32_t not_root; };
+struct Skeleton {                                        // hkaSkeleton
+    Ptr<int16_t> parents;                                // -1: none
+    int32_t parent_count;
+    Ptr<Ptr<SkeletonBone>> bones;
+    int32_t count;
+    Ptr<BonePlace> rest;                                 // the pose in which it was made
+    int32_t rest_count;
+};
+struct SimpleBonePair { int16_t from, to; uint32_t unknown_04[15]; };
+struct SkeletonPairs {                                   // hkaSkeletonMapperData
+    Ptr<Skeleton> from, to;
+    PhysicsArray<SimpleBonePair> single;
+    PhysicsArray<std::array<uint32_t, 28>> chains;
+    PhysicsArray<uint16_t> unpaired;
+    uint8_t keep_unpaired, unknown_2d[3];
+};
+static_assert(sizeof(SkeletonPairs) == 0x30);
+struct PairSearch {                                      // hkaSkeletonMapperUtils::Params
+    Ptr<Skeleton> from, to;
+    addr compare;
+    PhysicsArray<std::array<uint32_t, 2>> pairs, unknown_18, unknown_24;
+    uint8_t keep_unpaired, unknown_31[3];
+};
+static_assert(sizeof(PairSearch) == 0x34);
+struct Mapper { addr table; uint16_t bytes, users; SkeletonPairs pairs; }; // hkaSkeletonMapper
+static_assert(sizeof(Mapper) == 0x38);
+struct RagdollBodies {                                   // hkaRagdollInstance
+    addr table;
+    uint16_t bytes, users;
+    PhysicsArray<Ptr<RigidBody>> bodies;
+    PhysicsArray<AnyPtr> joints;                         // +14
+    Ptr<Skeleton> skeleton;                              // +20
+};
+struct RagdollPull {                                     // hkaRagdollRigidBodyController: how strongly bodies are pulled into a pose
+    float hierarchy_gain, damping, acceleration_gain, velocity_gain, position_gain, most_speed, most_spin;
+    float snap_gain, snap_most_speed, snap_most_spin, snap_most_distance, snap_most_angle;
+    uint32_t unknown_30[6];
+};
+static_assert(sizeof(RagdollPull) == 0x48);
+enum RagdollKind : uint32_t { kRagdolls = 0xd, kSkeletons = 0x37 };
+using MakeRagdoll = PhysicsArray<Ptr<RigidBody>>;
+inline constexpr auto sort_ragdoll = physics_function<int(MakeRagdoll* bodies, PhysicsArray<AnyPtr>* joints)>(0x7184e0);
+inline constexpr auto skeleton_of_ragdoll = physics_function<Skeleton*(MakeRagdoll* bodies, PhysicsArray<AnyPtr>* joints)>(0x7178e0);
+inline constexpr auto set_rest_from_bodies = physics_function<void(Skeleton*, uint32_t)>(0x6d1df0);
+inline constexpr auto delete_skeleton = physics_function<void(Skeleton*)>(0x717ac0);
+inline constexpr auto make_ragdoll_bodies = physics<RagdollBodies*(addr memory, MakeRagdoll* bodies, PhysicsArray<AnyPtr>* joints, Skeleton*)>(0x7189a0);
+inline constexpr auto make_pull = physics<RagdollPull*(addr memory, RagdollBodies*)>(0x718640);
+inline constexpr auto end_pull = physics<void(RagdollPull*)>(0x7186c0);
+inline constexpr auto restart_pull = physics<void(RagdollPull*)>(0x718520);
+inline constexpr auto pull_to_pose = physics<void(RagdollPull*, float seconds, const BonePlace* pose, const BonePlace* root, uint32_t)>(0x718540);
+inline constexpr auto set_ragdoll_pose = physics<void(RagdollBodies*, const BonePlace* pose, const BonePlace* root)>(0x718780);
+inline constexpr auto ragdoll_pose = physics<void(RagdollBodies*, BonePlace* pose, addr root)>(0x718720);
+inline constexpr auto put_ragdoll = physics<void(RagdollBodies*, void* world, uint32_t fix)>(0x718890);
+inline constexpr auto take_ragdoll = physics<void(RagdollBodies*)>(0x718920);
+inline constexpr addr kNoPlace = 0x85c6b0;               // a BonePlace that changes nothing
+inline constexpr auto find_pairs = physics_function<void(PairSearch*, SkeletonPairs* there, SkeletonPairs* back)>(0x6cf760);
+inline constexpr auto make_mapper = physics<Mapper*(addr memory, const SkeletonPairs*)>(0x6d1ca0);
+inline constexpr auto map_pose = physics_function<void(Mapper*, const BonePlace* from, const BonePlace* rest, BonePlace* to)>(0x6d1570);
+inline constexpr auto find_pair = physics_function<const SimpleBonePair*(int32_t from, const SkeletonPairs*)>(0x6cf660);
+inline constexpr auto place_bones = physics_function<void(int32_t count, const int16_t* parents, const BonePlace* in_parent, BonePlace* to)>(0x6d1eb0);
+inline constexpr auto place_within_parents = physics_function<void(int32_t count, const BonePlace* root, const BonePlace* from, BonePlace* to)>(0x6d1db0);
+inline constexpr auto bone_place = physics<void(BonePlace*, const Matrix*)>(0x70d4f0);
+inline constexpr auto make_joint = physics<void*(addr memory, RigidBody*, RigidBody*, void* limits, uint32_t)>(0x6fd370);
+enum class JointType : uint32_t { LimitedHinge = 2, Ragdoll = 7 };
+inline JointType type_of_joint(void* limits) { return JointType(port::virtual_call<uint32_t>(limits, 3)); }
+inline void report_missing_bones(uint32_t on) { port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b166c)), 3, -1, on); } // hkError
 } // namespace original
 } // namespace xmn::zge

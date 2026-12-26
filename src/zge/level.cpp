@@ -150,7 +150,7 @@ int find_zone_of_object(GraphicObject* o, void*) {      // the file has the numb
     const Pool* const zones = ptr<Pool>(ref<addr>(original::kZonePool));
     Zone* found = nullptr;
     for (Link* l = zones ? zones->used.first.get() : nullptr; l && !found; l = l->next.get())
-        if (auto* const z = reinterpret_cast<Zone*>(static_cast<PoolLink*>(l) + 1); z->unknown_00 == o->unknown_04[1]) found = z;
+        if (auto* const z = reinterpret_cast<Zone*>(static_cast<PoolLink*>(l) + 1); z->name == o->unknown_04[1]) found = z;
     o->unknown_04[1] = guest::to_guest(found);
     return 1;
 }

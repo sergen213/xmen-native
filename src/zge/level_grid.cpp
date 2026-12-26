@@ -149,7 +149,7 @@ void put_into_sectors(GraphicObject* o, uint32_t add, const SectorRange* r) {
 }
 void put_into_sectors(GraphicObject* o, uint32_t add) {
     SectorRange r;
-    sectors_of(&r, reinterpret_cast<const Box*>(&o->unknown_a0[0]));
+    sectors_of(&r, &o->box);
     const auto count = [](const auto& c) { return std::abs(c.to - c.from) + 1; };
     if (count(r.z) * count(r.y) * count(r.x) > kMostSectors) return;
     if (!(o->unknown_04[0] & KnownMark)) {

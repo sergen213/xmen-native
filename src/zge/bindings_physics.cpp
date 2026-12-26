@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/bodies.h"
+#include "zge/ragdoll.h"
 #include "zge/shape_file.h"
 
 namespace xmn::zge {
@@ -24,12 +25,18 @@ READER(read_tree) READER(read_tree_code) READER(read_hinge) READER(read_ragdoll_
 #undef READER
 int read_body_set(ChunkReader*, OuterReading*);
 int read_named_body_set(ChunkReader*, void*);
+Vector* place_in_model_at(const ModelPart*, Vector*);
+void delete_bones(original::Skeleton*);
+void add_active(Ragdoll*);
+void remove_active(Ragdoll*);
+PhysicsArray<Ptr<RigidBody>>* ragdoll_bodies(const Ragdoll*);
 namespace {
 using port::At;
 using port::function;
 using port::function_std;
 using port::method;
 using port::registers;
+using port::registers_std;
 SingleBody* object_of_link(SingleBody* s) { return reinterpret_cast<SingleBody*>(s->object.get()); }
 BodyDescription* copy_description_to(BodyDescription* to, const BodyDescription* from) { copy_description(to, from); return const_cast<BodyDescription*>(from); }
 
@@ -51,7 +58,7 @@ constexpr port::Binding kSingleBodies[] = {
     function<&body_of>(0x457550, "zge::body_of"),
     function<&rigid_body>(0x457580, "zge::rigid_body"),
     function<&object_of>(0x4575d0, "zge::object_of"),
-    function<&entity_of>(0x457610, "zge::entity_of"),
+    function<pick<Entity*(void*)>(&entity_of)>(0x457610, "zge::entity_of"),
     function<&set_in_world>(0x457670, "zge::set_in_world"),
     registers<&create_body, At::Eax, At::Ebx>(0x4576f0, "zge::create_body"),
 };
@@ -101,6 +108,31 @@ constexpr port::Binding kShapeReaders[] = {
     function<&read_ragdoll_joint>(0x4c01f0, "zge::read_ragdoll_joint"),
     function<&mirrored_in_x>(0x4b91d0, "zge::mirrored_in_x"),
 };
+constexpr port::Binding kRagdoll[] = {
+    function<&bone_matrix>(0x45b370, "zge::bone_matrix"),
+    method<plain<&Ragdoll::create>>(0x4690b0, "zge::Ragdoll.create"),
+    method<plain<&Ragdoll::destroy>>(0x469120, "zge::Ragdoll.destroy"),
+    registers<&delete_bones, At::None, At::Esi>(0x469170, "zge::delete_bones"),
+    registers<plain<&Ragdoll::end>, At::None, At::Edi>(0x469200, "zge::Ragdoll.end"),
+    function_std<&place_in_model_at>(0x469460, "zge::place_in_model"),
+    function_std<plain<&Ragdoll::make_bodies>>(0x4694e0, "zge::Ragdoll.make_bodies"),
+    method<plain<&Ragdoll::add_bone>>(0x469c00, "zge::Ragdoll.add_bone"),
+    registers<plain<&Ragdoll::make_skeleton>, At::Eax, At::Edi>(0x469d10, "zge::Ragdoll.make_skeleton"),
+    registers<plain<&Ragdoll::make_mappers>, At::None, At::Eax>(0x469e20, "zge::Ragdoll.make_mappers"),
+    registers_std<plain<&Ragdoll::make>, At::Eax, At::Ecx, At::Eax>(0x46a010, "zge::Ragdoll.make"),
+    method<plain<&Ragdoll::pose>>(0x46a160, "zge::Ragdoll.pose"),
+    method<plain<&Ragdoll::leave>>(0x46a3c0, "zge::Ragdoll.leave"),
+    method<plain<&Ragdoll::follow>>(0x46a940, "zge::Ragdoll.follow"),
+    method<plain<&Ragdoll::lead>>(0x46ada0, "zge::Ragdoll.lead"),
+    method<plain<&Ragdoll::body_of_bone>>(0x46b4f0, "zge::Ragdoll.body_of_bone"),
+    method<plain<&Ragdoll::bone_of_body>>(0x46b550, "zge::Ragdoll.bone_of_body"),
+    method<&ragdoll_bodies>(0x46b5c0, "zge::ragdoll_bodies"),
+    method<plain<&Ragdoll::body_number>>(0x46b5d0, "zge::Ragdoll.body_number"),
+    method<plain<&Ragdoll::set_strength>>(0x46b640, "zge::Ragdoll.set_strength"),
+    method<plain<&Ragdoll::root>>(0x46b670, "zge::Ragdoll.root"),
+    registers<&add_active, At::None, At::Edi>(0x495990, "zge::add_active_ragdoll"),
+    registers<&remove_active, At::None, At::Ebx>(0x4959e0, "zge::remove_active_ragdoll"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> physics_bindings() { return {kSingleBodies, kMatrices, kBodySets, kShapeReaders}; }
+std::vector<std::span<const port::Binding>> physics_bindings() { return {kRagdoll, kSingleBodies, kMatrices, kBodySets, kShapeReaders}; }
 } // namespace xmn::zge
