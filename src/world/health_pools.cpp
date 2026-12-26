@@ -249,8 +249,7 @@ void HealthPools::changed(HealthPools* self, Points* p) {
     const auto pool = uint32_t(p - self->pools);
     const Listener& l = self->listeners[pool];
     if (!l.changed) return;
-    // -1 was meant as "only the last phase", but the test of the bits lets every phase pass.
-    const bool hears = !l.phases || (l.phases == ~0u && p->phase == last) || p->phase > 31 || l.phases >> (p->phase & 31) & 1;
+    const bool hears = !l.phases || p->phase > 31 || l.phases >> (p->phase & 31) & 1;
     if (hears) port::Original<void(addr, uint32_t, int32_t)>::call(l.changed, port::Convention::Cdecl, self->owner, pool, p->phase);
 }
 void HealthPools::lose(HealthPools* self, float by, Points* p) {
@@ -436,13 +435,10 @@ int read_damage_filter(zge::XmlDocument* xml, DamageFilter* to) {
     zge::read_range(xml, "Term", 1, &to->factor, nullptr);
     return 1;
 }
+// "All", "Max" and a number in hexadecimal were meant, but the original has both comparisons the wrong way round: only "All" is understood.
 uint32_t read_phases(zge::XmlDocument* xml, const char* attribute) {
     const Value value(xml, attribute);
-    if (!value || !strcasecmp(value.text(), "All")) return 0;
-    if (!strcasecmp(value.text(), "Max")) return ~0u;
-    port::Temporary<int32_t> bits;
-    zge::original::c_sscanf(value.text(), guest::ptr<const char>(original::kHexFormat), &*bits);
-    return uint32_t(*bits);
+    return value && !strcasecmp(value.text(), "All") ? ~0u : 0;
 }
 addr read_pool_listener(zge::XmlDocument* xml, const char* attribute) {
     const Value value(xml, attribute);

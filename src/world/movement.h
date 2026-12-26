@@ -31,6 +31,26 @@ struct Rail {                                              // ladder, rope, pole
 static_assert(sizeof(Rail) == 0x70);
 struct Teleport { Vec direction, from, to; original::Plane end; float speed; uint32_t flags, unknown_48[2]; };
 static_assert(sizeof(Teleport) == 0x50);
+struct Flight {
+    Vec place;
+    float speed;                                           // 10
+    uint32_t unknown_14[3];
+    Matrix last_axes;                                      // 20
+    float least_speed;                                     // 60
+    float part_of_speed, part_of_animation;                // 64: 0 to 1
+    float shown_pitch, shown_yaw;                          // 6c: for the animation, -1 to 1
+    float acceleration, bonus, bonus_left;                 // 74
+    uint32_t boosts, may_boost;                            // 80
+    float pitch, yaw;                                      // 88: the stick, smoothed
+    float pitch_rate, yaw_rate;                            // 90: degrees a second
+    float pitch_attack, pitch_decay, yaw_attack, yaw_decay; // 98
+    float measured_yaw, measured_pitch, angle;             // a8: of the last step
+    float part_of_yaw, part_of_pitch;                      // b4
+    float free_time;                                       // bc: seconds until he turns away from what is in his way again
+    float stall_time;                                      // c0
+    uint32_t unknown_c4[7];
+};
+static_assert(sizeof(Flight) == 0xe0 && offsetof(Flight, pitch) == 0x88 && offsetof(Flight, stall_time) == 0xc0);
 struct Movement {
     Vec slide;                                             // the fall that adds up while nothing holds him
     enum Gait : uint32_t { Walks, Jogs, Runs, Stops };
@@ -48,7 +68,7 @@ struct Movement {
     uint32_t unknown_130[12];
     Vec unknown_160;                                       // of Throwback
     uint32_t unknown_170[12];
-    uint8_t flight[0xe0];                                  // 1a0: of Iceman
+    Flight flight;                                         // 1a0: of Iceman
     Contacts contacts;                                     // 280
     uint32_t unknown_300[16];
     Move state, previous_state;                            // 340
@@ -85,7 +105,7 @@ struct Movement {
 static_assert(offsetof(Movement, teleport) == 0xe0 && offsetof(Movement, push) == 0x90 && offsetof(Movement, flight) == 0x1a0 && offsetof(Movement, contacts) == 0x280 && offsetof(Movement, state) == 0x340);
 static_assert(offsetof(Movement, axes) == 0x380 && offsetof(Movement, unknown_434) == 0x434 && offsetof(Movement, rail) == 0x450 && offsetof(Movement, wall_normal) == 0x500);
 static_assert(offsetof(Movement, state_time) == 0x520 && offsetof(Movement, unknown_594) == 0x594 && offsetof(Movement, impulse) == 0x5a0 && sizeof(Movement) == 0x5b0);
-struct Stick { uint8_t unknown_00[9], command, action, unknown_0b[0xf0 - 11]; float x, y; }; // commands of the player
+struct Stick { uint8_t unknown_00[8], pad, command, action, unknown_0b[0xf0 - 11]; float x, y; }; // commands of the player
 struct MovingHero {
     addr table;
     uint8_t unknown_004[0xc0 - 4];
@@ -103,11 +123,13 @@ struct MovingHero {
     uint32_t unknown_d60[4];
     addr phantom;                                          // d70
     uint32_t untouchable;
-    uint8_t unknown_d78[0xf34 - 0xd78], fury, unknown_f35[3];
+    uint8_t unknown_d78[0xf34 - 0xd78], fury, unknown_f35[0x1508 - 0xf35];
+    uint32_t has_hit, unknown_150c[5];                     // 1508: of Iceman: something in his way, and its normal
+    Vec hit_normal;
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
 };
 static_assert(offsetof(MovingHero, movement) == 0xd0 && offsetof(MovingHero, blows) == 0x4dc && offsetof(MovingHero, root_motion) == 0xcd0);
-static_assert(offsetof(MovingHero, stick_axes) == 0xd20 && offsetof(MovingHero, phantom) == 0xd70 && offsetof(MovingHero, fury) == 0xf34);
+static_assert(offsetof(MovingHero, stick_axes) == 0xd20 && offsetof(MovingHero, phantom) == 0xd70 && offsetof(MovingHero, fury) == 0xf34 && offsetof(MovingHero, hit_normal) == 0x1520);
 
 void set_move(MovingHero*, Move);
 void end_move(MovingHero*);
@@ -153,6 +175,24 @@ void go_on_rail(MovingHero*, float dt);
 void pole_velocity(MovingHero*, float dt, Vec* to, Rail*);
 void move_on_pole(MovingHero*, float dt);
 void turn_on_pole(MovingHero*, float dt);
+
+// ---- moves_flight.cpp
+int start_flight(MovingHero*);
+void end_flight(MovingHero*, uint32_t next);
+void control_flight(MovingHero*, float dt);
+void fly(MovingHero*, float dt);
+int start_stall(MovingHero*);
+void control_stall(MovingHero*, float dt);
+void fly_in_stall(MovingHero*, float dt);
+void fall_in_stall(MovingHero*, float dt);
+x87 curve(float low, float middle, float high, float at);
+void choose_rates(MovingHero*, float dt);
+void turn_away(MovingHero*, float dt);
+void avoid_walls(MovingHero*, float dt);
+void limit_pitch(MovingHero*, float dt);
+void steer(MovingHero*, float dt);
+void measure_turns(MovingHero*, float dt);
+void stretch_stick(float* x, float* y);                    // from a circle to a square
 
 // ---- moves_teleport.cpp
 int start_teleport(MovingHero*);

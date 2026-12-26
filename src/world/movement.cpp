@@ -15,7 +15,7 @@ template <class... A> void run(Move state, Function f, A... args) {
 // ---- the mover
 Movement* Movement::construct(Movement* m, addr) {
     m->teleport = {};
-    std::memset(m->flight, 0, sizeof m->flight);
+    m->flight = {};
     m->unknown_598 = 0;
     m->state = m->previous_state = Move::None;
     for (float& f : m->unknown_410) f = 1;

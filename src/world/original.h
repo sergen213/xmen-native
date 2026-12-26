@@ -591,13 +591,52 @@ inline constexpr auto material_number = plain<uint32_t(addr shape_place, uint32_
 inline constexpr auto find_material = plain<addr(addr owner, uint32_t number)>(0x4dc680);
 inline constexpr auto byte_property = plain<uint8_t(addr properties, int kind, uint32_t at)>(0x4349d0);
 inline constexpr auto touches_itself = method<int(addr proxy, uint32_t)>(0x4cd350);
+namespace flight {                                         // settings "Iceman.Fly..."
+inline float at(addr a) { return guest::ref<float>(a); }
+inline float control_exponential() { return at(0x8c850c); }
+inline float least_speed() { return at(0x8c8524); }
+inline float most_speed() { return at(0x8c853c); }
+inline float most_pitch_up() { return at(0x8c856c); }
+inline float most_pitch_down() { return at(0x8c8584); }
+inline float gravity_up() { return at(0x8c859c); }
+inline float gravity_down() { return at(0x8c85b4); }
+inline float air_resistance() { return at(0x8c85cc); }
+inline float turn_drag() { return at(0x8c85e4); }
+inline float least_speed_braking() { return at(0x8c85fc); }
+inline float brake() { return at(0x8c8614); }
+struct Rate { addr low, high; float operator()(float part) const { return (at(high) - zge::x87(at(low))) * part + at(low); } }; // by speed
+inline constexpr Rate kYaw{0x8c862c, 0x8c86bc}, kPitch{0x8c8644, 0x8c86d4}, kYawAttack{0x8c865c, 0x8c86ec}, kYawDecay{0x8c8674, 0x8c8704}, kPitchAttack{0x8c868c, 0x8c871c}, kPitchDecay{0x8c86a4, 0x8c8734};
+inline float bonus_decay() { return at(0x8c874c); }
+inline float bonus_timeout() { return at(0x8c8764); }
+inline constexpr addr kStartUp = 0x8c877c, kAcceleration = 0x8c87c4; // three each, for low, medium and high speed
+inline float shown_yaw_attack() { return at(0x8c880c); }
+inline float shown_yaw_decay() { return at(0x8c8824); }
+inline float shown_pitch_attack() { return at(0x8c883c); }
+inline float shown_pitch_decay() { return at(0x8c8854); }
+inline float stall_gravity() { return at(0x8c8be0); }
+inline float stall_begins() { return at(0x8c8bf8); }
+inline float stall_yaw() { return at(0x8c8c10); }
+inline float stall_yaw_attack() { return at(0x8c8c28); }
+inline float stall_yaw_decay() { return at(0x8c8c40); }
+inline float most_animation_speed() { return at(0x8c5230); }
+inline float least_animation_speed() { return at(0x8c5248); }
+inline float turn_away_rate() { return at(0x8c811c); }
+inline constexpr auto look_around = method<void(void* iceman, float dt)>(0x5d2b90);
+inline constexpr auto read_aim = method<int(void* iceman, uint32_t which, Vec* place, Vec* normal)>(0x5d0430);
+inline constexpr auto signed_power = plain<x87(float, float)>(0x5d0570);
+inline constexpr auto switch_trail = method<void(void* iceman, uint32_t on)>(0x5d2b10);
+inline constexpr auto button_mask = method<uint32_t(void* commands, uint32_t action)>(0x5824c0);
+inline constexpr auto time_held = method<x87(void* commands, uint32_t action, uint32_t)>(0x5824d0);
+inline constexpr auto is_pressed = plain<bool(uint32_t mask, uint32_t pad)>(0x4cdb30);
+inline uint32_t stick_is_inverted() { return guest::ref<uint32_t>(game_settings() + 0x34); }
+}
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }
 inline int32_t& health_pools_count() { return guest::ref<int32_t>(0x8c15c8); }
 inline int32_t& health_pools_made() { return guest::ref<int32_t>(0x8c15c4); }
 inline int32_t& most_hit_listeners() { return guest::ref<int32_t>(0x8c15c0); }
-inline constexpr addr kHealthPoolsTable = 0x7abf74, kDynamicType = 0x823020, kHexFormat = 0x8002b0, kSilvSamHealthChanged = 0x54b190, kSentinelFrozen = 0x526dd0, kMultiManTired = 0x53ecd0;
+inline constexpr addr kHealthPoolsTable = 0x7abf74, kDynamicType = 0x823020, kSilvSamHealthChanged = 0x54b190, kSentinelFrozen = 0x526dd0, kMultiManTired = 0x53ecd0;
 inline constexpr auto read_damage_source = plain<int(void* xml, const char* attribute)>(0x5e75f0);
 inline constexpr auto read_damage_type = plain<int(void* xml, const char* attribute)>(0x5e76e0);
 inline const char* damage_source_attribute() { return guest::ptr<const char>(guest::ref<addr>(0x822fa8)); } // "DamageSource"

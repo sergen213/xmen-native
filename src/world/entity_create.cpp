@@ -5,6 +5,7 @@
 #include "world/sights.h"
 #include "world/task_runner.h"
 #include "world/teams.h"
+#include "world/weapons.h"
 #include "world/weapons_melee.h"
 #include "world/weapons_ray.h"
 #include <cstring>
@@ -272,6 +273,7 @@ void set_camera(AIEntity* e) {
 }
 }
 AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at) {
+    const UnsetEffectFlags unset;
     const auto& source = *static_cast<const EntitySource*>(source_at);
     original::construct_target(e, name, source_at);
     e->on_radar = (e->on_radar & ~0xffu) | 1;

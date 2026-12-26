@@ -19,7 +19,7 @@ struct HealthPools {
         float most, now, change, collected, health_change;
         float limits[8];                                   // parts of `most`, falling
     };
-    struct Listener { addr changed; uint32_t phases; };    // for one pool; which phases it hears of: bits, 0: all, -1: the last
+    struct Listener { addr changed; uint32_t phases; };    // for one pool; which phases it hears of: bits, 0: all
     struct Filter {
         enum Flag : uint8_t { OfPool = 1, OfSource = 2, OfType = 4, ChangesMatch = 8, ChangesAmount = 0x10, On = 0x40, Last = 0x80 };
         uint8_t flags;
