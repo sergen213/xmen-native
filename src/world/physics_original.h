@@ -158,6 +158,21 @@ struct TouchedPlaces { uint32_t unknown_00[2]; struct Item { uint32_t unknown_00
 inline constexpr auto construct_touched = method<void(TouchedPlaces*)>(0x4de950);
 inline constexpr auto destruct_touched = method<void(TouchedPlaces*)>(0x4de980);
 inline constexpr auto collect_touched = method<void(void* world, const void* shape_place, const CollisionInput*, TouchedPlaces*)>(0x6f9210);
+// Collects what a capsule touches (xmenCharacterProxyCdPointCollector); on the stack.
+struct PointCollector {
+    addr table;
+    float early_out;
+    uint32_t unknown_08[2];
+    Ptr<PlaneOfProxy> items;
+    int32_t count;
+    uint32_t room, unknown_1c;
+    PlaneOfProxy own[8];
+    addr proxy;                                            // 1a0
+    uint32_t unknown_1a4[3];
+};
+static_assert(offsetof(PointCollector, own) == 0x20 && offsetof(PointCollector, proxy) == 0x1a0);
+inline constexpr auto collect_support = method<void(addr proxy, PointCollector*)>(0x711ac0);
+inline constexpr addr kPointCollectorTable = 0x7ab540;
 // Objects that count their users and remember their size for the way back.
 inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
     const addr memory = allocate_physics_block(bytes, kind);

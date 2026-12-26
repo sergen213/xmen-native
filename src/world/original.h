@@ -553,7 +553,44 @@ inline constexpr auto remember_direction = plain<void(void* hero, const Vec*)>(0
 inline constexpr auto respawn_hero = method<void(void* hero, const char* reason)>(0x5ce0f0);
 inline const char* fell_out_of_level() { return guest::ptr<const char>(0x7ab394); }
 inline constexpr auto turn_axes_about = plain<void(Matrix*, const Vec* axis, float degrees)>(0x4ebe00);
-inline constexpr auto start_jump = plain<void(void* hero)>(0x4eb310);
+enum GroundSetting : addr { kGroundTurnSpeed = 0x8c8a60, kGroundAcceleration = 0x8c8aa8, kJogSpeed = 0x8c88c8, kStrafeSpeed = 0x8c8a18, kGravityOnGround = 0x8c8af0, kJumpSpeed = 0x8c82b0 };
+inline float hero_setting(GroundSetting which, int32_t hero) { return guest::ref<float>(which + uint32_t(hero) * 0x18); }
+inline float climb_speed() { return guest::ref<float>(0x8c7288); }
+inline float push_at_ladder_top() { return guest::ref<float>(0x8c72d0); }
+inline uint32_t& climb_animation() { return guest::ref<uint32_t>(0x8c8500); } // 0: none, 1: up, 2: down
+inline float least_slope_to_turn() { return guest::ref<float>(0x8c7210); }
+inline float slow_rail_angle() { return guest::ref<float>(0x8c7150); }
+inline float slow_rail_factor() { return guest::ref<float>(0x8c7168); }
+inline float pole_speed() { return guest::ref<float>(0x8c73c0); }
+inline float hero_fall() { return guest::ref<float>(0x8bd8ac); }
+inline float slow_stick() { return guest::ref<float>(0x8c5e04); }     // of Wolverine: below it he walks
+inline float walk_least() { return guest::ref<float>(0x8c8b38); }
+inline float walk_most() { return guest::ref<float>(0x8c8b50); }
+inline float run_least() { return guest::ref<float>(0x8c8b68); }
+inline float run_most() { return guest::ref<float>(0x8c8b80); }
+inline float run_in_fury() { return guest::ref<float>(0x8c8b98); }
+inline float zero_gravity_turn() { return guest::ref<float>(0x8c8c70); }
+inline float& aimed_distance() { return guest::ref<float>(0x8c8df0); }
+inline float teleport_speed_limit() { return guest::ref<float>(0x8c8e20); }
+inline constexpr auto numbered_animation = plain<addr(uint32_t)>(0x4caa40);
+inline constexpr auto play_animation_of_kind = plain<void(void* hero, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4cba30);
+inline constexpr auto move_hero_phantom = method<void(void* hero)>(0x5ce010);
+inline constexpr auto set_hero_flag_2 = method<void(void* hero, uint32_t)>(0x5cc6b0);
+inline constexpr auto hero_is_supported = method<int(void* hero)>(0x5cde30);
+inline constexpr auto turn_hero = method<void(void* hero, const Matrix*)>(0x5cd380);
+inline constexpr auto quick_teleport_speed = plain<x87()>(0x5d5f60);
+inline constexpr auto find_rail = plain<int(void* hero, void* rail, void* unknown, addr phantom, int, int, int, uint32_t kinds, int)>(0x4de9c0);
+inline constexpr auto respawn_hero_for = method<void(void* hero, const char* reason)>(0x5ce0f0);
+inline const char* you_died() { return guest::ptr<const char>(0x7b68e8); }
+struct Plane { Vec normal; };                              // w: its distance
+inline constexpr auto plane_distance = plain<x87(const Plane*, const Vec* place)>(0x44c7c0);
+inline constexpr auto construct_plane = plain<void(Plane*, const Vec* place, const Vec* normal)>(0x44c7e0);
+inline constexpr auto closest_on_segment = plain<void(Vec* to, const Vec* from, const Vec* until, const Vec* place)>(0x44ca90);
+inline constexpr auto material_owner = plain<addr(addr shape_place)>(0x4575d0);
+inline constexpr auto material_number = plain<uint32_t(addr shape_place, uint32_t part)>(0x4578d0);
+inline constexpr auto find_material = plain<addr(addr owner, uint32_t number)>(0x4dc680);
+inline constexpr auto byte_property = plain<uint8_t(addr properties, int kind, uint32_t at)>(0x4349d0);
+inline constexpr auto touches_itself = method<int(addr proxy, uint32_t)>(0x4cd350);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }

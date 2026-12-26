@@ -14,24 +14,40 @@ struct Contacts {                                          // what the capsule o
     addr entity;                                           // the first one
     uint32_t on_floor, at_wall, any, unknown_18, unknown_1c, unknown_20, has_normal, unknown_28[2];
     Vec normal;                                            // of the walls that never move, their mean
-    uint32_t unknown_40[12];
+    uint32_t ground;                                       // 40: 2: a slope; its normal
+    uint32_t unknown_44[3];
+    Vec ground_normal;                                     // 50
+    uint32_t unknown_60[4];
     uint32_t floor_part;
     addr floor;                                            // shape
     uint32_t wall_part;
     addr wall;
 };
 static_assert(sizeof(Contacts) == 0x80 && offsetof(Contacts, floor_part) == 0x70);
+struct Rail {                                              // ladder, rope, pole, line to slide on
+    uint32_t unknown_00[8];
+    Vec first, second, direction, normal, place;           // place: the nearest one to him
+};
+static_assert(sizeof(Rail) == 0x70);
+struct Teleport { Vec direction, from, to; original::Plane end; float speed; uint32_t flags, unknown_48[2]; };
+static_assert(sizeof(Teleport) == 0x50);
 struct Movement {
-    Vec slide;                                             // velocity of the state FallNoControlRoot
-    uint32_t unknown_010[12];
+    Vec slide;                                             // the fall that adds up while nothing holds him
+    enum Gait : uint32_t { Walks, Jogs, Runs, Stops };
+    uint32_t gait, landed, unknown_018[2];                 // 10
+    Vec unknown_020, wish;                                 // wish: where the player wants to go
     float slide_time;                                      // 40: since the last contact
-    uint32_t unknown_044[19];
+    uint32_t unknown_044, unknown_048[7], unknown_064, unknown_068[6], unknown_080, unknown_084, unknown_088[2];
     Vec push, line;                                        // 90; line: the only direction that FallSideControl allows
     uint32_t unknown_0b0, wall_tap;
     float gravity;                                         // b8: factor
     uint8_t faces_place, moves_to_place, unknown_0be[2];
     Vec wanted_place;                                      // c0
-    uint32_t unknown_0d0[4], unknown_0e0[20], unknown_130[28];
+    uint32_t unknown_0d0[4];
+    Teleport teleport;                                     // e0
+    uint32_t unknown_130[12];
+    Vec unknown_160;                                       // of Throwback
+    uint32_t unknown_170[12];
     uint8_t flight[0xe0];                                  // 1a0: of Iceman
     Contacts contacts;                                     // 280
     uint32_t unknown_300[16];
@@ -47,10 +63,9 @@ struct Movement {
     float unknown_410[4];
     uint32_t unknown_420[5], unknown_434, unknown_438;
     float air_time, speed;                                 // 43c
-    uint32_t unknown_444[3];
-    uint8_t unknown_450[0x20];
-    Vec top, bottom;                                       // 470: of a ladder
-    uint32_t unknown_490[28];
+    uint8_t walks, unknown_445[11];
+    Rail rail;                                             // 450
+    uint32_t unknown_4c0[16];
     Vec wall_normal;                                       // 500
     uint32_t unknown_510[4];
     float state_time;                                      // 520
@@ -67,21 +82,32 @@ struct Movement {
     static void set_axes(Movement*, const Matrix*);
     static void set_velocity(Movement*, const Vec*);
 };
-static_assert(offsetof(Movement, unknown_0e0) == 0xe0 && offsetof(Movement, flight) == 0x1a0 && offsetof(Movement, contacts) == 0x280 && offsetof(Movement, state) == 0x340);
-static_assert(offsetof(Movement, axes) == 0x380 && offsetof(Movement, unknown_434) == 0x434 && offsetof(Movement, top) == 0x470 && offsetof(Movement, wall_normal) == 0x500);
+static_assert(offsetof(Movement, teleport) == 0xe0 && offsetof(Movement, push) == 0x90 && offsetof(Movement, flight) == 0x1a0 && offsetof(Movement, contacts) == 0x280 && offsetof(Movement, state) == 0x340);
+static_assert(offsetof(Movement, axes) == 0x380 && offsetof(Movement, unknown_434) == 0x434 && offsetof(Movement, rail) == 0x450 && offsetof(Movement, wall_normal) == 0x500);
 static_assert(offsetof(Movement, state_time) == 0x520 && offsetof(Movement, unknown_594) == 0x594 && offsetof(Movement, impulse) == 0x5a0 && sizeof(Movement) == 0x5b0);
-struct Stick { uint8_t unknown_00[0xf0]; float x, y; };    // commands of the player
+struct Stick { uint8_t unknown_00[9], command, action, unknown_0b[0xf0 - 11]; float x, y; }; // commands of the player
 struct MovingHero {
     addr table;
     uint8_t unknown_004[0xc0 - 4];
     uint32_t who, flags, unknown_0c8[2];                   // 0: Wolverine
     Ptr<Movement> movement;
     Ptr<Stick> commands;
-    uint8_t unknown_0d8[0xd20 - 0xd8];
+    uint8_t unknown_0d8[0x4dc - 0xd8];
+    struct Blows { uint32_t unknown_00[4], running; };
+    Ptr<Blows> blows;                                      // 4dc
+    uint8_t unknown_4e0[0xcd0 - 0x4e0];
+    struct RootMotion { uint32_t unknown_00[28]; Vec velocity; };
+    Ptr<RootMotion> root_motion;                           // cd0: of the animation
+    uint8_t unknown_cd4[0xd20 - 0xcd4];
     Matrix stick_axes;                                     // what the directions of the stick mean
+    uint32_t unknown_d60[4];
+    addr phantom;                                          // d70
+    uint32_t untouchable;
+    uint8_t unknown_d78[0xf34 - 0xd78], fury, unknown_f35[3];
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
 };
-static_assert(offsetof(MovingHero, movement) == 0xd0 && offsetof(MovingHero, stick_axes) == 0xd20);
+static_assert(offsetof(MovingHero, movement) == 0xd0 && offsetof(MovingHero, blows) == 0x4dc && offsetof(MovingHero, root_motion) == 0xcd0);
+static_assert(offsetof(MovingHero, stick_axes) == 0xd20 && offsetof(MovingHero, phantom) == 0xd70 && offsetof(MovingHero, fury) == 0xf34);
 
 void set_move(MovingHero*, Move);
 void end_move(MovingHero*);
@@ -95,6 +121,49 @@ void square_axes(Vec* right, Vec* up, Vec* forward);       // right and up anew,
 void copy_stick_axes(MovingHero*, Matrix* to);
 void set_flag_8(MovingHero*, uint32_t on);
 
+// ---- moves_ground.cpp
+int start_walk(MovingHero*);
+void end_walk(MovingHero*);
+void walk(MovingHero*, float dt);
+void follow_ground(MovingHero*);                           // stands upright on it
+void stop_with_blend(MovingHero*);
+void start_jump(MovingHero*);
+int may_step(MovingHero*, uint32_t unknown);
+void clear_push_of(MovingHero*);
+int stands_on_floor(MovingHero*);
+int clear_throwback(MovingHero*);
+void move_in_fight(MovingHero*, float dt);
+void turn_without_gravity(MovingHero*, float dt);
+void face_direction(MovingHero*, const Vec*);
+
+// ---- moves_rail.cpp
+void nearest_on_rail(const Vec* place, Rail*);
+int is_past_end(const Rail*, const Vec* place);
+int hold_ladder(MovingHero*);
+int start_climb(MovingHero*);
+void end_climb(MovingHero*);
+void climb(MovingHero*, float dt);
+void climb_on(MovingHero*, float dt);
+void play_climb_still(MovingHero*);
+void play_climb_down(MovingHero*);
+int hold_rail(MovingHero*);
+int start_rail(MovingHero*);
+void end_rail(MovingHero*);
+void go_on_rail(MovingHero*, float dt);
+void pole_velocity(MovingHero*, float dt, Vec* to, Rail*);
+void move_on_pole(MovingHero*, float dt);
+void turn_on_pole(MovingHero*, float dt);
+
+// ---- moves_teleport.cpp
+int start_teleport(MovingHero*);
+void end_teleport(MovingHero*, uint32_t next);
+void go_by_teleport(MovingHero*, float dt);
+int is_teleporting(MovingHero*);
+int aim_teleport(MovingHero*, const Vec* direction, float distance); // 0: too near
+int teleport_quickly(MovingHero*, const Vec* direction, float distance, uint32_t aims);
+int has_teleported(Movement*);
+
+// ---- in the air
 int start_air(MovingHero*);
 void turn_in_air(MovingHero*, float dt);
 void move_in_air(MovingHero*, float dt);

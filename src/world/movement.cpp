@@ -1,31 +1,20 @@
-#include "world/movement.h"
+#include "world/movement_tools.h"
 #include "world/aiming.h"
 #include "zge/entity.h"
 #include <cstring>
 
 namespace xmn::world {
+using namespace moves;
 namespace {
-constexpr Vec kDownwards{0, -1, 0, 0};                     // y points down
-zge::Vector* engine(Vec* v) { return reinterpret_cast<zge::Vector*>(v); }
-zge::Matrix* engine(Matrix* m) { return reinterpret_cast<zge::Matrix*>(m); }
-void put(Vec& to, const Vec& v) { to.x = v.x, to.y = v.y, to.z = v.z; }
-void scale(Vec& v, x87 by) { v.x = v.x * by, v.y = v.y * by, v.z = v.z * by; }
-x87 dot_zyx(const Vec& a, const Vec& b) { return a.z * x87(b.z) + a.y * x87(b.y) + a.x * x87(b.x); }
-void normalize_xyz(Vec& v) { normalize(v, root(squared_xyz(v.x, v.y, v.z))); }
-float speed_xyz(const Vec& v) { return root(squared_xyz(v.x, v.y, v.z)); }
-bool is_small(x87 v) { return near_zero(float(v)); }
 enum Function : uint32_t { Start, End, Control, Accelerate, Go, After };
 template <class... A> void run(Move state, Function f, A... args) {
     if (const addr at = original::movement_state(uint32_t(state), f)) port::Original<void(A...)>::call(at, port::Convention::Cdecl, args...);
-}
-Vec cross(const Vec& a, const Vec& b) {
-    return {float(x87(a.y) * b.z - x87(b.y) * a.z), float(x87(a.z) * b.x - x87(b.z) * a.x), float(x87(a.x) * b.y - x87(b.x) * a.y), 0};
 }
 }
 
 // ---- the mover
 Movement* Movement::construct(Movement* m, addr) {
-    std::memset(m->unknown_0e0, 0, 0x50);
+    m->teleport = {};
     std::memset(m->flight, 0, sizeof m->flight);
     m->unknown_598 = 0;
     m->state = m->previous_state = Move::None;
@@ -36,7 +25,7 @@ Movement* Movement::construct(Movement* m, addr) {
     m->place = m->velocity = m->last_place = m->last_velocity = {};
     m->turn_sideways = m->turn_down = m->unknown_3e8[0] = m->unknown_3e8[1] = 0;
     m->air_time = m->speed = 0;
-    m->top = m->bottom = {};
+    m->rail.first = m->rail.second = {};
     m->unknown_530 = 0;
     m->state_time = 0;
     m->unknown_594 = 0.400000006f;
@@ -196,22 +185,6 @@ void collect_contacts(MovingHero* h, addr proxy) {
 
 // ---- in the air
 namespace {
-float setting(MovingHero* h, original::HeroSetting which) { return original::hero_setting(which, original::index_of_hero(h)); }
-float angle_between(float cosine) { return absolute(float(int16_t(zge::angle_of_cosine(cosine)) * x87(kDegreesPerStep))); }
-float cosine_of(x87 v) { return v < 1 ? v > -1 ? v : x87(-1) : x87(1); }
-// Turns towards a direction, by so many degrees at most.
-void turn_to(Movement* m, const Vec& way, x87 cosine, float most) {
-    Vec& ahead = m->axes.forward;
-    if (!(angle_between(cosine_of(cosine)) > most)) {
-        Local<Vec> to;
-        *to = way;
-        return Movement::face(m, &*to);
-    }
-    const x87 side = dot_zyx(way, m->axes.right);
-    const x87 sign = side > 1e-5f ? 1 : side < -1e-5f ? -1 : 1;
-    zge::rotate_y(engine(&ahead), engine(&ahead), angle_steps(sign * most * kStepsPerDegree));
-    Movement::face(m, &ahead);
-}
 // What the stick asks for, in the world. As it stays on the stack of the coprocessor.
 struct Way { x87 x, y, z; };
 Way stick_direction(MovingHero* h) {
@@ -284,7 +257,7 @@ int start_air(MovingHero* h) {
     Movement* const m = h->movement.get();
     m->air_time = 0;
     switch (m->state) {
-    case Move::Jump: case Move::JumpAfterGrind: case Move::JumpAfterRun: original::start_jump(h); break;
+    case Move::Jump: case Move::JumpAfterGrind: case Move::JumpAfterRun: start_jump(h); break;
     case Move::FallSideControl: put(m->line, m->axes.right); break;
     case Move::WallJumpHang: turn_off_wall(h); break;
     case Move::WallJumpLand: m->velocity = {}; break;
@@ -298,7 +271,7 @@ int start_air(MovingHero* h) {
 void turn_in_air(MovingHero* h, float dt) {
     Movement* const m = h->movement.get();
     m->air_time = dt + x87(m->air_time);
-    m->top = m->bottom = {};
+    m->rail.first = m->rail.second = {};
     Matrix& axes = m->axes;
     if (m->turn_down != 0) {
         Local<Vec> axis;
