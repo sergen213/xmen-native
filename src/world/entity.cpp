@@ -1,4 +1,5 @@
 #include "world/entity.h"
+#include "world/health_pools.h"
 #include "world/behavior_tree.h"
 #include "world/behaviors.h"
 #include "world/sights.h"
@@ -243,7 +244,7 @@ void obey(AIEntity* entity, uint32_t order) {
         void* const hero = target ? original::cast<void>(target, original::kCharacterType) : nullptr;
         if (hero && port::virtual_call<int>(hero, 56, 0, 0)) entity->grab = grab;
     };
-    const auto protect = [&](int open) { original::open_pool(port::virtual_call<void*>(&entity->damage_interface, 9), open, 0); };
+    const auto protect = [&](int open) { HealthPools::protect(port::virtual_call<HealthPools*>(&entity->damage_interface, 9), open, 0); };
     switch (order) {
     case 0x1f6c945: protect(1); entity->flags_504 &= ~AIEntity::MayMove20; break;
     case 0xf5fcc65: protect(0); entity->flags_504 |= AIEntity::MayMove20; break;
@@ -327,7 +328,7 @@ int may_be_countered(AIEntity* entity) {
     if (current->name == name_hash(0, "EvadeBehavior")) return 1;
     if (current->name != name_hash(0, "TeleportAttackBehavior")) return 0;
     if (!(entity->flags_504 & AIEntity::MayMove20)) return 1;
-    return original::pool_is_open(port::virtual_call<void*>(&entity->damage_interface, 9), 0) || entity->vulnerable == 1;
+    return HealthPools::is_protected(port::virtual_call<HealthPools*>(&entity->damage_interface, 9), 0) || entity->vulnerable == 1;
 }
 
 // ---- radar

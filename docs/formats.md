@@ -119,7 +119,7 @@ differs by a few doubled or degenerate faces.
 **Skeleton** (`MDLB`, `MOBO`; C): u16 count, u16 60, u32 0, u32 model id, then bones: u16 number from 1, u16 parent or 0, offset from
 the parent, id, name\[32], parent id, id. The bind pose has no rotations.
 
-**Havok** (`HRBM` > `HRBD`; B): `HR1D` body properties (104 bytes, not decoded), shapes `HBOS` box (half size), `HSPS` sphere (radius),
+**Havok** (`HRBM` > `HRBD`; B): `HR1D` body properties (see [bodies.md](bodies.md), which also has the fields of shapes and joints), shapes `HBOS` box (half size), `HSPS` sphere (radius),
 `HCAS` capsule, `HCYS` cylinder, `HCOS` convex (u16 points, u16 planes, u32, points, planes), `HMOS` mesh with search tree: `HMCS` Havok MOPP
 code, `HTMS` > `HT1S` own mesh (`TGPT`) or `HT2S` faces of the drawn mesh with that checksum. `HLIS`, `HCFS`, `HCLS` group and place shapes.
 

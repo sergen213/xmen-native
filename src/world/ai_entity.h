@@ -164,6 +164,7 @@ struct AttackNotice {
 struct TaskRunner;
 struct BehaviorTree;
 struct Damageable;
+struct HealthPools;
 struct WeaponSlot;
 struct Cloth;
 struct Component;                                          // part of an entity that hears of all its changes: weapons, ...
@@ -181,7 +182,7 @@ struct AIEntity {
     uint32_t unknown_068[2];
     addr damage_interface;                                 // object inside the entity: its virtual functions get this address
     uint8_t unknown_074[0xa4 - 0x74];
-    addr pools;                                            // object inside the entity: health and others
+    addr pools;                                            // object inside the entity: health and others, see health_pools()
     uint8_t unknown_0a8[0x4a4 - 0xa8];
     addr middle_bone;
     uint8_t unknown_4a8[0x4b8 - 0x4a8];

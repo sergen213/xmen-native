@@ -1,5 +1,8 @@
+#include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity.h"
+#include "world/health_pools.h"
+#include "world/xml.h"
 #include "zge/animation.h"
 #include "zge/animation_player.h"
 #include "zge/original.h"
@@ -15,34 +18,6 @@ using Path = port::Temporary<Text>;
 Definitions* the_definitions() { return guest::ptr<Definitions>(old::definitions()); }
 
 
-class Document {
-    port::Temporary<XmlDocument> xml_;
-public:
-    Document() { xml_->create(); }
-    ~Document() { xml_->destroy(); }
-    XmlDocument* operator->() const { return &*xml_; }
-    XmlDocument* get() const { return &*xml_; }
-};
-// Text of an attribute, without the white space around it.
-class Value {
-    zge::TemporaryString text_;
-public:
-    Value(const Document& xml, const char* name) {
-        zge::TemporaryString whole;
-        xml->attribute(&*whole, name);
-        zge::trimmed(&*text_, *whole);
-    }
-    explicit operator bool() const { return text_->length >= 1; }
-    const char* text() const { return text_->text.get(); }
-    uint32_t hash() const { return name_hash(0, text()); }
-    int scan(float* to) const { return zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kFloatFormat), to); }
-    int scan(int32_t* to) const { return zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kIntegerFormat), to); }
-    bool flag() const {
-        port::Temporary<int32_t> number;                   // 0 if the text is no number
-        scan(&*number);
-        return *number != 0;
-    }
-};
 // All of these leave `to` alone when the attribute is missing or empty.
 template <class T> void read(const Document& xml, const char* name, T& to) { if (const Value v(xml, name); v) v.scan(&to); }
 void read(const Document& xml, const char* name, uint32_t& to) { read(xml, name, reinterpret_cast<int32_t&>(to)); }
@@ -374,7 +349,7 @@ void load_animations(Definitions* all, uint32_t library, const char* file) {
         xml->attribute(&*animation, "file");
         xml->attribute(&*name, "hashname");
         Path path;
-        std::snprintf(path->text, sizeof path->text, "Assets/NPCs/NADs/%s", old::file_name(animation->text.get()));
+        std::snprintf(path->text, sizeof path->text, "Assets/NPCs/NADs/%s", file_name(animation->text.get()));
         zge::load_animation(library, path->text, name_hash(0, name->text.get()));
     });
     zge::end_loading();
@@ -726,7 +701,7 @@ void load_definition(Definitions* all, AIDefinition* d, const char* path) {
         if (!is_called(xml, "Pool")) return;
         port::Temporary<int32_t> index;
         zge::read_number(xml.get(), "Index", -1, &*index);
-        old::read_health_pool(xml.get(), d->pools[*index]);
+        read_health_pool(xml.get(), reinterpret_cast<HealthPool*>(d->pools[*index]));
     });
     if (section("Health")) read_health(xml, d);
     if (section("Targeting")) read_targeting(xml, d);
@@ -736,7 +711,7 @@ void load_definition(Definitions* all, AIDefinition* d, const char* path) {
         if (is_called(xml, "ClearFilters")) d->filters.count = 0;
         else if (is_called(xml, "Filter")) {
             port::Temporary<DamageFilter> filter;
-            if (old::read_damage_filter(xml.get(), &*filter)) d->filters.array().push_back(*filter);
+            if (read_damage_filter(xml.get(), &*filter)) d->filters.array().push_back(*filter);
         }
     });
     if (enter("Directors")) each(xml, [&] {

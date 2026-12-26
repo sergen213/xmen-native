@@ -1,6 +1,7 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
 #include "world/behaviors.h"
 #include "world/bosses.h"
+#include "world/health_pools.h"
 #include "world/entity.h"
 #include "world/geometry.h"
 #include "world/teams.h"
@@ -98,7 +99,7 @@ bool copies_for(AIEntity* self, uint32_t kind, Copies* c) {
     case kDecoy: *c = {kMelee, 1, 1, 0, ~0x10u}; return true;
     case name_hash(0, "SplitMelee"): {
         *c = {name_hash(0, "SplitSpawner"), 5, 1, 1, 8};
-        const uint32_t phase = original::phase_of_pool(port::virtual_call<addr>(&self->damage_interface, 9), 0);
+        const uint32_t phase = HealthPools::phase_of(port::virtual_call<HealthPools*>(&self->damage_interface, 9), 0);
         constexpr uint32_t kNumbers[] = {name_hash(0, "SplitNumPhase1"), name_hash(0, "SplitNumPhase2"), name_hash(0, "SplitNumPhase3")};
         if (phase < 3) if (const Setting* const s = self->setting(kNumbers[phase])) c->count = s->integer;
         return true;
@@ -232,7 +233,7 @@ void reabsorb_copies(AIEntity* self) {
     Team* const team = team_of(team_manager(), self);
     for (int32_t i = 0; i < team->count; ++i) {
         AIEntity* const copy = team_member(team, i);
-        if (copy == self || port::virtual_call<int>(&copy->damage_interface, 5) || original::pool_is_open(&copy->pools, 0)) continue;
+        if (copy == self || port::virtual_call<int>(&copy->damage_interface, 5) || HealthPools::is_protected(health_pools(copy), 0)) continue;
         original::prepare_figure(copy->model());
         call_copy_back(copy);
         Trail t;
