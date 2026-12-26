@@ -515,5 +515,5 @@ addr play_director(uint32_t name, uint32_t stays) {
 addr mesh_of_model(zge::SceneObject* o) {
     return o->kind() == zge::SceneObject::Model && o->target.get() ? original::mesh_of_skeleton(o->target.value) : 0;
 }
-void* body_of_object(zge::SceneObject* o) { return o->kind() == zge::SceneObject::Body ? o->target.get() : nullptr; }
+void* emitter_of_object(zge::SceneObject* o) { return o->kind() == zge::SceneObject::Emitter ? o->target.get() : nullptr; }
 } // namespace xmn::world

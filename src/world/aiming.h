@@ -32,5 +32,5 @@ void* clear_push(void* push);                              // of a damage
 const char* file_name(const char* path);
 addr play_director(uint32_t name, uint32_t stays);
 addr mesh_of_model(zge::SceneObject*);
-void* body_of_object(zge::SceneObject*);
+void* emitter_of_object(zge::SceneObject*);
 } // namespace xmn::world
