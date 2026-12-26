@@ -39,6 +39,7 @@ struct Binding {
 };
 
 const Binding& binding_of(const guest::Call&);     // for a handler that serves many places
+void run_original(guest::Call&);                   // from a handler written by hand: the original answers this call after all
 
 namespace detail {
 template <class R> constexpr Result result_of() {

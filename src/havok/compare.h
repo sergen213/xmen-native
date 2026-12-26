@@ -1,0 +1,11 @@
+#pragma once
+#include "physics/physics.h"
+#include "runtime/guest.h"
+
+namespace xmn::havok {
+// Each asks Havok the same question again, with a collector that keeps everything, and counts how far Jolt's answers are off.
+void compare_ray(guest::addr world, guest::addr ray, physics::Vec3 from, physics::Vec3 to, const std::vector<physics::Hit>& jolt);
+void compare_cast(guest::addr world, guest::addr asker, guest::addr cast, physics::Vec3 from, physics::Vec3 to, const std::vector<physics::Hit>& jolt,
+    const std::vector<physics::Near>* start);
+void report_comparison();
+} // namespace xmn::havok

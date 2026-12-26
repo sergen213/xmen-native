@@ -331,6 +331,7 @@ addr place(const char* module, addr at) {
     return m ? m->base + (at - m->preferred) : 0;
 }
 const Binding& binding_of(const Call& c) { return entry_of(c).binding; }
+void run_original(Call& c) { pass_to_original(entry_of(c), c); }
 Mode mode_from_environment() {
     const char* const v = std::getenv("XMN_PORT");
     const std::string_view s = v ? v : "";

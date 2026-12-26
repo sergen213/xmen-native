@@ -6,6 +6,7 @@
 #include "app/session.h"
 #include "app/state_trace.h"
 #include "core/log.h"
+#include "havok/bindings.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
 #include "game/world.h"
@@ -254,6 +255,7 @@ int main(int argc, char** argv) {
     guest::has_exited(&code);
     game::restore_settings();
     port::coverage_end();
+    havok::report();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();

@@ -8,11 +8,16 @@
 #include <Jolt/Physics/Collision/CollideShape.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/Shape/CompoundShape.h>
+#include <Jolt/Physics/Collision/Shape/DecoratedShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <algorithm>
 #include <array>
+#include <map>
+#include <tuple>
+#include <unordered_map>
 
 namespace xmn::physics {
 namespace {
@@ -71,22 +76,56 @@ struct Contacts final : JPH::ContactListener {
 JPH::EMotionType motion_type(Motion m) {
     return m == Motion::Fixed ? JPH::EMotionType::Static : m == Motion::Moved ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic;
 }
-uint32_t part_of(const JPH::Shape& shape, JPH::SubShapeID at) {
-    JPH::SubShapeID rest;
-    const JPH::Shape* leaf = shape.GetLeafShape(at, rest);
-    return leaf && leaf->GetSubType() == JPH::EShapeSubType::Mesh ? static_cast<const JPH::MeshShape*>(leaf)->GetTriangleUserData(rest) : 0;
+uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
+    uint32_t part = kNoPart;
+    for (const JPH::Shape* s = &whole;;) switch (s->GetSubType()) {
+    case JPH::EShapeSubType::Mesh: return static_cast<const JPH::MeshShape*>(s)->GetTriangleUserData(at);
+    case JPH::EShapeSubType::StaticCompound: {
+        const auto& list = static_cast<const JPH::CompoundShape&>(*s);
+        JPH::SubShapeID rest;
+        const uint32_t n = list.GetSubShapeIndexFromID(at, rest);
+        part = list.GetCompoundUserData(n);
+        s = list.GetSubShape(n).mShape;
+        at = rest;
+        break;
+    }
+    case JPH::EShapeSubType::RotatedTranslated:
+        if (const uint64_t n = s->GetUserData()) part = uint32_t(n - 1); // together() with one shape
+        s = static_cast<const JPH::DecoratedShape*>(s)->GetInnerShape();
+        break;
+    default: return part;
+    }
+}
+JPH::RMat44 middle_of(const ShapeRef& shape, Place at) {
+    return JPH::RMat44::sRotationTranslation(to_jolt(at.turn), to_jolt(at.position)).PreTranslated(shape->jolt->GetCenterOfMass());
+}
+JPH::RShapeCast cast_of(const ShapeRef& shape, Place from, Vec3 to) {
+    return JPH::RShapeCast::sFromWorldTransform(shape->jolt.GetPtr(), JPH::Vec3::sOne(), JPH::RMat44::sRotationTranslation(to_jolt(from.turn), to_jolt(from.position)),
+        to_jolt(to) - to_jolt(from.position));
 }
 } // namespace
 
 struct World::Impl {
+    using Accept = World::Accept;
     Touching touching;
     Phases phases;
     PhasePairs pairs;
     Contacts contacts;
     std::function<void(const Contact&)> listener;
+    std::map<float, uint32_t> skins{{0.f, 1}};             // how many bodies have which; 0 is always asked for
+    std::unordered_map<BodyId, float> skin_of;
     JPH::TempAllocatorImplWithMallocFallback memory{16 << 20};
     JPH::JobSystemSingleThreaded jobs{JPH::cMaxPhysicsJobs}; // one thread: contacts come in the same order in every run
     JPH::PhysicsSystem system;
+
+    void for_each_skin(auto&& f) const { for (const auto& [skin, count] : skins) f(skin); }
+    Accept with_skin(float skin, const Accept& accept) const {
+        if (skins.size() == 1) return accept;
+        return [this, skin, &accept](BodyId id) {
+            const auto at = skin_of.find(id);
+            return (at == skin_of.end() ? 0.f : at->second) == skin && (!accept || accept(id));
+        };
+    }
 
     // The locks of Jolt are left out: the world belongs to one thread at a time.
     JPH::BodyInterface& bodies() { return system.GetBodyInterfaceNoLock(); }
@@ -98,6 +137,25 @@ struct World::Impl {
         JPH::Vec3 normal = body.GetWorldSpaceSurfaceNormal(r.mSubShapeID2, at);
         if (normal.Dot(ray.mDirection) > 0) normal = -normal; // the back of a triangle
         return {r.mBodyID.GetIndexAndSequenceNumber(), r.mFraction, from_jolt(at), from_jolt(normal), part_of(*body.GetShape(), r.mSubShapeID2)};
+    }
+    std::vector<Hit> sorted(const JPH::RRayCast& ray, std::span<const JPH::RayCastResult> found) const {
+        std::vector<Hit> hits;
+        hits.reserve(found.size());
+        for (const auto& r : found) hits.push_back(ray_hit(ray, r));
+        std::ranges::sort(hits, {}, [](const Hit& h) { return std::tuple(h.fraction, h.body, h.part); });
+        return hits;
+    }
+    uint32_t part_at(JPH::BodyID id, JPH::SubShapeID at) const { return part_of(*system.GetBodyLockInterfaceNoLock().TryGetBody(id)->GetShape(), at); }
+    Hit shape_hit(const JPH::RShapeCast& cast, const JPH::ShapeCastResult& r) const {
+        return {r.mBodyID2.GetIndexAndSequenceNumber(), r.mFraction, from_jolt(r.mContactPointOn2),
+            from_jolt(-r.mPenetrationAxis.NormalizedOr(cast.mDirection.NormalizedOr(JPH::Vec3::sAxisY()))), part_at(r.mBodyID2, r.mSubShapeID2)};
+    }
+    void cast_shape(const JPH::RShapeCast& cast, JPH::CastShapeCollector& found, Filter filter, const Accept& accept) const {
+        JPH::ShapeCastSettings settings;
+        settings.mReturnDeepestPoint = true;               // a start inside a body gives fraction 0 and a useful normal
+        settings.mBackFaceModeTriangles = settings.mBackFaceModeConvex = JPH::EBackFaceMode::CollideWithBackFaces;
+        settings.mActiveEdgeMode = JPH::EActiveEdgeMode::CollideWithAll;
+        system.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, JPH::RVec3::sZero(), found, {}, Wanted(touching, filter), Accepted(accept));
     }
     void cast_ray(const JPH::RRayCast& ray, JPH::CastRayCollector& found, Filter filter, const Accept& accept) const {
         JPH::RayCastSettings settings;
@@ -150,11 +208,17 @@ BodyId World::add(const BodySettings& s) {
     b.mCollideKinematicVsNonDynamic = s.area;
     b.mUserData = s.owner;
     const JPH::BodyID id = impl_->bodies().CreateAndAddBody(b, s.motion == Motion::Fixed ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
-    return id.GetIndexAndSequenceNumber();
+    const BodyId body = id.GetIndexAndSequenceNumber();
+    if (body != kNoBody && s.skin > 0) impl_->skin_of[body] = s.skin, ++impl_->skins[s.skin];
+    return body;
 }
 void World::remove(BodyId body) {
     const JPH::BodyID id(body);
     if (!impl_->bodies().IsAdded(id)) return;
+    if (const auto at = impl_->skin_of.find(body); at != impl_->skin_of.end()) {
+        if (const auto s = impl_->skins.find(at->second); --s->second == 0) impl_->skins.erase(s);
+        impl_->skin_of.erase(at);
+    }
     impl_->bodies().RemoveBody(id);
     impl_->bodies().DestroyBody(id);
 }
@@ -192,6 +256,7 @@ void World::set_filter(BodyId id, Filter filter) { impl_->bodies().SetObjectLaye
 void World::wake(BodyId id) {
     if (impl_->moves(id)) impl_->bodies().ActivateBody(JPH::BodyID(id));
 }
+void World::tidy() { impl_->system.OptimizeBroadPhase(); }
 
 bool World::step(float seconds) {
     if (seconds <= 0) return true;
@@ -215,31 +280,62 @@ std::vector<Hit> World::cast_ray_all(Vec3 from, Vec3 to, Filter filter, const Ac
     const JPH::RRayCast ray(to_jolt(from), to_jolt(to) - to_jolt(from));
     JPH::ClosestHitPerBodyCollisionCollector<JPH::CastRayCollector> found;
     impl_->cast_ray(ray, found, filter, accept);
+    return impl_->sorted(ray, found.mHits);
+}
+std::vector<Hit> World::cast_ray_surfaces(Vec3 from, Vec3 to, Filter filter, const Accept& accept) const {
+    const JPH::RRayCast ray(to_jolt(from), to_jolt(to) - to_jolt(from));
+    JPH::AllHitCollisionCollector<JPH::CastRayCollector> found;
+    impl_->cast_ray(ray, found, filter, accept);
+    return impl_->sorted(ray, found.mHits);
+}
+std::optional<Hit> World::cast_shape(const ShapeRef& shape, Place from, Vec3 to, Filter filter, const Accept& accept, float deeper) const {
+    const auto hits = cast_shape_surfaces(shape, from, to, filter, accept, deeper);
+    return hits.empty() ? std::nullopt : std::optional(hits[0]);
+}
+std::vector<Hit> World::cast_shape_surfaces(const ShapeRef& shape, Place from, Vec3 to, Filter filter, const Accept& accept, float deeper) const {
     std::vector<Hit> hits;
-    for (const auto& r : found.mHits) hits.push_back(impl_->ray_hit(ray, r));
-    std::ranges::sort(hits, [](const Hit& a, const Hit& b) { return a.fraction != b.fraction ? a.fraction < b.fraction : a.body < b.body; });
+    if (!shape) return hits;
+    impl_->for_each_skin([&](float skin) {
+        const ShapeRef thick = grown(shape, skin);
+        const auto cast = cast_of(thick, from, to);
+        JPH::AllHitCollisionCollector<JPH::CastShapeCollector> found;
+        impl_->cast_shape(cast, found, filter, impl_->with_skin(skin, accept));
+        for (const auto& r : found.mHits) {
+            Hit hit = impl_->shape_hit(cast, r);
+            if (r.mFraction <= 0 && -cast.mDirection.Dot(to_jolt(hit.normal)) <= deeper) continue;
+            hit.place = from_jolt(to_jolt(hit.place) + skin * to_jolt(hit.normal));
+            hits.push_back(hit);
+        }
+    });
+    std::ranges::sort(hits, {}, [](const Hit& h) { return std::tuple(h.fraction, h.body, h.part); });
     return hits;
 }
-std::optional<Hit> World::cast_shape(const ShapeRef& shape, Place from, Vec3 to, Filter filter, const Accept& accept) const {
-    if (!shape) return {};
-    const auto cast = JPH::RShapeCast::sFromWorldTransform(shape->jolt.GetPtr(), JPH::Vec3::sOne(),
-        JPH::RMat44::sRotationTranslation(to_jolt(from.turn), to_jolt(from.position)), to_jolt(to) - to_jolt(from.position));
-    JPH::ShapeCastSettings settings;
-    settings.mReturnDeepestPoint = true;                   // a start inside a body gives fraction 0 and a useful normal
-    JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> found;
-    impl_->system.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, JPH::RVec3::sZero(), found, {}, Wanted(impl_->touching, filter), Accepted(accept));
-    if (!found.HadHit()) return {};
-    const auto& r = found.mHit;
-    const JPH::Body& body = *impl_->system.GetBodyLockInterfaceNoLock().TryGetBody(r.mBodyID2);
-    return Hit{r.mBodyID2.GetIndexAndSequenceNumber(), r.mFraction, from_jolt(r.mContactPointOn2),
-        from_jolt(-r.mPenetrationAxis.NormalizedOr(cast.mDirection.NormalizedOr(JPH::Vec3::sAxisY()))), part_of(*body.GetShape(), r.mSubShapeID2)};
+std::vector<Near> World::near(const ShapeRef& shape, Place at, float within, Filter filter, const Accept& accept) const {
+    std::vector<Near> list;
+    if (!shape) return list;
+    JPH::CollideShapeSettings settings;
+    settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
+    settings.mActiveEdgeMode = JPH::EActiveEdgeMode::CollideWithAll;
+    impl_->for_each_skin([&](float skin) {
+        settings.mMaxSeparationDistance = within + skin;
+        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> found;
+        const Accept only = impl_->with_skin(skin, accept);
+        impl_->system.GetNarrowPhaseQueryNoLock().CollideShape(shape->jolt.GetPtr(), JPH::Vec3::sOne(), middle_of(shape, at), settings, JPH::RVec3::sZero(), found, {},
+            Wanted(impl_->touching, filter), Accepted(only));
+        for (const auto& r : found.mHits) {
+            const JPH::Vec3 normal = -r.mPenetrationAxis.NormalizedOr(JPH::Vec3::sAxisY());
+            list.push_back({r.mBodyID2.GetIndexAndSequenceNumber(), from_jolt(r.mContactPointOn2 + skin * normal), from_jolt(normal), -r.mPenetrationDepth - skin,
+                impl_->part_at(r.mBodyID2, r.mSubShapeID2)});
+        }
+    });
+    std::ranges::sort(list, {}, [](const Near& n) { return std::tuple(n.distance, n.body, n.part); });
+    return list;
 }
 std::vector<BodyId> World::overlaps(const ShapeRef& shape, Place at, Filter filter, const Accept& accept) const {
     std::vector<BodyId> list;
     if (!shape) return list;
-    const JPH::RMat44 middle = JPH::RMat44::sRotationTranslation(to_jolt(at.turn), to_jolt(at.position)).PreTranslated(shape->jolt->GetCenterOfMass());
     JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> found;
-    impl_->system.GetNarrowPhaseQueryNoLock().CollideShape(shape->jolt.GetPtr(), JPH::Vec3::sOne(), middle, {}, JPH::RVec3::sZero(), found, {},
+    impl_->system.GetNarrowPhaseQueryNoLock().CollideShape(shape->jolt.GetPtr(), JPH::Vec3::sOne(), middle_of(shape, at), {}, JPH::RVec3::sZero(), found, {},
         Wanted(impl_->touching, filter), Accepted(accept));
     for (const auto& r : found.mHits) list.push_back(r.mBodyID2.GetIndexAndSequenceNumber());
     std::ranges::sort(list);
