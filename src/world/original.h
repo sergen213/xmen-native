@@ -541,6 +541,19 @@ inline constexpr auto is_blocked = plain<uint8_t(const Vec* from, const Vec* dir
 inline constexpr addr kDestructibleType = 0x82510c, kButtonType = 0x8250f0, kTriggerType = 0x825154;
 inline constexpr auto on_screen_place = plain<int(void* camera, const Vec* place, float* to, int kind)>(0x45de30);
 inline constexpr auto progress_near = plain<x87(addr path, const Vec* place, uint32_t* segment)>(0x439170);
+// ---- movement of the heroes
+enum HeroSetting : addr { kRunSpeed = 0x8c8958, kWalkSpeed = 0x8c8880, kAirAcceleration = 0x8c8478, kHeroGravity = 0x8c8430, kAirTurnSpeed = 0x8c84c0, kWallTapCutoff = 0x8c83d0 };
+inline float hero_setting(HeroSetting which, int32_t hero) { return guest::ref<float>(which + uint32_t(hero) * 0x18); } // Wolverine, Nightcrawler, Iceman
+inline float top_speed() { return guest::ref<float>(0x8c8298); }
+inline bool ghost_mode() { return guest::ref<uint8_t>(0x8c8870) != 0; }
+inline float& movement_step() { return guest::ref<float>(0x8bd8a0); }
+inline addr movement_state(uint32_t state, uint32_t function) { return guest::ref<addr>(0x822660 + state * 0x2c + function * 4); }
+inline constexpr auto index_of_hero = method<int32_t(void* hero)>(0x5cd010);
+inline constexpr auto remember_direction = plain<void(void* hero, const Vec*)>(0x5e1300);
+inline constexpr auto respawn_hero = method<void(void* hero, const char* reason)>(0x5ce0f0);
+inline const char* fell_out_of_level() { return guest::ptr<const char>(0x7ab394); }
+inline constexpr auto turn_axes_about = plain<void(Matrix*, const Vec* axis, float degrees)>(0x4ebe00);
+inline constexpr auto start_jump = plain<void(void* hero)>(0x4eb310);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }

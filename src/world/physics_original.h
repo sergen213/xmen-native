@@ -75,7 +75,7 @@ inline void apply_impulse(addr b, const Vec* v) { port::virtual_call<void>(motio
 inline const Vec& middle_of_body(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0x60); }
 inline Matrix& transform_of_phantom(addr p) { return guest::ref<Matrix>(p + 0x70); }
 inline Vec& shape_offset_of_proxy(addr p) { return guest::ref<Vec>(p + 0xc0); }
-struct PlaneOfProxy { Vec place, normal; uint32_t unknown_20[4]; };       // what the capsule touches
+struct PlaneOfProxy { Vec place, normal; uint32_t unknown_20[2]; addr touched; uint32_t part; }; // what the capsule touches; touched: a BodyPlace
 inline const PlaneOfProxy* planes_of_proxy(addr p) { return guest::ref<Ptr<PlaneOfProxy>>(p + 0x74).get(); }
 inline int32_t plane_count(addr p) { return guest::ref<int32_t>(p + 0x78); }
 inline int32_t spare_planes(addr p) { return guest::ref<int32_t>(p + 0x64); }
