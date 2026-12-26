@@ -245,7 +245,7 @@ void check(Call& c) {
         std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
         push_stack(shift);
         const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
-        g_fill = int(uint8_t(shift >> 4));
+        g_fill = int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0
         std::memset(ptr(bottom), g_fill, top - bottom);
         g_phase = original ? Phase::Original : Phase::Native;
         f = before;
@@ -325,6 +325,7 @@ addr place(const char* module, addr at) {
     return m ? m->base + (at - m->preferred) : 0;
 }
 const Binding& binding_of(const Call& c) { return entry_of(c).binding; }
+void run_original(Call& c) { pass_to_original(entry_of(c), c); }
 Mode mode_from_environment() {
     const char* const v = std::getenv("XMN_PORT");
     const std::string_view s = v ? v : "";

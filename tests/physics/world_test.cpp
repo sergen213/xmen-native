@@ -142,3 +142,71 @@ TEST(World, RefusesWhatItCannotSimulate) {
     w.remove(b);
     EXPECT_NE(ball(w, {}), kNoBody);
 }
+TEST(World, ShapeDeepInsideABoxStillHasADistance) {
+    World w({});
+    const BodyId b = w.add({.shape = box({4, 1.2f, 4}), .place = {{0, 1.2f, 0}, {}}, .motion = Motion::Moved});
+    for (const float height : {0.45f, 0.6f, 0.9f}) {
+        const auto found = w.near(capsule({0.3f, height, 0.2f}, {0.3f, height + 0.9f, 0.2f}, 0.4f), {}, 0.15f);
+        ASSERT_EQ(found.size(), 1u) << height;
+        EXPECT_EQ(found[0].body, b);
+        EXPECT_LT(found[0].distance, -1) << height;
+        EXPECT_GT(std::abs(found[0].normal.y), 0.99f) << height;
+    }
+}
+TEST(World, TouchingAtTheStartIsFreeUnlessTheShapeMovesAgainstIt) {
+    World w({});
+    w.add({.shape = box({4, 1, 4}), .motion = Motion::Moved});
+    const Place at{{0, 1.49f, 0}, {}};                     // a centimetre inside
+    EXPECT_FALSE(w.cast_shape(sphere(0.5f), at, {0, 3, 0}));
+    EXPECT_FALSE(w.cast_shape(sphere(0.5f), at, {2, 1.49f, 0}));
+    const auto hit = w.cast_shape(sphere(0.5f), at, {2, 1.4f, 0});
+    ASSERT_TRUE(hit);
+    EXPECT_EQ(hit->fraction, 0);
+}
+TEST(World, SkinMakesAMeshThickerForShapesButNotForRays) {
+    const Vec3 points[]{{-50, 0, -50}, {50, 0, -50}, {50, 0, 50}, {-50, 0, 50}};
+    const Triangle faces[]{{0, 2, 1, 7}, {0, 3, 2, 9}};
+    World w({});
+    w.add({.shape = mesh(points, faces), .motion = Motion::Moved, .skin = 0.05f});
+    w.add({.shape = box({1, 0.5f, 1}), .place = {{20, 0, 0}, {}}, .motion = Motion::Moved});
+    const auto down = [&](float x) { return w.cast_shape(sphere(0.5f), {{x, 2, 1.5f}, {}}, {x, 0, 1.5f}); };
+    ASSERT_TRUE(down(3));
+    EXPECT_NEAR(down(3)->fraction, (2 - 0.55f) / 2, 1e-3f);
+    EXPECT_NEAR(down(3)->place.y, 0.05f, 1e-3f);
+    EXPECT_NEAR(w.cast_ray({3, 2, 1}, {3, 0, 1})->fraction, 1, 1e-4f);
+    EXPECT_NEAR(w.cast_shape(sphere(0.5f), {{20, 2, 0}, {}}, {20, 0, 0})->fraction, 0.5f, 1e-3f);
+    const auto near = w.near(sphere(0.5f), {{3, 0.6f, 1.5f}, {}}, 0.1f);
+    ASSERT_FALSE(near.empty());
+    EXPECT_NEAR(near[0].distance, 0.05f, 1e-3f);
+}
+TEST(World, StartInsideCountsOnlyWhenItGoesDeepEnough) {
+    World w({});
+    w.add({.shape = box({4, 1, 4}), .motion = Motion::Moved});
+    const Place at{{0, 1.45f, 0}, {}};
+    const auto cast = [&](float down) { return w.cast_shape(sphere(0.5f), at, {1, 1.45f - down, 0}, {}, {}, 0.01f); };
+    EXPECT_FALSE(cast(0.008f));
+    EXPECT_TRUE(cast(0.012f));
+}
+TEST(World, HitsNameTheirPlaceInAList) {
+    const auto at = [](float x, ShapeRef s) { return placed(std::move(s), {{x, 0, 0}, {}}); };
+    const auto part = [](const ShapeRef& s, float x) {
+        World w({});
+        w.add({.shape = s, .motion = Motion::Moved});
+        const auto ray = w.cast_ray({x, 3, 0}, {x, -3, 0});
+        const auto cast = w.cast_shape(sphere(0.1f), {{x, 3, 0}, {}}, {x, -3, 0});
+        const auto near = w.near(sphere(0.1f), {{x, 0.65f, 0}, {}}, 0.1f);
+        EXPECT_TRUE(ray && cast && !near.empty());
+        if (!ray || !cast || near.empty()) return 0xeeeeeeeeu;
+        EXPECT_EQ(ray->part, cast->part);
+        EXPECT_EQ(ray->part, near[0].part);
+        return ray->part;
+    };
+    const ShapeRef ball = sphere(0.5f), brick = box({0.5f, 0.5f, 0.5f});
+    const ShapeRef three[]{at(0, ball), at(2, brick), at(4, ball)}, hole[]{nullptr, at(0, ball), at(2, ball)}, one[]{at(0, brick)}, late[]{nullptr, nullptr, at(0, brick)};
+    for (const uint32_t i : {0u, 1u, 2u}) EXPECT_EQ(part(together(three), 2 * float(i)), i);
+    EXPECT_EQ(part(together(hole), 0), 1u);
+    EXPECT_EQ(part(together(one), 0), 0u);
+    EXPECT_EQ(part(together(late), 0), 2u);
+    EXPECT_EQ(part(placed(together(one), {{1, 0, 0}, {}}), 1), 0u);
+    EXPECT_EQ(part(brick, 0), kNoPart);
+}

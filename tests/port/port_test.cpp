@@ -124,6 +124,19 @@ TEST_F(Compare, LocalsForOriginalFunctionsAreNotADifference) {
     EXPECT_EQ(c.different, 0u);
 }
 
+void keeps_number(int* self) { *self = 0x55; }
+TEST_F(Compare, StackIsLeftAsTheOriginalLeftIt) {
+    // mov dword [esp-0x1800], 7; mov eax, [esp-0x2000]; mov [ecx], eax; ret: hands on an unset word, so the comparison runs both again
+    const addr writer = code({0xc7, 0x84, 0x24, 0x00, 0xe8, 0xff, 0xff, 7, 0, 0, 0, 0x8b, 0x84, 0x24, 0x00, 0xe0, 0xff, 0xff, 0x89, 0x01, 0xc3});
+    const addr reader = code({0x8b, 0x84, 0x24, 0x00, 0xe8, 0xff, 0xff, 0xc3}); // mov eax, [esp-0x1800]; ret: a later function that reads what lies there
+    const addr object = alloc(64);
+    const Counts c = compare<&keeps_number>(writer, [&](addr f) {
+        thiscall(f, object, {});
+        EXPECT_EQ(thiscall(reader, object, {}), 7u);
+    });
+    EXPECT_EQ(c.different, 0u);
+}
+
 TEST_F(Compare, BoolOfAnOriginalFunctionIsOneByte) {
     const addr no = code({0xb8, 0x00, 0x34, 0x12, 0x00, 0xc3}), yes = code({0xb8, 0x01, 0x34, 0x12, 0x00, 0xc3}); // mov eax, 0x123400 / 0x123401; ret
     on_guest([&] {
@@ -471,6 +484,33 @@ TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
     const auto old_stack = [] { return code({0x8b, 0x44, 0x24, 0xc0, 0xf7, 0xd0, 0x89, 0x41, 0x04, 0xc7, 0x01, 0x05, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
     EXPECT_EQ(compare<&fill_and_hide_nothing>(old_stack(), use).different, 0u);
     EXPECT_EQ(compare<&fill_wrong>(old_stack(), use).different, 1u);
+}
+
+// The original finds a positive number in an unset word and keeps the 0. Called from the C++ function it finds a negative one.
+addr g_leave_negative, g_keep_smaller;
+int calls_keep_smaller(int* self) {
+    thiscall(g_leave_negative, to_guest(self));
+    return int(thiscall(g_keep_smaller, to_guest(self)));
+}
+int calls_keep_smaller_wrong(int* self) { self[0] = 6; return calls_keep_smaller(self); }
+TEST_F(Compare, TheSmallerOneOfANumberAndGarbageIsGarbage) {
+    g_leave_negative = code({0xc7, 0x44, 0x24, 0xc0, 0, 0, 0x80, 0xbf, 0xc3}); // mov dword [esp-64],-1.0f; ret
+    const addr leave_positive = code({0xc7, 0x44, 0x24, 0xc0, 0, 0, 0x80, 0x3f, 0xc3});
+    // movss xmm0,[esp-64]; minss xmm0,[ecx+4]; movss [ecx+4],xmm0; mov eax,1; ret
+    const auto keep_smaller = [] { return code({0xf3, 0x0f, 0x10, 0x44, 0x24, 0xc0, 0xf3, 0x0f, 0x5d, 0x41, 0x04, 0xf3, 0x0f, 0x11, 0x41, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    g_keep_smaller = keep_smaller();
+    const auto use = [&](addr f) {
+        const addr object = alloc(64);
+        ref<int>(object) = 5;
+        ref<float>(object + 4) = 0;
+        thiscall(leave_positive, object);
+        thiscall(f, object);
+        EXPECT_EQ(ref<float>(object + 4), 0.0f);           // that of the original
+        calls_keep_smaller(ptr<int>(object));
+        EXPECT_EQ(ref<float>(object + 4), -1.0f);          // the C++ function does get another one
+    };
+    EXPECT_EQ(compare<&calls_keep_smaller>(keep_smaller(), use).different, 0u);
+    EXPECT_EQ(compare<&calls_keep_smaller_wrong>(keep_smaller(), use).different, 1u);
 }
 
 int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }
