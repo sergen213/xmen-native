@@ -17,6 +17,7 @@ struct ImpulseTask : TaskData { addr bone; uint32_t unused[3]; Vec impulse; };
 static_assert(sizeof(ImpulseTask) == 0x30);
 int damage_entity(addr damage_interface, Damage*, uint32_t unknown);
 int react_to_damage(AIEntity*, ReactionSet*, const Damage*, uint32_t shown); // 1: it has a task for it
+void show_ice(AIEntity*, const Damage*);
 addr bone_at_height(AIEntity*, const Vec* place);
 
 // ---- entity_message.cpp

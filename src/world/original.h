@@ -424,6 +424,38 @@ inline float sabretooth_number(uint32_t i) {
     return guest::ref<float>(kNumbers[i]);
 }
 
+inline constexpr addr kSilverSamuraiTables[] = {0x7bedbc, 0x7bed88, 0x7bed80, 0x7bed6c, 0x7bed50, 0x7bed40, 0x7bed34, 0x7bed18};
+inline constexpr addr kGiantSentinelTables[] = {0x7bead4, 0x7bea9c, 0x7bea94, 0x7bea80, 0x7bea64, 0x7bea54, 0x7bea48, 0x7bea2c};
+inline constexpr addr kSerpentTables[] = {0x7bf064, 0x7bf030, 0x7bf028, 0x7bf014, 0x7beff8, 0x7befe8, 0x7befdc, 0x7befc0};
+inline constexpr addr kDamageListenerTable = 0x7bea14, kPartListenerTable = 0x7bea20;
+inline constexpr addr kSilverSamuraiType = 0x828780, kWolverineType = 0x823218, kGameEntityType = 0x822de8, kBehaviorType = 0x823e50, kTimerBehaviorType = 0x8245cc;
+inline uint32_t& giant_sentinel_type() { return guest::ref<uint32_t>(0x8cdec0); }
+inline uint32_t& silver_samurai_type() { return guest::ref<uint32_t>(0x8cdedc); }
+inline uint32_t& serpent_type() { return guest::ref<uint32_t>(0x8cdee0); }
+inline float fury_damage() { return guest::ref<float>(0x8cd21c); }        // of Wolverine on Sabretooth
+inline float slow_motion(uint32_t phase) { return guest::ref<float>(phase == 1 ? 0x8cd144 : phase == 2 ? 0x8cd15c : phase == 3 ? 0x8cd174 : 0x8cc418); }
+inline float sentinel_blend_step() { return guest::ref<float>(0x8cdecc); }
+inline float sentinel_part_health(uint32_t difficulty) { return guest::ref<float>(0x8286ec + difficulty * 4); }
+inline constexpr addr kSetBodyGroup = 0x54a670, kIsSentinelPart = 0x54a7d0, kBlendUpperBody = 0x54a6b0, kBlendHit = 0x54a740, kReleaseBlend = 0x54a480;
+inline constexpr auto visit_children = plain<int(addr model, addr visitor, void* context)>(0x40daf0);
+inline constexpr auto refilter_body = method<void(void* world, addr body, int)>(0x6f78b0);
+
+inline constexpr auto follow_with_box = plain<void(addr skeleton, const Vec* size, uint32_t)>(0x45a970);
+inline constexpr auto allocate_block = plain<addr(uint32_t bytes)>(0x4096e0);
+inline constexpr auto release_block = plain<void(void*, uint32_t bytes)>(0x405ca0);
+
+// ---- turrets
+inline constexpr addr kTurretTable = 0x7bf2f4, kTurretDamageTable = 0x7bf2bc, kTurretWatcherTable = 0x7bf2a8, kTurretBlipTable = 0x7bf28c;
+inline constexpr addr kTurretAttackTable = 0x7bf484, kProjectileTurretAttackTable = 0x7bf494, kIsTurretPart = 0x54cd40;
+inline uint32_t& turret_type() { return guest::ref<uint32_t>(0x8cdee4); }
+inline float turret_number(uint32_t i) { return guest::ref<float>(0x8cdef0 + i * 0x18); }
+inline void* yaw_handler() { return guest::ptr(guest::ref<addr>(0x8cdff0)); }
+inline void* pitch_handler() { return guest::ptr(guest::ref<addr>(0x8cdff4)); }
+inline constexpr auto visit_tree = plain<int(void* object, addr visitor, void* context)>(0x42e790);
+inline constexpr auto construct_laser_attack = method<void*(void*, void* turret)>(0x54eb80); // no level has one
+inline constexpr auto prepare_turret = method<void(void* turret)>(0x54da70);                 // mostly for lasers
+inline constexpr auto find_projectile = plain<addr(uint32_t kind)>(0x4da9a0);
+
 // ---- groups of enemies
 inline constexpr addr kAttackGroupTable = 0x7bc864, kGameEntityTable = 0x7ab5bc;
 inline constexpr addr kTellEnd = 0x537d20, kTellNewMember = 0x537d40, kTellLostMember = 0x537d60, kIsOtherListener = 0x537d90;

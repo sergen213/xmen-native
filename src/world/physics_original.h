@@ -142,6 +142,11 @@ struct CharacterInput {                                    // hkCharacterInput
     uint32_t unknown_a4[3];
 };
 static_assert(offsetof(CharacterInput, dt) == 0x68 && offsetof(CharacterInput, user) == 0xa0);
+inline constexpr addr kCharacterStateTable = 0x7aeaf8, kEnemyInAirTable = 0x7bb9bc, kEnemyOnGroundTable = 0x7bb9d8;
+inline constexpr auto change_character_state = method<void(void* context, uint32_t state, const CharacterInput*, Vec* velocity)>(0x7165d0);
+inline constexpr auto construct_in_air = method<void(void*)>(0x716c10);
+inline constexpr auto construct_on_ground = method<void(void*)>(0x716f50);
+inline float time_to_fall() { return guest::ref<float>(0x8cc508); }
 struct StepInfo { float start, end, dt, per_second; };     // hkStepInfo
 struct ProxyConstraint { float plane[4]; Vec velocity; float friction, unknown_24; uint32_t unknown_28, priority, unknown_30, unknown_34[3]; }; // hkSurfaceConstraintInfo
 struct ProxyConstraints { uint32_t unknown_00[18]; Ptr<ProxyConstraint> list; int32_t count; }; // hkCharacterProxy asks with these

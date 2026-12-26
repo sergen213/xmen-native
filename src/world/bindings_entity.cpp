@@ -133,7 +133,7 @@ void mark_rows(addr matrix, uint32_t rows) { for (uint32_t i = 0; i < rows; ++i)
 void watch_object_matrix(const guest::Call& c, bool after) { // called by 0x45a070, which poses a figure; the second matrix is a copy
     static thread_local Setter s;
     if (!after) s = setter(c, c.args[0]);
-    else if (s.caller == 0x45a094) mark_rows(s.target + 0x20, 3), mark_rows(s.target + 0x60, 3);
+    else if (s.caller == 0x45a094) mark_rows(s.target + 0x20, 4), mark_rows(s.target + 0x60, 4);
 }
 void watch_new_effect(const guest::Call& c, bool after) { // the same as in create_effect()
     if (after && c.r.eax) port::garbage(guest::ptr(c.r.eax + 0x92), 2);
