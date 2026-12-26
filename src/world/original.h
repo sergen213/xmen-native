@@ -712,7 +712,60 @@ inline constexpr auto carries = method<int(addr things, uint32_t name)>(0x4d38e0
 inline constexpr auto follow_path_with_camera = plain<addr(addr camera, addr path, addr look_path)>(0x4f8c90);
 inline addr camera_of_hero(void* hero) { return guest::ref<addr>(guest::ref<addr>(guest::to_guest(hero) + 0xcc) + 0xd8); }
 inline uint32_t teleport_places(int i) { return guest::ref<uint32_t>(0x7b9f9c + uint32_t(i) * 8); }
-inline void go_to_level(uint32_t level) { level_kind() = level, guest::ref<uint32_t>(0x8c15e0) = 1, guest::ref<uint32_t>(0x823188) = 0; }
+inline void leave_level(uint32_t how) { guest::ref<uint32_t>(0x8c15e0) = 1, guest::ref<uint32_t>(0x823188) = how; }
+inline void go_to_level(uint32_t level) { level_kind() = level, leave_level(0); }
+// ---- objectives
+inline constexpr addr kObjectiveManagerTable = 0x7b9254, kObjectiveMarkTable = 0x7b919c, kObjectiveChangeTable = 0x7b910c, kMissionStateTable = 0x7b924c, kScreenTextTable = 0x7b9194,
+    kNextEndStep = 0x500af0, kTextWasShown = 0x500b00, kFunctionType = 0x825974;
+inline char* filled_text() { return guest::ptr<char>(0x8ca990); }
+inline char* text_with_controls() { return guest::ptr<char>(0x8cadf8); }
+inline uint32_t& end_step() { return guest::ref<uint32_t>(0x8cad94); }  // of what happens after the mission
+inline uint32_t& may_show_text() { return guest::ref<uint32_t>(0x8ca988); }
+inline uint8_t& shows_all_objectives() { return guest::ref<uint8_t>(0x8cade8); }
+inline uint8_t& flushes_objectives() { return guest::ref<uint8_t>(0x8cadf4); }
+inline uint32_t time_per_word() { return guest::ref<uint32_t>(0x8cada0); }
+inline uint32_t least_text_time() { return guest::ref<uint32_t>(0x8cadb8); }
+inline uint32_t most_text_time() { return guest::ref<uint32_t>(0x8cadd0); }
+struct ActionOfTexts { char name[0x100]; uint32_t key; };
+inline const ActionOfTexts (&actions_of_texts())[13] { return guest::ref<ActionOfTexts[13]>(0x825cd8); }
+inline addr user_interface() { return guest::ref<addr>(0x8e0470); }
+inline addr key_bindings() { return guest::ref<addr>(user_interface() + 0x12a7c); }
+inline constexpr auto binding_of_key = method<void(addr keys, uint32_t key, uint32_t*, uint32_t*)>(0x62c520);
+inline constexpr auto name_of_binding = method<const char*(addr user_interface, int, uint32_t key, uint32_t device, addr bindings)>(0x62b960);
+inline addr menu_texts() { return guest::ref<addr>(0x8e03f4); }
+inline constexpr auto menu_text = plain<const char*(addr texts, const char* name)>(0x62cf70);
+inline constexpr auto format_two_texts = plain<const char*(const char* format, const char*, const char*)>(0x407610);
+inline constexpr auto to_number = plain<int32_t(const char*, int base)>(0x4075a0);
+inline constexpr auto to_double = plain<x87(const char*)>(0x4075c0);
+inline constexpr auto find_placed = plain<const float*(uint32_t type, uint32_t name, uint32_t)>(0x435070);
+inline constexpr auto insert_into_array = method<void(void* array, int32_t at, const void* other)>(0x751ed0);
+inline constexpr auto cover_screen = plain<void()>(0x61a0c0);
+inline constexpr auto uncover_screen = plain<void()>(0x61a0f0);
+inline constexpr auto show_displays = plain<void()>(0x61a120);
+inline constexpr auto hide_displays = plain<void()>(0x61a160);
+inline constexpr auto levels = plain<addr()>(0x4cde50);
+inline constexpr auto name_of_level = method<const char*(addr levels, uint32_t level)>(0x4d6730);
+inline constexpr auto enter_game_state = plain<void(uint32_t)>(0x4d13e0);
+inline addr message_display() { return guest::ref<addr>(0x8ddb38); }
+inline constexpr auto show_message = method<void(addr display, const char* text, uint32_t stops_game, uint32_t time, addr done, uint32_t kind, int)>(0x618d60);
+inline constexpr auto show_text_for = plain<int(int, const char* text, uint32_t time, addr done, uint32_t kind)>(0x61a3c0);
+inline constexpr auto unlock_next_level = plain<void()>(0x4df890);
+inline constexpr auto set_mission_won = plain<void(uint32_t)>(0x611e20);
+inline constexpr auto send_to_all = method<void(addr objects, uint32_t message, void* data)>(0x43ae50);
+inline constexpr auto end_music = plain<void(int, int, float)>(0x5ff880);
+inline constexpr auto end_sounds = plain<void(int, int, float)>(0x5ff6e0);
+inline constexpr auto set_speed_of_game = plain<void(float)>(0x4d7f50);
+inline constexpr auto show_result = plain<void(uint32_t lost)>(0x61a4f0);
+inline addr result_display() { return guest::ref<addr>(0x8ddb44); }
+inline uint32_t answer_of_player() { return guest::ref<uint32_t>(result_display() + 0x2c); }
+inline constexpr auto close_result = method<void(addr display)>(0x619d90);
+inline constexpr auto close_victory = plain<void()>(0x617970);
+inline constexpr auto somebody_speaks = plain<bool()>(0x602500);
+inline constexpr port::Original<addr()> kInputOfMenu = plain<addr()>(0x4d30e0);
+template <class T> T* input_of_menu() { return guest::ptr<T>(kInputOfMenu()); }
+inline constexpr auto show_all_objectives = method<void(void* manager)>(0x502b60);
+inline constexpr auto flush_objectives = method<void(void* manager)>(0x5019b0);
+inline constexpr auto restart_objectives = method<void(void* manager)>(0x5031c0);
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }
@@ -727,6 +780,9 @@ inline const char* damage_type_attribute() { return guest::ptr<const char>(guest
 } // namespace original
 
 namespace text {
+inline constexpr OriginalText kCameraControl{0x7b9120}, kMovementControl{0x7b9130}, kNoKeyBound{0x7b9110}, kObjectiveStorm{0x7b9180}, kCallStorm{0x7b9174}, kObjectiveManager{0x7b8f90}, kTwoTexts{0x7f9128},
+    kConsoleText{0x7b91c8}, kObjectiveComplete{0x7b9230}, kObjectiveFailure{0x7b9218}, kObjectiveActivation{0x7b9200}, kObjectiveIncrement{0x7b91e8}, kObjectiveReminder{0x7b91d0},
+    kMissionReset{0x7b929c}, kMissionFailed{0x7b92d4}, kMissionComplete{0x7b92b8};
 inline constexpr OriginalText kMobile{0x7accdc};
 inline constexpr OriginalText kLightChannels[] = {{0x7fd4cc}, {0x7b77c4}, {0x7b77ac}, {0x7b7798}}; // colour, multiplier, both ends of the attenuation
 inline constexpr OriginalText kNameNotActivated{0x7fa158}, kRun{0x7bd604}, kWalk{0x7bbd24}, kIdle{0x7bb5c4}, kCombatIdle{0x7bc074}, kReload{0x7bc684}, kReloadKneeling{0x7bc68c}, kImpactLight{0x7bbb64}, kDeathLight{0x7bbb54}, kDot{0x7fa6d0}, kNoBehaviorNamed{0x7bae64}, kNoBehaviorNumbered{0x7bae24}, kNoEntityWithHash{0x7bc838}, kAdvance{0x7bdf38},

@@ -21,4 +21,5 @@ std::vector<std::span<const port::Binding>> object_bindings();
 std::vector<std::span<const port::Binding>> mobile_bindings();
 std::vector<std::span<const port::Binding>> spawner_bindings();
 std::vector<std::span<const port::Binding>> trigger_bindings();
+std::vector<std::span<const port::Binding>> objective_bindings();
 }

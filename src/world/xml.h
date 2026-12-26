@@ -2,6 +2,7 @@
 // Documents and the texts of their attributes, both on the guest's stack.
 #include "world/original.h"
 #include "zge/original.h"
+#include "zge/text.h"
 #include "zge/xml.h"
 
 namespace xmn::world {
