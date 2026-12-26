@@ -108,6 +108,66 @@ TEST(World, OverlapsNameEachBodyOnce) {
     ball(w, {9, 5, 0}, Motion::Fixed);
     EXPECT_EQ(w.overlaps(sphere(1), {}), (std::vector{std::min(floor, b), std::max(floor, b)}));
 }
+// A ball on an arm: the second end of a joint in the origin whose first end stands still. Turned with `spin` until the limit holds it.
+Quat turned_to_the_limit(Joint j, Vec3 spin) {
+    World w({.gravity = {}});
+    j.first.body = ball(w, {0, 0, 0}, Motion::Fixed);
+    j.second.body = w.add({.shape = sphere(0.1f), .motion = Motion::Free, .angular_damping = 0, .ghost = true}); // the two stand in each other
+    EXPECT_NE(w.join(j), kNoJoint);
+    for (int i = 0; i < 120; ++i) {
+        w.set_velocity(j.second.body, {}, spin);
+        w.step(kStep);
+    }
+    for (int i = 0; i < 30; ++i) w.step(kStep);
+    const Place p = w.place(j.second.body);
+    EXPECT_NEAR(p.position.x, 0, 0.01f);
+    return p.turn;
+}
+float angle(float part, Quat q) { return 2 * std::atan2(part, q.w); }
+TEST(World, HingeStopsAtBothLimits) {
+    const Joint j{.first = {.axis = {0, 1, 0}, .side = {1, 0, 0}}, .second = {.axis = {0, 1, 0}, .side = {1, 0, 0}}, .hinge = true, .turn = {-0.3f, 1.1f}};
+    const Quat up = turned_to_the_limit(j, {0, 2, 0}), down = turned_to_the_limit(j, {0, -2, 0});
+    EXPECT_NEAR(angle(up.y, up), 1.1f, 0.08f);
+    EXPECT_NEAR(angle(down.y, down), -0.3f, 0.08f);
+}
+TEST(World, HingeWhoseLimitsLeaveOutTheStart) {
+    const Joint j{.first = {.axis = {0, 1, 0}, .side = {1, 0, 0}}, .second = {.axis = {0, 1, 0}, .side = {1, 0, 0}}, .hinge = true, .turn = {0.4f, 1.f}};
+    const Quat up = turned_to_the_limit(j, {0, 2, 0}), down = turned_to_the_limit(j, {0, -2, 0});
+    EXPECT_NEAR(angle(up.y, up), 1.f, 0.08f);
+    EXPECT_NEAR(angle(down.y, down), 0.4f, 0.08f);
+}
+TEST(World, ConeTiltAndTurnHaveTheirOwnLimits) {
+    // The axis is x, the side y: round z the axis tilts towards the side, round y it only leaves the first axis.
+    const Joint j{.turn = {-0.2f, 0.7f}, .cone = 0.9f, .tilt = {-0.1f, 0.5f}};
+    EXPECT_NEAR(angle(turned_to_the_limit(j, {0, 0, 2}).z, turned_to_the_limit(j, {0, 0, 2})), 0.5f, 0.08f);
+    EXPECT_NEAR(angle(turned_to_the_limit(j, {0, 0, -2}).z, turned_to_the_limit(j, {0, 0, -2})), -0.1f, 0.08f);
+    EXPECT_NEAR(angle(turned_to_the_limit(j, {2, 0, 0}).x, turned_to_the_limit(j, {2, 0, 0})), 0.7f, 0.08f);
+    EXPECT_NEAR(angle(turned_to_the_limit(j, {-2, 0, 0}).x, turned_to_the_limit(j, {-2, 0, 0})), -0.2f, 0.08f);
+}
+TEST(World, JointGoesWithItsBody) {
+    World w({.gravity = {}});
+    const BodyId a = ball(w, {0, 0, 0}), b = ball(w, {2, 0, 0});
+    const JointId j = w.join({.first = {.body = a, .at = {1, 0, 0}}, .second = {.body = b, .at = {-1, 0, 0}}});
+    w.set_velocity(a, {-3, 0, 0}, {});
+    for (int i = 0; i < 60; ++i) w.step(kStep);
+    EXPECT_NEAR(w.place(b).position.x - w.place(a).position.x, 2, 0.02f);
+    w.remove(a);
+    w.part(j);
+    EXPECT_TRUE(w.step(kStep));
+    EXPECT_EQ(w.join({.first = {.body = a}, .second = {.body = b}}), kNoJoint);
+}
+TEST(World, SkinHoldsBodiesApartButNoRays) {
+    World w({});
+    w.add({.shape = box({10, 0.5f, 10}), .place = {{0, -0.5f, 0}, {}}, .skin = 0.05f});
+    const BodyId b = w.add({.shape = box({0.5f, 0.5f, 0.5f}), .place = {{0, 0.7f, 0}, {}}, .motion = Motion::Free, .skin = 0.05f});
+    const BodyId bare = w.add({.shape = box({0.5f, 0.5f, 0.5f}), .place = {{4, 0.7f, 0}, {}}, .motion = Motion::Free});
+    for (int i = 0; i < 90; ++i) w.step(kStep);
+    EXPECT_NEAR(w.place(b).position.y, 0.6f, 0.025f);      // Jolt lets surfaces sink into each other by up to 0.02
+    EXPECT_NEAR(w.place(bare).position.y, 0.55f, 0.025f);
+    const auto hit = w.cast_ray({0, 5, 0}, {0, 0.2f, 0});
+    ASSERT_TRUE(hit);
+    EXPECT_NEAR(hit->place.y, w.place(b).position.y + 0.5f, 1e-3f);
+}
 TEST(World, MovedBodyArrivesAndPushes) {
     World w({.gravity = {}});
     const BodyId pusher = ball(w, {-2, 0, 0}, Motion::Moved), b = ball(w, {0, 0, 0});

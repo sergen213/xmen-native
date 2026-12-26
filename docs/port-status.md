@@ -4,17 +4,17 @@
 
 | Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 606 | 113 | 48.0 % | 34 |
-| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 118 | 21 | 6.1 % | 10 |
-| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 974 | 172 | 40.1 % | 40 |
-| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 634 | 146 | 34.5 % | 41 |
+| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 676 | 125 | 53.0 % | 37 |
+| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 335 | 69 | 19.8 % | 24 |
+| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 1696 | 340 | 79.2 % | 55 |
+| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 1111 | 273 | 64.7 % | 99 |
 | Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 0 | 0 | 0.0 % | 0 |
 | Libraries for films and sound | 3026 | 547 | 512 | 88 | 0 | 0 | 0.0 % | 0 |
 | Havok | 1416 | 306 | 809 | 188 | 0 | 0 | 0.0 % | 0 |
 | Libraries | 968 | 196 | 559 | 135 | 0 | 0 | 0.0 % | 0 |
 | Havok, second part, and C library | 215 | 144 | 108 | 73 | 0 | 0 | 0.0 % | 0 |
 | Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
-| **Together** | 20864 | 3480 | 13545 | 2267 | 6387 | 592 | 25.9 % | 125 |
+| **Together** | 20864 | 3480 | 13545 | 2267 | 7873 | 947 | 41.5 % | 215 |
 
 Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
 code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
@@ -34,22 +34,17 @@ to 24 that happened 865,034 times. The words are mostly 1/30, an address and 0, 
 Functions that only new code calls are compared by switching them on alone (`scripts/port/inner.sh`).
 
 ## Open
-With 64 instead of 16 samples, over all 24 missions (25 December 2026), two functions differed once each, in bytes that the new function itself does not
-repeat, so probably in old contents of memory. The cause has not been found. The logs of all missions were equal.
+Proof of 26 December 2026, 64 samples: missions 1 to 24 and their restarts repeat the recorded course exactly, and none of the functions compared differs, apart
+from these two.
 
-| Function | Differences | Where |
+| Function | Differences | |
 |---|---|---|
-| `zge::update_directors` (0x40a470) | 1 of 14,528 comparisons | mission 15, two bytes on the heap |
-| `heroes::TargetPictures::show` (0x5d58f0) | 1 of 3,355 comparisons | mission 10, one byte at 0xbdde6f |
+| `heroes::TargetPictures::show` (0x5d58f0) | 1 of 3,355 comparisons on 25 December, 0 of 3,054 on the 26th | mission 10, one byte at 0xbdde6f. The cause has not been found |
+| `zge::read_mesh_shape` (0x4bf970) | each of 1,281, only when compared alone | one byte of padding |
 
-## Written, but the original still runs
-These are not counted above.
-
-| Functions | Why |
-|---|---|
-| 70 of an enemy's body, figure, voice and damage (`src/world/bindings_life.cpp`) | With some of them together, mission 19 leaves its recorded course at step 4917 when every function is compared four times as often. No single one of them is the cause, and normal play is equal. `world::turn_bone` (0x521ed0) also differs in every comparison of its own |
-| `heroes::make_edges` (0x5e0a20) | 1 difference in 2 comparisons |
-| `world::effect_without_place` (0x53ba10) | 4 differences in mission 17, in bytes the original leaves unset |
+Little proven, apart from the equal course of the missions: `heroes::make_edges` (0x5e0a20) has been compared twice, `world::effect_without_place`
+(0x53ba10) never. Functions that create or release Direct3D objects cannot be compared at all; for the copies of meshes and models their fields were compared
+instead (305 copies, 0 different), and for the drawing 41 pictures ([parity.md](parity.md)).
 
 ## Libraries
 - Havok is not rewritten: Jolt Physics takes its place ([architecture-decisions.md](architecture-decisions.md), decision 4).
