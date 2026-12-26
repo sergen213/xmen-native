@@ -855,8 +855,6 @@ inline constexpr auto name_sound_by_text = method<void(void* sound, const char*,
 inline constexpr auto sound_for_material = plain<addr(addr sound, uint32_t material)>(0x6014c0);
 inline constexpr auto resolve_sound = method<void(addr slot, addr sound, int)>(0x60a500);
 inline constexpr auto object_moved = plain<void(void* topmost)>(0x42ea00);
-inline constexpr addr kBodyOwnerTable = 0x7faee4;
-inline constexpr port::OriginalAt<void(const Matrix*, addr), port::At::None, port::At::Eax, port::At::Ecx> set_place_in_body{0x456be0}; // and its inverse
 // ---- health
 struct RegisteredPools { addr owner, pools; };
 inline RegisteredPools (&all_health_pools())[0x200] { return guest::ref<RegisteredPools[0x200]>(0x8c05c0); }

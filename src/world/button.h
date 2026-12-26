@@ -50,7 +50,7 @@ struct Emitter {
     AttachedSound sources[2];                              // 40
     uint8_t is_heard, unknown_81[3];
     zge::Entity* entity() { return static_cast<zge::Entity*>(static_cast<void*>(this)); }
-    static Emitter* construct(Emitter*, const char* name, zge::Body*);
+    static Emitter* construct(Emitter*, const char* name, zge::Emitter*);
     static Emitter* create(const char* name, const zge::EntitySource*);
     static Emitter* destroy(Emitter*, uint32_t with_memory);
     static int activate(Emitter*);

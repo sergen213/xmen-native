@@ -1,6 +1,6 @@
-#include "world/setters.h"
 #include "world/destructible.h"
 #include "world/original.h"
+#include "zge/bodies.h"
 #include "zge/original.h"
 #include "zge/text.h"
 #include <cfloat>
@@ -68,7 +68,7 @@ Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
                 old::delete_body_owner(guest::to_guest(c->entity()->object()));
                 old::add_user(body);
                 const addr memory = old::allocate(0xc0);
-                owner = construct_body_owner(memory, guest::to_guest(c->entity()->object()), body, guest::ptr<const Matrix>(old::kBodyOwnerPlace));
+                owner = guest::to_guest(guest::ptr<zge::SingleBody>(memory)->create(c->entity()->object(), guest::ptr<zge::RigidBody>(body), guest::ptr<const zge::Matrix>(old::kBodyOwnerPlace)));
                 Local<Vec> place;
                 *place = {p->place.x, p->place.y, p->place.z, 0};
                 old::set_place_of_free_body(body, &*place);

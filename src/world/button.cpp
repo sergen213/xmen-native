@@ -160,7 +160,7 @@ void Emitter::stop_sounds(Emitter* e) {
     for (const uint32_t at : {0x1c, 0x24}) old::play_sound(sound_at(e, at), where, 0, 0, 1);
     e->is_heard &= 0xfe;
 }
-Emitter* Emitter::construct(Emitter* e, const char* name, zge::Body* body) {
+Emitter* Emitter::construct(Emitter* e, const char* name, zge::Emitter* body) {
     e->entity()->create();
     e->table = old::kGameEntityTable;
     old::construct_sound_slot(guest::to_guest(&e->sound.first));
@@ -170,17 +170,17 @@ Emitter* Emitter::construct(Emitter* e, const char* name, zge::Body* body) {
     e->table = old::kEmitterTable;
     for (AttachedSound& s : e->sources) old::construct_attached_sound(&s);
     e->entity()->set_name(name);
-    e->entity()->set_body(body);
+    e->entity()->set_emitter(body);
     e->entity()->get_scene_object()->type = {old::kEmitterSceneType};
     const bool runs = old::byte_property(guest::to_guest(e->entity()->unknown_11()), 2, 0) != 0;
-    uint8_t& flags = e->entity()->body()->flags;
+    uint8_t& flags = e->entity()->emitter()->flags;
     flags = uint8_t((flags & ~Runs) | (runs ? Runs : 0));
     e->is_heard &= 0xfe;
     return e;
 }
 Emitter* Emitter::create(const char* name, const zge::EntitySource* source) {
     void* const memory = zge::take(old::emitter_pool().get());
-    return memory ? construct(static_cast<Emitter*>(memory), name, source->body.get()) : nullptr;
+    return memory ? construct(static_cast<Emitter*>(memory), name, source->emitter.get()) : nullptr;
 }
 Emitter* Emitter::destroy(Emitter* e, uint32_t with_memory) {
     e->table = old::kEmitterTable;
@@ -199,10 +199,10 @@ int Emitter::activate(Emitter* e) {
     if (!(e->sound.flags & 1)) start_sounds(e);
     return 1;
 }
-const zge::Vector* Emitter::place(Emitter* e) { return reinterpret_cast<const zge::Vector*>(guest::to_guest(e->entity()->body()) ? guest::ptr(guest::to_guest(e->entity()->body()) + 0x50) : nullptr); }
+const zge::Vector* Emitter::place(Emitter* e) { return reinterpret_cast<const zge::Vector*>(guest::to_guest(e->entity()->emitter()) ? guest::ptr(guest::to_guest(e->entity()->emitter()) + 0x50) : nullptr); }
 int Emitter::message(Emitter* e, uint32_t name, uint32_t value) {
     constexpr uint32_t kSetState = 0x7caa599;
-    const auto body = [e] { return e->entity()->body(); };
+    const auto body = [e] { return e->entity()->emitter(); };
     switch (name) {
     case name_hash(0, "Enable"):
         start_sounds(e);
@@ -214,7 +214,7 @@ int Emitter::message(Emitter* e, uint32_t name, uint32_t value) {
         return 1;
     case name_hash(0, "STOP"):
         body()->flags &= uint8_t(~Runs);
-        old::delete_particles(body()->unknown_90.value, 0);
+        old::delete_particles(body()->settings.value, 0);
         return 1;
     case kSetState:
         if (value == 1 || value == 3) body()->flags |= Runs;

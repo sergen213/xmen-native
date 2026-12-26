@@ -117,7 +117,6 @@ constexpr port::Binding kWeapons[] = {
     function<&meeting_place>(0x4e1260, "world::meeting_place"),
     function<&set_matrix_of_object>(0x42e860, "world::set_matrix_of_object"),
     method<&set_effect_matrix>(0x43b1f0, "world::set_effect_matrix"),
-    method<&construct_body_owner>(0x456ad0, "world::construct_body_owner"),
 };
 // Two words that the original never sets are read during a shot, so both sides must find the same there when it runs inside a function that
 // is being compared. shoot() leaves out the fourth word of the muzzle's place, [esp+0x9c] of 0x53a650: 0x609b0e (mov eax,[ebp+0xc]) copies it
