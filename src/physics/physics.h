@@ -27,17 +27,20 @@ ShapeRef convex(std::span<const Vec3> points);             // null when the poin
 struct Triangle { uint32_t a, b, c, part; };               // part comes back in hits, for example the material
 ShapeRef mesh(std::span<const Vec3> points, std::span<const Triangle> triangles); // for bodies that do not fall. Null without triangles
 ShapeRef placed(ShapeRef, Place);
-ShapeRef together(std::span<const ShapeRef>);
+ShapeRef together(std::span<const ShapeRef>);              // the place in this list, missing shapes counted, comes back in hits
+ShapeRef grown(ShapeRef, float by);                       // spheres, capsules and boxes, also placed ones; others stay as they are
 
 enum class Motion : uint8_t { Fixed, Moved, Free };        // Moved: goes where the game puts it and pushes others; Free: falls
 using BodyId = uint32_t;
 constexpr BodyId kNoBody = 0xffffffff;
+constexpr uint32_t kNoPart = 0xffffffff;
 struct BodySettings {
     ShapeRef shape = {};
     Place place = {};
     Motion motion = Motion::Fixed;
     Filter filter = {};
     float mass = 1, friction = 0.5f, bounce = 0, linear_damping = 0, angular_damping = 0.05f, gravity = 1; // gravity: a factor
+    float skin = 0;                                        // a mesh is this much thicker for shapes and near(); rays do not see it
     bool area = false;                                     // notices what is inside, but stops nothing
     uint64_t owner = 0;                                    // for the game
 };
@@ -46,11 +49,14 @@ struct Hit {
     BodyId body = kNoBody;
     float fraction = 1;                                    // of the way
     Vec3 place, normal;                                    // of the surface that was hit
-    uint32_t part = 0;
+    uint32_t part = kNoPart;                               // of the triangle, else the place in the innermost together(); kNoPart when it is neither
 };
+// The nearest points of two surfaces. The normal points from the other body to the shape that asks; distance is negative inside of it.
+struct Near { BodyId body = kNoBody; Vec3 place, normal; float distance = 0; uint32_t part = kNoPart; };
 struct Contact { BodyId first, second; Vec3 place, normal; float speed = 0; bool begins = false; }; // normal: from the first to the second
 
-// One thread at a time. Areas are not hit by rays, casts and overlaps.
+// One thread at a time. Areas are not hit by rays, casts and overlaps. A shape that touches a surface at the start of its way hits it only when
+// it goes more than `deeper` metres against it: away from it and along it the way is free.
 class World {
 public:
     struct Settings { Vec3 gravity{0, -9.8f, 0}; uint32_t most_bodies = 8192; };
@@ -74,6 +80,7 @@ public:
     void set_motion(BodyId, Motion);
     void set_filter(BodyId, Filter);
     void wake(BodyId);
+    void tidy();                                           // after many changes without a step: makes the queries fast again
 
     bool step(float seconds);                              // false: a limit was reached and some contacts were left out
     void on_contact(std::function<void(const Contact&)>);  // called after a step, in a fixed order
@@ -81,7 +88,10 @@ public:
     using Accept = std::function<bool(BodyId)>;            // empty: all. Asked in addition to the filter
     std::optional<Hit> cast_ray(Vec3 from, Vec3 to, Filter = {}, const Accept& = {}) const;
     std::vector<Hit> cast_ray_all(Vec3 from, Vec3 to, Filter = {}, const Accept& = {}) const;        // one for each body, nearest first
-    std::optional<Hit> cast_shape(const ShapeRef&, Place from, Vec3 to, Filter = {}, const Accept& = {}) const;
+    std::vector<Hit> cast_ray_surfaces(Vec3 from, Vec3 to, Filter = {}, const Accept& = {}) const;   // the same with every triangle and part
+    std::optional<Hit> cast_shape(const ShapeRef&, Place from, Vec3 to, Filter = {}, const Accept& = {}, float deeper = 0) const;
+    std::vector<Hit> cast_shape_surfaces(const ShapeRef&, Place from, Vec3 to, Filter = {}, const Accept& = {}, float deeper = 0) const; // every triangle and part, nearest first
+    std::vector<Near> near(const ShapeRef&, Place, float within, Filter = {}, const Accept& = {}) const; // one for each triangle and part, nearest first
     std::vector<BodyId> overlaps(const ShapeRef&, Place, Filter = {}, const Accept& = {}) const;     // sorted
 
 private:

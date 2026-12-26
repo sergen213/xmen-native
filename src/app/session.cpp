@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
+#include "havok/bindings.h"
 #include "heroes/bindings.h"
 #include "installer/mods.h"
 #include "port/coverage.h"
@@ -78,6 +79,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
     for (const auto& tables : {zge::bindings(), world::bindings(), heroes::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
+    havok::install();
     port::coverage_begin();
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
     if (o.lockstep) win32::set_manual_clock(true);

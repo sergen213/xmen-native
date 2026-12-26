@@ -75,11 +75,36 @@ ShapeRef mesh(std::span<const Vec3> points, std::span<const Triangle> triangles)
 ShapeRef placed(ShapeRef shape, Place at) {
     return shape ? make<JPH::RotatedTranslatedShapeSettings>(to_jolt(at.position), to_jolt(at.turn), shape->jolt.GetPtr()) : nullptr;
 }
+ShapeRef grown(ShapeRef shape, float by) {
+    if (!shape || by <= 0) return shape;
+    switch (shape->jolt->GetSubType()) {
+    case JPH::EShapeSubType::Sphere: return sphere(static_cast<const JPH::SphereShape&>(*shape->jolt).GetRadius() + by);
+    case JPH::EShapeSubType::Capsule: {
+        const auto& c = static_cast<const JPH::CapsuleShape&>(*shape->jolt);
+        return make<JPH::CapsuleShapeSettings>(c.GetHalfHeightOfCylinder(), c.GetRadius() + by);
+    }
+    case JPH::EShapeSubType::Box: {
+        const auto& b = static_cast<const JPH::BoxShape&>(*shape->jolt);
+        return make<JPH::BoxShapeSettings>(b.GetHalfExtent() + JPH::Vec3::sReplicate(by), by);
+    }
+    case JPH::EShapeSubType::RotatedTranslated: {
+        const auto& p = static_cast<const JPH::RotatedTranslatedShape&>(*shape->jolt);
+        const ShapeRef inner = grown(std::make_shared<const Shape>(Shape{p.GetInnerShape()}), by);
+        return make<JPH::RotatedTranslatedShapeSettings>(p.GetPosition(), p.GetRotation(), inner->jolt.GetPtr());
+    }
+    default: return shape;
+    }
+}
 ShapeRef together(std::span<const ShapeRef> shapes) {
     start_jolt();
     JPH::StaticCompoundShapeSettings settings;
     settings.SetEmbedded();
-    for (const ShapeRef& s : shapes) if (s) settings.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), s->jolt.GetPtr());
-    return finish(settings);
+    for (uint32_t i = 0; i < shapes.size(); ++i) if (shapes[i]) settings.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), shapes[i]->jolt.GetPtr(), i);
+    if (settings.mSubShapes.size() != 1) return finish(settings);
+    // Jolt would leave out a list around a single shape, and with it the number. Around it goes something that keeps it: see part_of.
+    JPH::RotatedTranslatedShapeSettings only(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), settings.mSubShapes[0].mShapePtr);
+    only.SetEmbedded();
+    only.mUserData = settings.mSubShapes[0].mUserData + 1;
+    return finish(only);
 }
 } // namespace xmn::physics
