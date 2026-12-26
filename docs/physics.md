@@ -20,7 +20,9 @@ in the physics, and a win proves only that the mission can be won.
 | Rays only | 23, of these 17 step by step as recorded | 1 | 0 |
 | Rays and moving shapes | 15 | 9: missions 1, 4, 6, 7, 9, 10, 13, 15, 17 | 0 |
 
-Not examined yet: whether the physics has a part in the nine. Missions 1, 10 and 13 stop early and come first.
+Whether the physics has a part in the nine is open. With three times the time limits all nine still fail. In missions 1, 4 and 10 the autopilot stays at one
+place or finds no way on: these come first. In the others it loses a fight, or runs out of time. In mission 1 the two courses stay within
+millimetres for 1,800 steps of fighting.
 
 ## Questions of the game, answered by both
 `compare`, missions 1, 3, 4, 6, 12 and 24. "Start points" are the surfaces around a character when it begins to move.
