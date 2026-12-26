@@ -50,8 +50,7 @@ void Iceman::create_effects() {
     const auto request = [&](PictureRequest* r, uint32_t name) {
         frame.next_call(0);
         const uint32_t me = model();
-        frame.next_call(2);
-        request_picture(r, name, me);
+        frame.inside(2, [&] { request_picture(r, name, me); });
     };
     request(left, "RoosterTailL_Trans"_id);
     request(right, "RoosterTailR_Trans"_id);
