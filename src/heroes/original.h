@@ -5,6 +5,7 @@
 #include "heroes/iceman.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/projectiles.h"
+#include "heroes/effects.h"
 #include "zge/containers.h"
 #include "zge/memory.h"
 
@@ -670,6 +671,27 @@ inline constexpr auto matrix_along = plain<void(Matrix*, const Vector*)>(0x5b270
 inline constexpr auto reset_figure = plain<void(uint32_t)>(0x4dfb70);
 inline constexpr auto move_model = plain<void(uint32_t, const Vector*)>(0x40cf30);
 inline constexpr auto trail_of_projectile = plain<uint8_t*(uint32_t name, uint32_t figure)>(0x51fd50);
+// Particles, marks of hits, boulders of ice
+inline constexpr addr kParticleEffectTable = 0x7c5ad4, kIceBoulderTable = 0x7c578c, kIceBoulderHealthTable = 0x7c5754, kIceBoulderParticles = 0x8d086c, kArmedIceBoulders = 0x8d0858;
+inline constexpr auto release_particles = plain<void(uint32_t)>(0x441340), start_particles = plain<void(uint32_t)>(0x441810);
+inline constexpr auto set_particle_count = plain<void(uint32_t definition, uint32_t)>(0x440de0);
+inline constexpr auto find_particles = plain<uint32_t(uint32_t)>(0x440d30), copy_particles = plain<uint32_t(uint32_t)>(0x440c70), skin_of_particles = plain<uint32_t(uint32_t)>(0x440da0), load_particles = plain<uint32_t(uint32_t)>(0x4415a0);
+inline constexpr auto make_particles = plain<uint32_t(uint32_t definition, uint32_t skin)>(0x441200);
+inline constexpr auto move_particles = plain<void(uint32_t, const Matrix*)>(0x4416f0);
+inline constexpr Global<int32_t> bullet_mark_count{0x8d0758}, scratch_count{0x8d075c};
+inline constexpr Global<Ptr<BulletMark>> bullet_marks{0x8d0760};
+inline constexpr Global<Ptr<Scratch>> scratches{0x8d0764};
+inline constexpr auto matrix_away = plain<void(Matrix*, const Vector*)>(0x5b24d0);
+inline constexpr Global<uint32_t> ice_boulders_made{0x8d08ac}, next_ice_boulder{0x8d08b0}, ice_boulder_listener{0x8d08b4}, ice_boulder_group{0x8d08b8}, ice_boulder_layer{0x82d8e0};
+inline constexpr auto construct_destructible = method<void(Destructible*, uint32_t, uint32_t)>(0x4f71c0);
+inline constexpr auto destroy_destructible = method<void(Destructible*)>(0x4f6440);
+inline constexpr auto destructible_message = method<uint32_t(Destructible*, uint32_t, uint32_t)>(0x4f62e0);
+inline constexpr auto show_node = plain<void(uint32_t, uint32_t on, uint32_t)>(0x42f180), enable_node = plain<void(uint32_t, uint32_t on, uint32_t)>(0x457670);
+inline constexpr auto make_orthogonal = plain<void(Matrix*, const Matrix*)>(0x434460);
+inline constexpr auto scale_model = plain<void(uint32_t, const Vector*)>(0x40d430);
+inline constexpr auto set_model_opacity = plain<void(uint32_t, uint32_t)>(0x411f40);
+inline constexpr auto update_node_figure = plain<void(uint32_t, uint32_t, uint32_t)>(0x457130);
+inline void tell_ice_boulder_listener(addr function, uint32_t argument) { port::Original<void(uint32_t)>{"xmen", function, port::Convention::Cdecl}(argument); }
 // The times of finishing moves
 inline constexpr addr kCriticalSectionTable = 0x7c4154, kCriticalSetTable = 0x7c415c, kCriticalTimesTable = 0x7c41b0;
 // Tuning values
