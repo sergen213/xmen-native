@@ -124,6 +124,19 @@ TEST_F(Compare, LocalsForOriginalFunctionsAreNotADifference) {
     EXPECT_EQ(c.different, 0u);
 }
 
+void keeps_number(int* self) { *self = 0x55; }
+TEST_F(Compare, StackIsLeftAsTheOriginalLeftIt) {
+    // mov dword [esp-0x1800], 7; mov eax, [esp-0x2000]; mov [ecx], eax; ret: hands on an unset word, so the comparison runs both again
+    const addr writer = code({0xc7, 0x84, 0x24, 0x00, 0xe8, 0xff, 0xff, 7, 0, 0, 0, 0x8b, 0x84, 0x24, 0x00, 0xe0, 0xff, 0xff, 0x89, 0x01, 0xc3});
+    const addr reader = code({0x8b, 0x84, 0x24, 0x00, 0xe8, 0xff, 0xff, 0xc3}); // mov eax, [esp-0x1800]; ret: a later function that reads what lies there
+    const addr object = alloc(64);
+    const Counts c = compare<&keeps_number>(writer, [&](addr f) {
+        thiscall(f, object, {});
+        EXPECT_EQ(thiscall(reader, object, {}), 7u);
+    });
+    EXPECT_EQ(c.different, 0u);
+}
+
 TEST_F(Compare, BoolOfAnOriginalFunctionIsOneByte) {
     const addr no = code({0xb8, 0x00, 0x34, 0x12, 0x00, 0xc3}), yes = code({0xb8, 0x01, 0x34, 0x12, 0x00, 0xc3}); // mov eax, 0x123400 / 0x123401; ret
     on_guest([&] {
