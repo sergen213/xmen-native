@@ -219,15 +219,12 @@ using port::At;
 using port::Convention;
 template <class R, class... A> R cdecl_call(addr at, A... args) { return port::Original<R(A...)>{"xmen", at, Convention::Cdecl}(args...); }
 inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
-inline void skin_again(SceneObject* o, uint32_t a, uint32_t children) { cdecl_call<void>(0x457130, o, a, children); }
 inline int can_be_seen(GraphicObject* o) { return port::Original<int(GraphicObject*)>{"xmen", 0x42f320}(o); }
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }
 inline void visit_objects(GraphicObject* o, addr visit, void* context) { cdecl_call<void>(0x42e790, o, visit, context); }
 inline void forget_target(uint32_t ecx, uint32_t kind, void* target, uint32_t a) { port::OriginalAt<void(uint32_t, uint32_t, void*, uint32_t), At::None, At::Ecx, At::Ebx, At::Edi>{0x431b40}(ecx, kind, target, a); }
-inline SceneObject* scene_object_for(GraphicObject* o, uint32_t a) { return cdecl_call<SceneObject*>(0x458500, o, a); }
-inline ModelInstance* find_model(uint32_t name, uint32_t index) { return cdecl_call<ModelInstance*>(0x45acd0, name, index); }
 inline void object_moved(GraphicObject* o) { cdecl_call<void>(0x42ea00, o); }
 inline void set_object_matrix(GraphicObject* o, const Matrix* m) { cdecl_call<void>(0x42e860, o, m); }
 inline Emitter* copy_emitter(Emitter* b, uint32_t a) { return cdecl_call<Emitter*>(0x441440, b, a); }

@@ -3,6 +3,7 @@
 #include "zge/light.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/text.h"
 
@@ -130,7 +131,7 @@ void Entity::set_object(GraphicObject* o) {
     if (o) {
         if (kind != Nothing && kind != WithObject) return;
         kind = WithObject;
-        if (ModelInstance* const model = original::find_model(o->name, 0)) {
+        if (ModelInstance* const model = find_model(o->name, 0)) {
             kind = WithModel;
             set_model(model);
             return;
@@ -166,7 +167,7 @@ void Entity::attach(SceneObject* o) {
     if (o) o->entity = to(this);
     else kind = Nothing;
 }
-SceneObject* Entity::scene_object_for_target() const { return original::scene_object_for(object(), 0); }
+SceneObject* Entity::scene_object_for_target() const { return model_object_of(object(), 0); }
 SceneObject* Entity::get_scene_object() {
     if (scene_object) return scene_object.get();
     switch (kind) {

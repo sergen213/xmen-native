@@ -1,4 +1,5 @@
 #include "zge/animation_player.h"
+#include "zge/model.h"
 #include "zge/original.h"
 #include "zge/random.h"
 #include "zge/text.h"
@@ -124,7 +125,7 @@ int play_main(SceneObject* o, Animation* animation, float blend, uint32_t flags,
 
 void remove(AnimatedObject* a) {
     update(a->object());
-    original::skin_again(a->object(), 0, 1);
+    bodies_follow(a->object(), 0, 1);
     for (const AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) stop_all(l->pose.get());
     if (TreeNode* const n = find(&animated_objects(), &a->key)) erase(&animated_objects(), n);
     each<AnimationRequest>(a->requests, [](AnimationRequest* r) {
