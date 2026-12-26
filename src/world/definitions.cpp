@@ -1,3 +1,5 @@
+#include "world/attack_files.h"
+#include "world/sound_sets.h"
 #include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity.h"
@@ -62,12 +64,12 @@ template <class T> void release_array(AIDefinition::List<T>& a) {
 addr new_ai_sounds(const char* name) {
     const addr sounds = old::allocate(0x5c);
     old::construct_sounds_base(sounds);
-    old::construct_ai_sounds(sounds + 4, name, guest::ptr<const char>(old::kAISounds));
+    AISoundSet::construct(guest::ptr<AISoundSet>(sounds + 4), name, guest::ptr<const char>(old::kAISounds));
     old::finish_ai_sounds(sounds);
     return sounds;
 }
 addr new_voices(const char* name) { return old::construct_voices(old::allocate(0x10), name, guest::ptr<const char>(old::kAITaskList)); }
-addr new_projectile_sounds(const char* path) { return old::construct_projectile_sounds(old::allocate(0x48), path, guest::ptr<const char>(old::kProjectileSounds)); }
+addr new_projectile_sounds(const char* path) { return guest::to_guest(construct_projectile_reader(guest::ptr<ProjectileSoundReader>(old::allocate(sizeof(ProjectileSoundReader))), path, guest::ptr<const char>(old::kProjectileSounds))); }
 }
 
 void fill_name(char* to, const char* from) {
@@ -141,8 +143,8 @@ AIDefinition* construct_definition(AIDefinition* d) {
     d->boss_camera_offset = 0;
     d->minds_allies = 1;
     d->animation_library = 0;
-    old::construct_attacks(&d->attacks);
-    old::construct_reactions(&d->reactions);
+    construct_attacks(reinterpret_cast<Attacks*>(&d->attacks));
+    construct_reactions(reinterpret_cast<Reactions*>(&d->reactions));
     d->animation_factor = d->turn_speed = 0;
     d->movement = AIDefinition::Walks;
     d->health_bar = -1;
@@ -181,8 +183,8 @@ void destruct_definition(AIDefinition* d) {
     release_array(d->directors);
     release_array(d->filters);
     release_array(d->weapons);
-    old::destruct_reactions(&d->reactions);
-    old::destruct_attacks(&d->attacks);
+    destruct_reactions(reinterpret_cast<Reactions*>(&d->reactions));
+    destruct_attacks(reinterpret_cast<Attacks*>(&d->attacks));
 }
 void destruct_weapon(WeaponType* w) {
     if (WeaponProperties* const p = w->properties.get()) {
@@ -299,10 +301,10 @@ AIDefinition* definition_named(Definitions* all, const char* name, uint8_t as_pa
     load_animations(all, all->animations, path->text);
     if (*d->attack_file) {
         set_path(path, "Assets/AIAttack/%s.xml", d->attack_file);
-        old::read_attacks(&d->attacks, path->text);
+        read_attacks(reinterpret_cast<Attacks*>(&d->attacks), path->text);
     }
     set_path(path, "Assets/AIReact/%s.xml", d->reaction_file);
-    old::read_reactions(&d->reactions, path->text);
+    read_reactions(reinterpret_cast<Reactions*>(&d->reactions), path->text);
     set_path(path, "assets/NPCs/NPCAnims/%s.mad", d->animation_bank);
     d->animations = {old::construct_blends(old::allocate(0x10), path->text)};
     return d;
@@ -331,7 +333,7 @@ void load_animations(Definitions* all, uint32_t library, const char* file) {
 static void read_weapon_sounds(const Document& xml, WeaponType* w, const char* path, addr* projectile, addr* scanning) {
     const addr sounds = old::allocate(0x3c);
     old::construct_sounds_base(sounds);
-    old::construct_weapon_sounds(sounds + 4, 0, 0);
+    WeaponSoundSet::construct(guest::ptr<WeaponSoundSet>(sounds + 4), nullptr, nullptr);
     guest::ref<addr>(sounds) = old::kWeaponSoundsTable;
     const OpenScope whole(name_hash(0, "WeaponSounds"), old::kSoundScopeTable, guest::ptr(sounds));
     if (projectile) {

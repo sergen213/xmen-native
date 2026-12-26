@@ -1,3 +1,4 @@
+#include "world/sound_sets.h"
 #include "world/mobile.h"
 #include "world/xml.h"
 #include <cstring>
@@ -84,12 +85,12 @@ void read_datum(const Document& xml, MobileDefinition* d) {
     auto& datum = d->data[at];
     datum.name = name;
     zge::read_name(xml, "Type", 0, &datum.type, nullptr);
-    float number;
-    int32_t whole;
+    port::Temporary<float> number;                         // the C library of the game writes there
+    port::Temporary<int32_t> whole;
     switch (datum.type) {
-    case name_hash(0, "Float"): zge::read_range(xml, "Value", 0, &number, nullptr), datum.value = std::bit_cast<uint32_t>(number); break;
+    case name_hash(0, "Float"): zge::read_range(xml, "Value", 0, &*number, nullptr), datum.value = std::bit_cast<uint32_t>(*number); break;
     case name_hash(0, "StringHash"): zge::read_name(xml, "Value", 0, &datum.value, nullptr); break;
-    case name_hash(0, "Integer"): zge::read_number(xml, "Value", 0, &whole), datum.value = uint32_t(whole); break;
+    case name_hash(0, "Integer"): zge::read_number(xml, "Value", 0, &*whole), datum.value = uint32_t(*whole); break;
     default: break;
     }
     ++d->datum_count;                                      // also when it took the place of an inherited one
@@ -114,7 +115,7 @@ MobileDefinition* MobileDefinition::construct(MobileDefinition* d) {
     d->proximity = {};
     d->cloud = {};
     d->sounds = old::kNoMobileSoundsTable;
-    old::construct_mobile_sounds(&d->sound_parts, old::kMobileDefinitionName, old::kMobileSoundsName);
+    MobileSoundSet::construct(reinterpret_cast<MobileSoundSet*>(&d->sound_parts), old::kMobileDefinitionName, old::kMobileSoundsName);
     d->sounds = old::kMobileSoundsTable;
     guest::ref<addr>(d->sound(0x864)) = old::kMobileOwnSoundsTable;
     guest::ref<addr>(d->sound(0x890)) = old::kMobileDeathSoundsTable;
@@ -198,9 +199,9 @@ void load_mobile_definition(MobileDefinitions* all, MobileDefinition* d, const c
     });
     each_in(xml, "HealthPools", [&] {
         if (!is_called(xml, "Pool")) return;
-        int32_t index = -1;
-        zge::read_number(xml, "Index", -1, &index);
-        read_health_pool(xml, &d->pools[index]);
+        port::Temporary<int32_t> index;
+        zge::read_number(xml, "Index", -1, &*index);
+        read_health_pool(xml, &d->pools[*index]);
     });
     if (enter_section(xml, kRoot, "Navigator")) read_navigator(xml, d->navigator);
     read_attacks(xml, d);
@@ -216,7 +217,7 @@ void forget_mobile_definitions(MobileDefinitions* all) {
     while (count()) {
         const addr at = old::first_key(all->map);
         if (MobileDefinition* const d = guest::ptr<MobileDefinition>(old::value_of_key(all->map, at))) {
-            old::destruct_mobile_sounds(&d->sound_parts);
+            MobileSoundSet::destruct(reinterpret_cast<MobileSoundSet*>(&d->sound_parts));
             d->sounds = old::kNoMobileSoundsTable;
             zge::operator_delete(d);
         }

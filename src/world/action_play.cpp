@@ -449,9 +449,9 @@ int MagicAttackAction::start(MagicAttackAction* self, AIEntity* entity, PlayTask
     const AttackInfo* const info = find_attack(entity, data->attack);
     self->animation = info->move;
     self->time = data->duration;
-    self->unknown_30 = info->unknown_70;
-    self->unknown_34 = info->unknown_74;
-    self->unknown_38 = info->unknown_78;
+    self->unknown_30 = info->director;
+    self->unknown_34 = info->first_director;
+    self->unknown_38 = info->last_director;
     self->attack = data->attack;
     if (info->power == kLightning) self->power = original::construct_lightning(original::allocate(0x40), entity, self->attack, self->unknown_30, self->unknown_34);
     else if (info->power == kQuake) self->power = original::construct_quake(original::allocate(0x50), entity, self->attack, self->unknown_30);

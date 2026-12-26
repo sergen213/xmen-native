@@ -140,7 +140,7 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
     impact->death_animation = {info->death_animation ? info->death_animation : text::kDeathLight.at};
     impact->unknown_10 = 3;
     impact->unknown_40 = 1;
-    impact->unknown_70 = info->unknown_18;
+    impact->unknown_70 = info->severe_damage;
     push->unknown_40 = -1;
     if (info->push > 0) {
         Local<Vec> middle;
@@ -152,7 +152,7 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
     }
     impact->hit_name = hit_name(self);
     impact->unknown_4c = info->move;
-    impact->unknown_20 = info->unknown_6c;
+    impact->unknown_20 = info->breaks_blocks;
     port::virtual_call<void>(victim, 0, &*damage, 0);
     if (info->tells_victim) port::virtual_call<void>(other, 8, kWasHit, entity);
     if (info->asks_victim) port::virtual_call<void>(other, 8, kPushQuestion, &*direction);
@@ -214,7 +214,7 @@ int MeleeAttackAction::start(MeleeAttackAction* self, AIEntity* entity, AttackTa
     set_direction(entity, info->direction);
     self->exchange = info->exchange;
     if (data->detail == name_hash(0, "Combo")) self->combo = 1;
-    self->unknown_10 = info->unknown_30;
+    self->unknown_10 = info->recovery_time;
     entity->vulnerable = 0;
     self->unknown_40 = self->unknown_44 = 0;
     entity->call<void>(50, self->attack);
@@ -273,7 +273,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
         else entity->play(animation, info->blend, 4);
         self->started = 1;
         self->unknown_0c = 0;
-        if (info->unknown_2c) entity->flags_504 |= 1;
+        if (info->counterable) entity->flags_504 |= 1;
         else entity->flags_504 &= ~1u;
         Local<Vec> place;
         *place = entity->position();

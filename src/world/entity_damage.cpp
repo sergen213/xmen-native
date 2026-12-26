@@ -1,3 +1,4 @@
+#include "world/setters.h"
 #include "world/target.h"
 #include "world/anim_object.h"
 #include "world/aiming.h"
@@ -45,7 +46,7 @@ void show_ice(AIEntity* e, const Damage* damage) {
         at->position.y = push.place.y - x87(middle->y);
         at->position.z = push.place.z - x87(middle->z);
     }
-    original::set_effect_matrix(e->frozen_effect, &*at);
+    set_effect_matrix(e->frozen_effect, &*at);
     e->frozen_time = 0;
 }
 void tell_friend(AIEntity* e, AIEntity* killer) {

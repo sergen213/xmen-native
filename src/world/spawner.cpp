@@ -1,3 +1,4 @@
+#include "world/attack_files.h"
 #include "world/spawner.h"
 #include "world/aiming.h"
 #include "world/behavior_tree.h"
@@ -537,8 +538,8 @@ int load_enemy(Spawner* s) {
     properties(s);
     port::Temporary<std::array<uint32_t, 0x82>> reactions; // the tables exist as long as one of these does
     port::Temporary<std::array<uint32_t, 2>> attacks;
-    old::construct_reactions(reactions->data());
-    old::construct_attacks(attacks->data());
+    construct_reactions(reinterpret_cast<Reactions*>(reactions->data()));
+    construct_attacks(reinterpret_cast<Attacks*>(attacks->data()));
     AIDefinition* const d = kind_of(s);
     const uint32_t figure = d->figure;
     port::Temporary<Folder> path;
@@ -575,12 +576,12 @@ int load_enemy(Spawner* s) {
     const addr effects = effects_of(d->scene);
     if (!known) {
         if (effects) old::newest_character_effects() = guest::ref<uint32_t>(effects + 0x10);
-        old::share_attacks(&d->attacks);
+        share_attacks(reinterpret_cast<Attacks*>(&d->attacks));
     }
     d->effects = effects;
     read_figure(s, figure, old::kEnemyFigureLoaderTable);
-    old::destruct_attacks(attacks->data());
-    old::destruct_reactions(reactions->data());
+    destruct_attacks(reinterpret_cast<Attacks*>(attacks->data()));
+    destruct_reactions(reinterpret_cast<Reactions*>(reactions->data()));
     return 3;
 }
 uint32_t class_of_enemy(Spawner* s) { return kind_of(s)->voice; }

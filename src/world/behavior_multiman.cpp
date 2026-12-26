@@ -1,4 +1,5 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
+#include "world/setters.h"
 #include "world/level_things.h"
 #include "world/behaviors.h"
 #include "world/bosses.h"
@@ -30,7 +31,7 @@ struct Trail {
     addr effect;
     void set() {
         set_axes(&*matrix, *turn);
-        original::set_effect_matrix(effect, &*matrix);
+        set_effect_matrix(effect, &*matrix);
         // The original never sets the fourth words of its matrix, which the effect copies.
         for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
         original::advance_effect(effect, kFrame);
@@ -253,7 +254,7 @@ addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
     Local<Matrix> matrix;
     set_axes(&*matrix, *turn);
     matrix->position = {place.x, place.y, place.z, 0};
-    original::set_effect_matrix(guest::to_guest(&*order), &*matrix);
+    set_effect_matrix(guest::to_guest(&*order), &*matrix);
     const addr effect = original::create_effect(&*order);
     // The fourth words are never set.
     if (effect) for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);

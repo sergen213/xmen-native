@@ -1,4 +1,5 @@
 // The bodies of an enemy: the capsule that walks through the physics world ("proxy"), one for each bone, and the ragdoll.
+#include "world/setters.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
 #include "zge/math.h"
@@ -44,7 +45,7 @@ void create_bone_bodies(AIEntity* e) {
         body = original::construct_body(original::allocate_counted(0xc4, 0x2a), &*info);
         if (first) original::set_body_property(body, 1, first, 0);
         else {
-            first = original::construct_body_owner(original::allocate(0xc0), look, body, original::kBodyOwnerPlace);
+            first = construct_body_owner(original::allocate(0xc0), look, body, guest::ptr<const Matrix>(original::kBodyOwnerPlace));
             original::add_user(body);
         }
         const int32_t bone = original::bone_of_shape(shape);

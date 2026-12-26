@@ -105,7 +105,17 @@ struct BodyPlace {                                         // hkCollidable
     addr body() const { return kind == OfBody ? owner() : 0; }
 };
 static_assert(offsetof(BodyPlace, kind) == 0x18);
-struct BodyInfo { uint32_t filter; uint8_t unknown_04[0xb0 - 4], motion, unknown_b1[0xf]; }; // hkRigidBodyCinfo
+struct BodyInfo {                                          // hkRigidBodyCinfo
+    uint32_t filter;
+    addr shape;
+    uint32_t unknown_08[2];
+    Vec place;
+    uint32_t unknown_20[12];
+    Vec inertia[3], middle;
+    float mass;
+    uint32_t unknown_94, unknown_98, unknown_9c[5];
+    uint8_t motion, unknown_b1[0xf];
+};
 static_assert(sizeof(BodyInfo) == 0xc0);
 struct ProxyInfo {                                         // hkCharacterProxyCinfo
     Vec position;
@@ -186,5 +196,23 @@ inline const void* transform_of_body(addr b) { return guest::ptr(guest::ref<addr
 inline constexpr auto construct_box = method<addr(addr memory, const Vec* half, float skin)>(0x6d7220);
 inline float skin_of_boxes() { return guest::ref<float>(0x85b1ec); }
 inline void remove_user(addr o) { if (guest::ref<uint16_t>(o + 4) && !--guest::ref<uint16_t>(o + 6)) port::virtual_call<void>(guest::ptr(o), 0, 1); }
+inline const Vec& velocity_of_motion(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0xd0); }
+inline float& most_turn_of_motion(addr b) { return guest::ref<float>(guest::to_guest(motion_of(b)) + 0xb8); } // radians in a second
+inline float& unknown_cc_of_motion(addr b) { return guest::ref<float>(guest::to_guest(motion_of(b)) + 0xcc); }
+inline constexpr auto mass_of_motion = method<x87(addr motion)>(0x6fbd70);
+inline constexpr auto add_end_listener = method<void(addr body, void*)>(0x6f5010);
+inline constexpr auto remove_contact_listener = method<void(addr body, void*)>(0x6f4e60);
+// The place of a shape inside other shapes: the outermost one is that of the body.
+inline addr outer_place(addr place) { while (const addr outer = guest::ref<addr>(place + 0xc)) place = outer; return place; }
+inline constexpr auto construct_box_phantom = method<void*(void* memory, const Vec* low_and_high, uint32_t filter)>(0x6fb720); // hkAabbPhantom
+inline constexpr auto destruct_box_phantom = method<void(void*)>(0x6fb7c0);
+inline constexpr auto add_to_phantom = method<void(void*, addr shape_place)>(0x6fb620);
+struct MassOfShape { float volume, mass; uint32_t unknown_08[2]; Vec middle, inertia[3]; }; // hkMassProperties
+inline constexpr auto mass_of_sphere = plain<void(float radius, float mass, MassOfShape*)>(0x712b90);
+inline constexpr auto set_place_of_free_body = method<void(addr body, const Vec*)>(0x6fadb0);
+// Gives a body the speed that brings it to a place and a rotation; Havok's code, compiled into the game.
+inline void drive_body(const Vec* rotation, addr body, const Vec* place, float per_second, float move, float turn, float most_speed, float most_turn) {
+    port::OriginalAt<void(const Vec*, addr, const Vec*, float, float, float, float, float), port::At::None, port::At::Ecx, port::At::Edi>{0x4f50f0}(rotation, body, place, per_second, move, turn, most_speed, most_turn);
+}
 } // namespace original
 } // namespace xmn::world

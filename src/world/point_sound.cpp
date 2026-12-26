@@ -1,3 +1,4 @@
+#include "world/button.h"
 #include "world/level_things.h"
 #include "world/original.h"
 #include "zge/entity.h"
@@ -10,13 +11,7 @@ using zge::name_hash;
 namespace {
 namespace old = original;
 const Vec* place_of(void* who) { return port::virtual_call<const Vec*>(who, 13); }
-void begin(PointSound* s) { old::start_attached_sound(&s->source, s->sound, place_of(s), 0, 0, s->flags & PointSound::Flag1, 0); }
-// Close to the length of the two together.
-float about_length(float a, float b) {
-    const x87 x = absolute(a), y = absolute(b);
-    constexpr float kMore = 0.94805944f, kLess = 0.392699093f;
-    return x > y ? x * kMore + y * kLess : x * kLess + y * kMore;
-}
+void begin(PointSound* s) { start_attached(reinterpret_cast<AttachedSound*>(&s->source), s->sound, place_of(s), 0, 0, s->flags & PointSound::Flag1, 0); }
 }
 PointSound* PointSound::construct(PointSound* s, const char* name, const void* source) {
     old::construct_entity(s, name, source);

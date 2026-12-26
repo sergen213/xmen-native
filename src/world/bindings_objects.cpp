@@ -1,5 +1,6 @@
 #include "world/anim_object.h"
 #include "world/bindings.h"
+#include "world/sound_sets.h"
 
 namespace xmn::world {
 namespace {
@@ -24,6 +25,7 @@ constexpr port::Binding kObjects[] = {
     function<&sound_mark>(0x4f0e10, "world::sound_mark"),
     function<&voice_mark>(0x4f0e80, "world::voice_mark"),
     function<&material_of_ground>(0x4f0eb0, "world::material_of_ground"),
+    method<&goes_on>(0x50f790, "world::goes_on"),
     method<&is_streamed>(0x4f0ef0, "world::is_streamed"),
     method<&named_voice>(0x4f0f20, "world::named_voice"),
     method<&construct_anim_object>(0x4f0f70, "world::construct_anim_object"),

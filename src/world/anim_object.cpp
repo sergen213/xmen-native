@@ -1,3 +1,4 @@
+#include "world/sound_sets.h"
 #include "world/anim_object.h"
 #include "world/entity.h"
 #include "world/original.h"
@@ -97,12 +98,8 @@ void update_own_sound(AnimObject* o, float dt) {
 void start_own_sound(SoundSlots* s, uint32_t on, const Vec* where, const Vec* velocity, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
     if (s->sound) old::start_sound(s, s->sound, int(on), where, int(guest::to_guest(velocity)), int(a), int(b), 0, 0, 0, int(c), int(d), 0);
 }
-int is_streamed(void* definition) {
-    const addr sound = guest::to_guest(definition);
-    const uint8_t flags = guest::ref<uint8_t>(sound + 0x10);
-    if ((flags & 7) != 1) return 1;
-    return flags & 8 && old::sound_of_slot(sound + 0xc) ? 1 : 0;
-}
+int goes_on(const SoundSet* s) { return s->goes_on.is_set(); }
+int is_streamed(void* sounds) { return static_cast<const SoundSet*>(sounds)->goes_on_too.is_set(); }
 void* named_voice(void* sound, uint32_t name, uint32_t otherwise) {
     enum Kind : uint8_t { One = 1, Many = 2 };
     struct Entry { uint32_t unknown_00; addr voice; uint8_t kind; };
@@ -173,7 +170,7 @@ int object_message(AnimObject* o, uint32_t name, void* data) {
     case kUpdate: {
         update_own_sound(o, *static_cast<const float*>(data));
         const addr sound = o->sound.sound;
-        return sound && (uint8_t(old::sound_goes_on(sound)) || uint8_t(is_streamed(guest::ptr(sound))));
+        return sound && (goes_on(guest::ptr<const SoundSet>(sound)) || is_streamed(guest::ptr(sound)));
     }
     case name_hash(0, "IGC_Enable"): enable(o, true); return 1;
     case name_hash(0, "IGC_disable"): enable(o, false); return 1;
