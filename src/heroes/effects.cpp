@@ -56,6 +56,15 @@ uint32_t ParticleEffect::load(uint32_t name, const char*) {
     start_particles(body);
     return 1;
 }
+void* ParticleEffect::release_particles_of(uint8_t how) {
+    void* room = this;
+    if (how & 2) {
+        room = guest::ptr<void>(guest::to_guest(this) - 4);
+        for (uint32_t i = guest::ref<uint32_t>(guest::to_guest(room)); i--;) this[i].destroy();
+    } else destroy();
+    if (how & 1) zge::operator_delete(room);
+    return room;
+}
 void ParticleEffect::move(const Matrix* m) { if (body) move_particles(body, m); }
 
 // ---- marks of hits --------------------------------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/projectiles.h"
 #include "heroes/effects.h"
+#include "heroes/teleport_smoke.h"
 #include "zge/containers.h"
 #include "zge/memory.h"
 
@@ -227,7 +228,6 @@ inline constexpr auto set_figure_time = plain<void(Cloth*, float)>(0x42cb90);
 inline constexpr auto make_ball = plain<uint32_t(uint32_t, uint32_t, const Vector*, float)>(0x458890);
 inline constexpr auto add_to_figure = plain<void(Cloth*, uint32_t)>(0x429430);
 inline constexpr auto make_unknown_f64 = method<uint8_t*(void*)>(0x492bf0);
-inline constexpr auto prepare_teleport_text = plain<void()>(0x5a31c0);
 inline constexpr auto make_iceman_sounds = method<void(addr, uint32_t, uint32_t)>(0x607e10);
 inline constexpr auto make_iceman_playing = method<void(addr)>(0x609370);
 inline constexpr auto leave_mover_state = plain<void(Hero*)>(0x4cc260);
@@ -427,9 +427,6 @@ inline constexpr auto identity = plain<void(Quaternion*)>(0x41bb70);
 inline constexpr auto set_turn = plain<void(uint32_t, const Quaternion*)>(0x41a4e0);
 inline constexpr auto mark_changed = plain<void(uint32_t)>(0x41ae60);
 inline constexpr auto update_places = plain<void(uint32_t)>(0x4589d0);
-inline constexpr auto vanish = plain<void(Hero*, uint32_t, uint32_t, uint32_t)>(0x5a3470);
-inline constexpr auto appear = plain<void(Hero*)>(0x5a3680);
-inline constexpr auto end_vanishing = plain<void()>(0x5a3320);
 inline constexpr auto is_picture_shown = method<uint32_t(uint8_t*)>(0x53bf50);
 inline constexpr auto make_nightcrawler_commands = method<Commands*(void*, Hero*)>(0x5899a0);
 inline constexpr auto reset_nightcrawler_commands = method<void(Commands*)>(0x5896d0);
@@ -692,6 +689,18 @@ inline constexpr auto scale_model = plain<void(uint32_t, const Vector*)>(0x40d43
 inline constexpr auto set_model_opacity = plain<void(uint32_t, uint32_t)>(0x411f40);
 inline constexpr auto update_node_figure = plain<void(uint32_t, uint32_t, uint32_t)>(0x457130);
 inline void tell_ice_boulder_listener(addr function, uint32_t argument) { port::Original<void(uint32_t)>{"xmen", function, port::Convention::Cdecl}(argument); }
+// Where Nightcrawler vanishes
+inline constexpr Global<Ptr<TeleportSmoke>> teleport_smokes{0x8d06a0}, current_smoke{0x8d0698};
+inline constexpr Global<uint32_t> current_smoke_index{0x8d06a4}, smoke_uses_voice{0x8d069c};
+inline constexpr Global<uint32_t[4]> nightcrawler_materials{0x8d0684};
+inline constexpr Global<float> time_since_appearing{0x8d0694}, nightcrawler_opacity{0x82d8ac};
+inline constexpr auto start_smoke_particles = method<void(TeleportSmoke*, Hero*)>(0x5a2d30);
+inline constexpr auto end_smoke_particles = method<void(TeleportSmoke*, Hero*)>(0x5a29f0);
+inline constexpr auto has_event = method<uint32_t(uint8_t*, uint32_t name)>(0x5a4730);
+inline constexpr auto make_mesh_node = plain<uint32_t(uint32_t, uint32_t)>(0x42d8f0);
+inline constexpr auto destroy_node = plain<void(uint32_t, uint32_t)>(0x42de60);
+inline constexpr auto colour_of_material = plain<uint32_t(uint32_t, uint32_t name)>(0x46cc00);
+inline constexpr auto set_node_matrix = plain<void(uint32_t, const Matrix*)>(0x42e860);
 // The times of finishing moves
 inline constexpr addr kCriticalSectionTable = 0x7c4154, kCriticalSetTable = 0x7c415c, kCriticalTimesTable = 0x7c41b0;
 // Tuning values

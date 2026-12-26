@@ -172,12 +172,12 @@ void Nightcrawler::update_clothes(float seconds, Cloth* cloth, uint32_t* state) 
 // ---- teleporting ---------------------------------------------------------------------------------------------------------------
 void Nightcrawler::vanish(uint32_t how, uint32_t unknown_1) {
     Frame::plain(4).next_call(4);
-    original::vanish(this, unknown_1, 1, how);
+    heroes::vanish(this, unknown_1, 1, how);
     original::set_drawing(original::model_of(this), 0);
     shadow_flags |= Vanished;
 }
 void Nightcrawler::appear() {
-    original::appear(this);
+    heroes::appear(this);
     original::set_drawing(original::model_of(this), 1);
     shadow_flags &= ~Vanished;
 }
@@ -191,7 +191,7 @@ void Nightcrawler::end_teleport_picture() {
         zge::operator_delete(unknown_f64.get());
         unknown_f64 = {};
     }
-    original::end_vanishing();
+    destroy_teleport_smoke();
     if (!teleport_picture) return;
     --guest::ref<uint32_t>(guest::to_guest(teleport_picture.get()) + 0x10c);
     original::forget_picture(&teleport_picture);
