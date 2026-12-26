@@ -4,6 +4,7 @@
 #include "zge/bindings.h"
 #include "zge/draw_list.h"
 #include "zge/engine.h"
+#include "zge/graphic_object.h"
 #include "zge/entity.h"
 #include "zge/math.h"
 #include "zge/scene_effects.h"

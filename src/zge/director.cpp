@@ -1,6 +1,7 @@
 // Instances of scripts.
 #include "zge/director.h"
 #include "zge/bodies.h"
+#include "zge/graphic_object.h"
 #include "zge/memory.h"
 #include "zge/model.h"
 #include "zge/original.h"
@@ -125,7 +126,7 @@ Base base_of(const Director* d, const ScriptObject& o, Matrix* room) {
     zge::update(p);
     if (ModelPart* const part = part_of(p, o.relative_part)) {
         bone_matrix(static_cast<ModelInstance*>(p->target.get()), part, room, 0);
-        if (!is_right_handed(room)) original::turn_x_axis(room, room);
+        if (!is_right_handed(room)) mirror_x(room, room);
     } else *room = *world_matrix(p);
     return {room, quaternion_of(*room), p};
 }

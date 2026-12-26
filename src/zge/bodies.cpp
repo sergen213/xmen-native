@@ -1,4 +1,5 @@
 #include "zge/bodies.h"
+#include "zge/graphic_object.h"
 #include "zge/entity.h"
 #include "zge/memory.h"
 #include "zge/original.h"
@@ -102,7 +103,7 @@ void SingleBody::lead() {
     if (Entity* const e = o->entity.get()) {
         port::virtual_call<void>(e, 2, &to->row[3]);
         port::virtual_call<void>(e, 3, &*to);
-    } else port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x42e860, port::Convention::Cdecl}(o, &*to);
+    } else set_matrix(o, &*to);
 }
 void SingleBody::enter() {
     if (fields(body.get()).world) return;

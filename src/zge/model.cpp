@@ -1,6 +1,7 @@
 #include "zge/model.h"
 #include "zge/animation.h"
 #include "zge/chunk_file.h"
+#include "zge/graphic_object.h"
 #include "zge/level.h"
 #include "zge/level_grid.h"
 #include "zge/light.h"
@@ -18,7 +19,7 @@ constexpr addr kModelType = 0x85cf74, kDrawnModels = 0x49cf0cc, kListDrawnModels
 constexpr uint32_t kModelEntry = 1, kUsers = 0x10000000, kUsersMask = 0xf0000000;
 constexpr float kSmall = 1e-05f, kBoxMargin = 0.01f;
 // Flags of a graphic object, and those in its second word.
-constexpr uint32_t kWithParts = 4, kSkinned = 8, kPlaceIsOld = 0x8000000, kInModel = 0x10000000, kInLevel = 0x20000000;
+constexpr uint32_t kWithParts = 4, kSkinned = 8, kInModel = 0x10000000, kInLevel = 0x20000000;
 constexpr uint32_t kMirrored = 8, kPoseIsNew = 0x40, kBoxFollows = 0x400000;
 Pool* models() { return ptr<Pool>(ref<addr>(kModels)); }
 ModelInstance* element(Link* l) { return reinterpret_cast<ModelInstance*>(static_cast<PoolLink*>(l) + 1); }
@@ -31,21 +32,6 @@ Matrix unit() { return {{{1.0f, 0, 0, 0}, {0, 1.0f, 0, 0}, {0, 0, 1.0f, 0}, {0, 
 void scale_axes(Matrix* m, const Vector& by) {
     const float f[] = {by.x, by.y, by.z};
     for (int i = 0; i < 3; ++i) { Vector& v = m->row[i]; v.x = v.x * f[i]; v.y = v.y * f[i]; v.z = v.z * f[i]; }
-}
-GraphicObject* topmost(GraphicObject* o) {
-    while (o->links && o->links->parent) o = o->links->parent.get();
-    return o;
-}
-using VisitGraphic = Callback<int(GraphicObject*, void*)>;
-int visit_children(GraphicObject* o, addr visit, void* context) { return port::Original<int(GraphicObject*, addr, void*)>{"xmen", 0x42e740, port::Convention::Cdecl}(o, visit, context); }
-void find_world(GraphicObject* o, const PartPose* parent) { port::OriginalAt<void(const PartPose*, GraphicObject*), port::At::None, port::At::Eax, port::At::Ecx>{0x42eb60}(parent, o); }
-void delete_object(GraphicObject* o, uint32_t with_children) { port::Original<int(GraphicObject*, uint32_t)>{"xmen", 0x42de60, port::Convention::Cdecl}(o, with_children); }
-GraphicObject* copy_object(GraphicObject* o, uint32_t flags) { return port::Original<GraphicObject*(GraphicObject*, uint32_t)>{"xmen", 0x42dfa0, port::Convention::Cdecl}(o, flags); }
-void hand_down(GraphicObject* o) {                       // the matrix reaches the children
-    if (!(o->flags & kPlaceIsOld)) return;
-    o->flags &= ~kPlaceIsOld;
-    find_world(o, nullptr);
-    visit_children(o, 0x42ee40, &o->matrix);
 }
 void add_child(ModelPart* parent, ModelPart* c) {
     c->parent = ptr_to(parent);
@@ -137,9 +123,9 @@ void free_model(ModelInstance* m) {
     give_back(models(), m);
 }
 int release(ModelInstance* m) {
-    if (m->flags & ModelInstance::IsCopy) delete_object(m->root(), 1);
-    else if (m->flags & ModelInstance::Single) delete_object(m->single.get(), 0);
-    else for (uint32_t i = 0; i < m->count; ++i) delete_object(m->parts.get()[i].object.get(), 0);
+    if (m->flags & ModelInstance::IsCopy) release(m->root(), 1);
+    else if (m->flags & ModelInstance::Single) release(m->single.get(), 0);
+    else for (uint32_t i = 0; i < m->count; ++i) release(m->parts.get()[i].object.get(), 0);
     if (m->flags & ModelInstance::InLevel) {
         PointerArray* const all = level_grid()->unknown_68.get();
         int32_t i = -1;
@@ -157,7 +143,7 @@ ModelInstance* model_of(const GraphicObject* o) { return first_model([&](const M
 int count_parts(GraphicObject* o, uint32_t* count) {
     if (!(o->flags & kWithParts)) return 1;
     ++*count;
-    return visit_children(o, 0x459ad0, count) != 0;
+    return visit_children(o, VisitGraphic{0x459ad0}, count) != 0;
 }
 int add_parts(GraphicObject* o, ModelPart* parent) {
     if (!(o->flags & kWithParts)) return 1;
@@ -174,7 +160,7 @@ int add_parts(GraphicObject* o, ModelPart* parent) {
     p->name = ptr_to<const char>(o->text);
     put(&p->place, o->matrix.row[3]);
     add_child(parent, p);
-    return visit_children(o, 0x459b00, p) != 0;
+    return visit_children(o, VisitGraphic{0x459b00}, p) != 0;
 }
 int make_model(ModelInstance* pattern, GraphicObject* o, uint32_t how) {
     auto& made = ref<Ptr<ModelInstance>>(kMadeModel);
@@ -342,7 +328,7 @@ void place(ModelInstance* m, const Matrix* at) {
     const ModelPart& first = *m->parts;
     if (m->flags & ModelInstance::Single) {
         GraphicObject* const o = m->single.get();
-        original::set_object_matrix(o, at);
+        set_matrix(o, at);
         if (!m->box_interval) {
             const Vector& now = first.pose->in_parent.row[3];
             const Vector v{now.x - first.place.x, now.y - first.place.y, now.z - first.place.z, 0};
@@ -371,8 +357,8 @@ void place(ModelInstance* m, const Matrix* at) {
             const port::Temporary<Matrix> to;
             *to = unit();
             multiply(&*to, top->matrix, *at);
-            original::set_object_matrix(top, &*to);
-        } else original::set_object_matrix(root, at);
+            set_matrix(top, &*to);
+        } else set_matrix(root, at);
         hand_down(top);
     }
     m->flags &= ~ModelInstance::Placed;
@@ -444,7 +430,7 @@ void update_box(ModelInstance* m) {
         m->box.high.*c = m->margin.*c + m->box.high.*c;
     }
     set_box(o, &m->box);
-    port::Original<void(GraphicObject*, uint32_t)>{"xmen", 0x42d2f0, port::Convention::Cdecl}(o, 0);
+    find_whole_box(o, nullptr);
     if (o->flags & kInLevel) put_into_sectors(o, 1);
     ref<uint8_t>(guest::to_guest(o) + 0x199) = 0;
 }
@@ -522,7 +508,7 @@ SceneObject* model_object_of(GraphicObject* o, uint32_t listed) {
     if (o->links && o->links->parent) return nullptr;
     hand_down(o);
     Matrix at = o->world;
-    original::set_object_matrix(o, ptr<Matrix>(kNoMatrix)); // the model takes over the place
+    set_matrix(o, ptr<Matrix>(kNoMatrix)); // the model takes over the place
     make_model(nullptr, o, AlsoWithoutParts);
     ModelInstance* const m = ref<Ptr<ModelInstance>>(kMadeModel).get();
     if (!m) return nullptr;
@@ -586,7 +572,7 @@ int model_turned(SceneObject* o, const Quaternion* q) {
 int model_scaled(SceneObject* o, const Vector* v) { return set_scale(model(o), v); }
 void model_posed(SceneObject* o, Pose* p) { set_pose(model(o), p); }
 int model_shown(GraphicObject* o) {
-    original::visit_objects(topmost(o), 0x42f160, ptr(1));
+    show(topmost(o), 1, 1);
     return 1;
 }
 uint32_t model_name(SceneObject* o) { return model(o)->name; }
