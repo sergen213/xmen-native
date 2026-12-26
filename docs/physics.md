@@ -18,11 +18,11 @@ in the physics, and a win proves only that the mission can be won.
 | | Won | Lost or stuck | Crashed |
 |---|---:|---:|---:|
 | Rays only | 23, of these 17 step by step as recorded | 1 | 0 |
-| Rays and moving shapes | 15 | 9: missions 1, 4, 6, 7, 9, 10, 13, 15, 17 | 0 |
+| Rays and moving shapes | 16 | 8: missions 1, 4, 7, 9, 10, 13, 15, 17 | 0 |
 
-Whether the physics has a part in the nine is open. With three times the time limits all nine still fail. In missions 1, 4 and 10 the autopilot stays at one
-place or finds no way on: these come first. In the others it loses a fight, or runs out of time. In mission 1 the two courses stay within
-millimetres for 1,800 steps of fighting.
+On the course of the lost missions Havok was asked the same questions (`XMN_PHYSICS=jolt` with `XMN_PHYSICS_REPORT`). It names the same walls: in missions 1
+and 10, where the autopilot stays at one place, no body stops it that Havok would let pass. Known exception: a pillar in mission 9, which Jolt alone hit
+241 times. In mission 1 the two courses stay within millimetres for 1,800 steps of fighting.
 
 ## Questions of the game, answered by both
 `compare`, missions 1, 3, 4, 6, 12 and 24. "Start points" are the surfaces around a character when it begins to move.
@@ -71,7 +71,8 @@ Some rays differ by more. The worst six of each probe are logged; what they show
 - Parts of a level that stand mirrored in x share the data of the unmirrored part (classes with "Mirrored" in the name).
 - **Not every triangle of a level is solid.** The physics uses the mesh that is drawn; triangles behind the end of its table of materials (built by
   0x450530) are for the eye only. Havok's tree does not contain them.
-- Triangles are `extra` (+0x30 of the mesh) thicker for shapes, but not for rays.
+- Triangles (+0x30 of the mesh) and convex bodies (+0x0c) are thicker for shapes than for rays, mostly by 0.05 m. A list that mixes them with other
+  shapes is still without it.
 - A shape that already touches something at its start is stopped only if it goes deeper than the caller allows (0.01 m for characters). Found by
   measuring, not yet seen in the code.
 - The game looks up the material under a foot with the number of the part that was hit: the triangle, or the place in a list of shapes. A missing

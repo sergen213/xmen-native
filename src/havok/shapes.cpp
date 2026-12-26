@@ -106,6 +106,13 @@ ShapeRef Shapes::get(addr s, bool mirror) {
 float Shapes::skin(addr s) {
     for (int depth = 0; s && depth < 8; ++depth) switch (ref<addr>(s)) {
     case 0x800310: case 0x7f14dc: return ref<float>(s + 0x30);
+    case 0x7fe6d4: case 0x7f0ef8: return ref<float>(s + 0xc); // a ray hits the stored faces, a shape stops this far in front of them
+    case 0x800348: case 0x7f1480: {                          // a list whose parts agree
+        const uint32_t count = ref<uint32_t>(s + 0x14);
+        const float first = count ? skin(ref<addr>(ref<addr>(s + 0x10))) : 0;
+        for (uint32_t i = 1; i < count; ++i) if (skin(ref<addr>(ref<addr>(s + 0x10) + 8 * i)) != first) return 0;
+        return first;
+    }
     case 0x80037c: case 0x7f1594: case 0x7f1034: s = ref<addr>(s + 0xc); break;
     case 0x7fe69c: case 0x7f130c: case 0x7fe664: case 0x7f129c: s = ref<addr>(s + 0x10); break;
     default: return 0;

@@ -17,7 +17,7 @@ public:
     uint32_t triangles = 0;                                // built so far
     std::map<guest::addr, uint32_t> unknown;               // tables of classes that nobody knows here
     physics::ShapeRef get(guest::addr shape, bool mirror = false);
-    static float skin(guest::addr shape);                  // the radius around the triangles of a mesh
+    static float skin(guest::addr shape);                  // the radius around triangles and convex bodies that rays do not see
     static uint64_t mark(guest::addr shape);               // another number when the shape at this address is another one
 };
 } // namespace xmn::havok

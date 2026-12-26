@@ -40,7 +40,7 @@ struct BodySettings {
     Motion motion = Motion::Fixed;
     Filter filter = {};
     float mass = 1, friction = 0.5f, bounce = 0, linear_damping = 0, angular_damping = 0.05f, gravity = 1; // gravity: a factor
-    float skin = 0;                                        // a mesh is this much thicker for shapes and near(); rays do not see it
+    float skin = 0;                                        // this much thicker for shapes and near(); rays do not see it
     bool area = false;                                     // notices what is inside, but stops nothing
     uint64_t owner = 0;                                    // for the game
 };

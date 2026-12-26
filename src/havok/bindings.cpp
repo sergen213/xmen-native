@@ -21,7 +21,8 @@ static_assert(sizeof(Ray) == 0x28 && offsetof(Ray, filter) == 0x24 && sizeof(Sur
 // The game gets every hit through a virtual function of its collector. At +4 is how far hits still interest it.
 struct Collector { addr table; float until; };
 
-bool g_compare = false, g_asking = false;                  // asking: a question of the comparison itself, which Havok alone answers
+bool g_compare = false, g_doubt = false, g_asking = false; // doubt: Jolt answers, and Havok is asked for the report. asking: a question of
+                                                           // the comparison itself, which Havok alone answers
 
 // ---- rays
 std::vector<Hit> ray_hits(addr world, const Ray& ray) { return twin().world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter)); }
@@ -35,6 +36,12 @@ void cast_ray(guest::Call& c) {
         compare_ray(world, question, vec(ray.from), vec(ray.to), ray_hits(world, ray));
         g_asking = false;
         return;
+    }
+    if (g_asking) { port::run_original(c); return; }
+    if (g_doubt) {
+        g_asking = true;
+        compare_ray(world, question, vec(ray.from), vec(ray.to), ray_hits(world, ray));
+        g_asking = false;
     }
     Collector& to = ref<Collector>(c.args[1]);
     for (const Hit& hit : ray_hits(world, ray)) {
@@ -88,7 +95,11 @@ void cast_in_world(guest::Call& c) {                       // hkWorld::linearCas
     if (g_compare) {
         port::run_original(c);                             // registers and arguments are the original's from here on
         compare(world, asker, cast, start != 0);
-    } else answer_cast(world, asker, cast, guest::ptr<Collector>(hits), guest::ptr<Collector>(start));
+    } else if (g_asking) port::run_original(c);
+    else {
+        if (g_doubt) compare(world, asker, cast, start != 0);
+        answer_cast(world, asker, cast, guest::ptr<Collector>(hits), guest::ptr<Collector>(start));
+    }
 }
 void place_and_cast(guest::Call& c) {                      // hkShapePhantom::setPositionAndLinearCast(place, input, hits, start)
     const addr phantom = c.r.ecx, world = ref<addr>(phantom + 8), asker = collidable_of(phantom), hits = c.args[2], start = c.args[3];
@@ -109,6 +120,7 @@ void place_and_cast(guest::Call& c) {                      // hkShapePhantom::se
         (way < 0 ? box->least : box->most)[i] += way;
     }
     port::Original<void(addr, const Box*)>{"xmen", 0x6f5b90}(phantom, &*box);
+    if (g_doubt) compare(world, asker, cast, start != 0);
     answer_cast(world, asker, cast, guest::ptr<Collector>(hits), guest::ptr<Collector>(start));
 }
 
@@ -128,8 +140,9 @@ void install() {
     const std::string_view wish = v ? v : "";
     if (wish != "jolt" && wish != "compare") return;
     g_compare = wish == "compare";
+    g_doubt = !g_compare && std::getenv("XMN_PHYSICS_REPORT");
     log::info(log::Cat::App, "{}", g_compare ? "Jolt gets the questions of the game to Havok, too" : "Jolt answers for Havok where it can already; recordings of other runs do not fit");
     port::install(kTable, port::Mode::Native);
 }
-void report() { if (g_compare) report_comparison(); }
+void report() { if (g_compare || g_doubt) report_comparison(); }
 } // namespace xmn::havok
