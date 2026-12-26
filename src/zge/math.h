@@ -46,6 +46,9 @@ void turn_axes_z(Matrix* to, const Matrix* from, int16_t angle);
 void turn_x(Matrix* to, const Matrix* from, int16_t angle);
 void turn_y(Matrix* to, const Matrix* from, int16_t angle);
 void turn_z(Matrix* to, const Matrix* from, int16_t angle);
+bool is_right_handed(const Matrix*);                      // false for one that mirrors
+void make_orthogonal(Matrix* to, const Matrix* from);    // keeps the direction of the x axis, then of the x-y plane; `to` may be the same
+void mirror_x_axis(Matrix* to, const Matrix* from);      // `to` may be the same
 Matrix* invert_rigid(Matrix* to, const Matrix* from);    // of a rotation and a place
 void multiply(Matrix* to, const Matrix&, const Matrix& by); // without the fourth columns; `to` may be the first one
 void box_around(Box* to, const Matrix*, const Box*);    // axis-parallel box around the transformed one

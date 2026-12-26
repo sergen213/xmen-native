@@ -4,6 +4,7 @@
 #include "zge/light.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/ragdoll.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -149,7 +150,7 @@ int attach_if_there(SceneObject* o, const AttachRequest* request) {
     const TemporaryMatrix world;
     set_axes(&*world, a->turn);
     put(&(*world).row[3], a->place);
-    original::bone_matrix(m, part, &*bone, 0);
+    bone_matrix(m, part, &*bone, 0);
     invert_rigid(&*inverse, &*bone);
     multiply(&*inside, *world, *inverse);
     move(o, &(*inside).row[3]);

@@ -206,7 +206,7 @@ void check(Call& c) {
     g_comparison = &comparison;
     g_phase = Phase::Original;
     constexpr uint32_t kOldStack = 0x8000;                 // what earlier calls left there is part of the state, too
-    static uint8_t old_stack[kOldStack];
+    static uint8_t old_stack[kOldStack], first_stack[kOldStack];
     const uint32_t old_bytes = std::min(kOldStack, unused.last - unused.first);
     std::memcpy(old_stack, ptr(unused.last - old_bytes), old_bytes);
     if (!Journal::begin(unused)) { g_phase = Phase::None; g_checking = nullptr; run_native(st0); return; }
@@ -220,6 +220,7 @@ void check(Call& c) {
         return;
     }
     const HeapMark heap_after = mark_heap();
+    std::memcpy(first_stack, ptr(unused.last - old_bytes), old_bytes);
     Journal::rewind();
     Journal::ignore({c.r.esp, c.r.esp + e.binding.slots * 4u}); // a function may use the place of its arguments
     restore_heap(heap);
@@ -261,6 +262,7 @@ void check(Call& c) {
     unsteady &= !memory.empty();
     Journal::finish();
     restore_heap(heap_after);
+    std::memcpy(ptr(unused.last - old_bytes), first_stack, old_bytes); // the game goes on as after the original: it reads leftovers
     if (foreign) ++e.foreign;
     else {
         ++e.compared;

@@ -14,7 +14,8 @@ struct Camera {
     uint32_t flags;
     Ptr<SceneObject> object;
     uint32_t target;                                    // of the kind Target
-    uint32_t unknown_18[2];
+    AnyPtr zone;                                        // where it was last
+    uint32_t unknown_1c;
     Area area, clipped;                                 // not larger than the screen
     float near, far;
     int16_t angle;                                      // of view; a full turn is 65536

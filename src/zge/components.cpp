@@ -395,7 +395,7 @@ struct ModelWithExtra {
 struct LightWithExtra { uint32_t unknown_00[4], name; uint32_t unknown_14, class_name; };
 namespace {
 struct NameRoom { char text[64]; };
-struct BodyWithExtra { uint32_t unknown_00[11], name; uint32_t unknown_30, class_name; };
+struct EmitterWithExtra { uint32_t unknown_00[11], name; uint32_t unknown_30, class_name; };
 // The names of a loaded file lie in one block; the upper 8 bits of a name are the number of the file.
 const char* loaded_name(uint32_t name, uint32_t kind) {
     const addr block = ref<addr>(original::kLoadedNames + (name >> 24) * 8 + kind * 4);
@@ -440,15 +440,15 @@ void ComponentRegistry::make_for_level() {
         l = next;
     }
     for (addr l = ref<addr>(original::kLightsWithExtra); l; l = ref<addr>(l)) make_for_light(ptr<LightWithExtra>(l), this);
-    struct Found : Link { Ptr<BodyWithExtra> body; };
+    struct Found : Link { Ptr<EmitterWithExtra> emitter; };
     const port::Temporary<List> bodies;
     original::find_bodies(&*bodies, 0, 0);
     for (Link* l = bodies->first.get(); l; l = l->next.get()) {
-        BodyWithExtra* const b = static_cast<Found*>(l)->body.get();
+        EmitterWithExtra* const b = static_cast<Found*>(l)->emitter.get();
         const uint32_t name_of_class = b->class_name;
         const port::Temporary<NameRoom> name;
         copy_name(&*name, loaded_name(b->name, 0));
-        remember(make(name_of_class, name->text, SourceOf(&ComponentSource::body, b)));
+        remember(make(name_of_class, name->text, SourceOf(&ComponentSource::emitter, b)));
     }
     original::forget_bodies(&*bodies);
 }
