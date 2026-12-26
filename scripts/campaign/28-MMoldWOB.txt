@@ -1,0 +1,9 @@
+# Sabretooth, twice: in the middle of the fight he jumps down, and Wolverine heals before he follows. His fury heals him and cannot be blocked;
+# towards the end it does not stop any more. With this mission the campaign ends.
+wait_state play
+auto fortitude 52
+auto fight until active FollowSabretooth steps 15000
+auto wait until state play steps 1500
+auto heal steps 3000
+auto play until won steps 20000
+state

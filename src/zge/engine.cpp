@@ -24,7 +24,7 @@ int read_arguments(uint32_t count, const Ptr<const char>* arguments) {
     char* const file = ptr<char>(original::kSceneFileText);
     for (int32_t i = int32_t(count) - 1; i > 0; --i) {
         const char* from = arguments[i].get();
-        if (::strncasecmp(kName, from, sizeof kName - 1)) continue;
+        if (::strncasecmp(kName, from, sizeof kName - 1) != 0) continue;
         from += sizeof kName - 1;
         const size_t length = std::strcspn(from, " ");
         std::memcpy(file, from, length);

@@ -25,10 +25,12 @@ private:
 // The parts of an archive that was cut into files: "x.part1.rar", "x.rar" with "x.r00", or "x.7z.001".
 std::vector<std::string> parts_of(const fs::path& path) {
     const std::string name = path.filename().string(), lower = ascii_lower(name);
-    const auto part = [&](size_t from, size_t digits, auto&& number) {
+    const auto part = [&](size_t from, size_t digits) {
         std::vector<std::string> out;
-        for (int n = 0; n < 1000; ++n) {
-            const std::string at = name.substr(0, from) + std::format("{:0{}}", number(n), digits) + name.substr(from + digits);
+        for (int n = 1; n <= 1000; ++n) {
+            std::string number = std::to_string(n);
+            if (number.size() < digits) number.insert(0, digits - number.size(), '0');
+            const std::string at = name.substr(0, from) + number + name.substr(from + digits);
             std::error_code ec;
             const auto found = resolve_nocase(path.parent_path().empty() ? "." : path.parent_path(), at);
             if (!found || !fs::is_regular_file(*found, ec)) break;
@@ -40,7 +42,7 @@ std::vector<std::string> parts_of(const fs::path& path) {
     std::vector<std::string> out;
     if (lower.ends_with(".rar")) {
         const size_t digits = digits_before(lower.size() - 4), at = lower.size() - 4 - digits;
-        if (digits > 0 && lower.substr(0, at).ends_with(".part")) out = part(at, digits, [](int n) { return n + 1; });
+        if (digits > 0 && lower.substr(0, at).ends_with(".part")) out = part(at, digits);
         else {
             const std::string stem = name.substr(0, name.size() - 3);
             out.push_back(path.string());
@@ -50,7 +52,7 @@ std::vector<std::string> parts_of(const fs::path& path) {
                 out.push_back(found->string());
             }
         }
-    } else if (const size_t digits = digits_before(lower.size()); digits == 3 && lower[lower.size() - 4] == '.') out = part(lower.size() - 3, 3, [](int n) { return n + 1; });
+    } else if (const size_t digits = digits_before(lower.size()); digits == 3 && lower[lower.size() - 4] == '.') out = part(lower.size() - 3, 3);
     if (out.empty()) out.push_back(path.string());
     return out;
 }

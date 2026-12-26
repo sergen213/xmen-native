@@ -239,7 +239,9 @@ def rewritten():
     """Every line of a table in a bindings file has the address first: function<&f>(0x401000, "zge::f")."""
     found = {}
     for path in (ROOT / "src").rglob("*bindings*.cpp"):
-        for at, name in re.findall(r"\(0x([0-9a-f]+),\s*\"([^\"]+)\"\)", path.read_text()):
+        if "// Not installed" in (text := path.read_text()): # written, but the original runs
+            continue
+        for at, name in re.findall(r"\(0x([0-9a-f]+),\s*\"([^\"]+)\"\)", text):
             found[int(at, 16)] = name
     return found
 

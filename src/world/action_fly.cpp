@@ -161,8 +161,8 @@ x87 limited(x87 v, float most) { return v > most ? x87(most) : v < -most ? x87(-
 }
 int FlyOnSplineAction::update(FlyOnSplineAction* self, AIEntity* entity, float dt) {
     if (entity->tasks->own_mover() != self) return 0;
-    if (finished(entity) || self->plays_new) {
-        entity->play(self->animation ? original::find_animation(self->animation) : walk_animation(entity), 0.5f, 0x11, 0);
+    if (finished(entity) || self->plays_new) {  // NOLINT(clang-analyzer-core.NullDereference): self is the object this was called on
+        entity->play(self->animation ? original::find_animation(self->animation) : walk_animation(entity), 0.5f, 0x11, 0);  // NOLINT(clang-analyzer-core.NullDereference): self is the object this was called on
         entity->stance = self->stance;
         self->plays_new = 0;
     }
@@ -264,8 +264,8 @@ int FlyOnSplineVRegAction::start(FlyOnSplineVRegAction* self, AIEntity* entity, 
 }
 int FlyOnSplineVRegAction::update(FlyOnSplineVRegAction* self, AIEntity* entity, float dt) {
     if (entity->tasks->own_mover() != self) return 0;
-    if (finished(entity) || self->plays_new) {
-        entity->play(self->animation ? original::find_animation(self->animation) : walk_animation(entity), 0.5f, 0x11, 0);
+    if (finished(entity) || self->plays_new) {  // NOLINT(clang-analyzer-core.NullDereference): self is the object this was called on
+        entity->play(self->animation ? original::find_animation(self->animation) : walk_animation(entity), 0.5f, 0x11, 0);  // NOLINT(clang-analyzer-core.NullDereference): self is the object this was called on
         entity->stance = self->stance;
         self->plays_new = 0;
     }
@@ -322,7 +322,7 @@ int can_fly(AIEntity* entity, const Vec* velocity, float) {
 int FlyWaypointsAction::update(FlyWaypointsAction* self, AIEntity* entity, float dt) {
     if (entity->tasks->own_mover() != self) return 0;
     Entity* const target = entity->target.get();
-    if (target && port::virtual_call<int>(target, 8, 0x17b87ad, entity) == 1) return 0;
+    if (!target || port::virtual_call<int>(target, 8, 0x17b87ad, entity) == 1) return 0; // without a target the original crashes below
     const auto& reach = original::reach(entity->turn_direction);
     Local<Vec> step, velocity, rotation;
     *step = {0, reach.up, reach.ahead, 0};

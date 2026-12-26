@@ -1,6 +1,6 @@
 # Progress
 
-State of 24 December 2026, 17:30. **The original `Xmen.exe` still runs**; the rewrite as native source has begun
+State of 25 December 2026. **The original `Xmen.exe` still runs**; the rewrite as native source has begun
 ([port-status.md](port-status.md)).
 
 PASS: done and checked as described. PARTIAL: part of it. NOT TESTED: exists, nobody has checked it. OPEN: not finished.
@@ -53,4 +53,5 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 
 ## Next
 1. The rewrite as native source: [port-status.md](port-status.md). It has begun; the original still runs.
-2. Paused: missions 25 to 28 (25 is half scripted), the user's graphics settings on the card, the final AppImage.
+2. Jolt Physics in place of Havok: [physics.md](physics.md).
+3. Paused: missions 25 to 28 (25 is half scripted), and longer runs with the user's graphics settings on the card (97 seconds on 26 December 2026: PASS).

@@ -28,7 +28,17 @@ struct Camera {
     uint32_t kept_fog_color;
     Matrix matrices[4];                                 // by Derived. TurnBack: only the turn of View; Heading: only the turn around y
     uint32_t derived;                                   // bit by Derived: is up to date
-    uint32_t unknown_184[383];
+    uint32_t unknown_184[201];
+    // What comes in three depths of the picture, near to far. Each kind is drawn by drawing_sections().
+    struct { uint32_t used, data[13]; } solid[3];       // +4a8
+    struct { uint32_t used, data[4]; } unknown_550[3];
+    struct { uint32_t used, data[7]; } unknown_58c[3];
+    struct { uint32_t used, data[8]; } unknown_5ec[3];
+    struct { uint32_t used, data[4]; } volumes[3];      // +658
+    uint32_t unknown_694[47];
+    uint8_t section, unknown_751[3];                    // that is drawn now, and its parts:
+    AnyPtr section_solid, section_58c, section_5ec, section_550, section_volumes;
+    uint32_t unknown_768[6];
 };
 static_assert(sizeof(Camera) == 0x780 && offsetof(Camera, near) == 0x40 && offsetof(Camera, matrices) == 0x80 && offsetof(Camera, derived) == 0x180);
 

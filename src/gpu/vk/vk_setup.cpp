@@ -83,7 +83,7 @@ bool VulkanDevice::start(const DeviceDesc& d, std::string& error) {
     window_ = d.window;
     vsync_ = d.vsync;
     hdr_ = d.hdr;
-    if (const char* n = std::getenv("XMN_VK_LOSE_AFTER")) lose_after_ = std::atoll(n);
+    if (const char* n = std::getenv("XMN_VK_LOSE_AFTER")) lose_after_ = std::strtoll(n, nullptr, 10);
     if (!make_instance(d, error) || !pick_gpu(d, error) || !make_device(error)) return false;
 
     VkSemaphoreTypeCreateInfo type{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO, .semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE};

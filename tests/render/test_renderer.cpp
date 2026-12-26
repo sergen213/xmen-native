@@ -83,11 +83,11 @@ TEST_F(RendererTest, EverythingAtOnce) {
     s.customize().frame_interpolation = true;
     open(s, true);
     std::atomic<bool> stop{false};
-    std::thread game([&] { for (uint64_t n = 1; n <= 300; ++n) submit(n, n / 4 + 1); stop = true; });
+    std::atomic<int> turns{0};                     // a fast machine shows 300 frames before the pictures below are asked for
+    std::thread game([&] { for (uint64_t n = 1; n <= 300 || turns < 40; ++n) submit(n, n / 4 + 1); stop = true; });
     std::thread loading([&] { while (!stop) { auto f = renderer->recycle(); f->number = 0; renderer->submit(std::move(f)); std::this_thread::sleep_for(std::chrono::milliseconds(2)); } });
-    int turn = 0;
     while (!stop) {
-        ++turn;
+        const int turn = ++turns;
         renderer->window_resized(640 + turn % 7, 480);
         renderer->set_active(turn % 5 != 0, turn % 3 != 0);
         s.customize().frame_interpolation = turn % 11 < 6;

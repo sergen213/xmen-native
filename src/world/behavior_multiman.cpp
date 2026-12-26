@@ -1,8 +1,10 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
 #include "world/behaviors.h"
+#include "world/bosses.h"
 #include "world/entity.h"
 #include "world/geometry.h"
 #include "world/teams.h"
+#include "world/weapons_ray.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -11,15 +13,6 @@ constexpr float kFrame = 0.0166666675f;
 constexpr int kTrailFrames = 60;                           // the trail between two of them is made as if one of them had run for a second
 constexpr uint32_t kDecoy = name_hash(0, "DecoyPhantom");
 
-void set_axes(Matrix* to, const Vec& q) {
-    const x87 x2 = x87(q.x) + q.x, y2 = x87(q.y) + q.y;
-    const float z2 = x87(q.z) + q.z;
-    const float xx = q.x * x2, xy = q.x * y2, xz = q.x * x87(z2), yy = q.y * y2, yz = q.y * x87(z2), zz = q.z * x87(z2), wx = q.w * x2;
-    const x87 wy = q.w * y2, wz = q.w * x87(z2);
-    to->right.x = 1 - (x87(zz) + yy); to->right.y = xy + wz; to->right.z = xz - wy;
-    to->up.x = xy - wz; to->up.y = 1 - (x87(zz) + xx); to->up.z = x87(wx) + yz;
-    to->forward.x = wy + xz; to->forward.y = x87(yz) - wx; to->forward.z = 1 - (x87(yy) + xx);
-}
 Vec flat_direction(const Vec& v) {
     Vec d{v.x, 0, v.z, 0};
     normalize(d, root(v.z * x87(v.z) + v.x * x87(v.x)));
@@ -41,6 +34,22 @@ struct Trail {
         original::advance_effect(effect, kFrame);
     }
 };
+// Leads the effect from where one of them stands to where another one is.
+void lead(Trail& t, AIEntity* from, const Vec& to_place, const Vec* to_turn) {
+    const Vec& start = from->position();
+    *t.from = {start.x, start.y, start.z, 0};
+    from->rotation(&*t.start);
+    if (to_turn) *t.end = *to_turn;
+    Local<Vec> way;
+    *way = difference(to_place, *t.from);
+    float time = 0;
+    for (int i = 0; i < kTrailFrames; ++i) {
+        original::rotation_between(&*t.turn, &*t.start, &*t.end, time);
+        original::add_scaled(&t.matrix->position, &*t.from, &*way, time);
+        time = x87(time) + kFrame;
+        t.set();
+    }
+}
 // Where the copy with this number appears.
 void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* to) {
     static constexpr float kSplitDegrees[] = {36, -36, 108, -108, 180, 72, -72, 144, -144, 0};
@@ -50,7 +59,7 @@ void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* t
     float distance;
     x87 degrees;
     if (split) {                                           // in circles around him, five or more to each
-        distance = x87(index / 5) + 2;
+        distance = x87(index / 5) + 2; // NOLINT(bugprone-integer-division): whole circles and pairs
         *aside = flat_direction(to_target);
         degrees = kSplitDegrees[index % 10];
     } else if (around) {                                   // around the target
@@ -62,14 +71,14 @@ void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* t
             *aside = {to_target.x, 0, to_target.z, 0};
             normalize(*aside, length);
         }
-        degrees = x87(index / 2 + 1) * 72;
+        degrees = x87(index / 2 + 1) * 72; // NOLINT(bugprone-integer-division): whole circles and pairs
         if (index & 1) degrees = -degrees;
         middle = reinterpret_cast<AIEntity*>(self->target.get());
         distance = -1.5f;
     } else {                                               // left and right behind him
         *aside = flat_direction(to_target);
         degrees = index & 1 ? -80 : 80;
-        distance = x87(index / 2 + 1) * -1.5f;
+        distance = x87(index / 2 + 1) * -1.5f; // NOLINT(bugprone-integer-division): whole circles and pairs
     }
     original::rotate_about_y(&*aside, &*aside, whole_steps(degrees));
     original::add_scaled(to, &middle->position(), &*aside, distance);
@@ -184,7 +193,7 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
                     copy->call<void>(40);
                     copy->sight()->flags |= TargetInfo::KnowsPlace | TargetInfo::Fighting | TargetInfo::Aware | TargetInfo::LineOfSight;
                     copy->behaviors->mask |= c.mask;
-                    if (decoy) guest::ref<uint32_t>(copy->physics_body + 0x30) = guest::ref<uint32_t>(self->physics_body + 0x30);
+                    if (decoy) original::collision_filter(copy->physics_body) = original::collision_filter(self->physics_body);
                 }
             if (c.split) self->flags_504 |= AIEntity::HasSplit;
         }
@@ -196,8 +205,8 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
 }
 int play_effect_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     AIEntity* const self = tree->owner.get();
-    if (s->ex_data != name_hash(0, "MultiManReabsorb")) original::effect_at(s->ex_data, self->model());
-    else if (const addr effect = original::effect_without_place(s->ex_data, 0)) {
+    if (s->ex_data != name_hash(0, "MultiManReabsorb")) effect_at(s->ex_data, self->model());
+    else if (const addr effect = effect_without_place(s->ex_data, 0)) {
         Team* const team = team_of(team_manager(), self);
         AIEntity* first = nullptr;                         // another one of him that lives
         for (int32_t i = 0; i < team->count && !first; ++i)
@@ -207,21 +216,47 @@ int play_effect_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node
             t.effect = effect;
             const Vec place = first->position();
             first->rotation(&*t.end);
-            const Vec& own = self->position();
-            *t.from = {own.x, own.y, own.z, 0};
-            self->rotation(&*t.start);
-            Local<Vec> way;
-            *way = difference(place, *t.from);
-            float time = 0;
-            for (int i = 0; i < kTrailFrames; ++i) {
-                original::rotation_between(&*t.turn, &*t.start, &*t.end, time);
-                original::add_scaled(&t.matrix->position, &*t.from, &*way, time);
-                time = x87(time) + kFrame;
-                t.set();
-            }
+            lead(t, self, place, nullptr);
         }
     }
     finish_impulse(tree, node);
     return 0;
+}
+
+// ---- the end of being many
+void reabsorb_copies(AIEntity* self) {
+    if (self->call<int>(35) != 2) return;
+    const Vec own = self->position();
+    Local<Vec> turn;
+    self->rotation(&*turn);
+    Team* const team = team_of(team_manager(), self);
+    for (int32_t i = 0; i < team->count; ++i) {
+        AIEntity* const copy = team_member(team, i);
+        if (copy == self || port::virtual_call<int>(&copy->damage_interface, 5) || original::pool_is_open(&copy->pools, 0)) continue;
+        original::prepare_figure(copy->model());
+        call_copy_back(copy);
+        Trail t;
+        t.effect = effect_named("MultiManReabsorb");
+        if (t.effect) lead(t, copy, own, &*turn);
+    }
+    self->flags_504 &= ~AIEntity::HasSplit;
+    choose_multiman_phase(self);
+}
+addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
+    const UnsetEffectFlags unset;
+    Local<EffectOrder> order;
+    original::construct_effect_order(&*order, name, 0);
+    Local<Vec> turn;
+    entity->rotation(&*turn);
+    Local<Matrix> matrix;
+    set_axes(&*matrix, *turn);
+    matrix->position = {place.x, place.y, place.z, 0};
+    original::set_effect_matrix(guest::to_guest(&*order), &*matrix);
+    const addr effect = original::create_effect(&*order);
+    // The fourth words are never set.
+    if (effect) for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
+    order->table = original::kEffectOrderTable;
+    if (order->owner) port::virtual_call<void>(guest::ptr(order->owner), 0, 1);
+    return effect;
 }
 } // namespace xmn::world

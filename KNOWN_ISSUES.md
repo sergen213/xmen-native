@@ -3,6 +3,10 @@
 [docs/progress.md](docs/progress.md) lists what has been tested.
 
 ## Open faults
+- **Missions 25 to 28 have not been won in a row.** 1 to 24 have, from a new profile. All 28 start and run.
+- **A graphics card fault of 24 December 2026 is fixed.** Temporal smoothing together with MSAA mixed two sample counts and could stop the driver
+  (NVIDIA, Vulkan). Release 0.1.0 then ran 97 seconds on the same card (GTX 1080 Ti) with the same settings, menu and first mission, without a fault.
+  Longer play with these settings, other missions and other cards have not been tested.
 - **Quitting a level that was started with `--level` leads to a list of levels, not to the main menu.** It is a leftover of the
   developers. Its entry `Fes` crashed the program and now opens the list again. A normal start does not get there.
 - **The first picture after an update can take seconds.** Shaders are compiled then and kept for later starts.

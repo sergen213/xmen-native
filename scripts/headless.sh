@@ -68,7 +68,7 @@ mkdir "$dir/home"
 child=
 kwin=
 # D-Bus services started in the session detach from every process group, so find them by the session's marker.
-# shellcheck disable=SC2329 # called by cleanup, which the traps call
+# shellcheck disable=SC2317,SC2329 # called by cleanup, which the traps call
 members() {
     local environ pid
     for environ in /proc/[0-9]*/environ; do
@@ -77,7 +77,7 @@ members() {
         [ -r "$environ" ] && grep -qzx "XMN_HEADLESS_ID=$XMN_HEADLESS_ID" "$environ" 2>/dev/null && echo "$pid"
     done
 }
-# shellcheck disable=SC2329,SC2086 # one word per process
+# shellcheck disable=SC2317,SC2329,SC2086 # called by the traps; one word per process
 cleanup() {
     trap - EXIT INT TERM HUP
     local pids

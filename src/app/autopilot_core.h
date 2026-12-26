@@ -28,6 +28,7 @@ struct Order {
     std::vector<Condition> until;                 // any of them ends the order
     bool fight = false;                           // on the way, deal with enemies nearby
     std::map<std::string, float, std::less<>> numbers; // options that belong to a character
+    const Vec& given_place() const { return *place; } // NOLINT(bugprone-unchecked-optional-access): parse() refuses an order that takes a place and has none
     float number(std::string_view name, float otherwise) const { const auto it = numbers.find(name); return it == numbers.end() ? otherwise : it->second; }
 };
 struct Stop { std::string why; };                 // thrown when an order cannot be done

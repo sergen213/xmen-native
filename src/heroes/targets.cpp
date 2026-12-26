@@ -223,8 +223,7 @@ uint32_t EnemyList::accepts(Targetable* t) {
     return !thing || has_property(port::virtual_call<uint32_t>(thing, 12), 1, kForEnemies);
 }
 EnemyEntry* EnemyList::make(Targetable* t) {
-    void* const room = zge::operator_new(sizeof(EnemyEntry));
-    EnemyEntry* const e = room ? static_cast<EnemyEntry*>(room)->construct(t) : nullptr;
+    EnemyEntry* const e = static_cast<EnemyEntry*>(zge::operator_new(sizeof(EnemyEntry)))->construct(t);
     e->entity->receive(kAskSide, guest::to_guest(&e->side));
     if (e->what == EnemyEntry::Enemy && e->side) ++others;
     return e;

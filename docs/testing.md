@@ -77,6 +77,8 @@ scripts/build.sh --preset linux-asan        # also linux-ubsan
 scripts/build.sh --preset linux-tsan -- -DXMN_MODULES="core;formats;installer;audio"
 ```
 
-Sanitizers check our code only, not the original program. ThreadSanitizer cannot follow 32-bit
+Sanitizers check our code only, not the original program. The AddressSanitizer runs without its search for leaks: LLVM inside Mesa keeps memory, and
+the tests keep Direct3D objects as the game does. It also runs without `detect_stack_use_after_return`, whose helper needs the thread's own
+storage, which is not there yet when 32-bit code writes to a watched page. ThreadSanitizer cannot follow 32-bit
 code: the modules `runtime`, `win32` and all that build on them crash at the first call into it. `tests/tsan.supp` silences Mesa and LLVM,
 which were built without it; the tests of `render` pass with it when given time, those of `gpu` and `shader` take hours.

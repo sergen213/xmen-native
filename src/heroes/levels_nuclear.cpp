@@ -555,7 +555,7 @@ bool NuclearB::on(int32_t in, const Notice& n) {
 // ==== NuclearD ===============================================================================================
 // The serpent dives into fuel tanks and comes out as a flock of birds. Every tank that they destroy raises the radiation.
 namespace {
-constexpr uint32_t kSerpent = "AIGroup_FSerpent"_id, kNone = 0xffffffff, kTanksInCluster = 4, kStages = 6;
+constexpr uint32_t kSerpent = "AIGroup_FSerpent"_id, kNone = 0xffffffff, kStages = 6;
 constexpr uint32_t kFlocks[] = {"AIGroup_G1TA"_id, "AIGroup_G1TB"_id, "AIGroup_G2TA"_id, "AIGroup_G2TB"_id, "AIGroup_G3TA"_id, "AIGroup_G3TB"_id,
     "AIGroup_G4TA"_id, "AIGroup_G4TB"_id, "AIGroup_G5TA"_id, "AIGroup_G5TB"_id};
 constexpr uint32_t kTankNames[] = {
@@ -606,6 +606,7 @@ void NuclearD::send_flock() {
     port::Temporary<uint32_t> birds;
     *birds = SerpentTuning::birds ? uint32_t(SerpentTuning::birds) : kStageTable[stage].birds;
     choose_flock();
+    // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): inside the table, unless Tuning.xml names a flock that does not exist
     if (Entity* const flock = find_entity(kFlocks[chosen])) {
         uint32_t tanks = 0;
         for (const auto& tank : clusters[chosen / 2].tanks) tanks += !tank->destroyed();

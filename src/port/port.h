@@ -5,7 +5,7 @@
 // the running game call them. In check mode both versions run from the same state and everything they changed is compared.
 //
 //   XMN_PORT=native|check|original   native (default) uses the C++ functions, original leaves the game alone
-//   XMN_PORT_ONLY=name,name          only these functions, and all library functions
+//   XMN_PORT_ONLY=name,name          only these functions, and all library functions; of the others the original runs, whose watch() still hears of it
 //   XMN_PORT_SAMPLES=64              comparisons for each doubling of the calls of a function; 4 is quick, 64 is for results that count
 //   XMN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
 #include "runtime/guest.h"
@@ -136,7 +136,7 @@ struct Passing { guest::CpuState& f; uint32_t* stack; long double st0 = 0; };
 template <class T> void pass(Passing& to, At p, T v) {
     uint32_t w[2] = {};
     if constexpr (std::is_pointer_v<T>) w[0] = guest::to_guest(v);
-    else if constexpr (std::is_floating_point_v<T>) { if (p == At::St0) { to.st0 = v; return; } std::memcpy(w, &v, sizeof v); }
+    else if constexpr (std::is_floating_point_v<T>) { if (p == At::St0) { to.st0 = v; return; } if constexpr (sizeof v <= sizeof w) std::memcpy(w, &v, sizeof v); }
     else std::memcpy(w, &v, sizeof v);
     if (p == At::Stack) for (uint32_t i = 0; i < guest::detail::slots<T>; ++i) *to.stack++ = w[i];
     else if (is_xmm(p)) std::memcpy(&vector(to.f.xmm, p), w, 4);

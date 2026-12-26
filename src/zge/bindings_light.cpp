@@ -2,12 +2,20 @@
 #include "zge/animation.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
+#include "zge/level.h"
 #include "zge/level_grid.h"
 #include "zge/light.h"
+#include "zge/render_list.h"
 #include "zge/renderer.h"
+#include "zge/camera.h"
+#include "zge/xml_loader.h"
 
 namespace xmn::zge {
 struct LightSearch;
+void remove_material(const void*);
+int find_zone_of_object(GraphicObject*, void*);
+void draw_bucket(RenderBucket*, uint32_t, uint32_t);
+void draw_shadowed_bucket(RenderBucket*, uint32_t, uint32_t);
 int find_light(Light*, LightSearch*);
 int find_lights_in(Sector*, void* search);
 void unlist_light(SceneObject*);
@@ -29,7 +37,10 @@ int attached_updated(SceneObject*);
 namespace {
 using port::At;
 using port::function;
+using port::method;
 using port::registers;
+using port::registers_std;
+void remove_scope(XmlScopes*, XmlScope* s) { remove(s); }
 
 int visit_sectors_of(LevelGrid*, void* context, VisitItem visit) { return visit_sectors(context, visit); }
 constexpr port::Binding kLights[] = {
@@ -89,6 +100,57 @@ constexpr port::Binding kGrid[] = {
     registers<&open_zone, At::None, At::Eax, At::Edx, At::Stack>(0x477c50, "zge::open_zone"),
     registers<&look_from, At::Eax, At::Eax, At::Edx, At::Edi>(0x477ce0, "zge::look_from"),
 };
+// The four are copies of one function for lists with elements of different sizes.
+template <uint32_t Stride> void draw_list_of_sections(uint32_t draw, const void* list, uint32_t argument, Camera* c) { draw_sections(c, draw, list, Stride, argument); }
+constexpr port::Binding kPassed[] = {
+    registers<&draw_list_of_sections<0x38>, At::None, At::Stack, At::Stack, At::Stack, At::Esi>(0x421e90, "zge::draw_solid_sections"),
+    registers<&draw_list_of_sections<0x20>, At::None, At::Stack, At::Stack, At::Stack, At::Esi>(0x4220c0, "zge::draw_sections_58c"),
+    registers<&draw_list_of_sections<0x24>, At::None, At::Stack, At::Stack, At::Stack, At::Esi>(0x4222f0, "zge::draw_sections_5ec"),
+    registers<&draw_list_of_sections<0x14>, At::None, At::Stack, At::Stack, At::Stack, At::Esi>(0x422520, "zge::draw_sections_550"),
+    function<&draw_shadowed_bucket>(0x411060, "zge::draw_shadowed_bucket"),
+    function<&draw_bucket>(0x411bf0, "zge::draw_bucket"),
+    function<&draw_bucket>(0x411c70, "zge::draw_bucket_ahead"), // the same, with a hint for the cache
+    method<plain<&RenderBucket::add>>(0x4a84d0, "zge::RenderBucket.add"),
+    method<plain<&RenderBucket::take>>(0x4a85c0, "zge::RenderBucket.take"),
+    method<plain<&RenderBucket::clear>>(0x4a8650, "zge::RenderBucket.clear"),
+    method<plain<&RenderBucket::size>>(0x4a86d0, "zge::RenderBucket.size"),
+    registers_std<plain<&RenderList::create>, At::Eax, At::Esi, At::Stack, At::Stack, At::Stack>(0x4a86e0, "zge::RenderList.create"),
+    method<plain<&RenderList::add>>(0x4a8840, "zge::RenderList.add"),
+    method<plain<&RenderList::draw>>(0x4a8900, "zge::RenderList.draw"),
+    method<plain<&RenderList::clear>>(0x4a8950, "zge::RenderList.clear"),
+};
+constexpr port::Binding kTurns[] = {
+    function<&angle_of_cosine>(0x410a70, "zge::angle_of_cosine"),
+    function<&invert>(0x41c160, "zge::Quaternion.invert"),
+    function<&turn_part>(0x41c230, "zge::turn_part"),
+    function<&turn_between>(0x41c4a0, "zge::turn_between"),
+    function<&turn_towards>(0x41cb50, "zge::turn_towards"),
+};
+constexpr port::Binding kLoaders[] = {
+    method<plain<&XmlLoader::read_all>>(0x422830, "zge::XmlLoader.read_all"),
+    method<plain<&XmlScopes::read>>(0x4228c0, "zge::XmlScopes.read"),
+    method<plain<&XmlScopes::add>>(0x422910, "zge::XmlScopes.add"),
+    method<&remove_scope>(0x422940, "zge::XmlScopes.remove"),
+    method<plain<&XmlScopes::find>>(0x422970, "zge::XmlScopes.find"),
+};
+constexpr port::Binding kLevel[] = {
+    method<plain<&TaskList::create>>(0x442210, "zge::TaskList.create"),
+    method<plain<&TaskList::destroy>>(0x442260, "zge::TaskList.destroy"),
+    method<plain<&TaskList::add>>(0x4422a0, "zge::TaskList.add"),
+    method<plain<&TaskList::remove>>(0x4422f0, "zge::TaskList.remove"),
+    method<plain<&TaskList::run>>(0x442340, "zge::TaskList.run"),
+    function<&find_zone_of_object>(0x442390, "zge::find_zone_of_object"),
+    registers<&create_level, At::Eax, At::Eax, At::Stack>(0x442a20, "zge::create_level"),
+    function<&set_sector_size>(0x442e30, "zge::set_sector_size"),
+    function<&visit_materials>(0x443050, "zge::visit_materials"),
+    function<pick<int(VisitItem, void*)>(&visit_objects)>(0x4430d0, "zge::visit_graphic_objects"),
+    function<&level_box>(0x443160, "zge::level_box"),
+    registers<&remove_material, At::None, At::Edx>(0x443170, "zge::remove_material"),
+    function<&find_material>(0x4431b0, "zge::find_material"),
+    registers<&add_to_level, At::None, At::Eax>(0x443240, "zge::add_to_level"),
+    registers<&remove_from_level, At::None, At::Eax>(0x4432b0, "zge::remove_from_level"),
+    registers<&find_graphic_object, At::Eax, At::Ecx, At::Edx, At::Stack>(0x443330, "zge::find_graphic_object"),
+};
 constexpr port::Binding kRenderer[] = {
     function<&release_all_thrown>(0x421e80, "zge::release_all_thrown"),
     function<&release_thrown>(0x4229e0, "zge::release_thrown"),
@@ -110,6 +172,6 @@ void watch_light(const guest::Call& c, bool after) {    // see light_updated()
 } // namespace
 std::vector<std::span<const port::Binding>> light_bindings() {
     port::watch(0x460ed0, &watch_light);
-    return {kLights, kAttached, kGrid, kRenderer};
+    return {kLights, kAttached, kGrid, kRenderer, kPassed, kTurns, kLoaders, kLevel};
 }
 } // namespace xmn::zge

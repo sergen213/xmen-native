@@ -18,11 +18,12 @@ void unhandled(Call& c) {
     request_exit(record[0]);
     exit_thread(record[0]);
 }
+// NOLINTNEXTLINE(clang-analyzer-security.PointerSub): all labels stand in one block of assembler code
 addr at(const uint8_t* label) { return g_code + addr(label - xmn_seh32_begin); }
 } // namespace
 
 void init_seh() {
-    const size_t size = size_t(xmn_seh32_end - xmn_seh32_begin);
+    const size_t size = size_t(xmn_seh32_end - xmn_seh32_begin); // NOLINT(clang-analyzer-security.PointerSub): as above
     g_code = alloc_code(size);
     std::memcpy(ptr(g_code), xmn_seh32_begin, size);
     ref<addr>(at(xmn_seh32_unhandled_slot)) = make_thunk("unhandled exception", &unhandled, 0);

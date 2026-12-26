@@ -331,7 +331,7 @@ Extent track_extent(const CueSheet& cue, size_t track, uint64_t file_size) {
     const uint64_t stop = std::min(end.value_or(file_size), file_size);
     if (begin >= stop) throw Failure(Error::InvalidData, std::format("Track {} lies behind the end of its file; the image is incomplete.", cue.tracks[track].number));
     const uint32_t unit = sector_size(cue.tracks[track].mode);
-    return {begin, (stop - begin) / unit * unit};
+    return {begin, (stop - begin) / unit * unit}; // NOLINT(clang-analyzer-core.DivideZero): the loop has refused this track if its sector size is unknown
 }
 
 // ---- drives --------------------------------------------------------------------------------------------------

@@ -29,7 +29,7 @@ ScriptObject* object_of(TreeNode* n) { return ptr<ScriptObject>(guest::to_guest(
 DirectorAction* action_of(TreeNode* n) { return ptr<DirectorAction>(guest::to_guest(n) - offsetof(DirectorAction, node)); }
 uint32_t key_of(const void* p) { return guest::to_guest(p); }
 template <class T> void put_back(ClassPool& pool, T* element) {
-    *static_cast<AnyPtr*>(static_cast<void*>(element)) = pool.unused;
+    *reinterpret_cast<AnyPtr*>(element) = pool.unused;
     pool.unused = {guest::to_guest(element)};
 }
 void release(void* p) { if (p) engine_heap().release(p); }

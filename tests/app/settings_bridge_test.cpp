@@ -4,11 +4,12 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <iterator>
+#include <unistd.h>
 
 using namespace xmn;
 namespace {
 struct Bridge : testing::Test {
-    std::filesystem::path file = std::filesystem::path(testing::TempDir()) / "xmn-bridge.reg";
+    std::filesystem::path file = std::filesystem::path(testing::TempDir()) / ("xmn-bridge-" + std::to_string(getpid()) + ".reg");
     const std::string profile1 = std::string(game::kRegistryKey) + "\\Profile1";
     void SetUp() override {
         std::ofstream(file) << "Windows Registry Editor Version 5.00\n\n[HKEY_CURRENT_USER\\Software\\Activision\\X-Men The Official Game\\Profile1]\n"

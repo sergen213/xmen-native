@@ -72,6 +72,7 @@ void frame_hook_install();
 void place_menu_draws(d3d9::Frame&);
 void interface_update();                          // the window or a setting may have changed
 void state_step();
+void physics_probe_step();                        // measures Jolt against Havok; does nothing without XMN_PHYSICS_PROBE
 uint32_t sub_state();                             // of state 0: 1 play, 2 debug menu, 3 message, 4 cutscene, 5 pause, 7 failed; else 0
 void set_arguments(std::string);
 } // namespace xmn::game

@@ -15,4 +15,8 @@ int end_renderer();
 int show_frame();                                       // draws everything
 void set_picture(float brightness, float contrast, float gamma); // 1: as it is
 uint32_t clock_time();                                  // milliseconds
+
+struct Camera;
+// Calls draw(argument) for the sections of a camera that have something in this list, each with the stencil test that keeps it to its depth.
+void draw_sections(Camera*, uint32_t draw, const void* list, uint32_t stride, uint32_t argument);
 } // namespace xmn::zge

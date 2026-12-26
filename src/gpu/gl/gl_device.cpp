@@ -1269,11 +1269,12 @@ void GlDevice::set_index_buffer(Buffer* buffer, uint64_t offset, bool index32) {
 }
 
 void GlDevice::clear_attachments(uint32_t color, std::array<float, 4> value, bool depth, float z, bool stencil, uint8_t s, const Rect& r) {
+    if (!in_pass_) return; // the textures of the last pass may be gone
     color &= pass_colors_;
     stencil = stencil && pass_.depth.texture && has_stencil(pass_.depth.texture->desc().format);
     depth = depth && pass_.depth.texture;
     const Rect area = intersect(r, scissor_);
-    if (!in_pass_ || !(color || depth || stencil) || area.width <= 0 || area.height <= 0) return;
+    if (!(color || depth || stencil) || area.width <= 0 || area.height <= 0) return;
     apply_scissor(area);
     for (uint32_t n = 0; n < kMaxTargets; ++n) {
         if (!(color & 1u << n)) continue;
