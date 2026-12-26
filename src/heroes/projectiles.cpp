@@ -2,6 +2,7 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
+#include "port/frame.h"
 #include "zge/containers.h"
 #include <algorithm>
 
@@ -148,6 +149,7 @@ void Projectile::take_scenes() {
 }
 SceneInstance* Projectile::start_scene(uint32_t which) {
     constexpr uint32_t kOwner = 0x58ce3;
+    const port::Frame frame = port::Frame::plain(0x10); // the first start makes its models and pictures, with padding from the stack
     Scenes& s = *scenes;
     SceneInstance* const scene = s.scenes[which].get();
     if (!scene) return nullptr;
@@ -155,11 +157,14 @@ SceneInstance* Projectile::start_scene(uint32_t which) {
     if (s.figure) scene->place = s.figure;
     const uint32_t bit = 1u << which;
     if (!(s.state & bit)) {
+        frame.next_call(1);
         director->start();
         s.state |= bit;
     } else if (which == Scenes::Muzzle) show_objects(scene, 1);
     else {
+        frame.next_call(2);
         replace_object(scene, kOwner, s.figure);
+        frame.next_call(0);
         director->restart();
     }
     if (which == Scenes::Muzzle) figure = s.figure = first_moved_object(scene, 0);

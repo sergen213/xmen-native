@@ -2,6 +2,7 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
+#include "port/frame.h"
 #include <xmmintrin.h>
 
 namespace xmn::heroes {
@@ -16,7 +17,6 @@ void put(Vector* to, const Vector& v) {
     to->y = v.y;
     to->z = v.z;
 }
-void forget_padding(Projectile* p) { for (const uint32_t w : {0x4cu, 0x6cu}) port::garbage(p->playing + w, 4); } // of the places of the sound
 x87 square_length(const Vector& v) { return x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x; }
 struct Axes { Vector x, y, z; };
 Axes axes_of(const Quaternion& q) {
@@ -86,9 +86,10 @@ void read_contact_hit(HitPlace* to, const ContactPoint* c) {
 
 // ---- the way ------------------------------------------------------------------------------------------------------------------------
 uint32_t ProjectileFlight::launch(Projectile* p, const Vector* from, const Quaternion* turn, const Vector* velocity) {
-    p->make_phantom();
-    p->take_scenes();
-    p->start_scene(Scenes::Muzzle);
+    const port::Frame frame = port::Frame::aligned(0x80, 32);
+    frame.inside(1, [&] { p->make_phantom(); });
+    frame.inside(2, [&] { p->take_scenes(); });
+    frame.inside(4, [&] { p->start_scene(Scenes::Muzzle); });
     const StackObject<Vector> ahead;
     const StackObject<Quaternion> roll;
     ahead->z = 1;
@@ -106,22 +107,35 @@ uint32_t ProjectileFlight::launch(Projectile* p, const Vector* from, const Quate
     const x87 seconds = range / p->kind->speed();
     p->whole = p->left = float(seconds);
     if (p->figure) {
+        frame.next_call(1);
         reset_figure(p->figure);
+        frame.next_call(3);
         move_model(p->figure, &p->place);
+        frame.next_call(5);
         set_model_turn(p->figure, &p->turn);
     }
-    keep_picture(&p->trail, trail_of_projectile(p->effect->trail, p->figure));
-    p->start_scene(Scenes::Flight);
-    if (p->sounds) start_flying_sound(p->playing, p->sounds.get(), from, velocity);
+    frame.next_call(2);
+    uint8_t* const trail = trail_of_projectile(p->effect->trail, p->figure);
+    keep_picture(&p->trail, trail);
+    frame.inside(2, [&] { p->start_scene(Scenes::Flight); });
+    if (p->sounds) {
+        frame.next_call(3);
+        start_flying_sound(p->playing, p->sounds.get(), from, velocity);
+    }
     return 1;
 }
 uint32_t ProjectileFlight::hit(Projectile* p, uint32_t, const Vector* place, uint32_t material) {
-    if (SceneInstance* const impact = p->start_scene(Scenes::Impact)) impact->place = 0;
+    const port::Frame frame = port::Frame::plain(0x28); // the places in the sound get padding from the stack
+    SceneInstance* impact = nullptr;
+    frame.inside(2, [&] { impact = p->start_scene(Scenes::Impact); });
+    if (impact) impact->place = 0;
     if (p->trail) stop_effect(guest::to_guest(p->trail.get()));
     p->hide_scene(Scenes::Muzzle);
     p->hide_scene(Scenes::Flight);
-    if (p->sounds) end_flying_sound(p->playing, p->sounds.get(), place, 0, material, 1, 0);
-    forget_padding(p);
+    if (p->sounds) {
+        frame.next_call(6);
+        end_flying_sound(p->playing, p->sounds.get(), place, 0, material, 1, 0);
+    }
     if (p->flags & Projectile::Explodes) {
         const StackObject<BlastDamage> d;
         d->amount = float(p->kind->blast_damage());
@@ -324,15 +338,21 @@ struct Flight {
 uint32_t ProjectileFlight::fly(Projectile* p, float seconds) {
     constexpr uint32_t kUsualLayer = 0x14, kOtherLayer = 0xe;
     static const float kTurn = 65536;
+    const port::Frame frame = port::Frame::aligned(0x540); // as in hit()
     if (is_nothing(seconds)) return 1;
     if (p->flags & Projectile::Orphan) {
         p->flags = (p->flags & ~(Projectile::Orphan | Projectile::Explodes)) | Projectile::Done;
-        return port::virtual_call<uint32_t>(this, 2, p, 0u, &p->place, material_of_kind(0));
+        const uint32_t unknown_material = material_of_kind(0);
+        frame.next_call(4);
+        return port::virtual_call<uint32_t>(this, 2, p, 0u, &p->place, unknown_material);
     }
     if (p->flags & Projectile::Done) return !uint8_t(port::virtual_call<uint32_t>(p->scenes->scenes[Scenes::Impact].get(), 18));
     if (seconds > p->left) seconds = p->left;
     if (is_nothing(seconds)) {
-        if (p->sounds) end_flying_sound(p->playing, p->sounds.get(), &p->place, 0, 0, 1, 0);
+        if (p->sounds) {
+            frame.next_call(6);
+            end_flying_sound(p->playing, p->sounds.get(), &p->place, 0, 0, 1, 0);
+        }
         return 0;
     }
     port::virtual_call<void>(this, 3, p, seconds);
@@ -361,7 +381,9 @@ uint32_t ProjectileFlight::fly(Projectile* p, float seconds) {
         if (!material) material = flight.material_of_body();
         put(&p->place, hit->place);
         p->flags |= Projectile::Done;
-        result = port::virtual_call<uint32_t>(this, 2, p, flight.struck.figure, &hit->place, material ? material : material_of_kind(0));
+        if (!material) material = material_of_kind(0);
+        frame.next_call(4);
+        result = port::virtual_call<uint32_t>(this, 2, p, flight.struck.figure, &hit->place, material);
     } else {
         put(&p->place, ray->to);
         p->left = float(x87(p->left) - seconds);
@@ -376,10 +398,11 @@ uint32_t ProjectileFlight::fly(Projectile* p, float seconds) {
         }
         if (p->sounds) {
             set_sound_strength(p->playing, p->sounds.get(), float(kOne - x87(p->left) / p->whole));
+            frame.next_call(4);
             move_flying_sound(p->playing, p->sounds.get(), seconds, &p->place, 0);
+            for (const uint32_t w : {0x4cu, 0x6cu}) port::garbage(p->playing + w, 4); // of places that it computes on its stack
         }
     }
-    forget_padding(p);
     on_ray->end();
     return result;
 }
