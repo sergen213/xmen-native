@@ -150,9 +150,17 @@ void watch_body(const guest::Call& c, bool after) {
         turned = guest::ref<TargetPlace>(o.unknown_44).turned || (pose && pose->changed & BonePose::Turned);
     } else if (turned) for (const Vector& row : static_cast<const Body*>(o.target.get())->matrix.row) port::garbage(&row.w, 4);
 }
+// The fourth numbers of a box come from the stack of box_around(); everything that puts a figure into the level hands them on.
+void watch_box(const guest::Call& c, bool after) {
+    if (!after) return;
+    const Box& box = guest::ref<Box>(c.args[0]);
+    port::garbage(&box.low.w, 4);
+    port::garbage(&box.high.w, 4);
+}
 } // namespace
 std::vector<std::span<const port::Binding>> entity_bindings() {
     port::watch(0x462ce0, &watch_body);
+    port::watch(0x410370, &watch_box);
     return {kMath, kEntity, kScene, kBodies};
 }
 } // namespace xmn::zge
