@@ -1,10 +1,15 @@
 #include "heroes/bindings.h"
+#include "heroes/critical_strikes.h"
 #include "heroes/hero_body.h"
+#include "heroes/projectiles.h"
 #include "heroes/iceman.h"
+#include "heroes/iceman_commands.h"
 #include "heroes/levels.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "heroes/original_scenes.h"
+#include "heroes/scene_files.h"
 #include "heroes/targets.h"
 #include "zge/memory.h"
 #include "zge/bind.h"
@@ -40,7 +45,6 @@ template <class Level> uint32_t event(Level* m, int32_t state, uint32_t event, u
 // Small functions of the virtual tables of the heroes, and of their part that takes damage.
 template <uint32_t Bone> void bone_place_of(Entity* e, Vector* to) { read_bone_place(e, Bone, to); }
 template <uint32_t Bone> void bone_matrix_of(Entity* e, Matrix* to) { read_bone_matrix(e, Bone, to); }
-uint32_t index_of_hero(Hero* h) { return index_of(h->who); }
 uint32_t flag_1(Hero* h, uint32_t, uint32_t) { return h->flags & Hero::Unknown1; }
 void set_flag_1(Hero* h, uint32_t on) { h->flags ^= (h->flags ^ on) & Hero::Unknown1; }
 uint8_t* body_of(Hero* h) { return h->body.get(); }
@@ -117,6 +121,12 @@ TargetEntry* new_entry(void*, Targetable* t) {
     if (e) *e = {keep(t), -1};
     return e;
 }
+uint8_t* delete_target_camera(uint8_t* camera, uint32_t release) {
+    guest::ref<uint32_t>(guest::to_guest(camera)) = original::kTargetCameraTable;
+    original::destroy_target_camera(camera);
+    if (release & 1) zge::operator_delete(camera);
+    return camera;
+}
 void delete_entry(void*, TargetEntry* e) { zge::operator_delete(e); }
 MeleeCombo* delete_combo(MeleeCombo* c, uint32_t release) {
     c->table = original::kComboTable;
@@ -136,13 +146,14 @@ uint32_t forget_level(void* object) {
     return 1;
 }
 uint32_t is_grab_active(GrabTarget* g) { return port::virtual_call<uint32_t>(&g->owner->attackable, 2); }
-const Matrix* frame_of_grab(GrabTarget* g) { return original::frame_of_node(g->node); }
 uint32_t word_at_c(void* object) { return guest::ref<uint32_t>(guest::to_guest(object) + 0xc); }
 uint32_t delete_grab(addr listener, uint32_t) { return listener == 4 ? 0 : port::virtual_call<uint32_t>(guest::ptr<void>(listener - 4), 0, 1u); }
 void add_grabs_of_new(void*, Fighter* f, uint32_t) { add_grab_places(f); }
 template <addr Load> uint32_t load_set(addr set, uint32_t node, uint32_t reader) { return port::Original<bool(addr, uint32_t, uint32_t)>{"xmen", Load, port::Convention::Thiscall}(set + 4, node, reader); }
 uint32_t load_set_of_wolverine(addr set, uint32_t node, uint32_t reader) { return load_wolverine_sounds(set + 4, node, reader); }
 template <addr Value> uint32_t value(void*) { return guest::ref<uint32_t>(Value); }
+// Rules of damage of a hero, through the part of him that takes damage.
+template <uint32_t Slot> uint32_t filter_of(Health* h, uint32_t a) { return port::virtual_call<uint32_t>(guest::ptr<void>(guest::to_guest(h) + 0xb4), Slot, a); }
 void set_unknown_d88(Hero* h, uint32_t v) { h->unknown_d88 = v; }
 uint32_t unknown_part_44(void* part, uint32_t a) { return port::virtual_call<uint32_t>(whole(part, 0x44), 32, a); }
 int32_t heading_of(void* part) { // a full turn is 65536
@@ -166,9 +177,10 @@ uint32_t new_target_entry(void*, uint32_t a) {
 void hide_pictures(TargetPictures* p) { port::virtual_call<void>(p, 2, 0u); }
 uint32_t is_explosion(void*, const Damage* d) { return int32_t(d->kind) >= 5 && int32_t(d->kind) <= 13; }
 // Iceman's commands
-void forget_aims(Iceman* i) { original::forget_aims(i->own_commands.get()); }
-void read_aim_axes_of(Iceman* i, Matrix* to) { original::read_aim_axes(i->own_commands.get(), to); }
-void glide_to(Iceman* i, uint32_t to) { original::glide_to(i->own_commands.get(), to); }
+IcemanCommands* commands_of(Iceman* i) { return static_cast<IcemanCommands*>(i->own_commands.get()); }
+void forget_aims(Iceman* i) { commands_of(i)->forget_cameras(); }
+void read_aim_axes_of(Iceman* i, Matrix* to) { commands_of(i)->aim_in_world(to); }
+void glide_to(Iceman* i, const Matrix* to) { commands_of(i)->glide_to(to); }
 uint32_t aimed_target(Iceman* i) { return port::virtual_call<uint32_t>(guest::ptr<void>(guest::to_guest(i->own_commands.get()) + 0x980), 21); }
 void read_aim_frame(Commands* c, Matrix* to) { *to = guest::ref<Matrix>(guest::to_guest(c) + 0x8e0); }
 x87 maximum_health_of_iceman(Health* h, uint32_t) {
@@ -177,6 +189,17 @@ x87 maximum_health_of_iceman(Health* h, uint32_t) {
     const float whole_ = original::tuning_array<float>(original::kIcemanHealth, upgrade_of(i->who, 0));
     return i->difficulty_factor(original::options()->difficulty) * whole_ * kPercent;
 }
+
+// Scenes
+template <addr Pool> SceneEvent* release_event(SceneEvent* e, uint32_t release) {
+    e->table = original::kSceneEventTable;
+    if (release & 1) original::return_to_scene_pool(Pool, e);
+    return e;
+}
+template <addr Pool> void* new_scene(uint32_t) { return original::take_from_scene_pool(Pool); }
+uint32_t find_object_of(SceneInstance* s, uint32_t name, uint32_t a, const uint8_t* flags, uint32_t only_existing) { return s->find_object(name, a, flags, only_existing); }
+void set_reference(SceneInstance* s, addr reference) { s->extra = reference; }
+uint32_t start_scene(SceneInstance* s, uint32_t a) { port::call_at_depth(0); return port::Original<uint32_t(SceneInstance*, uint32_t)>{"xmen", 0x43dac0, port::Convention::Thiscall}(s, a); }
 
 constexpr port::Binding kLevels[] = {
     method<&event<AlkNCA>>(0x568070, "heroes::AlkNCA::event"),
@@ -642,6 +665,10 @@ constexpr port::Binding kIceman[] = {
     method<zge::plain<&Iceman::update>>(0x5d4130, "heroes::Iceman::update"),
     method<&feel_walls_of>(0x5d0c80, "heroes::feel_walls_of"),
     method<&take_damage_of_iceman>(0x5d2770, "heroes::take_damage_of_iceman"),
+    method<zge::plain<&Iceman::plough>>(0x5d5130, "heroes::Iceman::plough"),
+    method<zge::plain<&Iceman::find_walls>>(0x5d2b90, "heroes::Iceman::find_walls"),
+    method<zge::plain<&Iceman::throw_hail>>(0x5d37d0, "heroes::Iceman::throw_hail"),
+    function<&place_of_wound>(0x5dab80, "heroes::place_of_wound"),
 };
 
 constexpr port::Binding kWolverine[] = {
@@ -747,6 +774,9 @@ constexpr port::Binding kLife[] = {
     method<zge::plain<&TargetPictures::show>>(0x5d58f0, "heroes::TargetPictures::show"),
     method<zge::plain<&TargetChoice::construct>>(0x5d64f0, "heroes::TargetChoice::construct"),
     method<zge::plain<&TargetChoice::construct_for>>(0x5d5890, "heroes::TargetChoice::construct_for"),
+    method<&filter_of<11>>(0x5cc840, "heroes::filter_of<11>"),
+    method<&filter_of<13>>(0x5cc850, "heroes::filter_of<13>"),
+    method<&filter_of<14>>(0x5cc860, "heroes::filter_of<14>"),
 };
 
 constexpr port::Binding kTargets[] = {
@@ -786,6 +816,7 @@ constexpr port::Binding kTargets[] = {
     function<&choose_edges>(0x5e0a60, "heroes::choose_edges"),
     function<&collect_edges>(0x5e0770, "heroes::collect_edges"),
     function<&collect_edges_of_level>(0x5e0a00, "heroes::collect_edges_of_level"),
+    function<&make_edges>(0x5e0a20, "heroes::make_edges"),
     function<&end_edges>(0x5dff70, "heroes::end_edges"),
     function<&delete_edge>(0x5dff50, "heroes::delete_edge"),
     method<&add_wall_hit>(0x5e0b00, "heroes::add_wall_hit"),
@@ -841,6 +872,507 @@ constexpr port::Binding kTargets[] = {
     method<zge::plain<&GrabTarget::destroy>>(0x5e37e0, "heroes::GrabTarget::destroy"),
     method<zge::plain<&GrabTarget::read_place>>(0x5e3700, "heroes::GrabTarget::read_place"),
 };
+
+constexpr port::Binding kAttackTargets[] = {
+    function<&can_be_hit>(0x5e3c60, "heroes::can_be_hit"),
+    method<&make_target_camera>(0x5e3b80, "heroes::make_target_camera"),
+    method<&delete_target_camera>(0x5e3bc0, "heroes::delete_target_camera"),
+    method<zge::plain<&TargetList::update>>(0x5e49d0, "heroes::TargetList::update"),
+    method<zge::plain<&TargetChoice::look>>(0x5e3b50, "heroes::TargetChoice::look"),
+    method<zge::plain<&TargetChoice::can_hit>>(0x5e3ad0, "heroes::TargetChoice::can_hit"),
+    method<zge::plain<&TargetChoice::can_vault>>(0x5e4ab0, "heroes::TargetChoice::can_vault"),
+    method<zge::plain<&TargetChoice::score_to_hit>>(0x5e3960, "heroes::TargetChoice::score_to_hit"),
+    method<zge::plain<&TargetChoice::score_to_vault>>(0x5e49e0, "heroes::TargetChoice::score_to_vault"),
+    method<zge::plain<&AttackList::construct_for>>(0x5e3bf0, "heroes::AttackList::construct_for"),
+    method<zge::plain<&AttackList::accepts>>(0x5e4510, "heroes::AttackList::accepts"),
+    method<zge::plain<&AttackList::score>>(0x5e3ec0, "heroes::AttackList::score"),
+    method<zge::plain<&AttackList::search>>(0x5e3ce0, "heroes::AttackList::search"),
+    method<zge::plain<&AttackList::turn>>(0x5e41d0, "heroes::AttackList::turn"),
+    method<zge::plain<&AttackList::choose_nearest>>(0x5e45a0, "heroes::AttackList::choose_nearest"),
+};
+
+constexpr port::Binding kScenes[] = {
+    method<zge::plain<&SceneInstance::construct_base>>(0x5e5480, "heroes::SceneInstance::construct_base"),
+    method<zge::plain<&SceneInstance::destroy_base>>(0x5e5510, "heroes::SceneInstance::destroy_base"),
+    method<zge::plain<&SceneInstance::construct_free>>(0x5e5a00, "heroes::SceneInstance::construct_free"),
+    method<zge::plain<&SceneInstance::construct_with_reference>>(0x5e5a80, "heroes::SceneInstance::construct_with_reference"),
+    method<zge::plain<&SceneInstance::release_base>>(0x5e5910, "heroes::SceneInstance::release_base"),
+    method<zge::plain<&SceneInstance::release_free>>(0x5e59a0, "heroes::SceneInstance::release_free"),
+    method<zge::plain<&SceneInstance::release_with_reference>>(0x5e5b80, "heroes::SceneInstance::release_with_reference"),
+    method<zge::plain<&SceneInstance::play_within>>(0x5e5870, "heroes::SceneInstance::play_within"),
+    method<zge::plain<&SceneInstance::play_within_with_reference>>(0x5e5bc0, "heroes::SceneInstance::play_within_with_reference"),
+    method<zge::plain<&SceneInstance::add_watcher>>(0x5e5350, "heroes::SceneInstance::add_watcher"),
+    method<zge::plain<&SceneInstance::tell_watchers>>(0x5e4cc0, "heroes::SceneInstance::tell_watchers"),
+    method<zge::plain<&SceneInstance::object_of>>(0x5e4b30, "heroes::SceneInstance::object_of"),
+    method<zge::plain<&SceneInstance::start_track>>(0x5e4c70, "heroes::SceneInstance::start_track"),
+    method<zge::plain<&SceneInstance::find_object>>(0x5e58f0, "heroes::SceneInstance::find_object"),
+    method<zge::plain<&SceneInstance::find_object_by_reference>>(0x5e5ae0, "heroes::SceneInstance::find_object_by_reference"),
+    method<zge::plain<&SceneInstance::make_object>>(0x5e4d30, "heroes::SceneInstance::make_object"),
+    method<zge::plain<&SceneInstance::make_picture>>(0x5e50f0, "heroes::SceneInstance::make_picture"),
+    method<zge::plain<&SceneInstance::release_object>>(0x5e5150, "heroes::SceneInstance::release_object"),
+    method<zge::plain<&SceneInstance::all_children_done>>(0x5e5230, "heroes::SceneInstance::all_children_done"),
+    method<zge::plain<&SceneInstance::done>>(0x5e51c0, "heroes::SceneInstance::done"),
+    method<zge::plain<&SceneInstance::pause>>(0x5e5290, "heroes::SceneInstance::pause"),
+    method<zge::plain<&SceneInstance::go_on>>(0x5e52f0, "heroes::SceneInstance::go_on"),
+    method<zge::plain<&SceneInstance::child_count>>(0x5e53e0, "heroes::SceneInstance::child_count"),
+    method<zge::plain<&SceneInstance::child_at>>(0x5e53f0, "heroes::SceneInstance::child_at"),
+    method<&forget_child>(0x5e53a0, "heroes::forget_child"),
+    function<&end_all_scenes>(0x5e4af0, "heroes::end_all_scenes"),
+    method<&start_scene>(0x5e4cb0, "heroes::start_scene"),
+    method<&set_reference>(0x5e5ac0, "heroes::set_reference"),
+    function<&find_object_of>(0x5e5660, "heroes::find_object_of"),
+    method<&place_free_scene>(0x5e5940, "heroes::place_free_scene"),
+    function<&new_scene<0x8d7fc0>>(0x5e5440, "heroes::new_scene<0x8d7fc0>"),
+    function<&new_scene<0x8d7fe4>>(0x5e5970, "heroes::new_scene<0x8d7fe4>"),
+    function<&new_scene<0x8d8008>>(0x5e5b50, "heroes::new_scene<0x8d8008>"),
+    method<&construct_advance_event>(0x5e5ef0, "heroes::construct_advance_event"),
+    method<&construct_idle_event>(0x5e5f60, "heroes::construct_idle_event"),
+    method<&construct_select_event>(0x5e6500, "heroes::construct_select_event"),
+    method<&construct_blur_start>(0x5e6840, "heroes::construct_blur_start"),
+    method<&construct_blur_stop>(0x5e68a0, "heroes::construct_blur_stop"),
+    method<&construct_shake_event>(0x5e6a90, "heroes::construct_shake_event"),
+    method<&construct_spline_event>(0x5e6b20, "heroes::construct_spline_event"),
+    method<&construct_apply_damage>(0x5e7370, "heroes::construct_apply_damage"),
+    method<&construct_add_rule>(0x5e73f0, "heroes::construct_add_rule"),
+    method<&construct_reset_rules>(0x5e74e0, "heroes::construct_reset_rules"),
+    method<&construct_add_threshold>(0x5e7540, "heroes::construct_add_threshold"),
+    method<&construct_reset_thresholds>(0x5e7590, "heroes::construct_reset_thresholds"),
+    method<&construct_sound_event>(0x5e7c90, "heroes::construct_sound_event"),
+    function<&make_advance_event>(0x5e6060, "heroes::make_advance_event"),
+    function<&make_idle_event>(0x5e61f0, "heroes::make_idle_event"),
+    function<&make_disable_event>(0x5e6340, "heroes::make_disable_event"),
+    function<&make_enable_event>(0x5e63e0, "heroes::make_enable_event"),
+    function<&make_select_event>(0x5e66e0, "heroes::make_select_event"),
+    function<&make_blur_start>(0x5e6900, "heroes::make_blur_start"),
+    function<&make_blur_stop>(0x5e69b0, "heroes::make_blur_stop"),
+    function<&make_shake_event>(0x5e6d20, "heroes::make_shake_event"),
+    function<&make_spline_event>(0x5e6f50, "heroes::make_spline_event"),
+    function<&make_apply_damage>(0x5e77d0, "heroes::make_apply_damage"),
+    function<&make_add_rule>(0x5e7890, "heroes::make_add_rule"),
+    function<&make_reset_rules>(0x5e7a60, "heroes::make_reset_rules"),
+    function<&make_add_threshold>(0x5e7ad0, "heroes::make_add_threshold"),
+    function<&make_reset_thresholds>(0x5e7b60, "heroes::make_reset_thresholds"),
+    function<&make_sound_event>(0x5e7dd0, "heroes::make_sound_event"),
+    method<&release_event<0x8d8098>>(0x5e6480, "heroes::release_event<0x8d8098>"),
+    method<&release_event<0x8d80bc>>(0x5e64a0, "heroes::release_event<0x8d80bc>"),
+    method<&release_event<0x8d80e0>>(0x5e64c0, "heroes::release_event<0x8d80e0>"),
+    method<&release_event<0x8d8104>>(0x5e64e0, "heroes::release_event<0x8d8104>"),
+    method<&release_event<0x8d8128>>(0x5e6800, "heroes::release_event<0x8d8128>"),
+    method<&release_event<0x8d814c>>(0x5e6a50, "heroes::release_event<0x8d814c>"),
+    method<&release_event<0x8d8170>>(0x5e6a70, "heroes::release_event<0x8d8170>"),
+    method<&release_event<0x8d8194>>(0x5e7110, "heroes::release_event<0x8d8194>"),
+    method<&release_event<0x8d81b8>>(0x5e7130, "heroes::release_event<0x8d81b8>"),
+    method<&release_event<0x8d8224>>(0x5e7bd0, "heroes::release_event<0x8d8224>"),
+    method<&release_event<0x8d8248>>(0x5e7bf0, "heroes::release_event<0x8d8248>"),
+    method<&release_event<0x8d8290>>(0x5e7c30, "heroes::release_event<0x8d8290>"),
+    method<&release_event<0x8d82b4>>(0x5e7c50, "heroes::release_event<0x8d82b4>"),
+    method<&release_event<0x8d82d8>>(0x5e7c70, "heroes::release_event<0x8d82d8>"),
+    method<&release_sound_event>(0x5e7f20, "heroes::release_sound_event"),
+    function<&read_damage_source>(0x5e75f0, "heroes::read_damage_source"),
+    function<&read_damage_kind>(0x5e76e0, "heroes::read_damage_kind"),
+    method<zge::plain<&SelectEvent::fire>>(0x5e65a0, "heroes::SelectEvent::fire"),
+    method<zge::plain<&BlurEvent::fire_start>>(0x5e6820, "heroes::BlurEvent::fire_start"),
+    method<zge::plain<&BlurEvent::fire_stop>>(0x5e6830, "heroes::BlurEvent::fire_stop"),
+    method<zge::plain<&ShakeEvent::fire>>(0x5e6eb0, "heroes::ShakeEvent::fire"),
+    method<zge::plain<&SplineEvent::fire>>(0x5e6ba0, "heroes::SplineEvent::fire"),
+    method<zge::plain<&ApplyDamageEvent::fire>>(0x5e7190, "heroes::ApplyDamageEvent::fire"),
+    method<zge::plain<&AddRuleEvent::fire>>(0x5e7200, "heroes::AddRuleEvent::fire"),
+    method<zge::plain<&RulesEvent::fire_reset>>(0x5e72d0, "heroes::RulesEvent::fire_reset"),
+    method<zge::plain<&RulesEvent::fire_add_threshold>>(0x5e7300, "heroes::RulesEvent::fire_add_threshold"),
+    method<zge::plain<&RulesEvent::fire_reset_thresholds>>(0x5e7340, "heroes::RulesEvent::fire_reset_thresholds"),
+    method<zge::plain<&SoundEvent::fire>>(0x5e7d30, "heroes::SoundEvent::fire"),
+};
+constexpr port::Binding kCommands[] = {
+    method<zge::plain<&Commands::construct>>(0x5830d0, "heroes::Commands::construct"),
+    method<zge::plain<&Commands::destroy>>(0x583440, "heroes::Commands::destroy"),
+    method<zge::plain<&Commands::update>>(0x583460, "heroes::Commands::update"),
+    method<zge::plain<&Commands::change_from>>(0x583780, "heroes::Commands::change_from"),
+    method<zge::plain<&Commands::set>>(0x582850, "heroes::Commands::set"),
+    method<zge::plain<&Commands::advance>>(0x582390, "heroes::Commands::advance"),
+    method<zge::plain<&Commands::leave>>(0x5823c0, "heroes::Commands::leave"),
+    method<zge::plain<&Commands::enter>>(0x582440, "heroes::Commands::enter"),
+    method<zge::plain<&Commands::is_dying>>(0x5827b0, "heroes::Commands::is_dying"),
+    method<zge::plain<&Commands::mask_of>>(0x5824c0, "heroes::Commands::mask_of"),
+    method<zge::plain<&Commands::seconds_as>>(0x5824d0, "heroes::Commands::seconds_as"),
+    method<zge::plain<&Commands::is_held>>(0x582830, "heroes::Commands::is_held"),
+    method<zge::plain<&Commands::read_sticks>>(0x582c10, "heroes::Commands::read_sticks"),
+    method<zge::plain<&Commands::read_held>>(0x583070, "heroes::Commands::read_held"),
+    method<zge::plain<&Commands::update_held>>(0x5825a0, "heroes::Commands::update_held"),
+    method<zge::plain<&Commands::update_directions>>(0x582d90, "heroes::Commands::update_directions"),
+    function<&direction_of>(0x5824f0, "heroes::direction_of"),
+    function<&vector_of_direction>(0x5828f0, "heroes::vector_of_direction"),
+};
+constexpr port::Binding kIcemanCommands[] = {
+    method<zge::plain<&IcemanCommands::construct_for>>(0x589290, "heroes::IcemanCommands::construct_for"),
+    method<zge::plain<&IcemanCommands::destroy_iceman>>(0x5893b0, "heroes::IcemanCommands::destroy_iceman"),
+    method<zge::plain<&IcemanCommands::delete_iceman>>(0x589580, "heroes::IcemanCommands::delete_iceman"),
+    method<zge::plain<&IcemanCommands::start>>(0x5895a0, "heroes::IcemanCommands::start"),
+    method<zge::plain<&IcemanCommands::stop>>(0x5894e0, "heroes::IcemanCommands::stop"),
+    method<zge::plain<&IcemanCommands::update_all>>(0x587a20, "heroes::IcemanCommands::update_all"),
+    method<zge::plain<&IcemanCommands::show_aim>>(0x589420, "heroes::IcemanCommands::show_aim"),
+    method<zge::plain<&IcemanCommands::receive>>(0x587b70, "heroes::IcemanCommands::receive"),
+    method<zge::plain<&IcemanCommands::vibrate>>(0x583af0, "heroes::IcemanCommands::vibrate"),
+    method<zge::plain<&IcemanCommands::fall>>(0x583820, "heroes::IcemanCommands::fall"),
+    method<zge::plain<&IcemanCommands::die>>(0x583cc0, "heroes::IcemanCommands::die"),
+    method<zge::plain<&IcemanCommands::fly>>(0x587340, "heroes::IcemanCommands::fly"),
+    method<zge::plain<&IcemanCommands::fly_normally>>(0x587ca0, "heroes::IcemanCommands::fly_normally"),
+    method<zge::plain<&IcemanCommands::turn_around>>(0x584360, "heroes::IcemanCommands::turn_around"),
+    method<zge::plain<&IcemanCommands::shoot_beam>>(0x585100, "heroes::IcemanCommands::shoot_beam"),
+    method<zge::plain<&IcemanCommands::throw_hail>>(0x5868f0, "heroes::IcemanCommands::throw_hail"),
+    method<zge::plain<&IcemanCommands::stumble>>(0x585bf0, "heroes::IcemanCommands::stumble"),
+    method<zge::plain<&IcemanCommands::block>>(0x585e30, "heroes::IcemanCommands::block"),
+    method<zge::plain<&IcemanCommands::stall>>(0x588670, "heroes::IcemanCommands::stall"),
+    method<zge::plain<&IcemanCommands::crash>>(0x586d80, "heroes::IcemanCommands::crash"),
+    method<zge::plain<&IcemanCommands::begin_flying>>(0x584100, "heroes::IcemanCommands::begin_flying"),
+    method<zge::plain<&IcemanCommands::end_flying>>(0x584180, "heroes::IcemanCommands::end_flying"),
+    method<zge::plain<&IcemanCommands::read_wants>>(0x583900, "heroes::IcemanCommands::read_wants"),
+    method<zge::plain<&IcemanCommands::glide_to>>(0x583cf0, "heroes::IcemanCommands::glide_to"),
+    method<zge::plain<&IcemanCommands::forget_cameras>>(0x583850, "heroes::IcemanCommands::forget_cameras"),
+    method<zge::plain<&IcemanCommands::end_turn_camera>>(0x583870, "heroes::IcemanCommands::end_turn_camera"),
+    method<zge::plain<&IcemanCommands::begin_hit_camera>>(0x583e80, "heroes::IcemanCommands::begin_hit_camera"),
+    method<zge::plain<&IcemanCommands::end_hit_camera>>(0x583fd0, "heroes::IcemanCommands::end_hit_camera"),
+    method<zge::plain<&IcemanCommands::update_hit_camera>>(0x5872e0, "heroes::IcemanCommands::update_hit_camera"),
+    method<zge::plain<&IcemanCommands::quicken_recovery>>(0x583dd0, "heroes::IcemanCommands::quicken_recovery"),
+    method<zge::plain<&IcemanCommands::is_near_wall>>(0x587200, "heroes::IcemanCommands::is_near_wall"),
+    method<zge::plain<&IcemanCommands::update_targets>>(0x585a60, "heroes::IcemanCommands::update_targets"),
+    method<zge::plain<&IcemanCommands::show_target>>(0x584050, "heroes::IcemanCommands::show_target"),
+    method<zge::plain<&IcemanCommands::reset_aim>>(0x583c30, "heroes::IcemanCommands::reset_aim"),
+    method<zge::plain<&IcemanCommands::aim_along>>(0x585510, "heroes::IcemanCommands::aim_along"),
+    method<zge::plain<&IcemanCommands::aim_in_direction>>(0x588140, "heroes::IcemanCommands::aim_in_direction"),
+    method<zge::plain<&IcemanCommands::aim_at_place>>(0x588aa0, "heroes::IcemanCommands::aim_at_place"),
+    method<zge::plain<&IcemanCommands::aim_in_world>>(0x585820, "heroes::IcemanCommands::aim_in_world"),
+    method<zge::plain<&IcemanCommands::read_velocity_of>>(0x585990, "heroes::IcemanCommands::read_velocity_of"),
+    method<zge::plain<&IcemanCommands::update_reticle>>(0x588b50, "heroes::IcemanCommands::update_reticle"),
+    function<&run_show_aim>(0x589560, "heroes::run_show_aim"),
+    method<&play_one_of_two>(0x587280, "heroes::play_one_of_two"),
+};
+constexpr port::Binding kNightcrawlerCommands[] = {
+    method<zge::plain<&NightcrawlerCommands::construct_for>>(0x5899a0, "heroes::NightcrawlerCommands::construct_for"),
+    method<zge::plain<&NightcrawlerCommands::reset_times>>(0x5896d0, "heroes::NightcrawlerCommands::reset_times"),
+    method<zge::plain<&NightcrawlerCommands::each_step_of>>(0x58bda0, "heroes::NightcrawlerCommands::each_step_of"),
+    method<zge::plain<&NightcrawlerCommands::search_targets>>(0x58ab20, "heroes::NightcrawlerCommands::search_targets"),
+    method<zge::plain<&NightcrawlerCommands::reset_view>>(0x58bf30, "heroes::NightcrawlerCommands::reset_view"),
+    method<zge::plain<&NightcrawlerCommands::leave_attack>>(0x58a640, "heroes::NightcrawlerCommands::leave_attack"),
+    method<zge::plain<&NightcrawlerCommands::leave_climbing>>(0x58a740, "heroes::NightcrawlerCommands::leave_climbing"),
+    method<zge::plain<&NightcrawlerCommands::leave_moving>>(0x58a880, "heroes::NightcrawlerCommands::leave_moving"),
+    method<zge::plain<&NightcrawlerCommands::leave_teleport>>(0x58d2e0, "heroes::NightcrawlerCommands::leave_teleport"),
+    method<zge::plain<&NightcrawlerCommands::is_just_pressed>>(0x589920, "heroes::NightcrawlerCommands::is_just_pressed"),
+    method<zge::plain<&NightcrawlerCommands::was_pressed>>(0x58b060, "heroes::NightcrawlerCommands::was_pressed"),
+    method<zge::plain<&NightcrawlerCommands::is_direction_pressed>>(0x58c270, "heroes::NightcrawlerCommands::is_direction_pressed"),
+    method<zge::plain<&NightcrawlerCommands::teleport_direction>>(0x58ae00, "heroes::NightcrawlerCommands::teleport_direction"),
+    method<zge::plain<&NightcrawlerCommands::wants_punch>>(0x58d490, "heroes::NightcrawlerCommands::wants_punch"),
+    method<zge::plain<&NightcrawlerCommands::wants_kick>>(0x58d580, "heroes::NightcrawlerCommands::wants_kick"),
+    method<zge::plain<&NightcrawlerCommands::locks_and_punches>>(0x58d510, "heroes::NightcrawlerCommands::locks_and_punches"),
+    method<zge::plain<&NightcrawlerCommands::locks_and_kicks>>(0x58d600, "heroes::NightcrawlerCommands::locks_and_kicks"),
+    method<zge::plain<&NightcrawlerCommands::wants_to_hit>>(0x58d670, "heroes::NightcrawlerCommands::wants_to_hit"),
+    method<zge::plain<&NightcrawlerCommands::wants_relocation>>(0x58d7b0, "heroes::NightcrawlerCommands::wants_relocation"),
+    method<zge::plain<&NightcrawlerCommands::wants_teleport>>(0x58c150, "heroes::NightcrawlerCommands::wants_teleport"),
+    method<zge::plain<&NightcrawlerCommands::aims_teleport>>(0x58c1a0, "heroes::NightcrawlerCommands::aims_teleport"),
+    method<zge::plain<&NightcrawlerCommands::read_teleport_direction>>(0x58bd70, "heroes::NightcrawlerCommands::read_teleport_direction"),
+    method<zge::plain<&NightcrawlerCommands::read_camera_direction>>(0x58ba50, "heroes::NightcrawlerCommands::read_camera_direction"),
+    method<zge::plain<&NightcrawlerCommands::begins_shadow>>(0x58c1e0, "heroes::NightcrawlerCommands::begins_shadow"),
+    method<zge::plain<&NightcrawlerCommands::begins_teleport>>(0x58d430, "heroes::NightcrawlerCommands::begins_teleport"),
+    method<zge::plain<&NightcrawlerCommands::begins_vault>>(0x58aa70, "heroes::NightcrawlerCommands::begins_vault"),
+    method<zge::plain<&NightcrawlerCommands::call_scream>>(0x58b680, "heroes::NightcrawlerCommands::call_scream"),
+    method<zge::plain<&NightcrawlerCommands::keeps_usual_constraints>>(0x5895f0, "heroes::NightcrawlerCommands::keeps_usual_constraints"),
+    method<zge::plain<&NightcrawlerCommands::can_look_for_targets>>(0x589620, "heroes::NightcrawlerCommands::can_look_for_targets"),
+    method<zge::plain<&NightcrawlerCommands::ends_vault>>(0x589710, "heroes::NightcrawlerCommands::ends_vault"),
+    method<zge::plain<&NightcrawlerCommands::falls_or_stands>>(0x589840, "heroes::NightcrawlerCommands::falls_or_stands"),
+    method<zge::plain<&NightcrawlerCommands::was_hit>>(0x58ab40, "heroes::NightcrawlerCommands::was_hit"),
+    method<zge::plain<&NightcrawlerCommands::reacts_to_hit>>(0x58c070, "heroes::NightcrawlerCommands::reacts_to_hit"),
+    method<zge::plain<&NightcrawlerCommands::looks_away>>(0x58aba0, "heroes::NightcrawlerCommands::looks_away"),
+    method<zge::plain<&NightcrawlerCommands::teleport>>(0x58c300, "heroes::NightcrawlerCommands::teleport"),
+    method<zge::plain<&NightcrawlerCommands::teleport_beyond>>(0x58cd40, "heroes::NightcrawlerCommands::teleport_beyond"),
+    method<zge::plain<&NightcrawlerCommands::begin_teleport>>(0x58ceb0, "heroes::NightcrawlerCommands::begin_teleport"),
+    method<zge::plain<&NightcrawlerCommands::end_teleport>>(0x58d060, "heroes::NightcrawlerCommands::end_teleport"),
+    method<zge::plain<&NightcrawlerCommands::climbing_animation>>(0x589cd0, "heroes::NightcrawlerCommands::climbing_animation"),
+    method<zge::plain<&NightcrawlerCommands::climb>>(0x589ee0, "heroes::NightcrawlerCommands::climb"),
+    method<zge::plain<&NightcrawlerCommands::finds_vault>>(0x58d8a0, "heroes::NightcrawlerCommands::finds_vault"),
+    method<zge::plain<&NightcrawlerCommands::move>>(0x593100, "heroes::NightcrawlerCommands::move"),
+    method<zge::plain<&NightcrawlerCommands::climb_step>>(0x590b70, "heroes::NightcrawlerCommands::climb_step"),
+    method<zge::plain<&NightcrawlerCommands::attack_step>>(0x58e690, "heroes::NightcrawlerCommands::attack_step"),
+    method<zge::plain<&NightcrawlerCommands::fly_to_place>>(0x58de40, "heroes::NightcrawlerCommands::fly_to_place"),
+    method<zge::plain<&NightcrawlerCommands::begins_ground_blow>>(0x58e1d0, "heroes::NightcrawlerCommands::begins_ground_blow"),
+    method<zge::plain<&NightcrawlerCommands::begins_air_blow>>(0x58e2c0, "heroes::NightcrawlerCommands::begins_air_blow"),
+    method<zge::plain<&NightcrawlerCommands::begins_teleport_blow_on_ground>>(0x58e3b0, "heroes::NightcrawlerCommands::begins_teleport_blow_on_ground"),
+    method<zge::plain<&NightcrawlerCommands::begins_teleport_blow_in_air>>(0x58e470, "heroes::NightcrawlerCommands::begins_teleport_blow_in_air"),
+    method<zge::plain<&NightcrawlerCommands::begins_climbing>>(0x58e530, "heroes::NightcrawlerCommands::begins_climbing"),
+    function<&lock_button_mask>(0x58adf0, "heroes::lock_button_mask"),
+    function<&wanted_direction>(0x589a10, "heroes::wanted_direction"),
+    function<&face_level>(0x589c90, "heroes::face_level"),
+    method<&read_teleport_place>(0x589970, "heroes::read_teleport_place"),
+    port::registers<&put_at_next_wall, port::At::None, port::At::Ecx, port::At::Eax>(0x58b6e0, "heroes::put_at_next_wall"),
+    port::registers<&finds_next_wall_near, port::At::Eax, port::At::Eax>(0x58db70, "heroes::finds_next_wall_near"),
+    port::registers<&looks_along_next_wall, port::At::Eax, port::At::Eax>(0x58b510, "heroes::looks_along_next_wall"),
+    function<&face_direction>(0x589be0, "heroes::face_direction"),
+    function<&tell_teleported>(0x589800, "heroes::tell_teleported"),
+    method<&begin_wall_hit>(0x58b170, "heroes::begin_wall_hit"),
+    method<zge::plain<&FirstContact::begin>>(0x5898f0, "heroes::FirstContact::begin"),
+    method<zge::plain<&Caster::prepare>>(0x58d1f0, "heroes::Caster::prepare"),
+    port::registers<&is_landing, port::At::Eax, port::At::Eax>(0x589890, "heroes::is_landing"),
+    port::registers<&look_for_targets, port::At::None, port::At::Ecx, port::At::Edx>(0x58b2d0, "heroes::look_for_targets"),
+    port::registers<&look_for_vault, port::At::None, port::At::Ecx, port::At::Edx>(0x58b3d0, "heroes::look_for_vault"),
+    port::registers<&is_wall_smooth, port::At::Eax, port::At::Eax>(0x58b4e0, "heroes::is_wall_smooth"),
+    port::registers<&put_at_wall, port::At::None, port::At::Ecx, port::At::Eax>(0x58b750, "heroes::put_at_wall"),
+    port::registers<&put_along_wall, port::At::None, port::At::Edi>(0x58b780, "heroes::put_along_wall"),
+    port::registers<&face_wall, port::At::None, port::At::Esi>(0x58b8e0, "heroes::face_wall"),
+    port::registers<&face_along_wall, port::At::None, port::At::Esi>(0x58b920, "heroes::face_along_wall"),
+    port::registers<&finds_next_wall, port::At::Eax, port::At::Eax>(0x58da30, "heroes::finds_next_wall"),
+    port::registers<&finds_wall, port::At::Eax, port::At::Eax>(0x58dcc0, "heroes::finds_wall"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> bindings() { return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kLife, kTargets}; }
+constexpr port::Binding kIceBeam[] = {
+    method<zge::plain<&IceBeam::construct_for>>(0x59ef30, "heroes::IceBeam::construct_for"),
+    method<zge::plain<&IceBeam::destroy>>(0x59ee10, "heroes::IceBeam::destroy"),
+    method<zge::plain<&IceBeam::is_on>>(0x59ef10, "heroes::IceBeam::is_on"),
+    method<zge::plain<&IceBeam::show>>(0x59eaf0, "heroes::IceBeam::show"),
+    method<zge::plain<&IceBeam::update>>(0x59f3a0, "heroes::IceBeam::update"),
+    method<zge::plain<&IceBeam::show_hit>>(0x59ed00, "heroes::IceBeam::show_hit"),
+    method<zge::plain<&IceBeam::leave_ice>>(0x59eb30, "heroes::IceBeam::leave_ice"),
+    method<zge::plain<&IceBeam::is_way_free>>(0x59f220, "heroes::IceBeam::is_way_free"),
+    method<&add_beam_contact>(0x59f180, "heroes::add_beam_contact"),
+    method<&meet_beam>(0x59ea30, "heroes::meet_beam"),
+    method<&destroy_beam_phantom>(0x59ea70, "heroes::destroy_beam_phantom"),
+    method<&switch_beam_sound>(0x59eda0, "heroes::switch_beam_sound"),
+};
+
+constexpr port::Binding kWolverineCommands[] = {
+    method<zge::plain<&WolverineCommands::construct_for>>(0x597e60, "heroes::WolverineCommands::construct_for"),
+    method<zge::plain<&WolverineCommands::destroy_parts>>(0x597ff0, "heroes::WolverineCommands::destroy_parts"),
+    method<zge::plain<&WolverineCommands::destroy_with>>(0x599430, "heroes::WolverineCommands::destroy_with"),
+    method<zge::plain<&WolverineCommands::prepare>>(0x598040, "heroes::WolverineCommands::prepare"),
+    method<zge::plain<&WolverineCommands::reset_listener>>(0x598110, "heroes::WolverineCommands::reset_listener"),
+    method<zge::plain<&WolverineCommands::stands>>(0x594f50, "heroes::WolverineCommands::stands"),
+    method<zge::plain<&WolverineCommands::has_upgrade>>(0x594f80, "heroes::WolverineCommands::has_upgrade"),
+    method<zge::plain<&WolverineCommands::stands_still>>(0x595000, "heroes::WolverineCommands::stands_still"),
+    method<zge::plain<&WolverineCommands::is_dodging>>(0x595020, "heroes::WolverineCommands::is_dodging"),
+    method<zge::plain<&WolverineCommands::unknown_595040>>(0x595040, "heroes::WolverineCommands::unknown_595040"),
+    method<zge::plain<&WolverineCommands::is_free>>(0x596190, "heroes::WolverineCommands::is_free"),
+    method<zge::plain<&WolverineCommands::is_out_of_reach>>(0x5961b0, "heroes::WolverineCommands::is_out_of_reach"),
+    method<zge::plain<&WolverineCommands::hits_ten_times>>(0x595720, "heroes::WolverineCommands::hits_ten_times"),
+    method<zge::plain<&WolverineCommands::is_dead>>(0x595880, "heroes::WolverineCommands::is_dead"),
+    method<zge::plain<&WolverineCommands::stance>>(0x595060, "heroes::WolverineCommands::stance"),
+    method<zge::plain<&WolverineCommands::stance_changed>>(0x595140, "heroes::WolverineCommands::stance_changed"),
+    method<zge::plain<&WolverineCommands::next_blow>>(0x595250, "heroes::WolverineCommands::next_blow"),
+    method<zge::plain<&WolverineCommands::next_of_shuffled>>(0x5952c0, "heroes::WolverineCommands::next_of_shuffled"),
+    method<zge::plain<&WolverineCommands::can_impale>>(0x595340, "heroes::WolverineCommands::can_impale"),
+    method<zge::plain<&WolverineCommands::walking_action>>(0x5986e0, "heroes::WolverineCommands::walking_action"),
+    method<zge::plain<&WolverineCommands::begins>>(0x598880, "heroes::WolverineCommands::begins"),
+    method<zge::plain<&WolverineCommands::wakes>>(0x595cc0, "heroes::WolverineCommands::wakes"),
+    method<zge::plain<&WolverineCommands::align>>(0x595e90, "heroes::WolverineCommands::align"),
+    method<zge::plain<&WolverineCommands::find_lying>>(0x598270, "heroes::WolverineCommands::find_lying"),
+    method<zge::plain<&WolverineCommands::runs_into_wall>>(0x5985f0, "heroes::WolverineCommands::runs_into_wall"),
+    method<zge::plain<&WolverineCommands::button_of>>(0x5982c0, "heroes::WolverineCommands::button_of"),
+    method<zge::plain<&WolverineCommands::update_buttons>>(0x598410, "heroes::WolverineCommands::update_buttons"),
+    method<zge::plain<&WolverineCommands::vibrate>>(0x5958b0, "heroes::WolverineCommands::vibrate"),
+    method<zge::plain<&WolverineCommands::stick_direction>>(0x598150, "heroes::WolverineCommands::stick_direction"),
+    method<zge::plain<&WolverineCommands::read_stick>>(0x599370, "heroes::WolverineCommands::read_stick"),
+    method<zge::plain<&WolverineCommands::read_stick_into_mover>>(0x596310, "heroes::WolverineCommands::read_stick_into_mover"),
+    method<zge::plain<&WolverineCommands::take_wish>>(0x595390, "heroes::WolverineCommands::take_wish"),
+    method<zge::plain<&WolverineCommands::add_wish>>(0x5993e0, "heroes::WolverineCommands::add_wish"),
+    method<zge::plain<&WolverineCommands::read_wishes>>(0x599620, "heroes::WolverineCommands::read_wishes"),
+    method<zge::plain<&WolverineCommands::set_claws>>(0x5961e0, "heroes::WolverineCommands::set_claws"),
+    method<zge::plain<&WolverineCommands::change_claws>>(0x5963e0, "heroes::WolverineCommands::change_claws"),
+    method<zge::plain<&WolverineCommands::update_arms>>(0x595760, "heroes::WolverineCommands::update_arms"),
+    method<zge::plain<&WolverineCommands::update_fury>>(0x595490, "heroes::WolverineCommands::update_fury"),
+    method<zge::plain<&WolverineCommands::set_time_speed>>(0x595d50, "heroes::WolverineCommands::set_time_speed"),
+    method<zge::plain<&WolverineCommands::change_controls>>(0x5974c0, "heroes::WolverineCommands::change_controls"),
+    method<zge::plain<&WolverineCommands::running_animation_name>>(0x595090, "heroes::WolverineCommands::running_animation_name"),
+    method<zge::plain<&WolverineCommands::animation_of_action>>(0x5996a0, "heroes::WolverineCommands::animation_of_action"),
+    method<zge::plain<&WolverineCommands::play_running>>(0x595f20, "heroes::WolverineCommands::play_running"),
+    method<zge::plain<&WolverineCommands::clamp_direction>>(0x5976b0, "heroes::WolverineCommands::clamp_direction"),
+    method<zge::plain<&WolverineCommands::dive>>(0x596500, "heroes::WolverineCommands::dive"),
+    method<zge::plain<&WolverineCommands::each_step_of>>(0x599450, "heroes::WolverineCommands::each_step_of"),
+    method<zge::plain<&WolverineCommands::move>>(0x59a320, "heroes::WolverineCommands::move"),
+    method<zge::plain<&WolverineCommands::fly>>(0x59a500, "heroes::WolverineCommands::fly"),
+    method<zge::plain<&WolverineCommands::strike>>(0x59c100, "heroes::WolverineCommands::strike"),
+    method<zge::plain<&WolverineCommands::defend>>(0x59a730, "heroes::WolverineCommands::defend"),
+    method<zge::plain<&WolverineCommands::leave_moving>>(0x59b630, "heroes::WolverineCommands::leave_moving"),
+    method<zge::plain<&WolverineCommands::leave_attack>>(0x59ccd0, "heroes::WolverineCommands::leave_attack"),
+    method<zge::plain<&WolverineCommands::leave_thrown>>(0x5973f0, "heroes::WolverineCommands::leave_thrown"),
+    method<zge::plain<&WolverineCommands::leave_defence>>(0x59b5c0, "heroes::WolverineCommands::leave_defence"),
+    method<zge::plain<&WolverineCommands::stand>>(0x599a10, "heroes::WolverineCommands::stand"),
+    method<zge::plain<&WolverineCommands::walk>>(0x598b40, "heroes::WolverineCommands::walk"),
+    method<zge::plain<&WolverineCommands::run>>(0x598d20, "heroes::WolverineCommands::run"),
+    method<zge::plain<&WolverineCommands::run_from_landing>>(0x598e40, "heroes::WolverineCommands::run_from_landing"),
+    method<zge::plain<&WolverineCommands::stop_running>>(0x599db0, "heroes::WolverineCommands::stop_running"),
+    method<zge::plain<&WolverineCommands::be_hit>>(0x599110, "heroes::WolverineCommands::be_hit"),
+    method<zge::plain<&WolverineCommands::fall_asleep>>(0x599240, "heroes::WolverineCommands::fall_asleep"),
+    method<zge::plain<&WolverineCommands::land_from_blow>>(0x596ad0, "heroes::WolverineCommands::land_from_blow"),
+    method<zge::plain<&WolverineCommands::become_furious>>(0x597540, "heroes::WolverineCommands::become_furious"),
+    method<zge::plain<&WolverineCommands::crouch>>(0x599e90, "heroes::WolverineCommands::crouch"),
+    method<zge::plain<&WolverineCommands::dive_at_enemy>>(0x5967a0, "heroes::WolverineCommands::dive_at_enemy"),
+    method<zge::plain<&WolverineCommands::land_from_dive>>(0x599f40, "heroes::WolverineCommands::land_from_dive"),
+    method<zge::plain<&WolverineCommands::land>>(0x59a040, "heroes::WolverineCommands::land"),
+    method<zge::plain<&WolverineCommands::change_claws_now>>(0x5998e0, "heroes::WolverineCommands::change_claws_now"),
+    method<zge::plain<&WolverineCommands::jump>>(0x59a170, "heroes::WolverineCommands::jump"),
+    method<zge::plain<&WolverineCommands::fall_down>>(0x5970c0, "heroes::WolverineCommands::fall_down"),
+    method<zge::plain<&WolverineCommands::lunge>>(0x597810, "heroes::WolverineCommands::lunge"),
+    method<zge::plain<&Heartbeat::step>>(0x594e80, "heroes::Heartbeat::step"),
+    function<&remember_run>(0x594f30, "heroes::remember_run"),
+    function<&warn_of_attack>(0x595bb0, "heroes::warn_of_attack"),
+    function<&ask_for_dive>(0x595c10, "heroes::ask_for_dive"),
+    port::registers<&set_walking_speed, port::At::None, port::At::Esi, port::At::Ecx>(0x595a10, "heroes::set_walking_speed"),
+};
+
+template <addr At> x87 number_at() { return guest::ref<float>(At); }
+void take_scenes_of(Projectile* p) { p->take_scenes(); }
+SceneInstance* start_scene_of(Projectile* p, uint32_t which) { return p->start_scene(which); }
+void hide_scene_of(Projectile* p, uint32_t which) { p->hide_scene(which); }
+void give_back_scenes_of(Projectile* p) { p->give_back_scenes(); }
+void make_phantom_of(Projectile* p) { p->make_phantom(); }
+constexpr port::Binding kProjectiles[] = {
+    function<&button_number>(0x59e350, "heroes::button_number"),
+    method<zge::plain<&CriticalButtons::create>>(0x59e430, "heroes::CriticalButtons::create"),
+    method<zge::plain<&CriticalSection::destroy>>(0x59e4a0, "heroes::CriticalSection::destroy"),
+    method<zge::plain<&CriticalSet::destroy>>(0x59e4f0, "heroes::CriticalSet::destroy"),
+    method<zge::plain<&CriticalTimes::load>>(0x59e540, "heroes::CriticalTimes::load"),
+    method<zge::plain<&CriticalTimes::destroy>>(0x59e980, "heroes::CriticalTimes::destroy"),
+    method<zge::plain<&CriticalSection::release>>(0x59e9d0, "heroes::CriticalSection::release"),
+    method<zge::plain<&CriticalSet::release>>(0x59e9f0, "heroes::CriticalSet::release"),
+    method<zge::plain<&CriticalTimes::release>>(0x59ea10, "heroes::CriticalTimes::release"),
+    function<&find_projectile>(0x59fee0, "heroes::find_projectile"),
+    function<&unload_projectiles>(0x59ff20, "heroes::unload_projectiles"),
+    function<&load_projectiles>(0x59ff90, "heroes::load_projectiles"),
+    function<&destroy_projectile_pools>(0x5a02a0, "heroes::destroy_projectile_pools"),
+    function<&make_projectile_pools>(0x5a0390, "heroes::make_projectile_pools"),
+    function<&make_projectile_scenes>(0x5a03c0, "heroes::make_projectile_scenes"),
+    function<&fill_projectile_pool>(0x5a0470, "heroes::fill_projectile_pool"),
+    function<&take_scenes_of>(0x5a0500, "heroes::Projectile::take_scenes"),
+    function<&start_scene_of>(0x5a0570, "heroes::Projectile::start_scene"),
+    function<&hide_projectile_scene>(0x5a0650, "heroes::hide_projectile_scene"),
+    function<&hide_scene_of>(0x5a06c0, "heroes::Projectile::hide_scene"),
+    function<&give_back_scenes_of>(0x5a06e0, "heroes::Projectile::give_back_scenes"),
+    method<zge::plain<&ProjectileFlight::steer>>(0x5a0720, "heroes::ProjectileFlight::steer"),
+    method<zge::plain<&ProjectileHit::begin>>(0x5a0750, "heroes::ProjectileHit::begin"),
+    method<zge::plain<&ProjectileHit::read_ray>>(0x5a0770, "heroes::ProjectileHit::read_ray"),
+    method<zge::plain<&ProjectileHit::read_contact>>(0x5a0800, "heroes::ProjectileHit::read_contact"),
+    method<&read_ray_hit>(0x5a0850, "heroes::read_ray_hit"),
+    method<&read_contact_hit>(0x5a08e0, "heroes::read_contact_hit"),
+    method<zge::plain<&ProjectileFlight::launch>>(0x5a0930, "heroes::ProjectileFlight::launch"),
+    method<zge::plain<&ProjectileFlight::hit>>(0x5a0b70, "heroes::ProjectileFlight::hit"),
+    method<zge::plain<&ProjectileFlight::fall>>(0x5a0c70, "heroes::ProjectileFlight::fall"),
+    method<zge::plain<&ProjectileFlight::point_ahead>>(0x5a0d70, "heroes::ProjectileFlight::point_ahead"),
+    method<zge::plain<&ProjectileFlight::steer_to_target>>(0x5a0dc0, "heroes::ProjectileFlight::steer_to_target"),
+    method<zge::plain<&ProjectileFlight::fly>>(0x5a1210, "heroes::ProjectileFlight::fly"),
+    function<&find_projectile>(0x4da9a0, "heroes::find_projectile_2"),
+    function<&prepare_projectile_of>(0x4da9b0, "heroes::prepare_projectile_of"),
+    function<&projectile_kind>(0x4da9d0, "heroes::projectile_kind"),
+    function<&forget_owner_of_projectiles>(0x4da9f0, "heroes::forget_owner_of_projectiles"),
+    function<&make_phantom_of>(0x4dab00, "heroes::Projectile::make_phantom"),
+    function<&end_projectile>(0x4dabf0, "heroes::end_projectile"),
+    function<&create_projectiles>(0x4dac90, "heroes::create_projectiles"),
+    function<&end_all_projectiles>(0x4dadb0, "heroes::end_all_projectiles"),
+    function<&new_projectile>(0x4dadf0, "heroes::new_projectile"),
+    function<&destroy_projectiles>(0x4dafb0, "heroes::destroy_projectiles"),
+    function<&move_projectiles>(0x4db020, "heroes::move_projectiles"),
+    function<&throw_projectile>(0x4db090, "heroes::throw_projectile"),
+    function<&number_at<0x8cfe4c>>(0x5a1c40, "heroes::projectile.9mmSldGrntNC.Range"),
+    function<&number_at<0x8cfe64>>(0x5a1c50, "heroes::projectile.9mmSldGrntNC.Speed"),
+    function<&number_at<0x8cfe7c>>(0x5a1c60, "heroes::projectile.9mmSldGrntNC.Damage"),
+    function<&number_at<0x7ae780>>(0x5a1c20, "heroes::projectile.usual_push"),
+    function<&number_at<0x80099c>>(0x5a1c30, "heroes::projectile.zero"),
+    function<&number_at<0x8cfe94>>(0x5a1c70, "heroes::projectile.9mmSldGrntWO.Range"),
+    function<&number_at<0x8cfeac>>(0x5a1c80, "heroes::projectile.9mmSldGrntWO.Speed"),
+    function<&number_at<0x8cfec4>>(0x5a1c90, "heroes::projectile.9mmSldGrntWO.Damage"),
+    function<&number_at<0x8cfedc>>(0x5a1ca0, "heroes::projectile.9mmMM.Range"),
+    function<&number_at<0x8cfef4>>(0x5a1cb0, "heroes::projectile.9mmMM.Speed"),
+    function<&number_at<0x8cff0c>>(0x5a1cc0, "heroes::projectile.9mmMM.Damage"),
+    function<&number_at<0x8cff24>>(0x5a1cd0, "heroes::projectile.9mmLT.Range"),
+    function<&number_at<0x8cff3c>>(0x5a1ce0, "heroes::projectile.9mmLT.Speed"),
+    function<&number_at<0x8cff54>>(0x5a1cf0, "heroes::projectile.9mmLT.Damage"),
+    function<&number_at<0x8cff6c>>(0x5a1d00, "heroes::projectile.45cal.Range"),
+    function<&number_at<0x8cff84>>(0x5a1d10, "heroes::projectile.45cal.Speed"),
+    function<&number_at<0x8cff9c>>(0x5a1d20, "heroes::projectile.45cal.Damage"),
+    function<&number_at<0x8cffb4>>(0x5a1d30, "heroes::projectile.45cal.BlastRadius"),
+    function<&number_at<0x8cffcc>>(0x5a1d40, "heroes::projectile.45cal.BlastImpulse"),
+    function<&number_at<0x8cffe4>>(0x5a1d50, "heroes::projectile.45cal.BlastDamage"),
+    function<&number_at<0x8cfffc>>(0x5a1d60, "heroes::projectile.DefSentinelMissile.Range"),
+    function<&number_at<0x8d0014>>(0x5a1d70, "heroes::projectile.DefSentinelMissile.Speed"),
+    function<&number_at<0x8d002c>>(0x5a1d80, "heroes::projectile.DefSentinelMissile.Damage"),
+    function<&number_at<0x8d0044>>(0x5a1d90, "heroes::projectile.DefSentinelMissile.BlastRadius"),
+    function<&number_at<0x8d005c>>(0x5a1da0, "heroes::projectile.DefSentinelMissile.BlastImpulse"),
+    function<&number_at<0x8d0074>>(0x5a1db0, "heroes::projectile.DefSentinelMissile.BlastDamage"),
+    function<&number_at<0x8d008c>>(0x5a1dc0, "heroes::projectile.DefSentinelMissile.ProximityRadius"),
+    function<&number_at<0x8d00a4>>(0x5a1dd0, "heroes::projectile.DefSentinelMissile.MaxTurn"),
+    function<&number_at<0x8d00bc>>(0x5a1de0, "heroes::projectile.DefSentinelMissile.VisionAngle"),
+    function<&number_at<0x8d00d4>>(0x5a1df0, "heroes::projectile.FlySentinelMissile.Range"),
+    function<&number_at<0x8d00ec>>(0x5a1e00, "heroes::projectile.FlySentinelMissile.Speed"),
+    function<&number_at<0x8d0104>>(0x5a1e10, "heroes::projectile.FlySentinelMissile.Damage"),
+    function<&number_at<0x8d011c>>(0x5a1e20, "heroes::projectile.FlySentinelMissile.BlastRadius"),
+    function<&number_at<0x8d0134>>(0x5a1e30, "heroes::projectile.FlySentinelMissile.BlastImpulse"),
+    function<&number_at<0x8d014c>>(0x5a1e40, "heroes::projectile.FlySentinelMissile.BlastDamage"),
+    function<&number_at<0x8d0164>>(0x5a1e50, "heroes::projectile.FlySentinelMissile.ProximityRadius"),
+    function<&number_at<0x8d017c>>(0x5a1e60, "heroes::projectile.FlySentinelMissile.MaxTurn"),
+    function<&number_at<0x8d0194>>(0x5a1e70, "heroes::projectile.FlySentinelMissile.VisionAngle"),
+    function<&number_at<0x8d01ac>>(0x5a1e80, "heroes::projectile.JetPackMissile.Range"),
+    function<&number_at<0x8d01c4>>(0x5a1e90, "heroes::projectile.JetPackMissile.Speed"),
+    function<&number_at<0x8d01dc>>(0x5a1ea0, "heroes::projectile.JetPackMissile.Damage"),
+    function<&number_at<0x8d01f4>>(0x5a1eb0, "heroes::projectile.JetPackMissile.BlastRadius"),
+    function<&number_at<0x8d020c>>(0x5a1ec0, "heroes::projectile.JetPackMissile.BlastImpulse"),
+    function<&number_at<0x8d0224>>(0x5a1ed0, "heroes::projectile.JetPackMissile.BlastDamage"),
+    function<&number_at<0x8d023c>>(0x5a1ee0, "heroes::projectile.JetPackMissile.ProximityRadius"),
+    function<&number_at<0x8d0254>>(0x5a1ef0, "heroes::projectile.JetPackMissile.MaxTurn"),
+    function<&number_at<0x8d026c>>(0x5a1f00, "heroes::projectile.JetPackMissile.VisionAngle"),
+    function<&number_at<0x8d0284>>(0x5a1f10, "heroes::projectile.RocketSldNC.Range"),
+    function<&number_at<0x8d029c>>(0x5a1f20, "heroes::projectile.RocketSldNC.Speed"),
+    function<&number_at<0x8d02b4>>(0x5a1f30, "heroes::projectile.RocketSldNC.Damage"),
+    function<&number_at<0x8d02cc>>(0x5a1f40, "heroes::projectile.RocketSldNC.BlastRadius"),
+    function<&number_at<0x8d02e4>>(0x5a1f50, "heroes::projectile.RocketSldNC.BlastImpulse"),
+    function<&number_at<0x8d02fc>>(0x5a1f60, "heroes::projectile.RocketSldNC.BlastDamage"),
+    function<&number_at<0x8d0314>>(0x5a1f70, "heroes::projectile.RocketSldNC.ProximityRadius"),
+    function<&number_at<0x8d032c>>(0x5a1f80, "heroes::projectile.RocketSldNC.MaxTurn"),
+    function<&number_at<0x8d0344>>(0x5a1f90, "heroes::projectile.RocketSldNC.VisionAngle"),
+    function<&number_at<0x8d035c>>(0x5a1fa0, "heroes::projectile.RocketSldWO.Range"),
+    function<&number_at<0x8d0374>>(0x5a1fb0, "heroes::projectile.RocketSldWO.Speed"),
+    function<&number_at<0x8d038c>>(0x5a1fc0, "heroes::projectile.RocketSldWO.Damage"),
+    function<&number_at<0x8d03a4>>(0x5a1fd0, "heroes::projectile.RocketSldWO.BlastRadius"),
+    function<&number_at<0x8d03bc>>(0x5a1fe0, "heroes::projectile.RocketSldWO.BlastImpulse"),
+    function<&number_at<0x8d03d4>>(0x5a1ff0, "heroes::projectile.RocketSldWO.BlastDamage"),
+    function<&number_at<0x8d03ec>>(0x5a2000, "heroes::projectile.RocketSldWO.ProximityRadius"),
+    function<&number_at<0x8d0404>>(0x5a2010, "heroes::projectile.RocketSldWO.MaxTurn"),
+    function<&number_at<0x8d041c>>(0x5a2020, "heroes::projectile.RocketSldWO.VisionAngle"),
+    function<&number_at<0x8d0434>>(0x5a2030, "heroes::projectile.Hailstorm.Range"),
+    function<&number_at<0x8d044c>>(0x5a2040, "heroes::projectile.Hailstorm.Speed"),
+    function<&number_at<0x8d0464>>(0x5a2050, "heroes::projectile.Hailstorm.Damage"),
+    function<&number_at<0x8d047c>>(0x5a2060, "heroes::projectile.Hailstorm.BlastRadius"),
+    function<&number_at<0x8d0494>>(0x5a2070, "heroes::projectile.Hailstorm.BlastImpulse"),
+    function<&number_at<0x8d04ac>>(0x5a2080, "heroes::projectile.Hailstorm.BlastDamage"),
+    function<&number_at<0x8d04c4>>(0x5a2090, "heroes::projectile.Hailstorm.ProximityRadius"),
+    function<&number_at<0x8d04dc>>(0x5a20a0, "heroes::projectile.Hailstorm.MaxTurn"),
+    function<&number_at<0x8d04f4>>(0x5a20b0, "heroes::projectile.Hailstorm.VisionAngle"),
+    function<&number_at<0x8d050c>>(0x5a20c0, "heroes::projectile.Hailstorm.Gravity"),
+    function<&number_at<0x8d0524>>(0x5a20d0, "heroes::projectile.Fireball.Range"),
+    function<&number_at<0x8d053c>>(0x5a20e0, "heroes::projectile.Fireball.Speed"),
+    function<&number_at<0x8d0554>>(0x5a20f0, "heroes::projectile.Fireball.Damage"),
+    function<&number_at<0x8d056c>>(0x5a2100, "heroes::projectile.Fireball.BlastRadius"),
+    function<&number_at<0x8d0584>>(0x5a2110, "heroes::projectile.Fireball.BlastImpulse"),
+    function<&number_at<0x8d059c>>(0x5a2120, "heroes::projectile.Fireball.BlastDamage"),
+    function<&number_at<0x8d05b4>>(0x5a2130, "heroes::projectile.Fireball.ProximityRadius"),
+    function<&number_at<0x8d05cc>>(0x5a2140, "heroes::projectile.Fireball.MaxTurn"),
+    function<&number_at<0x8d05e4>>(0x5a2150, "heroes::projectile.Fireball.VisionAngle"),
+    function<&number_at<0x8d05fc>>(0x5a2160, "heroes::projectile.SliceAir.Range"),
+    function<&number_at<0x8d0614>>(0x5a2170, "heroes::projectile.SliceAir.Speed"),
+    function<&number_at<0x8d062c>>(0x5a2180, "heroes::projectile.SliceAir.Damage"),
+    function<&number_at<0x8d0644>>(0x5a2190, "heroes::projectile.FlySentBurst.Range"),
+    function<&number_at<0x8d065c>>(0x5a21a0, "heroes::projectile.FlySentBurst.Speed"),
+    function<&number_at<0x8d0674>>(0x5a21b0, "heroes::projectile.FlySentBurst.Damage"),
+};
+
+// The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
+void watch_box(const guest::Call& c, bool after) {
+    if (!after) return;
+    port::garbage(guest::ptr<uint8_t>(c.args[0] + 0xc), 4);
+    port::garbage(guest::ptr<uint8_t>(c.args[0] + 0x1c), 4);
+}
+// Inside of a comparison the original attack step runs, and leaves the direction of the blow in its own stack.
+void watch_attack_step(const guest::Call& c, bool after) {
+    const guest::addr frame = ((guest::to_guest(c.args) - 8) & ~31u) - 0x160;
+    if (after) take_blow_direction(guest::ptr<Vector>(frame + 0x40));
+}
+std::vector<std::span<const port::Binding>> bindings() {
+    port::watch(0x410370, &watch_box);
+    port::watch(0x58e690, &watch_attack_step);
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+}
 } // namespace xmn::heroes

@@ -1,6 +1,7 @@
 #include "zge/animation_script.h"
 #include "zge/animation_player.h"
 #include "zge/memory.h"
+#include "zge/bodies.h"
 #include "zge/original.h"
 #include "zge/text.h"
 #include <bit>
@@ -207,7 +208,7 @@ const uint32_t* hide_command(const uint32_t* at) {
     return at + 3;
 }
 const uint32_t* show_command(const uint32_t* at) {
-    if (const SceneObject* const o = object_of(at[1])) if (GraphicObject* const g = static_cast<const ModelInstance*>(o->target.get())->root()) original::show_object(g, at[2], 1);
+    if (const SceneObject* const o = object_of(at[1])) if (GraphicObject* const g = static_cast<const ModelInstance*>(o->target.get())->root()) set_in_world(g, at[2], 1);
     return at + 3;
 }
 const uint32_t* place_command(const uint32_t* at) {     // object, x, y, z, quaternion

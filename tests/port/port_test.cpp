@@ -1,4 +1,5 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
+#include "port/frame.h"
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
@@ -245,6 +246,13 @@ TEST_F(Compare, NoticesAnAnswerThatWasNotDeclared) {
     EXPECT_EQ(undeclared(garbage()), 0u);
 }
 
+// A forgotten parameter that nobody uses would break every caller, although all results are equal.
+TEST_F(Compare, NoticesAnotherNumberOfArguments) {
+    const auto original = [] { return code({0x8b, 0x44, 0x24, 0x04, 0x01, 0x01, 0x8b, 0x01, 0xc2, 0x08, 0x00}); }; // adder() with ret 8
+    const addr object = alloc(64);
+    EXPECT_EQ(compare<&add>(original(), [&](addr f) { for (uint32_t i = 0; i < 3; ++i) thiscall(f, object, {1}); }).different, 1u);
+}
+
 uint32_t factorial(uint32_t n) { return n <= 1 ? 1 : n * factorial(n - 1); }
 TEST_F(Compare, RecursiveOriginal) {
     const addr f = code({0x8b, 0x44, 0x24, 0x04, 0x83, 0xf8, 0x01, 0x76, 0x12, 0x48, 0x50, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x83, 0xc4, 0x04, 0x0f, 0xaf, 0x44, 0x24, 0x04, 0xc3, 0x6a, 0x01, 0x58, 0xc3});
@@ -450,6 +458,31 @@ TEST_F(Compare, CallbackAtTheDepthOfTheOriginal) {
     EXPECT_NE(report_line("calls_back").find(" garbage=0 "), std::string::npos); // equal at once, without an excuse
 }
 
+// The same with a frame, and for a rewritten function that another one calls.
+addr g_inner;
+int aligned_frame(int* self) {
+    const port::Frame frame = port::Frame::aligned(0x1c);
+    frame.next_call(1);
+    port::Original<void(int*)>::call(g_callback, Convention::Cdecl, self);
+    return 1;
+}
+int plain_frame(int* self) {
+    int result = 0;
+    port::Frame::plain(4).inside(0, [&] { result = aligned_frame(self); });
+    return result;
+}
+TEST_F(Compare, FramesOfTheOriginal) {
+    g_callback = code({0x8b, 0x44, 0x24, 0x04, 0x89, 0x20, 0x8b, 0x4c, 0x24, 0xc0, 0x89, 0x48, 0x04, 0x89, 0x44, 0x24, 0xc0, 0xc3}); // as above
+    g_inner = code({0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf0, 0x83, 0xec, 0x1c, 0x51, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x8b, 0xe5, 0x5d, 0xb8, 1, 0, 0, 0, 0xc3});
+    std::memcpy(ptr(g_inner + 11), &g_callback, 4);        // push ebp; mov ebp,esp; and esp,-16; sub esp,0x1c; push ecx; mov eax,callback; call eax; mov esp,ebp; pop ebp; mov eax,1; ret
+    const addr outer = code({0x53, 0xb8, 0, 0, 0, 0, 0xff, 0xd0, 0x5b, 0xc3}); // push ebx; mov eax,inner; call eax; pop ebx; ret
+    std::memcpy(ptr(outer + 2), &g_inner, 4);
+    const auto use = [](addr at) { const addr object = alloc(64); for (int i = 0; i < 3; ++i) thiscall(at, object); };
+    EXPECT_EQ(compare(places<&plain_frame, At::Eax, At::Ecx>(outer, "plain frame"), use).different, 0u);
+    EXPECT_EQ(compare(places<&aligned_frame, At::Eax, At::Ecx>(g_inner, "aligned frame"), use).different, 0u);
+    for (const char* const name : {"plain_frame", "aligned_frame"}) EXPECT_NE(report_line(name).find(" garbage=0 "), std::string::npos) << name;
+}
+
 // ---- garbage ---------------------------------------------------------------------------------------------
 int fill(int* self) { self[0] = 5; self[1] = 0; port::garbage(&self[1], 4); return 1; }
 int fill_and_hide_nothing(int* self) { self[0] = 5; self[1] = 0; return 1; }
@@ -484,6 +517,33 @@ TEST_F(Compare, WhatTheOriginalDoesNotRepeatIsGarbage) {
     const auto old_stack = [] { return code({0x8b, 0x44, 0x24, 0xc0, 0xf7, 0xd0, 0x89, 0x41, 0x04, 0xc7, 0x01, 0x05, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
     EXPECT_EQ(compare<&fill_and_hide_nothing>(old_stack(), use).different, 0u);
     EXPECT_EQ(compare<&fill_wrong>(old_stack(), use).different, 1u);
+}
+
+// The original finds a positive number in an unset word and keeps the 0. Called from the C++ function it finds a negative one.
+addr g_leave_negative, g_keep_smaller;
+int calls_keep_smaller(int* self) {
+    thiscall(g_leave_negative, to_guest(self));
+    return int(thiscall(g_keep_smaller, to_guest(self)));
+}
+int calls_keep_smaller_wrong(int* self) { self[0] = 6; return calls_keep_smaller(self); }
+TEST_F(Compare, TheSmallerOneOfANumberAndGarbageIsGarbage) {
+    g_leave_negative = code({0xc7, 0x44, 0x24, 0xc0, 0, 0, 0x80, 0xbf, 0xc3}); // mov dword [esp-64],-1.0f; ret
+    const addr leave_positive = code({0xc7, 0x44, 0x24, 0xc0, 0, 0, 0x80, 0x3f, 0xc3});
+    // movss xmm0,[esp-64]; minss xmm0,[ecx+4]; movss [ecx+4],xmm0; mov eax,1; ret
+    const auto keep_smaller = [] { return code({0xf3, 0x0f, 0x10, 0x44, 0x24, 0xc0, 0xf3, 0x0f, 0x5d, 0x41, 0x04, 0xf3, 0x0f, 0x11, 0x41, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    g_keep_smaller = keep_smaller();
+    const auto use = [&](addr f) {
+        const addr object = alloc(64);
+        ref<int>(object) = 5;
+        ref<float>(object + 4) = 0;
+        thiscall(leave_positive, object);
+        thiscall(f, object);
+        EXPECT_EQ(ref<float>(object + 4), 0.0f);           // that of the original
+        calls_keep_smaller(ptr<int>(object));
+        EXPECT_EQ(ref<float>(object + 4), -1.0f);          // the C++ function does get another one
+    };
+    EXPECT_EQ(compare<&calls_keep_smaller>(keep_smaller(), use).different, 0u);
+    EXPECT_EQ(compare<&calls_keep_smaller_wrong>(keep_smaller(), use).different, 1u);
 }
 
 int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }

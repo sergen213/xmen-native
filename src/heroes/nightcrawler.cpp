@@ -1,5 +1,5 @@
 #include "heroes/nightcrawler.h"
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/mission.h"
 #include "heroes/targets.h"
 #include "heroes/original.h"
@@ -171,6 +171,7 @@ void Nightcrawler::update_clothes(float seconds, Cloth* cloth, uint32_t* state) 
 
 // ---- teleporting ---------------------------------------------------------------------------------------------------------------
 void Nightcrawler::vanish(uint32_t how, uint32_t unknown_1) {
+    Frame::plain(4).next_call(4);
     original::vanish(this, unknown_1, 1, how);
     original::set_drawing(original::model_of(this), 0);
     shadow_flags |= Vanished;
@@ -261,7 +262,7 @@ void Nightcrawler::show_hint(bool can_teleport) {
     const NightcrawlerCommands* const c = controls();
     if (c->current == 0 && c->action == 0x12) return;
     uint32_t hint = 0;
-    if (unknown_fc6 && c->unknown_7b8) hint = kUnknown2;
+    if (unknown_fc6 && c->near_target) hint = kUnknown2;
     else if (mood == Seen && can_teleport) {
         const float now = float(health.current());
         if (now / health.maximum() < kHalf) hint = kHide;
@@ -350,7 +351,7 @@ void Nightcrawler::create_parts() {
         return room ? construct(room) : nullptr;
     };
     target = keep(make(0xf0, [&](void* r) { return reinterpret_cast<Target*>(static_cast<TeleportList*>(r)->construct_for(this)); }));
-    vault_targets = keep(make(0xa0, [&](void* r) { return original::make_vault_targets(r, this); }));
+    vault_targets = keep(make(0xa0, [&](void* r) { return reinterpret_cast<List*>(static_cast<AttackList*>(r)->construct_for(this)); }));
     unknown_f80 = keep(make(0x70, [&](void* r) { return static_cast<TargetChoice*>(r)->construct(); }));
     unknown_f7c = keep(make(0x80, [&](void* r) { return static_cast<TargetChoice*>(r)->construct_for(this); }));
     target_pictures = keep(make(0x14, [&](void* r) { return static_cast<TargetPictures*>(r)->construct(this); }));
@@ -440,7 +441,7 @@ void Nightcrawler::update(float seconds) {
         return target->found;
     };
     // While he fights on the spot he would teleport upwards first.
-    const bool straight_up = c->current == NightcrawlerCommands::Attacking && (c->action == 1 || c->action == 6) && !(mover->velocity.y > kNothing) && c->unknown_0f4 == 0 && c->unknown_0f0 == 0;
+    const bool straight_up = c->current == NightcrawlerCommands::Attacking && (c->action == 1 || c->action == 6) && !(mover->velocity.y > kNothing) && c->move_stick[1] == 0 && c->move_stick[0] == 0;
     if (!straight_up || !aim(guest::ref<Vector>(original::kUp))) {
         const StackVector direction{Vector{}};
         frame.next_call(1);

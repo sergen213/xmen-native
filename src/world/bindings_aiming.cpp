@@ -9,7 +9,7 @@ constexpr port::Binding kAiming[] = {
     function<&file_name>(0x4dfa00, "world::file_name"),
     method<&clear_push>(0x4dfa30, "world::clear_push"),
     function<&mesh_of_model>(0x4dfb20, "world::mesh_of_model"),
-    function<&body_of_object>(0x4dfb50, "world::body_of_object"),
+    function<&emitter_of_object>(0x4dfb50, "world::emitter_of_object"),
     function<&basis_with_up>(0x4e00d0, "world::basis_with_up"),
     function<&level_basis>(0x4e02e0, "world::level_basis"),
     function<&random_place_around>(0x4e0500, "world::random_place_around"),

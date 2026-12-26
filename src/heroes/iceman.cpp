@@ -1,3 +1,4 @@
+#include "heroes/iceman_commands.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
@@ -15,7 +16,7 @@ port::addr part(Commands* c, uint32_t offset) { return guest::to_guest(c) + offs
 
 void Iceman::make_commands() {
     void* const room = zge::operator_new(0xae0);
-    commands = own_commands = keep(room ? original::make_iceman_commands(room, camera.get(), this) : nullptr);
+    commands = own_commands = keep(room ? original::make_iceman_commands(room, player.get(), this) : nullptr);
 }
 uint32_t Iceman::receive_message(uint32_t message, const port::addr* arguments) {
     if (port::virtual_call<uint32_t>(own_commands.get(), 60, message, arguments) == 1) return 1;
@@ -80,8 +81,8 @@ void Iceman::end_effects() {
 void Iceman::show_effects(uint32_t on) {
     if (frost[1]) original::show_picture(frost[1].get(), on);
     if (trail) original::show_trail(trail.get(), on);
-    const port::addr beam = part(own_commands.get(), 0xa20);
-    if (!on && original::is_beam_on(beam)) original::end_beam(part(own_commands.get(), 0xa20), on);
+    IceBeam& beam = static_cast<IcemanCommands*>(own_commands.get())->beam;
+    if (!on && beam.is_on()) beam.show(on);
 }
 void Iceman::update_effects(float seconds) {
     const Frame frame = Frame::aligned(0x60, 32);

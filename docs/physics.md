@@ -1,9 +1,57 @@
 # Physics
 
 Jolt Physics 5.6.0 takes the place of Havok (decision 4 in [architecture-decisions.md](architecture-decisions.md)). `src/physics/physics.h`
-is the only door to it. **State: the module exists and is measured; the game still runs on the original Havok code.**
+is the only door to it. **State: the game runs on the original Havok code. As a test, Jolt can answer rays and shapes on their way.**
 
-## Measured against Havok
+`src/havok` connects the two while original code is left: it keeps a second copy of Havok's world in Jolt and answers in Havok's format.
+
+| `XMN_PHYSICS=` | |
+|---|---|
+| not set | Havok only; every recorded course stays as it is |
+| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off |
+| `jolt` | Jolt answers rays (0x6f5f20) and moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into. Falling bodies, areas and joints stay with Havok |
+
+## Playing with Jolt's answers
+Missions 1 to 24 with the autopilot, 26 December 2026. Its scripts were written for the course that Havok gives, so a lost fight proves no fault
+in the physics, and a win proves only that the mission can be won.
+
+| | Won | Lost or stuck | Crashed |
+|---|---:|---:|---:|
+| Rays only | 23, of these 17 step by step as recorded | 1 | 0 |
+| Rays and moving shapes | 16 | 8: missions 1, 4, 7, 9, 10, 13, 15, 17 | 0 |
+
+On the course of the lost missions Havok was asked the same questions (`XMN_PHYSICS=jolt` with `XMN_PHYSICS_REPORT`). It names the same walls: in missions 1
+and 10, where the autopilot stays at one place, no body stops it that Havok would let pass. In mission 9 the
+camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok does not (241 times). In mission 1 the two courses stay within millimetres for 1,800 steps of fighting.
+
+## Questions of the game, answered by both
+`compare`, missions 1, 3, 4, 6, 12 and 24. "Start points" are the surfaces around a character when it begins to move.
+
+| | Both hit | Only Havok | Only Jolt |
+|---|---:|---:|---:|
+| Rays | 25,211 | 1,782 | 399 |
+| Moving shapes | 39,007 | 559 | 175 |
+| Start points | 512,506 | 3,610 | 170 |
+
+- Rays that only Havok hits: in mission 24 all 363 end exactly on a surface, so the last digit decides. Those of the other missions were not all
+  looked at; mission 4 has 1,151.
+- Havok can name one body twice at the start, with equal values. These count as "only Havok".
+- Mission 12: bodies that contradict themselves (below) give differences of metres.
+
+## Falling bodies, one step at a time
+`compare` also gives Jolt the state of all loose bodies before each step of Havok (1/30 s) and compares after it. Missions 1 and 16, 26 December 2026:
+
+| | Bodies | Place, median | 90 % | 99 % |
+|---|---:|---:|---:|---:|
+| In the air, mission 1 | 1,246 | 0.003 mm | 5.1 mm | 94 mm |
+| In the air, mission 16 | 85,856 | below 0.001 mm | below 0.001 mm | 0.004 mm |
+| With contact, mission 1 | 3,148 | 0.8 mm | 11 mm | 79 mm |
+| Parts of ragdolls, both | 75,075 | 11 mm | 36 to 39 mm | 181 to 186 mm |
+
+Mass, centre, inertia, damping and gravity are therefore taken over correctly. Jolt does not know the joints of ragdolls yet. "In the air" means that Jolt saw
+no contact; Havok may have seen one, which explains part of the large values (*hypothesis*). Bodies pass through areas and characters, as in Havok.
+
+## Random rays
 `XMN_PHYSICS_PROBE=FILE` stops a running mission now and then, builds everything that is in Havok's world in Jolt too, and sends 2,000 random
 rays around the player through both. 25 December 2026, missions 1 to 24, software rendering, one probe every 600 steps, 412 probes:
 
@@ -34,7 +82,19 @@ Some rays differ by more. The worst six of each probe are logged; what they show
 - Rays hit triangles from both sides, and the normal looks towards the start. A ray that starts inside a convex body does not hit it.
 - Boxes, cylinders and convex bodies carry an extra radius around them. For boxes and cylinders it belongs to the surface that is hit.
 - Parts of a level that stand mirrored in x share the data of the unmirrored part (classes with "Mirrored" in the name).
+- **Not every triangle of a level is solid.** The physics uses the mesh that is drawn; triangles behind the end of its table of materials (built by
+  0x450530) are for the eye only. Havok's tree does not contain them.
+- Triangles (+0x30 of the mesh) and convex bodies (+0x0c) are thicker for shapes than for rays, mostly by 0.05 m. A list that mixes them with other
+  shapes is still without it.
+- A shape that already touches something at its start is stopped only if it goes deeper than the caller allows (0.01 m for characters). Found by
+  measuring, not yet seen in the code.
+- The game looks up the material under a foot with the number of the part that was hit: the triangle, or the place in a list of shapes. A missing
+  number makes it read outside of its table.
+- A trigger in a box of its own (0x7b9c30) is not hit by rays and shapes.
+- **Areas compare boxes, not shapes.** An area (phantom) keeps a list of everything whose box around it touches its own (0x6f5b90, 0x6ffb60, 0x6ffa40; the
+  boxes are wider by half the tolerance at +8 of the world's collision input). Its listeners hear who comes and goes. The exact shapes are only used when the
+  game then asks for contacts.
 
 ## Still to be done
-Movement of characters (Havok's character proxy), areas, constraints and ragdolls, falling bodies measured against the original, and the change of
-the game code to `physics.h`.
+The nine missions above, areas, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along
+surfaces (0x711090, to be rewritten as code of the game), and the change of the game code to `physics.h`.

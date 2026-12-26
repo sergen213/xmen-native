@@ -107,7 +107,7 @@ void set_unknown_5c(Camera* c, const float* v) { c->unknown_5c = *v; c->flags |=
 void set_fog_color(Camera* c, const uint32_t* v) { c->fog_color = *v; c->flags |= Camera::NewFog; }
 template <float Camera::*Field> float exchange(Camera* c, float v) { c->flags |= Camera::NewFog; return std::exchange(c->*Field, v); }
 void set_unknown_6c(Camera* c, uint32_t v) { c->unknown_6c = v; }
-uint32_t unknown_18(const Camera* c) { return c->unknown_18[0]; }
+uint32_t zone_of_camera(const Camera* c) { return c->zone.value; }
 struct Solid { uint32_t unknown_00[28]; Vector corners[8]; };
 Box* bounds_of(Box* to, const Solid* s) { bounds(to, s->corners); return to; } // the caller goes on with the register
 constexpr port::Binding kCameras[] = {
@@ -137,7 +137,7 @@ constexpr port::Binding kCameras[] = {
     function<&set_unknown_6c>(0x40f5e0, "zge::Camera.set_unknown_6c"),
     function<&find_camera>(0x40f5f0, "zge::find_camera"),
     function<&draw_frame>(0x40f620, "zge::draw_frame"),
-    function<&unknown_18>(0x40f7a0, "zge::Camera.unknown_18"),
+    function<&zone_of_camera>(0x40f7a0, "zge::Camera.zone"),
     registers<&bounds_of, At::Eax, At::Eax, At::Ecx>(0x40f7b0, "zge::bounds"),
     function<&keep_fog>(0x40f810, "zge::Camera.keep_fog"),
 };

@@ -25,6 +25,7 @@ struct Entry {
     std::array<uint8_t, 5> original{}, jump{};
     Watch watch = nullptr;
     bool original_only = false;                            // watched, but XMN_PORT_ONLY leaves it out: its C++ function never runs
+    bool wrong_stack = false;                              // it removes another number of arguments than the binding says
     uint32_t running = 0;                                  // how often the original is on the stack
     uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0;
     std::string first_outside;
@@ -114,6 +115,11 @@ void run_original(Entry& e, const Call& c, CpuState& f, const long double* st0) 
     current()->call_depth = 1;                             // where the caller put the arguments: the stack is as without a bridge
     detail::invoke(e.where, f, {c.args, e.binding.slots}, st0, nullptr);
     if (--e.running == 0) std::memcpy(ptr(e.where), e.jump.data(), 5);
+    const uint32_t removes = f.r.esp - push_stack(0), declared = e.binding.convention == Convention::Cdecl ? 0 : e.binding.slots * 4u;
+    if (removes != declared && !std::exchange(e.wrong_stack, true)) {
+        ++e.different;
+        log::error(log::Cat::Compat, "{} ({:#x}): the original removes {} bytes of arguments, the binding {}: its callers break", e.name.data(), e.binding.at, removes, declared);
+    }
     uint32_t changed = 0;
     for (uint32_t i = 0; i <= uint32_t(At::Ebp); ++i) changed |= uint32_t((&f.r.eax)[i] != (&c.r.eax)[i]) << i;
     for (uint32_t i = 0; i < 8; ++i) changed |= uint32_t(std::memcmp(f.xmm[i], c.xmm[i], 16) != 0) << (uint32_t(At::Xmm0) + i);
@@ -245,7 +251,7 @@ void check(Call& c) {
         std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
         push_stack(shift);
         const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
-        g_fill = int(uint8_t(shift >> 4));
+        g_fill = int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0
         std::memset(ptr(bottom), g_fill, top - bottom);
         g_phase = original ? Phase::Original : Phase::Native;
         f = before;
@@ -325,6 +331,7 @@ addr place(const char* module, addr at) {
     return m ? m->base + (at - m->preferred) : 0;
 }
 const Binding& binding_of(const Call& c) { return entry_of(c).binding; }
+void run_original(Call& c) { pass_to_original(entry_of(c), c); }
 Mode mode_from_environment() {
     const char* const v = std::getenv("XMN_PORT");
     const std::string_view s = v ? v : "";

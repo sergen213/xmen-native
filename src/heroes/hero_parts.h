@@ -47,10 +47,10 @@ uint8_t* load_attack_sounds(Who, uint32_t unknown_1);
 uint32_t read_character(uint32_t scope, uint32_t node, uint32_t target, uint32_t reader);
 
 // ---- life
-Hero* construct(Hero*, Who, uint8_t* camera, uint32_t name);
-Wolverine* construct_wolverine(Wolverine*, uint8_t* camera);
-Nightcrawler* construct_nightcrawler(Nightcrawler*, uint8_t* camera);
-Iceman* construct_iceman(Iceman*, uint8_t* camera);
+Hero* construct(Hero*, Who, Player* player, uint32_t name);
+Wolverine* construct_wolverine(Wolverine*, Player* player);
+Nightcrawler* construct_nightcrawler(Nightcrawler*, Player* player);
+Iceman* construct_iceman(Iceman*, Player* player);
 void destroy(Hero*), destroy_wolverine(Wolverine*), destroy_nightcrawler(Nightcrawler*), destroy_iceman(Iceman*);
 void create_wolverine(Wolverine*), create_nightcrawler(Nightcrawler*), create_iceman(Iceman*);
 void create_dressed(Nightcrawler*);                // in the middle of create_nightcrawler
@@ -59,6 +59,28 @@ void reset_wolverine(Wolverine*);
 void make_wounds(Wolverine*);
 void make_hit_spheres(Wolverine*);
 void make_layers(Iceman*);
+uint32_t index_of_hero(Hero*);
+
+// ---- Nightcrawler's commands
+struct GrabTarget;
+const Matrix* frame_of_grab(GrabTarget*);
+uint32_t lock_button_mask();
+uint32_t wanted_direction(Vector* to, Hero*, uint32_t upright);
+void look_for_targets(Nightcrawler*, const Vector* direction, uint32_t message, float reach);
+void look_for_vault(Nightcrawler*, const Vector* direction);
+uint32_t is_landing(const uint8_t* support);
+void forget_turn(const Mover&);
+uint32_t tell_teleported(Hero*, void* entity);
+NearestHit* begin_wall_hit(NearestHit*);
+void face_direction(Hero*, const Vector* direction, uint32_t at_once);
+void put_at_wall(Hero*, uint32_t at_once), put_along_wall(Hero*, uint32_t at_once), face_wall(Hero*), face_along_wall(Hero*);
+uint32_t is_wall_smooth(Hero*);
+uint32_t finds_next_wall(Nightcrawler*), finds_next_wall_near(Nightcrawler*), finds_wall(Nightcrawler*);
+uint32_t looks_along_next_wall(Hero*);
+void put_at_next_wall(Hero*, const uint8_t* wall);
+void face_level(Hero*, const Vector* direction, uint32_t at_once);
+uint32_t read_teleport_place(const void* target, Vector* to);
+const Vector* place_of_wound(Entity*);
 void make_ray_phantom(Iceman*);
 void forget_pose(Iceman*);
 void switch_trail(Iceman*, uint32_t on);
@@ -70,9 +92,7 @@ void end_wolverine_camera(port::addr behaviour);
 
 // ---- small things of the virtual tables
 void meet_ice_wall(uint8_t* phantom, Collidable*);
-struct RayHit { Vector normal; uint32_t unknown_10; float distance; };
-void add_ray_hit(uint8_t* collector, Collidable*, const RayHit*);
-struct LedgeQuery { uint32_t unknown_00; Ptr<Collidable> other; uint32_t found; };
+void add_ray_hit(NearestHit* collector, Collidable*, const RayHit*);
 void find_ledge(void*, LedgeQuery*);
 struct Shakes { uint32_t table, unknown_04; PhysicsArray<port::addr> running; };   // of a camera
 void add_shake(void* view, void* shake);
@@ -95,18 +115,4 @@ struct TargetPictures {                            // of Nightcrawler: where he 
     TargetPictures* destroy(uint32_t release);
     void show(uint32_t* at);
 };
-struct TargetChoice {                              // lists of targets that Nightcrawler and Iceman choose from
-    uint32_t table;
-    uint8_t unknown_04[0x3c];
-    float best[2];                                 // 40
-    uint32_t unknown_48;
-    float least[3];                                // 4c
-    float unknown_58;
-    uint32_t unknown_5c, unknown_60;
-    uint8_t unknown_64[0xc];
-    Ptr<Hero> hero;                                // 70
-    TargetChoice* construct();
-    TargetChoice* construct_for(Hero*);
-};
-static_assert(offsetof(TargetChoice, hero) == 0x70);
 } // namespace xmn::heroes

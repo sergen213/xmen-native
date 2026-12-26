@@ -1,4 +1,4 @@
-// Scene objects that move a body of the physics.
+// Scene objects that show an emitter: a place that particles and pieces come out of.
 #include "zge/animation.h"
 #include "zge/entity.h"
 #include "zge/level_grid.h"
@@ -12,10 +12,10 @@ using guest::ptr;
 using guest::ref;
 struct NamedEntry { uint32_t unknown_00, name, kind; AnyPtr what; }; // all things that can be found by their name
 namespace {
-constexpr uint32_t kBodyKind = 6;
-Pool* places() { return ptr<Pool>(ref<addr>(original::kBodyPlacePool)); }
+constexpr uint32_t kEmitterKind = 6;
+Pool* places() { return ptr<Pool>(ref<addr>(original::kEmitterPlacePool)); }
 Pool* named() { return ptr<Pool>(ref<addr>(original::kNamedEntries)); }
-Body* body_of(const SceneObject* o) { return static_cast<Body*>(o->target.get()); }
+Emitter* emitter_of(const SceneObject* o) { return static_cast<Emitter*>(o->target.get()); }
 TargetPlace* place_of(const SceneObject* o) { return ptr<TargetPlace>(o->unknown_44); }
 void put(Vector* to, const Vector& v) { to->x = v.x; to->y = v.y; to->z = v.z; }
 // pose * object, in the order in which the original adds.
@@ -38,7 +38,7 @@ Zone* zone_at(const Vector* v) {
     }
     return nullptr;
 }
-void move_body(Body* b, const Matrix* m) {
+void move_emitter(Emitter* b, const Matrix* m) {
     b->matrix = *m;
     put(&b->unknown_80, m->row[3]);
     b->zone = ptr_to(zone_at(&m->row[3]));
@@ -87,11 +87,11 @@ int body_turned(SceneObject* o, const Quaternion* q) {
 int body_updated(SceneObject* o) {
     TargetPlace* const p = place_of(o);
     p->take_pose(o);
-    Body* const b = body_of(o);
+    Emitter* const b = emitter_of(o);
     if (p->turned) {
         Matrix m = b->matrix;
         set_axes(&m, turned_by(p->turn, p->pose_turn));
-        move_body(b, &m);
+        move_emitter(b, &m);
         // The original leaves the fourth column to its stack: its matrix is at esp + 0x40, and nothing writes 0x4c, 0x5c, 0x6c and 0x7c before
         // the call at 0x462fcd.
         for (const Vector& row : b->matrix.row) port::garbage(&row.w, 4);
@@ -103,18 +103,18 @@ int body_updated(SceneObject* o) {
         to.row[3].x = place.x;
         to.row[3].y = place.y;
         to.row[3].z = place.z;
-        move_body(b, &to);
+        move_emitter(b, &to);
         p->moved = 0;
     }
     return 1;
 }
 int body_hidden(SceneObject* o, uint32_t hidden) {
-    Body* const b = body_of(o);
+    Emitter* const b = emitter_of(o);
     b->flags = uint8_t((b->flags & ~1u) | (hidden != 0));
     return 1;
 }
-uint32_t body_name(SceneObject* o) { return body_of(o)->name; }
-void body_bone_names(SceneObject* o, uint32_t* to) { *to = body_of(o)->name; }
+uint32_t body_name(SceneObject* o) { return emitter_of(o)->name; }
+void body_bone_names(SceneObject* o, uint32_t* to) { *to = emitter_of(o)->name; }
 
 void list_named(SceneObject* o, uint32_t kind, uint32_t name) {
     if (o->flags & SceneObject::Listed) return;
@@ -135,28 +135,28 @@ void unlist_named(SceneObject* o, uint32_t kind) {
     }
     o->flags &= ~uint32_t(SceneObject::Listed);
 }
-void list_body(SceneObject* o) { list_named(o, kBodyKind, body_of(o)->name); }
-void unlist_body(SceneObject* o) { unlist_named(o, kBodyKind); }
+void list_body(SceneObject* o) { list_named(o, kEmitterKind, emitter_of(o)->name); }
+void unlist_body(SceneObject* o) { unlist_named(o, kEmitterKind); }
 int body_object_removed(SceneObject* o) {
     if (TargetPlace* const p = place_of(o)) give_back(places(), p);
-    original::release_body(body_of(o));
+    original::release_emitter(emitter_of(o));
     unlist_body(o);
     return 1;
 }
 SceneObject* copy_body_object(SceneObject* o, uint32_t flags) {
-    Body* const b = original::copy_body(body_of(o), flags >> 1 & 1);
-    SceneObject* const to = create_body_object(b, 1);
-    original::release_body(b);                          // the object has one of its own
+    Emitter* const b = original::copy_emitter(emitter_of(o), flags >> 1 & 1);
+    SceneObject* const to = create_emitter_object(b, 1);
+    original::release_emitter(b);                          // the object has one of its own
     return to;
 }
-SceneObject* create_body_object(Body* b, uint32_t listed) {
-    SceneObject* const o = create_scene_object(SceneObject::Body);
+SceneObject* create_emitter_object(Emitter* b, uint32_t listed) {
+    SceneObject* const o = create_scene_object(SceneObject::Emitter);
     if (!o) return nullptr;
     o->type = {original::kBodyObjectType};
     o->target = {guest::to_guest(b)};
     ++b->users;
     restart_poses(o);
-    if (ref<uint32_t>(b->unknown_90.value + 0x1bc) >> 2 & 1) o->flags |= SceneObject::KeepsTurn;
+    if (ref<uint32_t>(b->settings.value + 0x1bc) >> 2 & 1) o->flags |= SceneObject::KeepsTurn;
     if (listed) list_body(o);
     o->name = o->type && o->type->name ? o->type->name(o) : 0;
     auto* const p = static_cast<TargetPlace*>(take(places()));

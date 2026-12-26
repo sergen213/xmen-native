@@ -6,6 +6,7 @@
 #include "zge/frame.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/ragdoll.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -152,7 +153,7 @@ namespace {
 // Tells the object where it is in the world.
 void place_in_world(SceneObject* o, Matrix* parent) {
     const SceneFamily& f = *o->family;
-    if (f.part) original::bone_matrix(static_cast<ModelInstance*>(f.parent->target.get()), f.part.get(), parent, 0);
+    if (f.part) bone_matrix(static_cast<ModelInstance*>(f.parent->target.get()), f.part.get(), parent, 0);
     const Vector* const r = parent->row;
     const Vector p = o->place;
     const auto carry = [&](float Vector::*c) { return p.x * r[0].*c + p.y * r[1].*c + (p.z * r[2].*c + r[3].*c); };
@@ -201,8 +202,8 @@ int start_scene() {
     ref<uint32_t>(original::kGraphicsReady) = 1;
     start_cameras();
     ref<uint32_t>(original::kSceneReady) = 1;
-    ref<Ptr<Pool>>(original::kBodyPlacePool) = ptr_to(create_pool(80, 0, 0, 0, 0));
-    ref<uint32_t>(original::kBodyPlacesReady) = 1;
+    ref<Ptr<Pool>>(original::kEmitterPlacePool) = ptr_to(create_pool(80, 0, 0, 0, 0));
+    ref<uint32_t>(original::kEmitterPlacesReady) = 1;
     ref<uint32_t>(original::kLightsReady) = 1;
     add_chunk_handler(chunk_id("SDDA"), original::kReadShadow);
     return 1;
@@ -224,7 +225,7 @@ Matrix* world_matrix(SceneObject* o) {
         if (o->kind() == SceneObject::Model) {          // the matrix of a bone holds the parents already
             auto* const model = static_cast<ModelInstance*>(o->target.get());
             const TemporaryMatrix bone;
-            original::bone_matrix(model, f.part ? f.part.get() : model->parts.get(), &*bone, 0);
+            bone_matrix(model, f.part ? f.part.get() : model->parts.get(), &*bone, 0);
             multiply(world, *world, *bone);
             break;
         }
