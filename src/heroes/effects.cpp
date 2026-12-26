@@ -3,6 +3,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
+#include "port/frame.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -97,7 +98,7 @@ uint32_t show_scratch(uint32_t material, Entity* victim, const Vector* place, Ve
     start_mark(guest::ptr<const void>(mark->definition), victim, place, normal);
     return 1;
 }
-uint32_t show_bullet(uint32_t material, const Vector* place, const Vector* normal, const Vector* direction) {
+uint32_t show_bullet(const port::Frame& frame, uint32_t material, const Vector* place, const Vector* normal, const Vector* direction) {
     static const float kZero = 0, kPictures = 3;
     const BulletMark* const mark = mark_for(material, bullet_marks->get(), *bullet_mark_count);
     if (!mark) return 0;
@@ -124,6 +125,7 @@ uint32_t show_bullet(uint32_t material, const Vector* place, const Vector* norma
     w->seconds = MarkTuning::seconds;
     w->size = float(random_number() * float(MarkTuning::more_size) + float(MarkTuning::size));
     w->fuzzy = MarkTuning::fuzzy;
+    frame.next_call(3);                            // the picture keeps padding from the stack
     add_wall_picture(w.get());
     return 1;
 }
@@ -158,6 +160,7 @@ uint32_t destroy_hit_marks() {
     return 1;
 }
 uint32_t show_hit_mark(uint32_t kind, const uint8_t* body, Entity* victim, uint32_t part, const Vector* place, Vector* normal, const Vector* direction) {
+    const port::Frame frame = port::Frame::aligned(0x100, 32);
     const port::Temporary<uint32_t> found;
     uint32_t material = kFlesh;
     if (body) {
@@ -165,7 +168,7 @@ uint32_t show_hit_mark(uint32_t kind, const uint8_t* body, Entity* victim, uint3
         material = *found;
     } else if (!victim) return 0;
     if (!material) return 0;
-    if (!kind) return show_bullet(material, place, normal, direction);
+    if (!kind) return show_bullet(frame, material, place, normal, direction);
     return kind == 1 ? show_scratch(material, victim, place, normal) : 0;
 }
 
