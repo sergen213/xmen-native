@@ -19,24 +19,8 @@ bool stops_iceman(addr body) {
     return !properties || has_property(properties, 1, kStopsIceman);
 }
 Collidable* outermost(Collidable* c) {
-    while (Collidable* const parent = at<Ptr<Collidable>>(c, 0xc).get()) c = parent;
+    while (Collidable* const parent = c->parent.get()) c = parent;
     return c;
-}
-struct RayHits {
-    uint32_t table;
-    uint8_t unknown_04[0xc];
-    PhysicsArray<uint8_t> found;                   // 10: of 30 bytes; the collidable at +20
-    uint8_t unknown_1c[0x184];
-};
-struct Ray {
-    Vector from, to;
-    uint8_t unknown_20[4];
-    uint32_t filter;
-    uint8_t unknown_28[8];
-};
-void end(RayHits* r) {
-    r->table = kRayHitsTable;
-    if (int32_t(r->found.room) >= 0) free_physics(guest::to_guest(r->found.data.get()), (r->found.room & 0x3fffffff) * 0x30, 0x14);
 }
 struct AimTuning {
     static constexpr Tuning<float> box{0x8c65c0}, cone{0x8c65d8}, beyond{0x8c65f0}, gravity{0x8cc310};
@@ -50,14 +34,14 @@ void meet_ice_wall(uint8_t* phantom, Collidable* c) {
     if (Entity* const e = entity_at(c); e && cast(e, type_of(Kind::Destructible))) return;
     if (stops_iceman(c->owner())) add_to_phantom(phantom, c);
 }
-void add_ray_hit(uint8_t* collector, Collidable* c, const RayHit* hit) {
-    if (!(hit->distance < at<float>(collector, 0x24))) return;
+void add_ray_hit(NearestHit* collector, Collidable* c, const RayHit* hit) {
+    if (!(hit->distance < collector->hit.distance)) return;
     Collidable* const whole = outermost(c);
-    if (whole->kind != Collidable::Body || !whole->owner() || !guest::ref<uint8_t>(whole->owner() + 0x92)) return;
+    if (whole->kind != Collidable::Body || !whole->owner() || !unknown_92_of(whole->owner())) return;
     if (cast(entity_at(whole), type_of(Kind::Destructible)) || !stops_iceman(whole->owner())) return;
-    at<RayHit>(collector, 0x10) = *hit;
-    at(collector, 0x30) = guest::to_guest(whole);
-    at<float>(collector, 4) = hit->distance;       // farther ones do not count any more
+    collector->hit = *hit;
+    collector->what = guest::to_guest(whole);
+    collector->least = hit->distance;       // farther ones do not count any more
 }
 void find_ledge(void*, LedgeQuery* q) {
     constexpr uint32_t kGrinding = 0xd, kLedge = 5;
@@ -87,13 +71,13 @@ uint32_t is_visible(Iceman* i, Entity* target) {
     uint32_t visible = 1;
     if (count) sort_ray_hits(hits.get());
     for (uint32_t k = 0; k < count; ++k) {
-        Collidable* const c = guest::ref<Ptr<Collidable>>(guest::to_guest(hits->found.data.get()) + k * 0x30 + 0x20).get();
+        Collidable* const c = hits->found.data.get()[k].what.get();
         const Entity* const e = entity_at(c);
         if (e == i || (!e && (c->kind != Collidable::Body || !c->owner()))) continue;
         visible = e == target;
         break;
     }
-    end(hits.get());
+    hits->end();
     return visible;
 }
 // Somebody whom the hero holds is not in the way of his capsule.
@@ -106,19 +90,19 @@ void share_bodies(Hero* h, Entity* e, uint8_t with) {
     const int32_t count = r->bodies.count;
     for (int32_t i = 0; i < count; ++i) {
         const addr body = r->bodies.data.get()[i];
-        void* const capsule = port::virtual_call<void*>(h, 59);
+        auto* const capsule = port::virtual_call<Capsule*>(h, 59);
         if (!with) {
             ignore_body(capsule, body);
             continue;
         }
-        auto& ignored = at<PhysicsArray<addr>>(capsule, 0xd0);
+        auto& ignored = capsule->ignored;
         for (int32_t k = 0; k < ignored.count; ++k)
             if (ignored.data.get()[k] == body) {
                 ignored.data.get()[k] = ignored.data.get()[--ignored.count];
                 break;
             }
     }
-    if (int32_t(r->bodies.room) >= 0) free_physics(guest::to_guest(r->bodies.data.get()), (r->bodies.room & 0x3fffffff) * 4, 0x14);
+    free_array(r->bodies);
 }
 
 void add_shake(void* view, void* shake) {
@@ -140,10 +124,9 @@ uint32_t aim_throw(const Vector* from, const Vector* way, const Vector* speed, V
     const Vector middle{ahead.x * half + start.x, ahead.y * half + start.y, ahead.z * half + start.z, 0};
     const StackObject<zge::Box> box;
     *box = {{-half + middle.x, -4 + middle.y, -half + middle.z, 0}, {half + middle.x, 1 + middle.y, half + middle.z, 0}};
-    struct Pair { addr unknown_00, collidable; };
     const port::Temporary<PhysicsArray<Pair>> pairs;
     *pairs = {{}, 0, 0x80000000};
-    port::virtual_call<void>(guest::ptr<void>(at(physics(), 0x64)), 10, box.get(), &*pairs);
+    find_in_box(physics(), box.get(), &*pairs);
 
     float nearest = 1e8f;
     Vector target{};
@@ -152,7 +135,7 @@ uint32_t aim_throw(const Vector* from, const Vector* way, const Vector* speed, V
     for (int32_t i = 0; i < count; ++i) {
         const addr c = collidable_of(pairs->data.get()[i].collidable);
         if (!c || !guest::ref<uint32_t>(c)) continue;
-        const Vector place = guest::ref<Vector>(guest::ref<uint32_t>(c + 8) + 0x30);
+        const Vector place = place_of(c);
         Entity* const e = entity_at(guest::ptr<Collidable>(c));
         if (!e || (!cast(e, kDamageableType) && !cast(e, type_of(Kind::Fighter)))) continue;
         const Vector d{place.x - start.x, place.y - start.y, place.z - start.z, place.w - start.w};
@@ -182,7 +165,7 @@ uint32_t aim_throw(const Vector* from, const Vector* way, const Vector* speed, V
         const float along = v.z, shrink = float(inverse), grow = float(factor);
         *to = {grow * (shrink * (0 + along * d.x)), grow * (shrink * (v.y + along * d.y)), grow * (shrink * (0 + along * d.z)), to->w};
     }
-    if (int32_t(pairs->room) >= 0) free_physics(guest::to_guest(pairs->data.get()), (pairs->room & 0x3fffffff) * sizeof(Pair), 0x14);
+    free_array(*pairs);
     return found;
 }
 

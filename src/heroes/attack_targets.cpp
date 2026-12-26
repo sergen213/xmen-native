@@ -235,22 +235,6 @@ void AttackList::turn(float) {
     since_wanted = 0;
 }
 namespace {
-struct Ray {
-    Vector from, to;
-    uint8_t unknown_20[4];
-    uint32_t filter;
-    uint8_t unknown_28[8];
-};
-struct FirstHit {                                  // the nearest thing on a ray
-    uint32_t table;
-    float unknown_04;
-    uint8_t unknown_08[0x1c];
-    float distance;                                // 24
-    uint8_t unknown_28[8];
-    uint32_t what;                                 // 30
-    uint8_t unknown_34[0xc];
-};
-static_assert(offsetof(FirstHit, what) == 0x30);
 x87 square_between(const Vector& a, const Vector& b) {
     const x87 x = x87(a.x) - b.x, y = x87(a.y) - b.y, z = x87(a.z) - b.z;
     return z * z + y * y + x * x;
@@ -271,9 +255,8 @@ void AttackList::choose_nearest() {
         const float reach = kReach;
         if (x87(reach) * reach < square_between(mine, *place)) in_reach = 0;
         else {
-            const StackObject<FirstHit> hit;
-            hit->table = kWallHitTable;
-            hit->unknown_04 = hit->distance = 1;
+            const StackObject<NearestHit> hit;
+            hit->begin(NearestHit::kWall);
             const StackObject<Ray> ray;
             ray->filter = 0xf;
             ray->from = {mine.x, float(x87(mine.y) - float(eye_height)), mine.z, 0};

@@ -1,18 +1,13 @@
 #pragma once
 // The characters that the player controls: Wolverine, Nightcrawler and Iceman. What all three have in common.
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/objects.h"
+#include "heroes/physics_original.h"
 #include <cstring>
 
 namespace xmn::heroes {
+using port::Frame;
 enum class Who : uint32_t { Wolverine = 0, Nightcrawler = 2, Iceman = 7 };
-
-// A counted object of the physics.
-struct PhysicsObject {
-    uint32_t table;
-    uint16_t size, references;                     // size 0: not counted
-    void release();
-};
 
 // Interprets the controls of a hero.
 struct Commands {

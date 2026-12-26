@@ -1,5 +1,5 @@
 #include "heroes/hero_body.h"
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
 #include "heroes/nightcrawler.h"
@@ -119,7 +119,7 @@ void touch(Hero* h, const ContactPoint* contact) {
 void push(Hero* h, const PushInput* input, PushOutput* output) {
     output->place = input->place;
     output->impulse = input->normal;
-    const x87 mass = input->body ? original::mass_of_motion(guest::ref<Ptr<uint8_t>>(guest::to_guest(input->body.get()) + 0x50).get()) : x87(0);
+    const x87 mass = input->body ? original::mass_of_motion(original::motion_of(guest::to_guest(input->body.get())).get()) : x87(0);
     x87 part = mass / (mass + mass_of(h));
     if (part > kOne) part = kOne;
     output->impulse = output->impulse * float((kOne - part) * input->impulse);

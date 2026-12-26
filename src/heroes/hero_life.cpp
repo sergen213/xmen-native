@@ -21,10 +21,7 @@ template <size_t N> void become(Hero* h, const addr (&tables)[N]) {
     static_assert(N <= std::size(kParts));
     for (size_t i = 0; i < N; ++i) at(h, kParts[i]) = tables[i];
 }
-void free_array(const void* object, uint32_t offset, uint32_t bytes) {
-    auto& a = at<PhysicsArray<uint8_t>>(object, offset);
-    if (int32_t(a.room) >= 0) free_physics(guest::to_guest(a.data.get()), (a.room & 0x3fffffff) * bytes, 0x14);
-}
+void free_array(const void* object, uint32_t offset, uint32_t bytes) { original::free_array(at<PhysicsArray<uint8_t>>(object, offset), bytes); }
 PhysicsObject* physics_object(uint32_t bytes, uint32_t kind) {
     auto* const o = static_cast<PhysicsObject*>(allocate_physics(bytes, kind));
     o->size = uint16_t(bytes);
@@ -246,7 +243,7 @@ void reset_wolverine(Wolverine* w) {
 void end_wolverine_camera(addr behaviour) {
     auto* const phantom = &guest::ref<Ptr<PhysicsObject>>(behaviour + 0x1c);
     guest::ref<uint32_t>(behaviour) = kWolverineCameraTable;
-    if (at(phantom->get(), 8)) leave_world(guest::to_guest(phantom->get()));
+    if (is_in_world(phantom->get())) leave_world(guest::to_guest(phantom->get()));
     (*phantom)->release();
     *phantom = {};
     guest::ref<uint32_t>(behaviour) = kCameraBehaviourTable;

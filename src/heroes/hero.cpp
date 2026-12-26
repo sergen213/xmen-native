@@ -1,5 +1,5 @@
 #include "heroes/hero_body.h"
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include "heroes/nightcrawler.h"
@@ -236,7 +236,7 @@ void Hero::move(const Frame& frame, uint32_t room, float seconds) {
     static const x87 kOne = 1;
     struct Step { float from, to, seconds, rate; };
     Step* const step = frame.local<Step>(room);
-    original::Physics* const physics = original::physics();
+    Physics* const physics = original::physics();
     const float now = physics->now;
     const x87 then = x87(seconds) + now;
     step->from = now;

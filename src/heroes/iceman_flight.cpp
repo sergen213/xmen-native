@@ -1,5 +1,5 @@
 // Iceman: what happens in every step, the pictures of ice, and the pose in which he flies.
-#include "heroes/frame.h"
+#include "port/frame.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
@@ -110,9 +110,8 @@ void Iceman::feel_walls() {
         if (c.other->kind != Collidable::Body || !c.other->owner()) continue;
         const port::addr body = c.other->owner();
         if (!original::dynamic_cast_(guest::ptr<void>(original::entity_of(c.other.get())), 0, original::kEntityType, original::type_of(Kind::Destructible), 0)) {
-            constexpr uint32_t kFixed = 6;
-            touches_hard |= guest::ref<uint8_t>(body + 0x91) != 0;
-            touches_hard |= port::virtual_call<uint32_t>(guest::ref<Ptr<uint8_t>>(body + 0x50).get(), 2) == kFixed;
+            touches_hard |= original::unknown_91_of(body) != 0;
+            touches_hard |= original::kind_of_motion(body) == original::kFixedMotion;
         }
         set(wall, x87(normal.x) + wall.x, x87(normal.y) + wall.y, x87(normal.z) + wall.z);
         touches = 1;

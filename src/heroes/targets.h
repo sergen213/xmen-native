@@ -194,5 +194,5 @@ uint32_t collect_edges(uint8_t* node, TeleportList*);
 uint32_t collect_edges_of_level(uint32_t scene, TeleportList*);
 void make_edges(), end_edges();
 uint32_t delete_edge(void*);
-void add_wall_hit(uint8_t* collector, Collidable*, const RayHit*);
+void add_wall_hit(NearestHit* collector, Collidable*, const RayHit*);
 } // namespace xmn::heroes

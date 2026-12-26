@@ -14,15 +14,6 @@ void set(Vector* to, const Vector& v) {
     to->y = v.y;
     to->z = v.z;
 }
-struct Way { Vector to; float unknown_10[4]; };
-struct Contacts {
-    uint32_t table;
-    float nearest;
-    uint8_t unknown_08[8];
-    PhysicsArray<ContactPoint> found;
-    uint8_t unknown_1c[4];
-    ContactPoint room[8];
-};
 using Entities = PhysicsArray<Ptr<Entity>>;
 bool contains(const Entities& a, const Entity* e) {
     for (int32_t i = 0; i < a.count; ++i)
@@ -31,29 +22,6 @@ bool contains(const Entities& a, const Entity* e) {
 }
 void* cast(Entity* e, addr type) { return dynamic_cast_(e, 0, kEntityType, type, 0); }
 
-struct Ray {
-    Vector from, to;
-    uint8_t unknown_20[4];
-    uint32_t filter;
-    uint8_t unknown_28[8];
-};
-struct IceHit {                                    // the nearest wall that ice can be on
-    uint32_t table;
-    float unknown_04;
-    uint8_t unknown_08[8];
-    Vector normal;                                 // 10
-    uint32_t unknown_20;
-    float distance;                                // 24: part of the ray
-    uint8_t unknown_28[8];
-    uint32_t what;
-    uint8_t unknown_34[0xc];
-    void clear() {
-        table = kIceHitTable;
-        unknown_04 = distance = 1;
-        what = 0;
-    }
-};
-static_assert(offsetof(IceHit, what) == 0x30);
 // A direction gets the length 1; without a length it points down.
 void make_unit(Vector* v, float length) {
     if (zge::absolute(length) < kNothing) {
@@ -84,12 +52,10 @@ void Iceman::plough(float seconds) {
     to->to = {float(x87(place.x) + way.x), float(x87(place.y) + way.y), float(x87(place.z) + way.z), 0};
     auto* const contacts = frame.local<Contacts>(0x180);
     frame.next_call(0);
-    const addr phantom = guest::to_guest(port::virtual_call<Capsule*>(this, 59)->phantom.get());
-    contacts->table = kContactsTable;
-    contacts->nearest = 3.40282347e+38f;
-    contacts->found = {{guest::to_guest(&contacts->room[0])}, 0, 0x80000008};
+    const void* const phantom = port::virtual_call<Capsule*>(this, 59)->phantom.get();
+    contacts->begin();
     frame.next_call(4);
-    cast_shape(physics(), phantom + 0x14, to, contacts, 0);
+    cast_shape(physics(), collidable_in(phantom), to, contacts, 0);
 
     Entities* const met = frame.local<Entities>(0x14);
     *met = {{}, 0, 0x80000000};
@@ -101,7 +67,7 @@ void Iceman::plough(float seconds) {
         frame.next_call(5);
         auto* const damageable = static_cast<Health*>(cast(e, kDamageableType));
         if (!damageable || contains(*met, e)) continue;
-        if (met->count == int32_t(met->room & 0x3fffffff)) {
+        if (met->count == int32_t(met->most())) {
             frame.next_call(2);
             grow_array(met, 4);
         }
@@ -150,25 +116,19 @@ void Iceman::plough(float seconds) {
     }
 
     Entities& last = ploughed();
-    if (int32_t(last.room & 0x3fffffff) < met->count) {
-        if (int32_t(last.room) >= 0) {
-            frame.next_call(3);
-            free_physics(guest::to_guest(last.data.get()), (last.room & 0x3fffffff) * 4, 0x14);
-        }
+    if (int32_t(last.most()) < met->count) {
+        frame.next_call(3);
+        free_array(last);
         frame.next_call(2);
         last.data = {guest::to_guest(allocate_physics(uint32_t(met->count) * 4, 0x14))};
         last.room = (last.room & 0x40000000) | uint32_t(met->count);
     }
     last.count = met->count;
     for (int32_t i = 0; i < met->count; ++i) last.data.get()[i] = met->data.get()[i];
-    if (int32_t(contacts->found.room) >= 0) {
-        frame.next_call(3);
-        free_physics(guest::to_guest(contacts->found.data.get()), (contacts->found.room & 0x3fffffff) * sizeof(ContactPoint), 0x14);
-    }
-    if (int32_t(met->room) >= 0) {
-        frame.next_call(3);
-        free_physics(guest::to_guest(met->data.get()), (met->room & 0x3fffffff) * 4, 0x14);
-    }
+    frame.next_call(3);
+    contacts->end();
+    frame.next_call(3);
+    free_array(*met);
 }
 
 // ---- walls around his way ---------------------------------------------------------------------------------------------------------------
@@ -208,8 +168,8 @@ void Iceman::find_walls() {
     set_box_of_phantom(phantom, box);
     const Vector against[4] = {scaled(down, kMinus), across, scaled(across, kMinus), down}, along[4] = {across, down, down, across};
     constexpr float kLeast[4] = {0.569999993f, 0.5f, 0.5f, 0.569999993f};
-    auto* const straight = frame.local<IceHit>(0x290);
-    straight->clear();
+    auto* const straight = frame.local<NearestHit>(0x290);
+    straight->begin(NearestHit::kIce);
     ray->to = tip;
     frame.next_call(2);
     cast_ray_in_phantom(phantom, ray, straight);
@@ -219,20 +179,20 @@ void Iceman::find_walls() {
         Vector found[2]{};
         uint32_t count = 0;
         for (uint32_t i = 0; i < 3; ++i) {
-            const IceHit* hit = straight;
+            const NearestHit* hit = straight;
             const Vector& end = i ? ends[k][i - 1] : tip;
             if (i) {
-                auto* const beside = frame.local<IceHit>(0x250);
-                beside->clear();
+                auto* const beside = frame.local<NearestHit>(0x250);
+                beside->begin(NearestHit::kIce);
                 ray->to = end;
                 frame.next_call(2);
                 cast_ray_in_phantom(phantom, ray, beside);
                 hit = beside;
             }
             if (!hit->what) continue;
-            const Vector& n = hit->normal;
+            const Vector& n = hit->hit.normal;
             if (x87(n.x) * against[k].x + x87(n.z) * against[k].z + x87(n.y) * against[k].y < kLeast[k]) continue;
-            const x87 part = hit->distance;
+            const x87 part = hit->hit.distance;
             const auto on_way = [&](float a, float b) { return float((x87(b) - a) * part + a); };
             found[count ? 1 : 0] = {on_way(start.x, end.x), on_way(start.y, end.y), on_way(start.z, end.z), 0};
             if (!count) {

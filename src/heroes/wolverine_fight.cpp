@@ -24,17 +24,6 @@ struct PadShake { port::addr enabled, left, right, milliseconds; };
 constexpr PadShake kPadShakes[2] = {{0x8c6950, 0x8c695c, 0x8c6974, 0x8c698c}, {0x8c69a4, 0x8c69b0, 0x8c69c8, 0x8c69e0}};
 float number(port::addr at) { return guest::ref<float>(at); }
 
-// What the physics finds on the way of a sphere.
-struct Contacts {
-    uint32_t table;
-    float nearest;
-    uint8_t unknown_08[8];
-    PhysicsArray<ContactPoint> found;
-    uint8_t unknown_1c[4];
-    ContactPoint room[8];
-};
-static_assert(offsetof(Contacts, found) == 0x10 && offsetof(Contacts, room) == 0x20);
-struct Way { Vector to; float unknown_10[2]; };
 
 Vector three(const Vector& v) { return {v.x, v.y, v.z, 0}; }
 void set(Vector& v, x87 x, x87 y, x87 z) {
@@ -123,14 +112,12 @@ void Wolverine::fight(float seconds) {
         for (Vector* const v : {from.get(), &way->to}) *v = {v->x + offset.x, v->y + offset.y, v->z + offset.z, v->w + offset.w};
 
         const StackObject<Contacts> contacts;
-        contacts->table = original::kContactsTable;
-        contacts->nearest = 3.40282347e+38f;
-        contacts->found = {{guest::to_guest(&contacts->room[0])}, 0, 0x80000008};
+        contacts->begin();
         uint8_t* const world = guest::ptr<uint8_t>(guest::to_guest(original::physics()));
         const port::addr sphere_at = guest::to_guest(sphere);
         original::set_phantom_place(guest::ptr<uint8_t>(sphere_at), from.get(), 0);
-        original::cast_shape(world, sphere_at + 0x14, way.get(), contacts.get(), 0);
-        if (contacts->found.count <= 0) original::find_contacts(world, sphere_at + 0x14, guest::ref<uint32_t>(guest::to_guest(world) + 0x74), contacts.get());
+        original::cast_shape(world, original::collidable_in(sphere), way.get(), contacts.get(), 0);
+        if (contacts->found.count <= 0) original::find_contacts(world, original::collidable_in(sphere), original::collision_rules(world), contacts.get());
         const int32_t count = contacts->found.count;
         if (count > 0) has_met |= 1;
         for (int32_t i = 0; i < count; ++i) {
@@ -143,7 +130,7 @@ void Wolverine::fight(float seconds) {
         swings[limb].last.y = place->y;
         swings[limb].last.z = place->z;
         swings[limb].valid = 1;
-        if (int32_t(contacts->found.room) >= 0) original::free_physics(guest::to_guest(contacts->found.data.get()), (contacts->found.room & 0x3fffffff) * sizeof(ContactPoint), 0x14);
+        contacts->end();
     }
     uint32_t* const strike = unknown_4dc.get();
     if (strike[6] && !strike[4]) strike[6] = 0;
@@ -165,7 +152,7 @@ void Wolverine::meet(Contact& c) {
         c.body = other->owner();
         c.group = original::group_of_body(c.body);
         const port::Temporary<uint32_t> sound;
-        original::read_material(guest::ref<uint32_t>(guest::to_guest(other)), guest::ref<uint32_t>(guest::to_guest(&p) + 0x2c), &*sound);
+        original::read_material(other->shape, p.part, &*sound);
         c.shallow = !*sound;
         who = original::entity_of_group(c.group);
     }
@@ -177,7 +164,7 @@ void Wolverine::meet(Contact& c) {
     const auto state = [&] { return guest::ref<uint32_t>(guest::to_guest(fighter) + 0x544); };
     const uint32_t object = guest::to_guest(who);
     if (fighter && found && state() != kFalls) {
-        original::show_hit(1, c.body, fighter, guest::ref<uint32_t>(guest::to_guest(&p) + 0x2c), c.place, c.normal, 0);
+        original::show_hit(1, c.body, fighter, p.part, c.place, c.normal, 0);
         if ((only_victim && only_victim != object) || was_hit(kHitList, object)) return;
         unknown_534 &= ~(1u << (c.limb & 31));
     } else if (c.group && was_hit(kHitList, c.group)) return;

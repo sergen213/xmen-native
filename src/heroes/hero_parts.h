@@ -71,9 +71,7 @@ void end_wolverine_camera(port::addr behaviour);
 
 // ---- small things of the virtual tables
 void meet_ice_wall(uint8_t* phantom, Collidable*);
-struct RayHit { Vector normal; uint32_t unknown_10; float distance; };
-void add_ray_hit(uint8_t* collector, Collidable*, const RayHit*);
-struct LedgeQuery { uint32_t unknown_00; Ptr<Collidable> other; uint32_t found; };
+void add_ray_hit(NearestHit* collector, Collidable*, const RayHit*);
 void find_ledge(void*, LedgeQuery*);
 struct Shakes { uint32_t table, unknown_04; PhysicsArray<port::addr> running; };   // of a camera
 void add_shake(void* view, void* shake);
