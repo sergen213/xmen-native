@@ -33,6 +33,13 @@ Sabretooth* construct_sabretooth(Sabretooth*, const char* name, const void* sour
 uint32_t sabretooth_type(AIEntity*);
 void reset_sabretooth(Sabretooth*);
 void update_sabretooth(Sabretooth*, float dt);
+Sabretooth* create_sabretooth(const char* name, const void* source);
+Sabretooth* destroy_sabretooth(Sabretooth*, uint32_t free);
+int damage_sabretooth(addr damage_interface, Damage*, uint32_t);
+int ask_sabretooth(Sabretooth*, uint32_t question);
+x87 slow_motion_of_sabretooth(Sabretooth*);                // seconds after a hit
+// The class of a special enemy has eight virtual tables: its own and those of the interfaces inside it.
+void set_enemy_tables(AIEntity*, const addr (&tables)[8]);
 
 // ---- magic
 struct MagicAttack {
