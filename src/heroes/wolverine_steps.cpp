@@ -57,7 +57,7 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
             break;
         }
         const uint32_t whistle = c->attack ? guest::ref<uint32_t>(guest::to_guest(c->attack.get()) + 0x40) : 0;
-        if (!(has_met & 1) && whistle) original::play_whistle(guest::ref<Ptr<uint8_t>>(guest::to_guest(this) + 0xd68).get(), whistle, position(), 0, 0, 0, 2);
+        if (!(has_met & 1) && whistle) effects_of(this)->play_sound(whistle, position(), nullptr, nullptr, 0, 2);
         original::forget_limb(spheres, &*limb);
         break;
     }

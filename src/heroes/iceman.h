@@ -27,7 +27,7 @@ struct Iceman : Hero {
     Ptr<Director> body_scene;
     Ptr<uint8_t> frost[2];                         // 128c: pictures of ice on him
     Flight waves[2];                               // 1294
-    Ptr<uint8_t> trail;                            // 12bc
+    Ptr<struct IceTrail> trail;                         // 12bc
     uint32_t trail_on;
     uint8_t unknown_12c4[0x1c];
     Matrix trail_frame;                            // 12e0: row 3 is where the trail ends

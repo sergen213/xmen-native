@@ -435,7 +435,7 @@ void create_dressed(Nightcrawler* n) {
 void request_teleport_picture(Nightcrawler* n) {
     void* const room = zge::operator_new(0xc);
     n->unknown_f64 = keep(room ? make_unknown_f64(room) : nullptr);
-    prepare_teleport_text();
+    make_teleport_smoke();
     const StackObject<PictureRequest> r;
     request_picture(r.get(), "NightcrawlerTeleportIndicator"_id, n->model());
     uint32_t name = 0;
@@ -444,7 +444,7 @@ void request_teleport_picture(Nightcrawler* n) {
     at(r.get(), 0x28) = name;
     keep_picture(&n->teleport_picture, make_picture(r.get()));
     r->table = kPictureRequestTable;
-    if (uint32_t* const more = r->unknown_88.get()) port::virtual_call<void>(more, 0, 1u);
+    if (uint32_t* const more = r->holder.get()) port::virtual_call<void>(more, 0, 1u);
 }
 
 // ---- Iceman ------------------------------------------------------------------------------------------------------------------------------
@@ -517,8 +517,8 @@ void switch_trail(Iceman* i, uint32_t on) {
     }
     auto& sound = at<uint8_t>(i, 0x10b0);
     sound = uint8_t((sound & ~1) | (on != 0));
-    if (i->trail_on) begin_trail(i->trail.get(), i);
-    else pause_trail(i->trail.get());
+    if (i->trail_on) i->trail->begin(i);
+    else i->trail->pause();
 }
 
 // Six animations are mixed: straight ahead, left, right, and the other three for flying upside down (?). `frozen` is one more, that keeps
