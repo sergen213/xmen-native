@@ -320,7 +320,7 @@ TEST_F(Gl, RowsKeepTheirDirectionAfterThePictureWasShown) {
             EXPECT_TRUE(rows);
             const Ref<Texture> other = target(*d, 32);
             d->window_resized(64, 48);
-            const auto row = [&](Texture* t, int32_t y) {
+            const auto row = [&](Texture* t, uint32_t y) {
                 const auto data = d->read_texture(t, {.y = y, .width = 1, .height = 1});
                 return data.empty() ? -1 : int(data[0]);
             };
@@ -333,7 +333,7 @@ TEST_F(Gl, RowsKeepTheirDirectionAfterThePictureWasShown) {
                 fill(*d, picture, rows.get());
                 EXPECT_EQ(row(picture, 0), 0);
                 EXPECT_EQ(row(picture, 40), 40);
-                if (frame % 2) EXPECT_EQ(row(other.get(), 5), 5);
+                if (frame % 2) { EXPECT_EQ(row(other.get(), 5), 5); }
                 d->end_frame();
                 d->present();
             }
