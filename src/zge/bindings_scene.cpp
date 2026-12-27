@@ -4,6 +4,7 @@
 #include "zge/bloom.h"
 #include "zge/material.h"
 #include "zge/math.h"
+#include "zge/particle.h"
 #include "zge/renderer.h"
 #include "zge/scene_objects.h"
 
@@ -13,6 +14,7 @@ using port::At;
 using port::function;
 using port::method;
 using port::registers;
+using port::registers_std;
 int set_saturation_in(Camera* c, uint32_t shows, uint32_t mode, uint32_t adds, uint32_t unknown, uint32_t only_blurred, uint32_t first, uint32_t second, uint32_t colour, uint32_t passes) {
     return set_saturation(c, shows, mode, adds, unknown, only_blurred, first, second, colour, uint8_t(passes));
 }
@@ -32,6 +34,15 @@ constexpr port::Binding kObjects[] = {
     function<&draw_sorted_groups>(0x4733c0, "zge::draw_sorted_groups"),
     function<&add_lights_to_key>(0x475610, "zge::add_lights_to_key"),
     function<&add_material_to_key>(0x475720, "zge::add_material_to_key"),
+};
+constexpr port::Binding kParticles[] = {
+    registers<&turn_with_camera, At::Eax, At::Edi, At::Eax, At::Ebx, At::Esi>(0x40f130, "zge::turn_with_camera"),
+    function<&draw_as_meshes>(0x46d6f0, "zge::Emitter.draw_as_meshes"),
+    function<&draw_as_squares>(0x46dfe0, "zge::Emitter.draw_as_squares"),
+    function<&draw_as_lines>(0x46e9d0, "zge::Emitter.draw_as_lines"),
+    registers<&draw_by_kind, At::None, At::Eax>(0x470800, "zge::Emitter.draw_by_kind"),
+    registers_std<&colour_at, At::None, At::Edi, At::Esi>(0x4a99c0, "zge::ParticleColours.at"),
+    registers_std<&add_light, At::None, At::Eax, At::Edx, At::Stack, At::Xmm0>(0x4a9ad0, "zge::ParticleColours.add_light"),
 };
 constexpr port::Binding kPicture[] = {
     registers<&set_section, At::None, At::Eax, At::Ecx>(0x45dd20, "zge::set_section"),
@@ -59,5 +70,5 @@ constexpr port::Binding kMaterials[] = {
     function<&start_box>(0x4759d0, "zge::start_box"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> scene_bindings() { return {kObjects, kPicture, kMaterials}; }
+std::vector<std::span<const port::Binding>> scene_bindings() { return {kObjects, kParticles, kPicture, kMaterials}; }
 } // namespace xmn::zge

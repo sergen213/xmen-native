@@ -186,6 +186,7 @@ inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0,
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
 inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
+inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
 inline void create_shadow_sides(Mesh* m) { port::OriginalAt<void(Mesh*), port::At::None, port::At::Edi>{0x4ab730}(m); }
 inline void draw_shadow_volume(GraphicObject* o, const Vector* direction, Mesh* m) { port::OriginalAt<void(GraphicObject*, const Vector*, Mesh*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x4ab770}(o, direction, m); }

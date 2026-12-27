@@ -85,7 +85,7 @@ void use_picture(addr picture, bool is_smooth, bool ends_stages) {
         device::set_stage(1, ColourOperation, kOff);
         device::set_stage(1, AlphaOperation, kOff);
     }
-    device::set_vertex_format(kFormat);
+    device::use_simple_vertices(kFormat);
 }
 void draw_corners(addr corners) {
     device::use_vertices(corners, sizeof(Vertex));

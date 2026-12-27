@@ -9,7 +9,7 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -83,9 +83,13 @@ void set_pixel_constants(uint32_t first, const Vector* v, uint32_t count) { set_
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride) { call(DrawPrimitiveUp, primitive, count, vertices, stride); }
 bool begin_scene() { return call(BeginScene) >= 0; }
 void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
-void set_vertex_format(uint32_t f) { call(SetFvf, f); }
 void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count) { call(DrawPrimitive, primitive, first, count); }
 void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count) { call(DrawIndexedPrimitive, primitive, 0u, first_vertex, vertices, first_index, count); }
+void draw_indexed_from(uint32_t primitive, uint32_t vertices, uint32_t count, const uint16_t* indices, const void* data, uint32_t stride) {
+    constexpr uint32_t kIndex16 = 101;
+    call(DrawIndexedPrimitiveUp, primitive, 0u, vertices, count, indices, kIndex16, data, stride);
+}
+void use_simple_vertices(uint32_t format) { call(SetFvf, format); }
 void use_vertices(guest::addr buffer, uint32_t stride) { call(SetStreamSource, 0u, buffer, 0u, stride); }
 void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
 

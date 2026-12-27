@@ -8,15 +8,15 @@ struct Texture {
     uint16_t flags;                                      // 1: needs a material of its own
     uint16_t users;
     uint32_t name, unknown_0c;
-    uint16_t width, height;
-    uint32_t unknown_14[10];
+    uint16_t unknown_10, width, height, unknown_16;
+    uint32_t unknown_18[9];
     uint32_t wanted;                                     // +3c: bits that are noted when it is used
     addr picture;                                        // IDirect3DTexture9*
     uint32_t keeps_edges;                                // the picture does not repeat, whatever the material says
     uint32_t scale_is_one;
     uint32_t unknown_4c;
 };
-static_assert(sizeof(Texture) == 0x50 && offsetof(Texture, picture) == 0x40);
+static_assert(sizeof(Texture) == 0x50 && offsetof(Texture, width) == 0x12 && offsetof(Texture, wanted) == 0x3c && offsetof(Texture, picture) == 0x40);
 struct ChunkReader;
 struct MaterialKinds;
 struct MaterialLayer {

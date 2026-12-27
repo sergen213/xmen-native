@@ -92,12 +92,14 @@ struct Emitter {
     uint16_t users;
     uint32_t unknown_08[2];
     Ptr<Zone> zone;
-    uint32_t unknown_14[3];
+    AnyPtr material;                                    // +14
+    uint32_t unknown_18[2];
     Matrix matrix;                                      // +20
     Vector place_before, place_in_view, place;          // place_before: when it last made particles
     AnyPtr settings;                                    // +90: what comes out of it; also the mesh, at +1a0
     uint32_t name;                                      // +94
-    uint32_t unknown_98[2];
+    float shown;                                        // +98: 0 to 1, less where it begins and ends to be seen
+    uint32_t unknown_9c;
     AnyPtr extra;                                       // +a0
 };
 struct Light {
