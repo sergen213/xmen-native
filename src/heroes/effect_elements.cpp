@@ -3,6 +3,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
+#include "world/sound_play.h"
 #include <cmath>
 
 namespace xmn::heroes {
@@ -146,17 +147,12 @@ void SoundElement::update(float seconds) {
     constexpr uint8_t kPlays = 1, kState = 7;
     update_modifiers(seconds);
     get_place(&place);
-    update_slide_sound(slots, sounds, seconds, &place, 0);
+    world::LoopPlayer::move(reinterpret_cast<world::LoopPlayer*>(slots), reinterpret_cast<const world::SoundSet*>(sounds), seconds, reinterpret_cast<const world::Vec*>(&place), nullptr);
     for (const uint32_t at : kSlots) if (slots[at + 4] & kPlays) return;
     if ((sounds[0x20] & kState) != 1 || (sounds[0x28] & kState) != 1) return;
     part()->flags |= EffectPart::Over | EffectPart::SoundOver;
     part()->flags &= ~uint32_t(EffectPart::Lasts);
     part()->definition->flags &= 0x7f;
-}
-void update_slide_sound(uint8_t* slots, uint8_t* sounds, float seconds, const Vector* place, uint32_t unknown) {
-    for (const uint32_t at : {0x14, 0x1c, 0x24})
-        if (slots[at + 4] & 1) move_sound(reinterpret_cast<Voice*>(slots + at), place, unknown, guest::to_guest(sounds + at));
-    update_pair(guest::to_guest(slots), guest::to_guest(sounds), seconds, place, unknown);
 }
 
 // ---- marks on walls ---------------------------------------------------------------------------------------------------------------------
