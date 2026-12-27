@@ -221,8 +221,9 @@ def read_list(path):
 ROOT = Path(__file__).resolve().parent.parent
 AREAS = [("Foundation: texts, XML, objects, tuning", 0x401000, 0x448000), ("Scene, effects, meshes, menu engine", 0x448000, 0x4C8000),
          ("World: objects, spawning, AI", 0x4C8000, 0x568000), ("Missions, characters, attacks, cameras", 0x568000, 0x5E8000),
-         ("Sound events, HUD, menus, main program", 0x5E8000, 0x630000), ("Libraries for films and sound", 0x630000, 0x6CC000),
-         ("Havok", 0x6CC000, 0x71C000), ("Libraries", 0x71C000, 0x750000), ("Havok, second part, and C library", 0x750000, 0x775000),
+         ("Sound events, HUD, menus, main program", 0x5E8000, 0x630000), ("Library for films (CRI)", 0x630000, 0x66797B),
+         ("Direct3D helpers (D3DX)", 0x66797B, 0x6CC000), ("Havok", 0x6CC000, 0x71A000), ("Scripts of menus: Lua bindings (Sidecar)", 0x71A000, 0x71EA00),
+         ("Lua", 0x71EA00, 0x72E000), ("Packages and elements of menus (Sidecar)", 0x72E000, 0x73B700), ("Havok, second part", 0x73B700, 0x775000),
          ("Registrations at the start", 0x775000, 0x7AA000)]
 
 
