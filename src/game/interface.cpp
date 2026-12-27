@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "game/internal.h"
 #include "menus/displays.h"
+#include "world/loading_screen.h"
 #include <array>
 #include <utility>
 
@@ -34,6 +35,7 @@ void interface_update() {
     const bool wide = canvas != kCanvas;
     global<uint32_t>(at::wide_layout) = wide;     // the branches it selects use the numbers above; see plan_interface
     menus::options().canvas = {canvas.width, canvas.height};
+    world::loading_options().shift = cells().centre_shift;
     menus::options().screens = {0, 1};
     if (wide && width > 0) menus::options().screens = {float(menu.x) / float(width), float(menu.width) / float(width)};
     if (!old.width || !guest::on_guest_thread()) return;
@@ -49,7 +51,6 @@ void interface_update() {
 
 void plan_interface(Plan& plan) {
     Cells& c = cells();
-    plan.operand(0x4d7aa8, "d805480a8000", address(c.centre_shift)); // loading screen
     plan.operand(0x4d8ca4, "d805480a8000", address(c.centre_shift)); // subtitles of films
 }
 } // namespace xmn::game

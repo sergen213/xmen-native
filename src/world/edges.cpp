@@ -218,7 +218,7 @@ void look_at_triangles(EdgeSearch* s, const Movement& m, addr object, addr mesh,
     for (uint32_t i = 0; i < property_count(all); ++i) {
         const addr properties = old::properties_at(all, i);
         const uint32_t kind = old::byte_property(properties, kBytes, 0x10), number = old::number_property(properties, kNumbers, 0xc);
-        if (m.unknown_4c0[0] == number && held_object == object) continue;
+        if (m.held_wall[0] == number && held_object == object) continue;
         if (!(s->kinds & EdgeSearch::Walls) || kind != kWall) continue;
         Local<Vec> place, nearest;
         struct Corners { Vec v[3]; };
@@ -255,11 +255,11 @@ struct Around {
 };
 // The original copies its local variables whole: these words are never set.
 void mark_unset(Rail* r) {
-    port::garbage(r->unknown_18, sizeof r->unknown_18);
+    port::garbage(r->padding_18, sizeof r->padding_18);
     for (Vec* v : {&r->first, &r->second, &r->direction, &r->normal, &r->place}) port::garbage(&v->w, 4);
 }
 void mark_unset(WallPart* w) {
-    port::garbage(&w->unknown_0c, 4);
+    port::garbage(&w->padding_0c, 4);
     for (Vec* v : {&w->corners[0], &w->corners[1], &w->corners[2], &w->normal, &w->place}) port::garbage(&v->w, 4);
 }
 }
@@ -269,7 +269,7 @@ int look_at_object(EdgeSearch* s, addr object) {
     const Movement& m = *s->hero->movement;
     const addr mesh = mesh_of(object);
     if (!mesh || !old::mesh_has_part(mesh, kLines)) return 0;
-    const addr held_object = m.unknown_4c0[2];
+    const addr held_object = m.held_wall[2];
     if (const addr all = unaligned_word(mesh, MeshParts::kLines)) {
         const uint32_t count = property_count(all);
         const CornerLock lock(mesh);
@@ -325,7 +325,7 @@ int find_next_wall(MovingHero* h, WallPart* to, addr phantom, float most_ahead, 
         const addr asset = at_offset<addr>(object, 0x180);
         const uint32_t name = asset ? old::name_of_properties(asset) : 0;
         if (name != old::wall_names()[0] && name != old::wall_names()[1]) continue;
-        if (not_the_same && m.unknown_4c0[0] == part && m.unknown_4c0[2] == object) continue;
+        if (not_the_same && m.held_wall[0] == part && m.held_wall[2] == object) continue;
         const CornerLock lock(mesh);
         const Vec normal = normal_of(object, mesh, part), &axis = old::level_axis();
         const float slope = float(x87(normal.y) * axis.y + x87(normal.z) * axis.z + x87(normal.x) * axis.x);

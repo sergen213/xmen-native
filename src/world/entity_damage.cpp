@@ -62,7 +62,7 @@ void push_away(AIEntity* e, AIEntity* killer, float strength, float up, Vec* way
 }
 void fall_as_ragdoll(AIEntity* e, const Damage* damage) {
     const Impact* const impact = damage->impact.get();
-    const bool heavy = impact && (impact->unknown_4c == name_hash(0, "wolverine.attack.heavy2") || impact->unknown_4c == name_hash(0, "wolverine.attack.jab4"));
+    const bool heavy = impact && (impact->attack_name == name_hash(0, "wolverine.attack.heavy2") || impact->attack_name == name_hash(0, "wolverine.attack.jab4"));
     const auto force = original::ragdoll_force(heavy);
     e->ragdoll_change = 0;
     Local<Vec> way;
@@ -112,22 +112,22 @@ void show_ice(AIEntity* e, const Damage* damage) {
     set_effect_matrix(e->frozen_effect, &*at);
     e->frozen_time = 0;
 }
-int damage_entity(addr self, Damage* damage, uint32_t unknown) {
+int damage_entity(addr self, Damage* damage, uint32_t result) {
     AIEntity* const e = guest::ptr<AIEntity>(self - offsetof(AIEntity, damage_interface));
     const AIDefinition* const d = e->definition.get();
     const Impact* const impact = damage->impact.get();
     // A protected one is only hurt while it defends itself, by an attack that breaks through.
-    if (!(e->flags_504 & (AIEntity::Untouchable | AIEntity::MayMove20)) && (!e->blocking || !impact || !impact->unknown_20)) return 0;
+    if (!(e->flags_504 & (AIEntity::Untouchable | AIEntity::MayMove20)) && (!e->blocking || !impact || !impact->breaks_blocks)) return 0;
     if (dead(e)) return 0;
     if (++e->hits <= d->hits_to_counter) e->time_of_hit = original::milliseconds();
     ReactionSet* set = nullptr;
     float percent = 100;
     if (impact) {
-        set = find_reactions(e, impact->unknown_4c);
+        set = find_reactions(e, impact->attack_name);
         if (!set) set = find_reactions(e, impact->hit_name);
         if (set) {
-            damage->amount = std::bit_cast<float>(set->unknown_08) * x87(damage->amount);
-            percent = std::bit_cast<float>(reaction_at(set, 0)->unknown_54);
+            damage->amount = std::bit_cast<float>(set->damage_factor) * x87(damage->amount);
+            percent = std::bit_cast<float>(reaction_at(set, 0)->serious_damage_percent);
         }
     }
     if (e->vulnerable == 2) damage->amount = d->vulnerable_factor * x87(damage->amount);
@@ -137,7 +137,7 @@ int damage_entity(addr self, Damage* damage, uint32_t unknown) {
     if (e->flags_504 & AIEntity::Untouchable) port::virtual_call<void>(&e->pools, 11, damage);
     else {
         const port::Deeper inner(port::AlignedFrame(32, 0xa0).depth(8));
-        hurt = Target::hurt(self, static_cast<const Damage*>(damage), guest::ptr<HealthPools::Result>(unknown));
+        hurt = Target::hurt(self, static_cast<const Damage*>(damage), guest::ptr<HealthPools::Result>(result));
     }
     e->call<void>(91, set, damage, (e->flags_504 & AIEntity::Untouchable ? 1 : 0) | hurt);
     if (hurt && damage->type == kFrozenDamage && e->frozen_definition && guest::ref<addr>(e->frozen_definition + 0x10)) show_ice(e, damage);

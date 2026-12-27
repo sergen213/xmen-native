@@ -31,7 +31,7 @@ struct RunningBehaviors {                                  // the nodes of one f
     Ptr<ActionTimes> times;
     uint32_t unknown_2c0;
     Ptr<BehaviorNode> root;
-    uint32_t unknown_2c8;
+    uint32_t cleared_2c8;
 
     BehaviorNode* at(int32_t i) const { return nodes[i].get(); }
     BehaviorNode* with_key(uint32_t my_key) const {
@@ -52,7 +52,7 @@ struct BehaviorTree {
     uint32_t stopped, chooses, time_of_question, questions;
     Ptr<ActionTimes> times;
     Ptr<BehaviorCell> cells[0xaa];
-    uint32_t unknown_2e0;
+    uint32_t cleared_2e0;
     int32_t cell_count;
     Ptr<BehaviorCell> cell_memory;
 
@@ -129,6 +129,10 @@ int tree_message(BehaviorTree*, uint32_t kind, void* data);
 // The library holds the trees that were read, by name.
 BehaviorLibrary* behavior_library();
 RunningBehaviors* behaviors_named(BehaviorLibrary*, const char* name);
+void forget_behaviors(BehaviorLibrary*, uint32_t name);    // of one user
+int destroy_tree(struct LibraryEntry*, void* context = nullptr); // visitor
+void destroy_library_memory(BehaviorLibrary*);
+void destroy_behavior_library();
 RunningBehaviors* construct_nodes(RunningBehaviors*, const char* name);
 void read_nodes(RunningBehaviors*, const char* name);
 BehaviorNode* add_node(RunningBehaviors*, const char* name);

@@ -27,6 +27,9 @@ struct RayHits {                                           // hkAllRayHitCollect
     int32_t count;
     uint32_t capacity, unknown_1c;
     RayHit own[kOwn];
+
+    static RayHits* construct(RayHits*);
+    static void destruct(RayHits*);
 };
 static_assert(sizeof(RayHits) == 0x1a0);
 

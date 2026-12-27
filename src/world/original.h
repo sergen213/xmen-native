@@ -1,4 +1,5 @@
 #pragma once
+#include <span>
 // Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
 #include <array>
 #include "world/physics_original.h"
@@ -54,6 +55,8 @@ struct Alarm;
 struct Clocks;
 struct Emitter;
 struct StepTimer;
+struct StepLog;
+struct Globals;
 struct ClothFigure;
 struct AttackInfo;
 struct ReactionSet;
@@ -107,7 +110,7 @@ inline float& flying_walk_speed() { return guest::ref<float>(0x827f88); }
 inline constexpr auto path_flags = plain<uint32_t(addr path)>(0x438f40);
 inline constexpr auto path_length = plain<x87(addr path)>(0x438f50);
 inline constexpr auto nearest_segment = plain<uint32_t(addr path, const Vec* place)>(0x438fa0);
-inline constexpr auto path_place = plain<const Vec*(addr path, float at)>(0x4391c0);
+inline constexpr auto last_path_place = plain<const Vec*(addr path, float at)>(0x4391c0);
 inline constexpr auto path_direction = plain<Vec*(addr path, float at)>(0x439390);
 inline float& spline_approach_speed() { return guest::ref<float>(0x827b70); }
 inline float& spline_braking() { return guest::ref<float>(0x827b74); }
@@ -150,7 +153,7 @@ inline Ptr<TeamManager>& team_manager() { return guest::ref<Ptr<TeamManager>>(0x
 inline constexpr auto nearest_team = method<Team*(TeamManager*, AIEntity*, float within)>(0x52a9e0);
 
 // ---- physics
-inline constexpr addr kRayHitsTable = 0x7bba50;
+inline constexpr addr kRayHitsTable = 0x7bba50, kNoRayHitsTable = 0x7bba20;
 inline constexpr auto physics_world = plain<void*()>(0x41d7e0);
 inline constexpr auto entity_of_ground = plain<void*(addr body)>(0x41e4f0);
 // Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
@@ -186,7 +189,7 @@ inline constexpr auto show_parts = plain<void(addr model)>(0x402840);
 inline constexpr auto set_opacity = plain<void(addr look, int)>(0x411f40);
 inline constexpr auto look_of = method<addr(AIEntity*)>(0x4128d0);
 inline constexpr auto name_of_figure = plain<const char*(addr model)>(0x40d5d0);
-inline constexpr auto find_effect = plain<addr(uint32_t name)>(0x4df9b0);
+inline constexpr auto find_effect = plain<addr(uint32_t name)>(0x40bcf0);
 inline constexpr auto effect_memory = plain<addr(uint32_t bytes)>(0x5e5440);
 inline constexpr auto construct_effect = method<addr(addr memory, addr definition, int)>(0x5e5480);
 inline constexpr auto ending_effect_memory = plain<addr(uint32_t bytes)>(0x5e5b50);
@@ -211,7 +214,7 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
     uint8_t unknown_04[0x1c];
     uint32_t entry[8];                                     // of a table by name
     Matrix matrix;
-    uint32_t unknown_80, name, owner;                      // owner: object that says where it is; deleted with the order
+    uint32_t cleared_80, name, owner;                      // owner: object that says where it is; deleted with the order
     addr definition;
     uint16_t flags;
     uint8_t unknown_92[14];
@@ -237,7 +240,6 @@ inline constexpr auto add_scaled = plain<void(Vec* to, const Vec* from, const Ve
 // ---- weapons
 inline constexpr addr kRayWeaponTable = 0x7bcc9c;
 inline constexpr auto ground_kind = plain<int(addr ground, uint32_t part, uint32_t* to)>(0x4dc070);
-inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
 inline constexpr auto set_slot_strength = method<void(addr slot, float)>(0x60a360);
 inline constexpr auto start_flying_sound = method<void(void*, addr sound, const Vec* from, int)>(0x609a80);
 inline constexpr auto start_flying_sound_at = method<void(void*, addr sound, const Vec* from)>(0x6072b0);
@@ -278,7 +280,7 @@ inline constexpr auto set_melee = method<void(addr component, uint32_t on, float
 inline constexpr auto set_phantom_melee = method<void(addr component, uint32_t on, float time)>(0x539540);
 inline constexpr auto show_melee = method<void(addr component, uint32_t on)>(0x5385d0);
 inline constexpr auto show_gun = method<void(addr component, uint32_t on)>(0x53a0e0);
-inline constexpr auto find_transition = plain<addr(uint32_t name)>(0x4df9b0);
+inline constexpr auto find_transition = plain<addr(uint32_t name)>(0x40bcf0);
 inline constexpr auto construct_transition = method<addr(addr memory, addr definition, uint32_t)>(0x5e5a80);
 inline Pool& transition_pool() { return guest::ref<Pool>(0x8d8008); }
 inline constexpr auto delete_effect = plain<addr(addr)>(0x40a3b0);
@@ -291,10 +293,7 @@ inline addr named_objects() { return guest::ref<addr>(game_objects() + 0xc) + 0x
 inline constexpr auto find_named = method<addr(addr objects, uint32_t name)>(0x43abd0);
 struct TargetList { Ptr<AIEntity> chooser; Ptr<Entity> before; uint32_t targets[8]; addr order, choice; };
 struct SharedTargetList : TargetList {};
-inline constexpr auto shared_target_list = plain<SharedTargetList*()>(0x519c20);
-inline constexpr auto fill_target_list = method<void(SharedTargetList*)>(0x519c70);
 inline constexpr auto first_target = method<void*(void* targets, addr test)>(0x5e2350);
-inline constexpr auto update_cloth = method<void(void*, float dt)>(0x4e4ee0);
 inline constexpr auto set_ragdoll_part = method<void(void*, float)>(0x46b640);
 inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
 inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
@@ -333,10 +332,6 @@ inline Ptr<List<AIEntity>>& enemies() { return guest::ref<Ptr<List<AIEntity>>>(0
 inline uint32_t& next_turn_number() { return guest::ref<uint32_t>(0x8cc220); }
 inline uint32_t& hero_kind() { return guest::ref<uint32_t>(0x8bda00); }
 inline float health_factor(uint32_t hero, uint32_t difficulty) { return guest::ref<float>((hero == 2 ? 0x827730 : hero == 7 ? 0x827718 : 0x827724) + difficulty * 4); }
-inline constexpr auto construct_cloth = method<void(addr)>(0x4e4cc0);
-inline constexpr auto open_cloth = method<void(addr, const char* name, addr model, addr asset)>(0x4e4ce0);
-inline constexpr auto destruct_cloth = method<void(addr)>(0x4e4cd0);
-inline constexpr auto count_cloths = plain<uint32_t(addr model, addr asset)>(0x4e4e20);
 inline constexpr auto turn_of_figure = plain<const Vec*(addr model)>(0x40d510);
 inline constexpr auto reset_skeleton = plain<void(addr model)>(0x4589d0);
 // bodies of the bones
@@ -368,7 +363,7 @@ struct LookLimits { float yaw, pitch, speed; };
 inline LookLimits head_limits() { return {guest::ref<float>(0x8cc268), guest::ref<float>(0x8cc280), guest::ref<float>(0x8cc2c8)}; }
 inline LookLimits spine_limits() { return {guest::ref<float>(0x8cc298), guest::ref<float>(0x8cc2b0), guest::ref<float>(0x8cc2e0)}; }
 inline constexpr auto parent_of_bone = plain<addr(addr skeleton, addr bone)>(0x45b760);
-inline constexpr auto unknown_step = plain<void(uint32_t)>(0x41a8a0);
+inline constexpr auto step_object = plain<void(uint32_t)>(0x41a8a0);
 inline float hit_pause_bump() { return guest::ref<float>(0x8cc430); }     // setting Debug.AI.HitPauseBump
 inline constexpr auto find_blend = method<addr(addr blends, uint32_t from, uint32_t to)>(0x4cab70);
 // ---- life of an enemy
@@ -465,7 +460,6 @@ inline void* yaw_handler() { return guest::ptr(guest::ref<addr>(0x8cdff0)); }
 inline void* pitch_handler() { return guest::ptr(guest::ref<addr>(0x8cdff4)); }
 inline constexpr auto visit_tree = plain<int(void* object, addr visitor, void* context)>(0x42e790);
 inline constexpr auto construct_laser_attack = method<void*(void*, void* turret)>(0x54eb80); // no level has one
-inline constexpr auto prepare_turret = method<void(void* turret)>(0x54da70);                 // mostly for lasers
 inline constexpr auto find_projectile = plain<addr(uint32_t kind)>(0x4da9a0);
 
 // ---- levels
@@ -525,14 +519,6 @@ inline void* radar_display() { return guest::ptr(guest::ref<addr>(0x8ddb34)); }
 inline constexpr addr kSceneAngleChanges = 0x5c17f0, kSceneBlurChanges = 0x5c1860, kStepDuringScene = 0x4d1ce0, kAnimatedCameraTable = 0x7ac33c, kNullCameraTable = 0x7abff4;
 inline constexpr auto gui_property = method<void*(Gui*, const char* path)>(0x4338d0);
 inline constexpr auto gui_event = method<uint8_t(Gui*, int32_t event)>(0x433c10);
-inline constexpr auto pause_voices = plain<void(int)>(0x602530);
-inline constexpr auto fade_music = plain<void(float to, int, float seconds)>(0x5ff6e0);
-inline constexpr auto fade_sounds = plain<void(float to, int, float seconds)>(0x5ff920);
-inline constexpr auto sounds_fade = plain<bool()>(0x5ff9c0);
-inline constexpr auto music_fades = plain<bool()>(0x5ff780);
-inline constexpr auto update_sounds = plain<void(float dt)>(0x5ffbe0);
-inline constexpr auto pause_music = plain<void(int, int, int)>(0x600b20);
-inline constexpr auto ears_of_pad = plain<addr*(uint32_t pad)>(0x5ff5d0);
 inline constexpr auto finish_director = method<void(void*)>(0x43de70);
 inline constexpr auto leave_camera = method<void(void*)>(0x5c13b0);
 inline constexpr auto reset_camera = method<void(void*)>(0x5c2cf0);
@@ -546,7 +532,6 @@ inline constexpr auto visit_all_components = method<void(addr objects, addr visi
 inline constexpr auto update_directors = plain<void(float dt)>(0x40a470);
 inline constexpr auto update_all_animations = plain<void(float dt)>(0x4014e0);
 inline constexpr auto update_heroes_things = plain<void(float dt)>(0x5b23c0);
-inline constexpr auto stop_claw_sound = method<void(void*, addr sounds, const Vec* place, int)>(0x4d22e0);
 inline constexpr auto matrix_of_camera = plain<const Matrix*(addr lens, int)>(0x40ef90);
 inline void release_scene_steps(addr memory, uint32_t bytes) { port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, 0x14); }
 
@@ -585,7 +570,6 @@ inline constexpr auto move_projectiles = plain<void(float dt)>(0x4db020);
 inline constexpr auto stop_physics = plain<void()>(0x41d450);
 inline constexpr auto go_on_with_physics = plain<void()>(0x41d440);
 inline constexpr auto text_is_complete = method<uint8_t(addr display)>(0x617270);
-inline constexpr auto note_step_time = plain<void(float dt)>(0x4d7f60);
 inline constexpr auto set_frame_time = plain<void(float dt)>(0x424bb0);
 inline constexpr auto update_unknown_440320 = plain<void(float dt)>(0x440320);
 inline constexpr auto step_front_end = plain<void(float slow, float dt)>(0x4ce8c0);
@@ -640,7 +624,6 @@ inline constexpr auto strike_lightning = method<void(void* beam, void* from, flo
 inline constexpr auto clear_list = plain<void(void* list)>(0x403900);
 inline constexpr auto open_library = plain<addr(const char* path)>(0x401580);
 inline constexpr auto close_library = plain<void(addr)>(0x4016d0);
-inline constexpr auto load_figure = plain<addr(const char* path, uint32_t name, uint32_t new_name, int)>(0x4df920);
 inline constexpr auto set_bone_name = plain<void(addr skeleton, int, uint32_t name)>(0x45b790);
 
 // ---- missions
@@ -694,7 +677,6 @@ inline constexpr auto construct_voices = method<addr(addr, const char* name, con
 inline constexpr auto no_voices = method<bool(addr)>(0x6031c0);
 
 // ---- behaviours
-inline constexpr auto forget_behaviors = method<void(BehaviorLibrary*, uint32_t name)>(0x51f130);
 inline constexpr addr kBehaviorTable = 0x7bac44;           // virtual table of the class AIBehavior itself
 inline constexpr addr kDeleteRecord = 0x51ba40, kUpdateRecord = 0x51ba80, kCompareNumbers = 0x4043d0; // functions of the original
 inline BehaviorKind* behavior_kinds() { return guest::ptr<BehaviorKind>(0x8cb6d8); }
@@ -918,7 +900,6 @@ inline constexpr auto remove_zone = plain<void(uint32_t stream, const void* zone
 inline constexpr auto count_zones = plain<int(uint32_t stream)>(0x468690);
 inline constexpr auto place_of_stream = plain<const Vec*(uint32_t stream)>(0x468540);
 inline constexpr auto carries = method<int(addr things, uint32_t name)>(0x4d38e0);
-inline constexpr auto follow_path_with_camera = plain<addr(addr camera, addr path, addr look_path)>(0x4f8c90);
 inline addr camera_of_hero(void* hero) { return guest::ref<addr>(guest::ref<addr>(guest::to_guest(hero) + 0xcc) + 0xd8); }
 inline uint32_t teleport_places(int i) { return guest::ref<uint32_t>(0x7b9f9c + uint32_t(i) * 8); }
 inline void leave_level(uint32_t how) { guest::ref<uint32_t>(0x8c15e0) = 1, guest::ref<uint32_t>(0x823188) = how; }
@@ -961,15 +942,12 @@ inline constexpr auto show_text_for = plain<int(int, const char* text, uint32_t 
 inline constexpr auto unlock_next_level = plain<void()>(0x4df890);
 inline constexpr auto set_mission_won = plain<void(uint32_t)>(0x611e20);
 inline constexpr auto send_to_all = method<void(addr objects, uint32_t message, void* data)>(0x43ae50);
-inline constexpr auto end_music = plain<void(int, int, float)>(0x5ff880);
-inline constexpr auto end_sounds = plain<void(int, int, float)>(0x5ff6e0);
 inline constexpr auto set_speed_of_game = plain<void(float)>(0x4d7f50);
 inline constexpr auto show_result = plain<void(uint32_t lost)>(0x61a4f0);
 inline addr result_display() { return guest::ref<addr>(0x8ddb44); }
 inline uint32_t answer_of_player() { return guest::ref<uint32_t>(result_display() + 0x2c); }
 inline constexpr auto close_result = method<void(addr display)>(0x619d90);
 inline constexpr auto close_victory = plain<void()>(0x617970);
-inline constexpr auto somebody_speaks = plain<bool()>(0x602500);
 inline constexpr port::Original<addr()> kInputOfMenu = plain<addr()>(0x4d30e0);
 template <class T> T* input_of_menu() { return guest::ptr<T>(kInputOfMenu()); }
 inline constexpr auto show_all_objectives = method<void(void* manager)>(0x502b60);
@@ -1016,7 +994,6 @@ inline constexpr auto attach_sound = method<void(void*, void* entity)>(0x60aed0)
 inline constexpr auto name_sound = method<void(void* sound, uint32_t name, int, int)>(0x60abf0);
 inline constexpr auto sound_is_ready = method<int(void* sound)>(0x60a5c0);
 inline constexpr auto stop_point_sound = method<void(void*)>(0x504d60);
-inline constexpr auto nearest_listener = plain<addr(const Vec* place, float* distance)>(0x6011e0);
 inline constexpr auto place_of_listener = plain<const Vec*(uint32_t number)>(0x4657a0);
 inline constexpr auto set_slot_volume = method<void(addr slot, float)>(0x60a300);
 // ---- things that move and break, curtains, buttons, emitters
@@ -1094,7 +1071,6 @@ inline const char* damage_source_attribute() { return guest::ptr<const char>(gue
 inline const char* damage_type_attribute() { return guest::ptr<const char>(guest::ref<addr>(0x822fac)); }
 // ---- what a level needs
 inline constexpr auto release_memory = plain<void(void*)>(0x405ca0);
-inline constexpr auto allocate_scope = plain<addr(uint32_t bytes)>(0x4e2b10);
 inline Ptr<LoaderManager>& loader_manager() { return guest::ref<Ptr<LoaderManager>>(0x8c1850); }
 inline Ptr<Loader>& default_loader() { return guest::ref<Ptr<Loader>>(0x8c1854); }
 inline constexpr addr kLoaderTable = 0x7ae064, kDefaultLoaderTable = 0x7ae070, kLoaderManagerTable = 0x7ae0c0, kLoadScopeTable = 0x7ae07c, kLoadUpgradeScopeTable = 0x7ae088;
@@ -1126,7 +1102,6 @@ inline uint32_t player_spawn_type() { return guest::ref<uint32_t>(0x8c3ba0); }
 
 // ---- the loading screen
 inline LoadingScreen* loading_screen() { return guest::ptr<LoadingScreen>(0x8c15e8); }
-inline constexpr auto begin_loading_screen = method<int(LoadingScreen*, const char* file, const char* picture, uint32_t milliseconds, uint32_t has_hints, uint32_t)>(0x4d79f0);
 inline constexpr auto construct_gui_root = method<void(void*)>(0x430960);
 inline constexpr auto destruct_gui_root = method<void(void*)>(0x4309a0);
 inline constexpr auto set_progress = plain<int(addr callback, addr context, float)>(0x449ee0);
@@ -1161,7 +1136,6 @@ inline constexpr addr kChooseCollisions = 0x4d3800, kFoundDeathPlane = 0x4d4320,
 inline addr& level_animations() { return guest::ref<addr>(0x8c1830); }
 inline constexpr auto start_draw_heap = plain<void()>(0x4252a0), end_draw_heap = plain<void()>(0x425310);
 inline constexpr auto wake_skeletons = plain<void()>(0x41fb60);
-inline constexpr auto start_enemy_updates = plain<void()>(0x525180), end_enemy_updates = plain<void()>(0x51f900);
 inline constexpr auto create_projectiles = plain<void()>(0x4dac90), make_projectile_pools = plain<void()>(0x5a0390);
 inline void* level_globals() { return port::virtual_call<void*>(guest::ptr(guest::ref<addr>(0x8ca960)), 11); }
 inline constexpr auto link_animation_scripts = plain<void(addr tell, addr registry)>(0x424180);
@@ -1218,14 +1192,11 @@ inline constexpr addr kHeroType = 0x82303c;
 inline constexpr auto camera_below = method<addr(addr camera, addr behavior)>(0x5c0f30); // the one that comes back after it
 inline addr camera_behavior(addr camera) { return guest::ref<uint8_t>(camera + 0xf4) ? guest::ref<addr>(camera + 0xd0 + guest::ref<uint8_t>(camera + 0xf4) * 4) : 0; }
 inline constexpr auto end_camera_effects = method<void(addr camera)>(0x5c3170); // its shadow, its picture, what it made transparent
-inline constexpr auto start_enemy_groups = plain<void()>(0x52b280);
-inline constexpr auto read_globals = plain<void()>(0x4fa1d0);
 inline constexpr auto release_all_thrown = plain<void()>(0x421e80);
 inline constexpr auto apply_picture_tuning = plain<void()>(0x5a9910);
 inline constexpr auto release_file_buffer = plain<int()>(0x41f990);
 inline addr picture_of_loading() { return guest::ref<addr>(0x8bdd4c); }
 inline constexpr auto destroy_all_character_effects = plain<void()>(0x5a5170), end_all_projectiles = plain<void()>(0x4dadb0), destroy_projectile_pools = plain<void()>(0x5a02a0), destroy_projectiles = plain<void()>(0x4dafb0), destroy_target_register = plain<void()>(0x5e30b0);
-inline constexpr auto destroy_shared_targets = plain<void()>(0x519c90), destroy_behavior_library = plain<void()>(0x51f250);
 inline constexpr auto forget_object_names = plain<int()>(0x438cc0), forget_effect_places = plain<int()>(0x42d0c0);
 inline constexpr auto uncover_overlay = method<void(void*)>(0x61a0f0);
 inline constexpr auto set_next_front_end = plain<void(int32_t)>(0x611ca0);
@@ -1256,11 +1227,9 @@ inline uint32_t& language_of_program() { return guest::ref<uint32_t>(0x8bdd5c); 
 inline float& time_of_first_picture() { return guest::ref<float>(0x8bdd60); }
 inline constexpr auto language = plain<uint32_t()>(0x6d6400);
 inline constexpr auto start_script_scope = plain<void()>(0x409f10), end_script_scope = plain<void()>(0x409f80);
-inline constexpr auto load_sounds_of_mode = plain<void()>(0x5ffea0), finish_sounds_of_mode = plain<void()>(0x5ff330), forget_sounds_of_mode = plain<void()>(0x600270);
-inline constexpr auto new_ears_of_pad = plain<addr*(uint32_t pad)>(0x5ff560);
 inline constexpr auto end_all_scenes = plain<void()>(0x5e4af0), forget_scene = plain<void()>(0x424dc0), release_class_pools = plain<void()>(0x409960);
 inline constexpr auto end_players = plain<void()>(0x4013d0), end_animation_scripts = plain<void()>(0x423a30), end_scene_effects = plain<void()>(0x4231b0);
-inline constexpr auto end_sound_program = plain<void()>(0x5ff540), end_gui = plain<void()>(0x61b930), end_hero_values = plain<void()>(0x5fec70), end_effect_pictures = plain<void()>(0x41fad0);
+inline constexpr auto end_gui = plain<void()>(0x61b930), end_hero_values = plain<void()>(0x5fec70), end_effect_pictures = plain<void()>(0x41fad0);
 inline constexpr auto remove_frame_call = plain<void(addr)>(0x422ea0);
 inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, addr context, uint32_t kinds, addr file, uint32_t line)>(0x422e50);
 inline constexpr addr kUpdateEffectPictures = 0x4cdde0, kCoreFile = 0x7abb20;
@@ -1268,7 +1237,7 @@ inline constexpr auto update_effect_pictures = plain<void(float)>(0x420010);
 inline constexpr auto exchange_default_mode = plain<uint32_t(uint32_t)>(0x42d880);
 inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0), start_players = plain<void()>(0x4012a0), start_design_readers = plain<void()>(0x4256f0);
 inline constexpr auto read_effect_chunks = plain<int()>(0x42d070), read_material_chunks = plain<int()>(0x42be40);
-inline constexpr auto start_hero_values = plain<void()>(0x5fed30), start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_sounds = plain<void()>(0x5ffb00), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
+inline constexpr auto start_hero_values = plain<void()>(0x5fed30), start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
 inline constexpr auto load_tuning = method<int(void* table, const char* path, uint32_t*)>(0x426d60);
 inline void* tuning_of_program() { return guest::ptr(0x8bddb0); }
 inline uint32_t& tuning_is_made() { return guest::ref<uint32_t>(0x8c05b8); }
@@ -1291,8 +1260,6 @@ inline constexpr auto remove_action_class = plain<void(addr name)>(0x409c20);
 struct CommandLine { addr options; uint32_t count; };
 inline constexpr addr kCommandOptions = 0x7ab070;
 inline constexpr auto read_command_line = method<void(CommandLine*, uint32_t count, addr words)>(0x5c0c30);
-inline constexpr auto start_time_log = plain<void(const char* file, float seconds)>(0x4d8100);
-inline constexpr auto end_time_log = plain<void()>(0x4d81a0);
 inline constexpr auto step_camera = method<void(addr camera, float dt)>(0x5c27c0);
 inline constexpr auto update_console = plain<void(float dt)>(0x61bc20);
 inline constexpr auto loading_picture_shown = plain<int()>(0x424dd0);
@@ -1328,13 +1295,109 @@ inline constexpr auto set_object_matrix = plain<void(addr object, const Matrix*)
 inline constexpr auto scene_object_of = plain<addr(addr object, uint32_t makes)>(0x458500);
 inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db090);
 inline constexpr auto find_effect_of_level = plain<addr(uint32_t name)>(0x40bcf0);
+// ---- the loading screen begins
+struct LoadingTime { uint32_t level; float with_hints, without; }; // seconds
+inline std::span<const LoadingTime> loading_times() { return {guest::ptr<const LoadingTime>(0x824808), 34}; }
+inline bool picture_is_wide() { return guest::ref<uint32_t>(0x85cdb0) != 0; }
+inline constexpr addr kShowLoading = 0x4d79e0;
+
+// ---- cloth that hangs on a figure, made by the files of the figure
+inline constexpr auto create_figure_cloth = plain<ClothFigure*(addr model, addr asset, uint32_t name)>(0x42bfe0);
+inline constexpr auto cloth_by_name = plain<addr(addr asset, uint32_t name)>(0x42bfa0);
+inline constexpr auto place_cloth_point = plain<void(ClothFigure*, addr point)>(0x4285b0);
+inline constexpr auto set_cloth_stiffness = plain<void(ClothFigure*, float)>(0x42cb90);
+inline constexpr auto update_model = plain<void(addr model)>(0x4589d0);
+
+// ---- the way that an animation walks
+inline constexpr auto find_tracks = plain<void(addr animation, void* to, uint32_t bone)>(0x41b700);
+inline constexpr auto sample_turn = plain<void(void* tracks, float time, Vec* to)>(0x41b780);
+inline constexpr auto sample_place = plain<void(void* tracks, float time, Vec* to)>(0x41b7c0);
+inline constexpr auto last_run = plain<uint32_t(addr model)>(0x403370);
+
+// ---- the menus of a film in the program's own format; its names come from the film
+inline constexpr auto close_pictures_of_menu = plain<void()>(0x60d600), update_film = plain<void()>(0x60db80), prepare_film = plain<void()>(0x60dfc0);
+inline constexpr auto set_dialog_handler = plain<void(addr code, void* context)>(0x60d590);
+inline constexpr addr kAskDialog = 0x4e2fa0;
+inline constexpr auto construct_film = method<void(void*)>(0x611530);
+inline constexpr auto destruct_film = method<void(void*)>(0x6111e0);
+inline constexpr auto close_film = method<void(void*)>(0x6117d0);
+inline constexpr auto create_film = method<void(void*)>(0x6115c0);
+inline constexpr auto open_film = method<void(void*, uint32_t, uint32_t)>(0x6113f0);
+inline constexpr auto step_film = method<void(void*, float)>(0x611910);
+inline constexpr auto widen = plain<uint32_t(void* to, const char* from)>(0x611180);
+inline constexpr auto compare_text = plain<int(const char*, const char*)>(0x6d3c50);
+inline constexpr auto insert_texts = plain<void(char* to, const char* from)>(0x407350);
+inline constexpr auto picture_set_of_menu = plain<addr()>(0x432540);
+inline constexpr auto forget_physics_of_menu = plain<void()>(0x41d450);
+inline constexpr auto set_camera_kind_of = plain<void(addr camera, uint32_t)>(0x40e8f0);
+inline constexpr auto prepare_menu_camera = method<void(addr camera, uint32_t)>(0x5c1bd0);
+struct Colour { uint8_t red, green, blue, alpha; };
+inline constexpr auto set_background_colour = plain<void(addr target, const Colour*)>(0x40f560);
+inline constexpr auto set_fog_colour = plain<void(addr target, const Colour*)>(0x40f580);
+inline constexpr auto set_far = plain<float(addr target, float)>(0x40edb0);
+inline constexpr auto set_fog_near = plain<float(addr target, float)>(0x40f5a0);
+inline constexpr auto set_fog_far = plain<float(addr target, float)>(0x40f5c0);
+inline constexpr auto set_fog_kind = plain<void(addr target, uint32_t)>(0x40f5e0);
+inline constexpr auto keep_fog = plain<void(addr target)>(0x40f810);
+inline float& far_of_camera() { return guest::ref<float>(0x8d632c); }
+inline const Vec& zero_place() { return guest::ref<Vec>(0x4aaf480); }
+inline constexpr addr kNoTurn = 0x85ce80, kFrontEndTable = 0x7b5c20, kEmptyFrontEndTable = 0x7b5c08;
+// ---- the engine's questions at the start and the end
+inline constexpr auto allocate_aligned = plain<void*(uint32_t alignment, uint32_t bytes, uint32_t kind, const char* name)>(0x405c20);
+inline constexpr auto allocate_zeroed = plain<void*(uint32_t count, uint32_t bytes, uint32_t kind, const char* name)>(0x405be0);
+inline constexpr auto resize = plain<void*(void*, uint32_t bytes, uint32_t kind, const char* name)>(0x405c60);
+struct MemoryHooks { addr allocate, allocate_aligned, release, resize, allocate_zeroed; };
+inline MemoryHooks& memory_hooks() { return guest::ref<MemoryHooks>(0x4aaf3cc); }
+inline constexpr MemoryHooks kMemoryHooks{0x4d7cc0, 0x4d7ce0, 0x4d7d00, 0x4d7d10, 0x4d7d30};
+inline uint32_t european_version() { return guest::ref<uint32_t>(0x8bdd68); }
+inline uint32_t french_version() { return guest::ref<uint32_t>(0x8bdd6c); } // INFERENCE
+inline StepLog& step_log() { return guest::ref<StepLog>(0x8c391c); }
+inline uint8_t* logged_steps() { return guest::ptr<uint8_t>(0x8c191c); }
+inline constexpr auto write_file = plain<uint32_t(void*, const void*, uint32_t bytes, addr done)>(0x406a40);
+
+// ---- small things
+inline constexpr addr kSceneEventTable = 0x7ab2c8, kFunctionTable = 0x7b874c, kGlobalsTable = 0x7b88cc;
+inline Ptr<zge::Pool>& function_memory() { return guest::ref<Ptr<zge::Pool>>(0x8ca954); }
+inline Ptr<Globals>& created_globals() { return guest::ref<Ptr<Globals>>(0x8ca960); }
+inline constexpr auto update_sound_loop = method<void(void*, addr settings, float, const Vec* place, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x608460);
+inline constexpr auto parts_of_model = plain<addr(addr model)>(0x45b750);
+inline constexpr auto move_emitter = plain<void(addr emitter, const Matrix*)>(0x4416f0);
+inline constexpr auto set_turn_of_bone = plain<void(void* bone, const Vec*)>(0x41a4e0), set_place_of_bone = plain<void(void* bone, const Vec*)>(0x41a520);
+inline constexpr auto remove_camera_behavior = method<void(addr camera, void* behavior)>(0x5c1410), add_camera_behavior = method<void(addr camera, void* behavior)>(0x5c1330);
+inline constexpr auto construct_spline_camera = method<void*(void*, addr camera, addr path, addr look_path)>(0x5c9510);
+inline constexpr addr kCameraBehaviorType = 0x822470, kSplineCameraType = 0x825854;
+inline Ptr<SharedTargetList>& shared_targets() { return guest::ref<Ptr<SharedTargetList>>(0x8cb4d0); }
+inline constexpr auto construct_enemy_list = method<void(void*)>(0x5e2100), destruct_enemy_list = method<void(void*)>(0x5e2720);
+inline addr& enemy_update_call() { return guest::ref<addr>(0x8cc22c); }
+inline constexpr addr kUpdateEnemyPoses = 0x521360, kAIEntityFile = 0x7bb2e0, kDestroyTree = 0x51f0f0;
+inline constexpr auto place_property = plain<void(addr properties, int kind, uint32_t at, Vec* to)>(0x434a40);
+inline constexpr addr kEnemyAreaTable = 0x7bb9b4;
+inline constexpr auto add_area_to_spawner = method<uint8_t(void* spawner, void* area)>(0x537130);
+inline constexpr addr kRagdollDeathTable = 0x7bc588;
+inline float ragdoll_fade_time() { return guest::ref<float>(0x8cccc0); }
+inline float ragdoll_duration() { return guest::ref<float>(0x8ccca8); }
+
+// ---- events of scenes
+inline constexpr auto object_of_scene = method<addr(addr scene, void* event, uint32_t name)>(0x5e4b30);
+inline constexpr addr kPointSoundType = 0x826b40;
+inline constexpr auto end_source = method<void(addr source)>(0x4f8560);
+inline constexpr auto add_color_set = plain<void(const void* set)>(0x5b1f90), add_color_effect = plain<void(const void* instruction)>(0x5b2030);
+inline constexpr auto start_color_effect = plain<void(uint32_t name)>(0x5b1eb0);
+inline constexpr auto change_color_effect = plain<void(uint32_t name, uint32_t setting, float seconds, uint32_t next)>(0x5b1ef0);
+inline uint32_t& colors_are_locked() { return guest::ref<uint32_t>(0x8d84d0); }
+inline constexpr auto construct_emit_event = method<void(void*, addr track, float frame, uint32_t name, uint32_t on)>(0x4790f0);
+inline constexpr auto construct_visible_event = method<void(void*, addr track, float frame, uint32_t name, uint32_t on, uint32_t part)>(0x4792a0);
+inline constexpr auto fire_emit_event = method<void(void*, addr scene)>(0x479270), fire_visible_event = method<void(void*, addr scene)>(0x479420);
 } // namespace original
 
 namespace text {
 inline constexpr OriginalText kNoText{0x7f7c8a};
 inline constexpr OriginalText kNoLevelName{0x7adfec};
 inline constexpr OriginalText kHintText{0x7ae5c8}, kLoadingBarWidth{0x7ae5a4}, kLoadingScreenFile{0x7ab688}, kGameName{0x7ac1c0}, kInGameFile{0x7ac1b4}, kPauseFile{0x7ac1a8}, kDebugFile{0x7ac19c}, kPauseMenuFile{0x7ac18c},
-    kCommonLoads{0x7ac16c}, kHideRadar{0x7ac150}, kShowRadar{0x7ac134}, kCommon{0x7add6c}, kLoadsOfLevel{0x7add74}, kTuningOfLevel{0x7add28}, kObjectivesOfLevel{0x7add14}, kTuningFile{0x7abb44}, kShellLoads{0x7ab66c}, kTimeLog{0x7abb58}, kAnimationTimes{0x7ab038}, kWholeNumber{0x7f92ec}, kNumber{0x7f9538};
+    kCommonLoads{0x7ac16c}, kHideRadar{0x7ac150}, kShowRadar{0x7ac134}, kCommon{0x7add6c}, kLoadsOfLevel{0x7add74}, kTuningOfLevel{0x7add28}, kObjectivesOfLevel{0x7add14}, kTuningFile{0x7abb44}, kShellLoads{0x7ab66c}, kTimeLog{0x7abb58}, kAnimationTimes{0x7ab038}, kPositionX{0x7ae65c}, kDirectAllocate{0x7ae668}, kDirectAligned{0x7ae684}, kDirectResize{0x7ae6a4}, kDirectZeroed{0x7ae6c0},
+    kFrenchPicture{0x7ae6dc}, kSpanishPicture{0x7ae6fc}, kItalianPicture{0x7ae71c}, kAmericanPicture{0x7ae73c}, kEuropeanPicture{0x7ae758}, kScopeLabel{0x7b5b6c}, kBarMostWidth{0x7ae634}, kHintFrameVisible{0x7ae61c}, kHintsVisible{0x7ae60c},
+    kBarBottomVisible{0x7ae5f4}, kBarTopVisible{0x7ae5dc}, kFes{0x7abfc4}, kSwitchScreen{0x7b5c74}, kClosePopup{0x7b5c90}, kDialogResponse{0x7b5bb8}, kBootFinished{0x7b5c34}, kConsole{0x7b5c54}, kLanguage{0x7b5cb0},
+    kDialogTitle{0x7b5dc0}, kDialogPrompt{0x7b5da4}, kButtonText1{0x7b5d84}, kButtonText2{0x7b5d64}, kDefaultButton{0x7b5d40}, kDialogType{0x7b5d20}, kReopenPopup{0x7b5cfc}, kPopup{0x7b5ce4}, kWholeNumber{0x7f92ec}, kNumber{0x7f9538};
 inline constexpr OriginalText kPauseMenu{0x7ac25c}, kCutSceneLetterBox{0x7ac248}, kFov{0x7ac23c}, kMotionBlur{0x7ac230}, kScreenWidth{0x7ac280}, kScreenHeight{0x7ac270}, kSize{0x7ac268}, kTime{0x7ac28c},
     kFadeScreenVisible{0x7ac294}, kBottomRightAlpha{0x7ac2a8}, kBottomLeftAlpha{0x7ac2cc}, kTopRightAlpha{0x7ac2f0}, kTopLeftAlpha{0x7ac310}, kFadeInTimeProperty{0x7ac360}, kFadeOutTimeProperty{0x7ac354},
     kFadeOutIsDone{0x7ac37c}, kFadeInIsDone{0x7ac36c};

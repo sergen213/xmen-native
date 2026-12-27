@@ -1,3 +1,6 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
+#include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/pads.h"
 #include "world/player.h"
@@ -141,14 +144,14 @@ int begin_halt() {
     old::speed_before_halt() = old::effect_speed();
     old::stop_physics();
     set_speeds(0);
-    old::fade_music(0, 1, -1.0f);
+    fade_effects(0, 1, -1.0f);
     return 1;
 }
 void end_halt() {
     old::pads()[0].flags |= 0x15;
     old::go_on_with_physics();
     set_speeds(old::speed_before_halt());
-    old::fade_music(1, 1, -1.0f);
+    fade_effects(1, 1, -1.0f);
 }
 int step_halt(float dt) {
     if (old::controller_is_missing() && objectives()->fade_is_over) {
@@ -185,7 +188,7 @@ x87 time_speed() { return old::game_time().speed; }
 void set_time_factor(float v) { old::game_time().factor = v; }
 int step_time(float dt) {
     auto& t = old::game_time();
-    old::note_step_time(dt);
+    StepLog::add(dt);
     t.all = t.all + x87(dt);
     const x87 step = old::tuned_time_speed() * x87(dt) * t.factor;
     t.step = step;
@@ -240,7 +243,7 @@ const char* text_of_level(uint32_t which) {
 MissionInfo* mission_info(void*, uint32_t mission) { return &old::missions()[uint8_t(mission)]; }
 uint32_t level_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].level; }
 Ptr<const char>* texts_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].texts; }
-uint32_t unknown_20_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].unknown_20; }
+uint32_t hero_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].hero; }
 uint8_t mission_count() { return kMissions; }
 uint8_t mission_of_level(void*, uint32_t level) {
     for (uint32_t i = 0; i < kMissions; ++i) if (old::missions()[i].level == level) return uint8_t(i);

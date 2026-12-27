@@ -110,11 +110,11 @@ void multiman_pool_event(void* damageable, uint32_t, uint32_t what) {
     if (what == 0) reabsorb_copies(e);
     else if (what == 2 && !HealthPools::is_active(pools_of(e), kStrength)) send_script_message(0xb98b3b4, e);
 }
-int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
+int damage_multiman(addr self, Damage* damage, uint32_t damaged) {
     AIEntity* const e = guest::ptr<AIEntity>(self - offsetof(AIEntity, damage_interface));
     if (e->call<int>(35) && e->call<int>(35) != 2) return 0;
     const float health = port::virtual_call<float>(guest::ptr(self), 1, 0);
-    const int result = damage_entity(self, damage, unknown);
+    const int result = damage_entity(self, damage, damaged);
     if (e->call<int>(35) == 2) {
         choose_multiman_phase(e);
         if (is_dead(e)) reabsorb_copies(e);
@@ -131,7 +131,7 @@ int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
             port::Temporary<Damage> deadly;
             *deadly = *damage;
             deadly->amount = port::virtual_call<x87>(interface, 2, 0) + deadly->amount;
-            port::virtual_call<int>(interface, 0, &*deadly, unknown);
+            port::virtual_call<int>(interface, 0, &*deadly, damaged);
         } else change_pool(pools_of(boss), amount, 0);
     }
     return result;
@@ -240,13 +240,13 @@ int ask_sabretooth(Sabretooth* e, uint32_t question) {
 x87 slow_motion_of_sabretooth(Sabretooth* e) { return original::slow_motion(e->phase); }
 
 // ---- magic
-MagicAttack* construct_magic(MagicAttack* m, AIEntity* owner, uint32_t attack, uint32_t effect, uint32_t unknown_10, uint32_t unknown_14) {
+MagicAttack* construct_magic(MagicAttack* m, AIEntity* owner, uint32_t attack, uint32_t effect, uint32_t director, uint32_t first_director) {
     m->owner = to_ptr(owner);
     m->attack = attack;
     m->effect_name = effect;
     m->table = original::kMagicTable;
-    m->unknown_10 = unknown_10;
-    m->unknown_14 = unknown_14;
+    m->director = director;
+    m->first_director = first_director;
     return m;
 }
 void destruct_magic(MagicAttack* m) { m->table = original::kMagicTable; }
@@ -302,9 +302,9 @@ void quake(QuakeAttack* q, const Vec* place) {
         damage->type = 8;
         damage->from = to_ptr(owner);
         damage->impact = to_ptr(&*impact);
-        impact->unknown_40 = 1;
+        impact->always_1 = 1;
         impact->hit_name = name_hash(0, "HeavyFinish");
-        impact->unknown_4c = name_hash(0, "LightningStrike");
+        impact->attack_name = name_hash(0, "LightningStrike");
         known->push_back(at);
         port::virtual_call<int>(victim, 0, &*damage, 0);
     }

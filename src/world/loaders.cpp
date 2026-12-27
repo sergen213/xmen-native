@@ -39,7 +39,7 @@ Loader* Loader::destroy_default(Loader* l, uint32_t with_memory) {
 
 LoaderManager* LoaderManager::create() {
     constexpr uint32_t kDefault = name_hash(0, "Default");
-    auto* const m = guest::ptr<LoaderManager>(old::allocate_scope(sizeof(LoaderManager)));
+    auto* const m = guest::ptr<LoaderManager>(allocate_scope(sizeof(LoaderManager)));
     if (m) {
         m->tag = name_hash(0, "Loads");
         m->flags &= ~Loader::IsKnown;
@@ -130,5 +130,9 @@ uint8_t LoadScope::read_upgrade(LoadScope* s, XmlDocument* xml, void*, void* con
     const uint32_t hero = old::profile_index_of(old::hero_kind()), learnt = old::learnt_powers()[power + hero * kPowersOfHero];
     const Attribute file(xml, kFiles[std::min(learnt, 4u)]), loader(xml, "loader");
     return load_with(s->manager.get(), loader.hash(), file.get(), context);
+}
+addr allocate_scope(uint32_t bytes) {
+    constexpr uint32_t kXml = 0x203;                      // kind of memory
+    return old::allocate_named(bytes, kXml, text::kScopeLabel);
 }
 } // namespace xmn::world
