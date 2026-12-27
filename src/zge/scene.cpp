@@ -149,7 +149,6 @@ int hide_child(SceneObject* o, const uint32_t* hidden) {
 }
 void hide(SceneObject* o, uint32_t hidden) { hide_child(o, &hidden); }
 
-namespace {
 // Tells the object where it is in the world.
 void place_in_world(SceneObject* o, Matrix* parent) {
     const SceneFamily& f = *o->family;
@@ -169,7 +168,6 @@ void place_in_world(SceneObject* o, Matrix* parent) {
     *q = quaternion_of(world);
     if (o->type && o->type->turned) o->type->turned(o, &*q);
 }
-} // namespace
 int update_child(SceneObject* o, Matrix* parent) {
     place_in_world(o, parent);
     if (o->type && o->type->updated) o->type->updated(o);

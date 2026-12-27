@@ -301,29 +301,29 @@ void GameCamera::start() {
     uint32_t mode = unknown_mode(c);
     float far = 1000, fog_near = 170, fog_far = 250, unknown_7c = 1;
     uint8_t unknown_2e0 = 1;
-    if (const Vector* const globals = find_place("Globals"_id, 0, 0)) {
-        const uint32_t p = guest::ref<uint32_t>(guest::to_guest(globals) + 0x38);
-        color_property(p, kColors, 4, &colors->background);
-        color_property(p, kColors, 8, &colors->fog);
-        color_property(p, kColors, 0x64, &colors->other);
-        mode = flag_property(p, kBytes, 0x68);
-        fog_near = float(number_property(p, kNumbers, 0x10));
-        fog_far = float(number_property(p, kNumbers, 0x14));
-        far = float(number_property(p, kNumbers, 0x18));
-        unknown_7c = float(number_property(p, kNumbers, 0x7c));
-        unknown_2e0 = has_property(p, kBits, 0x2e0);
-        reinterpret_cast<uint8_t*>(&colors->fog)[3] = uint8_t(whole(number_property(p, kNumbers, 0xc)));
+    if (const zge::ScenePoint* const globals = zge::find_place("Globals"_id, 0, 0)) {
+        const uint32_t p = globals->values;
+        zge::color_property(p, kColors, 4, &colors->background);
+        zge::color_property(p, kColors, 8, &colors->fog);
+        zge::color_property(p, kColors, 0x64, &colors->other);
+        mode = zge::flag_property(p, kBytes, 0x68);
+        fog_near = float(zge::number_property(p, kNumbers, 0x10));
+        fog_far = float(zge::number_property(p, kNumbers, 0x14));
+        far = float(zge::number_property(p, kNumbers, 0x18));
+        unknown_7c = float(zge::number_property(p, kNumbers, 0x7c));
+        unknown_2e0 = zge::has_property(p, kBits, 0x2e0);
+        reinterpret_cast<uint8_t*>(&colors->fog)[3] = uint8_t(whole(zge::number_property(p, kNumbers, 0xc)));
         if (depth_of_field) {
             remove_screen_effect(depth_of_field);
             depth_of_field = 0;
         }
-        const x87 depth = number_property(p, kNumbers, 0x6c);
+        const x87 depth = zge::number_property(p, kNumbers, 0x6c);
         unknown_10c = float(depth);
         unknown_10c = depth < kOne ? depth > kZero ? float(depth) : 0 : 1;
-        unknown_110 = float(number_property(p, kNumbers, 0x70));
-        unknown_114 = float(number_property(p, kNumbers, 0x74));
-        color_property(p, kColors, 0x78, &unknown_118);
-        if (has_property(p, kBits, 0x2e1)) start_depth_of_field(this);
+        unknown_110 = float(zge::number_property(p, kNumbers, 0x70));
+        unknown_114 = float(zge::number_property(p, kNumbers, 0x74));
+        zge::color_property(p, kColors, 0x78, &unknown_118);
+        if (zge::has_property(p, kBits, 0x2e1)) start_depth_of_field(this);
     }
     if (mode > 2) mode = 1;
     set_unknown_5c(c, &colors->background);

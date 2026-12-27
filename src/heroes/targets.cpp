@@ -221,7 +221,7 @@ uint32_t EnemyList::accepts(Targetable* t) {
     constexpr uint32_t kForEnemies = 0x135;
     if (!port::virtual_call<uint32_t>(t, 1) || cast(t, kTargetableType, type_of(Kind::Button))) return 0;
     void* const thing = cast(t, kTargetableType, type_of(Kind::Target));
-    return !thing || has_property(port::virtual_call<uint32_t>(thing, 12), 1, kForEnemies);
+    return !thing || zge::has_property(port::virtual_call<uint32_t>(thing, 12), 1, kForEnemies);
 }
 EnemyEntry* EnemyList::make(Targetable* t) {
     EnemyEntry* const e = static_cast<EnemyEntry*>(zge::operator_new(sizeof(EnemyEntry)))->construct(t);
@@ -289,7 +289,7 @@ uint32_t IcemanList::accepts(Targetable* t) {
     void* const e = port::virtual_call<void*>(t, 1);
     if (!e || cast(e, kEntityType, type_of(Kind::Character))) return 0;
     void* const thing = cast(e, kEntityType, type_of(Kind::Target));
-    return !thing || has_property(port::virtual_call<uint32_t>(thing, 12), 1, kForIceman);
+    return !thing || zge::has_property(port::virtual_call<uint32_t>(thing, 12), 1, kForIceman);
 }
 void IcemanList::prepare() {
     read_bone_place(hero.get(), "Neck"_id, &neck);

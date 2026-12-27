@@ -225,9 +225,9 @@ int found_death_plane(addr, void*) {
 uint32_t hero_of_spawn(uint32_t hero) {
     constexpr uint32_t kByLevel = 9;
     if (hero != kByLevel) return hero;
-    const addr spawn = old::find_level_object(name_hash(0, "SPAWN"), 0x6da4725, 0);
-    if (!spawn || !guest::ref<addr>(spawn + 0x38)) return hero;
-    return old::byte_property(guest::ref<addr>(spawn + 0x38), 2, 0);
+    const zge::ScenePoint* const spawn = zge::find_place(name_hash(0, "SPAWN"), 0x6da4725, 0);
+    if (!spawn || !spawn->values) return hero;
+    return zge::flag_property(spawn->values, 2, 0);
 }
 void choose_collisions(addr filter) {
     struct Pair { uint32_t layers, with; };
@@ -383,7 +383,7 @@ void Level::open(Level* l) {
     show_loading_step();
     old::finish_picture_set(l->textures[0]);
     if (const addr globals = guest::to_guest(old::level_globals())) {
-        l->death_height = float(-x87(old::float_property(globals, 5, 0x60)));
+        l->death_height = float(-x87(zge::number_property(globals, 5, 0x60)));
         l->has_death_height = 1;
     }
     old::has_death_plane() = 0;

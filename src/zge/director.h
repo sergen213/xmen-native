@@ -2,6 +2,7 @@
 // Directors: small scripts that move objects, effects and animations of the scene over time. Files "AnimScripts" define them, a library for
 // each file; the game starts instances of them.
 #include "zge/containers.h"
+#include "zge/effect_order.h"
 #include "zge/math.h"
 #include "zge/xml.h"
 
@@ -114,11 +115,11 @@ struct Effect {
     uint8_t unknown_90, changed;
     uint8_t unknown_92[2];
     uint32_t unknown_94[3];
-    addr containers;                                    // +a0
-    uint32_t unknown_a4[32];
+    Held held;                                          // +a0: it hangs on a holder
+    uint32_t unknown_ac[30];
     Ptr<Ptr<Effect>> holder;                            // +124; whoever points here
 };
-static_assert(offsetof(Effect, changed) == 0x91 && offsetof(Effect, containers) == 0xa0 && offsetof(Effect, holder) == 0x124);
+static_assert(offsetof(Effect, changed) == 0x91 && offsetof(Effect, held) == 0xa0 && offsetof(Effect, holder) == 0x124);
 SceneObject* create_effect_object(EffectObject*, Effect*); // its part
 EffectObject* destroy_effect_object(EffectObject*, uint32_t with_memory);
 

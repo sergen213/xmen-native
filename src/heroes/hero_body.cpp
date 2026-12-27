@@ -267,7 +267,7 @@ void create(Hero* h) {
     std::memset(guest::ptr<void>(guest::to_guest(h->mover.get()) + 0x300), 0, 0x40);
     *index_of_present_hero = index_of(h->who);
     h->set_health(float(h->health.maximum()));
-    if (const Vector* const start = find_place("Spawn"_id, h->start_place, 0)) h->respawn_with(start, reinterpret_cast<const Quaternion*>(start + 1), 0);
+    if (const zge::ScenePoint* const start = zge::find_place("Spawn"_id, h->start_place, 0)) h->respawn_with(&start->place, &start->turn, 0);
     else port::virtual_call<void>(h, 81, kOrigin, kIdentity, 0u);
     add_to_scene(scene_objects(), h);
     h->remembered_axes = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
@@ -317,7 +317,7 @@ void make_cloth(Hero* h) {
     original::set_model_turn(h->model(), &*turned);
 }
 void respawn_at(Hero* h, uint32_t place, uint32_t reason) {
-    if (const Vector* const at = original::find_place("Spawn"_id, place ? place : h->start_place, 0)) h->respawn_with(at, reinterpret_cast<const Quaternion*>(at + 1), reason);
+    if (const zge::ScenePoint* const at = zge::find_place("Spawn"_id, place ? place : h->start_place, 0)) h->respawn_with(&at->place, &at->turn, reason);
     else port::virtual_call<void>(h, 81, original::kOrigin, original::kIdentity, reason);
 }
 void respawn_near(Hero* h, uint32_t reason) {
@@ -357,16 +357,16 @@ void shoot_beams(Hero* h, uint32_t name) {         // the objects are a list: ea
         const auto data = [&] { return port::virtual_call<uint32_t>(o, 11); };
         const port::Temporary<Beam> b;
         b->model = h->model();
-        b->unknown_08 = original::whole_property(data(), 4, 4);
-        b->unknown_04 = original::whole_property(data(), 4, 0);
-        b->unknown_0c = original::flag_property(data(), 2, 8);
-        b->unknown_0d = original::flag_property(data(), 2, 9);
-        b->unknown_0e = original::flag_property(data(), 2, 10);
-        b->unknown_10 = float(original::number_property(data(), 5, 0xc));
-        b->unknown_14 = float(original::number_property(data(), 5, 0x10));
-        b->unknown_18 = float(original::number_property(data(), 5, 0x14));
+        b->unknown_08 = zge::whole_property(data(), 4, 4);
+        b->unknown_04 = zge::whole_property(data(), 4, 0);
+        b->unknown_0c = zge::flag_property(data(), 2, 8);
+        b->unknown_0d = zge::flag_property(data(), 2, 9);
+        b->unknown_0e = zge::flag_property(data(), 2, 10);
+        b->unknown_10 = float(zge::number_property(data(), 5, 0xc));
+        b->unknown_14 = float(zge::number_property(data(), 5, 0x10));
+        b->unknown_18 = float(zge::number_property(data(), 5, 0x14));
         original::shoot_beam(&*b);
-        name = uint32_t(original::whole_property(data(), 4, 0x18));
+        name = uint32_t(zge::whole_property(data(), 4, 0x18));
     }
 }
 }

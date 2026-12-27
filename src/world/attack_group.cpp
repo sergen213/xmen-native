@@ -37,8 +37,8 @@ AttackGroup* construct_group(AttackGroup* g, const char* name, const void* sourc
     g->spawners_in_use = AttackGroup::kSpawners;
     g->has_met_target = 0;
     const addr properties = original::properties_of(g);
-    g->active = original::flag_property(properties, 1, 0);
-    g->fights = original::flag_property(properties, 1, 1);
+    g->active = zge::has_property(properties, 1, 0);
+    g->fights = zge::has_property(properties, 1, 1);
     for (auto& m : g->members) m = {};
     for (addr& o : g->owned) o = 0;
     for (auto& p : g->places) p.spawner = {}, p.done = 0;
@@ -49,8 +49,8 @@ AttackGroup* construct_group(AttackGroup* g, const char* name, const void* sourc
     g->cleared_488 = g->fighting = 0;
     g->next_started = g->next_starts = 0;
     g->time_to_next = 0;
-    g->next_group = original::number_property(properties, 4, 4);
-    g->next_at = original::number_property(properties, 4, 8);
+    g->next_group = zge::whole_property(properties, 4, 4);
+    g->next_at = zge::whole_property(properties, 4, 8);
     g->shares_spawns = g->may_start_next = g->runs = 1;
     g->over = 0;
     g->cleared_5b0[0] = g->cleared_5b0[1] = 0;
@@ -123,8 +123,8 @@ void reset_group(AttackGroup* g) {
         p.spawner->call<void>(39);
     }
     const addr properties = g->properties();
-    g->active = original::flag_property(properties, 1, 0);
-    g->fights = original::flag_property(properties, 1, 1);
+    g->active = zge::has_property(properties, 1, 0);
+    g->fights = zge::has_property(properties, 1, 1);
     g->has_met_target = g->next_starts = g->next_started = g->over = 0;
     g->may_start_next = 1;
 }
@@ -202,7 +202,7 @@ void add_member(AttackGroup* g, AIEntity* e) {
     if (g->fights && e) e->behaviors->mask |= kFightMask;
 }
 static void show_end(AttackGroup* g) {
-    const uint32_t name = original::number_property(g->properties(), 4, 0x10);
+    const uint32_t name = zge::whole_property(g->properties(), 4, 0x10);
     const addr definition = name ? original::find_transition(name) : 0;
     if (!definition) return;
     const addr memory = original::effect_memory(0xb0);
@@ -276,7 +276,7 @@ void prepare_next_group(AttackGroup* g) {
         if (!p.spawner) continue;
         if (p.spawner->call<int32_t>(53) > g->next_at) return; // asks only the first spawner
         g->next_starts = 1;
-        g->time_to_next = original::float_property(g->properties(), 5, 0xc);
+        g->time_to_next = zge::number_property(g->properties(), 5, 0xc);
         return;
     }
 }

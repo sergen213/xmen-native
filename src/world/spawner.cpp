@@ -23,7 +23,7 @@ namespace old = original;
 enum Kind : int { Bytes = 2, Bits = 1, Numbers = 4, Floats = 5 }; // of properties
 addr properties(Spawner* s) { return s->call<addr>(Spawner::Properties); }
 addr properties(const zge::SceneObject* point) { return old::properties_of_object(point); }
-uint32_t bit(addr from, uint32_t number) { return old::flag_property(from, Bits, number) ? 1 : 0; }
+uint32_t bit(addr from, uint32_t number) { return zge::has_property(from, Bits, number) ? 1 : 0; }
 addr new_effect(uint32_t name) {
     const addr definition = name ? old::find_effect(name) : 0;
     if (!definition) return 0;
@@ -54,13 +54,13 @@ int add_spawn_point(zge::SceneObject* object, void* spawner) {
     return 1;
 }
 int Spawner::may_use(Spawner* s, const Point* p) {
-    if (!p->enabled || p->uses >= old::number_property(properties(p->object.get()), Numbers, 4)) return 0;
+    if (!p->enabled || p->uses >= zge::whole_property(properties(p->object.get()), Numbers, 4)) return 0;
     return s->checks_room ? s->call<int>(HasRoom, p->object) : 1;
 }
 zge::SceneObject* Spawner::choose_point(Spawner* s) {
     enum : uint8_t { InTurn, Random };
     if (!s->point_count) return nullptr;
-    switch (old::byte_property(properties(s), Bytes, 0x40)) {
+    switch (zge::flag_property(properties(s), Bytes, 0x40)) {
     case InTurn: return s->call<zge::SceneObject*>(NextPoint);
     case Random: return s->call<zge::SceneObject*>(RandomPoint);
     default: return nullptr;
@@ -107,10 +107,10 @@ void switch_point(Spawner* s, uint32_t name, uint32_t on) {
 void Spawner::enable_point(Spawner* s, uint32_t name) { switch_point(s, name, 1); }
 void Spawner::disable_point(Spawner* s, uint32_t name) { switch_point(s, name, 0); }
 void Spawner::show_point(Spawner*, zge::SceneObject* point) {
-    if (const addr effect = new_effect(old::number_property(properties(point), Numbers, 8))) start_effect_on(effect, guest::to_guest(point));
+    if (const addr effect = new_effect(zge::whole_property(properties(point), Numbers, 8))) start_effect_on(effect, guest::to_guest(point));
 }
 void Spawner::show(Spawner* s) {
-    if (const addr effect = new_effect(old::number_property(properties(s), Numbers, 0x44))) start_effect_on(effect, s->call<addr>(6));
+    if (const addr effect = new_effect(zge::whole_property(properties(s), Numbers, 0x44))) start_effect_on(effect, s->call<addr>(6));
 }
 
 // ---- creation and end
@@ -127,14 +127,14 @@ Spawner* Spawner::construct(Spawner* s, const char* name, const void* source) {
     s->member_room = 0x80000000;
     s->last_point = ~0u;
     const addr from = guest::to_guest(s->entity()->unknown_11());
-    s->total = old::number_property(from, Numbers, 0x28);
-    s->at_start = old::number_property(from, Numbers, 0x2c);
+    s->total = zge::whole_property(from, Numbers, 0x28);
+    s->at_start = zge::whole_property(from, Numbers, 0x2c);
     s->enabled = bit(from, 0);
     s->has_no_limit = bit(from, 2);
-    s->least = old::number_property(from, Numbers, 0x30);
-    s->most = old::number_property(from, Numbers, 0x34);
-    s->interval = old::float_property(from, Floats, 0x3c);
-    s->at_once = old::number_property(from, Numbers, 0x38);
+    s->least = zge::whole_property(from, Numbers, 0x30);
+    s->most = zge::whole_property(from, Numbers, 0x34);
+    s->interval = zge::number_property(from, Floats, 0x3c);
+    s->at_once = zge::whole_property(from, Numbers, 0x38);
     s->starts_again = bit(from, 1);
     s->listener_count = 0;
     s->name[0] = 0;
@@ -216,8 +216,8 @@ int Spawner::prepare(Spawner* s, SpawnOrder* o) {
     }
     // A value of the point comes first. With neither a point nor a value of the spawner the order keeps what the memory had.
     const auto choose = [&](uint32_t& to, uint32_t at_point, uint32_t at_spawner) {
-        if (o->point) to = old::number_property(properties(o->point.get()), Numbers, at_point);
-        if (!to) to = old::number_property(o->properties, Numbers, at_spawner);
+        if (o->point) to = zge::whole_property(properties(o->point.get()), Numbers, at_point);
+        if (!to) to = zge::whole_property(o->properties, Numbers, at_spawner);
     };
     choose(o->path, 0xc, 0x48);
     choose(o->target, 0x10, 0x4c);
@@ -277,8 +277,8 @@ void Spawner::reset(Spawner* s) {
     s->enabled = bit(from, 0);
     s->since = 0;
     s->spawned = 0;
-    s->most = old::number_property(from, Numbers, 0x34);
-    s->total = old::number_property(from, Numbers, 0x28);
+    s->most = zge::whole_property(from, Numbers, 0x34);
+    s->total = zge::whole_property(from, Numbers, 0x28);
     s->last_point = ~0u;
     for (uint32_t i = 0; i < s->point_count; ++i) {
         Point& p = s->points[i];
@@ -455,7 +455,7 @@ Spawner* new_spawner(const char* name, void* source, addr table, addr watcher, a
 }
 struct SpawnerSource { uint32_t unknown_00; addr object; uint32_t unknown_08[3]; addr definition; };
 struct Name { char text[0x40]; };
-void read_name(const SpawnerSource& source, char* to) { old::text_property(old::properties_of_graphic(source.object), 6, 4, to); }
+void read_name(const SpawnerSource& source, char* to) { zge::text_property(old::properties_of_graphic(source.object), 6, 4, to); }
 }
 // ---- enemies
 void start_enemy_spawners() {
@@ -488,7 +488,7 @@ Spawner* delete_enemy_spawner(Spawner* s, uint32_t with_memory) {
 void set_up_enemies(Spawner* s) {
     constexpr uint32_t kNewSpawner = 0x17b87b2;
     Spawner::set_up(s);
-    const uint32_t group = old::number_property(properties(s), Numbers, 0x24);
+    const uint32_t group = zge::whole_property(properties(s), Numbers, 0x24);
     if (!group) return;
     if (const addr g = old::find_named(old::named_objects(), group)) port::virtual_call<int>(guest::ptr(g), 8, kNewSpawner, s);
 }
@@ -509,17 +509,17 @@ int create_enemy(Spawner* s, uint32_t class_name) {
     const AIDefinition* const d = kind_of(s);
     port::Temporary<EntitySource> source;
     source->scene_object[0] = old::skeleton_of(order->model);
-    source->spawner = old::number_property(from, Numbers, 0x24);
+    source->spawner = zge::whole_property(from, Numbers, 0x24);
     source->path = order->path;
     source->definition = to_ptr(const_cast<AIDefinition*>(d));
-    source->team = old::byte_property(from, Bytes, 0x55);
+    source->team = zge::flag_property(from, Bytes, 0x55);
     source->target = order->target;
     source->way = order->way;
     source->order_flag_1 = order->flags & 1;
     source->spawner_itself = guest::to_guest(s);
-    source->setting_5c = old::number_property(from, Numbers, 0x5c);
+    source->setting_5c = zge::whole_property(from, Numbers, 0x5c);
     AIEntity* const e = guest::ptr<AIEntity>(old::make_component(old::registry_of_game(), d->voice, order->name, &*source, 0));
-    const uint32_t sight = old::byte_property(from, Bytes, 0x54), animation = old::number_property(from, Numbers, 0x58);
+    const uint32_t sight = zge::flag_property(from, Bytes, 0x54), animation = zge::whole_property(from, Numbers, 0x58);
     if (!d->spawns_quietly || animation) {
         PlayTask* const task = new_task<PlayTask>();
         std::memset(&task->animation, 0, offsetof(PlayTask, place) - offsetof(PlayTask, animation));

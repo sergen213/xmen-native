@@ -268,7 +268,7 @@ uint32_t IceBoulder::receive_message(uint32_t message, uint32_t argument) {
 }
 void IceBoulder::place_at(Matrix* at, const Vector* scale_) {
     constexpr uint32_t kHealth = 5, kUsual = 20;
-    const float full = float(number_property(port::virtual_call<uint32_t>(this, 12), kHealth, kUsual));
+    const float full = float(zge::number_property(port::virtual_call<uint32_t>(this, 12), kHealth, kUsual));
     reinterpret_cast<HealthState*>(&guest::ref<uint32_t>(guest::to_guest(this) + 0xbc))->set(full);
     make_orthogonal(at, at);
     set_orientation(at);

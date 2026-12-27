@@ -58,7 +58,6 @@ inline constexpr auto model_of_mesh = plain<uint32_t(addr, uint32_t)>(0x458500);
 inline constexpr auto find_model_file = plain<uint32_t(uint32_t, uint32_t)>(0x431ab0);
 inline constexpr auto unknown_457670 = plain<void(addr, uint32_t, uint32_t)>(0x457670);
 inline constexpr auto find_figure = plain<addr(uint32_t)>(0x440d30), skin_of_figure = plain<addr(uint32_t)>(0x440da0), properties_of_figure = plain<addr(uint32_t)>(0x440db0);
-inline constexpr auto kind_of_properties = plain<uint32_t(uint32_t)>(0x434930);
 inline constexpr auto name_of_model = plain<addr(uint32_t)>(0x40d5d0);
 inline constexpr auto copy_part_of_text = plain<void(char*, addr, uint32_t)>(0x407520);
 inline constexpr auto find_character = plain<char*(char*, uint32_t)>(0x407590);
@@ -66,7 +65,6 @@ inline constexpr auto print_text = plain<void(char*, addr, addr)>(0x4075f0);
 inline constexpr auto print_clone = plain<void(char*, addr, uint32_t, uint32_t, uint32_t)>(0x4075f0);
 inline constexpr auto add_object = method<uint32_t(addr, uint32_t, const char*, void*, int32_t)>(0x41df40);
 inline constexpr auto remove_object = method<void(addr, Entity*)>(0x41dfb0);
-inline constexpr auto request_scene_picture = method<void(PictureRequest*, uint32_t, uint32_t)>(0x43b140);
 
 // Events
 inline constexpr auto find_scene_library = plain<addr(uint32_t)>(0x409ae0);

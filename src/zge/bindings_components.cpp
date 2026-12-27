@@ -17,6 +17,7 @@ int visit_class(ComponentClass*, ComponentVisit*);
 int sort_class(ComponentClass*);
 int search_number(ComponentClass*, NumberSearch*);
 int search_class(ComponentClass*, ComponentSearch*);
+int search_entry(ComponentEntry*, ComponentSearch*);
 int deliver(Component*, const Delivery*);
 int make_for_object(GraphicObject*, ComponentRegistry*);
 int make_for_model(ModelWithExtra*, ComponentRegistry*);
@@ -35,6 +36,7 @@ constexpr port::Binding kHub[] = {
     function<&visit_class>(0x43a1e0, "zge::visit_component_class"),
     function<&sort_class>(0x43a210, "zge::sort_component_class"),
     function<&search_number>(0x43a270, "zge::search_component_number"),
+    function<&search_entry>(0x43a240, "zge::search_component_entry"),
     function<&search_class>(0x43a2b0, "zge::search_component_class"),
     function<&deliver>(0x43a2e0, "zge::deliver_message"),
     registers<plain<&ComponentHub::create>, At::Eax, At::Esi>(0x43a300, "zge::ComponentHub.create"),
@@ -44,6 +46,9 @@ constexpr port::Binding kHub[] = {
     method<plain<&ComponentHub::listen>>(0x43a6c0, "zge::ComponentHub.listen"),
     method<plain<&ComponentHub::leave>>(0x43a710, "zge::ComponentHub.leave"),
     method<plain<&ComponentHub::listens>>(0x43a750, "zge::ComponentHub.listens"),
+    registers<plain<&ComponentHub::apply_additions>, At::None, At::Edi>(0x43a8e0, "zge::ComponentHub.apply_additions"),
+    registers_std<plain<&ComponentHub::apply_removals>, At::None, At::Stack>(0x43a990, "zge::ComponentHub.apply_removals"),
+    registers<plain<&ComponentHub::search_classes>, At::None, At::Eax, At::Esi>(0x43acf0, "zge::ComponentHub.search_classes"),
     method<plain<pick<Component*(uint32_t, uint32_t) const>(&ComponentHub::find)>>(0x43ab30, "zge::ComponentHub.find_in_class"),
     method<plain<pick<Component*(uint32_t) const>(&ComponentHub::find)>>(0x43abd0, "zge::ComponentHub.find"),
     method<plain<pick<void(uint32_t, addr, void*)>(&ComponentHub::visit)>>(0x43ac50, "zge::ComponentHub.visit"),

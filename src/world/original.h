@@ -3,6 +3,8 @@
 // Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
 #include <array>
 #include "world/physics_original.h"
+#include "zge/effect_order.h"
+#include "zge/properties.h"
 #include "zge/containers.h"
 
 namespace xmn::zge { struct Pack; struct SceneObject; }
@@ -127,8 +129,6 @@ inline int32_t& alarm_level() { return guest::ref<int32_t>(0x8cb478); }
 
 inline Places& places() { return guest::ref<Places>(0x8cb2c0); }
 inline Ptr<AIPlaces>& ai_places() { return guest::ref<Ptr<AIPlaces>>(0x8cb488); }
-inline constexpr auto collect_objects = plain<uint16_t(void* list, uint32_t type, uint32_t name)>(0x435160);
-inline constexpr auto forget_objects = plain<void(void* list)>(0x435230);
 inline constexpr auto for_each_nav_node = plain<void(addr visit, uint32_t)>(0x437de0);
 inline constexpr auto nav_node_near = plain<const Vec*(const Vec* place, uint8_t kind)>(0x4377b0);
 inline constexpr auto nav_node_at = plain<const Vec*(const Vec* place)>(0x437760);
@@ -209,6 +209,7 @@ inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50
 
 // ---- effects
 }
+struct LevelObjects;
 struct EffectOrder {                                       // VFXInstanceInfo: what shall be shown where
     addr table;
     uint8_t unknown_04[0x1c];
@@ -221,6 +222,10 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
 };
 static_assert(offsetof(EffectOrder, owner) == 0x88 && sizeof(EffectOrder) == 0xa0);
 namespace original {
+inline Ptr<LevelObjects>& level_objects_memory() { return guest::ref<Ptr<LevelObjects>>(0x49ce17c); }
+inline uint8_t register_level_object_readers() { return port::Original<uint8_t()>{"xmen", 0x4361d0, port::Convention::Cdecl}(); }
+inline void release_npsp_value(void* v) { port::OriginalAt<void(void*), port::At::None, port::At::Edi>{0x460030}(v); }
+inline void release_npit_value(addr v) { port::Original<void(addr)>{"xmen", 0x4b78c0, port::Convention::Stdcall}(v); }
 inline constexpr addr kEffectOrderTable = 0x7bb1a4;
 inline constexpr auto construct_hash_entry = plain<void(void*)>(0x404d40);
 inline constexpr auto end_effect_at = method<void(addr effect, addr other)>(0x44e750);
@@ -228,7 +233,6 @@ inline constexpr auto set_effect_kind = method<void(addr effect, uint32_t)>(0x44
 inline constexpr auto tell_effect = method<void(addr effect, uint32_t name, const Vec* place)>(0x44ebb0);
 inline uint32_t effect_in_air() { return guest::ref<uint32_t>(0x49c5240); }
 inline uint32_t effect_on_wall() { return guest::ref<uint32_t>(0x49c5260); }
-inline constexpr auto construct_effect_order = method<EffectOrder*(EffectOrder*, uint32_t name, addr owner)>(0x43b140);
 inline constexpr auto figure_owner_memory = plain<addr()>(0x44ddf0);
 inline constexpr auto construct_figure_owner = method<void(addr memory, addr model, int, int)>(0x46b830);
 inline constexpr addr kFigureOwnerTable = 0x7bb16c;
@@ -311,7 +315,6 @@ inline constexpr auto destruct_speech_sound = method<void(addr)>(0x60ae30);
 inline constexpr auto stop_sound_slot = method<void(addr)>(0x60a3c0);
 inline constexpr auto create_speech = plain<addr(AIEntity*)>(0x60b6f0);
 inline constexpr auto delete_speech = plain<void(addr)>(0x60b4b0);
-inline constexpr auto place_of_name = plain<const Vec*(uint32_t type, uint32_t name)>(0x4350d0);
 inline constexpr auto collision_groups = plain<addr()>(0x41d840);
 inline constexpr auto count_bones = plain<uint32_t(addr skeleton)>(0x45b170);
 inline constexpr auto for_each_bone = plain<void(addr skeleton, addr visit, void* context)>(0x45b930);
@@ -492,7 +495,6 @@ inline constexpr auto remove_class = method<void(addr registry, addr name)>(0x41
 inline constexpr auto add_task_class = method<void(addr tasks, addr name, addr create)>(0x4422a0);
 inline constexpr auto remove_task_class = method<void(addr tasks, addr name)>(0x4422f0);
 inline constexpr auto join_objects = method<void(addr objects, void*)>(0x43a440);
-inline constexpr auto find_level_object = plain<addr(uint32_t type, uint32_t name, uint32_t)>(0x435070);
 inline constexpr auto refuse_collisions = method<void(addr filter, uint32_t layers, uint32_t with)>(0x6d62e0);
 inline constexpr auto allow_collisions = method<void(addr filter, uint32_t layers, uint32_t with)>(0x6d62a0);
 inline constexpr auto entity_of_object = plain<addr(addr object)>(0x4128c0);
@@ -589,7 +591,6 @@ inline constexpr auto corners_of_line = plain<void(addr mesh, uint32_t line, Ptr
 inline constexpr auto corners_of_triangle = plain<uint32_t(addr mesh, uint32_t triangle, Ptr<const uint16_t>*)>(0x451990);
 inline constexpr auto read_corner = plain<void(addr mesh, uint32_t corner, Vec*)>(0x451f00);
 inline constexpr auto normal_of_triangle = plain<Vec*(addr mesh, uint32_t triangle, Vec*)>(0x4519b0);
-inline constexpr auto set_flag_byte = plain<void(addr properties, int kind, uint32_t bit, uint32_t)>(0x4349b0);
 inline constexpr auto nearest_on_line = plain<void(const Vec* from, const Vec* to, const Vec* direction, const Vec* place, Vec* found)>(0x44cc00);
 inline constexpr auto nearest_on_triangle = plain<void(const Vec* place, const Vec*, const Vec*, const Vec*, Vec* found, float* squared)>(0x44cdf0);
 inline float edge_tolerance() { return guest::ref<float>(0x8c4630); }
@@ -598,11 +599,7 @@ inline float edge_above() { return guest::ref<float>(0x8c4678); }
 inline float steepest_edge() { return guest::ref<float>(0x8c4690); }
 inline float reach_of_edges() { return guest::ref<float>(0x8c7078); }
 inline const Vec& level_axis() { return guest::ref<Vec>(0x825000); }
-inline constexpr auto properties_at = plain<addr(addr all, uint32_t)>(0x434910);
-inline constexpr auto properties_numbered = plain<addr(addr all, uint32_t)>(0x434940);
-inline constexpr auto name_of_properties = plain<uint32_t(addr)>(0x434930);
 inline constexpr auto properties_of_part = plain<addr(addr object, uint32_t part)>(0x4505f0);
-inline constexpr auto set_number_property = plain<void(addr properties, int kind, uint32_t at, uint32_t value)>(0x4349f0);
 inline constexpr auto mesh_has_part = plain<int(addr mesh, int)>(0x451e10);
 inline constexpr auto corner_of_face = plain<uint32_t(addr mesh, uint32_t face, uint32_t corner)>(0x451c20);
 inline constexpr auto detail_count = plain<int32_t(addr geometry)>(0x450050);
@@ -646,9 +643,6 @@ inline uint32_t& attack_group_type() { return guest::ref<uint32_t>(0x8cce38); }
 inline constexpr auto construct_entity = method<void(void*, const char* name, const void* source)>(0x412070);
 inline constexpr auto destruct_entity = method<void(void*)>(0x4121d0);
 inline constexpr auto properties_of = method<addr(void* entity)>(0x412980);
-inline constexpr auto flag_property = plain<uint8_t(addr properties, int kind, uint32_t bit)>(0x434990);
-inline constexpr auto number_property = plain<uint32_t(addr properties, int kind, uint32_t at)>(0x4349e0);
-inline constexpr auto float_property = plain<float(addr properties, int kind, uint32_t at)>(0x434a00);
 inline constexpr auto mask_members = method<void(void* group, uint32_t key)>(0x537e50);
 inline constexpr auto report_missing = plain<void(const char* text, int)>(0x505ed0);
 
@@ -780,7 +774,6 @@ inline constexpr auto closest_on_segment = plain<void(Vec* to, const Vec* from, 
 inline constexpr auto material_owner = plain<addr(addr shape_place)>(0x4575d0);
 inline constexpr auto material_number = plain<uint32_t(addr shape_place, uint32_t part)>(0x4578d0);
 inline constexpr auto find_material = plain<addr(addr owner, uint32_t number)>(0x4dc680);
-inline constexpr auto byte_property = plain<uint8_t(addr properties, int kind, uint32_t at)>(0x4349d0);
 namespace flight {                                         // settings "Iceman.Fly..."
 inline float at(addr a) { return guest::ref<float>(a); }
 inline float control_exponential() { return at(0x8c850c); }
@@ -843,7 +836,6 @@ inline constexpr addr kMobileTable = 0x7b8a04, kMobileInnerTables[] = {0x7b89d0,
 inline constexpr auto join_targets = plain<void(addr* watcher)>(0x5e2f90);
 inline constexpr auto leave_targets = plain<void(addr* watcher)>(0x5e2d20);
 inline constexpr auto scale_figure = plain<void(addr model, const Vec*)>(0x40d430);
-inline constexpr auto text_property = plain<void(addr properties, int kind, uint32_t at, char* to)>(0x434a70);
 struct MobileBehaviorKind { uint32_t name; addr create; };
 inline const MobileBehaviorKind (&mobile_behavior_kinds())[3] { return guest::ref<MobileBehaviorKind[3]>(0x8259b4); }
 inline uint8_t& mobile_warned() { return guest::ref<uint8_t>(0x8ca968); }
@@ -925,7 +917,6 @@ inline constexpr auto menu_text = plain<const char*(addr texts, const char* name
 inline constexpr auto format_two_texts = plain<const char*(const char* format, const char*, const char*)>(0x407610);
 inline constexpr auto to_number = plain<int32_t(const char*, int base)>(0x4075a0);
 inline constexpr auto to_double = plain<x87(const char*)>(0x4075c0);
-inline constexpr auto find_placed = plain<const float*(uint32_t type, uint32_t name, uint32_t)>(0x435070);
 inline constexpr auto insert_into_array = method<void(void* array, int32_t at, const void* other)>(0x751ed0);
 inline constexpr auto cover_screen = plain<void()>(0x61a0c0);
 inline constexpr auto uncover_screen = plain<void()>(0x61a0f0);
@@ -1016,7 +1007,6 @@ inline constexpr auto destroy_cloth = plain<void(ClothFigure*)>(0x429260);
 inline constexpr auto create_curtain_bodies = method<void(void* curtain)>(0x4f58f0);
 inline constexpr auto play_moving_sound = method<void(float* time, addr sounds, const Vec* where, uint32_t, float speed, uint32_t)>(0x606ec0);
 inline Ptr<zge::Pool>& emitter_pool() { return guest::ref<Ptr<zge::Pool>>(0x8ca940); }
-inline constexpr auto release_all = plain<void(void* pool)>(0x434930);
 inline constexpr auto find_sounds_of = plain<void(void* emitter, uint32_t)>(0x5eb050);
 inline constexpr auto reset_emitter = plain<void(void* body, uint32_t)>(0x441540);
 inline constexpr auto delete_particles = plain<void(addr, uint32_t)>(0x440de0);
@@ -1371,7 +1361,6 @@ inline Ptr<SharedTargetList>& shared_targets() { return guest::ref<Ptr<SharedTar
 inline constexpr auto construct_enemy_list = method<void(void*)>(0x5e2100), destruct_enemy_list = method<void(void*)>(0x5e2720);
 inline addr& enemy_update_call() { return guest::ref<addr>(0x8cc22c); }
 inline constexpr addr kUpdateEnemyPoses = 0x521360, kAIEntityFile = 0x7bb2e0, kDestroyTree = 0x51f0f0;
-inline constexpr auto place_property = plain<void(addr properties, int kind, uint32_t at, Vec* to)>(0x434a40);
 inline constexpr addr kEnemyAreaTable = 0x7bb9b4;
 inline constexpr auto add_area_to_spawner = method<uint8_t(void* spawner, void* area)>(0x537130);
 inline constexpr addr kRagdollDeathTable = 0x7bc588;

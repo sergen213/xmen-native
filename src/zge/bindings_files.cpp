@@ -16,6 +16,7 @@ int read_pack_places(ChunkReader*, Pack*);
 int read_pack_packed_sizes(ChunkReader*, Pack*);
 int read_pack_texts(ChunkReader*, Pack*);
 int start_packs();
+int read_animation(ChunkReader*);
 int read_bone_names(ChunkReader*);
 int use_wide_rotations(ChunkReader*);
 int read_rotations(ChunkReader*);
@@ -93,6 +94,7 @@ constexpr port::Binding kLoader[] = {
     function<&add_from_pack>(0x402900, "zge::add_animation_from_pack"),
     function<&keep_loaded>(0x402a90, "zge::keep_loaded_animation"),
     function<&load_animation>(0x403690, "zge::load_animation"),
+    function<&read_animation>(0x414f30, "zge::read_animation"),
     function<&read_bone_names>(0x415160, "zge::read_bone_names"),
     function<&use_wide_rotations>(0x415340, "zge::use_wide_rotations"),
     function<&read_rotations>(0x415350, "zge::read_rotations"),

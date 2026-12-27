@@ -1,6 +1,8 @@
 #pragma once
 // Functions and data of the original that are not rewritten yet.
 #include "heroes/levels.h"
+#include "zge/effect_order.h"
+#include "zge/properties.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
 #include "heroes/nightcrawler.h"
@@ -257,8 +259,6 @@ inline constexpr auto refresh_layers = plain<void(uint32_t)>(0x41b650);
 
 // What heroes see and touch
 inline constexpr auto properties_of_group = plain<uint32_t(uint32_t)>(0x4dc6c0), properties_of_shape = plain<uint32_t(uint32_t)>(0x4dc4e0);
-inline constexpr auto has_property = plain<bool(uint32_t, uint32_t, uint32_t)>(0x434990);
-inline constexpr auto property = plain<uint32_t(uint32_t, uint32_t)>(0x434910);
 inline constexpr auto set_held = method<void(Entity*, uint32_t)>(0x524f80);
 inline constexpr addr kTargetRegister = 0x82ee88, kTargetListTable = 0x7cd59c, kEnemyListTable = 0x7cd2ec, kIcemanListTable = 0x7cd414, kTeleportListTable = 0x7cd12c, kEdgeTable = 0x7cd104;
 inline constexpr addr kLockingListTable = 0x7cd4dc, kLockingListTable17 = 0x7cd544, kPlainListTable = 0x7cc9c4;
@@ -329,7 +329,6 @@ inline constexpr auto set_unknown_4122f0 = method<void(Hero*, uint32_t)>(0x4122f
 inline constexpr auto unknown_4dfb20 = plain<uint32_t(uint32_t)>(0x4dfb20);
 inline constexpr auto set_name = method<void(Hero*, const char*)>(0x4122d0);
 inline constexpr auto make_mover = method<Mover*(void*, Hero*)>(0x4cca10);
-inline constexpr auto find_place = plain<const Vector*(uint32_t, uint32_t, uint32_t)>(0x435070);
 inline constexpr auto nearest_place = plain<Entity*(const Vector*, uint32_t)>(0x4da7d0);
 inline constexpr auto add_to_scene = method<void(uint8_t*, Hero*)>(0x43a440);
 inline constexpr auto collision_groups = plain<addr()>(0x41d840);
@@ -353,9 +352,6 @@ inline constexpr auto shoot_beam = plain<void(const void*)>(0x5a97d0);
 inline constexpr auto hide_model = plain<void(uint32_t, uint32_t)>(0x40d580);
 inline constexpr auto unknown_4202e0 = plain<void(uint32_t, uint32_t)>(0x4202e0);
 inline constexpr auto unknown_402020 = plain<void(uint32_t, uint32_t*)>(0x402020);
-inline constexpr auto whole_property = plain<int32_t(uint32_t, uint32_t, uint32_t)>(0x4349e0);
-inline constexpr auto flag_property = plain<uint8_t(uint32_t, uint32_t, uint32_t)>(0x4349d0);
-inline constexpr auto number_property = plain<zge::x87(uint32_t, uint32_t, uint32_t)>(0x434a00);
 
 // Wolverine
 inline constexpr addr kLimbs = 0x82eac0;               // names of bones: hands, feet, head, pelvis
@@ -808,7 +804,6 @@ inline constexpr auto set_draw_phase = plain<void(uint32_t, uint32_t)>(0x42f210)
 inline constexpr auto to_physics = plain<void(Vector*, const Vector*)>(0x41d8a0);
 inline constexpr auto rotation_to_physics = plain<void(Vector*, const Quaternion*)>(0x46b6b0);
 inline constexpr auto place_body = method<void(addr, const Vector*, const Vector*)>(0x6fadd0);
-inline constexpr auto make_object_holder = method<void*(void*, void*, addr, void*)>(0x43b0e0);
 inline constexpr auto find_object_of_level = plain<addr(uint32_t scene, uint32_t name, uint32_t*, uint32_t*, uint32_t)>(0x5e5660);
 inline constexpr auto round_down = plain<x87(double)>(0x775a0a);
 inline constexpr auto get_particle_place = plain<void(uint32_t, Vector*)>(0x443480);
@@ -843,8 +838,6 @@ inline constexpr Global<PhysicsArray<uint32_t>> unknown_82da68{0x82da68};
 inline constexpr auto draw_strips = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b450);
 inline constexpr auto allocate_block = plain<void*(uint32_t)>(0x4096e0);
 inline constexpr auto free_block_of = plain<void(void*, uint32_t)>(0x405ca0);
-inline constexpr auto color_property = plain<void(uint32_t, uint32_t, uint32_t, void*)>(0x434a20);
-inline constexpr auto text_property = plain<void(uint32_t, uint32_t, uint32_t, char*)>(0x434a70);
 inline constexpr auto find_child = plain<uint32_t(uint32_t, uint32_t)>(0x40db80);
 inline constexpr auto name_entity = method<void(void*, const char*)>(0x412020);
 inline constexpr auto create_entity_from = method<void(void*, const char*, const void*)>(0x412070);

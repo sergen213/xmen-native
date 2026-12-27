@@ -234,8 +234,15 @@ inline constexpr addr kNothing = 0x594ff0, kFirstWord = 0x41a480, kByFirstWord =
 inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearchClass = 0x43a2b0, kDeliver = 0x43a2e0, kMakeForObject = 0x41dba0, kEndComponent = 0x41dbe0;
 inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline int visit_graphic_objects(addr visit, void* context) { return port::Original<int(addr, void*)>{"xmen", 0x4430d0, port::Convention::Cdecl}(visit, context); }
-inline void find_bodies(void* list, uint32_t a, uint32_t b) { port::Original<void(void*, uint32_t, uint32_t)>{"xmen", 0x435160, port::Convention::Cdecl}(list, a, b); }
-inline void forget_bodies(void* list) { port::Original<void(void*)>{"xmen", 0x435230, port::Convention::Cdecl}(list); }
+// ---- scene points, chunks "SDPT" and "SDTD" (properties.cpp) ----
+inline constexpr addr kScenePointHeap = 0x49ce0e0, kScenePointHeapMemory = 0x4aaf4a0, kScenePointCall = 0x49ce160, kScenePointUnknown = 0x49ce164;
+inline constexpr addr kScenePointPool = 0x49ce168, kSceneDataPool = 0x49ce16c, kScenePointItemPool = 0x49ce170;
+inline constexpr addr kScenePointCallback = 0x49ce174;  // asked about every point that is read, with the word behind it as its context
+inline constexpr addr kReadScenePoint = 0x434af0, kReadSceneData = 0x434ca0, kReadSceneFile = 0x446850; // readers of chunks
+// ---- effect orders and holders ----
+inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
+inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }
+inline void destroy_holder(void* holder) { port::Original<void(void*)>{"xmen", 0x46b8d0, port::Convention::Thiscall}(holder); }
 // ---- directors ----
 inline constexpr addr kActiveDirectors = 0x49b503c, kWaitingDirectors = 0x49b5030, kWatches = 0x49cf02c, kTrackers = 0x49cf020, kWatchPool = 0x4ab0e8c, kDirectorCount = 0x4aaf4a8, kDirectorTree = 0x4aa92c8;
 inline constexpr addr kScriptLibraries = 0x49b5060, kActionClasses = 0x49b5054, kConditionClasses = 0x49b5048, kLibraryCount = 0x4aaf538, kActionsFrom = 0x4ab6b3c, kActionsTo = 0x4ab6b38;
@@ -249,9 +256,6 @@ inline constexpr addr kActionType = 0x8baf90, kActionWithObject = 0x8baf64, kAct
 inline void* dynamic_cast_to(void* p, addr from, addr to) { return port::Original<void*(void*, int32_t, addr, addr, int32_t)>{"xmen", 0x7759f8, port::Convention::Cdecl}(p, 0, from, to, 0); }
 inline void* take_container() { return port::Original<void*(uint32_t)>{"xmen", 0x44ddf0, port::Convention::Cdecl}(40); }
 inline void* take_part_container() { return port::Original<void*()>{"xmen", 0x44de20, port::Convention::Cdecl}(); }
-inline void create_container(void* c, SceneObject* o, addr moved, void* effect) { port::Original<void*(void*, SceneObject*, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(c, o, moved, effect); }
-inline void create_object_container(void* c, SceneObject* o, addr moved, void* effect) { port::Original<void*(void*, SceneObject*, addr, void*)>{"xmen", 0x43b0e0, port::Convention::Thiscall}(c, o, moved, effect); }
-inline void add_container(void* c, addr* to) { port::OriginalAt<void(void*, addr*), port::At::None, port::At::Eax, port::At::Ecx>{0x43b090}(c, to); }
 inline void effect_moved(void* e) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x44e3a0}(e); }
 inline void end_effect(void* e) { port::Original<void(void*)>{"xmen", 0x44e950, port::Convention::Thiscall}(e); }
 // ---- calls in every frame ----

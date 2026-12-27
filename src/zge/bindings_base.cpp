@@ -3,6 +3,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/containers.h"
+#include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/random.h"
@@ -155,6 +156,12 @@ void watch_release(const guest::Call& c, bool after) {
 }
 void watch_take(const guest::Call& c, bool after) { if (after) port::block_taken(c.r.eax, guest::ref<Pool>(c.args[0]).bytes); }
 void watch_give_back(const guest::Call& c, bool after) { if (after) port::block_released(c.args[1], guest::ref<Pool>(c.args[0]).bytes); }
+constexpr port::Binding kNumbers[] = {
+    registers<&whole_towards_zero, At::Eax, At::St0>(0x40f830, "zge::whole_towards_zero"),
+    function_std<&float_absolute>(0x40f840, "zge::float_absolute"),
+    function_std<&float_sine>(0x40f850, "zge::float_sine"),
+    function_std<&float_cosine>(0x40f860, "zge::float_cosine"),
+};
 } // namespace
 std::vector<std::span<const port::Binding>> base_bindings() {
     port::compare_device_calls(original::kDevice);
@@ -163,6 +170,6 @@ std::vector<std::span<const port::Binding>> base_bindings() {
     port::watch(0x40bf30, &watch_release);
     port::watch(0x462910, &watch_take);
     port::watch(0x462990, &watch_give_back);
-    return {kContainers, kMemory, kStrings};
+    return {kContainers, kMemory, kStrings, kNumbers};
 }
 } // namespace xmn::zge

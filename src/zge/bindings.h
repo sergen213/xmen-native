@@ -28,4 +28,7 @@ std::vector<std::span<const port::Binding>> xbox_material_bindings();
 std::vector<std::span<const port::Binding>> drawable_bindings();
 std::vector<std::span<const port::Binding>> scene_bindings();
 std::vector<std::span<const port::Binding>> sound_bindings();
+std::vector<std::span<const port::Binding>> effect_order_bindings();
+std::vector<std::span<const port::Binding>> property_bindings();
+std::vector<std::span<const port::Binding>> path_bindings();
 }

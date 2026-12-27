@@ -290,7 +290,7 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
                 properties = properties_of_figure(bones);
                 make_figure_with(bones, skin_of_figure(bones));
             }
-        if (properties && !kind) kind = kind_of_properties(properties);
+        if (properties && !kind) kind = zge::kind_of_properties(properties);
     }
     if (!made) return 0;
     const Count count;
@@ -318,7 +318,7 @@ uint8_t* SceneInstance::make_picture(uint32_t name, uint32_t, uint32_t place_, u
     const Frame frame = Frame::aligned(0xc0, 32);
     auto* const r = frame.local<PictureRequest>(0x20);
     frame.next_call(2);
-    request_scene_picture(r, place_, 0);
+    reinterpret_cast<zge::EffectOrder*>(r)->construct(place_, 0);
     at<uint8_t>(guest::to_guest(r), 0x90) |= 0x20;
     at(guest::to_guest(r), 0x28) = name;
     frame.next_call(1);

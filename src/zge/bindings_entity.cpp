@@ -22,6 +22,7 @@ void list_body(SceneObject*);
 void unlist_body(SceneObject*);
 int body_object_removed(SceneObject*);
 SceneObject* copy_body_object(SceneObject*, uint32_t flags);
+void place_in_world(SceneObject*, Matrix* parent);
 namespace {
 using port::At;
 using port::function;
@@ -96,6 +97,7 @@ constexpr port::Binding kEntity[] = {
 // Functions that only pointers of the scene lead to.
 constexpr port::Binding kScene[] = {
     function<&update_child>(0x40c500, "zge::update_child"),
+    only_new_callers(registers<&place_in_world, At::None, At::Esi, At::Edi>(0x40dbb0, "zge::place_in_world")),
     function<pick<void(SceneObject*)>(&update)>(0x40c7f0, "zge::SceneObject.update"),
     function<&update_scene_objects>(0x40c980, "zge::update_scene_objects"),
     function<&hide_child>(0x40c9c0, "zge::hide_child"),

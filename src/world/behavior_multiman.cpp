@@ -141,7 +141,7 @@ struct CopyFrame {
 void set_three(Vec* to, float x, float y, float z) { to->x = x, to->y = y, to->z = z; }
 void show_trail(AIEntity* self, const CopyFrame& f) {
     static constexpr const char* kName = "MultiManAttack";
-    original::construct_effect_order(f.order, name_hash(0, kName), 0);
+    reinterpret_cast<zge::EffectOrder*>(f.order)->construct(name_hash(0, kName), 0);
     const Vec& own = self->position();
     set_three(&f.order->matrix.position, own.x, own.y, own.z);
     self->rotation(f.start);
@@ -261,7 +261,7 @@ void reabsorb_copies(AIEntity* self) {
 }
 addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
     Local<EffectOrder> order;
-    original::construct_effect_order(&*order, name, 0);
+    reinterpret_cast<zge::EffectOrder*>(&*order)->construct(name, 0);
     Local<Vec> turn;
     entity->rotation(&*turn);
     Local<Matrix> matrix;

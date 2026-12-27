@@ -79,7 +79,7 @@ void read_triangle(addr object, addr mesh, uint32_t triangle, Vec* to) {
 }
 void copy_three(Vec& to, const Vec& from) { to.x = from.x, to.y = from.y, to.z = from.z; }
 
-bool has_flag(addr properties, uint32_t bit) { return old::flag_property(properties, kFlags, bit) != 0; }
+bool has_flag(addr properties, uint32_t bit) { return zge::has_property(properties, kFlags, bit) != 0; }
 struct FlagKind { uint32_t wanted, bit; };
 constexpr FlagKind kFlagKinds[] = {{EdgeSearch::Flag60, 0x60}, {EdgeSearch::Flag61, 0x61}, {EdgeSearch::Flag62, 0x62}, {EdgeSearch::Flag63, 0x63}, {EdgeSearch::Flag64, 0x64}};
 constexpr uint32_t kKinds[] = {EdgeSearch::Kind1, EdgeSearch::Kind2, EdgeSearch::Kind3, EdgeSearch::Kind4, EdgeSearch::Kind5, EdgeSearch::Kind6}; // from 1 on
@@ -161,16 +161,16 @@ bool measure_along_way(const EdgeSearch& s, const Movement& m, Candidate& c) {
 void look_at_line(EdgeSearch* s, const Movement& m, addr object, addr mesh, addr properties) {
     const float tolerance = old::edge_tolerance();
     Candidate c{};
-    c.kind = old::byte_property(properties, kBytes, 0xd);
+    c.kind = zge::flag_property(properties, kBytes, 0xd);
     if (!is_wanted(s->kinds, properties, c.kind)) return;
     {
         Local<Ptr<const uint16_t>> corners;
-        old::corners_of_line(mesh, old::number_property(properties, kNumbers, 4), &*corners);
+        old::corners_of_line(mesh, zge::whole_property(properties, kNumbers, 4), &*corners);
         c.first = corner(object, mesh, (*corners).get()[0]);
         c.second = corner(object, mesh, (*corners).get()[1]);
     }
     if (is_near(c.second, c.first, kNothing)) {            // no line at all
-        old::set_flag_byte(properties, kFlags, 0x60, 0);
+        zge::set_flag_byte(properties, kFlags, 0x60, 0);
         return;
     }
     const auto is_end = [&](const Vec& v) { return is_near(v, c.first, tolerance) || is_near(v, c.second, tolerance); };
@@ -191,13 +191,13 @@ void look_at_line(EdgeSearch* s, const Movement& m, addr object, addr mesh, addr
         const x87 factor = 1 / x87(length);
         c.way.x = factor * c.way.x, c.way.y = factor * c.way.y, c.way.z = factor * c.way.z;
     }
-    const Vec normal = normal_of(object, mesh, old::number_property(properties, kNumbers, 8));
+    const Vec normal = normal_of(object, mesh, zge::whole_property(properties, kNumbers, 8));
     if ((c.kind == 3 || c.kind == 4) && dot_zyx(normal, old::middle_offset()) > old::steepest_edge()) return;
     if (dot_zyx(ahead, c.way) < s->least_towards && !is_near(c.first, s->last_place, tolerance) && !is_near(c.second, s->last_place, tolerance)) return;
     if (s->along_way != 1 && absolute(float(dot_zyx(ahead, c.direction))) < s->least_along) return;
     s->distance = c.distance;
     Rail& e = s->edge;
-    e.number = old::number_property(properties, kNumbers, 4);
+    e.number = zge::whole_property(properties, kNumbers, 4);
     e.is_60 = c.is_60, e.is_61 = c.is_61, e.is_62 = c.is_62, e.is_63 = c.is_63, e.is_64 = c.is_64;
     e.kind = uint16_t(c.kind);
     e.object = object;
@@ -216,8 +216,8 @@ void look_at_triangles(EdgeSearch* s, const Movement& m, addr object, addr mesh,
     if (!all) return;
     float nearest_yet = s->distance * x87(s->distance);    // squared
     for (uint32_t i = 0; i < property_count(all); ++i) {
-        const addr properties = old::properties_at(all, i);
-        const uint32_t kind = old::byte_property(properties, kBytes, 0x10), number = old::number_property(properties, kNumbers, 0xc);
+        const addr properties = zge::property(all, i);
+        const uint32_t kind = zge::flag_property(properties, kBytes, 0x10), number = zge::whole_property(properties, kNumbers, 0xc);
         if (m.held_wall[0] == number && held_object == object) continue;
         if (!(s->kinds & EdgeSearch::Walls) || kind != kWall) continue;
         Local<Vec> place, nearest;
@@ -273,7 +273,7 @@ int look_at_object(EdgeSearch* s, addr object) {
     if (const addr all = unaligned_word(mesh, MeshParts::kLines)) {
         const uint32_t count = property_count(all);
         const CornerLock lock(mesh);
-        for (uint32_t i = 0; i < count; ++i) look_at_line(s, m, object, mesh, old::properties_at(all, i));
+        for (uint32_t i = 0; i < count; ++i) look_at_line(s, m, object, mesh, zge::property(all, i));
         lock.release();
     }
     look_at_triangles(s, m, object, mesh, held_object);
@@ -323,7 +323,7 @@ int find_next_wall(MovingHero* h, WallPart* to, addr phantom, float most_ahead, 
         const addr object = old::material_owner(item.place), mesh = mesh_of(object);
         if (!mesh) continue;
         const addr asset = at_offset<addr>(object, 0x180);
-        const uint32_t name = asset ? old::name_of_properties(asset) : 0;
+        const uint32_t name = asset ? zge::kind_of_properties(asset) : 0;
         if (name != old::wall_names()[0] && name != old::wall_names()[1]) continue;
         if (not_the_same && m.held_wall[0] == part && m.held_wall[2] == object) continue;
         const CornerLock lock(mesh);

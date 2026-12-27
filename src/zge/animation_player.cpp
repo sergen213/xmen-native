@@ -45,6 +45,13 @@ AnimationLayer* add_layer(AnimatedObject* a) {
     push_back(&a->layers, l);
     return l;
 }
+GraphicObject* seen_part(const SceneObject* o) {        // of a model
+    if (o->kind() != SceneObject::Model || !o->target) return nullptr;
+    return static_cast<const ModelInstance*>(o->target.get())->root();
+}
+constexpr StepDone kDone{original::kStepDone};
+} // namespace
+
 void drop_requests(AnimatedObject* a, const AnimationLayer* l) {
     each<AnimationRequest>(a->requests, [&](AnimationRequest* r) {
         if (r->pose.value != l->pose.value) return;
@@ -57,12 +64,6 @@ void drop_overlays(AnimatedObject* a) {
     each<AnimationOverlay>(a->overlays, [](AnimationOverlay* o) { give_to(original::kOverlayPool, o); });
     a->overlays = {};
 }
-GraphicObject* seen_part(const SceneObject* o) {        // of a model
-    if (o->kind() != SceneObject::Model || !o->target) return nullptr;
-    return static_cast<const ModelInstance*>(o->target.get())->root();
-}
-constexpr StepDone kDone{original::kStepDone};
-} // namespace
 
 Tree& animated_objects() { return ref<Tree>(original::kAnimatedObjects); }
 AnimatedObject* find_animated(SceneObject* o) { return find<AnimatedObject>(animated_objects(), guest::to_guest(o)); }

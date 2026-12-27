@@ -6,7 +6,7 @@ using namespace original;
 using namespace camera_tools;
 namespace {
 constexpr uint32_t kNumbers = 5;
-x87 number(addr settings, uint32_t at) { return number_property(settings, kNumbers, at); }
+x87 number(addr settings, uint32_t at) { return zge::number_property(settings, kNumbers, at); }
 // Settings of a point, and of the way to it. In the order in which the file has them.
 enum PointNumber : uint32_t { FieldOfView = 0, LeastTilt = 0x4, MostTilt = 0x8, LookFreedom = 0xc, LookSpeed = 0x10, TurnSmoothing = 0x14, TiltSmoothing = 0x18, MostAside = 0x1c, AsideFreedom = 0x20, AsideSmoothing = 0x24 };
 enum PathNumber : uint32_t { Speed = 0, Smoothing = 4, Distance = 0x30 };
@@ -51,7 +51,7 @@ PathCamera* PathCamera::construct_path(GameCamera* c, void* path_, void* look_pa
     look_up = look_aside = unknown_68[0] = unknown_68[1] = 0;
     flags = 0;
     dead_zone = {};
-    if (!flag_property(settings_of_path(path_), kBytes, kStaysOnHero)) dead_zone = keep(DeadZone::make());
+    if (!zge::flag_property(settings_of_path(path_), kBytes, kStaysOnHero)) dead_zone = keep(DeadZone::make());
     *path_listener = add_level_listener(4, kPathListener, this, 0x3f, kPathFile, 0xac);
     return this;
 }
@@ -121,7 +121,7 @@ void PathCamera::find_on_path(float seconds, float* to, Vector* middle) {
     constexpr uint32_t kBytes = 2, kPrecision = 0x49;
     if (!port::virtual_call<bool>(this, 5, seconds, camera.get(), middle)) return;
     damper.follow(seconds, middle, 1);
-    set_path_precision(flag_property(settings_of_path(path.get()), kBytes, kPrecision));
+    set_path_precision(zge::flag_property(settings_of_path(path.get()), kBytes, kPrecision));
     *to = float(nearest_on_path(look_path ? look_path.get() : path.get(), middle));
     reset_path_precision();
 }

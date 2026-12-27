@@ -402,7 +402,7 @@ TransformElement* TransformElement::create(const void* from) {
         *unknown_1 = *unknown_2 = 0;
         if (const addr o = find_object_of_level(0, d.object, unknown_1.get(), unknown_2.get(), 0)) {
             uint32_t* const h = take_holder();
-            holder = zge::AnyPtr{h ? guest::to_guest(make_object_holder(h, guest::ptr<void>(o), kStopEffectOf, this)) : 0};
+            holder = zge::AnyPtr{h ? guest::to_guest(reinterpret_cast<zge::ObjectHolder*>(h)->construct(o, kStopEffectOf, this)) : 0};
             flags |= OwnsHolder;
             made = holder;
         }

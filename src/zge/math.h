@@ -25,6 +25,12 @@ inline x87 unsigned_number(uint32_t v) {
 // fild, fist: to the nearest whole number, halves to the even one
 inline int32_t nearest(x87 v) { int32_t n; asm volatile("fistpl %0" : "=m"(n) : "t"(v) : "st"); return n; }
 
+// Small functions of the original that take their number from a caller's float.
+int64_t whole_towards_zero(x87 v);                      // of v as a float; too large or no number: -2^31
+x87 float_absolute(float v);
+x87 float_sine(float v);
+x87 float_cosine(float v);
+
 inline float square_root_sse(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 inline float reciprocal_estimate(float v) { return _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(v))); }      // rcpss, 12 bits
 inline float inverse_root_estimate(float v) { return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(v))); }  // rsqrtss, 12 bits
