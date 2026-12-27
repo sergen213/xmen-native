@@ -71,6 +71,9 @@ All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64
 the other two had passed. `OUT/functions.txt` tells for each function how often it was called, compared, different, and
 `outside`: the function reached Windows (files, graphics, sound), so that comparison could not be made. Such functions, and those that no mission calls,
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
+Calls of the Direct3D device that hand nothing back (states, textures, constants, Clear, draws) are not `outside`: both sides only write them down, the
+two lists must be equal, and the original's calls then reach the device once. The log counts them as "device calls compared"
+(`src/port/device_calls.h`), `functions.txt` as `device=`. Equal calls prove the calls, not the picture.
 `XMN_PORT_SKIP=zge::DrawList.draw` makes both versions of that function return at once, so that everything that ends in drawing can be compared.
 
 "0 different" says nothing about calls that end `outside`: a wrong message or a bad pointer that leads to the graphics stays hidden there. `native` over

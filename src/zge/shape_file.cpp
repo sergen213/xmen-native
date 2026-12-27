@@ -343,7 +343,6 @@ int read_shape_list(ChunkReader* r, Reading* c) {
     release_items(inside);
     return 1;
 }
-int read_mesh_shape(ChunkReader* r, Reading* c) { read_inside(r, c); return 1; }
 int read_mesh_geometry(ChunkReader* r, Reading* c) { read_inside(r, c->geometry.get()); return 1; } // the mesh itself, as for the renderer
 
 // ---- triangles ---------------------------------------------------------------------------------------------------------------------------
@@ -384,6 +383,14 @@ MeshPart* last_part(Shape* mesh) {                       // the shape keeps a co
     const auto& m = *reinterpret_cast<MeshShape*>(mesh);
     return &m.parts.get()[m.count - 1];
 }
+// Of a word of the part 0x4bfb16 and 0x4bfb3f set only the first two bytes, and the shape copies the whole word.
+void mark_unset_bytes(Shape* mesh) { port::garbage(last_part(mesh)->unknown_12, 2); }
+int read_mesh_shape(ChunkReader* r, Reading* c) {
+    const int32_t before = c->shapes->count;
+    read_inside(r, c);
+    if (c->shapes->count > before) mark_unset_bytes(last_shape(c));
+    return 1;
+}
 struct TrianglesRecord { uint32_t mesh, materials; };
 int read_triangles(ChunkReader* r, Reading* c) {
     const port::Temporary<TrianglesRecord> f;
@@ -404,7 +411,7 @@ int read_triangles(ChunkReader* r, Reading* c) {
     *part = {mesh->vertices, 16, mesh->points, mesh->faces + 0x22, 1, 1, {}, 8, mesh->triangles, {}, 1};
     Shape* const s = make_mesh(allocate_counted(0x40, kShapes), extra_radius(), 12);
     add_triangles(s, &*part);
-    port::garbage(last_part(s)->unknown_12, 2);
+    mark_unset_bytes(s);
     add_shape(c, s, guest::to_guest(materials));
     c->mesh.value = guest::to_guest(mesh) + 0x10;
     return 1;

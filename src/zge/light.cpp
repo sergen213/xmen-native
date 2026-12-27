@@ -82,7 +82,7 @@ Light* create_light(uint32_t kind) {
     const bool everywhere = kind == Light::Everywhere || kind == Light::Everywhere1;
     l->flags = uint16_t(Light::On | (everywhere ? uint32_t(Light::NotInSectors) : 0u));
     l->type = 3;
-    l->unknown_90 = 1;
+    l->strength = 1;
     if (everywhere) {                                   // these come first
         l->next = first_light();
         first_light() = ptr_to(l);
@@ -113,7 +113,7 @@ Light* copy_light(const Light* from) {
     l->extra_bytes = from->extra_bytes;
     l->unknown_18 = from->unknown_18;
     std::memcpy(l->colour, from->colour, sizeof l->colour);
-    l->unknown_90 = from->unknown_90;
+    l->strength = from->strength;
     if (l->extra_bytes) {
         l->extra = {guest::to_guest(engine_heap().allocate(16, l->extra_bytes))};
         std::memcpy(l->extra.get(), from->extra.get(), l->extra_bytes);
