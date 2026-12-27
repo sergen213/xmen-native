@@ -23,7 +23,9 @@ float pixels_across(float units) { return application()->pixels_per_unit[0] * un
 float pixels_down(float units) { return application()->pixels_per_unit[1] * units; }
 zge::Matrix pixels_of(const zge::Vector& scale, const zge::Vector* at) {
     const float* const unit = application()->pixels_per_unit;
-    return {{{unit[0] * scale.x, 0, 0, 0}, {0, unit[1] * scale.y, 0, 0}, {0, 0, unit[2] * scale.z, 0}, {unit[0] * at->x - 0.5f, unit[1] * at->y - 0.5f, unit[2] * at->z, 1}}};
+    // The original scales the empty places, too: they are -0 where something is mirrored.
+    const float x = 0 * scale.x, y = 0 * scale.y, z = 0 * scale.z;
+    return {{{unit[0] * scale.x, x, x, 0}, {y, unit[1] * scale.y, y, 0}, {z, z, unit[2] * scale.z, 0}, {unit[0] * at->x - 0.5f, unit[1] * at->y - 0.5f, unit[2] * at->z, 1}}};
 }
 addr texture_of(addr material) { return guest::ref<addr>(material + 0x98); }
 TextureSize size_of_texture(addr material) {

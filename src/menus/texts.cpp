@@ -49,7 +49,7 @@ constexpr uint32_t kCentred = 1, kRight = 2;
 struct Prompt { float at_x, at_y; float x; bool is_lower; };// x: in 640ths of the window
 constexpr Prompt kBackPrompts[] = {{258, 392, 305, false}, {398, 392, 455, false}, {347, 271, 400, true}}, kAcceptPrompts[] = {{398, 392, 455, false}, {165.25f, 271, 210, true}};
 void place_prompt(TextStyle& s, const zge::Vector& at, std::span<const Prompt> prompts) {
-    constexpr float kPart = 0.0015625f, kLower = 1.014999986f;
+    constexpr float kPart = 1 / 640.0f, kLower = 1.014999986f;
     const Options& o = options();
     const float shift_x = (o.canvas.width - kCanvas.width) / 2, shift_y = (o.canvas.height - kCanvas.height) / 2;
     for (const Prompt& p : prompts) if (at.x == p.at_x + shift_x && at.y == p.at_y + shift_y) {
@@ -87,7 +87,7 @@ void Label::draw(const zge::Vector* at) {
     const world::Local<TextStyle> style;
     fill(*style, *at, {scale.value, alignment.value, colour.current(), spacing.value, tracking.value, monospace.value, angle.value});
     if (name == FirstPrompt || name == SecondPrompt) {
-        constexpr float kSmaller = 0.8f, kPartOfHeight = 0.002083333f;
+        constexpr float kSmaller = 0.8f, kPartOfHeight = 1 / 480.0f;
         style->scale[0] *= kSmaller;
         style->scale[1] *= kSmaller;
         style->x = float(original::window_width()) * 0.5f;
