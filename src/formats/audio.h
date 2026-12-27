@@ -30,4 +30,7 @@ Result<SoundBank> read_sound_bank(Bytes file);
 // Headerless IMA ADPCM as 0x62da70 and 0x62db80 decode it: low nibble first; in stereo the low nibble is the left channel.
 // Returns interleaved samples.
 std::vector<std::int16_t> decode_adpcm(Bytes data, std::uint32_t channels);
+// The same in parts: `states` go on from part to part, one for each channel. Writes two samples for each byte and returns the place behind them.
+struct AdpcmState { std::int32_t sample = 0, index = 0; };
+std::int16_t* decode_adpcm(Bytes data, std::uint32_t channels, AdpcmState* states, std::int16_t* to);
 } // namespace xmn::formats

@@ -213,6 +213,7 @@ int32_t action_count_of_page();
 
 // ---- drawing without the renderer
 void place_on_screen(Vertex&);
+void forget_areas();                                        // where the prompts of the menus take the mouse, until they are drawn again
 void use_picture(addr picture, bool is_smooth, bool ends_stages);
 void bar_moved(Item* bar, uint32_t event, void* list);
 void button_clicked(Item*, uint32_t event, void*);

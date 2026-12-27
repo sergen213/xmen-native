@@ -160,6 +160,46 @@ int32_t compare(const DisplayMode* a, const DisplayMode* b) {
     if (const int32_t o = order(a->format, b->format)) return o;
     return order(a->rate, b->rate);
 }
+DisplayModes* DisplayModes::construct() {
+    enum Direct3dMethod : uint32_t { GetIdentifier = 5, GetModeCount = 6, EnumModes = 7, GetMode = 8, CheckKind = 9, GetCapabilities = 14 };
+    constexpr uint32_t kVersion = 0x20, kCard = 1, kFormat = 0x16;
+    using original::call_object, original::call_windows;
+    std::memset(static_cast<void*>(this), 0, offsetof(DisplayModes, works));
+    const port::Temporary<std::array<char, 0x200>> path;
+    if (!call_windows<uint32_t>(original::kSystemFolder, path->data(), 0x104u)) return this;
+    std::strcat(path->data(), "\\d3d9.dll");
+    const addr library = call_windows<addr>(original::kLoadLibrary, path->data());
+    if (!library) return this;
+    const addr create = call_windows<addr>(original::kFunctionOfLibrary, library, static_cast<const char*>(original::kCreateDirect3d));
+    if (const addr direct3d = port::Original<addr(uint32_t)>::call(create, port::Convention::Stdcall, kVersion)) {
+        call_object(direct3d, GetMode, 0u, &desktop);
+        call_object(direct3d, GetIdentifier, 0u, 0u, identifier);
+        const auto found = uint32_t(call_object(direct3d, GetModeCount, 0u, kFormat));
+        works = call_object(direct3d, CheckKind, 0u, kCard, kFormat, kFormat, 0u) >= 0;
+        all = zge::ptr_to(static_cast<DisplayMode*>(zge::original::c_malloc(found * sizeof(DisplayMode))));
+        const port::Temporary<DisplayMode> m;
+        for (uint32_t i = 0; i < found; ++i) {
+            call_object(direct3d, EnumModes, 0u, kFormat, i, &*m);
+            if (!has(m->width, m->height, m->rate, uint32_t(m->format))) all.get()[count++] = *m;
+        }
+        std::ranges::sort(std::span(all.get(), size_t(count)), [](const DisplayMode& a, const DisplayMode& b) { return compare(&a, &b) < 0; });
+        call_object(direct3d, GetCapabilities, 0u, kCard, capabilities);
+        call_object(direct3d, original::Release);
+    }
+    call_windows<int32_t>(original::kFreeLibrary, library);
+    return this;
+}
+void DisplayModes::destruct() const { zge::original::c_free(all.get()); }
+bool DisplayModes::is_offered(uint32_t number) const {
+    constexpr struct { uint32_t width, height; } kSizes[] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 960}, {1280, 1024}, {1600, 1200}};
+    const DisplayMode& m = all.get()[number];
+    return std::ranges::any_of(kSizes, [&m](const auto& s) { return s.width == m.width && s.height == m.height; });
+}
+const char* DisplayModes::name_of(uint32_t number) {
+    const DisplayMode& m = all.get()[number];
+    std::snprintf(name, sizeof name, "%dx%d", int(m.width), int(m.height));
+    return name;
+}
 bool DisplayModes::has(uint32_t width, uint32_t height, uint32_t, uint32_t) const {
     if (width < 640 || height < 480) return true;           // nobody wants it
     for (int32_t i = 0; i < count; ++i)
@@ -210,6 +250,7 @@ struct ValuePath {
 };
 constexpr const char *kSampling = "useAntiAliasing", *kShadows = "useShadow", *kHeight = "height", *kWidth = "width", *kSensitivity = "MouseSensitivity";
 } // namespace
+bool first_pad_is_xbox() { return first_pad_is(kXbox360); }
 const Action* default_actions(uint32_t page) {
     const DefaultActions& all = original::default_actions()[kind_of_pad()];
     switch (KeyPageOf(page)) {
@@ -353,9 +394,9 @@ void add(sidecar::ScreenModes* to, const char* name) {
 } // namespace
 void prepare_settings() {
     auto& modes = original::graphics_modes();
-    if (!modes) modes = zge::ptr_to(original::construct_graphics_modes(zge::operator_new(original::kGraphicsModesBytes)));
-    for (uint32_t i = 0; i < original::graphics_mode_count(modes.get()); ++i)
-        if (original::graphics_mode_works(modes.get(), i)) add(&original::screen_modes(), original::graphics_mode_name(modes.get(), i));
+    if (!modes) modes = zge::ptr_to(static_cast<DisplayModes*>(zge::operator_new(sizeof(DisplayModes)))->construct());
+    for (uint32_t i = 0; i < uint32_t(modes->count); ++i)
+        if (modes->is_offered(i)) add(&original::screen_modes(), modes->name_of(i));
     original::modes_are_listed() = 1;
     original::devices()->name_pads(platform_text("BX_AXIS"), platform_text("BX_POV"), platform_text("BX_BUTTON"));
     original::devices()->name_mouse(platform_text("BX_MOUSE_LEFT"), platform_text("BX_MOUSE_RIGHT"), platform_text("BX_MOUSE_MIDDLE"), platform_text("BX_MOUSE_BUTTON"), platform_text("BX_MOUSE_AXIS"), platform_text("BX_MOUSE_WHEELUP"),
@@ -365,7 +406,7 @@ void end_settings() {
     original::key_menu().remove();
     auto& modes = original::graphics_modes();
     if (!modes) return;
-    original::destruct_graphics_modes(modes.get());
+    modes->destruct();
     zge::operator_delete(modes.get());
     modes = {};
 }

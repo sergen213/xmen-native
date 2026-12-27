@@ -35,8 +35,8 @@ ticks=1
 settle() { ticks=$((ticks + 1)); [ -z "${XMN_SHOTS:-}" ] || "$here/../headless.sh" shot "$work/$ticks.png"; wait_for TICK $ticks; }
 exec 3> >("$feeder")                                   # one for the whole run: the desktop lets go of the keys of a feeder that ends
 send() { printf '%s\n' "$@" "sleep 1" >&3; }
-key() { send "key $1 1" "sleep 80" "key $1 0"; settle; }
-button() { echo "button $1 1" >"$work/pad"; sleep 0.1; echo "button $1 0" >"$work/pad"; settle; }
+key() { send "key $1 1" "sleep 250" "key $1 0"; settle; }
+button() { echo "button $1 1" >"$work/pad"; sleep 0.5; echo "button $1 0" >"$work/pad"; settle; }
 enter=28 escape=1 up=103 down=108 right=106 t=20 w=17
 
 wait_for TICK 1

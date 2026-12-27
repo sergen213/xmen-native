@@ -59,7 +59,8 @@ name is searched for "GeForce3", "GeForce4", "RADEON 8500/9000/9200/9250" (reduc
 
 ## Command line
 The engine keeps a parser (0x4cad50, table 0x7ab070 of name and handler), but the PC version hands it an empty text: 0x4496b0 pushes
-a zeroed 256-byte buffer to the tokenizer 0x448c30. A host can hook 0x448c30 and replace its stack argument with a writable text.
+a zeroed 256-byte buffer to the tokenizer 0x448c30. The rewritten start takes the text from
+`menus::program::host_options()`.
 Tokens are separated by blank, comma, tab or newline, at most 127 characters and 15 tokens.
 Syntax: `-Name=Value` or `/Name=Value`, without regard to case.
 
@@ -277,21 +278,21 @@ executable that differs. Every value that instructions read now is a cell in gue
 
 | Address | Change | Why |
 |---|---|---|
-| 0x448c30 | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
+| 0x4496b8 and `menus::program::host_options()` | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
 | 0x4cb0cc | an unknown level name, or `Fes.Fes`, becomes level 0, which starts the menu | level -1 would index tables (5); level 32 has no character (7) |
 | `menus::sidecar::FrontEnd` | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
 | 0x40cb10 | nothing is deleted from the scene when the program ends | objects of a heap that is gone (8) |
 | 0x4b7b0c, 0x4b7b15 | the film decoder always gets 640x480 as the largest picture | small windows (9) |
-| 0x449ec0 | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
+| 0x62429e and `menus::program::host_options()` | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
 | 0x47f5a4 | `Data.Dat` is not deleted before a save | the host writes beside it and replaces it in one step, so a complete file is always there (11) |
 | 0x4d5d7d | a character other than 0, 2 and 7 becomes Wolverine | the same (7), for levels of others |
-| 0x449875 | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
-| 0x449a29 | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
+| 0x449875 and `menus::program::host_options()` | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
+| 0x449a29 and `menus::program::host_options()` | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
-| `menus::options()` | canvas in the shape of the window; the front end in a 4:3 area | `docs/camera-analysis.md` |
-| 0x623d20, 0x42fbd1 | mouse and start picture in a 4:3 area | the same |
+| `menus::options()` | canvas in the shape of the window; the front end and its mouse in a 4:3 area | `docs/camera-analysis.md` |
+| 0x42fbd1 | start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
 | 0x4d85e0 | the film `intro` can be left out | setting |
 | 0x4d85bf and `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
