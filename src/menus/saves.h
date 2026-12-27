@@ -37,6 +37,8 @@ struct SavedGames {                                         // the file
     uint32_t unknown_00;
     int32_t chosen;
     Profile profiles[kProfiles];
+
+    bool is_sound() const;                                  // the original does not look: with a name that has no end it stops
 };
 static_assert(sizeof(SavedGames) == 0x828);
 
@@ -74,9 +76,7 @@ bool read_back(Listener*, SavedGames*, int32_t chosen);
 
 struct ScreenMode { char name[32]; };                       // "640x480"
 struct ScreenModes {
-    uint32_t unknown_00;
-    int32_t count;
-    uint32_t unknown_08;
+    int32_t room, count, step;                              // it grows by so many
     Ptr<ScreenMode> all;
     const ScreenMode* mode(int32_t) const;                  // an empty one if it does not exist
 };
@@ -152,7 +152,7 @@ struct WindowState {                                        // of the main progr
     uint8_t types_text, unknown_01, key_was_typed, has_popup, unknown_04, left_button, unknown_06[2];
     int32_t mouse_x, mouse_y, old_width, old_height, chosen_width, chosen_height;
     int32_t sampling;                                       // number in the list
-    uint8_t sampling_is_new, shadows, size_is_new, unknown_27, unknown_28, unknown_29, unknown_2a;
+    uint8_t sampling_is_new, shadows, size_is_new, unknown_27, unknown_28, unknown_29, unknown_2a, unknown_2b;
 };
 static_assert(offsetof(WindowState, sampling) == 0x20 && offsetof(WindowState, unknown_2a) == 0x2a);
 struct Sampling { uint8_t works, unknown_01[11]; };

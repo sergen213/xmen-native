@@ -2,6 +2,8 @@
 #include "menus/original.h"
 #include "menus/parts.h"
 #include "menus/script.h"
+#include "menus/key_page.h"
+#include "menus/settings.h"
 #include <cstring>
 
 namespace xmn::menus {
@@ -95,10 +97,10 @@ void Component::draw(const zge::Vector* at) {
         place_child(c, &*place, at);
         if (std::strncmp(s->text_of_name.get(), "CONTROLLER", 11) == 0) { // the page for keys takes over
             if (!original::page_of_keys()) {
-                original::prepare_key_page();
-                original::page_of_keys() = original::first_key_page();
+                input::end_settings();
+                original::page_of_keys() = input::key_page_of_hero();
                 if (original::unknown_8e0340()) original::unknown_8e030c() = 1;
-                original::open_key_page(1);
+                keys::open_page(1);
             }
             return;
         }

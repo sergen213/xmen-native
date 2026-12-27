@@ -90,9 +90,9 @@ Application* Application::destroy(uint32_t with_memory) {
 void Application::name_buttons() {                          // for the pictures of buttons in texts
     const auto number_of = [](uint32_t keys) { return keys & KeyTriangle ? 0 : keys & KeyCircle ? 1 : keys & KeySquare ? 2 : keys & KeyCross ? 3 : -1; };
     constexpr uint32_t kStartNumber = 4;
-    if (start_keys & StartKey) original::name_button(original::kStartButton, kStartNumber);
+    if (start_keys & StartKey) name_button(original::kStartButton, kStartNumber);
     const struct { world::OriginalText name; uint32_t keys; } all[] = {{original::kSelectButton, accept_keys}, {original::kCancelButton, cancel_keys}, {original::kOptionsButton, option_keys}, {original::kOptions2Button, option_2_keys}};
-    for (const auto& b : all) if (const int n = number_of(b.keys); n >= 0) original::name_button(b.name, uint32_t(n));
+    for (const auto& b : all) if (const int n = number_of(b.keys); n >= 0) name_button(b.name, n);
 }
 
 // ---- in every frame -----------------------------------------------------------------------------------------------------------------

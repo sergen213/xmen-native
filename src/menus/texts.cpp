@@ -3,6 +3,7 @@
 #include "menus/original.h"
 #include "world/objectives.h"
 #include "menus/script.h"
+#include "menus/settings.h"
 #include "menus/start.h"
 #include <algorithm>
 #include <array>
@@ -12,7 +13,6 @@
 
 namespace xmn::menus {
 namespace {
-using original::TextStyle;
 constexpr float kLineSpacing = 1;
 
 struct Look {                                               // what all texts have
@@ -73,9 +73,9 @@ void Label::rebuild(uint32_t a) {
     font.look_for_asset();
     if (const addr f = font.font()) {
         const world::Local<TextStyle> style;
-        const port::Temporary<original::TextBox> box;
+        const port::Temporary<TextBox> box;
         fill(*style, {}, {scale.value, alignment.value, colour.current(), spacing.value, tracking.value, monospace.value, angle.value});
-        original::measure_text(f, &*style, application()->expanded(text.Slot::text()), &*box, nullptr);
+        measure_text(guest::ptr<const Font>(f), &*style, application()->expanded(text.Slot::text()), &*box, nullptr);
         own_width.value = box->right - box->left;           // in pixels, unlike after draw()
         own_height.value = box->bottom - box->top;
     }
@@ -110,18 +110,18 @@ void Label::draw(const zge::Vector* at) {
             place_prompt(*style, *at, is_back ? std::span<const Prompt>(kBackPrompts) : kAcceptPrompts);
             style->alignment = kRight;
             original::prompt_is_drawn() = 1;
-            original::draw_text(f, &*style, original::platform_text(is_back ? original::kEscapeKey : original::kReturnKey), 0);
+            draw_text(guest::ptr<Font>(f), &*style, input::platform_text(is_back ? original::kEscapeKey : original::kReturnKey), nullptr);
             original::prompt_is_drawn() = 0;
         }
     } else if (name != NotDrawn) {
         const char* shown = nullptr;
         if (name == ControllerItem) {
             const char* const own = text.Slot::text();
-            const char* const replaced = original::platform_text(original::kPauseController);
-            if (std::strcmp(application()->expanded(own), replaced) == 0) shown = original::platform_text(original::kPauseControls);
+            const char* const replaced = input::platform_text(original::kPauseController);
+            if (std::strcmp(application()->expanded(own), replaced) == 0) shown = input::platform_text(original::kPauseControls);
         }
         if (!shown) shown = world::with_controls(application()->expanded(text.Slot::text()));
-        original::draw_text(f, &*style, shown, 0);
+        draw_text(guest::ptr<Font>(f), &*style, shown, nullptr);
     }
     if (name == NotDrawn) port::garbage(&own_width.value, 4), port::garbage(&own_height.value, 4); // nobody has measured it
     own_width.value = style->width / application()->pixels_per_unit[0];
@@ -138,7 +138,7 @@ void TextArea::draw_lines(const zge::Vector& at, uint32_t draws) {
     const float* const unit = application()->pixels_per_unit;
     fill(*style, at, {scale.value, alignment.value, colour.current(), spacing.value, tracking.value, monospace.value, angle.value});
     const float width = unit[0] * own_width.value, height = auto_height.value ? -1 : unit[1] * own_height.value;
-    original::draw_lines_of_text(application()->expanded(text.Slot::text()), f, &*style, width, height, line_offset.value, &*lines, draws);
+    draw_lines_of_text(application()->expanded(text.Slot::text()), guest::ptr<Font>(f), &*style, width, height, line_offset.value, &*lines, draws != 0);
     if (auto_height.value) own_height.value = style->height; // in pixels
     line_count.value = *lines;
 }
@@ -268,7 +268,7 @@ void Menu::draw(const zge::Vector* at) {
             style->tracking = tracking.value;
             style->alignment = uint32_t(alignment.value);
             if (!f) continue;
-            original::draw_text(f, &*style, application()->expanded(t), 0);
+            draw_text(guest::ptr<Font>(f), &*style, application()->expanded(t), nullptr);
             if (!horizontal.value) {
                 if (const float w = style->width / unit[0]; w > widest) widest = w;
                 place.y = unit[1] * spacing.value * height_of(f) * scale_y + place.y;
@@ -427,7 +427,7 @@ void Keyboard::draw(const zge::Vector* at) {
             case Cancel: t = word_for_key(original::kBackKey, 0.6f); break;
             case Done: t = word_for_key(original::kEndKey, 0.7f); break;
         }
-        original::draw_text(f, &*style, t, 0);
+        draw_text(guest::ptr<Font>(f), &*style, t, nullptr);
         x = across.value + x;
     }
     own_width.value = float(per_row.value) * across.value;

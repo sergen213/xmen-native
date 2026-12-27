@@ -53,8 +53,8 @@ void cut_incomplete_control(char* t) {
     }
 }
 x87 width_of_letter(uint8_t letter, addr font, float scale, float spacing, int32_t tracking) {
-    const world::Local<original::TextStyle> style;
-    const port::Temporary<original::TextBox> box;
+    const world::Local<TextStyle> style;
+    const port::Temporary<TextBox> box;
     const port::Temporary<Characters<4>> text;
     const float all = application()->pixels_per_unit[0];
     style->scale[0] = scale * all;
@@ -63,7 +63,7 @@ x87 width_of_letter(uint8_t letter, addr font, float scale, float spacing, int32
     style->spacing = spacing;
     style->tracking = float(tracking);
     text->text[0] = char(letter);
-    original::measure_text(font, &*style, text->text, &*box, nullptr);
+    measure_text(guest::ptr<const Font>(font), &*style, text->text, &*box, nullptr);
     return (x87(box->right) - box->left) / all;
 }
 void MessageDisplay::break_lines(char* t) {

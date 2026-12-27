@@ -11,6 +11,12 @@
 #include <utility>
 
 namespace xmn::menus::sidecar {
+Placement placement() {
+    const int32_t across = original::window_width(), down = original::window_height();
+    if (!options().front_end_keeps_shape) return {0, 0, float(across), float(down)};
+    const auto width = float(std::min(double(across), down * 4.0 / 3)), height = float(std::min(double(down), across * 3.0 / 4));
+    return {(float(across) - width) / 2, (float(down) - height) / 2, width, height};
+}
 namespace {
 constexpr Matrix kNoChange{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
 constexpr float kPerWidth = 1 / 640.0f, kPerHeight = 1 / 480.0f;
@@ -21,14 +27,6 @@ uint8_t byte_of(float part) { return uint8_t(int32_t(std::clamp<x87>(x87(part) *
 float x_of(const Matrix& m, float x, float y) { return float(x87(x) * m.m[0][0] + x87(y) * m.m[0][1] + m.m[0][3]); }
 float y_of(const Matrix& m, float x, float y) { return float(x87(x) * m.m[1][0] + x87(y) * m.m[1][1] + m.m[1][3]); }
 
-// The 4:3 part of the window where the front end is, in pixels.
-struct Placement { float x, y, width, height; };
-Placement placement() {
-    const int32_t across = original::window_width(), down = original::window_height();
-    if (!options().front_end_keeps_shape) return {0, 0, float(across), float(down)};
-    const auto width = float(std::min(double(across), down * 4.0 / 3)), height = float(std::min(double(down), across * 3.0 / 4));
-    return {(float(across) - width) / 2, (float(down) - height) / 2, width, height};
-}
 void set_view_of(const Area& a) {
     const port::Temporary<Area> rectangle;                  // x, y, width, height
     *rectangle = {a.left, a.top, a.right - a.left, a.bottom - a.top};

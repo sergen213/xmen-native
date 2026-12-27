@@ -1,5 +1,5 @@
 #include "menus/front_end.h"
-#include "menus/original_sidecar.h"
+#include "menus/original_input.h"
 #include "menus/saves.h"
 #include "world/game_state.h"
 #include "zge/files.h"
@@ -193,10 +193,10 @@ bool show(Listener* l, SavedGames* all, int32_t chosen) {
         return true;
     }
     show_profile(l, &all->profiles[chosen], chosen);
-    original::read_keys();
+    input::read_settings();
     show_resolutions(l);
     show_samplings(l);
-    original::store_number(original::registry_settings(), original::kLastProfile, uint32_t(chosen));
+    input::original::registry()->store_number(original::kLastProfile, uint32_t(chosen));
     l->set(names::kShadows, original::window_state().shadows != 0);
     l->set(names::kMouseSensitivity, original::mouse_sensitivity());
     return true;
@@ -244,8 +244,8 @@ bool read_back(Listener* l, SavedGames* all, int32_t chosen) {
         original::device_is_outdated() = original::views_are_outdated() = 1;
         w.sampling_is_new = 0;
     }
-    original::store_settings();
-    original::store_keys();
+    input::set_mouse_speed();
+    input::store_settings();
     return true;
 }
 
@@ -323,8 +323,11 @@ void found(Saves* s, int32_t result) {
     if (result != Card::Done) return loaded(s, result);
     original::card().begin(Card::ShallRead, {original::kLoaded}, s);
 }
+bool SavedGames::is_sound() const {
+    return std::ranges::all_of(profiles, [](const Profile& p) { return std::ranges::contains(p.name, 0) && p.mission < Profile::kMissions; });
+}
 void loaded(Saves* s, int32_t result) {
-    if (result == Card::Damaged) return s->replace_damaged();
+    if (result == Card::Damaged || (result == Card::Done && !original::card().memory->is_sound())) return s->replace_damaged();
     if (result == Card::Done) {
         SavedGames* const all = saved_games();
         zge::copy_bytes(all, original::card().memory.get(), sizeof *all);

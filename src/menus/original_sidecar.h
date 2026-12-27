@@ -1,6 +1,8 @@
 #pragma once
 // Functions, variables and texts of the original program that the front end still uses. Its library ("Sidecar") is original code.
 #include "menus/front_end.h"
+#include "menus/input.h"
+#include "menus/key_page.h"
 #include "menus/original.h"
 #include "menus/saves.h"
 #include "menus/sidecar_behavior.h"
@@ -63,9 +65,6 @@ inline StartValues& start_values() { return guest::ref<StartValues>(0x8dd034); }
 inline uint8_t& shows_bonus_prompt() { return guest::ref<uint8_t>(0x8dda90); }
 inline uint32_t& saving_failed() { return guest::ref<uint32_t>(0x8dda94); }
 inline uint32_t& forgets_profiles() { return guest::ref<uint32_t>(0x830f70); } // when the card is looked for
-inline constexpr auto store_number = method<void(addr settings, const char* name, uint32_t)>(0x62d580); // in the registry
-inline addr registry_settings() { return guest::ref<addr>(0x8e0b28); }
-inline constexpr auto read_keys = plain<void()>(0x61f5e0), store_settings = plain<void()>(0x61f8a0), store_keys = plain<void()>(0x61f000);
 inline constexpr OriginalText kCompany{0x7fe254}, kGameKey{0x7fe238};
 inline constexpr addr kOpenKey = 0x7aa014, kDeleteKey = 0x7aa320, kCloseKey = 0x7aa000; // pointers to functions of Windows
 template <class R, class... A> R call_windows(addr import, A... args) { return port::Original<R(A...)>::call(guest::ref<addr>(import), port::Convention::Stdcall, args...); }
@@ -96,8 +95,7 @@ inline constexpr addr kCardPutIn = 0x614d10, kCardTakenOut = 0x614d50, kSaved = 
 inline uint32_t* pad_flags(uint32_t pad) { return &guest::ref<uint32_t>(0x8bdad4 + pad * 0xcc); } // 0x20: it may vibrate
 inline uint8_t& inverts_x() { return guest::ref<uint8_t>(0x8d6344); }
 inline uint8_t& inverts_y() { return guest::ref<uint8_t>(0x8d6350); }
-inline constexpr auto vibrate = plain<void(uint32_t pad, uint32_t, uint32_t strength, uint32_t milliseconds, uint32_t)>(0x41f960);
-inline uint32_t menu_pad_number() { return guest::ref<uint32_t>(0x8bda10); }
+inline input::PlayerPad* menu_pad() { return guest::ref<Ptr<input::PlayerPad>>(0x8bda10).get(); }
 inline constexpr auto set_audition = plain<void(uint32_t is_on)>(0x5ff5f0); // changed volumes are heard at once
 inline constexpr auto set_music_volume = plain<void(float, uint32_t is_audition)>(0x5ff600), set_effects_volume = plain<void(float, uint32_t is_audition)>(0x5ff680),
     set_speech_volume = plain<void(float, uint32_t is_audition)>(0x5ff630);
@@ -125,30 +123,19 @@ inline constexpr auto allocate = plain<void*(uint32_t bytes, uint32_t line, cons
 inline constexpr auto release = plain<void(void*)>(0x405ca0);
 
 // ---- pads, keys and the mouse
-struct Input { static constexpr uint32_t kDevices = 10; };
-inline Input* input() { return guest::ref<Ptr<Input>>(0x8e0470).get(); }
-inline constexpr auto device_count = method<uint32_t(Input*)>(0x62a7d0);
-inline constexpr auto device = method<addr(Input*, uint32_t)>(0x62a430); // IDirectInputDevice8
-inline constexpr auto key_is_down = method<uint32_t(Input*, uint32_t key)>(0x62a570), key_was_down = method<uint32_t(Input*, uint32_t key)>(0x62a590);
 inline constexpr addr kReadKeyboard = 0x7aa32c, kLetterOfKey = 0x7aa328; // pointers to functions of Windows
 inline int32_t* lost_devices() { return guest::ptr<int32_t>(0x830f48); }
 inline uint8_t& any_device_is_lost() { return guest::ref<uint8_t>(0x8ddaf4); }
-inline constexpr auto pressed_buttons = plain<uint32_t()>(0x4d31c0);
-inline constexpr auto number_of_pad = plain<int32_t(const world::PadInput*)>(0x41f900);
-inline constexpr auto pad_of_menus = plain<world::PadInput*(uint32_t)>(0x41f8d0);
+inline constexpr auto released_buttons = plain<uint32_t()>(0x4d31c0);
 inline constexpr auto use_pad = plain<void(uint32_t player, world::PadInput*)>(0x4cdae0);
 inline uint32_t& key_page_is_open() { return guest::ref<uint32_t>(0x8e0308); }
-inline addr key_page() { return guest::ref<addr>(0x8dfe30); }
-inline constexpr auto close_key_page = method<void(addr, uint32_t)>(0x626120);
-inline addr pressed_part_of_key_page() { return guest::ref<addr>(0x8dfe38); }
-inline constexpr auto takes_click = method<uint32_t(addr part)>(0x627e70);
+inline keys::KeyMenu& key_menu() { return guest::ref<keys::KeyMenu>(0x8dfe2c); }
 inline uint8_t& pad_has_focus() { return guest::ref<uint8_t>(0x8e030c); }
 inline uint8_t& focus_is_new() { return guest::ref<uint8_t>(0x8e030d); }
 inline bool pointer_is_hidden() { return guest::ref<uint32_t>(0x8e0340) != 0; }
 inline uint32_t& pointer_kind() { return guest::ref<uint32_t>(0x8e02e0); }
-inline addr pointer() { return guest::ref<addr>(0x8dfefc); }
+inline keys::Pointer* pointer() { return guest::ref<Ptr<keys::Pointer>>(0x8dfefc).get(); }
 inline const addr* pointer_pictures() { return guest::ptr<const addr>(0x8e01d4); }
-inline constexpr auto set_pointer_picture = method<void(addr pointer, addr picture)>(0x624870);
 
 // ---- the class of the front end, its base included
 inline constexpr addr kFrontEndTable = 0x7d0d7c, kHardwareTable = 0x7d0d64, kSettingsMenuTable = 0x7d0b1c, kSavesTable = 0x7d0b34, kUnusedListenerTable = 0x7d0b4c, kUnusedListenerTable2 = 0x7d0b64,
@@ -227,8 +214,6 @@ inline constexpr BehaviorName kBehaviors[] = {{{0x7d0840}, 0x7d0674}, {{0x7d0818
 inline constexpr OriginalText kContextSource{0x7d0628}, kTextSource{0x7d0f00};
 inline constexpr uint32_t kFirstFactoryLine = 0x357;
 inline constexpr Place kOwnTextAtEnd{kTextSource, 0xb1}, kOwnTextForNumber{kTextSource, 0x140}, kOwnTextForText{kTextSource, 0x161}, kOwnText{kTextSource, 0x174};
-inline constexpr addr kKeyPages = 0x8dfe2c;
-inline constexpr auto show_page_of_keys = method<void(addr)>(0x61e670);
 
 // ---- the host of the library
 inline constexpr addr kHostTable = 0x7d0a08, kNoHostTable = 0x7d0950, kPackageFactoryTable = 0x7d0998, kNoPackageFactoryTable = 0x7d0944, kLogTable = 0x7d0968, kNoLogTable = 0x7d0958, kAllocatorTable = 0x7d08c4,

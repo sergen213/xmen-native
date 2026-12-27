@@ -67,7 +67,7 @@ export XMN_GAME_DIR=.local/game/X-Men
 scripts/port/check.sh PROGRAM OUT check 01 09 21     # one mission of each character, both versions side by side; under a minute
 scripts/port/inner.sh PROGRAM OUT/functions.txt OUT2 01 09 21   # compares what only new code calls (compared=0) by itself
 scripts/port/check.sh PROGRAM OUT native             # missions 1 to 24 must repeat the recorded course exactly; about three minutes
-scripts/port/frontend.sh PROGRAM OUT native          # menus: options, keys, profiles, files, pause; log, saved games and registry must be equal
+scripts/port/frontend.sh PROGRAM OUT native          # menus: options, keys, profiles, files, pause, a save that is cut off or locked; log, saved games and registry must be equal
 ```
 
 All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64`. `inner.sh` is not optional: on 26 December 2026 it found nine functions that

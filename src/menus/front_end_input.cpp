@@ -1,5 +1,5 @@
 #include "menus/front_end.h"
-#include "menus/original_sidecar.h"
+#include "menus/original_input.h"
 #include "world/game_state.h"
 #include "zge/renderer.h"
 #include "zge/text.h"
@@ -11,16 +11,15 @@ namespace xmn::menus::sidecar {
 namespace names = original::names;
 namespace {
 constexpr int32_t kNoValue = -4200;                         // see saves.cpp: the real value follows
-constexpr uint32_t kDevices = original::Input::kDevices;
+constexpr uint32_t kDevices = input::Devices::kPads;
 // Numbers of the keys in DirectInput, for A to Z and 0 to 9.
 constexpr uint8_t kLetters[] = {0x1e, 0x30, 0x2e, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32, 0x31, 0x18, 0x19, 0x10, 0x13, 0x1f, 0x14, 0x16, 0x2f, 0x11, 0x2d, 0x15, 0x2c};
 constexpr uint8_t kDigits[] = {0xb, 2, 3, 4, 5, 6, 7, 8, 9, 0xa};
 constexpr struct { uint8_t key; char16_t letter; } kOthers[] = {{0xc, u'-'}, {0x34, u'.'}, {0xe, 8}, {0x39, u' '}};
 constexpr char16_t kDeletes = 8;
 
-enum Method : uint32_t { Acquire = 7, Unacquire = 8, Poll = 25 };
-int32_t call(addr device, Method m) { return port::Original<int32_t(addr)>::call(guest::ref<addr>(guest::ref<addr>(device) + m * 4), port::Convention::Stdcall, device); }
-bool is_pressed_now(uint32_t key) { return original::key_is_down(original::input(), key) && !original::key_was_down(original::input(), key); }
+using input::original::call_object;
+bool is_pressed_now(uint32_t key) { return input::original::devices()->is_down(key) && !input::original::devices()->was_down(key); }
 } // namespace
 
 // ---- pads and keyboard -----------------------------------------------------------------------------------------------------------------
@@ -49,8 +48,8 @@ void Hardware::changed(const char* name, int32_t screen) {
     if (screen == 4 || screen == 18) w.unknown_2a = 1;
     if (screen == KeyPage) {
         original::key_page_is_open() = 1;
-        original::open_key_page(0);
-    } else if (original::key_page_is_open()) original::close_key_page(original::key_page(), 1);
+        keys::open_page(0);
+    } else if (original::key_page_is_open()) original::key_menu().window->close(1);
     screen_takes_input = 1;
 }
 void Hardware::look_for_pads() {
@@ -64,29 +63,27 @@ void Hardware::look_for_pads() {
     const auto* const pad = world::menu_pad();
     if (pad && !(reinterpret_cast<const uint8_t*>(pad)[4] & kIsThere)) is_lost = 1;
     else {
-        if (is_lost) is_lost = !(original::pressed_buttons() & kAnyButton);
+        if (is_lost) is_lost = !(original::released_buttons() & kAnyButton);
         if (!is_lost) return;
     }
-    if (world::PadInput* const now = world::menu_pad()) set(names::kControllerPort, original::number_of_pad(now) + 1);
+    if (world::PadInput* const now = world::menu_pad()) set(names::kControllerPort, input::number_of(reinterpret_cast<const input::PlayerPad*>(now)) + 1);
 }
 void Hardware::update() {
     look_for_pads();
-    constexpr int32_t kLost = int32_t(0x8007001e);          // DIERR_INPUTLOST
     int32_t* const lost = original::lost_devices();
     uint8_t& any_lost = original::any_device_is_lost();
     any_lost = 0;
     if (lost[0] == -1) std::fill_n(lost, kDevices, 0);
-    original::Input* const input = original::input();
-    for (uint32_t i = 0; i < original::device_count(input); ++i)
-        if (call(original::device(input, i), Poll) == kLost) {
+    const input::Devices* const all = input::original::devices();
+    for (uint32_t i = 0; i < all->pad_count(); ++i)
+        if (call_object(all->pads[i], input::original::Poll) == input::original::kLost) {
             any_lost = 1;
             lost[i] = 1;
         }
     for (uint32_t i = 0; i < kDevices; ++i) {
         if (lost[i] != 1) continue;
-        const addr device = original::device(input, i);
-        call(device, Unacquire);
-        if (const int32_t error = call(device, Acquire); !error) lost[i] = 0;
+        call_object(all->pads[i], input::original::Unacquire);
+        if (!call_object(all->pads[i], input::original::Acquire)) lost[i] = 0;
         else any_lost = 1;
     }
     set(names::kControllerIsThere, !any_lost);
@@ -115,7 +112,7 @@ void Saves::update() {
     enum Pointer : uint32_t { Arrow, OverSomething, Pressed };
     enum Focus : int32_t { FocusMouse = 1, FocusPad = 2 };
     WindowState& w = original::window_state();
-    if (const addr part = original::pressed_part_of_key_page(); !original::key_page_is_open() || (part && !original::takes_click(part))) set(names::kLeftButton, w.left_button);
+    if (const keys::ControlList* const l = original::key_menu().list.get(); !original::key_page_is_open() || (l && !l->row_that_waits())) set(names::kLeftButton, w.left_button);
     using zge::x87;
     set(names::kMouseX, int32_t(x87(w.mouse_x) / original::window_width() * 640.0f));
     set(names::kMouseY, int32_t(x87(w.mouse_y) / original::window_height() * 480.0f));
@@ -126,13 +123,13 @@ void Saves::update() {
     } else {
         const uint8_t before = pad_has_focus;
         pad_has_focus = number(names::kControllerFocus) == FocusPad;
-        if (before != pad_has_focus && original::key_page_is_open()) port::virtual_call<void>(guest::ptr(original::pressed_part_of_key_page()), 1);
+        if (before != pad_has_focus && original::key_page_is_open()) original::key_menu().list->build();
     }
     const bool is_over = number(names::kMouseIsOver) != 0 || w.unknown_29;
     if (!original::pointer_is_hidden()) {
         const Pointer kind = w.left_button ? Pressed : is_over ? OverSomething : Arrow;
         original::pointer_kind() = kind;
-        original::set_pointer_picture(original::pointer(), original::pointer_pictures()[kind]);
+        original::pointer()->set_picture(original::pointer_pictures()[kind]);
     }
     if (front_end->pictures_to_wait) return;
     if (shall_reset) {
@@ -223,7 +220,7 @@ void SettingsMenu::changed(const char* name, int32_t value) {
         original::set_surround(uint32_t(value));
     } else if (set_if(name, names::kVibration, &Settings::vibration, value)) {
         set_vibration(on);
-        if (screen == PadScreen && value == 1 && !number(names::kStopVibration)) original::vibrate(original::menu_pad_number(), 0, 0xffff, 400, 0);
+        if (screen == PadScreen && value == 1 && !number(names::kStopVibration)) input::vibrate(original::menu_pad(), 0, 0xffff, 400, 0);
     } else if (is(name, names::kStopVibration)) {
         if (value == 1) world::stop_vibrating();
     } else if (set_if(name, names::kInvertX, &Settings::invert_x, on)) original::inverts_x() = on;

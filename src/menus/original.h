@@ -2,6 +2,7 @@
 // Functions and variables of the original program that the menus still use. Entries disappear with their rewrite.
 #include "menus/actions.h"
 #include "menus/components.h"
+#include "menus/fonts.h"
 #include "menus/original_names.h"
 #include "menus/radar.h"
 #include "menus/script.h"
@@ -40,20 +41,13 @@ inline bool shows_film_subtitles() { return guest::ref<uint32_t>(profile_options
 inline bool shows_game_subtitles() { return guest::ref<uint32_t>(profile_options() + 0x18) != 0; }
 
 // ---- fonts
-struct TextStyle {
-    float x, y, unknown_08, unknown_0c;
-    float scale[3];
-    uint32_t unknown_1c;
-    Colour colour;
-    float spacing, tracking;
-    uint32_t alignment;                                     // see Alignment
-    uint32_t flags;                                         // 0x10: all letters are equally wide
-    float angle;
-    float width, height;                                    // in pixels: the answer of draw_text
-};
-static_assert(sizeof(TextStyle) == 0x40);
-struct TextBox { float left, top, right, bottom; };
-inline constexpr auto measure_text = plain<int32_t(addr font, const TextStyle*, const char* text, TextBox* to, int32_t* widths)>(0x482210);
+inline constexpr addr kCollectedLetters = 0x4a9cf00;
+inline int32_t* widths_of_lines() { return guest::ptr<int32_t>(0x4abff40); }
+inline constexpr OriginalText kTextSource{0x7fb7b8};
+inline constexpr auto draw_quads_at = port::OriginalAt<void(const zge::Matrix*, uint32_t flags, const void* quads, uint32_t count), port::At::None, port::At::Edx>{0x44bcc0};
+inline uint32_t level_number() { return guest::ref<uint32_t>(0x49cdea8); }
+inline uint32_t wanted_languages() { return guest::ref<uint32_t>(0x49ce0d8); }  // a bit for each
+inline addr* texts_of_scenes() { return guest::ptr<addr>(0x49ce038); }          // two languages for each level
 
 // ---- the page for keys, and the state of the game
 struct KeyPage {                                            // variables of the main program
@@ -62,7 +56,6 @@ struct KeyPage {                                            // variables of the 
 inline KeyPage& key_page() { return guest::ref<KeyPage>(0x8e032c); }
 inline uint32_t& unknown_8e0340() { return guest::ref<uint32_t>(0x8e0340); }
 inline uint8_t& page_takes_input() { return guest::ref<uint8_t>(0x8e02d6); }
-inline constexpr auto use_bindings = method<void(addr user_interface, uint32_t device, addr bindings)>(0x62ab20);
 inline uint32_t state_of_game() { return guest::ref<uint32_t>(guest::ref<uint32_t>(world::original::game_registries() + 8)); }
 
 // ---- radar
@@ -141,8 +134,6 @@ struct Menus {                                              // variables of src/
 inline Menus& menus() { return guest::ref<Menus>(0x8dddc4); }
 inline uint32_t language() { return guest::ref<uint32_t>(0x8bdd5c); }
 inline constexpr auto allocate_texts = plain<void*(uint32_t bytes)>(0x407190);
-inline constexpr auto use_button_font = plain<void(addr font)>(0x481a80);
-inline constexpr auto name_button = plain<void(const char* name, uint32_t number)>(0x481a90);
 struct ButtonName { OriginalText name; uint32_t number; };
 inline constexpr OriginalText kStartButton{0x7fa428}, kSelectButton{0x7fa420}, kCancelButton{0x7fa418}, kOptionsButton{0x7fa410}, kOptions2Button{0x7fa404};
 inline constexpr ButtonName kButtonNames[] = {{{0x7d2a54}, 3}, {kStartButton, 4}, {kSelectButton, 5}, {{0x7d2a4c}, 6}, {{0x7b9150}, 7}, {{0x7b9168}, 8}, {{0x7c414c}, 9}, {{0x7c4144}, 10},
@@ -204,8 +195,6 @@ inline constexpr addr kReadLibrary = 0x485990, kReadImage = 0x485ab0, kTextureLo
 inline Ptr<AssetItem>& loading_asset() { return guest::ref<Ptr<AssetItem>>(0x4aaf610); }
 inline addr& texture_hook() { return guest::ref<addr>(0x4a9cea8); }
 inline constexpr auto read_chunk = port::OriginalAt<int(zge::ChunkReader*, void* context), port::At::Eax, port::At::Esi, port::At::Edi>{0x44ad00}; // the one whose header was read
-inline constexpr auto make_font = plain<addr(const void* data)>(0x481b10);
-inline constexpr auto release_font = plain<void(addr)>(0x481ca0);
 inline uint16_t page_count(addr font) { return guest::ref<uint16_t>(font + 4); }
 inline addr page_of_font(addr font, uint32_t page) { return guest::ref<addr>(font + 8) + page * 0x28; }
 inline addr& material_of_page(addr font, uint32_t page) { return guest::ref<addr>(page_of_font(font, page) + 0x24); }
@@ -220,8 +209,6 @@ inline zge::Pool* pool_of_images() { return guest::ref<Ptr<zge::Pool>>(0x4a9ce88
 // ---- drawing ----
 inline constexpr auto draw_triangles = port::OriginalAt<void(const zge::Matrix*, uint32_t flags, const void* triangles, uint32_t count), port::At::None, port::At::Edx>{0x44b840};
 inline constexpr auto draw_lines = port::OriginalAt<void(const zge::Matrix*, uint32_t flags, const void* lines, uint32_t count), port::At::None, port::At::Edx>{0x44b4c0};
-inline constexpr auto draw_text = plain<int32_t(addr font, TextStyle*, const char* text, uint32_t)>(0x483220);
-inline constexpr auto draw_lines_of_text = port::OriginalAt<int32_t(const char* text, addr font, TextStyle*, float width, float height, int32_t first_line, int32_t* lines, uint32_t draws), port::At::Eax, port::At::Edx>{0x482680};
 // ---- frame ----
 inline constexpr addr kKeyLess = 0x4043d0;                  // order of a tree
 inline int32_t* screen_size() { return guest::ptr<int32_t>(0x85cd9c); }
@@ -237,9 +224,6 @@ inline uint8_t& sniffer_may_work() { return guest::ref<uint8_t>(0x4aaf3b4); }
 // ---- the page for keys ----
 inline uint32_t& page_of_keys() { return guest::ref<uint32_t>(0x8e0308); }
 inline uint8_t& unknown_8e030c() { return guest::ref<uint8_t>(0x8e030c); }
-inline constexpr auto prepare_key_page = plain<void()>(0x61f7c0);
-inline constexpr auto first_key_page = plain<uint32_t()>(0x61f870);
-inline constexpr auto open_key_page = plain<void(uint32_t)>(0x61f370);
 inline constexpr auto lines_of_page = plain<int32_t()>(0x61f9c0);
 inline constexpr auto page_accepts = plain<void()>(0x61fc10), page_goes_back = plain<void()>(0x61fd60);
 struct PageOfMouse { int32_t line, unknown_350, unknown_354[3], wheel, steps_across; };
@@ -251,6 +235,5 @@ inline uint8_t& prompt_is_drawn() { return guest::ref<uint8_t>(0x8e0400); }
 inline constexpr uint32_t kPromptLibrary = 0xd98b474;
 inline constexpr OriginalText kPromptLibraryPath{0x7fd168}, kEscapeKey{0x7fb80c}, kReturnKey{0x7fb7f4}, kPauseController{0x7fd138}, kPauseControls{0x7fd128};
 inline constexpr OriginalText kSpaceKey{0x7fd224}, kDeleteKey{0x7fd210}, kBackKey{0x7fd1fc}, kEndKey{0x7fd1e8};
-inline const char* platform_text(const char* name) { return plain<const char*(addr, const char*)>(0x62cf70)(guest::ref<addr>(0x8e03f4), name); }
 } // namespace original
 } // namespace xmn::menus

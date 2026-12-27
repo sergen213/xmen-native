@@ -28,5 +28,18 @@ void set_pixel_shader(guest::addr);
 void set_vertex_declaration(guest::addr);
 void set_vertex_constants(uint32_t first, const Vector*, uint32_t count);
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
+
+// For the parts of the program that draw without the renderer.
+bool begin_scene();
+void set_texture(uint32_t stage, guest::addr);
+void set_stage(uint32_t stage, uint32_t what, uint32_t value); // like set_state
+void set_sampler(uint32_t sampler, uint32_t what, uint32_t value);
+void set_vertex_format(uint32_t);
+void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer); // unchanged if it fails; lies in guest memory
+void* lock(guest::addr buffer, uint32_t bytes);
+void unlock(guest::addr buffer);
+void release(guest::addr object);
+void set_vertices(guest::addr buffer, uint32_t stride);
+void draw_buffer(uint32_t primitive, uint32_t count);
 } // namespace device
 } // namespace xmn::zge
