@@ -5,12 +5,16 @@
 #include "zge/memory.h"
 
 namespace xmn::heroes {
+struct EffectPart;
 struct LightningStrip {
     struct Step { float x, y, along, unknown_0c[5]; };   // along: 0 to 1
     enum Flags : uint8_t { Unfolds = 1, OnlyAbove = 2, OnlyBelow = 4 };
-    uint8_t unknown_00[0x10];
+    Ptr<LightningStrip> next, previous;            // in a ring of its element
+    Ptr<EffectPart> target;
+    uint32_t index;                                // 0c: of the target
     Vector up;                                     // 10
-    uint8_t unknown_20[0x28];
+    Vector target_offset, own_offset;              // 20: of the ends
+    float time, lasts;                             // 40
     Ptr<zge::ClassPool> pool;                      // 48: of the steps
     Ptr<SpriteStrip> strip;
     uint8_t flags, unknown_51;

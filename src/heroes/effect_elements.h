@@ -58,6 +58,7 @@ struct EffectElement : zge::VfxElement {
     void drop_pictures() { port::virtual_call<void>(this, 22); }
 };
 
+const EffectValue* value_of(uint8_t* modifier, uint32_t name); // nullptr when it has none
 struct DirectorElement : EffectElement {           // plays a scene
     Ptr<Director> director;                        // 14
     uint8_t is_over;                               // bit 0

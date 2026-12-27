@@ -7,6 +7,9 @@
 #include "heroes/projectiles.h"
 #include "heroes/character_effects.h"
 #include "heroes/color_effects.h"
+#include "heroes/command_line.h"
+#include "heroes/effect_bolts.h"
+#include "heroes/effect_definitions.h"
 #include "heroes/effect_elements.h"
 #include "heroes/effect_functions.h"
 #include "heroes/effects.h"
@@ -755,6 +758,35 @@ inline constexpr auto update_anchor = method<void(IceAnchor*, float)>(0x5ab2a0);
 struct JointSearches { float average; uint32_t steps, searches; };
 inline constexpr addr kDirectorElementTable = 0x7c649c, kTargetElementTable = 0x7c6c84, kSoundElementTable = 0x7c6bfc, kElementSoundsTable = 0x7c6bf4;
 inline constexpr addr kMarkElementTable = 0x7c6b6c, kLightElementTable = 0x7c67c4, kModelElementTable = 0x7c69d4, kTransformElementTable = 0x7c6e1c, kEmitterElementTable = 0x7c668c;
+struct Prefix { addr text; uint32_t length; };
+struct GroupStarts { float time, pause; };         // while a group starts
+inline constexpr addr kEmitterDefinitionTable = 0x7c62a0, kModelDefinitionTable = 0x7c626c, kEmitterText = 0x7c6260, kModelText = 0x7c6294, kAnyOptionText = 0x7c6fb4;
+inline constexpr addr kTurnOnIfNamed = 0x5c0760, kStartPartOfGroup = 0x5c0790, kCollectChildren = 0x44df80;
+inline constexpr Prefix kParticlesPrefix{0x7c62f4, 7}, kModelPrefixes[] = {{0x7c62e8, 8}, {0x7c62d8, 15}, {0x7c62c8, 15}}; // ZPEdef_; PropDef_, AnimObjPropDef_, dynamicPropDef_
+inline constexpr Global<GroupStarts> group_starts{0x8d60d4};
+inline constexpr auto compare_some = plain<int32_t(const char*, const char*, uint32_t)>(0x407670);
+inline constexpr auto compare_text = plain<int32_t(const char*, const char*)>(0x407650);
+inline constexpr auto create_definition = method<void(void*, uint32_t name)>(0x45e190);
+inline constexpr auto end_definition = method<void(void*)>(0x45e220);
+inline constexpr auto hold_definition = method<void(void*)>(0x45e2c0);
+inline constexpr auto create_model_definition = method<void(void*, uint32_t shape, uint32_t name)>(0x5b8140);
+inline constexpr auto allocate_definition = plain<void*(uint32_t bytes, uint32_t line, addr text)>(0x46bd10);
+inline constexpr auto free_definition = plain<void(void*)>(0x46bd30);
+inline constexpr auto time_of_particles = plain<x87(uint32_t)>(0x4417f0);
+inline constexpr auto shared_of_effect = plain<addr(void*)>(0x44f6f0);
+inline constexpr auto visit_children = method<uint32_t(void*, addr visitor, const void*)>(0x44d3d0);
+inline constexpr addr kActionElementTable = 0x7c6304, kBeamElementTable = 0x7c638c, kLightningElementTable = 0x7c68ac;
+inline constexpr addr kActOnObject = 0x5b86e0, kAddEffectToBeam = 0x5b9420, kAddEffectToLightning = 0x5bca20, kLightningBones = 0x82dcf8, kLightningBonesText = 0x7c688c;
+inline constexpr Global<zge::ClassPool> action_elements{0x8d5b98}, beam_elements{0x8d5bc0}, lightning_elements{0x8d5e68};
+inline constexpr Global<uint32_t> lightning_bone_count{0x82dd88}, current_camera{0x4bdf408};
+inline constexpr Global<float> beam_mark_pause{0x82db40}, beam_mark_way{0x82db44};
+inline constexpr auto get_bone_place = plain<void(uint32_t model, uint32_t bone, Vector*, uint32_t)>(0x4589a0);
+inline constexpr auto modifier_of_part = method<addr(void*, uint32_t kind)>(0x44f0a0);
+inline constexpr auto unknown_44e890 = method<void(void*)>(0x44e890);
+inline constexpr auto unknown_44e8b0 = method<void(void*, uint32_t)>(0x44e8b0);
+inline constexpr auto restart_effect = method<void(void*, uint32_t)>(0x44ea10);
+inline constexpr auto forget_tracer = plain<void(Ptr<Tracer>*)>(0x5b7880);
+inline constexpr auto set_tracer_ends = method<void(Tracer*, const Vector*, const Vector*)>(0x5b5ea0);
 inline constexpr addr kAdsrTable = 0x7c6ea4, kCurveTable = 0x7c6ed0, kPerlinTable = 0x7c6efc, kSineTable = 0x7c6f34, kSwitchTable = 0x7c6f5c;
 inline constexpr addr kStopEffectOf = 0x5bf800, kPlaceParticle = 0x5ba970, kEmitterBones = 0x82dbb8, kSerpentEmitterBones = 0x82dbe8, kEmitterCloneText = 0x7c66f4;
 inline constexpr uint32_t kOpacityName = 0x4614c1;

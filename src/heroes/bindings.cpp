@@ -1717,6 +1717,62 @@ constexpr port::Binding kEffectElements[] = {
     method<zge::plain<&PerlinFunction::noise>>(0x5c0130, "heroes::PerlinFunction::noise"),
 };
 
+constexpr port::Binding kEffectBolts[] = {
+    method<zge::plain<&ActionElement::act_on>>(0x5b84d0, "heroes::ActionElement::act_on"),
+    function<&act_on_object>(0x5b86e0, "heroes::act_on_object"),
+    method<zge::plain<&ActionElement::create>>(0x5b8710, "heroes::ActionElement::create"),
+    method<zge::plain<&ActionElement::release>>(0x5b8830, "heroes::ActionElement::release"),
+    method<zge::plain<&ActionElement::update>>(0x5b8860, "heroes::ActionElement::update"),
+    method<zge::plain<&BeamElement::forget_pictures>>(0x5b8950, "heroes::BeamElement::forget_pictures"),
+    method<&for_each_value>(0x5b8990, "heroes::for_each_value"),
+    method<zge::plain<&BeamElement::create>>(0x5b89c0, "heroes::BeamElement::create"),
+    method<zge::plain<&BeamElement::number>>(0x5b8b60, "heroes::BeamElement::number"),
+    method<zge::plain<&BeamElement::destroy>>(0x5b8b90, "heroes::BeamElement::destroy"),
+    port::registers<&add_target_in_reach, port::At::Eax, port::At::Eax, port::At::Edi>(0x5b8ca0, "heroes::add_target_in_reach"),
+    method<zge::plain<&BeamElement::draw>>(0x5b8d40, "heroes::BeamElement::draw"),
+    method<zge::plain<&BeamElement::release>>(0x5b93f0, "heroes::BeamElement::release"),
+    function<&add_effect_in_reach>(0x5b9420, "heroes::add_effect_in_reach"),
+    method<zge::plain<&BeamElement::update>>(0x5b9470, "heroes::BeamElement::update"),
+    method<zge::plain<&LightningElement::forget_pictures>>(0x5bbaa0, "heroes::LightningElement::forget_pictures"),
+    method<zge::plain<&LightningElement::find_bones>>(0x5bbb20, "heroes::LightningElement::find_bones"),
+    method<zge::plain<&LightningElement::create>>(0x5bbbe0, "heroes::LightningElement::create"),
+    method<zge::plain<&LightningElement::number>>(0x5bbd00, "heroes::LightningElement::number"),
+    method<zge::plain<&LightningElement::finished>>(0x5bbd50, "heroes::LightningElement::finished"),
+    method<zge::plain<&LightningElement::destroy>>(0x5bbd60, "heroes::LightningElement::destroy"),
+    method<zge::plain<&LightningElement::find_ends>>(0x5bbeb0, "heroes::LightningElement::find_ends"),
+    method<zge::plain<&LightningElement::stop>>(0x5bc0a0, "heroes::LightningElement::stop"),
+    method<zge::plain<&LightningElement::draw>>(0x5bc150, "heroes::LightningElement::draw"),
+    method<zge::plain<&LightningElement::start_bolt>>(0x5bc2b0, "heroes::LightningElement::start_bolt"),
+    function<&add_effect_in_reach>(0x5bca20, "heroes::add_effect_in_reach (lightning)"),
+    method<zge::plain<&LightningElement::release>>(0x5bcb30, "heroes::LightningElement::release"),
+    method<zge::plain<&LightningElement::update>>(0x5bcb60, "heroes::LightningElement::update"),
+};
+
+constexpr port::Binding kEffectDefinitions[] = {
+    method<zge::plain<&EmitterDefinition::clear_numbers>>(0x5b80e0, "heroes::EmitterDefinition::clear_numbers"),
+    method<&make_model_element>(0x5b8190, "heroes::make_model_element"),
+    method<&release_model_definition>(0x5b81d0, "heroes::release_model_definition"),
+    method<zge::plain<&EmitterDefinition::create>>(0x5b8200, "heroes::EmitterDefinition::create"),
+    method<zge::plain<&EmitterDefinition::make_element>>(0x5b8250, "heroes::EmitterDefinition::make_element"),
+    method<zge::plain<&EmitterDefinition::release>>(0x5b82a0, "heroes::EmitterDefinition::release"),
+    method<zge::plain<&EmitterDefinition::look_at_time>>(0x5b82d0, "heroes::EmitterDefinition::look_at_time"),
+    function<&definition_named>(0x5b8310, "heroes::definition_named"),
+    function<&turn_on_if_named>(0x5c0760, "heroes::turn_on_if_named"),
+    function<&start_part_of_group>(0x5c0790, "heroes::start_part_of_group"),
+    port::registers<&skip_to_text, port::At::Eax, port::At::Esi>(0x5c0810, "heroes::skip_to_text"),
+    port::registers<&skip_to_gap, port::At::Eax, port::At::Esi>(0x5c0870, "heroes::skip_to_gap"),
+    method<zge::plain<&NamedDefinitions::destroy>>(0x5c08d0, "heroes::NamedDefinitions::destroy"),
+    method<zge::plain<&NamedDefinitions::for_each>>(0x5c08f0, "heroes::NamedDefinitions::for_each"),
+    method<zge::plain<&GroupDefinition::turn_on>>(0x5c0940, "heroes::GroupDefinition::turn_on"),
+    method<zge::plain<&GroupDefinition::start>>(0x5c0990, "heroes::GroupDefinition::start"),
+    method<zge::plain<&NamedDefinitions::create>>(0x5c09f0, "heroes::NamedDefinitions::create"),
+    method<&collect_target_part>(0x5c0b20, "heroes::collect_target_part"),
+    function<&split_option>(0x5c0b60, "heroes::split_option"),
+    method<zge::plain<&CommandLine::find>>(0x5c0be0, "heroes::CommandLine::find"),
+    method<zge::plain<&CommandLine::create>>(0x5c0c20, "heroes::CommandLine::create"),
+    method<zge::plain<&CommandLine::run>>(0x5c0c30, "heroes::CommandLine::run"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1731,6 +1787,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

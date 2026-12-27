@@ -28,9 +28,8 @@ struct MarkDefinition : ElementDefinition { uint32_t material; float seconds, fa
 struct LightDefinition : ElementDefinition { float color[3], unknown_40[3], reach, unknown_50[3]; uint16_t unknown_5c; float intensity; };
 struct ModelDefinition : ElementDefinition { uint32_t mesh; float opacity; uint16_t flags; uint32_t turns, phase; };
 struct TransformDefinition : ElementDefinition { uint32_t unknown_34, object, bone; float place[3], angles[3], scales[3]; uint16_t flags; };
-struct EmitterDefinition : ElementDefinition { uint32_t particles, numbers[16]; float depends_on_speed, most_change; uint32_t restarts_with, bones; float bones_from, bones_to; };
 static_assert(offsetof(MarkDefinition, scatter) == 0x54 && offsetof(LightDefinition, intensity) == 0x60 && offsetof(ModelDefinition, phase) == 0x44);
-static_assert(offsetof(TransformDefinition, flags) == 0x64 && offsetof(EmitterDefinition, depends_on_speed) == 0x78 && offsetof(EmitterDefinition, bones_to) == 0x8c);
+static_assert(offsetof(TransformDefinition, flags) == 0x64);
 }
 uint32_t EffectPart::is_on() { return is_part_on(this); }
 const EffectValue* value_of(uint8_t* modifier, uint32_t name) {
@@ -254,10 +253,8 @@ void LightElement::update(float seconds) {
     // and this changes the order in the lists of lights.
     const port::Frame frame = port::Frame::aligned(0x20);
     Vector& at = *frame.local<Vector>(0x10);
-    frame.next_call(1);
-    update_modifiers(seconds);
-    frame.next_call(1);
-    get_place(&at);
+    frame.inside(1, [&] { update_modifiers(seconds); });
+    frame.inside(1, [&] { get_place(&at); });
     if (std::memcmp(&last, &at, sizeof(Vector))) {
         if (!(light->flags & kEverywhere)) mark_light_area(light.get(), 0);
         last = at;
