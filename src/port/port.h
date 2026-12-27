@@ -256,6 +256,6 @@ void install(std::span<const Binding>, Mode);      // after the modules are mapp
 // Instead of a module that is not loaded any more: the other modules import these functions by name, and Original finds them by the old
 // address. "library" are those that change something outside the memory of the game: a comparison ends there. Before the other modules are loaded.
 void provide(std::span<const Binding>);
-struct Total { uint32_t functions = 0, library = 0, compared = 0, different = 0, never_compared = 0, never_called = 0, undeclared = 0, changing = 0; }; // functions: without library
+struct Total { uint32_t functions = 0, library = 0, compared = 0, different = 0, never_compared = 0, never_called = 0, undeclared = 0, changing = 0; uint64_t device_calls = 0; }; // functions: without library
 Total report();                                    // logs the summary of check mode and writes XMN_PORT_REPORT
 } // namespace xmn::port
