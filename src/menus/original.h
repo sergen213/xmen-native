@@ -111,7 +111,6 @@ inline float far_mark_size() { return guest::ref<float>(0x8ddf94); }
 inline bool disk_is_on() { return guest::ref<uint8_t>(0x8ddfdc) != 0; }
 inline constexpr auto leave_radar = method<void(RadarMark*)>(0x4f4610);
 inline constexpr auto always_draws_elements = plain<bool()>(0x4d73b0);
-inline constexpr auto game_time = plain<x87()>(0x4d7f00);      // seconds
 inline constexpr auto draw_quads = plain<int(uint32_t flags, const void* quads, uint32_t count, const Matrix*)>(0x44b470);
 inline constexpr auto set_material_state = plain<void(addr material, uint32_t stage, uint32_t state, uint32_t value)>(0x46c7a0);
 inline constexpr auto set_viewport_of_camera = plain<void(const float* area)>(0x47fc20); // 0: the whole one
@@ -128,7 +127,6 @@ inline constexpr auto release_texture = plain<int(addr)>(0x480350);
 inline constexpr auto create_material = plain<addr()>(0x46c330);
 inline constexpr auto release_material = plain<int(addr)>(0x46c410);
 inline constexpr auto add_texture = plain<void(addr material, addr texture)>(0x46c720);
-inline constexpr auto find_any_object = plain<addr(uint32_t name)>(0x42d580);
 
 // ---- start of the menus
 inline constexpr OriginalText kLibraryPath{0x7d2a0c}, kCommonScript{0x7d2a98};
