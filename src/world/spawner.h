@@ -1,5 +1,6 @@
 #pragma once
 // Makes enemies or mobiles at the points of the level that belong to it (xmenSpawnManager; xmenAISpawn and xmenMobSpawn).
+#include "world/hero_values.h"
 #include "world/ai_entity.h"
 #include "zge/containers.h"
 #include "zge/entity.h"
@@ -101,7 +102,7 @@ struct FigureLoader {                                      // xmenSpawnManagerGe
     Ptr<Spawner> spawner;
     zge::AnyPtr memory;
     uint32_t size;
-    uint32_t library[14];                                  // xmenCatalog
+    Catalog library;
     uint32_t parts_done;                                   // of two
 
     static FigureLoader* construct(FigureLoader*, Spawner*, uint32_t name, uint32_t unused);

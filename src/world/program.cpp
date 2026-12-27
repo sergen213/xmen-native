@@ -4,6 +4,7 @@
 #include "world/program.h"
 #include "world/character_proxy.h"
 #include "world/game_state.h"
+#include "world/hero_values.h"
 #include "world/level.h"
 #include "world/loaders.h"
 #include "world/loading_screen.h"
@@ -157,7 +158,7 @@ int begin_menu() {
 int step_menu(float dt) { return old::step_menu(dt); }
 void end_menu() { old::end_menu(); }
 void open_wanted_menu() {
-    old::forget_wanted_sound();
+    forget_files_that_load();
     if (old::shows_movies() && !guest::ref<Game>(objects_of_mode()).skips_movies) old::play_movie(second_text_of_level(), Mode::Menu, 0, 0, 0, 0);
     else ask_for_mode(Mode::Menu);
 }
@@ -194,7 +195,7 @@ void start_program(uint32_t count, addr words) {
     old::start_scene_effects();
     old::read_effect_chunks();
     old::read_material_chunks();
-    old::start_hero_values();
+    start_hero_values();
     old::language_of_program() = old::language();
     old::start_gui();
     old::start_front_end();
@@ -251,7 +252,7 @@ void end_program() {
     forget_subtitle_lines();
     end_sound_program();
     old::end_gui();
-    old::end_hero_values();
+    end_hero_values();
     old::end_scene_effects();
     if (old::frame_call_of_program()) old::remove_frame_call(old::frame_call_of_program());
     old::frame_call_of_program() = 0;

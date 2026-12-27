@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <fstream>
 #include <iostream>
+#include "win32/sound.h"
 #include <sys/file.h>
 #include <thread>
 #include <unistd.h>
@@ -60,7 +61,7 @@ std::vector<std::string> without_task(const std::vector<std::string>& args) {
 // What happens before every update of the simulation, on the game's thread.
 app::Input* g_input = nullptr;
 app::StepGate g_gate;
-std::ofstream g_state_log;
+std::ofstream g_state_log, g_sound_log;
 bool g_lockstep = false;
 // For scripts/parity. Only in lockstep, so that a variable left in the environment does nothing to a normal game.
 void trace_state(uint64_t step) {
@@ -74,6 +75,7 @@ void before_step(uint64_t step) {
     g_gate.arrive(step);
     g_input->before_step(step);
     if (g_state_log.is_open()) g_state_log << step << ' ' << game::describe_state() << std::format(" random {:08x}\n", game::random_state());
+    if (g_sound_log.is_open()) g_sound_log << step << win32::describe_sounds() << '\n';
 }
 } // namespace
 
@@ -182,6 +184,7 @@ int main(int argc, char** argv) {
     if (!cl.record_input.empty() && !input.record(cl.record_input, o.screen.width, o.screen.height, error)) return fail(error, false);
     if (!cl.play_input.empty() && !input.play(cl.play_input, o.screen.width, o.screen.height, error)) return fail(error, false);
     if (!cl.state_log.empty()) { g_state_log.open(cl.state_log); if (!g_state_log) return fail("cannot write " + cl.state_log.string(), false); }
+    if (!cl.sound_log.empty()) { g_sound_log.open(cl.sound_log); if (!g_sound_log) return fail("cannot write " + cl.sound_log.string(), false); }
     app::autopilot::set_game_dir(settings.game_dir);
     game::set_step_hook(before_step);
     game::set_picture_every(cl.picture_every);
@@ -271,6 +274,7 @@ int main(int argc, char** argv) {
     win32::shutdown();
     if (display) display->close(); else delete renderer;
     g_state_log.close();
+    g_sound_log.close();
     std::cout.flush();
     // Threads of the game may still be blocked in host calls; leave without running destructors under them.
     _exit(result);

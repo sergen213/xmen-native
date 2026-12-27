@@ -34,12 +34,20 @@ const char* platform_text(const char* name);               // of the main progra
 struct DisplayMode { uint32_t width, height, rate; int32_t format; };
 int32_t compare(const DisplayMode*, const DisplayMode*);    // -1, 0 or 1
 struct DisplayModes {                                       // of the graphics card
-    uint8_t unknown_000[0x57c];
-    Ptr<const DisplayMode> all;
+    uint8_t identifier[0x44c], capabilities[0x130];         // as Direct3D gives them; nothing here reads them
+    Ptr<DisplayMode> all;                                   // each size once, sorted
     int32_t count;
+    DisplayMode desktop;
+    char name[40];                                          // of the size that was asked for last
+    uint8_t works;                                          // the card can show 32 bits in full screen; nothing here reads it
 
+    DisplayModes* construct();
+    void destruct() const;
     bool has(uint32_t width, uint32_t height, uint32_t, uint32_t) const; // also true below 640x480
+    bool is_offered(uint32_t number) const;                 // the original knows six sizes
+    const char* name_of(uint32_t number);                   // WIDTHxHEIGHT
 };
+static_assert(offsetof(DisplayModes, all) == 0x57c && offsetof(DisplayModes, name) == 0x594 && offsetof(DisplayModes, works) == 0x5bc && sizeof(DisplayModes) == 0x5c0);
 
 // ---- actions of the heroes -------------------------------------------------------------------------------------------------------------
 enum class KeyPageOf : uint32_t { Shared = 0, Iceman = 1, Nightcrawler = 2, Wolverine = 3 };
@@ -54,6 +62,7 @@ static_assert(sizeof(Action) == 0x98 && offsetof(Action, keys) == 0x34 && offset
 constexpr uint32_t kShared = 4, kNightcrawlers = 13, kWolverines = 12, kIcemans = 9;
 struct DefaultActions { Action shared[kShared], nightcrawler[kNightcrawlers], wolverine[kWolverines], iceman[kIcemans]; }; // for one kind of pad
 
+bool first_pad_is_xbox();                                   // of the 360
 const Action* default_actions(uint32_t page);               // for the first pad that is connected
 void copy_actions(Action* to, const Action* own, uint32_t count); // the shared ones in front
 void reset_actions();

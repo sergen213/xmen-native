@@ -1,6 +1,7 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
 #include "port/frame.h"
 #include "port/device_calls.h"
+#include "port/sound_calls.h"
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
@@ -653,6 +654,128 @@ TEST_F(Compare, OnlyTheOriginalOfAFunctionThatIsLeftOutRuns) {
         EXPECT_EQ(after.compared, before.compared);
         EXPECT_TRUE(report_line("left_out_and_watched").empty());
     }
+}
+
+// ---- calls of DirectSound ------------------------------------------------------------------------------------------------------------
+std::vector<std::string> g_reached_sound;                          // what DirectSound really got
+uint32_t g_cursor;
+template <uint32_t Arguments> void heard(Call& c) {
+    std::string s = c.name;
+    for (uint32_t i = 1; i <= Arguments; ++i) s += " " + std::to_string(c.args[i]);
+    g_reached_sound.push_back(s);
+    c.r.eax = 0;
+}
+void cursor_now(Call& c) {
+    g_reached_sound.push_back("cursor");
+    ref<uint32_t>(c.args[1]) = g_cursor += 10;             // goes on between two questions
+    c.r.eax = 0;
+}
+addr g_samples_under_lock;
+void lock_all(Call& c) {
+    g_reached_sound.push_back("lock");
+    ref<addr>(c.args[3]) = g_samples_under_lock;
+    ref<uint32_t>(c.args[4]) = 16;
+    c.r.eax = 0;
+}
+addr g_sound;                                              // the object
+struct FakeSound {
+    static inline addr table = 0;
+    FakeSound() {
+        if (!table) {
+            table = alloc(24 * 4);
+            for (uint32_t i = 0; i < 24; ++i) ref<addr>(table + i * 4) = make_thunk("other", &heard<0>, 4);
+            ref<addr>(table + 9 * 4) = make_thunk("status", &cursor_now, 8);
+            ref<addr>(table + 11 * 4) = make_thunk("lock", &lock_all, 32);
+            ref<addr>(table + 19 * 4) = make_thunk("unlock", &heard<4>, 20);
+            ref<addr>(table + 12 * 4) = make_thunk("play", &heard<3>, 16);
+            ref<addr>(table + 15 * 4) = make_thunk("volume", &heard<1>, 8);
+        }
+        g_sound = alloc(16);
+        ref<addr>(g_sound) = table;
+        static addr others = alloc(24 * 4);
+        port::compare_sound_calls([] { return port::SoundTables{table, others, others, others}; });
+        g_reached_sound.clear();
+        g_cursor = 0;
+    }
+    ~FakeSound() { port::compare_sound_calls(nullptr); }
+};
+struct Said { uint32_t slot; std::vector<uint32_t> arguments; };
+addr says(const std::vector<Said>& calls, const std::vector<uint8_t>& then = {}) { // as tells(), `then`, mov eax,1; ret
+    std::vector<uint8_t> b;
+    const auto word = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back(uint8_t(v >> i * 8)); };
+    for (const Said& t : calls) {
+        for (size_t i = t.arguments.size(); i-- > 0;) { b.push_back(0x68); word(t.arguments[i]); }
+        b.push_back(0xb8); word(g_sound);
+        for (const uint8_t v : {0x50, 0x8b, 0x08, 0xff, 0x91}) b.push_back(v);
+        word(t.slot * 4);
+    }
+    b.insert(b.end(), then.begin(), then.end());
+    for (const uint8_t v : {0xb8, 1, 0, 0, 0, 0xc3}) b.push_back(v);
+    const addr a = alloc_code(b.size());
+    std::memcpy(ptr(a), b.data(), b.size());
+    return a;
+}
+template <class... A> void say(uint32_t slot, A... a) { port::Original<uint32_t(addr, A...)>::call(ref<addr>(ref<addr>(g_sound) + slot * 4), Convention::Stdcall, g_sound, a...); }
+addr g_answer;
+int says_the_same(int*) { say(9, g_answer); say(15, 5u); say(12, 0u, 0u, 1u); return 1; }
+int says_too_little(int*) { say(9, g_answer); say(15, 5u); return 1; }
+int says_in_another_order(int*) { say(9, g_answer); say(12, 0u, 0u, 1u); say(15, 5u); return 1; }
+int says_another_number(int*) { say(9, g_answer); say(15, 6u); say(12, 0u, 0u, 1u); return 1; }
+template <auto F> void expect_unheard(addr original, const std::vector<std::string>& once) {
+    g_reached_sound.clear();
+    EXPECT_EQ(compare<F>(original, [](addr f) { thiscall(f, alloc(64)); }).different, 1u);
+    EXPECT_EQ(g_reached_sound, once);                              // the mistake does not reach DirectSound
+}
+TEST_F(Compare, CallsOfDirectSound) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    const auto original = [] { return says({{9, {g_answer}}, {15, {5}}, {12, {0, 0, 1}}}); };
+    const std::vector<std::string> once{"cursor", "volume 5", "play 0 0 1"};
+    const uint64_t before = port::report().sound_calls;
+    const Counts c = compare<&says_the_same>(original(), [](addr f) { thiscall(f, alloc(64)); });
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);                            // a second question would have got another answer
+    EXPECT_EQ(g_reached_sound, once);
+    EXPECT_EQ(ref<uint32_t>(g_answer), 10u);
+    EXPECT_EQ(port::report().sound_calls, before + 3);
+    expect_unheard<&says_too_little>(original(), once);
+    expect_unheard<&says_in_another_order>(original(), once);
+    expect_unheard<&says_another_number>(original(), once);
+}
+void fill_under_lock(uint8_t last) {
+    say(11, 0u, 16u, g_answer, g_answer + 4, 0u, 0u, 0u);
+    std::memset(ptr(ref<addr>(g_answer)), 7, 15);
+    ref<uint8_t>(ref<addr>(g_answer) + 15) = last;
+    say(19, ref<addr>(g_answer), 16u, 0u, 0u);
+}
+int fills_the_same(int*) { fill_under_lock(7); return 1; }
+int fills_one_byte_wrong(int*) { fill_under_lock(8); return 1; }
+TEST_F(Compare, BytesUnderALockOfDirectSoundAreCompared) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    g_samples_under_lock = alloc(16);
+    const addr at = g_samples_under_lock;
+    std::vector<uint8_t> fill;                             // mov dword [at+i],07070707h
+    for (uint32_t i = 0; i < 4; ++i) {
+        fill.insert(fill.end(), {0xc7, 0x05});
+        for (uint32_t k = 0; k < 4; ++k) fill.push_back(uint8_t((at + i * 4) >> (k * 8)));
+        fill.insert(fill.end(), 4, 7);
+    }
+    const auto original = [&] { return says({{11, {0, 16, g_answer, g_answer + 4, 0, 0, 0}}, {19, {at, 16, 0, 0}}}, fill); };
+    const auto use = [&](addr f) { std::memset(ptr(at), 0, 16); thiscall(f, alloc(64)); };
+    const Counts same = compare<&fills_the_same>(original(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(compare<&fills_one_byte_wrong>(original(), use).different, 1u);
+    EXPECT_EQ(ref<uint8_t>(at + 15), 7u);                  // the buffer keeps the bytes of the original
+}
+int plays_and_asks(int*) { say(12, 0u, 0u, 1u); say(9, g_answer); return 1; }
+TEST_F(Compare, AnswerThatDependsOnAWrittenCallEndsTheComparison) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    const Counts c = compare<&plays_and_asks>(says({{12, {0, 0, 1}}, {9, {g_answer}}}), [](addr f) { thiscall(f, alloc(64)); });
+    EXPECT_EQ(c.compared, 0u);
+    EXPECT_EQ(g_reached_sound, (std::vector<std::string>{"play 0 0 1", "cursor"}));
 }
 
 // ---- calls of the Direct3D device ------------------------------------------------------------------------------------------------

@@ -85,6 +85,8 @@ locked, released; the bytes under a lock are part of the list) new shaders and v
 declarations (with what they are made from) and pages of `VirtualAlloc` are not `outside`: both sides only write them down, the
 two lists must be equal, and the original's calls then reach the device once. The log counts them as "device calls compared"
 (`src/port/device_calls.h`), `functions.txt` as `device=`. Equal calls prove the calls, not the picture.
+DirectSound works alike (`src/port/sound_calls.h`, `sound=`): settings and Play/Stop are written down, questions (status, cursor, Lock) are asked once and answered
+alike on both sides. A question behind a written-down call that would change its answer, creating and releasing still end as `outside`.
 `XMN_PORT_SKIP=zge::DrawList.draw` makes both versions of that function return at once, so that everything that ends in drawing can be compared.
 
 "0 different" says nothing about calls that end `outside`: a wrong message or a bad pointer that leads to the graphics stays hidden there. `native` over

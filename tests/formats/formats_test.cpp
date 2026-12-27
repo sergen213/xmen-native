@@ -431,6 +431,11 @@ TEST(Audio, reads_bank_and_decodes) {
     // Left has the low nibbles, right the high ones, each with its own state.
     const auto stereo = decode_adpcm(Data{0xf7, 0x00}, 2);
     EXPECT_EQ(stereo, (std::vector<std::int16_t>{11, -11, 13, -9}));
+    // Two parts give the same as one.
+    AdpcmState states[2];
+    std::int16_t parts[4];
+    EXPECT_EQ(decode_adpcm(Data{0x00}, 2, states, decode_adpcm(Data{0xf7}, 2, states, parts)), parts + 4);
+    EXPECT_TRUE(std::ranges::equal(parts, stereo));
 }
 
 TEST(Movie, reads_streams) {

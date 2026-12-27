@@ -1,6 +1,7 @@
 // What the game is doing, its levels, and the switches for tests; docs/engine.md and docs/simulation-analysis.md.
 #include "core/log.h"
 #include "game/internal.h"
+#include "menus/program.h"
 #include "world/loading_screen.h"
 #include <algorithm>
 #include <array>
@@ -34,12 +35,12 @@ std::atomic<uint32_t> g_sub_state{0};             // of state 0, as of the last 
 std::mutex g_mutex;
 struct Player { bool known = false; float health = 0; std::array<float, 3> position{}; } g_player;
 
-// 0x448c30: the game gives its option parser an empty text.
+// The game gives its option parser an empty text; here the original is about to call that.
 void command_line(guest::Call& c) {
     static const guest::addr text = guest::alloc(0x1000);
     if (g_arguments.empty()) return;
     std::memcpy(guest::ptr(text), g_arguments.c_str(), std::min<size_t>(g_arguments.size() + 1, 0xfff)); // the parser writes into it
-    c.args[1] = text;
+    c.args[0] = text;
 }
 guest::addr game_data() { return global<uint32_t>(at::state) == 0 ? global<guest::addr>(at::state_table + 16) : 0; }
 } // namespace
@@ -122,6 +123,7 @@ void fail_mission() { global<uint8_t>(0x8cadf4) = 1; }
 void set_invincible(bool on) { global<uint8_t>(0x8d7680) = on; }
 
 void plan_state(Plan& plan) {
-    plan.before(0x448c30, "83ec08a1b8ab7f00", "command line", &command_line);
+    menus::program::host_options().arguments = [] { return g_arguments.c_str(); };
+    plan.before(0x4496b8, "8d742410a3d4f19c04", "command line", &command_line);
 }
 } // namespace xmn::game

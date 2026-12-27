@@ -9,6 +9,8 @@ namespace xmn::menus::input::original {
 using namespace sidecar::original;
 // ---- Windows
 inline constexpr addr kSystemFolder = 0x7aa0e4, kLoadLibrary = 0x7aa0e8, kFunctionOfLibrary = 0x7aa0ec, kModule = 0x7aa124, kTicks = 0x7aa128; // pointers to its functions
+inline constexpr addr kFreeLibrary = 0x7aa090;
+inline constexpr OriginalText kCreateDirect3d{0x7d3c28};
 inline constexpr addr kClientRect = 0x7aa344, kToScreen = 0x7aa35c, kSetPointer = 0x7aa354, kMapKey = 0x7aa360;
 inline constexpr addr kCreateKey = 0x7aa004, kFindKey = 0x7aa00c, kSetValue = 0x7aa008, kReadValue = 0x7aa010;
 // Method of an object of DirectX: its table is the first word.
@@ -67,12 +69,6 @@ inline MouseFactors& mouse_factors() { return guest::ref<MouseFactors>(0x838590)
 // ---- settings
 inline uint8_t& modes_are_listed() { return guest::ref<uint8_t>(0x838574); }
 inline Ptr<DisplayModes>& graphics_modes() { return guest::ref<Ptr<DisplayModes>>(0x8e0b50); }
-inline constexpr uint32_t kGraphicsModesBytes = 0x5c0;
-inline constexpr auto construct_graphics_modes = method<DisplayModes*(void*)>(0x62d740);
-inline constexpr auto destruct_graphics_modes = method<void(DisplayModes*)>(0x62d950);
-inline constexpr auto graphics_mode_count = method<uint32_t(DisplayModes*)>(0x62d960);
-inline constexpr auto graphics_mode_works = method<bool(DisplayModes*, uint32_t)>(0x62d9c0);
-inline constexpr auto graphics_mode_name = method<const char*(DisplayModes*, uint32_t)>(0x62d970);
 inline Registry* registry() { return guest::ref<Ptr<Registry>>(0x8e0b28).get(); }
 inline uint8_t& stores_keys() { return guest::ref<uint8_t>(0x8dfe1a); }
 inline const DefaultActions* default_actions() { return guest::ptr<const DefaultActions>(0x831450); }                                            // 5

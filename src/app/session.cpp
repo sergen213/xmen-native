@@ -2,12 +2,14 @@
 #include "core/log.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
+#include "effects/bindings.h"
 #include "havok/bindings.h"
 #include "heroes/bindings.h"
 #include "movement/bindings.h"
 #include "menus/bindings.h"
 #include "installer/mods.h"
 #include "port/coverage.h"
+#include "port/sound_calls.h"
 #include "runtime/guest.h"
 #include "win32/input.h"
 #include "win32/sound.h"
@@ -79,7 +81,11 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     const auto program = load("Xmen.exe", false);
     if (!program) return false;
     if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
-    for (const auto& tables : {zge::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), menus::bindings()})
+    if (port::mode_from_environment() == port::Mode::Check) port::compare_sound_calls([] {
+        const auto t = win32::sound_tables();
+        return port::SoundTables{t[0], t[1], t[2], t[3]};
+    });
+    for (const auto& tables : {zge::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
     havok::install();
     port::coverage_begin();
