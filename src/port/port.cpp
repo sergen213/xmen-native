@@ -199,7 +199,11 @@ void check(Call& c) {
     const OwnDepth depth;
     Entry& e = entry_of(c);
     Thread* const self = current();
-    const auto run_native = [&](const long double* st0) { if (st0) detail::push_x87(*st0); e.binding.run(c); };
+    const auto run_native = [&](const long double* st0) {
+        ref<uint32_t>(c.r.esp - 12) = e.where;             // as the way into the original leaves it below the return address, where a function may read it as garbage
+        if (st0) detail::push_x87(*st0);
+        e.binding.run(c);
+    };
     // Called by original code inside a function that is being compared: the original on both sides, so only one function differs. The
     // rewritten one leaves other garbage on the stack, and what is called later may read it.
     if (e.original_only || g_checking.load(std::memory_order_relaxed) == self) { pass_to_original(e, c); return; }

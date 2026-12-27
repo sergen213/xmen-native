@@ -275,7 +275,7 @@ void destroy_nightcrawler(Nightcrawler* n) {
     end_edges();
     for (const uint32_t list : {0xf74u, 0xf78u, 0xf80u, 0xf7cu}) end_part(n, list, 11);
     end_part(n, 0xf84, 0);
-    destroy_caster(at(n, 0xf8c));
+    destroy_camera_caster(guest::ptr<Caster>(at(n, 0xf8c)));
     free_block(at(n, 0xf8c));
     at(n, 0xf8c) = 0;
     for (const uint32_t cloth : {0xf94u, 0xf98u, 0xf9cu, 0xfa0u, 0xfa4u, 0xfa8u}) {

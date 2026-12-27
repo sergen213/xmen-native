@@ -95,6 +95,18 @@ void start_effects() {
     make_blur();
     clear_unknown_5b5a10();
 }
+uint32_t draw_electricity() {
+    constexpr uint32_t kPoints = 0x40, kMaterial = 0x50, kSides[] = {0x5c, 0x68}; // of a bolt: two strips along the same points
+    for (int32_t i = 0; i < bolts->count; ++i) {
+        const addr b = guest::to_guest(bolts->data.get()[i].get());
+        for (const uint32_t side : kSides) {
+            const StackObject<CornerStrip> strip;
+            *strip = {guest::ref<uint32_t>(b + kMaterial), guest::ref<Ptr<Ptr<TracerCorner>>>(b + side), guest::ref<uint32_t>(b + kPoints) * 2};
+            draw_strips(2, strip.get(), 1, 0);
+        }
+    }
+    return 1;
+}
 void end_effects() {
     end_tracers();
     end_wall_pictures();
@@ -120,9 +132,9 @@ void update_effects(float seconds) {
     update_electricity(seconds);
     if (StormLightning* const l = storm_lightning->get()) l->update(seconds);
     if (*electric_arc_count) {
-        uint8_t* const view = screen_effects->get();
+        GameCamera* const view = the_camera();
         const StackObject<Vector> eye;
-        if (const Vector* const v = port::virtual_call<const Vector*>(view, 13)) geometry::put(eye.get(), *v);
+        if (const Vector* const v = view->position()) geometry::put(eye.get(), *v);
         const void* const camera = guest::ptr<void>(skeleton(port::virtual_call<uint32_t>(view, 6)));
         // Five arcs lie in one row: when one is too far away, all others behind it in the row are.
         for (uint32_t i = 0; i < *electric_arc_count;) i += (*electric_arcs)[i]->update(seconds, eye.get(), camera) ? 1 : kInRow - i % kInRow;

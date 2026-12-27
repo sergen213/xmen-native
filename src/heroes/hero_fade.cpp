@@ -123,7 +123,7 @@ uint32_t ScreenPicture::show(const Vector* place, float distance, uint32_t opaci
 }
 uint32_t ScreenPicture::show_from_camera(const Vector* place, uint32_t opacity) {
     Vector eye{};
-    if (const Vector* const v = port::virtual_call<const Vector*>(screen_effects->get(), 13)) geometry::put(&eye, *v);
+    if (const Vector* const v = the_camera()->position()) geometry::put(&eye, *v);
     const x87 x = x87(eye.x) - place->x, y = x87(eye.y) - place->y, z = x87(eye.z) - place->z;
     return show(place, float(zge::square_root(z * z + y * y + x * x)), opacity);
 }

@@ -8,6 +8,7 @@
 #include "heroes/targets.h"
 
 namespace xmn::heroes {
+struct CameraBehaviour;
 // The numbers of the flight, in the mover from +1a0 on.
 struct Flying {
     uint8_t unknown_000[0x10];
@@ -41,7 +42,7 @@ struct IcemanCommands : Commands {
     Matrix glide;                                  // 760: where a turn that a trigger has started ends
     Matrix half_turn, axes_before, axes_before_inverse, turned; // 7a0
     Quaternion turn;                               // 8a0
-    Ptr<uint8_t> turn_camera, back_camera, hit_camera; // 8b0
+    Ptr<CameraBehaviour> turn_camera, back_camera, hit_camera; // 8b0
     float hit_camera_left;                         // 8bc: seconds
     // Pressed, and not used yet. In the order of the buttons above it: block, hail, beam, turn, another target, lock.
     uint32_t wants_block, wants_hail, wants_beam, wants_turn, wants_next_target, locks; // 8c0
@@ -83,7 +84,7 @@ struct IcemanCommands : Commands {
     void glide_to(const Matrix*);
     void forget_cameras();
     void end_turn_camera(float smoothing), begin_hit_camera(), end_hit_camera(), update_hit_camera(float seconds);
-    void remove_camera(Ptr<uint8_t>*);
+    void remove_camera(Ptr<CameraBehaviour>*);
     void quicken_recovery(float seconds);
     uint32_t is_near_wall();
     void update_targets(float seconds);
