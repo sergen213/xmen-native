@@ -77,8 +77,8 @@ bool may_answer(const Question& q, physics::BodyId id) {
     const addr other = twin().collidable(id);
     return other != q.asker && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
 }
-// Two things at the same distance, such as two enemies in one blow: by their address in the game, not by Jolt's numbers, which depend on when it was asked.
-bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && twin().collidable(x) < twin().collidable(y); }
+// Two things at the same distance, such as two enemies in one blow: the one first that came first.
+bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && twin().order(x) < twin().order(y); }
 bool sooner(const Hit& a, const Hit& b) { return sooner(a.fraction, a.body, b.fraction, b.body); }
 bool sooner(const Near& a, const Near& b) { return sooner(a.distance, a.body, b.distance, b.body); }
 void sort_as_havok(const Question& q, auto& found) {
