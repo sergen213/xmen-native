@@ -163,7 +163,7 @@ inline constexpr auto update_front_end_base = method<uint32_t(FrontEnd*, float s
 inline constexpr auto set_later = method<void(FrontEnd*, const char* name, int32_t value)>(0x4e2e70);
 inline constexpr auto set_level = plain<void(FrontEnd*)>(0x4cde10);
 inline constexpr auto the_level = plain<FrontEnd*()>(0x4cde30);
-using world::original::levels, world::original::stop_vibrating;
+using world::original::levels;
 inline constexpr auto scene_of_library = plain<const void*(uint32_t library, uint32_t name)>(0x4313d0);
 inline zge::ClassPool& scripts() { return guest::ref<zge::ClassPool>(0x8ddad0); }
 inline constexpr auto new_scene = plain<void*(uint32_t)>(0x5e5440);

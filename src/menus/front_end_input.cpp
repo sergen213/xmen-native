@@ -1,5 +1,6 @@
 #include "menus/front_end.h"
 #include "menus/original_sidecar.h"
+#include "world/pads.h"
 #include "world/game_state.h"
 #include "zge/renderer.h"
 #include "zge/text.h"
@@ -225,7 +226,7 @@ void SettingsMenu::changed(const char* name, int32_t value) {
         set_vibration(on);
         if (screen == PadScreen && value == 1 && !number(names::kStopVibration)) original::vibrate(original::menu_pad_number(), 0, 0xffff, 400, 0);
     } else if (is(name, names::kStopVibration)) {
-        if (value == 1) original::stop_vibrating();
+        if (value == 1) world::stop_vibrating();
     } else if (set_if(name, names::kInvertX, &Settings::invert_x, on)) original::inverts_x() = on;
     else if (set_if(name, names::kInvertY, &Settings::invert_y, on)) original::inverts_y() = on;
     else if (set_if(name, names::kInvertPitch, &Settings::invert_pitch, on)) return;
