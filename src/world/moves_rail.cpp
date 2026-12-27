@@ -1,4 +1,5 @@
 // Ladders, ropes and poles; lines to slide on; poles to walk along.
+#include "world/edges.h"
 #include "world/character_proxy.h"
 #include "world/movement_tools.h"
 
@@ -135,7 +136,7 @@ void climb_on(MovingHero* h, float dt) {
     measure_velocity(h, dt);
     if (!past) return;
     original::move_hero_phantom(h);
-    if (original::find_rail(h, &m->rail, m->unknown_4c0, h->phantom, 0, 0, 0, 0x18, 0) == 1) {
+    if (find_edge(h, &m->rail, reinterpret_cast<WallPart*>(m->unknown_4c0), h->phantom, 0, 0, 0, 0x18, 0) == 1) {
         hold_ladder(h);
         return;
     }
@@ -271,7 +272,7 @@ void leave_rail(MovingHero* h, float dt) {
     *other = m->rail;
     const uint32_t kinds = m->state == Move::ZipLineZip ? 2 : m->state == Move::ZipLineHang ? 4 : m->state == Move::PoleWalk ? 0x100 : 1;
     original::move_hero_phantom(h);
-    const bool found = original::find_rail(h, &*other, m->unknown_4c0, h->phantom, 0, 0, 0, kinds, 0) == 1;
+    const bool found = find_edge(h, &*other, reinterpret_cast<WallPart*>(m->unknown_4c0), h->phantom, 0, 0, 0, kinds, 0) == 1;
     const auto stay = [&] { h->call<void>(23, &m->last_place); };
     if (!found) {
         if (m->state == Move::PoleWalk) stay();

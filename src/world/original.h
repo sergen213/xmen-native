@@ -599,6 +599,21 @@ inline constexpr auto saved_games = plain<addr()>(0x611c20);
 // ---- properties of geometry
 inline constexpr addr kNumberFaces = 0x4dc500, kNumberFacesOfGeometry = 0x4dc5f0;
 inline uint32_t* wall_names() { return guest::ptr<uint32_t>(0x8c4620); }
+// lines and triangles of a mesh; lengths in metres, some are tuning
+inline constexpr auto lock_corners = method<void(addr corners, uint32_t)>(0x454fd0), unlock_corners = method<void(addr corners, uint32_t)>(0x455070);
+inline constexpr auto corners_of_line = plain<void(addr mesh, uint32_t line, Ptr<const uint16_t>*)>(0x451bc0);
+inline constexpr auto corners_of_triangle = plain<uint32_t(addr mesh, uint32_t triangle, Ptr<const uint16_t>*)>(0x451990);
+inline constexpr auto read_corner = plain<void(addr mesh, uint32_t corner, Vec*)>(0x451f00);
+inline constexpr auto normal_of_triangle = plain<Vec*(addr mesh, uint32_t triangle, Vec*)>(0x4519b0);
+inline constexpr auto set_flag_byte = plain<void(addr properties, int kind, uint32_t bit, uint32_t)>(0x4349b0);
+inline constexpr auto nearest_on_line = plain<void(const Vec* from, const Vec* to, const Vec* direction, const Vec* place, Vec* found)>(0x44cc00);
+inline constexpr auto nearest_on_triangle = plain<void(const Vec* place, const Vec*, const Vec*, const Vec*, Vec* found, float* squared)>(0x44cdf0);
+inline float edge_tolerance() { return guest::ref<float>(0x8c4630); }
+inline float edge_below() { return guest::ref<float>(0x8c4660); }
+inline float edge_above() { return guest::ref<float>(0x8c4678); }
+inline float steepest_edge() { return guest::ref<float>(0x8c4690); }
+inline float reach_of_edges() { return guest::ref<float>(0x8c7078); }
+inline const Vec& level_axis() { return guest::ref<Vec>(0x825000); }
 inline constexpr auto properties_at = plain<addr(addr all, uint32_t)>(0x434910);
 inline constexpr auto properties_numbered = plain<addr(addr all, uint32_t)>(0x434940);
 inline constexpr auto name_of_properties = plain<uint32_t(addr)>(0x434930);
@@ -776,7 +791,6 @@ inline constexpr auto set_hero_flag_2 = method<void(void* hero, uint32_t)>(0x5cc
 inline constexpr auto hero_is_supported = method<int(void* hero)>(0x5cde30);
 inline constexpr auto turn_hero = method<void(void* hero, const Matrix*)>(0x5cd380);
 inline constexpr auto quick_teleport_speed = plain<x87()>(0x5d5f60);
-inline constexpr auto find_rail = plain<int(void* hero, void* rail, void* unknown, addr phantom, int, int, int, uint32_t kinds, int)>(0x4de9c0);
 inline constexpr auto respawn_hero_for = method<void(void* hero, const char* reason)>(0x5ce0f0);
 inline const char* you_died() { return guest::ptr<const char>(0x7b68e8); }
 struct Plane { Vec normal; };                              // w: its distance

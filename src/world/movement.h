@@ -25,10 +25,21 @@ struct Contacts {                                          // what the capsule o
 };
 static_assert(sizeof(Contacts) == 0x80 && offsetof(Contacts, floor_part) == 0x70);
 struct Rail {                                              // ladder, rope, pole, line to slide on
-    uint32_t unknown_00[8];
+    uint32_t number;                                       // of its line in the mesh
+    uint16_t is_60, is_61, is_62, is_63, is_64;            // which of its flags has made it the nearest one
+    uint16_t kind;                                         // 0 if it was a flag
+    addr object, mesh;
+    uint32_t unknown_18[2];
     Vec first, second, direction, normal, place;           // place: the nearest one to him
 };
 static_assert(sizeof(Rail) == 0x70);
+struct WallPart {                                          // a triangle where one can hold on
+    uint32_t number, kind;
+    addr object;
+    uint32_t unknown_0c;
+    Vec corners[3], normal, place;
+};
+static_assert(sizeof(WallPart) == 0x60);
 struct Teleport { Vec direction, from, to; original::Plane end; float speed; uint32_t flags, unknown_48[2]; };
 static_assert(sizeof(Teleport) == 0x50);
 struct Flight {
