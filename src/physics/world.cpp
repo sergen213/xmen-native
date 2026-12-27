@@ -51,8 +51,9 @@ struct PhasePairs final : JPH::ObjectVsBroadPhaseLayerFilter {
 struct Wanted final : JPH::ObjectLayerFilter {
     const Touching& touching;
     JPH::ObjectLayer own;
-    Wanted(const Touching& t, Filter f) : touching(t), own(pack(f, false)) {}
-    bool ShouldCollide(JPH::ObjectLayer other) const override { return touching.ShouldCollide(own, other); }
+    bool all;
+    Wanted(const Touching& t, Filter f) : touching(t), own(pack(f, false)), all(f.all) {}
+    bool ShouldCollide(JPH::ObjectLayer other) const override { return all || touching.ShouldCollide(own, other); }
 };
 struct Accepted final : JPH::BodyFilter {
     const World::Accept& accept;
@@ -185,7 +186,8 @@ struct World::Impl {
     uint32_t part_at(JPH::BodyID id, JPH::SubShapeID at) const { return part_of(*system.GetBodyLockInterfaceNoLock().TryGetBody(id)->GetShape(), at); }
     Hit shape_hit(const JPH::RShapeCast& cast, const JPH::ShapeCastResult& r) const {
         return {r.mBodyID2.GetIndexAndSequenceNumber(), r.mFraction, from_jolt(r.mContactPointOn2),
-            from_jolt(-r.mPenetrationAxis.NormalizedOr(cast.mDirection.NormalizedOr(JPH::Vec3::sAxisY()))), part_at(r.mBodyID2, r.mSubShapeID2)};
+            from_jolt(-r.mPenetrationAxis.NormalizedOr(cast.mDirection.NormalizedOr(JPH::Vec3::sAxisY()))), part_at(r.mBodyID2, r.mSubShapeID2),
+            from_jolt(r.mContactPointOn1)};
     }
     void cast_shape(const JPH::RShapeCast& cast, JPH::CastShapeCollector& found, Filter filter, const Accept& accept) const {
         JPH::ShapeCastSettings settings;
@@ -421,6 +423,7 @@ std::vector<Hit> World::cast_shape_surfaces(const ShapeRef& shape, Place from, V
             Hit hit = impl_->shape_hit(cast, r);
             if (r.mFraction <= 0 && -cast.mDirection.Dot(to_jolt(hit.normal)) <= deeper) continue;
             hit.place = from_jolt(to_jolt(hit.place) + skin * to_jolt(hit.normal));
+            hit.own = from_jolt(to_jolt(hit.own) + skin * to_jolt(hit.normal)); // `thick` is larger than the shape that asks
             hits.push_back(hit);
         }
     });

@@ -1438,6 +1438,8 @@ void GlDevice::present() {
     const GLint w = GLint(backbuffer_->desc().width), h = GLint(backbuffer_->desc().height);
     make_visible();
     enable(Scissor, false);
+    // Copy only, never draw here: Mesa since 22.3 can mirror gl_FragCoord when draws alternate between the window and other targets
+    // (test RowsKeepTheirDirectionAfterThePictureWasShown).
     // Mesa notices a new window size only when the window's framebuffer gets bound, so a named blit would keep the first size.
     gl_.BindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer_of(backbuffer_.get(), 0, 0));
     gl_.BindFramebuffer(GL_DRAW_FRAMEBUFFER, bound_target_ = 0);
