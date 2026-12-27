@@ -3,6 +3,7 @@
 #include "game/internal.h"
 #include "menus/program.h"
 #include "win32/host.h"
+#include "zge/material.h"
 #include <chrono>
 #include <thread>
 
@@ -15,10 +16,8 @@ std::atomic<int> g_picture_every{1};
 int g_undrawn = 1;                                // steps since the last picture, in lockstep
 StepClock g_clock;
 int64_t g_start = 0, g_last_picture = 0;
-guest::addr g_animate = 0;
-uint32_t g_picture_random = 0xdeadbeef;           // for animated materials; the game's own generator belongs to the simulation
 
-constexpr guest::addr kBooked = 0x49cf1fc, kDue = 0x4ab6b44, kStart = 0x4ab6b48, kRandom = 0x4bdf178;
+constexpr guest::addr kBooked = 0x49cf1fc, kDue = 0x4ab6b44, kStart = 0x4ab6b48;
 constexpr guest::addr kDecide = 0x449a00, kLeave = 0x449aa5;
 
 // Films are decoded once per pass, and the loading threads share the device with this one.
@@ -93,14 +92,6 @@ void decide(guest::Call& c) {
     c.r.eip = kDecide;
 }
 void draw(guest::Call& c) { c.r.eax = draw_picture(); }
-
-// 0x43e080(materials, float* matrix)
-void animate_materials(guest::Call& c) {
-    uint32_t& random = global<uint32_t>(kRandom);
-    std::swap(random, g_picture_random);
-    c.r.eax = guest::call(g_animate, {c.args[0], c.args[1]});
-    std::swap(random, g_picture_random);
-}
 } // namespace
 
 uint64_t step() { return g_step.load(std::memory_order_relaxed); }
@@ -123,7 +114,15 @@ void plan_loop(Plan& plan) {
     host.draw = [] { draw_picture(); };
     plan.before(0x449875, "f30f1005486bab04", "game step", &decide);
     plan.call(0x449a29, 0x422f30, "game picture", &draw, 0);
-    plan.instead(0x43e080, "558bec83e4e0", "animate materials", &animate_materials, 0, &g_animate);
-    plan.operand(0x43e0e6, "f30f590574f1bd04", address(cells().material_rate));
+    // zge::update_material, and the original of it as long as the two are compared
+    cells().material_random = 0xdeadbeef;
+    const uint32_t rate = address(cells().material_rate), random = address(cells().material_random);
+    zge::set_material_clock(rate, random);
+    plan.operand(0x43e0e6, "f30f590574f1bd04", rate);
+    plan.operand(0x43e651, "8b1578f1bd04", random);
+    plan.operand(0x43e6a1, "891578f1bd04", random);
+    plan.operand(0x43e6c6, "8b0d78f1bd04", random);
+    plan.operand(0x43e6d8, "8b1578f1bd04", random);
+    plan.operand(0x43e6fb, "890d78f1bd04", random);
 }
 } // namespace xmn::game

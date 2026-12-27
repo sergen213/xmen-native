@@ -35,6 +35,7 @@ struct Vector { float x, y, z, w; };
 struct Quaternion { float x, y, z, w; };
 struct Matrix { Vector row[4]; };
 struct Box { Vector low, high; };
+void start_box(Box*, const Vector*);                    // around this place alone; widen it by others
 struct Angles { int16_t x, y, z; };                     // a full turn is 65536
 static_assert(sizeof(Matrix) == 64);
 

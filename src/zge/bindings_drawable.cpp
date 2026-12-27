@@ -1,0 +1,82 @@
+// Vertices, indices and groups of triangles as the graphics card has them.
+#include "zge/bind.h"
+#include "zge/bindings.h"
+#include "zge/drawable.h"
+
+namespace xmn::zge {
+namespace {
+using port::At;
+using port::function;
+using port::function_std;
+using port::method;
+using port::registers;
+using port::registers_std;
+void* create(uint32_t form, Drawable* d, const Mesh* m) { return d->create(form, m); }
+void* create_shadow(Drawable* d, const Mesh* m) { return d->create_shadow(m); }
+void* create_copy(Drawable* d, const Drawable* from, uint32_t own) { return d->create_copy(from, own); }
+void copy_group(DrawGroup* to, const DrawGroup* from) { to->copy(from); }
+void skin(Drawable* d, const DrawGroup* g) { d->skin(g); }
+
+constexpr port::Binding kBuffers[] = {
+    function<&bits_of>(0x6206e0, "zge::bits_of"),
+    function<&start_render_buffers>(0x620780, "zge::start_render_buffers"),
+    function<&end_render_buffers>(0x6207c0, "zge::end_render_buffers"),
+    function<&release_all_buffers>(0x620940, "zge::release_all_buffers"),
+    function<&create_all_buffers>(0x620a70, "zge::create_all_buffers"),
+    function_std<&keep_copy>(0x6207d0, "zge::keep_copy"),
+    function<&ResourceList::create_head>(0x620820, "zge::ResourceList.create_head"),
+    method<plain<&ResourceList::create_node>>(0x6208b0, "zge::ResourceList.create_node"),
+    method<plain<&ResourceList::remove>>(0x620c40, "zge::ResourceList.remove"),
+    method<plain<&ResourceList::grow>>(0x620dd0, "zge::ResourceList.grow"),
+    function<&release_picture>(0x620c90, "zge::release_picture"),
+    function<&release_depth>(0x620cd0, "zge::release_depth"),
+    function<&release_indices>(0x620d10, "zge::release_indices"),
+    function<&release_vertices>(0x620d70, "zge::release_vertices"),
+    function<&create_picture>(0x620e60, "zge::create_picture"),
+    function<&create_depth>(0x620f40, "zge::create_depth"),
+    function<&create_indices>(0x620ff0, "zge::create_indices"),
+    function<&create_vertices>(0x621090, "zge::create_vertices"),
+    function<&copy_simple_mesh>(0x621130, "zge::copy_simple_mesh"),
+    function_std<&stride_of>(0x486740, "zge::stride_of"),
+};
+constexpr port::Binding kDrawable[] = {
+    registers_std<&create, At::Eax, At::Eax>(0x4528c0, "zge::Drawable.create"),
+    registers<&create_shadow, At::Eax, At::Ebx, At::Eax>(0x451f70, "zge::Drawable.create_shadow"),
+    registers_std<&create_copy, At::Eax>(0x4537e0, "zge::Drawable.create_copy"),
+    method<plain<&Drawable::destroy>>(0x451f50, "zge::Drawable.destroy"),
+    method<plain<&Drawable::clear>>(0x453cb0, "zge::Drawable.clear"),
+    registers_std<&copy_group, At::None, At::Ebx>(0x453bd0, "zge::DrawGroup.copy"),
+    method<plain<&Drawable::fill>>(0x4550f0, "zge::Drawable.fill"),
+    method<plain<&Drawable::set_form>>(0x453ee0, "zge::Drawable.set_form"),
+    method<plain<&Drawable::lock_all>>(0x454fd0, "zge::Drawable.lock"),
+    method<plain<&Drawable::unlock_all>>(0x455070, "zge::Drawable.unlock"),
+    method<plain<&Drawable::place>>(0x455720, "zge::Drawable.place"),
+    method<plain<&Drawable::set_normal>>(0x4559c0, "zge::Drawable.set_normal"),
+    method<plain<&Drawable::set_place>>(0x455ad0, "zge::Drawable.set_place"),
+    method<plain<&Drawable::set_colour>>(0x455ba0, "zge::Drawable.set_colour"),
+    method<plain<&Drawable::set_texture_place>>(0x455c60, "zge::Drawable.set_texture_place"),
+    method<plain<&Drawable::set_bones>>(0x455d10, "zge::Drawable.set_bones"),
+    method<plain<&Drawable::draw>>(0x456010, "zge::Drawable.draw"),
+    registers_std<&skin, At::None>(0x4561a0, "zge::Drawable.skin"),
+    method<plain<&SkinParts::add>>(0x621750, "zge::SkinParts.add"),
+    function<plain<&Drawable::draw_part>>(0x621280, "zge::Drawable.draw_part"),
+    function<plain<&Drawable::split_shadow>>(0x6217e0, "zge::Drawable.split_shadow"),
+    function<plain<&Drawable::draw_shadow>>(0x621b20, "zge::Drawable.draw_shadow"),
+    function<plain<&Drawable::draw_skinned>>(0x621e40, "zge::Drawable.draw_skinned"),
+    function<&draw_mask_of_group>(0x622490, "zge::draw_mask_of_group"),
+    function<&draw_skinned_mesh>(0x622610, "zge::draw_skinned_mesh"),
+};
+constexpr port::Binding kMesh[] = {
+    function<&material_set>(0x451750, "zge::Mesh.material_set"),
+    function<&add_material_set>(0x451770, "zge::Mesh.add_material_set"),
+    function<&material_set_count>(0x451850, "zge::Mesh.material_set_count"),
+    function<&mesh_of>(0x46cd60, "zge::MeshUse.mesh"),
+    function<&normal_of_face>(0x4519b0, "zge::Mesh.normal_of_face"),
+    function<&edge_of>(0x451bc0, "zge::Mesh.edge"),
+    function<&edge_number>(0x451c20, "zge::Mesh.edge_number"),
+    registers<+[](Vector* to, const Mesh* m, uint32_t i) { texture_place(m, i, to); }, At::None, At::Eax, At::Ecx, At::Esi>(0x451c30, "zge::Mesh.texture_place"),
+    function<&place_of_vertex>(0x451f00, "zge::Mesh.place"),
+};
+} // namespace
+std::vector<std::span<const port::Binding>> drawable_bindings() { return {kBuffers, kDrawable, kMesh}; }
+} // namespace xmn::zge

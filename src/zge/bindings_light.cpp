@@ -165,7 +165,7 @@ void watch_light(const guest::Call& c, bool after) {    // see light_updated()
     const auto& o = guest::ref<SceneObject>(c.args[0]);
     if (!after) {
         const Pose* const pose = main_pose(&o);
-        turned = guest::ref<TargetPlace>(o.unknown_44).turned || (pose && pose->changed & BonePose::Turned);
+        turned = guest::ref<TargetPlace>(o.own_data).turned || (pose && pose->changed & BonePose::Turned);
     } else if (turned) port::garbage(&light_of(&o)->direction, 12);
 }
 } // namespace

@@ -26,7 +26,7 @@ static_assert(sizeof(MeshData) == 0x20);
 struct MaterialSet { uint16_t users, count, bytes, flags; }; // the materials follow
 struct Mesh {
     enum Part : uint32_t { Positions, Faces, FaceNormals, Normals, Colours, Places, Part6, Pivots, Bones, Part9, Weights, Strips, Buffer12, Buffer13, Buffer14, Materials, Parts };
-    enum Flag : uint16_t { Transparent = 0x1000, Shadow = 0x800 }; // Shadow: joined to the mesh before it
+    enum Flag : uint16_t { Transparent = 0x1000, Shadow = 0x800, KeepsValues = 0x2000 }; // Shadow: joined to the mesh before it
     uint16_t kind;                                       // 0: drawn
     uint16_t unknown_02;
     int16_t users;
@@ -34,7 +34,7 @@ struct Mesh {
     addr parts_0a[13];                                   // see part()
     addr next;                                           // drawn or used with this one
     uint16_t vertices, faces, slots;
-    uint8_t unknown_48, unknown_49, bones, unknown_4b, unknown_4c;
+    uint8_t unknown_48, unknown_49, bones, unknown_4b, group_count;
     uint16_t flags;
     uint32_t checksum;
     addr face_normals;                                   // the values themselves

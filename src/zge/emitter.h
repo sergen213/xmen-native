@@ -25,12 +25,12 @@ struct EmitterSettings {                                 // as in the file (ZPED
     uint32_t unknown_c4[3];
     float angle;                                         // +d0
     uint32_t unknown_d4[2];
-    uint16_t unknown_dc, unknown_de;
-    float unknown_e0;
+    uint16_t turn, unknown_de;                           // a particle begins turned by it; a full turn is 65536
+    float turn_spread;                                   // in full turns
     uint32_t axis;                                       // file: 0 any, 2 from the direction; then 3, 4 or 5
     float direction[3];
     uint32_t unknown_f4[2];
-    float unknown_fc;
+    float inherited;                                    // part of the way of the emitter
     uint32_t unknown_100, force_count, forces[17];
     float time;                                          // +14c: how long an emitter lives, 0: until it is released
     uint32_t unknown_150[15];
@@ -49,14 +49,14 @@ struct EmitterReading {                                  // what the chunks of a
 static_assert(sizeof(EmitterReading) == 0x1e8);
 struct ParticleCall { uint32_t phase; Callback<void(struct EmitterKind*, void* context)> run; AnyPtr context; };
 struct EmitterKind {
-    enum Flag : uint32_t { unknown_100 = 0x100, Visible = 0x200, Fresh = 0x400, EndsWhenEmpty = 0x1000, HasStart = 0x4000, unknown_8000 = 0x8000, BeginsAgain = 0x10000, MemoryIsOld = 0x20000 };
+    enum Flag : uint32_t { WarmsUp = 0x100, Visible = 0x200, Fresh = 0x400, EndsWhenEmpty = 0x1000, HasStart = 0x4000, RunsUnseen = 0x8000, BeginsAgain = 0x10000, MemoryIsOld = 0x20000 };
     uint32_t flags;                                      // bits 0 to 7: users; 18 to 21: type
     uint32_t unknown_04[3];
     float force[4];                                      // +10
-    uint32_t unknown_20[2], unknown_28, unknown_2c;
-    float unknown_30;
+    uint32_t unknown_20[2], elements, unknown_2c;        // elements: how many are out, at most element_words
+    float clock;                                        // seconds, starts again after a day
     uint32_t unknown_34;
-    float unknown_38;
+    float lifetime;                                     // of a particle
     uint32_t unknown_3c[9];
     addr named_force;                                    // +60
     uint32_t unknown_64[3];
@@ -67,8 +67,8 @@ struct EmitterKind {
     uint32_t particle_bytes, particle_count, alive;
     addr particles;                                      // +170
     uint32_t room, unknown_178, element_words;
-    float unknown_180, unknown_184, unknown_188;
-    addr start, unknown_190, end_particle, update, draw; // functions
+    float birth_rest, birth_factor, speed;              // birth_rest: the part of a particle that was left over
+    addr start, start_context, end_particle, update, draw; // functions
     Ptr<Buffer> values;                                  // +1a0
     Ptr<Geometry> geometry;
     Ptr<Emitter> what;                                   // type 6: emitters come out

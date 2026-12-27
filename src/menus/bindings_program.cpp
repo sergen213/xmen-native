@@ -29,8 +29,6 @@ constexpr port::Binding kProgram[] = {
     function<&end_engine>(0x449ec0, "menus::program::end_engine"),
     function<&zge::device::forget_states>(0x486500, "zge::device.forget_states"),
     function<&restore_states_on_stack>(0x486520, "menus::program::restore_states"),
-    function<&bits_of>(0x6206e0, "menus::program::bits_of"),
-    function<&end_render_buffers>(0x6207c0, "menus::program::end_render_buffers"),
     function<&load_pointer_pictures>(0x622b80, "menus::program::load_pointer_pictures"),
     function<&release_pointer_pictures>(0x622c10, "menus::program::release_pointer_pictures"),
     function<&name_keys>(0x622c40, "menus::program::name_keys"),

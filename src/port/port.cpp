@@ -69,7 +69,10 @@ constexpr uint32_t kUndefined = 0x7fedcba9;                // a quiet NaN: arith
 // Host calls that change nothing but guest memory and the heap, which a comparison restores.
 bool harmless(std::string_view name) {
     static constexpr std::string_view kNames[] = {"EnterCriticalSection", "LeaveCriticalSection", "HeapAlloc", "HeapFree", "HeapReAlloc", "HeapSize", "GetLastError",
-        "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange", "IsBadReadPtr", "GetACP", "GetOEMCP", "GetCPInfo"};
+        "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange",
+        "IsBadReadPtr", "GetACP", "GetOEMCP", "GetCPInfo", "InterlockedCompareExchange", "InitializeCriticalSection", "DeleteCriticalSection", "HeapCreate",
+        "HeapDestroy", "IsProcessorFeaturePresent", "GetModuleHandleA", "GetVersion", "GetVersionExA", "InterlockedExchangeAdd", "GetCurrentProcess",
+        "GetProcAddress", "LoadLibraryA", "FreeLibrary", "GetSystemInfo"};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 // A function may begin with a jump of its own, but that stays inside the module. Hooks and patches jump to our code.
@@ -89,6 +92,10 @@ void on_host_call(const char* name) {
     device_calls::finish();
     g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
 }
+
+} // namespace
+void device_calls::end_comparison(const char* name) { on_host_call(name); }
+namespace {
 
 // What a caller sees: the declared result. Registers that hold no result are compared with nothing.
 struct Outcome { uint32_t eax = 0, edx = 0; long double st0 = 0; float xmm = 0; };

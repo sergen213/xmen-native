@@ -17,6 +17,7 @@ struct Texture {
     uint32_t unknown_4c;
 };
 static_assert(sizeof(Texture) == 0x50 && offsetof(Texture, picture) == 0x40);
+struct ChunkReader;
 struct MaterialKinds;
 struct MaterialLayer {
     // Bits of `flags`. The numbers are signed but for the first and the last one.
@@ -35,20 +36,20 @@ struct MaterialLayer {
 struct MaterialChanges;
 struct Material {
     enum Flag : uint16_t { SeeThrough = 0xc, BothSides = 0x10, CullShift = 5, Adds = 0x80, Bright = 0x800 }; // Bright: for a picture with a high range
-    enum Look : uint32_t { ChooseKind = 1, TestDepth = 2, WriteDepth = 4, SoftEdges = 8, InFog = 0x40, IsParticle = 0x80, Cutout = 0x100, PlainChrome = 0x1000, InvertedChrome = 0x2000, HasNormals = 0x4000 };
+    enum Look : uint32_t { ChooseKind = 1, TestDepth = 2, WriteDepth = 4, SoftEdges = 8, InMask = 0x10, InFog = 0x40, IsParticle = 0x80, Cutout = 0x100, PlainChrome = 0x1000, InvertedChrome = 0x2000, HasNormals = 0x4000 };
     uint8_t type, unknown_01[5];
     uint16_t users;
     uint16_t flags;                                      // 0x400: every object needs one for itself
     uint16_t textures;
     Ptr<MaterialSet> set;
-    uint32_t unknown_10;
+    uint32_t name;
     Ptr<Buffer> values;
     Ptr<MaterialChanges> changes;                        // +18
     uint8_t specular[4], diffuse[4], second_colour[4];   // +1c
     float shine_power;
-    uint32_t unknown_2c;
+    float unknown_2c;
     uint32_t look;                                       // +30, bits by Look
-    uint8_t unknown_34, unknown_35, blend, unknown_37;   // blend: see BlendOf in xbox_material.cpp
+    uint8_t glow, ripple_kind, blend, unknown_37;   // glow: with the flag Bright, 64 if the file has none. blend: see BlendOf in xbox_material.cpp
     Ptr<Matrix> matrices[2];                             // +38: of the first two textures
     float scale_u[2], scale_v[2];
     Ptr<MaterialKinds> kinds;                            // +50
@@ -79,10 +80,10 @@ struct MaterialChange {                                  // one of five kinds
     uint8_t kind, unknown_01[15];
     union {
         struct {                                         // Pictures
-            uint8_t unknown_10, last, now;               // last: the number of the last picture
+            uint8_t picture_kind, last, now;              // last: the number of the last picture
             uint8_t unknown_13;
             float each, left, pause;
-            uint32_t mode, unknown_24, names_are_new;    // mode 1: again and again, 2: there and back; unknown_24: forwards
+            uint32_t mode, forwards, names_are_new;      // mode 1: again and again, 2: there and back
             uint32_t names[32];
             Ptr<Texture> pictures[32];                   // +ac
         } pictures;
@@ -139,6 +140,9 @@ void set_waves(uint32_t place, MaterialChanges*, const WaveDescription*);
 int add_changes(Material*);                              // an empty list; 0: it has one
 int start_material_changes();                            // always 1, like the next one
 int end_material_changes();
+// Pictures that come more often than steps must neither make the materials faster nor use up random numbers of the simulation: from now on both
+// are at these addresses, the factor on the time of a frame and the state of the random numbers.
+void set_material_clock(guest::addr speed, guest::addr random_state);
 uint32_t update_material(Material*, Matrix* last);       // 0: it does not show now. last: gets the matrix that was made last, or 0
 void restart_changes(Material*);
 void copy_changes(const Material* from, Material* to);
@@ -146,5 +150,22 @@ void release_changes(Material*);
 void set_texture(Material*, uint32_t layer, Texture*);
 void set_texture_matrix(const Matrix*, uint32_t layer, Material*); // only the first two layers have one
 Texture* find_texture(uint32_t name);
+int start_materials();                                   // always 1, like the next one
+int end_materials();                                     // always 1
+Material* create_material();
+Material* copy(const Material*);                         // shares its textures
+int release(Material*);                                  // 1: that was the last user
+int delete_material(Material*);                          // at once; always 1
+int read_material_chunk(ChunkReader*, Material*);        // always 1
+void add_texture(Material*, Texture*);                   // as one more layer; may be 0
+Material* find_material(uint32_t name, uint32_t index);  // the index-th with this name, or 0
+Material* find_material_with(uint32_t texture, uint32_t index); // by the name of its first texture
+Material* find_material(const MaterialSet*, uint32_t name);
+uint16_t material_count(const MaterialSet*);
+void set_material_state(Material*, uint32_t state, uint32_t value, uint8_t layer);
+void set_added_particles(float);                         // of flat pictures, by how their material is mixed into the picture
+void set_subtracted_particles(float);
+void set_merged_particles(float);
+void set_flat_states();
 void drop_texture(void*);                                // one user less
 } // namespace xmn::zge

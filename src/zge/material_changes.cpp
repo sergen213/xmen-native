@@ -18,6 +18,7 @@ using guest::ptr;
 using guest::ref;
 namespace {
 constexpr addr kReady = 0x49cf038, kLists = 0x49cf03c, kItems = 0x49cf040, kSpeed = 0x4bdf174, kTextures = 0x4a9cea4, kWantedTexture = 0x4a9ceac, kFoundTexture = 0x4a9ceb0;
+addr g_speed = kSpeed, g_random = original::kRandomState; // of update_material()
 Pool* pool(addr at) { return ptr<Pool>(ref<addr>(at)); }
 constexpr Matrix kUnit{{{1.0f, 0, 0, 0}, {0, 1.0f, 0, 0}, {0, 0, 1.0f, 0}, {0, 0, 0, 1.0f}}};
 MaterialChange* put_change(Material* m, uint32_t i, uint8_t kind) { // what was there before is forgotten, not given back
@@ -107,7 +108,7 @@ void* moving_part(MaterialChange* c) { return c->kind == MaterialChange::MovingW
 void add_pictures(uint32_t i, Material* m, const PictureSettings* s) {
     MaterialChange* const c = put_change(m, i, MaterialChange::Pictures);
     auto& p = c->pictures;
-    p.unknown_10 = s->kind;
+    p.picture_kind = s->kind;
     if (s->kind != 1) {
         p.last = uint8_t(s->count - 1);
         p.each = s->each;
@@ -123,7 +124,7 @@ void add_pictures(uint32_t i, Material* m, const PictureSettings* s) {
         p.names_are_new = 1;
         for (uint32_t k = 0; k < 10; ++k) p.names[k] = name_hash(0, ptr<const char>(0x7fa9a4 - k * 8)); // "FireA00" to "FireA09"
     }
-    p.unknown_24 = 1;
+    p.forwards = 1;
     p.now = 0;
     p.left = p.each;
 }
@@ -213,7 +214,7 @@ void restart_changes(Material* m) {
         if (!c) continue;
         switch (c->kind) {
         case MaterialChange::Pictures:
-            c->pictures.unknown_24 = 1;
+            c->pictures.forwards = 1;
             c->pictures.now = 0;
             c->pictures.left = c->pictures.each;
             if (Texture* const t = c->pictures.pictures[0].get()) set_texture(all.material.get(), 0, t);
@@ -225,7 +226,7 @@ void restart_changes(Material* m) {
     }
 }
 void restart_changes_of(const GraphicObject* o) {
-    const Detail* const d = detail_of(reinterpret_cast<const Geometry*>(o->unknown_0c.get()), 0);
+    const Detail* const d = detail_of(o->geometry.get(), 0);
     const auto* const sets = ptr<PointerArray>(part_of(ptr<const Mesh>(d->uses[0]->mesh), Mesh::Materials));
     for (int32_t k = 0; k < sets->count; ++k) {
         const auto* const s = static_cast<const MaterialSet*>(at(sets, k));
@@ -293,24 +294,28 @@ void show_pictures(MaterialChange& c, Material* m, float seconds) {
     p.left = p.left - seconds;
     if (!(0 >= p.left)) return;
     const auto rest = [&] { p.left = p.pause != 0 ? p.pause : p.each; };
-    if (p.unknown_24) {
+    if (p.forwards) {
         if (++p.now > p.last) p.now = 0;
         if (p.now != p.last) p.left = p.each;
         else if (p.mode == 1) rest();
-        else if (p.mode == 2) { p.unknown_24 = 0; rest(); }
+        else if (p.mode == 2) { p.forwards = 0; rest(); }
     } else if (!--p.now) {
-        p.unknown_24 = 1;
+        p.forwards = 1;
         rest();
     } else p.left = p.each;
     set_texture(m, 0, p.pictures[p.now].get());
 }
 } // namespace
+void set_material_clock(addr speed, addr random_state) {
+    g_speed = speed;
+    g_random = random_state;
+}
 uint32_t update_material(Material* m, Matrix* last) {
     if (!level_grid() || !m) return 1;
     MaterialChanges* const all = m->changes.get();
-    const uint32_t frame = level_grid()->unknown_58;
+    const uint32_t frame = level_grid()->frame;
     if (all->frame == frame) return all->visible;
-    const float seconds = frame_time() * ref<float>(kSpeed);
+    const float seconds = frame_time() * ref<float>(g_speed);
     all->frame = frame;
     if (all->changed) all->changed.at_depth(port::AlignedFrame(32, 0xcc0).depth(8), m, all->context.get());
     bool turned = false;                                 // it stays set for the next change if that one is Random
@@ -359,8 +364,9 @@ uint32_t update_material(Material* m, Matrix* last) {
         if (s.wait > seconds) { s.wait = s.wait - seconds; continue; }
         if (s.end == MaterialChange::Random) {
             const float most = 1.0f / float(m->layers[0].texture->height) * s.strength * s.strength;
-            s.u = (random_part() - 0.5f) * most;
-            s.v = (random_part() - 0.5f) * most;
+            auto* const random = ptr<uint32_t>(g_random);
+            s.u = (random_part(random) - 0.5f) * most;
+            s.v = (random_part(random) - 0.5f) * most;
         } else {
             const float u = s.in_steps ? s.speed_u : s.speed_u * seconds, v = s.in_steps ? s.speed_v : s.speed_v * seconds;
             s.u = s.u + u;

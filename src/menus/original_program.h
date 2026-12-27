@@ -80,13 +80,10 @@ inline uint8_t& is_early_radeon() { return guest::ref<uint8_t>(0x4aaf4be); }
 inline uint8_t& is_not_nvidia() { return guest::ref<uint8_t>(0x8e02d4); }
 inline uint8_t& textures_always_set() { return guest::ref<uint8_t>(0x8e0400); }
 inline uint8_t& device_is_new() { return guest::ref<uint8_t>(0x8e03f8); } // until the next step
-inline uint8_t& buffers_are_released() { return guest::ref<uint8_t>(0x8e037c); }
-inline addr& render_buffers() { return guest::ref<addr>(0x8e0374); }
 inline addr& shader_state() { return guest::ref<addr>(0x4aaf620); }
 inline uint32_t* states() { return guest::ptr<uint32_t>(0x4aa00a0); }
 inline constexpr auto set_picture_size = plain<void(uint32_t width, uint32_t height, uint32_t)>(0x420920);
 inline constexpr auto send_all_constants = method<void(addr)>(0x48a4c0);
-inline constexpr auto start_render_buffers = plain<void()>(0x620780), release_all_buffers = plain<void()>(0x620940), create_all_buffers = plain<void()>(0x620a70);
 
 // ---- start, loop and end
 inline Ptr<input::TextFile>& texts() { return guest::ref<Ptr<input::TextFile>>(0x8e03f4); }

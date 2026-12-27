@@ -117,7 +117,7 @@ addr target_of(const MaterialLayer& layer) {
     const int32_t source = layer.source();
     if (source >= MaterialLayer::Picture1 && source <= MaterialLayer::Picture3) {
         constexpr uint32_t kPictures = 0x6f8;            // of the scene
-        return ref<addr>(ref<addr>(ref<addr>(original::kScene) + kPictures + uint32_t(source - MaterialLayer::Picture1) * 4) + 0x18);
+        return ref<addr>(ref<addr>(ref<addr>(original::kDrawnCamera) + kPictures + uint32_t(source - MaterialLayer::Picture1) * 4) + 0x18);
     }
     return source == MaterialLayer::AnyTarget ? ref<addr>(original::kTargets + layer.target() * 8) : 0;
 }
@@ -305,7 +305,7 @@ void reset(Material* m) {
     constexpr uint32_t kKeptLayerBits = 0xfe000000;
     m->flags &= uint16_t(~0x18);
     m->scale_u[0] = m->scale_u[1] = m->scale_v[0] = m->scale_v[1] = 1;
-    m->unknown_34 = m->blend = 0;
+    m->glow = m->blend = 0;
     m->matrices[0] = m->matrices[1] = {};
     m->alpha = 0xff;
     m->shine = 0;
@@ -547,7 +547,7 @@ struct Text : ShaderWriter {
 void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t vertices) {
     ShaderState* const s = shader_state();
     const uint32_t format = (vertices & ShaderKey::Format) >> 9;
-    uint32_t features = 0x17, unknown = 8, matrices = 1u << ShaderState::WorldToScreen;
+    uint32_t features = 0x17, traits = 8, matrices = 1u << ShaderState::WorldToScreen;
     addr place = piece::vertex_0, last = piece::mtl_3DTxrIndirect;
     constexpr uint32_t kBillboard = 1u << ShaderState::Projection | 1u << ShaderState::WorldToScreen | 1u << ShaderState::WorldView;
     const auto with = [&](uint32_t f) { return (kind & 0xff000000) | f; };
@@ -571,7 +571,7 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
     }
     if (format == 5 || format == 7) {
         features = format == 5 ? 11 : 12;
-        unknown = 0;
+        traits = 0;
         last = piece::mtl_3DTxr;
         if (format == 7) {
             place = piece::vertex_billboard;
@@ -582,7 +582,7 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
     if (!s->use_shader(kind, vertices, 1)) {
         Text w(m, {kind, vertices});
         w.matrices = matrices;
-        w.unknown = unknown;
+        w.traits = traits;
         w.add(piece::pre_0);
         w.add(place);
         const auto& tables = ref<original::PieceTables>(original::kPieceTables);

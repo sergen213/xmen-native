@@ -3,21 +3,19 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/scene.h"
+#include <array>
+#include <cstring>
 
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitive = 81, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, SetStreamSource = 100, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
     return port::Original<int(addr, A...)>::call(ref<addr>(ref<addr>(device) + m * 4), port::Convention::Stdcall, device, args...);
 }
 uint32_t& remembered(uint32_t s) { return ref<uint32_t>(original::kDeviceStates + s * 4); }
-enum ObjectMethod : uint32_t { Release = 2, Lock = 11, Unlock = 12 };
-template <class... A> int call_object(addr object, ObjectMethod m, A... args) {
-    return port::Original<int(addr, A...)>::call(ref<addr>(ref<addr>(object) + m * 4), port::Convention::Stdcall, object, args...);
-}
 } // namespace
 
 void set_state(uint32_t s, uint32_t value) {
@@ -47,6 +45,11 @@ void forget_states() { fill_bytes(guest::ptr(original::kDeviceStates), 0xff, kRe
 bool clear(uint32_t targets, uint32_t colour) { return call(Clear, 0u, 0u, targets, colour, 1.0f, 0u) >= 0; }
 bool show() { return call(Present, 0u, 0u, 0u, 0u) >= 0; }
 void end_scene() { call(EndScene); }
+void set_brightness(const uint16_t (&curves)[3][256]) {
+    const port::Temporary<std::array<uint16_t, 3 * 256>> room;
+    std::memcpy(&*room, curves, sizeof curves);
+    call(SetGammaRamp, 0u, 1u, &*room);
+}
 void set_viewport(const Viewport& v) {
     const port::Temporary<Viewport> room;
     *room = v;
@@ -81,17 +84,39 @@ void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t str
 bool begin_scene() { return call(BeginScene) >= 0; }
 void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
 void set_vertex_format(uint32_t f) { call(SetFvf, f); }
-void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {
-    constexpr uint32_t kManaged = 1;
-    call(CreateVertexBuffer, bytes, 0u, format, kManaged, buffer, 0u);
+void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count) { call(DrawPrimitive, primitive, first, count); }
+void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count) { call(DrawIndexedPrimitive, primitive, 0u, first_vertex, vertices, first_index, count); }
+void use_vertices(guest::addr buffer, uint32_t stride) { call(SetStreamSource, 0u, buffer, 0u, stride); }
+void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
+
+// ---- buffers and pictures: these belong to a pointer of their own to the same device -----------------------------------------------------
+namespace {
+constexpr guest::addr kOwnDevice = 0x8e0378;
+template <class... A> auto call_object(guest::addr object, uint32_t method, A... args) { return port::Original<int32_t(guest::addr, A...)>::call(ref<guest::addr>(ref<guest::addr>(object) + method * 4), port::Convention::Stdcall, object, args...); }
+enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
+} // namespace
+int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateVertexBuffer, bytes, usage, format, pool, buffer, 0u); }
+int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateIndexBuffer, bytes, usage, format, pool, buffer, 0u); }
+int32_t create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture) {
+    return call_object(ref<guest::addr>(kOwnDevice), CreateTexture, width, height, levels, usage, format, pool, texture, 0u);
 }
-void* lock(guest::addr buffer, uint32_t bytes) {
-    const port::Temporary<guest::addr> memory;
-    call_object(buffer, Lock, 0u, bytes, &*memory, 0u);
-    return guest::ptr(*memory);
+int32_t create_depth(uint32_t width, uint32_t height, uint32_t format, uint32_t samples, uint32_t quality, uint32_t discard, guest::addr* surface) {
+    return call_object(ref<guest::addr>(kOwnDevice), CreateDepthStencilSurface, width, height, format, samples, quality, discard, surface, 0u);
+}
+int32_t copy_simple_mesh(guest::addr mesh, guest::addr* to) {
+    constexpr uint32_t kPlaceNormalColourTexture = 0x152; // D3DFVF
+    return call_object(mesh, CloneMesh, 0u, kPlaceNormalColourTexture, ref<guest::addr>(original::kDevice), to);
+}
+void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags) {
+    const port::Temporary<guest::addr> room;
+    call_object(buffer, Lock, offset, bytes, &*room, flags);
+    return guest::ptr(*room);
 }
 void unlock(guest::addr buffer) { call_object(buffer, Unlock); }
-void release(guest::addr object) { call_object(object, Release); }
-void set_vertices(guest::addr buffer, uint32_t stride) { call(SetStreamSource, 0u, buffer, 0u, stride); }
-void draw_buffer(uint32_t primitive, uint32_t count) { call(DrawPrimitive, primitive, 0u, count); }
+uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
+uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
+void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {
+    constexpr uint32_t kManaged = 1;
+    call_object(ref<guest::addr>(original::kDevice), CreateVertexBuffer, bytes, 0u, format, kManaged, buffer, 0u);
+}
 } // namespace xmn::zge::device

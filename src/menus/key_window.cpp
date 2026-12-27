@@ -22,7 +22,7 @@ x87 seconds_now() { return x87(call_windows<uint32_t>(original::kTicks)) * 0.001
 struct Corners {
     addr buffer;
     Vertex* v;
-    explicit Corners(addr b) : buffer(b), v(static_cast<Vertex*>(device::lock(b, 4 * sizeof(Vertex)))) {}
+    explicit Corners(addr b) : buffer(b), v(static_cast<Vertex*>(device::lock(b, 0, 4 * sizeof(Vertex)))) {}
     Corners(const Corners&) = delete;
     ~Corners() { device::unlock(buffer); }
     void put(float left, float top, float right, float bottom) const {
@@ -88,8 +88,8 @@ void use_picture(addr picture, bool is_smooth, bool ends_stages) {
     device::set_vertex_format(kFormat);
 }
 void draw_corners(addr corners) {
-    device::set_vertices(corners, sizeof(Vertex));
-    device::draw_buffer(kStrip, 2);
+    device::use_vertices(corners, sizeof(Vertex));
+    device::draw_vertices(kStrip, 0, 2);
 }
 
 // ---- what all parts share ---------------------------------------------------------------------------------------------------------------

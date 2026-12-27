@@ -13,7 +13,7 @@ static_assert(sizeof(ShaderPiece) == 0x1c);
 struct StoredShader {
     addr shader;                                         // IDirect3DVertexShader9*
     uint32_t matrices;                                   // it needs, bits by ShaderState::MatrixName
-    uint32_t unknown_08;
+    uint32_t traits;                                     // of the pieces of its text; only kept
     uint32_t constants;                                  // of its own: always 0
     uint32_t round;
     uint32_t unknown_14;
@@ -32,7 +32,7 @@ void register_piece(ShaderPiece*);                       // by its name
 // ---- writing a vertex shader: the text begins empty, then come the pieces ----
 void start_shader(ShaderKey);
 void append(const ShaderPiece*);
-int store_shader(ShaderState*, uint32_t matrices, uint32_t unknown); // compiles the text; always 1
+int store_shader(ShaderState*, uint32_t matrices, uint32_t traits); // compiles the text; always 1
 addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, uint32_t length); // 0 if it has mistakes
 addr compile_pixel_shader(const char* text);
 } // namespace xmn::zge

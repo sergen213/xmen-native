@@ -116,9 +116,9 @@ int Ragdoll::make_skeleton() {
 }
 int Ragdoll::make_bodies(PhysicsArray<Ptr<RigidBody>>* all, PhysicsArray<AnyPtr>* joints, uint32_t layer) {
     struct Found { uint32_t bone; Ptr<RigidBody> body; };
-    const PointerArray& parts = ref<PointerArray>(ref<addr>(root()->unknown_0c.value + 3));
-    const auto* const geometry = parts.count ? static_cast<Geometry*>(parts.items.get()[0].get()) : nullptr;
-    BodySet* const set = geometry->bodies.get();
+    const PointerArray& parts = ref<PointerArray>(ref<addr>(root()->geometry.value + 3));
+    const auto* const detail = parts.count ? static_cast<const Detail*>(parts.items.get()[0].get()) : nullptr;
+    BodySet* const set = bodies_of(detail);
     if (!set || !set->bodies.count || set->bodies.count != set->joints.count + 1) return 0;
     const WorkMemory room(set->bodies.count * sizeof(Found));
     Found* const found = room.as<Found>();
