@@ -99,12 +99,12 @@ IcemanCommands* IcemanCommands::construct_for(Player* p, Iceman* i) {
     hit_camera_left = 0;
     wants_block = wants_hail = wants_beam = wants_turn = wants_next_target = locks = 0;
     yaw = pitch = 0;
-    make_screen_picture(target_picture, kTargetSelectedText);
+    target_picture.create(guest::ptr<const char>(kTargetSelectedText));
     marker.create();
     targets.construct_for(i);
     waits_for_next = locked = 0;
     since_next = 0;
-    make_screen_picture(reticle_picture, kIcemanReticuleText);
+    reticle_picture.create(guest::ptr<const char>(kIcemanReticuleText));
     reticle_yaw = reticle_pitch = 0;
     beam.construct_for(i);
     victims = {{}, 0, PhysicsArray<uint32_t>::kBorrowed};
@@ -117,10 +117,10 @@ void IcemanCommands::destroy_iceman() {
     table = kIcemanCommandsTable;
     free_array(victims);
     beam.destroy();
-    destroy_screen_picture(reticle_picture);
+    reticle_picture.destroy();
     end_iceman_list(&targets);
     marker.destroy();
-    destroy_screen_picture(target_picture);
+    target_picture.destroy();
     table = kCommandsTable;
 }
 IcemanCommands* IcemanCommands::delete_iceman(uint8_t frees) {
@@ -898,12 +898,12 @@ void IcemanCommands::update_targets(float seconds) {
 }
 void IcemanCommands::show_target(Targetable* target) {
     if (!target) {
-        unknown_5b4fd0(guest::to_guest(target_picture));
+        target_picture.hide();
         return;
     }
     const StackObject<Vector> place;
     target->read_place(place.get());
-    show_screen_picture(target_picture, place.get(), 0xff);
+    target_picture.show_from_camera(place.get(), 0xff);
 }
 void IcemanCommands::show_aim() {
     const Frame frame = Frame::aligned(0x20);  // the beam starts scenes
@@ -919,8 +919,8 @@ void IcemanCommands::show_aim() {
             marker.shown = !is_on_screen(place.get());
         } else marker.shown = 0;
     } else {
-        unknown_5b4fd0(guest::to_guest(target_picture));
-        unknown_5b4fd0(guest::to_guest(reticle_picture));
+        target_picture.hide();
+        reticle_picture.hide();
         marker.shown = 0;
     }
     frame.inside(1, [&] { update_reticle(seconds); });
@@ -966,8 +966,8 @@ void IcemanCommands::update_reticle(float seconds) {
     if (visible) {
         const x87 x = x87(eye.x) - far->x, y = x87(eye.y) - far->y, z = x87(eye.z) - far->z;
         const float square = float(z * z + y * y + x * x);
-        show_picture_at(reticle_picture, far.get(), float(zge::square_root(zge::absolute(square))), 0xff);
-    } else unknown_5b4fd0(guest::to_guest(reticle_picture));
+        reticle_picture.show(far.get(), float(zge::square_root(zge::absolute(square))), 0xff);
+    } else reticle_picture.hide();
     aim_at_place(far.get());
 }
 } // namespace xmn::heroes

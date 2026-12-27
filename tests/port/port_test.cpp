@@ -154,11 +154,29 @@ TEST_F(Compare, OriginalThatBeginsWithAJump) {
     EXPECT_EQ(c.compared, 1u);
     EXPECT_EQ(c.different, 0u);
 }
+void never_called() { ADD_FAILURE() << "XMN_PORT_SKIP leaves this function out"; }
 TEST_F(Compare, BindingTwiceKeepsTheFirst) {
     const addr f = adder(), object = alloc(64);
     const port::Binding b[] = {port::bind<&add>(nullptr, f, "first"), port::bind<&add_wrong_result>(nullptr, f, "second")};
     port::install(b, port::Mode::Native);
     on_guest([&] { EXPECT_EQ(thiscall(f, object, {5}), 5u); });
+}
+
+TEST_F(Compare, SkippedFunctionsReturnAtOnce) {
+    const addr skipped = code({0xc7, 0x05, 0, 0, 0, 0, 7, 0, 0, 0, 0xc3}), number = alloc(4); // mov dword [number], 7; ret
+    ref<uint32_t>(skipped + 2) = number;
+    const port::Binding b[] = {port::bind<&never_called, Convention::Cdecl>(nullptr, skipped, "draws")};
+    setenv("XMN_PORT", "check", 1);
+    setenv("XMN_PORT_SKIP", "other,draws", 1);
+    EXPECT_TRUE(port::skipped("draws"));
+    EXPECT_FALSE(port::skipped("draw"));
+    port::install(b, port::Mode::Check);
+    setenv("XMN_PORT", "native", 1);
+    EXPECT_FALSE(port::skipped("draws"));              // only in comparisons
+    unsetenv("XMN_PORT");
+    unsetenv("XMN_PORT_SKIP");
+    on_guest([&] { port::Original<void()>::call(skipped, Convention::Cdecl); });
+    EXPECT_EQ(ref<uint32_t>(number), 0u);
 }
 
 TEST_F(Compare, SelectionKeepsLibraryFunctions) {

@@ -10,6 +10,7 @@ Goal: the game plays without `Xmen.exe` ([architecture-decisions.md](architectur
 | `src/zge` | The engine: texts, XML, objects, tuning values, scene, effects, menus, sound events, main loop |
 | `src/world` | The game: objects, spawning, AI |
 | `src/heroes` | The game: missions, characters, attacks, cameras |
+| `src/menus` | Menus, displays during play, radar |
 | `src/port` | Connects both to the running original, compares, measures. Goes away at the end |
 
 In these three only files named `*bindings*.cpp` and `original*.h` may contain addresses of the original. Everything else is
@@ -70,6 +71,7 @@ All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64
 the other two had passed. `OUT/functions.txt` tells for each function how often it was called, compared, different, and
 `outside`: the function reached Windows (files, graphics, sound), so that comparison could not be made. Such functions, and those that no mission calls,
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
+`XMN_PORT_SKIP=zge::DrawList.draw` makes both versions of that function return at once, so that everything that ends in drawing can be compared.
 
 "0 different" says nothing about calls that end `outside`: a wrong message or a bad pointer that leads to the graphics stays hidden there. `native` over
 all missions finds it, because the course changes; bisect with `XMN_PORT_ONLY`, which also compares functions that otherwise only run inside others.

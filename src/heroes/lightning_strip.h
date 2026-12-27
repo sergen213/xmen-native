@@ -1,13 +1,12 @@
 #pragma once
 // A bolt of lightning between two places: a strip of pictures along a line of random steps.
 #include "heroes/objects.h"
+#include "heroes/sprite_strip.h"
 #include "zge/memory.h"
 
 namespace xmn::heroes {
-struct SpriteStrip;
 struct LightningStrip {
     struct Step { float x, y, along, unknown_0c[5]; };   // along: 0 to 1
-    struct Point { Vector place; float width, alpha, unknown_18[2]; };
     enum Flags : uint8_t { Unfolds = 1, OnlyAbove = 2, OnlyBelow = 4 };
     uint8_t unknown_00[0x10];
     Vector up;                                     // 10
@@ -17,7 +16,7 @@ struct LightningStrip {
     uint8_t flags, unknown_51;
     uint16_t count;
     Ptr<Step> steps;                               // 54
-    Ptr<Point> points;                             // behind the steps
+    Ptr<StripPoint> points;                            // behind the steps
     uint32_t unknown_5c;
     Vector from, to;                               // 60
     uint32_t unknown_80, unknown_84;
@@ -26,7 +25,7 @@ struct LightningStrip {
     float alpha;                                   // 98: 0 to 255
     uint8_t faded_ends, unknown_9d[3];             // points at either end
     float wide_now, high_now, length, unknown_ac;  // a0
-    LightningStrip* create(uint16_t count_, uint32_t unknown_2, uint32_t unknown_3, uint32_t unknown_4, uint32_t columns, uint32_t unknown_6, uint32_t unknown_7, float spread_, uint32_t unknown_9);
+    LightningStrip* create(uint16_t count_, uint32_t unknown_2, uint32_t unknown_3, uint32_t unknown_4, uint32_t repeats, uint32_t unknown_6, uint32_t unknown_7, float spread_, uint32_t unknown_9);
     void destroy();
     void choose_steps();
     uint32_t place_points(float seconds, float at, uint32_t grows);

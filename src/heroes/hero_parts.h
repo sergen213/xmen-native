@@ -1,5 +1,6 @@
 #pragma once
 // How heroes are made and end, and the sounds that belong to each of them.
+#include "heroes/hero_fade.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
 #include "heroes/nightcrawler.h"
@@ -110,7 +111,7 @@ struct TargetPictures {                            // of Nightcrawler: where he 
     uint32_t table;
     Ptr<Nightcrawler> hero;
     Ptr<uint32_t> target;
-    Ptr<uint8_t> reticule, tired;                  // c
+    Ptr<ScreenPicture> reticule, tired;            // c
     TargetPictures* construct(Nightcrawler*);
     TargetPictures* destroy(uint32_t release);
     void show(uint32_t* at);

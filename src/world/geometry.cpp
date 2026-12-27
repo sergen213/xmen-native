@@ -67,4 +67,19 @@ void set_axes(Matrix* to, const Vec& q) {
     to->up.x = xy - wz; to->up.y = 1 - (x87(zz) + xx); to->up.z = x87(wx) + yz;
     to->forward.x = wy + xz; to->forward.y = x87(yz) - wx; to->forward.z = 1 - (x87(yy) + xx);
 }
+void axes_of(Matrix* to, const Vec& q) {
+    const x87 x2 = q.x + x87(q.x), y2 = q.y + x87(q.y), z2_exact = q.z + x87(q.z);
+    const float z2 = z2_exact;
+    const float xx = x2 * q.x, xy = y2 * q.x, xz = z2 * x87(q.x), yy = y2 * q.y, yz = z2 * x87(q.y), zz = z2 * x87(q.z), xw = x2 * q.w;
+    const x87 yw = y2 * q.w, zw = z2 * x87(q.w);
+    to->right.x = 1 - (zz + x87(yy));
+    to->right.y = xy + zw;
+    to->right.z = xz - yw;
+    to->up.x = xy - zw;
+    to->up.y = 1 - (zz + x87(xx));
+    to->up.z = xw + x87(yz);
+    to->forward.x = yw + xz;
+    to->forward.y = yz - x87(xw);
+    to->forward.z = 1 - (yy + x87(xx));
+}
 } // namespace xmn::world
