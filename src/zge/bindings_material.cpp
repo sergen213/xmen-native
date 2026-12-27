@@ -4,20 +4,13 @@
 #include "zge/material.h"
 
 namespace xmn::zge {
-struct PictureSettings;
-struct MovingSettings;
-struct FadingSettings;
 void set_material_speed(float);
 float material_speed();
 MaterialChange* change_of(const Material*, uint32_t);
 void* moving_part(MaterialChange*);
-void add_pictures(uint32_t, Material*, const PictureSettings*);
 void set_moving(MaterialChanges*, uint32_t, const MovingSettings*);
-void add_moving(Material*, uint32_t, const MovingSettings*);
-void set_fading(uint32_t, MaterialChanges*, const FadingSettings*);
-void add_blinking(Material*, uint32_t, const float*);
 void restart_changes_of(const GraphicObject*);
-void fade(MaterialChanges*, uint32_t, float);
+void flatten(MaterialChanges*, uint32_t, float);
 namespace {
 using port::At;
 using port::function;
@@ -34,8 +27,8 @@ constexpr port::Binding kMaterials[] = {
     registers<&restart_changes, At::None, At::Eax>(0x43ed50, "zge::restart_changes"),
     function<&restart_changes_of>(0x43ee30, "zge::restart_changes_of"),
     registers<&set_moving, At::None, At::Edx, At::Ecx, At::Eax>(0x43eea0, "zge::set_moving"),
-    registers<&set_fading, At::None, At::Eax, At::Ecx, At::Edx>(0x43f110, "zge::set_fading"),
-    registers<&fade, At::None, At::Ecx, At::Edx>(0x43f210, "zge::fade"),
+    registers<&set_waves, At::None, At::Eax, At::Ecx, At::Edx>(0x43f110, "zge::set_waves"),
+    registers<&flatten, At::None, At::Ecx, At::Edx>(0x43f210, "zge::flatten"),
     registers<&add_blinking, At::None, At::Eax, At::Ebx>(0x43f2c0, "zge::add_blinking"),
     registers<&add_moving, At::None, At::Eax, At::Ebx>(0x43f350, "zge::add_moving"),
     registers<&add_pictures, At::None, At::Eax>(0x43f490, "zge::add_pictures"),

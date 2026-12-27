@@ -16,6 +16,12 @@ inline x87 cosine(x87 v) { asm volatile("fcos" : "+t"(v) : : "fpsr"); return v; 
 inline x87 square_root(x87 v) { asm volatile("fsqrt" : "+t"(v) : : "fpsr"); return v; }
 inline x87 arc_tangent(x87 y, x87 x) { asm volatile("fpatan" : "+t"(x) : "u"(y) : "st(1)", "fpsr"); return x; } // of y / x, by quadrant
 inline x87 absolute(x87 v) { asm volatile("fabs" : "+t"(v)); return v; }
+// How the original makes a number of 32 bits without a sign: a large one is rounded once more on the way.
+inline x87 unsigned_number(uint32_t v) {
+    static const float kTwoTo32 = 4294967296.0f;
+    const x87 n = int32_t(v);
+    return int32_t(v) < 0 ? n + kTwoTo32 : n;
+}
 // fild, fist: to the nearest whole number, halves to the even one
 inline int32_t nearest(x87 v) { int32_t n; asm volatile("fistpl %0" : "=m"(n) : "t"(v) : "st"); return n; }
 

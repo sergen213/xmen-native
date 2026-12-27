@@ -78,8 +78,8 @@ struct ShaderState {
     void set_soft_range(float near, float far);
     void set_numbers_77(float x, float y);
     void send_viewport();
-    void set_wave(float height, float length, float speed, float a, float b, float c, float d);
-    void set_wave_of(uint32_t n, float height, float length, float speed, float a, float b, float c);
+    void set_wave(float phase, float length, float height, float steepness, float a, float b, float c);
+    void set_wave_of(uint32_t n, float phase, float length, float height, float steepness, float x, float y); // x, y: from where, or in which direction
     void set_waves(const Vector* first, float b, float c, float d, float e, int32_t count, float g, const Vector* offsets, const float* widths, const Vector* third, float k, float l, float m, float n, float o);
     // ---- shaders, see shader_store.h ----
     void forget_shader();                                // the next one is set in any case

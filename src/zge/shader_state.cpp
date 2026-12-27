@@ -327,14 +327,14 @@ void ShaderState::set_diffuse(const uint8_t* rgba) {
 }
 void ShaderState::set_screen_size(float z, float w) {
     const auto& size = ref<uint32_t[2]>(original::kScreenSize);
-    set_constant(Screen, {float(1.0f / x87(size[0])), float(1.0f / x87(size[1])), z, w});
+    set_constant(Screen, {float(1.0f / unsigned_number(size[0])), float(1.0f / unsigned_number(size[1])), z, w});
 }
 void ShaderState::set_soft_range(float near, float far) { set_constant(Screen, {near, 1.0f / (far - near), 0, 1}); }
 void ShaderState::set_numbers_77(float x, float y) { set_constant(Numbers77, {x, y, 1, 1}); }
 void ShaderState::send_viewport() {
     const device::Viewport view = device::viewport();
     static const float kHalf = 0.5f, kMiddle = 0.53125f, kMinusHalf = -0.5f;
-    const x87 width = view.width, height = view.height;
+    const x87 width = unsigned_number(view.width), height = unsigned_number(view.height);
     const auto send = [this](Vector* kept, uint32_t n, const Vector& v) {
         if (kept->x == v.x && kept->y == v.y && kept->z == v.z && kept->w == v.w) return;
         *kept = v;
@@ -345,13 +345,13 @@ void ShaderState::send_viewport() {
     send(&viewport_scale, ViewportScale, {middle, float(height * kMinusHalf), 200, 0});
 }
 namespace { const float kFullTurn = 6.28318548f; }
-void ShaderState::set_wave(float height, float length, float speed, float a, float b, float c, float d) {
-    set_constant(Wave, {height, length, speed, a});
-    set_constant(WaveOffsets, {b, c, d, kFullTurn / length});
+void ShaderState::set_wave(float phase, float length, float height, float steepness, float a, float b, float c) {
+    set_constant(Wave, {phase, length, height, steepness});
+    set_constant(WaveOffsets, {a, b, c, kFullTurn / length});
 }
-void ShaderState::set_wave_of(uint32_t n, float height, float length, float speed, float a, float b, float c) {
-    set_constant(Wave + n, {height, length, speed, a});
-    set_constant(WaveSecond + n, {b, 0, c, kFullTurn / length});
+void ShaderState::set_wave_of(uint32_t n, float phase, float length, float height, float steepness, float x, float y) {
+    set_constant(Wave + n, {phase, length, height, steepness});
+    set_constant(WaveSecond + n, {x, 0, y, kFullTurn / length});
 }
 void ShaderState::set_waves(const Vector* first, float b, float c, float d, float e, int32_t count, float g, const Vector* offsets, const float* widths, const Vector* third, float k, float l, float m, float n, float o) {
     const float unset = port::undefined_number();

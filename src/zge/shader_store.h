@@ -29,7 +29,8 @@ int create_simple_shaders(ShaderState*);                 // 0 if one fails
 void create_vertex_formats();
 void register_piece(ShaderPiece*);                       // by its name
 
-// ---- writing a vertex shader: the text begins empty (write_shader), then come the pieces ----
+// ---- writing a vertex shader: the text begins empty, then come the pieces ----
+void start_shader(ShaderKey);
 void append(const ShaderPiece*);
 int store_shader(ShaderState*, uint32_t matrices, uint32_t unknown); // compiles the text; always 1
 addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, uint32_t length); // 0 if it has mistakes
