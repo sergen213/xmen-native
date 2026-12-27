@@ -5,6 +5,7 @@
 #include "zge/level.h"
 #include "zge/math.h"
 #include "zge/original.h"
+#include "zge/particle.h"
 #include "zge/random.h"
 #include <cmath>
 #include <cstring>
@@ -12,21 +13,11 @@
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
-struct Particle {
-    float place[3];
-    float born;
-    float size;                                          // +10
-    float width, height, angle;
-    float velocity[3];                                   // or the four numbers of a turn
-    float life;                                          // of the kind, divided by its own
-    Ptr<Emitter> emitter;
-};
-static_assert(sizeof(Particle) == 0x34);
 struct Birth { Vector place, velocity; Quaternion turn; float width, height; uint32_t unknown_38[2]; uint8_t size, unknown_41[3]; Ptr<Emitter> emitter; int16_t angle; uint16_t unknown_4a[3]; };
 static_assert(sizeof(Birth) == 0x50 && offsetof(Birth, emitter) == 0x44 && offsetof(Birth, angle) == 0x48);
 struct Ball { float place[3], radius; };
 namespace {
-constexpr addr kFrame = 0x49cf0a4, kSpeed = 0x49cf058, kSeconds = 0x4aaf4b0, kNoHaze = 0x8e03f8, kNowhere = 0x4aaf480, kLargestShift = 0x85cf3c, kView = 0x4bdf408, kLook = 0x4bdf168, kLookIndex = 0x4bdf404;
+constexpr addr kFrame = 0x49cf0a4, kSpeed = 0x49cf058, kSeconds = 0x4aaf4b0, kNoHaze = 0x8e03f8, kNowhere = 0x4aaf480, kLargestShift = 0x85cf3c, kView = 0x4bdf408, kLook = 0x4bdf168, kLookIndex = 0x4bdf404, kFromBehind = 0x4aa9a10;
 constexpr float kDay = 4096, kStep = 1 / 60.0f, kNearlyStep = 1 / 61.0f, kSmall = 0.01f; // kDay: the time of a kind starts again
 constexpr uint32_t kKillAll = 0x2000;                    // EmitterKind::flags
 
@@ -34,21 +25,7 @@ float& number(EmitterKind* k, uint32_t at) { return ref<float>(guest::to_guest(k
 float number(const EmitterKind* k, uint32_t at) { return ref<float>(guest::to_guest(k) + at); }
 Particle* oldest(const EmitterKind* k) { return k->alive ? ptr<Particle>(k->oldest) : nullptr; }
 addr behind(const EmitterKind* k, addr p) { return p + k->particle_bytes == k->room_end ? k->first : p + k->particle_bytes; }
-Particle* next(const EmitterKind* k, const Particle* p) {
-    const addr n = behind(k, guest::to_guest(p));
-    return n == k->next ? nullptr : ptr<Particle>(n);
-}
-float age_of(const EmitterKind* k, const Particle* p) {
-    float age = k->clock - p->born;
-    if (0 > age) age = age + kDay;
-    return age;
-}
 Vector* place_of(Emitter* e) { return &e->matrix.row[3]; }
-// Everything four wide, as the original has it.
-Vector carried(const Matrix& m, const Vector& v) {
-    const auto one = [&](float Vector::*c) { return (v.x * (m.row[0].*c) + v.y * (m.row[1].*c)) + (v.z * (m.row[2].*c) + m.row[3].*c); };
-    return {one(&Vector::x), one(&Vector::y), one(&Vector::z), one(&Vector::w)};
-}
 Vector turned(const Matrix& m, const Vector& v) {
     const auto one = [&](float Vector::*c) { return (v.z * (m.row[2].*c) + v.y * (m.row[1].*c)) + v.x * (m.row[0].*c); };
     return {one(&Vector::x), one(&Vector::y), one(&Vector::z), 0};
@@ -59,6 +36,20 @@ void* born(EmitterKind* k, float time, uint32_t depth) { return Callback<void*(E
 void begin_again(EmitterKind* k, Particle* p) { port::OriginalAt<void(EmitterKind*, Particle*), port::At::None, port::At::Ebx, port::At::Eax>{0x445110}(k, p); }
 void ended(EmitterKind* k, Particle* p, uint32_t depth) { Callback<void(EmitterKind*, Particle*)>{k->end_particle}.at_depth(depth, k, p); }
 } // namespace
+// Everything four wide, as the original has it.
+Vector carried(const Matrix& m, const Vector& v) {
+    const auto one = [&](float Vector::*c) { return (v.x * (m.row[0].*c) + v.y * (m.row[1].*c)) + (v.z * (m.row[2].*c) + m.row[3].*c); };
+    return {one(&Vector::x), one(&Vector::y), one(&Vector::z), one(&Vector::w)};
+}
+Particle* next(const EmitterKind* k, const Particle* p) {
+    const addr n = behind(k, guest::to_guest(p));
+    return n == k->next ? nullptr : ptr<Particle>(n);
+}
+float age_of(const EmitterKind* k, const Particle* p) {
+    float age = k->clock - p->born;
+    if (0 > age) age = age + kDay;
+    return age;
+}
 
 // ---- the ring of particles ---------------------------------------------------------------------------------------------------------------
 Particle* new_particle(EmitterKind* k) {
@@ -568,7 +559,7 @@ int draw_emitter(Emitter* e) {
     auto* const k = static_cast<EmitterKind*>(e->settings.get());
     k->last_frame = ref<uint32_t>(kFrame);
     if (!k->elements) return 0;
-    port::OriginalAt<void(Emitter*, uint32_t), port::At::None, port::At::Eax, port::At::Stack>{0x470800}(e, ref<uint32_t>(0x4aa9a10));
+    draw_by_kind(e, ptr<DepthTable>(ref<addr>(kFromBehind)));
     return 1;
 }
 

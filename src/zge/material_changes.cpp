@@ -363,7 +363,7 @@ uint32_t update_material(Material* m, Matrix* last) {
         }
         if (s.wait > seconds) { s.wait = s.wait - seconds; continue; }
         if (s.end == MaterialChange::Random) {
-            const float most = 1.0f / float(m->layers[0].texture->height) * s.strength * s.strength;
+            const float most = 1.0f / float(m->layers[0].texture->width) * s.strength * s.strength;
             auto* const random = ptr<uint32_t>(g_random);
             s.u = (random_part(random) - 0.5f) * most;
             s.v = (random_part(random) - 0.5f) * most;

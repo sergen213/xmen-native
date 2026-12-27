@@ -41,6 +41,8 @@ void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t str
 enum Primitive : uint32_t { Lines = 2, Triangles = 4, Strip = 5, Fan = 6 };
 void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count); // count: of primitives
 void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count);
+void draw_indexed_from(uint32_t primitive, uint32_t vertices, uint32_t count, const uint16_t* indices, const void* data, uint32_t stride); // everything from memory
+void use_simple_vertices(uint32_t format);              // D3DFVF, without a shader's declaration
 void use_vertices(guest::addr buffer, uint32_t stride);
 void use_indices(guest::addr buffer);
 // ---- buffers and pictures; a negative result: it failed ----
