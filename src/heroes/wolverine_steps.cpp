@@ -6,6 +6,7 @@
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
+#include "world/sound_play.h"
 
 namespace xmn::heroes {
 namespace {
@@ -301,7 +302,7 @@ void Wolverine::update_sounds(const Frame& frame, float seconds) {
     frame.inside(4, [&] { update_wolverine_sounds(me + 0xe78, me + 0xda4, seconds, at, 0); });
     at = place();
     frame.next_call(4);
-    update_slide_sound(guest::ptr<uint8_t>(me + 0x80), guest::ptr<uint8_t>(me + 0x4c), seconds, at, 0);
+    world::LoopPlayer::move(guest::ptr<world::LoopPlayer>(me + 0x80), guest::ptr<const world::SoundSet>(me + 0x4c), seconds, reinterpret_cast<const world::Vec*>(at), nullptr);
 }
 void Wolverine::update(float seconds) {
     const Frame frame = Frame::aligned(0x60, 32);

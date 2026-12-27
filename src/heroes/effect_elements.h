@@ -86,7 +86,6 @@ struct SoundElement : EffectElement {
     void restart(uint32_t);
 };
 static_assert(sizeof(SoundElement) == 0x80);
-void update_slide_sound(uint8_t* slots, uint8_t* sounds, float seconds, const Vector* place, uint32_t); // method of the slots
 struct MarkElement : EffectElement {               // leaves pictures on walls
     uint8_t leaves;                                // 14
     uint32_t material;
