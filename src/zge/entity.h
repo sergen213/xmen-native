@@ -84,7 +84,7 @@ ModelPart* find_part(const ModelInstance*, uint32_t bone); // 0 if there is none
 struct Zone;                                             // a room of the level
 struct Emitter {
     uint32_t unknown_00;
-    uint8_t flags;                                      // 1: hidden
+    uint8_t flags;                                      // 1: shown
     uint8_t unknown_05;
     uint16_t users;
     uint32_t unknown_08[2];
