@@ -6,10 +6,13 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/projectiles.h"
 #include "heroes/character_effects.h"
+#include "heroes/color_effects.h"
 #include "heroes/effects.h"
+#include "heroes/electricity.h"
 #include "heroes/ice_trail.h"
 #include "heroes/lightning_strip.h"
 #include "heroes/nav_marker.h"
+#include "heroes/noise.h"
 #include "heroes/sprite_strip.h"
 #include "heroes/wall_pictures.h"
 #include "heroes/lightning.h"
@@ -752,6 +755,28 @@ inline constexpr auto first_material = plain<uint32_t(uint32_t, uint32_t)>(0x43d
 inline constexpr auto run_of_material = plain<float*(uint32_t)>(0x43df50);
 inline constexpr auto put_anchor = method<void(IceAnchor*, const Vector*, float)>(0x5aa870);
 inline constexpr auto update_anchor = method<void(IceAnchor*, float)>(0x5ab2a0);
+// Electricity, noise and colours
+inline constexpr uint32_t kCurves = 8, kCurveSteps = 32;
+inline constexpr addr kElectricityAgain = 0x5a6490, kElectricitySource = 0x7c58a0, kLocatorText = 0x7c58d8, kColorEffectTable = 0x7c5f10;
+inline constexpr Global<uint32_t> electricity_listener{0x8d0dd0}, bolt_count{0x8d0dcc};
+inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> bolts{0x82d924};
+inline constexpr Global<Ptr<Noise>> noise{0x8d0dc4};
+inline constexpr Global<Ptr<float>[kCurves]> rough_curves{0x8d0da4}, smooth_curves{0x8d0d84};
+inline constexpr Global<PhysicsArray<Ptr<ColorSet>>> color_sets{0x82d9e8};
+inline constexpr Global<PhysicsArray<Ptr<ColorEffect>>> color_effects{0x82d9f4};
+inline constexpr auto make_locator = plain<uint32_t(const char*, const void*)>(0x5b56a0);
+inline constexpr auto destroy_locator = plain<void(Entity*)>(0x50d270);
+inline constexpr auto end_bolt = method<void(uint8_t*)>(0x5a63c0);
+inline constexpr auto update_bolt = method<uint32_t(uint8_t*, float*)>(0x5a8190);
+inline constexpr auto make_screen_effect = plain<uint32_t(uint32_t name, const void*)>(0x423310);
+inline constexpr auto change_screen_effect = plain<void(uint32_t, const void*)>(0x4233d0);
+inline constexpr auto remove_screen_effect = plain<void(uint32_t)>(0x423410);
+inline constexpr auto unknown_45df70 = plain<void(uint32_t camera, uint32_t)>(0x45df70), unknown_45df80 = plain<void(uint32_t camera, uint32_t)>(0x45df80);
+inline constexpr auto start_teleport_particles = plain<void()>(0x5b4bf0), end_teleport_particles = plain<void()>(0x5b4d10);
+inline constexpr auto update_teleport_particles = plain<void(float)>(0x5b4d60);
+inline constexpr auto unknown_475500 = plain<void()>(0x475500), unknown_4cb480 = plain<void()>(0x4cb480), unknown_4cb4e0 = plain<void()>(0x4cb4e0), unknown_4cb470 = plain<void()>(0x4cb470), unknown_4cb4d0 = plain<void()>(0x4cb4d0);
+inline constexpr auto unknown_5b7e30 = plain<void()>(0x5b7e30), unknown_5b8040 = plain<void()>(0x5b8040), unknown_5b5300 = plain<void()>(0x5b5300), unknown_5b5a10 = plain<void()>(0x5b5a10);
+inline constexpr auto unknown_5b7fa0 = plain<void(float)>(0x5b7fa0), unknown_4cb550 = plain<void(float)>(0x4cb550), unknown_4cb780 = plain<void(float)>(0x4cb780), unknown_5b5370 = plain<void(float)>(0x5b5370);
 // Lightning
 inline constexpr addr kStormLightningTable = 0x7c5824, kIdleText = 0x7bb5c4, kSoundLibrary = 0x82f5b8, kSoundsType = 0x82d904, kArcSoundsType = 0x8231b8;
 inline constexpr Global<uint32_t> storm_mode{0x8ce6a4}, electric_arc_count{0x8d0ddc};

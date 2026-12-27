@@ -1541,6 +1541,38 @@ constexpr port::Binding kSpriteStrips[] = {
     method<zge::plain<&SpriteStrip::create>>(0x5b47e0, "heroes::SpriteStrip::create"),
 };
 
+constexpr port::Binding kElectricity[] = {
+    function<&start_electricity>(0x5a8220, "heroes::start_electricity"),
+    function<&end_electricity>(0x5a8430, "heroes::end_electricity"),
+    function<&update_electricity>(0x5a8570, "heroes::update_electricity"),
+    function<&start_effects_of_game>(0x5b2300, "heroes::start_effects_of_game"),
+    function<&start_effects>(0x5b2310, "heroes::start_effects"),
+    function<&end_effects>(0x5b2360, "heroes::end_effects"),
+    function<&update_effects>(0x5b23c0, "heroes::update_effects"),
+    method<zge::plain<&Noise::values>>(0x5b03b0, "heroes::Noise::values"),
+    method<zge::plain<&NoiseLayer::make_room>>(0x5b03c0, "heroes::NoiseLayer::make_room"),
+    method<zge::plain<&NoiseLayer::smooth>>(0x5b0420, "heroes::NoiseLayer::smooth"),
+    method<zge::plain<&NoiseLayer::fill>>(0x5b0500, "heroes::NoiseLayer::fill"),
+    method<zge::plain<&Noise::destroy>>(0x5b1200, "heroes::Noise::destroy"),
+    method<zge::plain<&Noise::set>>(0x5b1240, "heroes::Noise::set"),
+    method<zge::plain<&Noise::smooth>>(0x5b12d0, "heroes::Noise::smooth"),
+    method<zge::plain<&Noise::create>>(0x5b12e0, "heroes::Noise::create"),
+    method<zge::plain<&Noise::add_octaves>>(0x5b1350, "heroes::Noise::add_octaves"),
+    method<zge::plain<&ColorEffect::create>>(0x5b1500, "heroes::ColorEffect::create"),
+    method<zge::plain<&ColorEffect::release>>(0x5b1550, "heroes::ColorEffect::release"),
+    method<zge::plain<&ColorEffect::vary>>(0x5b1580, "heroes::ColorEffect::vary"),
+    method<zge::plain<&ColorEffect::stop>>(0x5b1920, "heroes::ColorEffect::stop"),
+    function<&find_color_set>(0x5b19c0, "heroes::find_color_set"),
+    function<&find_color_effect>(0x5b19f0, "heroes::find_color_effect"),
+    function<&start_color_effect>(0x5b1a20, "heroes::start_color_effect"),
+    function<&update_color_effects>(0x5b1b30, "heroes::update_color_effects"),
+    function<&start_color_effect_named>(0x5b1eb0, "heroes::start_color_effect_named"),
+    function<&change_color_effect>(0x5b1ef0, "heroes::change_color_effect"),
+    function<&add_color_set>(0x5b1f90, "heroes::add_color_set"),
+    function<&add_color_effect>(0x5b2030, "heroes::add_color_effect"),
+    function<&remove_color_effects>(0x5b21f0, "heroes::remove_color_effects"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1555,6 +1587,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes
