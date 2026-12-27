@@ -10,6 +10,7 @@
 #include "heroes/ice_trail.h"
 #include "heroes/lightning_strip.h"
 #include "heroes/nav_marker.h"
+#include "heroes/sprite_strip.h"
 #include "heroes/wall_pictures.h"
 #include "heroes/lightning.h"
 #include "heroes/teleport_smoke.h"
@@ -703,15 +704,12 @@ inline constexpr auto end_screen_blur = method<void(uint8_t*)>(0x5c0e40);
 inline constexpr auto set_screen_blur = method<void(uint8_t*, uint32_t)>(0x5c0e70);
 inline constexpr auto begin_screen_blur = method<void(uint8_t*, uint32_t)>(0x5c1240);
 // Strips
-struct SpriteSource { float unknown_00[4]; uint32_t columns; };
+inline constexpr addr kStripPools = 0x82da00, kDrawStretched = 0x5b4790, kDrawTiled = 0x5b47b0, kSpriteStripSource = 0x7c5f1c, kSpriteStripText = 0x7c5f54;
+inline constexpr Global<zge::ClassPool> sprite_strips{0x8d5a08};
+inline constexpr auto allocate_draw_memory = plain<uint32_t(uint32_t bytes, uint32_t line, addr text)>(0x46bce0);
+inline constexpr auto free_draw_memory = plain<void(uint32_t)>(0x46bd00);
+inline constexpr auto matrix_of_camera = plain<const Matrix*(uint32_t camera, uint32_t kind)>(0x40ef90);
 inline constexpr Global<zge::ClassPool> lightning_strips{0x8d0714};
-inline constexpr auto new_sprite_strip = [] { return plain<SpriteStrip*(uint32_t)>(0x5b2f50)(0xa4); };
-inline constexpr auto free_sprite_strip = plain<void(SpriteStrip*)>(0x5b2f80);
-inline constexpr auto make_sprite_strip = method<SpriteStrip*(SpriteStrip*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x5b47e0);
-inline constexpr auto destroy_sprite_strip = method<void(SpriteStrip*)>(0x5b2fa0), prepare_sprite_strip = method<void(SpriteStrip*)>(0x5b2ba0);
-inline constexpr auto set_sprite_source = method<uint32_t(SpriteStrip*, const SpriteSource*, const void* points, uint32_t count, uint32_t, uint32_t)>(0x5b2b10);
-inline constexpr auto set_sprite_color = method<void(SpriteStrip*, const uint32_t*)>(0x5b2ad0);
-inline constexpr auto draw_sprite_strip = method<void(SpriteStrip*, uint32_t, float, float, uint32_t, uint32_t)>(0x5b41e0);
 // The marker of a target
 struct MarkerTriangle { uint32_t unknown_00; Ptr<ScreenPoint> corners[3]; };
 inline constexpr addr kNavMarkerTable = 0x7c5e1c, kDrawMarker = 0x5acd60, kNavMarkerSource = 0x7c5e24;

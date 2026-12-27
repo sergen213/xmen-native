@@ -1525,6 +1525,22 @@ constexpr port::Binding kWallPictures[] = {
     function<&add_wall_picture>(0x5b0010, "heroes::add_wall_picture"),
 };
 
+constexpr port::Binding kSpriteStrips[] = {
+    method<zge::plain<&SpriteStrip::return_vertices>>(0x5b2930, "heroes::SpriteStrip::return_vertices"),
+    method<zge::plain<&SpriteStrip::take_vertices>>(0x5b29a0, "heroes::SpriteStrip::take_vertices"),
+    method<zge::plain<&SpriteStrip::set_color>>(0x5b2ad0, "heroes::SpriteStrip::set_color"),
+    method<zge::plain<&SpriteStrip::set_source>>(0x5b2b10, "heroes::SpriteStrip::set_source"),
+    method<zge::plain<&SpriteStrip::choose_pictures>>(0x5b2ba0, "heroes::SpriteStrip::choose_pictures"),
+    method<&move_to_eye>(0x5b2cb0, "heroes::move_to_eye"),
+    function<&new_sprite_strip>(0x5b2f50, "heroes::new_sprite_strip"),
+    function<&free_sprite_strip>(0x5b2f80, "heroes::free_sprite_strip"),
+    method<zge::plain<&SpriteStrip::destroy>>(0x5b2fa0, "heroes::SpriteStrip::destroy"),
+    method<zge::plain<&SpriteStrip::build>>(0x5b3010, "heroes::SpriteStrip::build"),
+    method<zge::plain<&SpriteStrip::draw_stretched>>(0x5b3b10, "heroes::SpriteStrip::draw_stretched"),
+    method<zge::plain<&SpriteStrip::draw_tiled>>(0x5b41e0, "heroes::SpriteStrip::draw_tiled"),
+    method<zge::plain<&SpriteStrip::create>>(0x5b47e0, "heroes::SpriteStrip::create"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1539,6 +1555,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes
