@@ -1616,6 +1616,107 @@ constexpr port::Binding kTracers[] = {
     function<&end_tracers>(0x5b8040, "heroes::end_tracers"),
 };
 
+template <port::addr kPool> void* take_from() { return guest::ref<zge::ClassPool>(kPool).take(); }
+template <port::addr kTable, port::addr kPool> void* release_function(EffectFunction* f, uint32_t how) {
+    f->table = kTable;
+    original::end_effect_function(f);
+    if (how & 1) {
+        auto& pool = guest::ref<zge::ClassPool>(kPool);
+        *reinterpret_cast<zge::AnyPtr*>(f) = pool.unused;
+        pool.unused = {guest::to_guest(f)};
+    }
+    return f;
+}
+constexpr port::Binding kEffectElements[] = {
+    function<&take_from<0x8d5c08>>(0x5ba1a0, "heroes::take_director_element"),
+    function<&take_from<0x8d5c3c>>(0x5baab0, "heroes::take_emitter_element"),
+    function<&take_from<0x8d5e44>>(0x5bba20, "heroes::take_light_element"),
+    function<&take_from<0x8d5eb0>>(0x5bd570, "heroes::take_model_element"),
+    function<&take_from<0x8d5f1c>>(0x5be2a0, "heroes::take_mark_element"),
+    function<&take_from<0x8d5f40>>(0x5be3f0, "heroes::take_sound_element"),
+    function<&take_from<0x8d5f6c>>(0x5be780, "heroes::take_target_element"),
+    function<&take_from<0x8d5fd8>>(0x5bfd70, "heroes::take_transform_element"),
+    function<&take_from<0x8d5ffc>>(0x5bfed0, "heroes::take_adsr_function"),
+    function<&take_from<0x8d6020>>(0x5c0030, "heroes::take_curve_function"),
+    function<&take_from<0x8d6044>>(0x5c00d0, "heroes::take_perlin_function"),
+    function<&take_from<0x8d6068>>(0x5c0360, "heroes::take_sine_function"),
+    function<&take_from<0x8d608c>>(0x5c0640, "heroes::take_switch_function"),
+    function<&take_from<0x8d5b98>>(0x5b86b0, "heroes::take_action_element"),
+    function<&take_from<0x8d5bc0>>(0x5b93c0, "heroes::take_beam_element"),
+    function<&take_from<0x8d5e68>>(0x5bcb00, "heroes::take_lightning_element"),
+    method<zge::plain<&DirectorElement::finished>>(0x5ba0a0, "heroes::DirectorElement::finished"),
+    method<zge::plain<&DirectorElement::stop>>(0x5ba0c0, "heroes::DirectorElement::stop"),
+    method<zge::plain<&DirectorElement::create>>(0x5ba0d0, "heroes::DirectorElement::create"),
+    method<zge::plain<&DirectorElement::update>>(0x5ba160, "heroes::DirectorElement::update"),
+    method<zge::plain<&DirectorElement::release>>(0x5ba1d0, "heroes::DirectorElement::release"),
+    method<zge::plain<&EmitterElement::create>>(0x5ba210, "heroes::EmitterElement::create"),
+    method<zge::plain<&EmitterElement::number>>(0x5ba240, "heroes::EmitterElement::number"),
+    method<zge::plain<&EmitterElement::finished>>(0x5ba2e0, "heroes::EmitterElement::finished"),
+    method<zge::plain<&EmitterElement::destroy>>(0x5ba330, "heroes::EmitterElement::destroy"),
+    method<zge::plain<&EmitterElement::stop>>(0x5ba3a0, "heroes::EmitterElement::stop"),
+    method<zge::plain<&EmitterElement::restart>>(0x5ba3f0, "heroes::EmitterElement::restart"),
+    method<zge::plain<&SkeletonEmitter::create>>(0x5ba420, "heroes::SkeletonEmitter::create"),
+    method<zge::plain<&SkeletonEmitter::joint>>(0x5ba480, "heroes::SkeletonEmitter::joint"),
+    method<zge::plain<&SkeletonEmitter::between>>(0x5ba530, "heroes::SkeletonEmitter::between"),
+    method<zge::plain<&SkeletonEmitter::find>>(0x5ba670, "heroes::SkeletonEmitter::find"),
+    function<&place_particle>(0x5ba970, "heroes::place_particle"),
+    method<zge::plain<&EmitterElement::release>>(0x5baae0, "heroes::EmitterElement::release"),
+    method<zge::plain<&SkeletonEmitter::set_up>>(0x5bab10, "heroes::SkeletonEmitter::set_up"),
+    method<zge::plain<&SkeletonEmitter::update>>(0x5bad40, "heroes::SkeletonEmitter::update"),
+    method<zge::plain<&EmitterElement::start>>(0x5baed0, "heroes::EmitterElement::start"),
+    method<zge::plain<&EmitterElement::update>>(0x5bb2b0, "heroes::EmitterElement::update"),
+    method<zge::plain<&LightElement::number>>(0x5bb7c0, "heroes::LightElement::number"),
+    method<zge::plain<&LightElement::create>>(0x5bb7f0, "heroes::LightElement::create"),
+    method<zge::plain<&LightElement::update>>(0x5bb960, "heroes::LightElement::update"),
+    method<zge::plain<&LightElement::release>>(0x5bba50, "heroes::LightElement::release"),
+    method<zge::plain<&ModelElement::number>>(0x5bd340, "heroes::ModelElement::number"),
+    method<zge::plain<&ModelElement::turn>>(0x5bd360, "heroes::ModelElement::turn"),
+    method<zge::plain<&ModelElement::create>>(0x5bd5a0, "heroes::ModelElement::create"),
+    method<zge::plain<&ModelElement::release>>(0x5bd6d0, "heroes::ModelElement::release"),
+    method<zge::plain<&ModelElement::update>>(0x5bd710, "heroes::ModelElement::update"),
+    method<zge::plain<&MarkElement::create>>(0x5bdf00, "heroes::MarkElement::create"),
+    method<zge::plain<&MarkElement::update>>(0x5bdf50, "heroes::MarkElement::update"),
+    method<zge::plain<&MarkElement::release>>(0x5be2d0, "heroes::MarkElement::release"),
+    method<&update_slide_sound>(0x5be300, "heroes::update_slide_sound"),
+    method<zge::plain<&SoundElement::update>>(0x5be370, "heroes::SoundElement::update"),
+    method<zge::plain<&SoundElement::create>>(0x5be420, "heroes::SoundElement::create"),
+    method<zge::plain<&SoundElement::destroy>>(0x5be520, "heroes::SoundElement::destroy"),
+    method<zge::plain<&SoundElement::restart>>(0x5be5f0, "heroes::SoundElement::restart"),
+    method<zge::plain<&SoundElement::release>>(0x5be640, "heroes::SoundElement::release"),
+    method<zge::plain<&TargetElement::create>>(0x5be680, "heroes::TargetElement::create"),
+    function<&find_targets>(0x5be6c0, "heroes::find_targets"),
+    method<zge::plain<&TargetElement::release>>(0x5be7b0, "heroes::TargetElement::release"),
+    method<zge::plain<&TransformElement::destroy>>(0x5bf030, "heroes::TransformElement::destroy"),
+    method<zge::plain<&TransformElement::number>>(0x5bf0a0, "heroes::TransformElement::number"),
+    method<zge::plain<&TransformElement::own_matrix>>(0x5bf160, "heroes::TransformElement::own_matrix"),
+    method<zge::plain<&TransformElement::fix>>(0x5bf170, "heroes::TransformElement::fix"),
+    method<zge::plain<&TransformElement::let_go>>(0x5bf1d0, "heroes::TransformElement::let_go"),
+    method<zge::plain<&TransformElement::get_matrix>>(0x5bf240, "heroes::TransformElement::get_matrix"),
+    method<zge::plain<&TransformElement::place_giver>>(0x5bf2c0, "heroes::TransformElement::place_giver"),
+    method<zge::plain<&TransformElement::place_now>>(0x5bf2f0, "heroes::TransformElement::place_now"),
+    method<zge::plain<&TransformElement::get_last_place>>(0x5bf680, "heroes::TransformElement::get_last_place"),
+    function<&stop_effect_of>(0x5bf800, "heroes::stop_effect_of"),
+    method<zge::plain<&TransformElement::create>>(0x5bf840, "heroes::TransformElement::create"),
+    method<zge::plain<&TransformElement::update>>(0x5bfbc0, "heroes::TransformElement::update"),
+    method<zge::plain<&TransformElement::release>>(0x5bfda0, "heroes::TransformElement::release"),
+    method<zge::plain<&AdsrFunction::create>>(0x5bfdd0, "heroes::AdsrFunction::create"),
+    method<zge::plain<&AdsrFunction::update>>(0x5bfe20, "heroes::AdsrFunction::update"),
+    method<&release_function<0x7c6ea4, 0x8d5ffc>>(0x5bff00, "heroes::AdsrFunction::release"),
+    method<zge::plain<&CurveFunction::create>>(0x5bff30, "heroes::CurveFunction::create"),
+    method<zge::plain<&CurveFunction::update>>(0x5bffc0, "heroes::CurveFunction::update"),
+    method<&release_function<0x7c6ed0, 0x8d6020>>(0x5c0060, "heroes::CurveFunction::release"),
+    method<zge::plain<&PerlinFunction::create>>(0x5c0090, "heroes::PerlinFunction::create"),
+    method<zge::plain<&PerlinFunction::update>>(0x5c02e0, "heroes::PerlinFunction::update"),
+    method<&release_function<0x7c6efc, 0x8d6044>>(0x5c0100, "heroes::PerlinFunction::release"),
+    method<zge::plain<&SineFunction::create>>(0x5c0330, "heroes::SineFunction::create"),
+    method<zge::plain<&SineFunction::update>>(0x5c03c0, "heroes::SineFunction::update"),
+    method<&release_function<0x7c6f34, 0x8d6068>>(0x5c0390, "heroes::SineFunction::release"),
+    method<zge::plain<&SwitchFunction::create>>(0x5c0450, "heroes::SwitchFunction::create"),
+    method<zge::plain<&SwitchFunction::update>>(0x5c0510, "heroes::SwitchFunction::update"),
+    method<&release_function<0x7c6f5c, 0x8d608c>>(0x5c0670, "heroes::SwitchFunction::release"),
+    method<zge::plain<&PerlinFunction::noise>>(0x5c0130, "heroes::PerlinFunction::noise"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1630,6 +1731,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

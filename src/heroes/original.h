@@ -7,6 +7,8 @@
 #include "heroes/projectiles.h"
 #include "heroes/character_effects.h"
 #include "heroes/color_effects.h"
+#include "heroes/effect_elements.h"
+#include "heroes/effect_functions.h"
 #include "heroes/effects.h"
 #include "heroes/electricity.h"
 #include "heroes/hero_fade.h"
@@ -475,7 +477,6 @@ inline constexpr addr kArmDown = 0x85cf00;
 inline constexpr auto end_series = method<void(addr)>(0x61ca40);
 inline constexpr auto unknown_4cc4a0 = plain<void(Hero*, float, uint32_t)>(0x4cc4a0);
 inline constexpr auto read_view = method<void(uint32_t, Matrix*)>(0x5c1500);
-inline constexpr auto update_slide_sound = method<void(addr, addr, float, const Vector*, uint32_t)>(0x5be300);
 inline constexpr auto update_ice_sound = method<void(addr, uint8_t*, float, const Vector*, const Matrix*, uint32_t, uint32_t)>(0x6095c0);
 
 inline constexpr auto make_iceman_commands = method<Commands*(void*, Player*, Hero*)>(0x589290);
@@ -750,6 +751,55 @@ inline constexpr auto first_material = plain<uint32_t(uint32_t, uint32_t)>(0x43d
 inline constexpr auto run_of_material = plain<float*(uint32_t)>(0x43df50);
 inline constexpr auto put_anchor = method<void(IceAnchor*, const Vector*, float)>(0x5aa870);
 inline constexpr auto update_anchor = method<void(IceAnchor*, float)>(0x5ab2a0);
+// Elements of effects and their functions
+struct JointSearches { float average; uint32_t steps, searches; };
+inline constexpr addr kDirectorElementTable = 0x7c649c, kTargetElementTable = 0x7c6c84, kSoundElementTable = 0x7c6bfc, kElementSoundsTable = 0x7c6bf4;
+inline constexpr addr kMarkElementTable = 0x7c6b6c, kLightElementTable = 0x7c67c4, kModelElementTable = 0x7c69d4, kTransformElementTable = 0x7c6e1c, kEmitterElementTable = 0x7c668c;
+inline constexpr addr kAdsrTable = 0x7c6ea4, kCurveTable = 0x7c6ed0, kPerlinTable = 0x7c6efc, kSineTable = 0x7c6f34, kSwitchTable = 0x7c6f5c;
+inline constexpr addr kStopEffectOf = 0x5bf800, kPlaceParticle = 0x5ba970, kEmitterBones = 0x82dbb8, kSerpentEmitterBones = 0x82dbe8, kEmitterCloneText = 0x7c66f4;
+inline constexpr uint32_t kOpacityName = 0x4614c1;
+inline constexpr Global<zge::ClassPool> director_elements{0x8d5c08}, emitter_elements{0x8d5c3c}, light_elements{0x8d5e44}, model_elements{0x8d5eb0}, mark_elements{0x8d5f1c}, sound_elements{0x8d5f40}, target_elements{0x8d5f6c}, transform_elements{0x8d5fd8};
+inline constexpr Global<zge::ClassPool> adsr_functions{0x8d5ffc}, curve_functions{0x8d6020}, perlin_functions{0x8d6044}, sine_functions{0x8d6068}, switch_functions{0x8d608c};
+inline constexpr Global<uint32_t[3]> targets{0x8d5f64};
+inline constexpr Global<JointSearches> joint_searches{0x8d5c2c};
+inline constexpr Global<uint32_t> step_number{0x4bdf17c}, emit_rate_name{0x4ab10ac};
+inline constexpr Global<float> effect_seconds{0x4aaf4b0};
+inline void set_table(void* object, addr table) { guest::ref<uint32_t>(guest::to_guest(object)) = table; }
+inline constexpr auto create_effect_function = method<void*(void*, void*, uint32_t, uint32_t)>(0x476ad0);
+inline constexpr auto end_effect_function = method<void(void*)>(0x476bb0);
+inline constexpr auto step_effect_function = method<uint32_t(void*, float)>(0x476a60);
+inline constexpr auto write_effect_number = method<void(void*, float)>(0x476be0);
+inline constexpr auto is_part_on = method<uint32_t(void*)>(0x44f540);
+inline constexpr auto find_in_table = plain<addr(void*, uint32_t)>(0x404e00);
+inline constexpr auto next_in_table = plain<addr(addr)>(0x404e30);
+inline constexpr auto clear_entry = plain<void(void*)>(0x404d40);
+inline constexpr auto add_entry = plain<void(void*, void*)>(0x404d60), remove_entry = plain<void(void*, void*)>(0x404da0);
+inline constexpr auto read_sounds = method<void(void*, uint32_t)>(0x50f200);
+template <class T> T* make_light(uint32_t kind) { return plain<T*(uint32_t)>(0x461b50)(kind); }
+inline constexpr auto place_light = plain<void(void*)>(0x4617c0), destroy_light = plain<void(void*)>(0x461d80);
+inline constexpr auto mark_light_area = plain<void(void*, uint32_t)>(0x476550);
+inline constexpr auto unknown_43ee30 = plain<void(uint32_t)>(0x43ee30);
+inline constexpr auto set_draw_phase = plain<void(uint32_t, uint32_t)>(0x42f210);
+inline constexpr auto to_physics = plain<void(Vector*, const Vector*)>(0x41d8a0);
+inline constexpr auto rotation_to_physics = plain<void(Vector*, const Quaternion*)>(0x46b6b0);
+inline constexpr auto place_body = method<void(addr, const Vector*, const Vector*)>(0x6fadd0);
+inline constexpr auto make_object_holder = method<void*(void*, void*, addr, void*)>(0x43b0e0);
+inline constexpr auto find_object_of_level = plain<addr(uint32_t scene, uint32_t name, uint32_t*, uint32_t*, uint32_t)>(0x5e5660);
+inline constexpr auto round_down = plain<x87(double)>(0x775a0a);
+inline constexpr auto get_particle_place = plain<void(uint32_t, Vector*)>(0x443480);
+inline constexpr auto make_particle = plain<uint32_t(uint32_t, const void* place_and_velocity)>(0x444e50);
+inline constexpr auto choose_particle_velocity = plain<void(uint32_t, Vector*)>(0x4437c0);
+inline constexpr auto set_particle_placer = plain<void(uint32_t, addr)>(0x443e90);
+inline constexpr auto set_particle_owner = plain<void(uint32_t, void*)>(0x443ea0);
+inline constexpr auto particle_owner = plain<addr(uint32_t)>(0x443eb0);
+inline constexpr auto restart_particles = plain<void(uint32_t, uint32_t)>(0x445050);
+inline constexpr auto unknown_441800 = plain<uint32_t(uint32_t)>(0x441800);
+inline constexpr auto count_of_particles = plain<uint32_t(uint32_t)>(0x440dc0);
+inline constexpr auto rate_of_particles = plain<x87(uint32_t)>(0x440dd0);
+inline constexpr auto are_particles_endless = plain<uint32_t(uint32_t)>(0x440e00), name_of_particles = plain<uint32_t(uint32_t)>(0x440e10);
+inline constexpr auto name_particles = plain<void(uint32_t, uint32_t)>(0x440e20);
+inline constexpr auto set_particle_number = plain<void(uint32_t, uint32_t which, float)>(0x440e30);
+inline constexpr auto destroy_particles = plain<void(uint32_t)>(0x441340), destroy_particle_definition = plain<void(uint32_t)>(0x440c10);
 // Tracers, pictures, the fading hero and the Silver Samurai
 struct TracerCorner { Vector place; float u, v; uint8_t color[4]; uint32_t unknown_1c; };
 struct CornerStrip { uint32_t material; Ptr<Ptr<TracerCorner>> corners; uint32_t count; };

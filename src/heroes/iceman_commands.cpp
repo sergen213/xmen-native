@@ -949,14 +949,17 @@ void IcemanCommands::update_reticle(float seconds) {
     const x87 wanted_yaw = x87(float(Reticle::most_yaw)) * across;
     const float fastest = Reticle::fastest;
     const float pitch_rate = within(float((x87(within(wanted_pitch, -float(Reticle::most_down), Reticle::most_up)) - reticle_pitch) * float(Reticle::sensitivity)), -fastest, fastest);
-    const float yaw_rate = within(float((wanted_yaw - reticle_yaw) * float(Reticle::sensitivity)), -fastest, fastest);
-    reticle_pitch = float(x87(pitch_rate) * seconds + reticle_pitch);
-    reticle_yaw = float(x87(yaw_rate) * seconds + reticle_yaw);
+    const x87 yaw_wish = (wanted_yaw - reticle_yaw) * float(Reticle::sensitivity); // not rounded before it is used
+    const x87 yaw_rate = std::max(std::min(yaw_wish, x87(fastest)), x87(-fastest));
+    const x87 pitch = x87(pitch_rate) * seconds + reticle_pitch;
+    reticle_pitch = float(pitch);
+    reticle_yaw = float(yaw_rate * seconds + reticle_yaw);
     const StackMatrix turned_by;
     Matrix& m = *turned_by.get();
     m = kStraight;
-    rotate_about_x(&m, &m, steps(reticle_pitch));
-    rotate_about_y(&m, &m, steps(reticle_yaw));
+    const auto exact_steps = [](x87 degrees) { return int32_t(int64_t(degrees * kStepsPerDegree)); };
+    rotate_about_x(&m, &m, exact_steps(pitch));
+    rotate_about_y(&m, &m, exact_steps(reticle_yaw));
     compose(&m, m, locked && target ? body().axes : *axes.get());
     const StackObject<Vector> far;
     const Vector& ahead = m.row[2];

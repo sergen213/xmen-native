@@ -411,7 +411,7 @@ void Iceman::update(float seconds) {
     constexpr uint32_t kFlies = 6;
     frame.inside(4, [&] { heroes::update_flight_sound(at + 0x1080, sounds, m.state == kFlies, place, 0); });
     frame.next_call(4);
-    original::update_slide_sound(at + 0x80, at + 0x4c, seconds, place, 0);
+    update_slide_sound(guest::ptr<uint8_t>(at + 0x80), guest::ptr<uint8_t>(at + 0x4c), seconds, place, 0);
     frame.next_call(6);
     original::update_ice_sound(at + 0x1080, guest::ptr<uint8_t>(sounds), seconds, place, aim, 0, guest::ref<uint32_t>(mover_at + 0x1b0));
 }
