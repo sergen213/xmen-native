@@ -80,6 +80,23 @@ TEST(World, LayersGroupsAndTheGameDecideWhatIsHit) {
     w.set_filter(b, {.layer = 6});
     EXPECT_TRUE(w.cast_ray(from, to, {.layer = 4, .group = 5}));
 }
+TEST(World, OverlapAtTheStartNamesAPlaceOnBoth) {
+    World w({});
+    ball(w, {0, 0, 0}, Motion::Fixed);
+    const auto hits = w.cast_shape_surfaces(sphere(0.2f), {{-0.6f, 0, 0}, {}}, {0, 0, 0});
+    ASSERT_EQ(hits.size(), 1u);
+    EXPECT_EQ(hits[0].fraction, 0);
+    EXPECT_NEAR(hits[0].place.x, -0.5f, 1e-3f);
+    EXPECT_NEAR(hits[0].own.x, -0.4f, 1e-3f);
+}
+TEST(World, QuestionForAllLooksAtNoLayer) {
+    World w({});
+    w.set_touching(3, 5, false);
+    const BodyId b = ball(w, {0, 0, 0}, Motion::Fixed, {.layer = 5});
+    EXPECT_TRUE(w.cast_shape_surfaces(sphere(0.1f), {{-5, 0, 0}, {}}, {5, 0, 0}, {.layer = 3}).empty());
+    EXPECT_FALSE(w.cast_shape_surfaces(sphere(0.1f), {{-5, 0, 0}, {}}, {5, 0, 0}, {.layer = 3, .all = true}).empty());
+    EXPECT_TRUE(w.cast_shape_surfaces(sphere(0.1f), {{-5, 0, 0}, {}}, {5, 0, 0}, {.layer = 3, .all = true}, [b](BodyId id) { return id != b; }).empty());
+}
 TEST(World, SweptCapsuleStopsAtAWall) {
     World w({});
     w.add({.shape = box({0.5f, 5, 5}), .place = {{3, 0, 0}, {}}});

@@ -39,6 +39,15 @@ constexpr addr kRagdollJoint = 0x7f090c, kLimitedHinge = 0x7f2ff0;
 inline physics::Vec3 speed_of(addr body) { return vec(motion_of(body) + 0xd0); }
 inline physics::Vec3 spin_of(addr body) { return vec(motion_of(body) + 0xe0); }
 
+// A phantom with a shape keeps a list of the things near it. Moving it asks only those, the last first, and does not look at the filters again,
+// which may have changed since. Classes of the game leave some out: the ice beam takes only what can be hurt (0x59ea30).
+// `stride`: 4 (hkSimpleShapePhantom), or 8 (hkCachingShapePhantom), where an agent stands before each. Returns the place in the list or -1.
+inline int32_t place_in_list(addr phantom, addr collidable, uint32_t stride) {
+    const List near = ref<List>(phantom + 0x120);
+    for (int32_t i = near.count; i-- > 0;)
+        if (ref<addr>(near.items + stride * uint32_t(i) + stride - 4) == collidable) return i;
+    return -1;
+}
 // Every body and phantom of the world: the fixed island, the active and the sleeping ones, then the phantoms.
 template <class F> void each_thing(addr world, F&& f) {
     const auto island = [&](addr i) {

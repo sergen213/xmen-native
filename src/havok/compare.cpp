@@ -9,6 +9,7 @@
 #include <format>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
 
@@ -21,7 +22,7 @@ float distance(Vec3 a, Vec3 b) { return std::hypot(a.x - b.x, a.y - b.y, a.z - b
 struct Tally {
     const char* name;
     uint64_t both = 0, neither = 0, only_havok = 0, only_jolt = 0, other_body = 0, other_part = 0, turned = 0;
-    std::vector<float> off = {};
+    std::vector<float> off = {}, place = {};               // off: how far away; place: the point of contact
     std::vector<std::pair<float, std::string>> worst = {};
     struct Often { uint32_t count = 0; std::string example; };
     std::map<std::string, Often> bodies = {};              // which one engine alone hits
@@ -35,6 +36,9 @@ struct Tally {
         const auto part = [&](double p) { return off.empty() ? 0.f : off[size_t(p * double(off.size() - 1))]; };
         out << std::format("{}: both {} neither {} only_havok {} only_jolt {} other_body {} other_part {} turned {} | off median {:.6f} p90 {:.6f} p99 {:.6f} p999 {:.6f} max {:.6f} m\n",
             name, both, neither, only_havok, only_jolt, other_body, other_part, turned, part(0.5), part(0.9), part(0.99), part(0.999), part(1));
+        std::ranges::sort(place);
+        const auto apart = [&](double p) { return place[size_t(p * double(place.size() - 1))]; };
+        if (!place.empty()) out << std::format("  point of contact off median {:.6f} p90 {:.6f} p99 {:.6f} max {:.6f} m\n", apart(0.5), apart(0.9), apart(0.99), apart(1));
         std::ranges::sort(worst, std::greater{}, [](const auto& w) { return w.first; });
         for (size_t i = 0; i < std::min<size_t>(worst.size(), 12); ++i) out << "  " << worst[i].second << "\n";
         std::vector<std::pair<uint32_t, std::string>> often;
@@ -44,9 +48,9 @@ struct Tally {
         for (const std::string& p : parts) out << "  part " << p << "\n";
     }
 };
-Tally g_rays{.name = "rays"}, g_casts{.name = "casts"}, g_starts{.name = "start points"};
+Tally g_rays{.name = "rays"}, g_casts{.name = "casts"}, g_starts{.name = "start points"}, g_supports{.name = "points near a character"};
 
-struct First { float fraction = 1; Vec3 normal; addr body = 0; uint32_t part = kNoPart; };
+struct First { float fraction = 1; Vec3 normal; addr body = 0; uint32_t part = kNoPart; std::optional<Vec3> at = {}; };
 void count(Tally& t, const First& h, const First& j, float length, const auto& describe) {
     if (!h.body && !j.body) { ++t.neither; return; }
     const auto thing = [](addr c) {
@@ -71,6 +75,7 @@ void count(Tally& t, const First& h, const First& j, float length, const auto& d
         if (metres <= 0.002f && t.parts.size() < 400) t.parts.insert(std::format("{:x} instead of {:x} in {:x}, turned {}", j.part, h.part, shape_of(h.body), dot(h.normal, j.normal) < 0.999f));
     }
     t.turned += dot(h.normal, j.normal) < 0.999f;
+    if (h.at && j.at && h.body == j.body && h.part == j.part) t.place.push_back(distance(*h.at, *j.at));
     if (metres > 0.002f) t.note(metres, text("place"));
 }
 
@@ -105,19 +110,10 @@ void compare_ray(addr world, addr ray, Vec3 from, Vec3 to, const std::vector<Hit
     count(g_rays, h, j, distance(from, to), [&] { return std::format("filter {:x} from {:.3f} {:.3f} {:.3f} to {:.3f} {:.3f} {:.3f}", ref<uint32_t>(ray + 0x24), from.x, from.y, from.z, to.x, to.y, to.z); });
 }
 
-void compare_cast(addr world, addr asker, addr cast, Vec3 from, Vec3 to, const std::vector<Hit>& jolt, const std::vector<Near>* start) {
-    const Collector hits(0x7ab534), near(0x7ab534);
-    guest::thiscall(0x6f6620, world, {asker, cast, hits, start ? addr(near) : 0});
-    First h, j;
-    hits.each([&](addr p) { if (const float f = ref<float>(p + 0x1c); !h.body || f < h.fraction) h = {f, vec(p + 0x10), ref<addr>(p + 0x28), ref<uint32_t>(p + 0x2c)}; });
-    if (!jolt.empty()) j = {jolt[0].fraction, jolt[0].normal, twin().collidable(jolt[0].body), jolt[0].part};
-    const auto describe = [&] { return std::format("filter {:x} shape {:x} from {:.3f} {:.3f} {:.3f} by {:.4f} {:.4f} {:.4f}, start {} depth {:g}", filter_of(asker), ref<addr>(shape_of(asker)),
-        from.x, from.y, from.z, to.x - from.x, to.y - from.y, to.z - from.z, ref<float>(cast + 0x14), ref<float>(cast + 0x10)); };
-    count(g_casts, h, j, distance(from, to), describe);
-    if (!start) return;
-    // Every start point of Havok needs one of Jolt with the same direction, and the other way round. The unit of these is metres.
+// Every point of Havok needs one of Jolt with the same direction, and the other way round. The unit of these is metres.
+static void compare_points(Tally& tally, addr asker, const Collector& near, const std::vector<Near>* start, const auto& describe) {
     std::vector<First> theirs;
-    near.each([&](addr p) { theirs.push_back({ref<float>(p + 0x1c), vec(p + 0x10), ref<addr>(p + 0x28), ref<uint32_t>(p + 0x2c)}); });
+    near.each([&](addr p) { theirs.push_back({ref<float>(p + 0x1c), vec(p + 0x10), ref<addr>(p + 0x28), ref<uint32_t>(p + 0x2c), vec(p)}); });
     std::vector<bool> used(start->size());
     for (const First& t : theirs) {
         size_t best = start->size();
@@ -127,7 +123,7 @@ void compare_cast(addr world, addr asker, addr cast, Vec3 from, Vec3 to, const s
             if (best == start->size() || std::abs(n.distance - t.fraction) < std::abs((*start)[best].distance - t.fraction)) best = i;
         }
         if (best == start->size()) {
-            count(g_starts, t, {}, 1, [&] {
+            count(tally, t, {}, 1, [&] {
                 std::string bits = describe() + std::format(" ({} of Havok, {} of Jolt;", theirs.size(), start->size());
                 for (const First& o : theirs) if (o.body == t.body) bits += std::format(" H {:.4f} {:.2f} {:.2f} {:.2f}", o.fraction, o.normal.x, o.normal.y, o.normal.z);
                 for (const Near& n : *start) if (twin().collidable(n.body) == t.body) bits += std::format(" J {:.4f} {:.2f} {:.2f} {:.2f}", n.distance, n.normal.x, n.normal.y, n.normal.z);
@@ -143,9 +139,28 @@ void compare_cast(addr world, addr asker, addr cast, Vec3 from, Vec3 to, const s
         }
         used[best] = true;
         const Near& n = (*start)[best];
-        count(g_starts, t, {n.distance, n.normal, twin().collidable(n.body), n.part}, 1, describe);
+        count(tally, t, {n.distance, n.normal, twin().collidable(n.body), n.part, n.place}, 1, describe);
     }
-    for (size_t i = 0; i < start->size(); ++i) if (!used[i]) count(g_starts, {}, {(*start)[i].distance, (*start)[i].normal, twin().collidable((*start)[i].body)}, 1, describe);
+    for (size_t i = 0; i < start->size(); ++i) if (!used[i]) count(tally, {}, {(*start)[i].distance, (*start)[i].normal, twin().collidable((*start)[i].body)}, 1, describe);
+}
+
+void compare_support(const AskHavok& ask, addr asker, float within, const std::vector<Near>& jolt) {
+    const Collector near(0x7ab534);
+    ask(0, near);
+    const Vec3 at = vec(transform_of(asker) + 0x30);
+    compare_points(g_supports, asker, near, &jolt, [&] { return std::format("filter {:x} shape {:x} at {:.3f} {:.3f} {:.3f} within {:.3f}", filter_of(asker), ref<addr>(shape_of(asker)), at.x, at.y, at.z, within); });
+}
+
+void compare_cast(const AskHavok& ask, addr asker, addr cast, Vec3 from, Vec3 to, const std::vector<Hit>& jolt, const std::vector<Near>* start) {
+    const Collector hits(0x7ab534), near(0x7ab534);
+    ask(hits, start ? addr(near) : 0);
+    First h, j;
+    hits.each([&](addr p) { if (const float f = ref<float>(p + 0x1c); !h.body || f < h.fraction) h = {f, vec(p + 0x10), ref<addr>(p + 0x28), ref<uint32_t>(p + 0x2c), vec(p)}; });
+    for (const Hit& n : jolt) if (!j.body || n.fraction < j.fraction) j = {n.fraction, n.normal, twin().collidable(n.body), n.part, n.place};
+    const auto describe = [&] { return std::format("filter {:x} shape {:x} from {:.3f} {:.3f} {:.3f} by {:.4f} {:.4f} {:.4f}, start {} depth {:g}", filter_of(asker), ref<addr>(shape_of(asker)),
+        from.x, from.y, from.z, to.x - from.x, to.y - from.y, to.z - from.z, ref<float>(cast + 0x14), ref<float>(cast + 0x10)); };
+    count(g_casts, h, j, distance(from, to), describe);
+    if (start) compare_points(g_starts, asker, near, start, describe);
 }
 
 namespace {
@@ -254,7 +269,7 @@ void report_comparison() {
     const char* const path = std::getenv("XMN_PHYSICS_REPORT");
     std::ofstream file(path ? path : "/dev/null");
     std::ostringstream text;
-    for (Tally* t : {&g_rays, &g_casts, &g_starts}) t->print(text);
+    for (Tally* t : {&g_rays, &g_casts, &g_starts, &g_supports}) t->print(text);
     for (const auto& [name, t] : {std::pair{"one step in the air", &g_flying}, std::pair{"one step with contact", &g_touching}, std::pair{"one step with joints", &g_jointed}}) {
         text << std::format("{}: {} bodies", name, t->bodies);
         const auto show = [&](const char* what, std::vector<float>& v) {
