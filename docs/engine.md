@@ -251,8 +251,9 @@ In memory the interface uses a property tree, not these bytes: `Saves/Profile%i/
 - **Emitters** are drawn as meshes, as lines from here to the place in the next picture, or as squares whose corners the vertex shader moves by itself: it gets the
   force, the speeds and up to eight colours and sizes over the life of a particle.
 - **Pictures and steps.** Materials take their time and random numbers from the picture (`set_material_clock`), not from the simulation. No recorded mission has a
-  material that needs random numbers. With two pictures for each step seven of eight missions keep their course; 04-AlkNCE leaves it at step 1464 in the original
-  as well.
+  material that needs random numbers. With two pictures for each step seven of eight missions keep their course.
+  **Open:** 04-AlkNCE leaves it at step 1464, with the original's functions alone in the same way. So something drawn there changes the simulation; it matters for
+  smooth pictures.
 
 ### Mistakes of the original that are kept
 
