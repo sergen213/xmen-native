@@ -3,6 +3,7 @@
 #include "port/port.h"
 
 namespace xmn::zge {
+struct LoadedBank;
 struct Animation;
 struct AnimationListener;
 struct Emitter;
@@ -84,6 +85,14 @@ inline void c_atexit(addr function) { port::Original<int(addr)>{"xmen", 0x7759e6
 inline int c_sscanf(const char* text, const char* format, void* to) { return port::Original<int(const char*, const char*, void*)>::call(guest::ref<addr>(0x85cbf0), port::Convention::Cdecl, text, format, to); }
 inline int c_isalnum(int c) { return port::Original<int(int)>{"xmen", 0x775dc6, port::Convention::Cdecl}(c); }
 inline int c_vsprintf(char* to, const char* format, addr values) { return port::Original<int(char*, const char*, addr)>{"xmen", 0x775dae, port::Convention::Cdecl}(to, format, values); }
+// ---- sound banks and streams ----
+inline constexpr addr kReadFile = 0x7aa044;            // pointer to the function of Windows
+struct SoundBankPlace { uint32_t flags; port::Ptr<LoadedBank> bank; uint8_t unknown_08[0x48 - 8]; };
+inline SoundBankPlace* sound_banks() { return guest::ptr<SoundBankPlace>(0x4a9b968); } // 16
+inline uint32_t& bytes_of_loaded_banks() { return guest::ref<uint32_t>(0x4aaf594); }
+inline uint32_t& bytes_of_stream_banks() { return guest::ref<uint32_t>(0x4aaf598); }
+inline uint16_t take_bank_number(uint32_t has_data) { return uint16_t(port::OriginalAt<uint32_t(uint32_t), port::At::Eax, port::At::Ecx>{0x47dd70}(has_data)); }
+inline void prepare_bank(uint32_t number) { port::Original<void(uint32_t)>{"xmen", 0x47ddb0, port::Convention::Cdecl}(number); } // offsets become places
 // ---- files ----
 inline constexpr addr kFilesReady = 0x4bdf420, kFinishedPool = 0x4bdf4b0, kWorkPool = 0x4bdf4b4, kWorker = 0x4bdf4ac, kLater = 0x85cbe0, kRunFileWork = 0x405d20, kFileSource = 0x7f90fc;
 inline constexpr addr kFileLogPath = 0x4bdf4c0, kMemoryNodes = 0x4aaf66c, kMemoryFiles = 0x8a6bf0, kCloseFile = 0x406310, kOpenedFiles = 0x4aaf2d8;
