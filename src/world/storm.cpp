@@ -324,21 +324,8 @@ void Storm::set_place(Storm* s, const Vec* place) {
 }
 void Storm::set_rotation(Storm* s, const Vec* q) {
     if (s->phantom) {
-        // Like zge::matrix_of(), but products are rounded and sums are not.
-        const x87 x2 = q->x + x87(q->x), y2 = q->y + x87(q->y), z2_exact = q->z + x87(q->z);
-        const float z2 = z2_exact;
-        const float xx = x2 * q->x, xy = y2 * q->x, xz = z2 * x87(q->x), yy = y2 * q->y, yz = z2 * x87(q->y), zz = z2 * x87(q->z), xw = x2 * q->w;
-        const x87 yw = y2 * q->w, zw = z2 * x87(q->w);
         Local<Matrix> m, transform;
-        m->right.x = 1 - (zz + x87(yy));
-        m->right.y = xy + zw;
-        m->right.z = xz - yw;
-        m->up.x = xy - zw;
-        m->up.y = 1 - (zz + x87(xx));
-        m->up.z = xw + x87(yz);
-        m->forward.x = yw + xz;
-        m->forward.y = yz - x87(xw);
-        m->forward.z = 1 - (yy + x87(xx));
+        axes_of(&*m, *q);
         copy(m->position, s->call<const Vec*>(Place));
         old::matrix_to_physics(&*transform, &*m);
         old::set_phantom_transform(s->phantom, &*transform);

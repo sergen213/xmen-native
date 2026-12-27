@@ -24,6 +24,12 @@ struct Places;
 struct AIPlaces;
 struct Ray;
 struct RayHits;
+struct Gui;
+struct CutScene;
+struct LevelNames;
+struct GameState;
+struct PadInput;
+struct MissionInfo;
 struct TargetInfo;
 struct AttackInfo;
 struct TaskData;
@@ -455,6 +461,155 @@ inline constexpr auto visit_tree = plain<int(void* object, addr visitor, void* c
 inline constexpr auto construct_laser_attack = method<void*(void*, void* turret)>(0x54eb80); // no level has one
 inline constexpr auto prepare_turret = method<void(void* turret)>(0x54da70);                 // mostly for lasers
 inline constexpr auto find_projectile = plain<addr(uint32_t kind)>(0x4da9a0);
+
+// ---- levels
+struct ClassOfThings { addr name, create, unknown_08, begin, end; };
+struct ClassOfTasks { addr name, create; };
+struct ClassOfBehaviors { addr name, create, condition, create_record; };
+inline ClassOfThings (&classes_of_things())[0x47] { return guest::ref<ClassOfThings[0x47]>(0x823238); }
+inline ClassOfTasks* task_classes() { return guest::ptr<ClassOfTasks>(0x8237c8); }
+inline uint32_t task_class_count() { return guest::ref<uint32_t>(0x8238d8); }
+inline ClassOfBehaviors (&classes_of_behaviors())[0x55] { return guest::ref<ClassOfBehaviors[0x55]>(0x823900); }
+inline const addr* level_name_table() { return guest::ptr<const addr>(0x824678); }
+inline addr level_directory() { return guest::ref<addr>(0x824670); }
+inline const int32_t* programs_of_levels() { return guest::ptr<const int32_t>(0x7adda8); }
+inline const uint8_t* loading_time_kinds() { return guest::ptr<const uint8_t>(0x4d6354); } // from the sixth level on
+inline LevelNames* level_names() { return guest::ptr<LevelNames>(guest::ref<addr>(0x8bdd64)); }
+inline addr& objective_manager_place() { return guest::ref<addr>(0x8cad90); }
+inline addr& proxy_listener() { return guest::ref<addr>(0x8bd9ec); }
+inline uint32_t& proxy_listener_used() { return guest::ref<uint32_t>(0x8bd9f0); }
+inline uint32_t& has_death_plane() { return guest::ref<uint32_t>(0x8c1834); }
+inline constexpr auto number_other_levels = method<void(LevelNames*)>(0x4d6440);
+inline constexpr auto construct_registry_of_level = method<void(void*, int)>(0x41d910);
+inline constexpr auto construct_task_list = method<void(void*)>(0x442210);
+inline constexpr auto set_draw_distance = plain<void(float)>(0x444680);
+inline constexpr auto set_sector_size = plain<void(const Vec*)>(0x442e30);
+inline constexpr auto copy_some_text = plain<void(char* to, const char* from, uint32_t bytes)>(0x407520);
+inline constexpr auto file_exists = plain<uint32_t(const char* path, uint32_t* bytes, int)>(0x406670);
+inline constexpr auto load_script_file = plain<int(const char* path, uint32_t name, int, int)>(0x40bb50);
+inline constexpr auto forget_script_file = plain<void(uint32_t name)>(0x40bc00);
+inline constexpr auto add_class = method<void(addr registry, addr name, addr create, addr)>(0x41dca0);
+inline constexpr auto remove_class = method<void(addr registry, addr name)>(0x41dd10);
+inline constexpr auto add_task_class = method<void(addr tasks, addr name, addr create)>(0x4422a0);
+inline constexpr auto remove_task_class = method<void(addr tasks, addr name)>(0x4422f0);
+inline constexpr auto join_objects = method<void(addr objects, void*)>(0x43a440);
+inline constexpr auto construct_proxy_listener = method<addr(addr memory)>(0x4cd730);
+inline constexpr auto find_level_object = plain<addr(uint32_t type, uint32_t name, uint32_t)>(0x435070);
+inline constexpr auto refuse_collisions = method<void(addr filter, uint32_t layers, uint32_t with)>(0x6d62e0);
+inline constexpr auto allow_collisions = method<void(addr filter, uint32_t layers, uint32_t with)>(0x6d62a0);
+inline constexpr auto entity_of_object = plain<addr(addr object)>(0x4128c0);
+inline constexpr auto name_of_event = plain<uint32_t(uint32_t event)>(0x41aee0);
+
+// ---- cut scenes
+struct PadState { uint8_t unknown_00[0xc0]; uint32_t unknown_c0, flags, unknown_c8; }; // of a controller
+static_assert(sizeof(PadState) == 0xcc);
+inline PadState* pads() { return guest::ptr<PadState>(0x8bda10); }
+struct Screen { uint8_t unknown_00[0x3e0]; float width, height; };
+inline Screen* screen() { return guest::ptr<Screen>(guest::ref<addr>(0x4aaf3ac)); }
+inline Gui* screen_gui() { return guest::ptr<Gui>(guest::ref<addr>(0x4aaf3ac)); } // the same object
+inline CutScene& cut_scene() { return guest::ref<CutScene>(0x8c1760); }
+struct SceneSteps { Ptr<addr> items; int32_t count; uint32_t room; };
+inline SceneSteps& scene_steps() { return guest::ref<SceneSteps>(0x8231ac); }
+inline uint32_t& saved_hero_flag() { return guest::ref<uint32_t>(0x8c1740); }
+inline float& saved_camera_angle() { return guest::ref<float>(0x8231a8); }
+inline uint32_t& picture_passes_on() { return guest::ref<uint32_t>(0x85cdd4); }
+inline const Matrix& unit_matrix() { return guest::ref<Matrix>(0x85cee0); }
+inline void* radar_display() { return guest::ptr(guest::ref<addr>(0x8ddb34)); }
+inline constexpr addr kSceneAngleChanges = 0x5c17f0, kSceneBlurChanges = 0x5c1860, kStepDuringScene = 0x4d1ce0, kAnimatedCameraTable = 0x7ac33c, kNullCameraTable = 0x7abff4;
+inline constexpr auto gui_property = method<void*(Gui*, const char* path)>(0x4338d0);
+inline constexpr auto gui_event = method<uint8_t(Gui*, int32_t event)>(0x433c10);
+inline constexpr auto pause_voices = plain<void(int)>(0x602530);
+inline constexpr auto fade_music = plain<void(float to, int, float seconds)>(0x5ff6e0);
+inline constexpr auto fade_sounds = plain<void(float to, int, float seconds)>(0x5ff920);
+inline constexpr auto sounds_fade = plain<bool()>(0x5ff9c0);
+inline constexpr auto music_fades = plain<bool()>(0x5ff780);
+inline constexpr auto update_sounds = plain<void(float dt)>(0x5ffbe0);
+inline constexpr auto pause_music = plain<void(int, int, int)>(0x600b20);
+inline constexpr auto ears_of_pad = plain<addr*(uint32_t pad)>(0x5ff5d0);
+inline constexpr auto is_held_down = plain<bool(uint32_t mask, uint32_t pad)>(0x4cdb30);
+inline constexpr auto is_pressed_now = plain<bool(uint32_t mask, uint32_t pad)>(0x4cdb50);
+inline constexpr auto finish_director = method<void(void*)>(0x43de70);
+inline constexpr auto leave_camera = method<void(void*)>(0x5c13b0);
+inline constexpr auto reset_camera = method<void(void*)>(0x5c2cf0);
+inline constexpr auto set_camera_option = method<void(void*, uint32_t)>(0x5c0e70);
+inline constexpr auto begin_camera_option = method<void(void*, uint32_t)>(0x5c1240);
+inline constexpr auto clear_camera_option = method<void(void*)>(0x5c0e40);
+inline constexpr auto use_camera = method<void(void* camera, void* behavior, int)>(0x5c1bb0);
+inline constexpr auto hide_radar = plain<void()>(0x60b550);
+inline constexpr auto show_radar = plain<void()>(0x60b560);
+inline constexpr auto forget_subtitles = plain<void()>(0x4dbbb0);
+inline constexpr auto visit_all_components = method<void(addr objects, addr visitor, void* context)>(0x43ad50);
+inline constexpr auto update_directors = plain<void(float dt)>(0x40a470);
+inline constexpr auto update_all_animations = plain<void(float dt)>(0x4014e0);
+inline constexpr auto update_heroes_things = plain<void(float dt)>(0x5b23c0);
+inline constexpr auto stop_claw_sound = method<void(void*, addr sounds, const Vec* place, int)>(0x4d22e0);
+inline constexpr auto matrix_of_camera = plain<const Matrix*(addr lens, int)>(0x40ef90);
+inline constexpr auto destruct_camera_behavior = method<void(void*)>(0x4cb9b0);
+inline void release_scene_steps(addr memory, uint32_t bytes) { port::virtual_call<void>(guest::ptr(guest::ref<addr>(0x9b1660)), 5, memory, bytes, 0x14); }
+
+// ---- states of the game
+struct GameTime { float step, speed, factor, all, played; };
+inline GameTime& game_time() { return guest::ref<GameTime>(0x8c1908); }
+inline GameState* game_states() { return guest::ptr<GameState>(0x8230d8); }
+inline Ptr<PadInput>& pad_of_menu() { return guest::ref<Ptr<PadInput>>(0x8c1818); }
+inline float& play_step() { return guest::ref<float>(0x8c181c); }
+inline float& pause_step() { return guest::ref<float>(0x8c1820); }
+inline float& speed_before_pause() { return guest::ref<float>(0x8c1824); }
+inline float& halt_time() { return guest::ref<float>(0x8c1828); }
+inline float& speed_before_halt() { return guest::ref<float>(0x8c182c); }
+inline float effect_speed() { return guest::ref<float>(0x4bdf174); }
+inline float tuned_time_speed() { return guest::ref<float>(0x8c39b4); }
+inline uint8_t& controller_is_missing() { return guest::ref<uint8_t>(0x8bdd58); }
+inline uint32_t& asks_for_menu() { return guest::ref<uint32_t>(0x8c15e0); }
+inline addr& following_camera() { return guest::ref<addr>(0x8c15dc); }
+inline void* overlay() { return guest::ptr(guest::ref<addr>(0x8ddb54)); }
+inline uint32_t frame_view() { return guest::ref<uint32_t>(0x8c1710); }
+inline uint32_t frame_target() { return guest::ref<uint32_t>(0x8c1728); }
+inline void* score() { return guest::ptr(0x8dde6c); }
+inline constexpr auto update_target_register = plain<void()>(0x5e2e30);
+inline constexpr auto draw_frame = plain<void(uint32_t view, int, int, uint32_t target)>(0x437ed0);
+inline constexpr auto finish_frame = plain<void(int)>(0x4361c0);
+inline constexpr auto update_overlay = method<void(void*, float dt)>(0x619f90);
+inline constexpr auto open_wanted_menu = plain<void()>(0x4d94d0);
+inline constexpr auto stop_vibrating = plain<void()>(0x4cdb00);
+inline constexpr auto director_speed = plain<float()>(0x43e020);
+inline constexpr auto set_director_speed = plain<void(float)>(0x43e010);
+inline constexpr auto set_particle_speed = plain<void(float)>(0x4417a0);
+inline constexpr auto set_effect_speed = plain<void(float)>(0x4202d0);
+inline constexpr auto update_score = method<void(void*, float dt)>(0x61caa0);
+inline constexpr auto open_menu_page = plain<void(uint32_t)>(0x4d9460);
+inline constexpr auto tell_controller_is_missing = plain<void(int)>(0x4d9850);
+inline constexpr auto update_shadows_of_nightcrawler = plain<void(float dt)>(0x5a3340);
+inline constexpr auto update_player = method<void(addr player, float dt)>(0x4da5e0);
+inline constexpr auto move_projectiles = plain<void(float dt)>(0x4db020);
+inline constexpr auto stop_physics = plain<void()>(0x41d450);
+inline constexpr auto go_on_with_physics = plain<void()>(0x41d440);
+inline constexpr auto text_is_complete = method<uint8_t(addr display)>(0x617270);
+inline constexpr auto note_step_time = plain<void(float dt)>(0x4d7f60);
+inline constexpr auto set_frame_time = plain<void(float dt)>(0x424bb0);
+inline constexpr auto update_unknown_440320 = plain<void(float dt)>(0x440320);
+inline constexpr auto step_front_end = plain<void(float slow, float dt)>(0x4ce8c0);
+inline constexpr auto input_of_pad = plain<PadInput*(uint32_t pad)>(0x41f8d0);
+inline MissionInfo* missions() { return guest::ptr<MissionInfo>(0x824a08); }
+inline const int32_t* first_missions_of_chapters() { return guest::ptr<const int32_t>(0x824f58); }
+inline const int32_t* first_chapters_of_parts() { return guest::ptr<const int32_t>(0x824f84); }
+inline const uint8_t* kinds_of_repeated_missions() { return guest::ptr<const uint8_t>(0x4db4a8); }
+inline constexpr auto saved_games = plain<addr()>(0x611c20);
+
+// ---- properties of geometry
+inline constexpr addr kNumberFaces = 0x4dc500, kNumberFacesOfGeometry = 0x4dc5f0;
+inline uint32_t* wall_names() { return guest::ptr<uint32_t>(0x8c4620); }
+inline constexpr auto properties_at = plain<addr(addr all, uint32_t)>(0x434910);
+inline constexpr auto properties_numbered = plain<addr(addr all, uint32_t)>(0x434940);
+inline constexpr auto name_of_properties = plain<uint32_t(addr)>(0x434930);
+inline constexpr auto properties_of_part = plain<addr(addr object, uint32_t part)>(0x4505f0);
+inline constexpr auto set_number_property = plain<void(addr properties, int kind, uint32_t at, uint32_t value)>(0x4349f0);
+inline constexpr auto mesh_has_part = plain<int(addr mesh, int)>(0x451e10);
+inline constexpr auto corner_of_face = plain<uint32_t(addr mesh, uint32_t face, uint32_t corner)>(0x451c20);
+inline constexpr auto detail_count = plain<int32_t(addr geometry)>(0x450050);
+inline constexpr auto detail_of = plain<addr(addr geometry, uint32_t)>(0x450030);
+inline constexpr auto shadow_of_detail = plain<addr(addr detail)>(0x44fce0);
+inline constexpr auto visit_geometries = plain<void(addr visitor, uint32_t context)>(0x443050);
 
 // ---- Storm and seekers
 inline constexpr addr kStormTable = 0x7c0b54, kStormDamageTable = 0x7c0b20, kStormWatcherTable = 0x7c0b0c, kStormBlipTable = 0x7c0af0, kNoStormDamageTable = 0x7b7600, kStormSpawnTable = 0x7c0c34;
@@ -930,6 +1085,11 @@ inline const char* damage_type_attribute() { return guest::ptr<const char>(guest
 } // namespace original
 
 namespace text {
+inline constexpr OriginalText kNoText{0x7f7c8a};
+inline constexpr OriginalText kNoLevelName{0x7adfec};
+inline constexpr OriginalText kPauseMenu{0x7ac25c}, kCutSceneLetterBox{0x7ac248}, kFov{0x7ac23c}, kMotionBlur{0x7ac230}, kScreenWidth{0x7ac280}, kScreenHeight{0x7ac270}, kSize{0x7ac268}, kTime{0x7ac28c},
+    kFadeScreenVisible{0x7ac294}, kBottomRightAlpha{0x7ac2a8}, kBottomLeftAlpha{0x7ac2cc}, kTopRightAlpha{0x7ac2f0}, kTopLeftAlpha{0x7ac310}, kFadeInTimeProperty{0x7ac360}, kFadeOutTimeProperty{0x7ac354},
+    kFadeOutIsDone{0x7ac37c}, kFadeInIsDone{0x7ac36c};
 inline constexpr OriginalText kStormAnimations{0x7c0c14}, kNpcFile{0x7b9850}, kStormClass{0x7acd00}, kStormName{0x7c0c84};
 inline constexpr OriginalText kFunction{0x7acf78}, kFunctionUpdate{0x7c0e44}, kFunctionReset{0x7c0e50}, kActivateButtonPrompt{0x7c0db4}, kDeactivateButtonPrompt{0x7c0d94}, kDisplayText{0x7c0d88},
     kDisplayHaltedText{0x7c0d74}, kPlayDirector{0x7c0d64}, kAlarmClass{0x7acda8}, kSetFunctionData{0x7b8794};

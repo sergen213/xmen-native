@@ -340,6 +340,7 @@ FireSerpent* FireSerpent::construct(FireSerpent* e, const char* name, const void
     e->state = kOpens;
     Local<Vec> size;
     size->x = size->y = size->z = 2;
+    port::call_at_depth(port::AlignedFrame(16, 0x20).depth(16)); // the fourth words of the box are what lies on the stack
     old::follow_with_box(e->skeleton, &*size, 0x1e);
     return e;
 }
