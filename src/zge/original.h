@@ -183,7 +183,6 @@ inline constexpr addr kPieceTables = 0x4ab6a18;
 inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { port::OriginalAt<void(addr, const uint8_t*, float), port::At::None, port::At::Esi, port::At::Eax>{0x489b10}(state, rgba, shine); } // no mission does it
 inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
-inline uint32_t bits_of_format(uint32_t format) { return port::Original<uint32_t(uint32_t)>{"xmen", 0x6206e0, port::Convention::Cdecl}(format); } // 0: unknown
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
 inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }

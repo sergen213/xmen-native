@@ -72,7 +72,5 @@ void set_scissor(const Rectangle&);
 bool begin_scene();
 void put_texture(uint32_t stage, guest::addr);          // set_texture() without remembering it, as this part does
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer); // unchanged if it fails; lies in guest memory
-void set_vertices(guest::addr buffer, uint32_t stride); // use_vertices()
-void draw_buffer(uint32_t primitive, uint32_t count);   // draw_vertices() from the first one
 } // namespace device
 } // namespace xmn::zge

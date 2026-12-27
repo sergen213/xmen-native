@@ -1,5 +1,6 @@
 // The graphics card: making the device, what it can do, and a new size of the picture.
 #include "menus/original_program.h"
+#include "zge/render_buffers.h"
 #include <algorithm>
 #include <bit>
 #include <cstring>
@@ -104,9 +105,9 @@ int release_device() {
 // ---- another size, or the card was taken away -------------------------------------------------------------------------------------------
 int32_t reset_device() {
     original::device_is_new() = 1;
-    if (!original::buffers_are_released()) {
-        original::start_render_buffers();
-        original::release_all_buffers();
+    if (!zge::buffers_are_released()) {
+        zge::start_render_buffers();
+        zge::release_all_buffers();
     }
     const auto width = uint32_t(original::window_width()), height = uint32_t(original::window_height());
     original::PresentParameters& p = original::present_parameters();
@@ -114,8 +115,8 @@ int32_t reset_device() {
     p.samples = original::samples()[uint32_t(original::window_state().sampling)].kind;
     const int32_t result = call_object(original::engine().device, Reset, &p);
     original::set_picture_size(width, height, 0u);
-    original::start_render_buffers();
-    original::create_all_buffers();
+    zge::start_render_buffers();
+    zge::create_all_buffers();
     uint32_t states[0x1d6];
     std::copy_n(original::states(), std::size(states), states);
     restore_states(states);
@@ -184,15 +185,4 @@ void release_pointer_pictures() {
             p = 0;
         }
 }
-uint32_t bits_of(uint32_t format) {
-    enum : uint32_t { A8R8G8B8 = 21, X8R8G8B8 = 22, A4R4G4B4 = 26, D24S8 = 75, D24X8 = 77, Indices16 = 101, Indices32 = 102, Dxt1 = 0x31545844, Dxt3 = 0x33545844, Dxt5 = 0x35545844 };
-    switch (format) {
-    case Dxt1: return 4;
-    case Dxt3: case Dxt5: return 8;
-    case A4R4G4B4: case Indices16: return 16;
-    case A8R8G8B8: case X8R8G8B8: case D24S8: case D24X8: case Indices32: return 32;
-    default: return 0;
-    }
-}
-void end_render_buffers() { zge::original::c_free(guest::ptr(original::render_buffers())); }
 } // namespace xmn::menus::program
