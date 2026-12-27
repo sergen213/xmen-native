@@ -11,7 +11,6 @@
 namespace xmn::menus {
 namespace {
 using world::kStepsPerRadian, world::kRadiansPerStep;
-constexpr Colour kWhite{0xff, 0xff, 0xff, 0xff};
 enum Picture : uint32_t { ThreatPicture = 2, GlassPicture, GroundPicture, DiskPicture = 6, CompassPicture };
 int32_t to_whole(x87 v) { return _mm_cvttss_si32(_mm_set_ss(float(v))); }
 x87 aspect() {                                              // of the canvas

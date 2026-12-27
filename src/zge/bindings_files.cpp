@@ -16,7 +16,6 @@ int read_pack_places(ChunkReader*, Pack*);
 int read_pack_packed_sizes(ChunkReader*, Pack*);
 int read_pack_texts(ChunkReader*, Pack*);
 int start_packs();
-void read_header(ChunkReader*);
 int read_bone_names(ChunkReader*);
 int use_wide_rotations(ChunkReader*);
 int read_rotations(ChunkReader*);

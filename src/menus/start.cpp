@@ -1,5 +1,8 @@
 #include "menus/start.h"
+#include "menus/actions.h"
+#include "menus/components.h"
 #include "menus/original.h"
+#include "menus/script.h"
 #include "zge/files.h"
 #include <algorithm>
 
@@ -11,19 +14,19 @@ constexpr uint32_t kLanguageFiles = 12;
 
 void open_library() {
     auto& m = original::menus();
-    if (!m.pack_users) original::pack_of_menus() = {guest::to_guest(zge::open_pack(original::kLibraryPath))};
+    if (!m.pack_users) application()->pack = {guest::to_guest(zge::open_pack(original::kLibraryPath))};
     ++m.pack_users;
 }
 void close_library() {
     auto& m = original::menus();
     if (m.pack_users == 1) {
-        zge::close(original::pack_of_menus().get());
-        original::pack_of_menus() = {};
+        zge::close(application()->pack.get());
+        application()->pack = {};
     }
     --m.pack_users;
 }
 void set_language(uint32_t l) {
-    if (l < std::size(original::kLanguages) && original::kLanguages[l].at) original::language_of_menus()->set_text(original::kLanguages[l]);
+    if (l < std::size(original::kLanguages) && original::kLanguages[l].at) application()->language.Slot::set_text(original::kLanguages[l]);
 }
 void load_language() {
     int32_t most = 0;
@@ -38,23 +41,27 @@ void change_language(uint32_t l) {
     zge::load_texts(original::menus().texts.get(), file_of_language(l));
     zge::use_texts(original::menus().texts.get());
     set_language(l);
-    original::texts_of_menus() = original::menus().texts;
+    application()->texts = original::menus().texts;
 }
 void start_menus() {
     load_language();
-    original::menu_memory() = original::create_memory(0x100000, 0);
-    void* const room = original::take_memory(original::menu_memory(), original::kApplicationBytes);
-    Application* const app = room ? original::construct_application(room) : nullptr;
+    original::menu_memory_place() = {guest::to_guest(create_memory(0x100000, nullptr))};
+    auto* const room = static_cast<Application*>(take(sizeof(Application)));
+    Application* const app = room ? room->construct() : nullptr;
     original::application() = {guest::to_guest(app)};
     original::root_of_menus() = {guest::to_guest(app)};
-    std::ranges::copy(original::kSoundCallbacks, original::sound_callbacks());
-    original::texts_of_menus() = original::menus().texts;
+    app->play_accept = original::kSoundCallbacks[0];
+    app->play_back = original::kSoundCallbacks[1];
+    app->play_move = original::kSoundCallbacks[2];
+    app->play_change = original::kSoundCallbacks[3];
+    app->play_refused = original::kSoundCallbacks[4];
+    app->texts = original::menus().texts;
     open_library();
     set_language(original::language());
-    original::load_script(root(), original::kCommonReader, original::pack_of_menus().get(), original::kCommonScript);
+    root()->load(original::common_reader(), app->pack.get(), original::kCommonScript);
     original::menus().console = {guest::to_guest(find(root(), "UI_Common.Console"))};
     original::menus().assertion = {guest::to_guest(find(root(), "UI_Common.Assert"))};
-    original::use_button_font(original::find_font(original::menu_library(), original::kButtonFont));
+    original::use_button_font(font_of(original::menu_library(), original::kButtonFont));
     close_library();
     for (const auto& b : original::kButtonNames) original::name_button(b.name, b.number);
 }
@@ -68,7 +75,7 @@ void end_menus() {
 void raise_assertion() {
     Slot* s = original::menus().assertion.get();
     if (!s || !find(s, "Visible")->whole()) return;
-    for (Slot* in = s->parent.get(); in; s = in, in = in->parent.get()) while (original::raise(in, s)) {}
+    for (Slot* in = s->parent.get(); in; s = in, in = in->parent.get()) while (in->raise(s)) {}
 }
 void play_menu_sound(uint32_t name) {
     struct Sound { uint32_t unknown_00[2]; };
