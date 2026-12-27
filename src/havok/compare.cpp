@@ -80,12 +80,14 @@ void count(Tally& t, const First& h, const First& j, float length, const auto& d
     if (metres > 0.002f) t.note(metres, text("place"));
 }
 
-// hkAllCdPointCollector and hkAllRayHitCollector: both a list of 0x30 bytes each at +0x10, with room for 8 behind.
+// hkAllCdPointCollector and hkAllRayHitCollector: both a list of 0x30 bytes each at +0x10, with room behind. The game makes them with room for 8.
+// More here: a list that grows takes memory of Havok, so everything made later gets another address, and the course of the game changes.
+constexpr uint32_t kRoom = 1024;
 class Collector {
     addr at_;
 public:
-    explicit Collector(addr table) : at_(guest::alloc(0x1a0)) {
-        ref<addr>(at_) = table, ref<float>(at_ + 4) = 3.40282347e38f, ref<addr>(at_ + 0x10) = at_ + 0x20, ref<uint32_t>(at_ + 0x18) = 0x80000008;
+    explicit Collector(addr table) : at_(guest::alloc(0x20 + kRoom * 0x30)) {
+        ref<addr>(at_) = table, ref<float>(at_ + 4) = 3.40282347e38f, ref<addr>(at_ + 0x10) = at_ + 0x20, ref<uint32_t>(at_ + 0x18) = 0x80000000 | kRoom;
     }
     ~Collector() {
         if (!(ref<uint32_t>(at_ + 0x18) & 0x80000000)) {
@@ -159,8 +161,9 @@ void compare_contacts(const AskHavok& ask, addr asker, float within, const std::
 
 void compare_touched(const std::function<void(addr)>& ask, addr asker, const std::vector<Near>& jolt) {
     // hkAllCdBodyPairCollector as the game makes it (0x4de950, 0x4de980): pairs of 16 bytes, the other one at +8
-    const addr pairs = guest::alloc(0x114);
+    const addr pairs = guest::alloc(0x14 + kRoom * 16);
     guest::thiscall(0x4de950, pairs, {});
+    ref<uint32_t>(pairs + 0x10) = 0x80000000 | kRoom;
     ask(pairs);
     std::set<addr> theirs, ours;
     for (uint32_t i = 0; i < ref<uint32_t>(pairs + 0xc); ++i) theirs.insert(ref<addr>(ref<addr>(pairs + 8) + 16 * i + 8));

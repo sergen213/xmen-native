@@ -34,7 +34,7 @@ void go_along(AIEntity* entity, const Vec& here, const Vec& place, float speed) 
 void approach_path(AIEntity* entity, addr path, float t, const Vec& here, float step) {
     Local<Vec> way, forward, rotation;
     Local<Matrix> m;
-    *way = difference(*original::path_place(path, t), here);
+    *way = difference(*original::last_path_place(path, t), here);
     original::matrix_along(&*m, &*way);
     basis_along(&*m, &*way);
     entity->set_matrix(&*m);
@@ -111,8 +111,8 @@ void FlyOnSplineAction::prepare() {
     segment = stance = animation = 0;
     distance = most_speed = least_speed = 0;
     plays_new = 0;
-    unknown_30[0] = unknown_30[1] = unknown_30[2] = 0;
-    unknown_3c = 0;
+    last_path_place[0] = last_path_place[1] = last_path_place[2] = 0;
+    cleared_3c = 0;
 }
 int FlyOnSplineAction::start(FlyOnSplineAction* self, AIEntity* entity, AttackTask* data) {
     if (data) {
@@ -170,8 +170,8 @@ int FlyOnSplineAction::update(FlyOnSplineAction* self, AIEntity* entity, float d
     if (!self->path) return 0;
     Local<Vec> here;
     *here = entity->position();
-    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->unknown_30), 10);
-    const Vec way = difference(*original::path_place(self->path, t), *here);
+    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->last_path_place), 10);
+    const Vec way = difference(*original::last_path_place(self->path, t), *here);
     if (!self->on_path) {
         if (!(squared_zyx(way.x, way.y, way.z) <= 1)) {
             approach_path(entity, self->path, t, *here, original::spline_approach_speed() * x87(dt));
@@ -209,7 +209,7 @@ int FlyOnSplineAction::update(FlyOnSplineAction* self, AIEntity* entity, float d
     }
     self->at = speed * x87(dt) / length + self->at;
     if (self->at >= 0.999000013f) return end_of_path(entity);
-    go_along(entity, *here, *original::path_place(self->path, self->at), speed);
+    go_along(entity, *here, *original::last_path_place(self->path, self->at), speed);
     return 0;
 }
 int fly_on_spline_end(Action*, AIEntity* entity) {
@@ -224,8 +224,8 @@ void FlyOnSplineVRegAction::prepare() {
     segment = stance = animation = 0;
     first_way = near_distance = far_distance = first_speed = near_speed = far_speed = 0;
     plays_new = 0;
-    unknown_20[0] = unknown_20[1] = unknown_20[2] = 0;
-    unknown_2c = 0;
+    last_path_place[0] = last_path_place[1] = last_path_place[2] = 0;
+    cleared_2c = 0;
 }
 int FlyOnSplineVRegAction::start(FlyOnSplineVRegAction* self, AIEntity* entity, AttackTask* data) {
     if (data) {
@@ -273,8 +273,8 @@ int FlyOnSplineVRegAction::update(FlyOnSplineVRegAction* self, AIEntity* entity,
     if (!self->path) return 0;
     Local<Vec> here;
     *here = entity->position();
-    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->unknown_20), 10);
-    const Vec way = difference(*original::path_place(self->path, t), *here);
+    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->last_path_place), 10);
+    const Vec way = difference(*original::last_path_place(self->path, t), *here);
     const float off = length_zyx(way);
     const bool near = off <= original::spline_near();
     if (!near) self->time_off_path = dt + x87(self->time_off_path);
@@ -303,7 +303,7 @@ int FlyOnSplineVRegAction::update(FlyOnSplineVRegAction* self, AIEntity* entity,
     if (flown < self->first_way) speed = (speed - x87(self->first_speed)) / self->first_way * flown + self->first_speed;
     self->at = speed * x87(dt) / length + self->at;
     if (self->at >= 0.999000013f) return end_of_path(entity);
-    const Vec* const next = original::path_place(self->path, self->at);
+    const Vec* const next = original::last_path_place(self->path, self->at);
     if (entity->flags_50c & 0x10000) {                     // moved by hand and not by the physics
         entity->set_position(next);
         original::update_figure(entity->model(), 1, 1);

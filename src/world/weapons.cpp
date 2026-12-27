@@ -99,23 +99,23 @@ void switch_sound_at(SoundSource* s, addr sound, const Vec* where, uint32_t on) 
     s->since = 0;
 }
 // ---- the component
-ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t unknown_20, uint32_t bone, WeaponSounds* sounds) {
-    w->unknown_04 = w->shown = 1;
-    w->unknown_0c = 0;
+ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t second_name, uint32_t bone, WeaponSounds* sounds) {
+    w->always_1 = w->shown = 1;
+    w->cleared_0c = 0;
     w->owner = {};
     w->begin_time = w->end_time = 0;
     w->table = original::kProjectileWeaponTable;
     w->sounds = to_ptr(sounds);
     construct_sound(&w->sound);
     w->figure_name = figure;
-    w->unknown_20 = unknown_20;
+    w->second_name = second_name;
     w->bone_name = bone;
     w->clip = w->loaded = 20;
     w->figure = 0;
     w->sound_is_flat &= ~1;
-    w->unknown_48[0] = 0;
+    w->cleared_48[0] = 0;
     w->target = {};
-    w->unknown_40[0] = w->unknown_40[1] = 0;
+    w->cleared_40[0] = w->cleared_40[1] = 0;
     w->most_ammunition = 100;
     w->fire_time = w->burst_delay = 0.5f;
     w->reload_time = 1.5f;
@@ -131,7 +131,7 @@ ProjectileWeapon* construct_gun(ProjectileWeapon* w, uint32_t figure, uint32_t u
     w->projectile = 14;                                    // none
     w->random_clip = w->attached = 0;
     w->hit_chance = 0;
-    w->unknown_d4 = w->muzzle = 0;
+    w->muzzle_flash = w->muzzle = 0;
     w->instance = w->bone = w->muzzle_figure = 0;
     w->shoots_level = w->does_not_lead = 0;
     return w;

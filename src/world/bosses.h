@@ -46,7 +46,7 @@ struct MagicAttack {
     enum : uint32_t { Prepares, Runs };
     addr table;
     Ptr<AIEntity> owner;
-    uint32_t attack, effect_name, unknown_10, unknown_14;
+    uint32_t attack, effect_name, director, first_director;
 };
 struct QuakeAttack : MagicAttack {
     uint32_t state;

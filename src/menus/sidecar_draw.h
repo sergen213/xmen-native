@@ -7,6 +7,8 @@
 namespace xmn::menus::sidecar {
 struct Tint { float red, green, blue, alpha; };             // 0 to 1
 struct Area { float left, top, right, bottom; };
+struct Placement { float x, y, width, height; };
+Placement placement();                                     // the 4:3 part of the window where the front end is, in pixels
 struct Matrix { float m[4][4]; };                           // moves with its last column
 
 // A resource of the library: a font, a text table, a picture or a part of one.

@@ -34,7 +34,7 @@ AssetItem* AssetItem::construct(const char* own_name) {
 void AssetItem::destruct() {
     table = original::kAssetItemTable;
     if (kind == Material) original::release_material(object);
-    else if (kind == Font) original::release_font(object);
+    else if (kind == Font) release_font(guest::ptr<struct menus::Font>(object));
     else if (kind == Animation) zge::destroy(guest::ptr<zge::Animation>(object));
     Slot::destruct();
 }
@@ -300,7 +300,7 @@ int read_font(zge::ChunkReader* r, void* context) {         // the letters, then
     void* const data = work_memory(r->level->child_bytes);
     r->read_all(data);
     AssetItem* const font = loading().get();
-    font->object = original::make_font(data);
+    font->object = guest::to_guest(make_font(data));
     font->kind = AssetItem::Font;
     zge::engine_heap().release(data);
     const TextureHook hook;

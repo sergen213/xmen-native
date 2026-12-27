@@ -28,10 +28,10 @@ int clear_movers_at_end(Action*, AIEntity*);               // Fallback, Search
 struct BlockAction : Action {
     Ptr<ReactionSet> reactions;
     uint8_t next;
-    uint32_t unknown_0c, unknown_10;
+    uint32_t cleared_0c, cleared_10;
     float animation_time, least_time;
     uint32_t animation, shown, open;                       // open: an attack that hits now is answered
-    void prepare() { unknown_0c = 0, animation = 0, unknown_10 = 0, open = 0; }
+    void prepare() { cleared_0c = 0, animation = 0, cleared_10 = 0, open = 0; }
     static void show(BlockAction*, AIEntity*, Reaction*);
     static int start(BlockAction*, AIEntity*, BlockTask*);
     static int update(BlockAction*, AIEntity*, float dt);
@@ -109,22 +109,22 @@ struct PlayAnimAction : Action {
     static int event(PlayAnimAction*, AIEntity*, Event*);
 };
 struct MagicAttackAction : PlayAnimAction {
-    uint32_t unknown_30, unknown_34, unknown_38, attack;
+    uint32_t director, first_director, last_director, attack;
     addr power;                                            // object with the attack itself
-    void prepare() { PlayAnimAction::prepare(), unknown_30 = unknown_34 = unknown_38 = attack = 0, power = 0; }
+    void prepare() { PlayAnimAction::prepare(), director = first_director = last_director = attack = 0, power = 0; }
     static int start(MagicAttackAction*, AIEntity*, PlayTask*);
     static int update(MagicAttackAction*, AIEntity*, float dt);
     static int end(MagicAttackAction*, AIEntity*);
     static int event(MagicAttackAction*, AIEntity*, Event*);
 };
 struct RangedAttackAction : Action {
-    uint32_t unknown_04, fired, unknown_0c;
+    uint32_t cleared_04, fired, cleared_0c;
     addr weapon;
     uint32_t turned, turning, stance;
     float pause;                                           // of those that fly
     Ptr<RangedTask> data;
     uint32_t attack;
-    void prepare() { unknown_04 = fired = 0, weapon = 0, turned = 0, turning = AIEntity::NotTurning, attack = 0; }
+    void prepare() { cleared_04 = fired = 0, weapon = 0, turned = 0, turning = AIEntity::NotTurning, attack = 0; }
     static int start(RangedAttackAction*, AIEntity*, RangedTask*);
     static int update(RangedAttackAction*, AIEntity*, float dt);
     static int end(Action*, AIEntity*);
@@ -165,15 +165,26 @@ struct TakeDamageAction : Action {
 };
 struct DeathAction : Action {
     float time;
-    uint32_t started, unknown_0c;
+    uint32_t started, had_flag_2;
     float stay_time;
     uint32_t leaves;                                       // after stay_time, without fading
     float fade_time;
     uint32_t fades, look;
-    void prepare() { unknown_0c = 0, stay_time = 0, leaves = 0; }
+    void prepare() { had_flag_2 = 0, stay_time = 0, leaves = 0; }
     static int start(DeathAction*, AIEntity*, TaskData*);
     static int update(DeathAction*, AIEntity*, float dt);
 };
+struct RagdollDeathAction : DeathAction {
+    float left;                                            // of the fading
+    uint32_t disappears, figure;
+    uint32_t part, unknown_34[3];                          // where the push hits
+    Vec push;
+    void prepare() { DeathAction::prepare(), disappears = 0, figure = 0; }
+    static int start(RagdollDeathAction*, AIEntity*, TaskData*);
+    static int update(RagdollDeathAction*, AIEntity*, float dt);
+};
+struct RagdollDeathTask { uint32_t unknown_00[4], part, unknown_14[3]; Vec push; };
+static_assert(offsetof(RagdollDeathAction, left) == 0x24 && offsetof(RagdollDeathAction, push) == 0x40 && offsetof(RagdollDeathTask, push) == 0x20);
 static_assert(offsetof(RangedAttackAction, attack) == 0x28 && offsetof(TeleportAction, trail) == 0x38 && offsetof(MagicAttackAction, power) == 0x40);
 static_assert(offsetof(TakeDamageAction, effect) == 0x1c && offsetof(DeathAction, look) == 0x20 && offsetof(BlockAction, open) == 0x24);
 
@@ -182,7 +193,7 @@ struct WalkAction : Action {
     float animation_speed;
     uint32_t unknown_08[2];
     float to[3];
-    uint32_t unknown_1c, unknown_20, plays;
+    uint32_t never_set_1c, cleared_20, plays;
     float time;
     addr animation;
     int16_t turn;                                          // looks this much to the side
@@ -190,7 +201,7 @@ struct WalkAction : Action {
     uint32_t follows_target;
     float follow_distance;
     addr nav_node;
-    uint32_t unknown_40;
+    uint32_t always_2;
     static int start(WalkAction*, AIEntity*, TaskData*);
     static int update(WalkAction*, AIEntity*, float dt);
     static int end(WalkAction*, AIEntity*);
@@ -214,7 +225,7 @@ struct MoveToPointAction : Action {
     Vec to, next;
     Way way;
     addr way_nodes[32];
-    uint32_t animation, wait_animation, waits, unknown_e8, follows_target;
+    uint32_t animation, wait_animation, waits, follows_way, follows_target;
     float follow_distance;
     Ptr<MoveTask> data;
     void prepare();
@@ -235,8 +246,8 @@ struct PatrolAction : Action {
     uint8_t on_path;
     float at;                                              // part of the path, 0 to 1
     uint32_t segment, unknown_14[3];
-    float unknown_20[3];
-    uint32_t unknown_2c;
+    float last_path_place[3];
+    uint32_t cleared_2c;
     uint8_t forward;
     float pause, at_before;
     uint32_t loops;
@@ -261,8 +272,8 @@ struct FlyOnSplineAction : Action {
     uint32_t on_path;
     float at, most_speed, least_speed, distance;           // distance: keeps this far from the target
     uint32_t stance, animation, plays_new, segment, unknown_2c;
-    float unknown_30[3];
-    uint32_t unknown_3c;
+    float last_path_place[3];
+    uint32_t cleared_3c;
     void prepare();
     static int start(FlyOnSplineAction*, AIEntity*, AttackTask*);
     static int update(FlyOnSplineAction*, AIEntity*, float dt);
@@ -271,8 +282,8 @@ struct FlyOnSplineVRegAction : Action {
     addr path;
     float time_off_path, at;
     uint32_t segment, unknown_14[3];
-    float unknown_20[3];
-    uint32_t unknown_2c;
+    float last_path_place[3];
+    uint32_t cleared_2c;
     float first_speed, near_speed, far_speed, first_way, near_distance, far_distance;
     uint32_t stance, animation, plays_new, unknown_54[3];
     float start_place[3];
@@ -280,11 +291,11 @@ struct FlyOnSplineVRegAction : Action {
     static int start(FlyOnSplineVRegAction*, AIEntity*, AttackTask*);
     static int update(FlyOnSplineVRegAction*, AIEntity*, float dt);
 };
-static_assert(offsetof(FlyOnSplineVRegAction, start_place) == 0x60 && offsetof(FlyOnSplineAction, unknown_3c) == 0x3c);
+static_assert(offsetof(FlyOnSplineVRegAction, start_place) == 0x60 && offsetof(FlyOnSplineAction, cleared_3c) == 0x3c);
 int fly_on_spline_end(Action*, AIEntity*);
 struct FlyWaypointsAction : Action {
-    uint32_t unknown_04, unknown_08[7];
-    void prepare() { for (uint32_t& u : unknown_08) u = 0; }
+    uint32_t unknown_04, cleared_08[7];
+    void prepare() { for (uint32_t& u : cleared_08) u = 0; }
     static int update(FlyWaypointsAction*, AIEntity*, float dt);
 };
 int can_fly(AIEntity*, const Vec* velocity, float dt);
@@ -293,12 +304,12 @@ int can_fly(AIEntity*, const Vec* velocity, float dt);
 struct MeleeAttackAction : Action {
     uint32_t started;
     float time;
-    uint32_t unknown_0c, unknown_10, over, refused, unknown_1c, combo, hits;
+    uint32_t cleared_0c, recovery_time, over, refused, sets_flag_80, combo, hits;
     Ptr<Entity> victims[3];
-    uint32_t attack, exchange_done, exchange, unknown_40, unknown_44;
+    uint32_t attack, exchange_done, exchange, past_turning, cleared_44;
     Ptr<AttackInfo> info;
-    float unknown_4c;
-    uint32_t turned, turning, unknown_58;
+    float starts_at_half;
+    uint32_t turned, turning, first_touch;
     void prepare();
     static int start(MeleeAttackAction*, AIEntity*, AttackTask*);
     static int update(MeleeAttackAction*, AIEntity*, float dt);
@@ -307,5 +318,5 @@ struct MeleeAttackAction : Action {
     static int may_hit(MeleeAttackAction*, Entity* other, Entity* target);
     static int has_hit(MeleeAttackAction*, Entity*);
 };
-static_assert(offsetof(MeleeAttackAction, unknown_58) == 0x58);
+static_assert(offsetof(MeleeAttackAction, first_touch) == 0x58);
 } // namespace xmn::world

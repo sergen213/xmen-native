@@ -205,7 +205,7 @@ bool Text::hear(Part* p, Event* e) {
         number = e->text_number;
         if (uint32_t& page = original::key_page_is_open()) {
             if (number - kFirstHeading < kPages) page = number - kFirstHeading + 1;
-            original::show_page_of_keys(original::kKeyPages);
+            original::key_menu().fill();
         }
         prepare(p);
         return true;

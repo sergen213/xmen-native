@@ -317,7 +317,7 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
 | `menus::options()` | canvas in the shape of the window; the front end in a 4:3 area | `docs/camera-analysis.md` |
-| 0x626c2e, 0x623d20, 0x42fbd1 | key page, mouse and start picture in a 4:3 area | the same |
+| 0x623d20, 0x42fbd1 | mouse and start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
 | 0x4d85e0 | the film `intro` can be left out | setting |
 | 0x4d85bf and `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |

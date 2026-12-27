@@ -22,7 +22,7 @@ int RangedAttackAction::start(RangedAttackAction* self, AIEntity* entity, Ranged
     entity->tasks->look_at_target(2);
     entity->tasks->aim(entity);
     self->fired = 0;
-    self->unknown_0c = 0;
+    self->cleared_0c = 0;
     entity->flags_510 &= ~2u;
     self->data = to_ptr(data);
     self->attack = data->kind;
@@ -80,7 +80,7 @@ int RangedAttackAction::update(RangedAttackAction* self, AIEntity* entity, float
 int RangedAttackAction::end(Action*, AIEntity* entity) {
     TaskRunner* const tasks = entity->tasks.get();
     entity->flags_510 |= 2;
-    entity->unknown_764 = 0;
+    entity->blended_animation = 0;
     tasks->stop_looking(0.1f);
     return 1;
 }
@@ -95,8 +95,8 @@ int RangedAttackAction::event(RangedAttackAction* self, AIEntity* entity, Event*
 namespace {
 constexpr uint32_t kTeamQuestion = 0x17b87cd, kWasHit = 0x17b87b1, kPushQuestion = 0x17b87b4, kExchangeQuestion = 0x17b87b3; // to other entities
 // Parameters of the force on a victim.
-struct Push { uint32_t unknown_00[4]; Vec force; uint32_t unknown_20[8]; int32_t unknown_40; uint32_t unknown_44[3]; };
-static_assert(sizeof(Push) == 0x50 && offsetof(Push, unknown_40) == 0x40);
+struct Push { uint32_t unknown_00[4]; Vec force; uint32_t unknown_20[8]; int32_t always_minus_1; uint32_t unknown_44[3]; };
+static_assert(sizeof(Push) == 0x50 && offsetof(Push, always_minus_1) == 0x40);
 struct HitEffect {
     addr effect;
     Ptr<const Vec> place;
@@ -137,10 +137,10 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
     damage->impact = to_ptr(&*impact);
     impact->animation = {info->impact_animation ? info->impact_animation : text::kImpactLight.at};
     impact->death_animation = {info->death_animation ? info->death_animation : text::kDeathLight.at};
-    impact->unknown_10 = 3;
-    impact->unknown_40 = 1;
-    impact->unknown_70 = info->severe_damage;
-    push->unknown_40 = -1;
+    impact->always_3 = 3;
+    impact->always_1 = 1;
+    impact->severe_damage = info->severe_damage;
+    push->always_minus_1 = -1;
     if (info->push > 0) {
         Local<Vec> middle;
         original::middle_of(other, &*middle);
@@ -150,16 +150,16 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
         damage->push = guest::to_guest(&*push);
     }
     impact->hit_name = hit_name(self);
-    impact->unknown_4c = info->move;
-    impact->unknown_20 = info->breaks_blocks;
+    impact->attack_name = info->move;
+    impact->breaks_blocks = info->breaks_blocks;
     port::virtual_call<void>(victim, 0, &*damage, 0);
     if (info->tells_victim) port::virtual_call<void>(other, 8, kWasHit, entity);
     if (info->asks_victim) port::virtual_call<void>(other, 8, kPushQuestion, &*direction);
 }
 // The entity's own hand or foot met something.
 void meet(MeleeAttackAction* self, AIEntity* entity, AttackCollision* e) {
-    if (self->unknown_58 == 1) {
-        self->unknown_58 = 2;
+    if (self->first_touch == 1) {
+        self->first_touch = 2;
         return;
     }
     const AttackInfo* const info = self->info.get();
@@ -198,10 +198,10 @@ void meet(MeleeAttackAction* self, AIEntity* entity, AttackCollision* e) {
 }
 }
 void MeleeAttackAction::prepare() {
-    started = 0, time = 0, unknown_0c = 0, over = refused = 0, unknown_1c = 1, combo = 0;
-    attack = exchange_done = exchange = unknown_40 = unknown_44 = 0;
+    started = 0, time = 0, cleared_0c = 0, over = refused = 0, sets_flag_80 = 1, combo = 0;
+    attack = exchange_done = exchange = past_turning = cleared_44 = 0;
     info = {};
-    unknown_4c = 0;
+    starts_at_half = 0;
     turned = 0;
     turning = AIEntity::NotTurning;
 }
@@ -213,13 +213,13 @@ int MeleeAttackAction::start(MeleeAttackAction* self, AIEntity* entity, AttackTa
     set_direction(entity, info->direction);
     self->exchange = info->exchange;
     if (data->detail == name_hash(0, "Combo")) self->combo = 1;
-    self->unknown_10 = info->recovery_time;
+    self->recovery_time = info->recovery_time;
     entity->vulnerable = 0;
-    self->unknown_40 = self->unknown_44 = 0;
+    self->past_turning = self->cleared_44 = 0;
     entity->call<void>(50, self->attack);
-    self->unknown_58 = info->starts_loud != 0;
+    self->first_touch = info->starts_loud != 0;
     if (info->starts_loud) original::play_sound(info->start_sound, world::voice_place(entity, entity->voice_bone), 0, 0, 1);
-    self->unknown_4c = 0.5f;
+    self->starts_at_half = 0.5f;
     return 1;
 }
 int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float dt) {
@@ -234,7 +234,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
             if (!self->turned) return 0;
         } else if (info->turns_always) turn_toward_target(entity, &self->turning, 2, 0, dt);
     }
-    self->unknown_40 = 1;
+    self->past_turning = 1;
     if (self->exchange_done) {                             // both played one animation together
         const addr voices = info->hit_effect.get();
         const Vec* const place = world::voice_place(entity, entity->voice_bone);
@@ -266,12 +266,12 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
         }
         self->time = original::animation_length(animation);
         self->hits = 0;
-        if (self->unknown_1c) entity->flags_510 |= 0x80;
+        if (self->sets_flag_80) entity->flags_510 |= 0x80;
         else entity->flags_510 &= ~0x80u;
         if (self->exchange) entity->call<void>(108, animation, info->blend, 4, 0, 0, self->exchange);
         else entity->play(animation, info->blend, 4);
         self->started = 1;
-        self->unknown_0c = 0;
+        self->cleared_0c = 0;
         if (info->counterable) entity->flags_504 |= 1;
         else entity->flags_504 &= ~1u;
         Local<Vec> place;

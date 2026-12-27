@@ -1,6 +1,7 @@
 // Plays a menu script of its own inside the running game: every component, property and command, with keys and a controller. The functions
 // are called where the original ones are, so XMN_PORT decides which version answers. The campaign uses few of these classes.
 //   LAB=FILE   where the values of all properties after each step go; run by scripts/port/menu_lab.sh
+#include "lab.h"
 #include "menus/actions.h"
 #include "menus/bindings.h"
 #include "menus/components.h"
@@ -21,12 +22,13 @@ using port::Original;
 using port::OriginalAt;
 using port::virtual_call;
 using port::Convention;
-namespace {
-addr at(std::string_view name) {                            // of the original function that the binding of this name stands for
+addr menu_lab::at(std::string_view name) {
     for (const auto table : bindings()) for (const port::Binding& b : table) if (std::string_view(b.name).substr(7) == name) return b.at;
     std::fprintf(stderr, "no binding menus::%s\n", std::string(name).c_str());
     std::abort();
 }
+namespace {
+using menu_lab::at;
 FILE* out;
 int step_ = 0;
 char* text(const std::string& s) { char* t = static_cast<char*>(menus::take(uint32_t(s.size()) + 1)); std::memcpy(t, s.c_str(), s.size() + 1); return t; }
@@ -305,6 +307,8 @@ void lab_step() {
         method<void>(at("Application::set_pad"), menus::application(), 1u, pad);
     } else if (s == 1) small_functions();
     else if (s == 2) memory_functions();
+    else if (s == 4) menu_lab::devices(out);
+    else if (s == 5) menu_lab::key_page(out);
     else if (s >= 10 && s < 21) { set_everything(second, s - 10); values_of("set", second); component(second)->visible.value = 0; }
     else if (s == 22) { values_of("before the end", second); second->remove(); method<void>(at("Application::remove_function"), menus::application(), static_cast<const char*>(text("nobody"))); }
     else if (s >= 30 && s < 30 + 16) { // the button with the commands

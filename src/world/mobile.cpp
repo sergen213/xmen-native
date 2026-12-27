@@ -86,17 +86,17 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     HealthPools::construct(&m->pools, guest::to_guest(&m->damage_interface));
     m->behavior = m->phantom = m->proxy = 0;
     m->age = 0;
-    m->unknown_53c = 0;
+    m->exchanged_53c = 0;
     m->death_director = 0;
     m->is_enabled = 1;
     m->death_effect = m->effect = 0;
-    m->unknown_58c = 0;
+    m->cleared_58c = 0;
     m->parts = {{}, 0, 0x80000000};
-    m->unknown_59c[0] = m->unknown_59c[1] = m->targetable = m->unknown_5a8[0] = 0;
+    m->cleared_59c[0] = m->cleared_59c[1] = m->targetable = m->cleared_5a8[0] = 0;
     m->cruise_speed = m->acceleration = m->drag = m->speed = 0;
     m->falls = m->knows_distance = m->stays_level = 0;
-    m->unknown_6c0[0] = m->unknown_6c0[1] = m->always_moves = 0;
-    m->unknown_6cc = 1;
+    m->cleared_6c0[0] = m->cleared_6c0[1] = m->always_moves = 0;
+    m->starts_at_1 = 1;
     m->path_name = m->path = m->on_path = m->path_segment = m->path_is_over = 0;
     m->path_part = 0;
     m->destination = m->velocity = m->path_last_place = {};
@@ -195,7 +195,7 @@ void Mobile::init(Mobile* m, const MobileOrder* order) {
         m->cruise_speed = d->navigator.cruise_speed;
         m->acceleration = d->navigator.acceleration;
         ask(m, kOrderForBehavior, order->for_behavior);
-        m->call<uint32_t>(SetUnknown53c, m->unknown_53c);
+        m->call<uint32_t>(Exchange53c, m->exchanged_53c);
         m->call<void>(SetFilter, order->layer, order->group);
         m->call<void>(MoveTo, order->place.get());
         m->call<void>(Rotate, order->rotation.get());
@@ -282,7 +282,7 @@ void Mobile::remove_body(Mobile* m) {
 // ---- small things
 MobileDefinition* Mobile::get_definition(Mobile* m) { return m->definition.get(); }
 void Mobile::set_behavior(Mobile* m, addr behavior) { m->behavior = behavior; }
-uint32_t Mobile::set_unknown_53c(Mobile* m, uint32_t v) { return std::exchange(m->unknown_53c, v); }
+uint32_t Mobile::exchange_53c(Mobile* m, uint32_t v) { return std::exchange(m->exchanged_53c, v); }
 uint32_t Mobile::set_falls(Mobile* m, uint32_t v) { return std::exchange(m->falls, v); }
 uint32_t Mobile::set_stays_level(Mobile* m, uint32_t v) { return std::exchange(m->stays_level, v); }
 void Mobile::set_moves(Mobile* m, uint32_t v) { m->moves = v; }
@@ -471,7 +471,7 @@ int Mobile::hurt(addr inner, Damage* damage, HealthPools::Result* to) {
     const int32_t points_before = points();
     const int result = port::virtual_call<int>(&m->pools, 12, damage, to);
     if (!result) return 0;
-    to->unknown_04 = uint32_t(points_before - points());
+    to->points_lost = uint32_t(points_before - points());
     const float part = health.most != 0 ? float((before - x87(health.now)) / health.most) : 0;
     const Vec* const where = voice_place(m, m->voice_bone);
     old::play_death_sound(m->definition->sound(0x890), part, where, velocity_argument(m));
@@ -665,7 +665,7 @@ void Mobile::chase(Mobile* m, float dt) {
 }
 namespace {
 Vec way_to(const Mobile* m, float part) {
-    const Vec& there = *old::path_place(m->path, part);
+    const Vec& there = *old::last_path_place(m->path, part);
     return {float(there.x - x87(m->place.x)), float(there.y - x87(m->place.y)), float(there.z - x87(m->place.z)), 0};
 }
 // Asks its behaviour for the path after this one.
@@ -699,7 +699,7 @@ void Mobile::go_along_path(Mobile* m, float dt) {
     if (m->path_is_over) return m->call<void>(Drift, dt);
     const float part = follow_path(m->path, &m->place, &m->path_segment, &m->path_last_place, kJump);
     Local<Vec> way;
-    const Vec& there = *old::path_place(m->path, part);
+    const Vec& there = *old::last_path_place(m->path, part);
     *way = {float(there.x - x87(m->place.x)), float(there.y - x87(m->place.y)), 0, 0};
     const x87 z = there.z - x87(m->place.z);
     way->z = z;

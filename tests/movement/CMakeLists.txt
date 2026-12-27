@@ -1,0 +1,6 @@
+file(GLOB sources CONFIGURE_DEPENDS *.cpp)
+if(sources)
+    add_executable(xmn_movement_tests ${sources})
+    target_link_libraries(xmn_movement_tests PRIVATE xmn_movement GTest::gtest_main)
+    gtest_discover_tests(xmn_movement_tests TEST_PREFIX movement. DISCOVERY_MODE PRE_TEST)
+endif()

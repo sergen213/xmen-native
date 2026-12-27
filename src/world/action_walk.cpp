@@ -81,8 +81,8 @@ int WalkAction::start(WalkAction* self, AIEntity* entity, TaskData*) {
     if (!self->animation) self->animation = guest::to_guest(entity->animation(text::kWalk));
     original::set_animation_speed(entity->model(), self->animation_speed);
     entity->play(guest::ptr(self->animation), 0.1f, 0x11);
-    self->unknown_40 = 2;
-    self->unknown_20 = 0;
+    self->always_2 = 2;
+    self->cleared_20 = 0;
     self->plays = 1;
     self->time = 0;
     return 1;
@@ -95,7 +95,7 @@ int WalkAction::update(WalkAction* self, AIEntity* entity, float dt) {
         *to = {self->to[0], self->to[1], self->to[2], 0};
         const int found = follow_target(entity, &self->follow_distance, &*to, self->nav_node);
         copy_xyz(self->to, *to);
-        port::garbage(&self->unknown_1c, 4);
+        port::garbage(&self->never_set_1c, 4);
         if (!found) return 1;
     }
     const Vec way{float(self->to[0] - x87(here.x)), float(self->to[1] - x87(here.y)), float(self->to[2] - x87(here.z)), 0};
@@ -123,7 +123,7 @@ int WalkAction::update(WalkAction* self, AIEntity* entity, float dt) {
         self->time = 0;
         entity->flags_50c |= AIEntity::Moves;
     }
-    self->unknown_20 = 0;
+    self->cleared_20 = 0;
     Vec ahead = scaled(direction, step);
     normalize(ahead);
     across(&ahead, &kDown, &ahead);
@@ -153,7 +153,7 @@ void MoveToPointAction::prepare() {
     follows_target = 0;
     follow_distance = 0;
     data = {};
-    unknown_e8 = 1;
+    follows_way = 1;
 }
 void MoveToPointAction::set_from(MoveToPointAction* self, const Vec* place) {
     copy_xyz(self->from, *place);
@@ -188,12 +188,12 @@ int MoveToPointAction::start(MoveToPointAction* self, AIEntity* entity, MoveTask
     self->has_to = 1;
     if (!entity->flies()) spread_out(0, self->to, self->way.from);
     self->animation = data->animation;
-    self->wait_animation = data->unknown_38;
-    self->follow_distance = data->unknown_40;
-    self->follows_target = data->unknown_3c;
-    self->turn = int16_t(data->unknown_30);
+    self->wait_animation = data->idle_animation;
+    self->follow_distance = data->follow_distance;
+    self->follows_target = data->follows_target;
+    self->turn = int16_t(data->turn);
     entity->flags_50c |= AIEntity::FollowsWay;
-    self->unknown_e8 = 1;
+    self->follows_way = 1;
     if (entity->flies()) entity->flags_50c |= AIEntity::FollowsSpline;
     if (self->way.count != -2) original::search_way(&self->way, 5000);
     self->state = Starts;
@@ -395,7 +395,7 @@ int MoveToPointAction::update(MoveToPointAction* self, AIEntity* entity, float) 
 int MoveToPointAction::end(MoveToPointAction* self, AIEntity* entity) {
     entity->flags_50c &= ~AIEntity::Moves;
     if (self->way.count == -2) original::stop_way_search(&self->way);
-    if (self->unknown_e8) entity->flags_50c &= ~AIEntity::FollowsWay;
+    if (self->follows_way) entity->flags_50c &= ~AIEntity::FollowsWay;
     entity->flags_50c &= ~AIEntity::FollowsSpline;
     entity->tasks->clear_movers();
     return 1;
@@ -434,8 +434,8 @@ void PatrolAction::prepare() {
     const int32_t level = original::alarm_level();
     original::watch_player();
     alarm = level;
-    unknown_20[0] = unknown_20[1] = unknown_20[2] = 0;
-    unknown_2c = 0;
+    last_path_place[0] = last_path_place[1] = last_path_place[2] = 0;
+    cleared_2c = 0;
 }
 static void* patrol_animation(const PatrolAction* self, AIEntity* entity) {
     if (self->alarm >= 1) return original::find_animation(name_hash(entity->definition->animation_set, ".search.moveForward"));
@@ -475,8 +475,8 @@ int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
     self->pause = self->pause - x87(dt);
     Local<Vec> here;
     *here = entity->position();
-    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->unknown_20), 10);
-    const Vec way = difference(*original::path_place(self->path, t), *here);
+    const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->last_path_place), 10);
+    const Vec way = difference(*original::last_path_place(self->path, t), *here);
     const bool near = squared_zyx(way.x, way.y, way.z) <= 1;
     if (!self->on_path && near) {
         self->on_path = 1;
@@ -492,7 +492,7 @@ int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
                 if (to < 0) to = self->at_before + x87(0.100000001f);
             }
         }
-        Vec direction = difference(*original::path_place(self->path, to), *here);
+        Vec direction = difference(*original::last_path_place(self->path, to), *here);
         across(&direction, &entity->up, &direction);
         look_along(entity, direction);
         return 0;

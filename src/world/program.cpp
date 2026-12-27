@@ -1,3 +1,6 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
+#include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/character_proxy.h"
 #include "world/game_state.h"
@@ -19,7 +22,7 @@ bool reads_files(uint32_t mode) { return int32_t(mode) >= 0 && (mode <= Mode::Cu
 void delete_object(addr object) { if (object) port::virtual_call<void>(guest::ptr(object), 0, 1); }
 void end_what_a_mode_leaves() {
     if (int32_t(mode()) >= 0 && mode() <= Mode::CutScene) {
-        old::forget_sounds_of_mode();
+        forget_sounds_of_mode();
         reset_subtitles();
     }
     old::end_all_scenes();
@@ -46,12 +49,11 @@ void begin_reading(uint32_t mode) {
     LoaderManager* const files = LoaderManager::create();
     auto* const xml = guest::ptr<GameXmlLoader>(old::xml_loader_place());
     LoaderManager::join(files, xml ? reinterpret_cast<Loader*>(xml->loader) : nullptr);
-    old::load_sounds_of_mode();
+    load_sounds_of_mode();
     old::start_script_scope();
     create_effect_loaders();
     create_subtitle_loader();
-    addr* const ears = old::new_ears_of_pad(0);
-    *ears = port::virtual_call<addr>(guest::ptr(old::camera()), 6);
+    new_ears_of_pad(0)->objects[0] = port::virtual_call<addr>(guest::ptr(old::camera()), 6);
 }
 void end_reading(uint32_t mode) {
     old::program_reads_files() = 0;
@@ -60,9 +62,9 @@ void end_reading(uint32_t mode) {
     delete_effect_loaders();
     GameXmlLoader::end();
     LoaderManager::end();
-    old::finish_sounds_of_mode();
+    finish_sounds_of_mode();
     delete_subtitle_loader();
-    reinterpret_cast<uint8_t*>(old::ears_of_pad(0))[0x29] |= 2;
+    reinterpret_cast<uint8_t*>(ears_of_pad(0))[0x29] |= 2;
 }
 void change_mode(uint32_t to) {
     if (end_mode()) old::end_draw_heap();
@@ -84,7 +86,7 @@ int step_program(float dt) {
     if (flags & MeasuresTime) {
         const char* const level = short_name_of_level(old::level_kind());
         if (flags & StartsTimeLog) {
-            old::start_time_log(old::formatted(text::kTimeLog, level), 0);
+            StepLog::start(old::formatted(text::kTimeLog, level), 0);
             flags &= ~StartsTimeLog;
         }
         float& rest = old::time_to_quit();
@@ -98,7 +100,7 @@ int step_program(float dt) {
             rest = left;
             if (left < 0) {
                 old::asks_for_menu() = 1;
-                old::end_time_log();
+                StepLog::finish();
             }
         }
     }
@@ -110,7 +112,7 @@ int step_program(float dt) {
     const auto step = old::plain<int(float)>(old::program_modes()[mode()].step);
     if (mode() == Mode::FirstPicture) return step(dt);
     if (mode() != Mode::Movie) {
-        old::update_sounds(dt);
+        update_sounds(dt);
         update_subtitles(dt);
     }
     const int result = step(dt);
@@ -140,7 +142,7 @@ int step_first_picture(float dt) {
 }
 int begin_menu() {
     LoadingScreen* const screen = old::loading_screen();
-    old::begin_loading_screen(screen, text::kLoadingScreenFile, LevelNames::loading_picture(names_of_levels(), old::level_kind(), old::picture_name()), 1000, 0, 0);
+    LoadingScreen::begin(screen, text::kLoadingScreenFile, LevelNames::loading_picture(names_of_levels(), old::level_kind(), old::picture_name()), 1000, 0, 0);
     LoadingScreen::show(screen, 0, 0);
     LoaderManager::load(old::loader_manager().get(), text::kShellLoads, 0, 1);
     LoadingScreen::show(screen, 0, 0);
@@ -156,7 +158,7 @@ int step_menu(float dt) { return old::step_menu(dt); }
 void end_menu() { old::end_menu(); }
 void open_wanted_menu() {
     old::forget_wanted_sound();
-    if (old::shows_movies() && !guest::ref<Game>(objects_of_mode()).unknown_04) old::play_movie(second_text_of_level(), Mode::Menu, 0, 0, 0, 0);
+    if (old::shows_movies() && !guest::ref<Game>(objects_of_mode()).skips_movies) old::play_movie(second_text_of_level(), Mode::Menu, 0, 0, 0, 0);
     else ask_for_mode(Mode::Menu);
 }
 uint32_t movie_goes_on() {
@@ -198,7 +200,7 @@ void start_program(uint32_t count, addr words) {
     old::start_front_end();
     old::load_tuning(tuning_table(), text::kTuningFile, nullptr);
     prepare_pads();
-    old::start_sounds();
+    start_sounds();
     make_subtitle_lines();
     old::start_effect_pictures();
     old::frame_call_of_program() = old::add_frame_call(kPictureOrder, old::kUpdateEffectPictures, 0, kPictureKinds, old::kCoreFile, kLine);
@@ -247,7 +249,7 @@ void end_program() {
         old::program_text() = {};
     }
     forget_subtitle_lines();
-    old::end_sound_program();
+    end_sound_program();
     old::end_gui();
     old::end_hero_values();
     old::end_scene_effects();
@@ -268,7 +270,7 @@ zge::XmlScope* delete_scope(zge::XmlScope* s, uint32_t with_memory) {
 }
 void create_effect_loaders() {
     for (const old::ScopeClass& c : old::kEffectLoaders) {
-        auto* const s = guest::ptr<zge::XmlScope>(old::allocate_scope(sizeof(zge::XmlScope)));
+        auto* const s = guest::ptr<zge::XmlScope>(allocate_scope(sizeof(zge::XmlScope)));
         if (s) {
             s->table = old::kScopeTable;
             s->tag = c.tag;
@@ -363,7 +365,7 @@ void count_collected(uint8_t mission) {
     static constexpr Prize kPrizes[] = {{0x37, 3, 0xb, 0}, {0x23, 4, 7, 1}, {0x23, 5, 7, 2}};
     SavedGame& saved = game();
     const old::Collected& found = *old::collected();
-    const uint32_t hero = unknown_20_of_mission(nullptr, mission);
+    const uint32_t hero = hero_of_mission(nullptr, mission);
     const auto& before = saved.missions[int8_t(mission)];
     if (found.first > before.first) saved.firsts[hero] += uint8_t(found.first - before.first);
     if (found.second > before.second) saved.seconds[hero] += uint8_t(found.second - before.second);

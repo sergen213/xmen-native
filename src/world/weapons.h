@@ -13,14 +13,14 @@ struct SoundSource {                                       // xmen "SoundInstanc
 struct ProjectileWeapon {                                  // xmenProjectileWeaponAIComponent
     enum State : uint32_t { Hidden, Ready, FiresOnce, FiresBurst, FiresOn, Reloads, Pauses };
     addr table;
-    uint32_t unknown_04, shown, unknown_0c;
+    uint32_t always_1, shown, cleared_0c;
     Ptr<AIEntity> owner;
     float begin_time, end_time;                            // of an attack
-    uint32_t figure_name, unknown_20, bone_name;
+    uint32_t figure_name, second_name, bone_name;
     Ptr<AIEntity> target;
     addr figure, instance, bone, skeleton, muzzle_figure;  // the last one: when the weapon belongs to the figure of the owner
-    uint32_t unknown_40[2];
-    uint8_t unknown_48[4];
+    uint32_t cleared_40[2];
+    uint8_t cleared_48[4];
     uint32_t clip, most_ammunition;
     float reload_time, fire_time;
     uint32_t burst;
@@ -39,7 +39,7 @@ struct ProjectileWeapon {                                  // xmenProjectileWeap
     uint32_t does_not_lead, shoots_level;
     float speed;
     uint32_t projectile, damage;
-    uint32_t random_clip, attached, unknown_d4;
+    uint32_t random_clip, attached, muzzle_flash;
     uint32_t muzzle;                                       // bone; 0: half a metre below the owner's place
     Ptr<WeaponSounds> sounds;
     SoundSource sound;

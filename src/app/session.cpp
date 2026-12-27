@@ -4,6 +4,7 @@
 #include "game/settings_bridge.h"
 #include "havok/bindings.h"
 #include "heroes/bindings.h"
+#include "movement/bindings.h"
 #include "menus/bindings.h"
 #include "installer/mods.h"
 #include "port/coverage.h"
@@ -78,7 +79,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     const auto program = load("Xmen.exe", false);
     if (!program) return false;
     if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
-    for (const auto& tables : {zge::bindings(), world::bindings(), heroes::bindings(), menus::bindings()})
+    for (const auto& tables : {zge::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), menus::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
     havok::install();
     port::coverage_begin();

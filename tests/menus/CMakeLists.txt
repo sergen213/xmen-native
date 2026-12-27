@@ -6,7 +6,7 @@ if(sources)
 endif()
 # The game with a menu script of its own; needs a copy of the game, see scripts/port/menu_lab.sh. Built on request only.
 if(TARGET xmn_app)
-    add_executable(xmn_menu_lab EXCLUDE_FROM_ALL lab/lab.cpp ${PROJECT_SOURCE_DIR}/src/app/main.cpp)
+    add_executable(xmn_menu_lab EXCLUDE_FROM_ALL lab/lab.cpp lab/devices.cpp lab/key_page.cpp ${PROJECT_SOURCE_DIR}/src/app/main.cpp)
     target_link_libraries(xmn_menu_lab PRIVATE xmn_app)
     target_link_options(xmn_menu_lab PRIVATE LINKER:--wrap=_ZN3xmn4game16interface_updateEv)
 endif()
