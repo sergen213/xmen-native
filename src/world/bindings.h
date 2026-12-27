@@ -29,4 +29,5 @@ std::vector<std::span<const port::Binding>> mission_bindings();
 std::vector<std::span<const port::Binding>> game_bindings();
 std::vector<std::span<const port::Binding>> sound_bindings();
 std::vector<std::span<const port::Binding>> attack_bindings();
+std::vector<std::span<const port::Binding>> small_bindings();
 }

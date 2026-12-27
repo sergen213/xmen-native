@@ -38,7 +38,7 @@ constexpr ActionClass kAdvance{0x8cc704, 0x7ad618}, kAmbush{0x8cc728, 0x7bbad8},
     kFlyVertical{0, 0x7ad680}, kFlyDown{0x8cc8f8, 0x7ad6b4}, kMagicAttack{0x8cc96c, 0x7bbec8}, kMeleeAttack{0x8cc990, 0x7bbf18}, kMoveToPoint{0x8cca30, 0x7bc044},
     kPatrol{0x8cca9c, 0x7bc0d4}, kPlayAnim{0x8ccac0, 0x7bc190}, kRangedAttack{0x8ccae4, 0x7bc1dc}, kSearch{0x8ccb08, 0x7bc22c}, kSpawn{0x8ccb2c, 0x7bc294},
     kTakeDamage{0x8ccb50, 0x7bc2e4}, kTeleport{0x8ccb74, 0x7bc350}, kCircleLeft{0x8ccb98, 0x7bc39c}, kCircleRight{0x8ccbbc, 0x7bc3f8}, kDeath{0x8ccbf8, 0x7bc454},
-    kReload{0x8ccd00, 0x7bc654}, kIdle{0x8ccd48, 0x7adc3c}, kWalk{0x8ccdf0, 0x7bc728}, kFlyWaypoints{0x8cce14, 0x7bc7e4};
+    kRagdollDeath{0x8cccd0, 0x7bc588}, kReload{0x8ccd00, 0x7bc654}, kIdle{0x8ccd48, 0x7adc3c}, kWalk{0x8ccdf0, 0x7bc728}, kFlyWaypoints{0x8cce14, 0x7bc7e4};
 
 constexpr port::Binding kClasses[] = {
     function<&create<kAdvance, AdvanceAction>>(0x4d3ef0, "world::AdvanceAction::create"),
@@ -173,6 +173,11 @@ constexpr port::Binding kPlay[] = {
     method<&TakeDamageAction::update>(0x5344b0, "world::TakeDamageAction::update"),
     method<&TakeDamageAction::end>(0x5342e0, "world::TakeDamageAction::end"),
     method<&TakeDamageAction::event>(0x534400, "world::TakeDamageAction::event"),
+    function<&create<kRagdollDeath, RagdollDeathAction>>(0x4d3e50, "world::RagdollDeathAction::create"),
+    method<&construct<kRagdollDeath, RagdollDeathAction>>(0x5358a0, "world::RagdollDeathAction::construct"),
+    method<&delete_action<kRagdollDeath>>(0x535d80, "world::RagdollDeathAction::destroy"),
+    method<&RagdollDeathAction::start>(0x5358c0, "world::RagdollDeathAction::start"),
+    method<&RagdollDeathAction::update>(0x535970, "world::RagdollDeathAction::update"),
     method<&DeathAction::start>(0x534f70, "world::DeathAction::start"),
     method<&DeathAction::update>(0x534e30, "world::DeathAction::update"),
 };

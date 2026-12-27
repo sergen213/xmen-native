@@ -60,10 +60,10 @@ uint32_t SilverSamurai::message(SilverSamurai* e, uint32_t name, void* data) {
     set_state_of(e, name_hash(0, "Mode3Ended"));
     return 1;
 }
-int SilverSamurai::hurt(addr interface, Damage* damage, uint32_t unknown) {
+int SilverSamurai::hurt(addr interface, Damage* damage, uint32_t result) {
     auto* const e = guest::ptr<SilverSamurai>(interface - offsetof(AIEntity, damage_interface));
     if (e->state == kMode2) set_state_of(e, kMode1a);
-    return damage_entity(interface, damage, unknown);
+    return damage_entity(interface, damage, result);
 }
 int SilverSamurai::react(SilverSamurai* e, ReactionSet* set, const Damage* damage, uint32_t shown) {
     if (e->state >= kMode1a && e->state <= kMode1b && health_of(e) < e->wounded_below) {
@@ -292,8 +292,8 @@ void GiantSentinel::part_was_hit(GiantSentinel* e, void* part, const Damage* dam
         deadly->impact = to_ptr(&*impact);
         impact->animation = {text::kImpactLight.at};
         impact->death_animation = {text::kDeathLight.at};
-        impact->unknown_10 = 3;
-        impact->unknown_40 = 1;
+        impact->always_3 = 3;
+        impact->always_1 = 1;
         port::virtual_call<int>(&e->damage_interface, 0, &*deadly, 0);
         return;
     }

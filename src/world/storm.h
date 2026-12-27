@@ -14,7 +14,7 @@ struct Storm : AnimObject {
     uint32_t states[kLevels];
     float times[kLevels];
     uint32_t data[kLevels][8];
-    uint32_t unknown_170[4];
+    uint32_t cleared_170[4];
     Vec first_place;
     uint32_t unknown_190[4];
     Matrix first_axes;

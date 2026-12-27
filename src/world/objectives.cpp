@@ -1,3 +1,6 @@
+#include "world/music.h"
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/target.h"
 #include "world/level_things.h"
 #include "world/objectives.h"
@@ -590,8 +593,8 @@ void update_play(ObjectiveManager* m) {
 }
 void tell_all(uint32_t message) { old::send_to_all(old::named_objects(), message, nullptr); }
 void play_end_directors(uint32_t director, const OriginalText& of_level) {
-    old::end_music(0, 0, -1);
-    old::end_sounds(0, 0, -1);
+    fade_speech(0, 0, -1);
+    fade_effects(0, 0, -1);
     play_director(director, 1);
     play_director(name_hash(0, old::format_text_of_text(of_level, old::name_of_level(old::levels(), old::level_kind()))), 1);
 }
@@ -671,7 +674,7 @@ void update_victory(ObjectiveManager* m, float dt) {
         old::end_step() = 3;
         return;
     case 2:
-        if (old::somebody_speaks() && m->time_after_end < kLongestSpeech && !presses()) return;
+        if (music_plays() && m->time_after_end < kLongestSpeech && !presses()) return;
         if (m->won) old::close_victory();
         old::leave_level(1);
         ++old::end_step();

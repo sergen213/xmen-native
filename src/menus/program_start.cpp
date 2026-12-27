@@ -1,5 +1,6 @@
 // Start and end of the program.
 #include "menus/original_program.h"
+#include "world/engine_hooks.h"
 #include "zge/engine.h"
 #include "zge/memory.h"
 #include "zge/render_buffers.h"
@@ -146,12 +147,13 @@ int split_arguments(char (*to)[128], uint32_t* count, char* text) {
     constexpr const char* kBetween = " ,\t\n";
     std::strcpy(to[0], "default.xbe");                       // the program itself, as on the console
     *count = 1;
-    for (char* part = std::strtok(text, kBetween); part; part = std::strtok(nullptr, kBetween)) std::strcpy(to[(*count)++], part);
+    char* rest = nullptr;
+    for (char* part = strtok_r(text, kBetween, &rest); part; part = strtok_r(nullptr, kBetween, &rest)) std::strcpy(to[(*count)++], part);
     return 1;
 }
 int start_engine(const char*, uint32_t width, uint32_t height, uint32_t of_host) {
     original::first_matrix() = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
-    original::install_memory();
+    world::install_memory_hooks();
     start_state();
     original::EngineState& e = original::engine();
     e.wanted_width = width, e.wanted_height = height, e.wanted_unknown = of_host, e.window = original::window();
@@ -174,13 +176,13 @@ int start_engine(const char*, uint32_t width, uint32_t height, uint32_t of_host)
     }
     if (!original::start_films()) return give_up();
     e.pictures = 0;
-    if (original::begin_program(count, list->data())) return 1;
-    original::finish_program();
+    if (world::begin_program(count, guest::to_guest(list->data()))) return 1;
+    world::finish_program();
     return give_up();
 }
 void end_engine() {
     if (host_options().before_end) host_options().before_end();
-    original::finish_program();
+    world::finish_program();
     original::end_films();
     zge::end_engine();
     release_device();

@@ -8,16 +8,21 @@
 #include <limits>
 
 namespace xmn::world {
-CastRay::CastRay() {
-    hits_->table = original::kRayHitsTable;
-    hits_->until = 1;
-    hits_->hits = to_ptr(hits_->own);
-    hits_->capacity = RayHits::kForeignMemory | RayHits::kOwn;
-    for (RayHit& h : hits_->own) h.part = 1;
+RayHits* RayHits::construct(RayHits* r) {
+    r->table = original::kRayHitsTable;
+    r->until = 1;
+    r->hits = to_ptr(r->own);
+    r->count = 0;
+    r->capacity = kForeignMemory | kOwn;
+    for (RayHit& h : r->own) h.part = 1, h.body = 0;
+    return r;
 }
-CastRay::~CastRay() {
-    if (!(hits_->capacity & RayHits::kForeignMemory)) original::release_physics(hits_->hits.value, (hits_->capacity & RayHits::kCapacity) * sizeof(RayHit));
+void RayHits::destruct(RayHits* r) {
+    if (!(r->capacity & kForeignMemory)) original::release_physics(r->hits.value, (r->capacity & kCapacity) * sizeof(RayHit));
+    r->table = original::kNoRayHitsTable;
 }
+CastRay::CastRay() { RayHits::construct(&*hits_); }
+CastRay::~CastRay() { RayHits::destruct(&*hits_); }
 void CastRay::cast() {
     hits_->count = 0;
     hits_->until = 1;

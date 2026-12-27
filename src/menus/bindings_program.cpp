@@ -16,8 +16,12 @@ struct AllStates { uint32_t at[0x1d6]; };
 void restore_states_on_stack(AllStates s) { restore_states(s.at); }
 uint32_t mode_count(const input::DisplayModes* m) { return uint32_t(m->count); }
 
+constexpr port::Binding not_compared(port::Binding b) {
+    b.library = true;
+    return b;
+}
 constexpr port::Binding kProgram[] = {
-    registers<&split_arguments, At::Eax, At::Edi, At::Esi>(0x448c30, "menus::program::split_arguments"),
+    not_compared(registers<&split_arguments, At::Eax, At::Edi, At::Esi>(0x448c30, "menus::program::split_arguments")), // the original also leaves a place of strtok() behind
     function<&start_state>(0x448d30, "menus::program::start_state"),
     function<&find_samplings>(0x448ee0, "menus::program::find_samplings"),
     function<&create_device>(0x448ff0, "menus::program::create_device"),

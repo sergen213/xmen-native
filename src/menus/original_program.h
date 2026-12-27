@@ -97,7 +97,5 @@ inline addr& device_semaphore() { return guest::ref<addr>(0x4aaf464); } // while
 struct Clock { uint8_t is_step, padding[3]; float start; uint32_t run_time; };
 inline Clock& clock() { return guest::ref<Clock>(0x4ab6b44); }
 inline zge::Matrix& first_matrix() { return guest::ref<zge::Matrix>(0x49cf340); }
-inline constexpr auto install_memory = plain<void()>(0x4d7d50), finish_program = plain<void()>(0x4d7ee0);
-inline constexpr auto begin_program = plain<int(uint32_t count, const Ptr<const char>* arguments)>(0x4d7d90);
 inline constexpr auto start_films = plain<int()>(0x4b80f0), end_films = plain<int()>(0x4b81f0), update_films = plain<int()>(0x4b7aa0);
 } // namespace xmn::menus::program::original
