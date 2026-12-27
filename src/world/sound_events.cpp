@@ -518,10 +518,14 @@ StealthEvent* StealthEvent::construct(StealthEvent* e, addr track, float frame, 
     e->seconds = seconds, e->goal = goal;
     return e;
 }
-StealthEvent* StealthEvent::read(addr track, zge::XmlDocument* xml) {
-    const uint32_t name = name_in(xml, "event");
-    const float frame = frame_in(xml), goal = read_sound_number(xml, "targetStealthFactor", 0, nullptr), seconds = read_sound_number(xml, "duration", 0, nullptr);
-    return construct(new_event<StealthEvent>(), track, frame, name, goal, seconds);
+StealthEvent* StealthEvent::read(addr track, zge::XmlDocument* xml) { // not a step of the sound: it reads its attributes directly
+    port::Temporary<uint32_t> name;
+    port::Temporary<float> frame, goal, seconds;
+    zge::read_name(xml, "event", 0, &*name, nullptr);
+    zge::read_range(xml, "frame", 0, &*frame, nullptr);
+    zge::read_range(xml, "targetStealthFactor", 0, &*goal, nullptr);
+    zge::read_range(xml, "duration", 0, &*seconds, nullptr);
+    return construct(new_event<StealthEvent>(), track, *frame, *name, *goal, *seconds);
 }
 void StealthEvent::fire(StealthEvent* e, addr) { old::fade_hero_to(e->goal, e->seconds); }
 } // namespace xmn::world
