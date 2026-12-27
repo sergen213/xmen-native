@@ -7,14 +7,14 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitive = 81, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, SetStreamSource = 100, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, CreateTexture = 23, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitive = 81, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, SetStreamSource = 100, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
     return port::Original<int(addr, A...)>::call(ref<addr>(ref<addr>(device) + m * 4), port::Convention::Stdcall, device, args...);
 }
 uint32_t& remembered(uint32_t s) { return ref<uint32_t>(original::kDeviceStates + s * 4); }
-enum ObjectMethod : uint32_t { Release = 2, Lock = 11, Unlock = 12 };
+enum ObjectMethod : uint32_t { Release = 2, Lock = 11, Unlock = 12, LockRect = 19, UnlockRect = 20 };
 template <class... A> int call_object(addr object, ObjectMethod m, A... args) {
     return port::Original<int(addr, A...)>::call(ref<addr>(ref<addr>(object) + m * 4), port::Convention::Stdcall, object, args...);
 }
@@ -58,6 +58,16 @@ Viewport viewport() {
     return *room;
 }
 void set_transform(uint32_t type, const Matrix* m) { call(SetTransform, type, m); }
+bool create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t format, guest::addr* t) {
+    constexpr uint32_t kManaged = 1;
+    return call(CreateTexture, width, height, levels, 0u, format, kManaged, t, 0u) >= 0;
+}
+Rows lock_level(guest::addr t, uint32_t level) {
+    const port::Temporary<Rows> rows;
+    call_object(t, LockRect, level, &*rows, 0u, 0u);
+    return *rows;
+}
+void unlock_level(guest::addr t, uint32_t level) { call_object(t, UnlockRect, level); }
 bool create_vertex_shader(guest::addr code, guest::addr* shader) { return call(CreateVertexShader, code, shader) >= 0; }
 bool create_pixel_shader(guest::addr code, guest::addr* shader) { return call(CreatePixelShader, code, shader) >= 0; }
 bool create_vertex_declaration(guest::addr elements, guest::addr* declaration) { return call(CreateVertexDeclaration, elements, declaration) >= 0; }
