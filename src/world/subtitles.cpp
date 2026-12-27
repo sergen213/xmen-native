@@ -55,8 +55,8 @@ const char* next_word(const char* p, Ptr<const char>* end) {
 }
 void make_subtitle_lines() { for (uint32_t i = 0; i < kLines; ++i) put_last(unused(), &old::subtitle_lines()[i]); }
 void forget_subtitle_lines() { for (Link* ring : {&unused(), &active()}) ring->next = ring->previous = to_ptr(ring); }
-SubtitleStyle* find_style(SubtitleStyle* styles, const uint32_t* name, const int32_t* count) {
-    SubtitleStyle* const end = styles + *count;
+SubtitleStyle* find_style(SubtitleStyle* styles, uint32_t count, const uint32_t* name) {
+    SubtitleStyle* const end = styles + count;
     SubtitleStyle* const s = std::lower_bound(styles, end, *name, [](const SubtitleStyle& a, uint32_t b) { return a.name < b; });
     return s != end && s->name == *name ? s : nullptr;
 }
@@ -130,8 +130,8 @@ void say_subtitle(uint32_t name, uint32_t begins) {
         old::copy_some_text(line->letters, start, std::min(length, SubtitleLine::kLetters));
         line->letters[length] = 0;
         line->name = name;
-        const int32_t& styles = old::subtitle_style_count();
-        const SubtitleStyle* const style = styles ? find_style(old::subtitle_styles(), &name, &styles) : nullptr;
+        const auto styles = uint32_t(old::subtitle_style_count());
+        const SubtitleStyle* const style = styles ? find_style(old::subtitle_styles(), styles, &name) : nullptr;
         line->style = style ? *style : *old::usual_subtitle_style();
         const x87 by_words = std::max(x87(1), words * x87(kSecondsOfWord));
         const bool is_whole = !*end && !count;
