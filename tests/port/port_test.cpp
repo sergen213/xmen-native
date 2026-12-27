@@ -670,6 +670,13 @@ void cursor_now(Call& c) {
     ref<uint32_t>(c.args[1]) = g_cursor += 10;             // goes on between two questions
     c.r.eax = 0;
 }
+addr g_samples_under_lock;
+void lock_all(Call& c) {
+    g_reached_sound.push_back("lock");
+    ref<addr>(c.args[3]) = g_samples_under_lock;
+    ref<uint32_t>(c.args[4]) = 16;
+    c.r.eax = 0;
+}
 addr g_sound;                                              // the object
 struct FakeSound {
     static inline addr table = 0;
@@ -678,6 +685,8 @@ struct FakeSound {
             table = alloc(24 * 4);
             for (uint32_t i = 0; i < 24; ++i) ref<addr>(table + i * 4) = make_thunk("other", &heard<0>, 4);
             ref<addr>(table + 9 * 4) = make_thunk("status", &cursor_now, 8);
+            ref<addr>(table + 11 * 4) = make_thunk("lock", &lock_all, 32);
+            ref<addr>(table + 19 * 4) = make_thunk("unlock", &heard<4>, 20);
             ref<addr>(table + 12 * 4) = make_thunk("play", &heard<3>, 16);
             ref<addr>(table + 15 * 4) = make_thunk("volume", &heard<1>, 8);
         }
@@ -691,7 +700,7 @@ struct FakeSound {
     ~FakeSound() { port::compare_sound_calls(nullptr); }
 };
 struct Said { uint32_t slot; std::vector<uint32_t> arguments; };
-addr says(const std::vector<Said>& calls) {                // as tells(), then mov eax,1; ret
+addr says(const std::vector<Said>& calls, const std::vector<uint8_t>& then = {}) { // as tells(), `then`, mov eax,1; ret
     std::vector<uint8_t> b;
     const auto word = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back(uint8_t(v >> i * 8)); };
     for (const Said& t : calls) {
@@ -700,6 +709,7 @@ addr says(const std::vector<Said>& calls) {                // as tells(), then m
         for (const uint8_t v : {0x50, 0x8b, 0x08, 0xff, 0x91}) b.push_back(v);
         word(t.slot * 4);
     }
+    b.insert(b.end(), then.begin(), then.end());
     for (const uint8_t v : {0xb8, 1, 0, 0, 0, 0xc3}) b.push_back(v);
     const addr a = alloc_code(b.size());
     std::memcpy(ptr(a), b.data(), b.size());
@@ -731,6 +741,33 @@ TEST_F(Compare, CallsOfDirectSound) {
     expect_unheard<&says_too_little>(original(), once);
     expect_unheard<&says_in_another_order>(original(), once);
     expect_unheard<&says_another_number>(original(), once);
+}
+void fill_under_lock(uint8_t last) {
+    say(11, 0u, 16u, g_answer, g_answer + 4, 0u, 0u, 0u);
+    std::memset(ptr(ref<addr>(g_answer)), 7, 15);
+    ref<uint8_t>(ref<addr>(g_answer) + 15) = last;
+    say(19, ref<addr>(g_answer), 16u, 0u, 0u);
+}
+int fills_the_same(int*) { fill_under_lock(7); return 1; }
+int fills_one_byte_wrong(int*) { fill_under_lock(8); return 1; }
+TEST_F(Compare, BytesUnderALockOfDirectSoundAreCompared) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    g_samples_under_lock = alloc(16);
+    const addr at = g_samples_under_lock;
+    std::vector<uint8_t> fill;                             // mov dword [at+i],07070707h
+    for (uint32_t i = 0; i < 4; ++i) {
+        fill.insert(fill.end(), {0xc7, 0x05});
+        for (uint32_t k = 0; k < 4; ++k) fill.push_back(uint8_t((at + i * 4) >> (k * 8)));
+        fill.insert(fill.end(), 4, 7);
+    }
+    const auto original = [&] { return says({{11, {0, 16, g_answer, g_answer + 4, 0, 0, 0}}, {19, {at, 16, 0, 0}}}, fill); };
+    const auto use = [&](addr f) { std::memset(ptr(at), 0, 16); thiscall(f, alloc(64)); };
+    const Counts same = compare<&fills_the_same>(original(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(compare<&fills_one_byte_wrong>(original(), use).different, 1u);
+    EXPECT_EQ(ref<uint8_t>(at + 15), 7u);                  // the buffer keeps the bytes of the original
 }
 int plays_and_asks(int*) { say(12, 0u, 0u, 1u); say(9, g_answer); return 1; }
 TEST_F(Compare, AnswerThatDependsOnAWrittenCallEndsTheComparison) {
