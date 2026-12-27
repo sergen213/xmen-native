@@ -16,7 +16,7 @@ using namespace guest;
 namespace {
 struct Slot { uint32_t index, arguments; const char* name; bool of_buffer = false; }; // arguments without the object itself
 constexpr Slot kSlots[] = { // IDirect3DDevice9
-    {43, 6, "Clear"}, {44, 2, "SetTransform"}, {47, 1, "SetViewport"}, {49, 1, "SetMaterial"}, {51, 2, "SetLight"}, {53, 2, "LightEnable"}, {57, 2, "SetRenderState"}, {65, 2, "SetTexture"},
+    {21, 3, "SetGammaRamp"}, {43, 6, "Clear"}, {44, 2, "SetTransform"}, {47, 1, "SetViewport"}, {49, 1, "SetMaterial"}, {51, 2, "SetLight"}, {53, 2, "LightEnable"}, {57, 2, "SetRenderState"}, {65, 2, "SetTexture"},
     {67, 3, "SetTextureStageState"}, {69, 3, "SetSamplerState"}, {81, 3, "DrawPrimitive"}, {82, 6, "DrawIndexedPrimitive"}, {83, 4, "DrawPrimitiveUP"}, {84, 8, "DrawIndexedPrimitiveUP"},
     {87, 1, "SetVertexDeclaration"}, {89, 1, "SetFVF"}, {92, 1, "SetVertexShader"}, {94, 3, "SetVertexShaderConstantF"}, {96, 3, "SetVertexShaderConstantI"}, {98, 3, "SetVertexShaderConstantB"},
     {100, 4, "SetStreamSource"}, {104, 1, "SetIndices"}, {107, 1, "SetPixelShader"}, {109, 3, "SetPixelShaderConstantF"}, {111, 3, "SetPixelShaderConstantI"}, {113, 3, "SetPixelShaderConstantB"},
@@ -67,6 +67,7 @@ uint32_t vertices(uint32_t type, uint32_t primitives) {
 // Which arguments point to data, and how much of it.
 template <class F> void each_pointer(uint32_t slot, const uint32_t* a, F f) {
     switch (slot) {
+    case 21: f(2, 3 * 256 * 2); break;
     case 43: f(1, a[0] * 16); break;
     case 44: f(1, 64); break;
     case 47: f(0, 24); break;
