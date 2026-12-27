@@ -506,15 +506,21 @@ void Property::interpolate_number(Slot* in, ScriptReader* r) {
     Slot::set_number((to - from) * part + from);
 }
 void Property::interpolate_colour(Slot* in, ScriptReader* r) {
+    // Parts that the script does not give: the original mixes what is on its stack. For a property that is not there, `je` at 0x4a51b8 and
+    // 0x4a52a7 leaves out the store to [esp + 8] and [esp + 0xc]; a token of another kind leaves out the store of its byte.
+    bool is_unset[4] = {};
     const auto next = [&](Colour* to) {
         if (r->here().is_name()) {
             if (Slot* const s = r->find_path(in)) *to = s->colour();
+            else std::ranges::fill(is_unset, true);
             return;
         }
-        for (uint8_t* const p : {&to->red, &to->green, &to->blue, &to->alpha}) {
+        uint8_t* const parts[] = {&to->red, &to->green, &to->blue, &to->alpha};
+        for (uint32_t i = 0; i < std::size(parts); ++i) {
             const Token& t = r->next();
-            if (t.kind == Token::Whole) *p = uint8_t(t.whole);
-            else if (t.kind == Token::Number) *p = uint8_t(int32_t(t.number));
+            if (t.kind == Token::Whole) *parts[i] = uint8_t(t.whole);
+            else if (t.kind == Token::Number) *parts[i] = uint8_t(int32_t(t.number));
+            else is_unset[i] = true;
         }
     };
     Colour from{}, to{};
@@ -524,6 +530,10 @@ void Property::interpolate_colour(Slot* in, ScriptReader* r) {
     next_number(in, r, &part);
     const auto mixed = [part](uint8_t a, uint8_t b) { return uint8_t(int32_t(float(x87(int32_t(b) - a) * part + a))); };
     Slot::set_colour({mixed(from.red, to.red), mixed(from.green, to.green), mixed(from.blue, to.blue), mixed(from.alpha, to.alpha)});
+    if (is_fixed() || table != original::kColourTable) return;
+    Colour& value = static_cast<ColourProperty*>(this)->value;
+    uint8_t* const parts[] = {&value.red, &value.green, &value.blue, &value.alpha};
+    for (uint32_t i = 0; i < std::size(parts); ++i) if (is_unset[i]) port::garbage(parts[i], 1);
 }
 void Property::interpolate_vector(Slot* in, ScriptReader* r) {
     zge::Vector numbers{};                                  // of the last three in the script

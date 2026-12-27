@@ -101,5 +101,6 @@ exact instead of excusing it, with the tools in `port/port.h`:
 **Pictures.** The logs and the comparison of memory do not see everything that a player sees: a wrong light direction, for example, changes neither. After
 changes in the scene, lights, effects, menus or drawing, compare pictures of the same step with `XMN_PORT=native` and `XMN_PORT=original` on the software
 driver (`shot` in a script with `--lockstep`, or `scripts/parity/parity.py`) in at least three levels.
+`XMN_PORT=original` is a test mode: it has no placement for wide windows and no forced subtitles, which now are options of the rewritten menus. Compare wide pictures with an earlier build.
 
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.
