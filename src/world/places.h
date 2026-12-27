@@ -9,18 +9,19 @@ struct Places {                                            // variables of the o
     uint32_t alarm_time, patrol_collected, patrol_count, unknown_0c;
     uint32_t occupied[kPatrol];
     Ptr<Vec> patrol[kPatrol];
-    NodeList unknown_1a0, cover;
+    NodeList flying, cover;
     uint32_t alarm;
     NodeList teleport;
 };
-static_assert(offsetof(Places, unknown_1a0) == 0x1a0 && offsetof(Places, teleport) == 0x1bc);
-struct AIPlaces { Ptr<NodeList> cover, unknown_4; };       // 0: not collected yet
+static_assert(offsetof(Places, flying) == 0x1a0 && offsetof(Places, teleport) == 0x1bc);
+struct AIPlaces { Ptr<NodeList> cover, flying; };       // 0: not collected yet
 
 AIPlaces* ai_places();                                     // the only one, created at the first call
 void destroy_ai_places();
 AIPlaces* construct_places(AIPlaces*);
 void destruct_places(AIPlaces*);
 Ptr<CoverNode>* cover_places(AIPlaces*);
+Ptr<CoverNode>* flying_places(AIPlaces*);                  // where Storm waits
 int collect_patrol_place(Vec* node, void*);
 Vec* find_patrol_place(AIPlaces*, const Vec* from, float least, float most);
 int occupy_patrol_place(AIPlaces*, Vec*);

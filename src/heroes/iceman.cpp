@@ -11,7 +11,6 @@ struct IceTuning {
     static constexpr original::Tuning<float> trail_fast{0x8c5260}, trail_slow{0x8c5278}; // widths
     static constexpr original::Tuning<float> healing_delay{0x8c5290}, least_speed{0x8c8134}, speed_points{0x8c814c};
 };
-port::addr part(Commands* c, uint32_t offset) { return guest::to_guest(c) + offset; }
 }
 
 void Iceman::make_commands() {
@@ -53,8 +52,8 @@ void Iceman::play_flight() {
     original::unknown_403570(model());
 }
 void Iceman::unknown_75() {
-    original::unknown_5b4fd0(part(own_commands.get(), 0x928));
-    original::unknown_5b4fd0(part(own_commands.get(), 0xa0c));
+    static_cast<IcemanCommands*>(own_commands.get())->target_picture.hide();
+    static_cast<IcemanCommands*>(own_commands.get())->reticle_picture.hide();
 }
 x87 signed_power(float base, float exponent) {
     static const volatile float kMinus = -1;       // a real multiplication: it rounds, a change of the sign would not

@@ -25,19 +25,14 @@ template <class T> Ptr<T> make_array_of(uint32_t count) {
     return keep(all);
 }
 template <class T> uint32_t length_of(const T* all) { return guest::ref<uint32_t>(guest::to_guest(all) - 4); }
-void delete_particles(const Ptr<ParticleEffect>& all) {
-    if (!all) return;
-    if (length_of(all.get())) port::virtual_call<void>(all.get(), 0, 3u);
-    else zge::operator_delete(guest::ptr<void>(guest::to_guest(all.get()) - 4));
-}
 void put(Vector* to, const Vector& v) {
     to->x = v.x;
     to->y = v.y;
     to->z = v.z;
 }
 struct Direction { float x, y; x87 z; };           // the third number is not rounded in between
-Direction direction_of(const Vector& v) {
-    const x87 length = zge::square_root(x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x);
+Direction direction_of(const Vector& v, x87 exact_z) {
+    const x87 length = zge::square_root(exact_z * v.z + x87(v.y) * v.y + x87(v.x) * v.x);
     if (length == 0) {
         Vector to{};
         const Vector one{1, 1, 1, 1};
@@ -48,6 +43,7 @@ Direction direction_of(const Vector& v) {
     const x87 part = kOne / length;
     return {float(part * v.x), float(part * v.y), part * v.z};
 }
+Direction direction_of(const Vector& v) { return direction_of(v, v.z); }
 void add(Vector* to, const Direction& d, float distance) {
     to->x = float(x87(d.x) * distance + to->x);
     to->y = float(x87(d.y) * distance + to->y);
@@ -68,6 +64,21 @@ Director* start_scene_named(uint32_t name, Hero* at) {
 void play_smoke_event(Hero* h, uint32_t name, uint32_t picture) { effects_of(h)->play_event(name, h->model(), guest::ptr<Ptr<uint8_t>>(picture), 0); }
 }
 
+Ptr<ParticleEffect> make_teleport_bursts() {
+    const Ptr<ParticleEffect> bursts = make_array_of<ParticleEffect>(std::size(kBursts));
+    for (uint32_t i = 0; i < std::size(kBursts); ++i) {
+        ParticleEffect& b = bursts.get()[i];
+        b.load(zge::name_hash(0, kBursts[i]), nullptr);
+        b.show(1);
+        b.set_count(0);
+    }
+    return bursts;
+}
+void delete_particles(const Ptr<ParticleEffect>& all) {
+    if (!all) return;
+    if (length_of(all.get())) port::virtual_call<void>(all.get(), 0, 3u);
+    else zge::operator_delete(guest::ptr<void>(guest::to_guest(all.get()) - 4));
+}
 TeleportSmoke* TeleportSmoke::create() {
     flags = 0;
     time = 0;
@@ -77,13 +88,7 @@ TeleportSmoke* TeleportSmoke::create() {
     hero = {};
     particles = make_array_of<ParticleEffect>(std::size(kParticles));
     for (uint32_t i = 0; i < std::size(kParticles); ++i) particles.get()[i].load_definition(zge::name_hash(0, kParticles[i]), nullptr, 1);
-    bursts = make_array_of<ParticleEffect>(std::size(kBursts));
-    for (uint32_t i = 0; i < std::size(kBursts); ++i) {
-        ParticleEffect& b = bursts.get()[i];
-        b.load(zge::name_hash(0, kBursts[i]), nullptr);
-        b.show(1);
-        b.set_count(0);
-    }
+    bursts = make_teleport_bursts();
     if (const uint32_t mesh = find_mesh("PropDef_BamfDistort"_id)) {
         distortion = make_mesh_node(mesh, 5);
         if (distortion) {
@@ -128,13 +133,13 @@ void TeleportSmoke::update(float seconds) {
         show_node(distortion, 1, 1);
         Vector eye{};
         if (const Vector* const at = reinterpret_cast<Entity*>(the_camera())->position()) put(&eye, *at);
-        const Vector way{float(x87(eye.x) - place.x), float(x87(eye.y) - place.y), float(x87(eye.z) - place.z), 0};
-        const Direction d = direction_of(way);
+        const x87 far = x87(eye.z) - place.z;
+        const Direction d = direction_of({float(x87(eye.x) - place.x), float(x87(eye.y) - place.y), float(far), 0}, far);
         const StackObject<Vector> towards;
         put(towards.get(), {d.x, d.y, float(d.z), 0});
         Vector there = place;
+        matrix_along(&m, towards.get());           // makes it a unit vector once more
         add(&there, {towards->x, towards->y, towards->z}, SmokeTuning::distortion_distance);
-        matrix_along(&m, towards.get());
         put(&place, there);
         set_node_matrix(distortion, &m);
     }

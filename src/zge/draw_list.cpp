@@ -176,7 +176,10 @@ void add(DrawList* l, const DrawVertices* v) {
 }
 
 // ---- drawing --------------------------------------------------------------------------------------------------------------------
-void draw(const DrawList* l) { draw(l->buffers->both[l->second].get()); }
+void draw(const DrawList* l) {
+    static const bool skipped = port::skipped("zge::DrawList.draw"); // for comparisons without Direct3D
+    if (!skipped) draw(l->buffers->both[l->second].get());
+}
 void draw(DrawCommands* c) {
     rewind(c);
     const Matrix* where = nullptr;

@@ -13,12 +13,7 @@ namespace xmn::world {
 using zge::name_hash;
 namespace {
 constexpr uint32_t kStrength = 3;                          // pool of what an attack costs
-// The class has eight virtual tables: its own and those of the interfaces inside it.
-void set_tables(AIEntity* e, const addr (&tables)[8]) {
-    static constexpr uint32_t kPlaces[] = {0, 0x70, 0x74, 0x78, 0x4b0, 0x4b4, 0x4b8, 0x4bc};
-    for (uint32_t i = 0; i < 8; ++i) guest::ref<addr>(guest::to_guest(e) + kPlaces[i]) = tables[i];
-}
-void set_multiman_tables(AIEntity* e) { set_tables(e, original::kMultiManTables); }
+void set_multiman_tables(AIEntity* e) { set_enemy_tables(e, original::kMultiManTables); }
 HealthPools* pools_of(AIEntity* e) { return port::virtual_call<HealthPools*>(&e->damage_interface, 9); }
 bool is_dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
 bool is_split(AIEntity* e) { return e->call<int>(35) == 2 && !(e->flags_504 & AIEntity::HasSplit); }
@@ -47,6 +42,10 @@ void call_copy_back(AIEntity* copy) {
     copy->behaviors->mask = ~8u;
     copy->tasks->finish();
     HealthPools::protect(health_pools(copy), 1, 0);
+}
+void set_enemy_tables(AIEntity* e, const addr (&tables)[8]) {
+    static constexpr uint32_t kPlaces[] = {0, 0x70, 0x74, 0x78, 0x4b0, 0x4b4, 0x4b8, 0x4bc};
+    for (uint32_t i = 0; i < 8; ++i) guest::ref<addr>(guest::to_guest(e) + kPlaces[i]) = tables[i];
 }
 
 // ---- MultiMan
@@ -142,7 +141,7 @@ int damage_multiman(addr self, Damage* damage, uint32_t unknown) {
 Sabretooth* construct_sabretooth(Sabretooth* e, const char* name, const void* source) {
     construct_entity(e, name, source);
     e->flags_504 |= 8;
-    set_tables(e, original::kSabretoothTables);
+    set_enemy_tables(e, original::kSabretoothTables);
     e->wounds = e->hero_time = 0;
     e->healing = 1;
     e->phase = e->definition->name == name_hash(0, "Sbrtooth") ? 0 : 1;
@@ -197,6 +196,48 @@ void update_sabretooth(Sabretooth* e, float dt) {
         change_pool(health_pools(e), float(-(e->healing_factor * x87(e->healing) * number(11) * dt)), 2);
     update_entity(e, dt);
 }
+
+Sabretooth* create_sabretooth(const char* name, const void* source) {
+    auto* const e = guest::ptr<Sabretooth>(original::allocate(0x880));
+    return e ? construct_sabretooth(e, name, source) : nullptr;
+}
+Sabretooth* destroy_sabretooth(Sabretooth* e, uint32_t free) {
+    set_enemy_tables(e, original::kSabretoothTables);
+    destruct_entity(e);
+    if (free & 1) zge::operator_delete(e);
+    return e;
+}
+namespace {
+addr wolverine(Entity* target) { return guest::to_guest(original::cast<void>(target, original::kWolverineType)); }
+bool in_fury(addr hero) { return hero && guest::ref<uint8_t>(hero + 0xf34); }
+}
+int damage_sabretooth(addr interface, Damage* damage, uint32_t) {
+    auto* const e = guest::ptr<Sabretooth>(interface - offsetof(AIEntity, damage_interface));
+    if (in_fury(wolverine(e->target.get()))) damage->amount = original::fury_damage() * x87(damage->amount);
+    return damage_entity(interface, damage, 0);
+}
+int ask_sabretooth(Sabretooth* e, uint32_t question) {
+    constexpr uint32_t kUnbeaten = 0x800, kIsAngry = 0xed34ce9;
+    switch (question) {
+    case name_hash(0, "IsFuryMode"): return (e->flags_504 & kUnbeaten) != 0;
+    case name_hash(0, "FoeBlockTime"): return e->hero_time > 3;
+    case name_hash(0, "GoAggro"): {                        // when the hero is nearly dead
+        const addr hero = wolverine(e->target.get());
+        if (!hero) return 0;
+        void* const health = guest::ptr(hero + 0x28);
+        const float now = port::virtual_call<x87>(health, 1, 0);
+        return now / port::virtual_call<x87>(health, 2, 0) < 0.25f;
+    }
+    case kIsAngry: {
+        const bool fury = in_fury(wolverine(e->target.get()));
+        if (e->flags_504 & kUnbeaten || fury) e->flags_504 |= AIEntity::IgnoresAttacks;
+        else e->flags_504 &= ~AIEntity::IgnoresAttacks;
+        return 0;
+    }
+    default: return ask(e, question);
+    }
+}
+x87 slow_motion_of_sabretooth(Sabretooth* e) { return original::slow_motion(e->phase); }
 
 // ---- magic
 MagicAttack* construct_magic(MagicAttack* m, AIEntity* owner, uint32_t attack, uint32_t effect, uint32_t unknown_10, uint32_t unknown_14) {
