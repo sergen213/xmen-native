@@ -87,7 +87,7 @@ bool next(Queue& q, Msg* out, uint32_t lo, uint32_t hi, bool remove) {
 uint32_t PeekMessageA(Msg* out, uint32_t, uint32_t lo, uint32_t hi, uint32_t flags) {
     std::unique_lock k(g_mutex);
     Queue& q = g_queues[current_thread_id()];
-    // Without the focus the main loop 0x449ab0 only empties this queue, as fast as it can.
+    // Without the focus the main loop only empties this queue, as fast as it can.
     if (!g_focused && g_window.thread == current_thread_id() && q.posted.empty() && q.sent.empty()) g_cv.wait_for(k, std::chrono::milliseconds(10));
     run_sent(k, q);
     q.fresh = false;

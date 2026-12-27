@@ -23,9 +23,8 @@ bool lets_camera_through(uint32_t data_of_object) {
     return p && (has_property(p, kBits, kLetsCameraThrough) || has_property(p, kBits, kFades));
 }
 struct SphereWay { Way way; Contacts contacts; };
+// The tolerances of the way stay 0: the original (0x5c5900, 0x5c64c0) sets both to the smallest float and clears the whole way after that.
 uint32_t send_sphere(PhysicsObject* phantom, const Vector* from, SphereWay* w) {
-    static const float kSmallest = 1.1920929e-07f;
-    w->way.most_overlap = w->way.start_distance = kSmallest;
     w->contacts.begin();
     port::virtual_call<void>(phantom, 12, from, &w->way, &w->contacts, 0u);
     return uint32_t(std::max(w->contacts.found.count, 0));

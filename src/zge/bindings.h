@@ -25,5 +25,8 @@ std::vector<std::span<const port::Binding>> emitter_bindings();
 std::vector<std::span<const port::Binding>> material_bindings();
 std::vector<std::span<const port::Binding>> shader_bindings();
 std::vector<std::span<const port::Binding>> xbox_material_bindings();
+std::vector<std::span<const port::Binding>> drawable_bindings();
+std::vector<std::span<const port::Binding>> scene_bindings();
+std::vector<std::span<const port::Binding>> sound_bindings();
 std::vector<std::span<const port::Binding>> library_bindings();
 }

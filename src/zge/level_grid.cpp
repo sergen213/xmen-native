@@ -14,7 +14,7 @@ constexpr float kMargin = 0.001f;
 constexpr float kLargestLight = 20;                     // a wider one is only found this near
 constexpr int32_t kMostSectors = 512;                   // of one object
 constexpr uint32_t kAlwaysVisible = 0x40000000;         // GraphicObject::flags
-enum Mark : uint32_t { KnownMark = 0x80000, IsMark = 0x100000 }; // GraphicObject::unknown_04[0]
+enum Mark : uint32_t { KnownMark = 0x80000, IsMark = 0x100000 }; // GraphicObject::draw_flags
 
 Ptr<Sector>* place_of(const LevelGrid* g, int32_t x, int32_t y, int32_t z) { return &g->sectors.get()[(g->count[1] * x + y) * g->count[2] + z]; }
 template <class Do> void each_place(const LevelGrid* g, const SectorRange& r, Do run) {
@@ -152,12 +152,12 @@ void put_into_sectors(GraphicObject* o, uint32_t add) {
     sectors_of(&r, &o->box);
     const auto count = [](const auto& c) { return std::abs(c.to - c.from) + 1; };
     if (count(r.z) * count(r.y) * count(r.x) > kMostSectors) return;
-    if (!(o->unknown_04[0] & KnownMark)) {
-        o->unknown_04[0] |= KnownMark;
+    if (!(o->draw_flags & KnownMark)) {
+        o->draw_flags |= KnownMark;
         const char* const name = reinterpret_cast<const char*>(o) + 0x110;
-        if (!std::strncmp(name, "AISpawn", 7) || !std::strncmp(name, "Trigger_", 8)) o->unknown_04[0] |= IsMark;
+        if (!std::strncmp(name, "AISpawn", 7) || !std::strncmp(name, "Trigger_", 8)) o->draw_flags |= IsMark;
     }
-    if (!(o->unknown_04[0] & IsMark)) put_into_sectors(o, add, &r);
+    if (!(o->draw_flags & IsMark)) put_into_sectors(o, add, &r);
 }
 
 // ---- zones ------------------------------------------------------------------------------------------------------------

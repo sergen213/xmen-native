@@ -43,10 +43,8 @@ void set_values(Ptr<Buffer>* to, Buffer* b) {
     if (b) ++b->users;
 }
 void tell_material(void* m) {                            // that particles use it
-    const auto set = port::OriginalAt<void(void*, uint32_t, uint32_t, uint32_t), port::At::None, port::At::Ecx, port::At::Edx, port::At::Eax, port::At::Stack>{0x46ce30};
-    set(m, 5, 0, 0);
-    set(m, 13, 1, 0);
-    set(m, 14, 1, 0);
+    enum : uint32_t { WritesDepth = 5, Wrap = 13, WrapDown = 14 };
+    for (const auto& [state, value] : {std::pair{WritesDepth, 0u}, std::pair{Wrap, 1u}, std::pair{WrapDown, 1u}}) set_material_state(static_cast<Material*>(m), state, value, 0);
 }
 int32_t index_of_size(uint32_t bytes) {
     for (uint32_t i = 0; i < kSizeCount; ++i) if (bytes <= ref<uint32_t>(kSizes + i * 4)) return int32_t(i);
@@ -84,7 +82,7 @@ void start_particle_memory() {
     ref<uint32_t>(kParticleBytes) = 0;
 }
 void* take_particles(uint32_t bytes) {
-    const int32_t i = level_grid() && level_grid()->unknown_58 > 10 ? index_of_size(bytes) : -1;
+    const int32_t i = level_grid() && level_grid()->frame > 10 ? index_of_size(bytes) : -1;
     if (i < 0) return bytes ? engine_heap().allocate(16, bytes) : nullptr;
     void* p = first_of<void>(spare(i));
     if (p) remove_current(spare(i));
@@ -205,16 +203,16 @@ EmitterKind* create_kind(EmitterReading* r) {
     s.most = uint32_t(int32_t(float(x87(life) * s.births + 1.0f)));
     if (s.most > kMostParticles) s.most = kMostParticles;
     k->users() = 1;
-    k->unknown_30 = 0;
-    k->unknown_180 = 0;
-    k->unknown_184 = 1.0f;
-    k->unknown_28 = 0;
-    k->unknown_188 = 1.0f;
+    k->clock = 0;
+    k->birth_rest = 0;
+    k->birth_factor = 1.0f;
+    k->elements = 0;
+    k->speed = 1.0f;
     const auto put = [k](uint32_t flag, bool on) { k->flags = on ? k->flags | flag : k->flags & ~flag; };
     put(EmitterKind::Fresh, !(s.flags & 0x10));
-    put(EmitterKind::unknown_100, s.flags & 8);
+    put(EmitterKind::WarmsUp, s.flags & 8);
     put(EmitterKind::HasStart, s.flags & 0x20);
-    put(EmitterKind::unknown_8000, s.flags & 0x80);
+    put(EmitterKind::RunsUnseen, s.flags & 0x80);
     k->flags = (k->flags & ~0x3c0000u) | (r->type << 18 & 0x3c0000);
     k->geometry = ptr_to(geometry);
     k->what = ptr_to(what);
@@ -268,8 +266,8 @@ uint32_t material_moves(const EmitterKind* k) {          // 1 also if there is n
 }
 void* material_of_kind(const EmitterKind* k) { return k->material.get(); }
 Buffer* values_of_kind(const EmitterKind* k) { return k->values.get(); }
-uint32_t number_28_of_kind(const EmitterKind* k) { return k->unknown_28; }
-float number_38_of_kind(const EmitterKind* k) { return k->unknown_38; }
+uint32_t elements_of_kind(const EmitterKind* k) { return k->elements; }
+float lifetime_of_kind(const EmitterKind* k) { return k->lifetime; }
 void show_kind(EmitterKind* k, uint32_t visible) { k->flags = (k->flags & ~uint32_t(EmitterKind::Visible)) | (visible << 9 & EmitterKind::Visible); }
 uint32_t kind_is_visible(const EmitterKind* k) { return k->flags >> 9 & 1; }
 uint32_t kind_is_fresh(const EmitterKind* k) { return k->flags >> 10 & 1; }
@@ -322,7 +320,7 @@ Emitter* create_emitter(EmitterKind* k, void* material) {
     e->flags = uint8_t(Drawn | (flags & Shown) | (flags & 0x40));
     move_emitter(e, ptr<const Matrix>(kUnitMatrix));
     at<uint32_t>(e, 0xb8) = 0xffffffff;
-    std::memcpy(&e->unknown_60, &e->matrix.row[3], 12);
+    std::memcpy(&e->place_before, &e->matrix.row[3], 12);
     set_emitter_kind(e, k);
     at<uint32_t>(e, 0x8c) = k->settings.unknown_b0;
     at<uint32_t>(e, 8) = k->settings.unknown_b4;
@@ -363,7 +361,7 @@ int release_emitter(Emitter* e) {
 Emitter* copy_emitter(const Emitter* from, uint32_t own_kind) {
     if (!from) return nullptr;
     const addr shown = ref<addr>(guest::to_guest(from) + 0x14);
-    void* const material = shown ? original::copy_material(ptr(shown)) : nullptr;
+    void* const material = shown ? copy(ptr<const Material>(shown)) : nullptr;
     auto* k = static_cast<EmitterKind*>(from->settings.get());
     if (own_kind) k = copy_kind(k);
     Emitter* const e = create_emitter(k, material);
@@ -481,15 +479,15 @@ int read_settings(ChunkReader* c, EmitterReading* r) {
     constexpr float kSteep = 0.7071f;
     EmitterSettings& s = r->settings;
     c->read(&s);
-    s.unknown_e0 = 1.0f;
-    s.unknown_dc = 0;
+    s.turn_spread = 1.0f;
+    s.turn = 0;
     if (s.axis == 0) s.axis = (next_random() & 1) + 3;
     else if (s.axis == 2) {
         const uint32_t i = absolute(x87(s.direction[0])) >= kSteep ? 0 : absolute(x87(s.direction[1])) >= kSteep ? 1 : 2;
         s.axis = 3 + i;
         if (0 > s.direction[i]) s.angle = 0 - s.angle;
     }
-    s.unknown_fc = 0;
+    s.inherited = 0;
     r->type = type_named(s.type);
     return 1;
 }
@@ -617,5 +615,5 @@ template <class F> void release_list(Ptr<PointerArray>* list, F release_one) { /
 void release_objects(LevelGrid* l) { release_list(&l->objects, [](void* o) { release(static_cast<GraphicObject*>(o), 1); }); }
 void release_geometries(LevelGrid* l) { release_list(&l->geometries, [](void* g) { release(static_cast<Geometry*>(g)); }); }
 void release_textures(LevelGrid* l) { release_list(&l->textures, release_texture); }
-void release_models(LevelGrid* l) { release_list(&l->unknown_68, [](void* m) { port::Original<void(void*)>{"xmen", 0x45ac20, port::Convention::Cdecl}(m); }); }
+void release_models(LevelGrid* l) { release_list(&l->models, [](void* m) { port::Original<void(void*)>{"xmen", 0x45ac20, port::Convention::Cdecl}(m); }); }
 } // namespace xmn::zge

@@ -302,7 +302,7 @@ void Wolverine::update_sounds(const Frame& frame, float seconds) {
     frame.inside(4, [&] { update_wolverine_sounds(me + 0xe78, me + 0xda4, seconds, at, 0); });
     at = place();
     frame.next_call(4);
-    world::LoopPlayer::move(guest::ptr<world::LoopPlayer>(me + 0x80), guest::ptr<const world::SoundSet>(me + 0x4c), seconds, reinterpret_cast<const world::Vec*>(at), nullptr);
+    world::LoopPlayer::move(guest::ptr<world::LoopPlayer>(me + 0x80), guest::ptr<world::SoundSet>(me + 0x4c), seconds, reinterpret_cast<const world::Vec*>(at), nullptr);
 }
 void Wolverine::update(float seconds) {
     const Frame frame = Frame::aligned(0x60, 32);

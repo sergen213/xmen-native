@@ -216,16 +216,17 @@ int read_body(ChunkReader* r, Reading* c) {
     return 1;
 }
 int read_body_chunk(ChunkReader* r, Reading* c) { return read_body(r, c); }
-struct OuterReading { uint32_t unknown_00[4]; Ptr<Geometry> geometry; };
+BodySet* bodies_of(const Detail* d) { return ptr<BodySet>(d->collision); }
+struct OuterReading { uint32_t unknown_00[4]; Ptr<Detail> detail; };
 int read_body_set(ChunkReader* r, OuterReading* outer) {  // for the geometry that is being read
     const AlignedTemporary<ReadingRoom> room;
     start(*room);
     Reading& c = room->reading;
     c.geometry.value = guest::to_guest(outer);
     read_inside(r, &c);
-    Geometry* const g = outer->geometry.get();
-    g->bodies = c.set;
-    if (c.mesh) { g->has_mesh = 1; g->mesh = c.mesh; }
+    Detail* const d = outer->detail.get();
+    d->collision = c.set.value;
+    if (c.mesh) { d->has_shadow = 1; d->shadow.value = c.mesh.value; }
     room->shapes.list.free();
     return 1;
 }
@@ -250,7 +251,7 @@ int read_named_body_set(ChunkReader* r, void*) {          // for one that is the
     c.set->name = uint32_t(c.name);
     struct NamedGeometry { uint8_t unknown_00[3]; addr parts; } __attribute__((packed));
     const auto& parts = ref<PointerArray>(static_cast<NamedGeometry*>(found)->parts);
-    static_cast<Geometry*>(parts.items.get()[0].get())->bodies = c.set;
+    static_cast<Detail*>(parts.items.get()[0].get())->collision = c.set.value;
     room->shapes.list.free();
     return 1;
 }

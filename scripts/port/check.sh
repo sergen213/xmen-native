@@ -7,7 +7,8 @@
 # of a campaign that the original program played. XMN_JOBS: how many at a time (3). XMN_PORT_ONLY, XMN_PORT_SAMPLES: see src/port/port.h.
 # XMN_COURSE=restart: another course for each mission, a part of it and two restarts (scripts/campaign/restarts.list). Its logs of the original
 # are in "logs-restart"; MODE record writes them.
-# Totals of all missions: OUTPUT_DIR/functions.txt (address, name, calls, compared, different, outside, garbage, device calls compared). Exit status 0: nothing differs.
+# XMN_SOUND_LOG=1: each mission also writes sound.log, what is heard at every step; compare the files of an original and a native run.
+# Totals of all missions: OUTPUT_DIR/functions.txt (address, name, calls, compared, different, outside, garbage, device and sound calls compared, depth: bytes excused because the original writes them, too, when it runs deeper). Exit status 0: nothing differs.
 set -euo pipefail
 (($# >= 3)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -34,6 +35,7 @@ play() { # name start finish previous
     fi
     [[ -n $record ]] || want=$(sha256sum < "$logs/$1.log" | cut -c1-16)
     if [[ $2 == new-profile ]]; then unset XMN_SAVES; else export XMN_SAVES=$chain/$4; fi
+    [[ -z ${XMN_SOUND_LOG-} ]] || export XMN_OPTIONS="${XMN_OPTIONS-} --sound-log $out/$1/sound.log"
     XMN_PORT_REPORT=$out/$1.functions "${slot[@]}" timeout "${XMN_TIMEOUT:-1500}" "$root/scripts/campaign/run.sh" "$out/$1" "${parts[@]}" > "$out/$1.txt" 2>&1 < /dev/null || true
     if [[ -n $record ]]; then
         if grep -q '^PASS:' "$out/$1.txt"; then cp "$out/$1/state.log" "$logs/$1.log"; echo "RECORDED $1"; else echo "DIFFERENT $1: $(tail -1 "$out/$1.txt" | cut -c1-120)"; fi
@@ -57,8 +59,8 @@ done < <(grep -E '^[0-9][0-9]-' "$root/scripts/campaign/all.sh") | tee "$out/res
 wait
 while read -r name; do grep -qE "^(SAME|DIFFERENT|RECORDED) $name" "$out/result.txt" || echo "DIFFERENT $name: no verdict"; done < "$out/started.txt" | tee "$out/missing.txt"
 cat "$out/missing.txt" >> "$out/result.txt"
-cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"=");split($10,g,"=");split($12,v,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2];G[k]+=g[2];V[k]+=v[2]}
-    END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k],"garbage="G[k],"device="V[k]}' | sort > "$out/functions.txt"
+cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"=");split($10,g,"=");split($12,v,"=");split($13,s,"=");split($14,q,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2];G[k]+=g[2];V[k]+=v[2];S[k]+=s[2];Q[k]+=q[2]}
+    END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k],"garbage="G[k],"device="V[k],"sound="S[k],"depth="Q[k]}' | sort > "$out/functions.txt"
 echo "$(wc -l < "$out/functions.txt") functions, compared $(grep -vc 'compared=0 ' "$out/functions.txt" || true), different $(grep -vc 'different=0 ' "$out/functions.txt" || true)"
 [[ $mode == original || -z $limit ]] || echo "$limit" >&2
 grep -q . "$out/result.txt" && ! grep -q '^DIFFERENT' "$out/result.txt"

@@ -132,7 +132,7 @@ void append(const ShaderPiece* p) {
     written_instructions() += p->instructions;
     append_text(written().text, p->text.get());
 }
-int store_shader(ShaderState* s, uint32_t matrices, uint32_t unknown) {
+int store_shader(ShaderState* s, uint32_t matrices, uint32_t traits) {
     auto* const stored = static_cast<StoredShader*>(ref<ClassPool>(original::kStoredShaders).take());
     *stored = {0, 0, 0, 0, 0, stored->unknown_14, {0, 0}, 0};
     append_text(written().text, "\nmov oPos, oPosR\n");
@@ -151,7 +151,7 @@ int store_shader(ShaderState* s, uint32_t matrices, uint32_t unknown) {
     const char* const used = replaced ? ptr<char>(original::kReplacementShader) : text;
     stored->shader = compile_vertex_shader(key.kind, key.vertices, used, text_length(used));
     stored->matrices = matrices;
-    stored->unknown_08 = unknown;
+    stored->traits = traits;
     stored->key = key;
     stored->first_constant = 0xff;
     const uint64_t number = key.number();
@@ -204,7 +204,7 @@ void ShaderState::forget_shader() {
     shader = {};
     ++round;
     constants_used = 0;
-    unknown_00 = unknown_04 = ~0u;
+    used_vertices = used_indices = ~0u;
 }
 int ShaderState::use_shader(uint32_t kind, uint32_t vertices, uint32_t send) {
     const ShaderKey wanted{kind, vertices};

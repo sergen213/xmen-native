@@ -7,6 +7,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <format>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -95,6 +96,7 @@ struct Buffer {
 
 std::mutex g_mutex;                                 // devices, buffers and reference counts; never held while guest code runs
 addr g_device_vt = 0, g_vt[kKinds]{};
+std::vector<Device*> g_devices;                     // all that live, for describe_sounds()
 
 struct Output {
     audio::Mixer mixer;
@@ -153,7 +155,11 @@ void apply(Buffer& b) { // g_mutex held
 }
 void apply_all(Device& d) { for (Buffer* b : d.buffers) apply(*b); }
 
-void drop_device(Device* d) { if (!d->open && d->buffers.empty()) delete d; }
+void drop_device(Device* d) { // g_mutex held
+    if (d->open || !d->buffers.empty()) return;
+    std::erase(g_devices, d);
+    delete d;
+}
 void destroy(Buffer* b) { // g_mutex held
     Device* d = b->device;
     if (b->voice) {
@@ -670,7 +676,10 @@ uint32_t create(const Guid* which, addr* out, uint32_t outer, bool version8) {
     static std::once_flag once;
     std::call_once(once, make_vtables);
     start_output();
-    *out = make_com_object(g_device_vt, new Device{.version8 = version8});
+    auto* const d = new Device{.version8 = version8};
+    *out = make_com_object(g_device_vt, d);
+    std::lock_guard l(g_mutex);
+    g_devices.push_back(d);
     return DS_OK;
 }
 uint32_t DirectSoundCreate(const Guid* g, addr* out, uint32_t outer) { return create(g, out, outer, false); }
@@ -724,6 +733,29 @@ void set_sound_device(const std::string& name, int channels) {
     o.mixer.open_silent();
 }
 void set_sound_offline() { output().offline = true; }
+std::array<uint32_t, 4> sound_tables() { return {g_vt[Sound], g_vt[Spatial], g_vt[Listening], g_vt[Notifying]}; }
+std::string describe_sounds() {
+    follow_clock();
+    std::lock_guard l(g_mutex);
+    const auto place = [](const Vec& v) { return std::format("{} {} {}", v.x, v.y, v.z); };
+    std::vector<std::string> playing;
+    std::string text;
+    for (Device* const d : g_devices) {
+        const Listener3D& ears = d->listener;
+        text += std::format(" listener {} moves {} front {} top {} doppler {} distance {}", place(ears.position), place(ears.velocity), place(ears.front), place(ears.top), ears.doppler, ears.distance_factor);
+        for (Buffer* const b : d->buffers) {
+            if (!b->voice) continue;
+            const audio::Cursor c = mixer().cursor(*b->voice);
+            if (!c.playing) continue;
+            std::string s = std::format(" | {} bytes {} Hz{} volume {} pan {} frequency {}", b->memory->bytes, b->wave().rate, c.looping ? " loops" : "", b->volume, b->pan, b->frequency);
+            if (b->flags & CTRL3D) s += std::format(" at {} moves {} from {} to {} mode {}", place(b->source.position), place(b->source.velocity), b->source.min_distance, b->source.max_distance, uint32_t(b->source.mode));
+            playing.push_back(std::move(s));
+        }
+    }
+    std::ranges::sort(playing);                            // the order of the buffers is that of host addresses
+    for (const std::string& s : playing) text += s;
+    return text;
+}
 
 void register_dsound() {
     const auto add = [](uint32_t ordinal, const char* name, addr thunk) { export_ordinal("dsound", ordinal, thunk); export_symbol("dsound", name, thunk); };

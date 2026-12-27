@@ -12,18 +12,20 @@ struct GraphicObject;
 struct GraphicLinks { Ptr<GraphicObject> child, sibling, parent; };
 struct BodyLink;
 struct Geometry;
+struct Detail;
 struct ObjectLights;
 struct PartPose;
 struct BonePose;
 struct GraphicObject {
     enum Flag : uint32_t { InWorld = 2, WithoutBody = 8 };
     uint32_t flags;
-    uint32_t unknown_04[2];
-    Ptr<uint8_t> unknown_0c;
+    uint32_t draw_flags;                                // see graphic_object.cpp and scene_objects.cpp
+    addr zone;                                          // where it stands; its name while a level is read
+    Ptr<Geometry> geometry;                             // with all levels of detail
     uint32_t name;
-    uint32_t unknown_14;
-    Ptr<Geometry> geometry;                             // +18
-    uint32_t unknown_1c;
+    uint32_t cell;                                      // where it was when its zone was searched: 16 bits of x, 16 of z
+    Ptr<Detail> detail;                                 // +18: the level that is used
+    uint32_t look;                                      // bits 0 to 3: its number, 16: throws a shadow, 17: a flat one, 18 and 19: the mode, 20 to 27: how solid it is, 28 to 31: users
     Matrix matrix;                                      // +20, within its parent
     Matrix world;                                       // +60
     Box box;                                            // +a0, in the world
@@ -32,11 +34,12 @@ struct GraphicObject {
     uint32_t unknown_dc[13];
     char text[100];                                     // +110: the name
     Ptr<PartPose> bones;                                // +174, of the model with the flag Single
-    uint32_t unknown_178[2];
-    AnyPtr unknown_180;
+    float fade;                                         // factor on how solid it is
+    uint32_t section;                                   // of the picture, near to far
+    AnyPtr values;                                      // +180: Buffer, from the file
     Ptr<Entity> entity;
     Ptr<ObjectLights> lights;                           // made at the first use
-    uint32_t unknown_18c;
+    uint32_t small_part;                                // from a pool of its own
     Ptr<BodyLink> body;                                 // +190
     Ptr<GraphicLinks> links;
 };
@@ -89,12 +92,14 @@ struct Emitter {
     uint16_t users;
     uint32_t unknown_08[2];
     Ptr<Zone> zone;
-    uint32_t unknown_14[3];
+    AnyPtr material;                                    // +14
+    uint32_t unknown_18[2];
     Matrix matrix;                                      // +20
-    Vector unknown_60, unknown_70, unknown_80;          // 60 and 80: also the place
+    Vector place_before, place_in_view, place;          // place_before: when it last made particles
     AnyPtr settings;                                    // +90: what comes out of it; also the mesh, at +1a0
     uint32_t name;                                      // +94
-    uint32_t unknown_98[2];
+    float shown;                                        // +98: 0 to 1, less where it begins and ends to be seen
+    uint32_t unknown_9c;
     AnyPtr extra;                                       // +a0
 };
 struct Light {
@@ -106,7 +111,7 @@ struct Light {
     uint16_t users;
     uint32_t number;                                    // the upper 8 bits: of the level
     uint32_t name;                                      // +14
-    uint32_t unknown_18, extra_bytes;
+    uint32_t extra_name, extra_bytes;                   // extra_name: the first word that the file has behind the light
     AnyPtr extra;                                       // the file has it behind the light
     uint32_t kind, last_search;
     float radius;
@@ -116,7 +121,7 @@ struct Light {
     Vector direction;                                   // +50
     float colour[4];
     uint32_t parent_name, parent_bone;
-    uint32_t unknown_78, unknown_7c, unknown_80[4];      // the first three are the numbers that follow
+    uint32_t with_extra, unknown_7c, unknown_80[4];       // with_extra: from the file, makes the kind LimitedWithExtra. unknown_80: the numbers that follow
     float strength;                                     // +90
     uint32_t unknown_94[11];
 

@@ -15,20 +15,16 @@ constexpr std::array<int, 89> steps = {
     7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767};
 constexpr std::array<int, 8> step_change = {-1, -1, -1, -1, 2, 4, 6, 8};
 
-struct Decoder {
-    int sample = 0, index = 0;
-
-    std::int16_t next(int code) {
-        const int step = steps[index];
-        int change = step >> 3;
-        if (code & 4) change += step;
-        if (code & 2) change += step >> 1;
-        if (code & 1) change += step >> 2;
-        sample = std::clamp(code & 8 ? sample - change : sample + change, -32768, 32767);
-        index = std::clamp(index + step_change[code & 7], 0, 88);
-        return static_cast<std::int16_t>(sample);
-    }
-};
+std::int16_t next(AdpcmState& s, int code) {
+    const int step = steps[std::size_t(s.index)];
+    int change = step >> 3;
+    if (code & 4) change += step;
+    if (code & 2) change += step >> 1;
+    if (code & 1) change += step >> 2;
+    s.sample = std::clamp(code & 8 ? s.sample - change : s.sample + change, -32768, 32767);
+    s.index = std::clamp(s.index + step_change[std::size_t(code & 7)], 0, 88);
+    return static_cast<std::int16_t>(s.sample);
+}
 
 struct IdPair { // the tables of ids are sorted; the second number is the index of the element
     std::uint32_t id, index;
@@ -105,15 +101,18 @@ Result<SoundBank> read_sound_bank(Bytes file) {
     return bank;
 }
 
-std::vector<std::int16_t> decode_adpcm(Bytes data, std::uint32_t channels) {
-    std::vector<std::int16_t> samples;
-    samples.reserve(data.size() * 2);
-    std::array<Decoder, 2> decoders;
-    Decoder& second = decoders[channels == 2 ? 1 : 0];
+std::int16_t* decode_adpcm(Bytes data, std::uint32_t channels, AdpcmState* states, std::int16_t* to) {
+    AdpcmState& second = states[channels == 2 ? 1 : 0];
     for (const auto byte : data) {
-        samples.push_back(decoders[0].next(byte & 15));
-        samples.push_back(second.next(byte >> 4));
+        *to++ = next(states[0], byte & 15);
+        *to++ = next(second, byte >> 4);
     }
+    return to;
+}
+std::vector<std::int16_t> decode_adpcm(Bytes data, std::uint32_t channels) {
+    std::vector<std::int16_t> samples(data.size() * 2);
+    std::array<AdpcmState, 2> states;
+    decode_adpcm(data, channels, states.data(), samples.data());
     return samples;
 }
 } // namespace xmn::formats

@@ -11,6 +11,7 @@ enum CreateObject : uint32_t { InTheLevel = 1, NameMayRepeat = 2, NoBody = 4 };
 GraphicObject* create_object(void* geometry, uint32_t flags); // geometry 0: nothing to see yet
 // What copy_object() does with parts of the original.
 enum CopyObject : uint32_t { CopyTheGeometry = 0xfffff, CopyExtra = 0x100000, CopyName = 0x200000, CopyChildren = 0x400000, CopyNameMayRepeat = 0x800000, CopyWithoutBody = 0x1000000 };
+uint32_t& geometry_id(GraphicObject*);                    // stands behind the structure
 GraphicObject* copy_object(GraphicObject*, uint32_t flags);
 int release(GraphicObject*, uint32_t with_children);     // the last user deletes it, two frames later. Always 1
 int delete_object(GraphicObject*);                       // at once; always 1

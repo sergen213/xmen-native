@@ -127,7 +127,7 @@ int release(ModelInstance* m) {
     else if (m->flags & ModelInstance::Single) release(m->single.get(), 0);
     else for (uint32_t i = 0; i < m->count; ++i) release(m->parts.get()[i].object.get(), 0);
     if (m->flags & ModelInstance::InLevel) {
-        PointerArray* const all = level_grid()->unknown_68.get();
+        PointerArray* const all = level_grid()->models.get();
         int32_t i = -1;
         for (int32_t k = 0; k < all->count; ++k) if (all->items.get()[k].value == guest::to_guest(m)) { i = k; break; }
         remove_at(all, i);
@@ -150,10 +150,10 @@ int add_parts(GraphicObject* o, ModelPart* parent) {
     auto& next = ref<Ptr<ModelPart>>(kNextPart);
     ModelPart* const p = next.get();
     next = ptr_to(p + 1);
-    uint32_t& users = o->unknown_1c;
+    uint32_t& users = o->look;
     if (ref<uint32_t>(kInsideOfModel)) users = ((users & kUsersMask) + kUsers) | (users & ~kUsersMask);
     p->number = o->name;
-    p->bone = ref<uint32_t>(o->unknown_0c.value + 0x58);
+    p->bone = ref<uint32_t>(o->geometry.value + 0x58);
     p->pose = ptr_to(reinterpret_cast<PartPose*>(&o->matrix));
     p->bone_pose = {};
     p->object = ptr_to(o);
@@ -287,7 +287,7 @@ int read_model(ChunkReader* r, void*) {                   // for an object that 
     put(&m->place, o->world.row[3]);
     m->turn = quaternion_of(o->world);
     o->flags |= kInModel;
-    if (LevelGrid* const g = level_grid()) append(g->unknown_68.get(), m);
+    if (LevelGrid* const g = level_grid()) append(g->models.get(), m);
     if (ref<uint32_t>(kListDrawnModels)) append(ref<Ptr<PointerArray>>(kDrawnModels).get(), m);
     m->flags |= ModelInstance::InLevel;
     return 1;
@@ -322,7 +322,7 @@ void take_pose(ModelInstance* m) {
         if (b->set & BonePose::Placed) put(&to.row[3], b->place);
         b->set = 0;
     }
-    if (m->root()->flags & kSkinned) m->root()->unknown_04[0] |= kPoseIsNew;
+    if (m->root()->flags & kSkinned) m->root()->draw_flags |= kPoseIsNew;
 }
 void place(ModelInstance* m, const Matrix* at) {
     const ModelPart& first = *m->parts;
@@ -440,13 +440,13 @@ void follow_with_box(ModelInstance* m, const Vector* margin, uint32_t interval) 
     m->box_interval = uint8_t(interval);
     m->margin = margin ? *margin : Vector{};
     if (m->box_interval) {
-        o->unknown_04[0] |= kBoxFollows;
+        o->draw_flags |= kBoxFollows;
         update_box(m);
         return;
     }
     m->box_age = 0;
-    m->box = ref<Box>(o->unknown_0c.value + 0x10);       // of the geometry
-    o->unknown_04[0] &= ~kBoxFollows;
+    m->box = ref<Box>(o->geometry.value + 0x10);       // of the geometry
+    o->draw_flags &= ~kBoxFollows;
 }
 
 // ---- parts -------------------------------------------------------------------------------------------------------------------------------
@@ -514,7 +514,7 @@ SceneObject* model_object_of(GraphicObject* o, uint32_t listed) {
     if (!m) return nullptr;
     SceneObject* const s = create_model_object(m);
     if (!s) { release(m); return nullptr; }
-    if (o->unknown_04[0] & kMirrored) mirror_x_axis(&at, &at);
+    if (o->draw_flags & kMirrored) mirror_x_axis(&at, &at);
     const port::Temporary<Matrix> to;
     *to = at;
     turn(s, &*to);

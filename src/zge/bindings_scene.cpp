@@ -1,0 +1,74 @@
+// Drawing the objects of a scene.
+#include "zge/bind.h"
+#include "zge/bindings.h"
+#include "zge/bloom.h"
+#include "zge/material.h"
+#include "zge/math.h"
+#include "zge/particle.h"
+#include "zge/renderer.h"
+#include "zge/scene_objects.h"
+
+namespace xmn::zge {
+namespace {
+using port::At;
+using port::function;
+using port::method;
+using port::registers;
+using port::registers_std;
+int set_saturation_in(Camera* c, uint32_t shows, uint32_t mode, uint32_t adds, uint32_t unknown, uint32_t only_blurred, uint32_t first, uint32_t second, uint32_t colour, uint32_t passes) {
+    return set_saturation(c, shows, mode, adds, unknown, only_blurred, first, second, colour, uint8_t(passes));
+}
+void set_state_of_layer(Material* m, uint32_t layer, uint32_t state, uint32_t value) { set_material_state(m, state, value, uint8_t(layer)); }
+void run_bloom_event(BloomEvent* e, Director* d) { e->run(d); }
+BloomEvent* destroy_bloom_event(BloomEvent* e, uint32_t with_memory) { return e->destroy(with_memory); }
+constexpr port::Binding kObjects[] = {
+    function<&draw_ice>(0x470aa0, "zge::draw_ice"),
+    function<&draw_iceman>(0x471270, "zge::draw_iceman"),
+    function<&draw_shadow_of>(0x471300, "zge::draw_shadow_of"),
+    function<&draw_waving_object>(0x471630, "zge::draw_waving_object"),
+    function<&draw_mixed_object>(0x471a10, "zge::draw_mixed_object"),
+    function<&draw_object>(0x472090, "zge::draw_object"),
+    function<&by_material>(0x472870, "zge::by_material"),
+    function<&sort_groups>(0x472ab0, "zge::sort_groups"),
+    function<&draw_sorted_kinds>(0x4730b0, "zge::draw_sorted_kinds"),
+    function<&draw_sorted_groups>(0x4733c0, "zge::draw_sorted_groups"),
+    function<&add_lights_to_key>(0x475610, "zge::add_lights_to_key"),
+    function<&add_material_to_key>(0x475720, "zge::add_material_to_key"),
+};
+constexpr port::Binding kParticles[] = {
+    registers<&turn_with_camera, At::Eax, At::Edi, At::Eax, At::Ebx, At::Esi>(0x40f130, "zge::turn_with_camera"),
+    function<&draw_as_meshes>(0x46d6f0, "zge::Emitter.draw_as_meshes"),
+    function<&draw_as_squares>(0x46dfe0, "zge::Emitter.draw_as_squares"),
+    function<&draw_as_lines>(0x46e9d0, "zge::Emitter.draw_as_lines"),
+    registers<&draw_by_kind, At::None, At::Eax>(0x470800, "zge::Emitter.draw_by_kind"),
+    registers_std<&colour_at, At::None, At::Edi, At::Esi>(0x4a99c0, "zge::ParticleColours.at"),
+    registers_std<&add_light, At::None, At::Eax, At::Edx, At::Stack, At::Xmm0>(0x4a9ad0, "zge::ParticleColours.add_light"),
+};
+constexpr port::Binding kPicture[] = {
+    registers<&set_section, At::None, At::Eax, At::Ecx>(0x45dd20, "zge::set_section"),
+    function<&set_picture_curve>(0x46cfe0, "zge::set_picture_curve"),
+    function<&set_saturation_colour>(0x473690, "zge::set_saturation_colour"),
+    function<&set_saturation_alpha>(0x4736a0, "zge::set_saturation_alpha"),
+    function<&set_saturation_added>(0x4736b0, "zge::set_saturation_added"),
+    function<&draw_saturation>(0x4736c0, "zge::draw_saturation"),
+    function<&draw_saturation_once>(0x473700, "zge::draw_saturation_once"),
+    method<&reset_saturation>(0x4742c0, "zge::reset_saturation"),
+    registers<&set_saturation_in, At::Eax, At::Eax, At::Edx>(0x474340, "zge::set_saturation"),
+    function<&set_bloom_strength>(0x4743c0, "zge::set_bloom_strength"),
+    function<&set_bloom_extreme>(0x4743d0, "zge::set_bloom_extreme"),
+    function<&set_bloom_light>(0x4743e0, "zge::set_bloom_light"),
+    function<&create_bloom>(0x4743f0, "zge::create_bloom"),
+    method<&destroy_bloom_event>(0x474ce0, "zge::BloomEvent.destroy"),
+    function<&read_bloom_event>(0x474d00, "zge::read_bloom_event"),
+    method<&run_bloom_event>(0x475110, "zge::BloomEvent.run"),
+    function<&remove_bloom>(0x475500, "zge::remove_bloom"),
+};
+constexpr port::Binding kMaterials[] = {
+    function<&start_materials>(0x46c210, "zge::start_materials"),
+    function<&set_state_of_layer>(0x46c7a0, "zge::set_state_of_layer"),
+    function<pick<Material*(const Material*)>(&copy)>(0x46c8a0, "zge::copy_material"),
+    function<&start_box>(0x4759d0, "zge::start_box"),
+};
+} // namespace
+std::vector<std::span<const port::Binding>> scene_bindings() { return {kObjects, kParticles, kPicture, kMaterials}; }
+} // namespace xmn::zge

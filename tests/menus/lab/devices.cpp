@@ -533,7 +533,7 @@ void settings() {
     modes[0] = {640, 480, 60, 5}, modes[1] = {640, 480, 60, -5}, modes[2] = {1024, 768, 75, 5}, modes[3] = {640, 512, 60, 5};
     for (int a = 0; a < 4; ++a) for (int b = 0; b < 4; ++b) std::fprintf(out, " %d", call<int32_t>("compare_modes", modes + a, modes + b));
     auto* const all = room<DisplayModes>();
-    all->all = zge::ptr_to(static_cast<const DisplayMode*>(modes)), all->count = 4;
+    all->all = zge::ptr_to(modes), all->count = 4;
     for (const auto& [w, h] : {std::pair{640u, 480u}, {640u, 512u}, {320u, 240u}, {1024u, 512u}, {1024u, 768u}}) std::fprintf(out, " %d", tell<bool>("DisplayModes::has", all, w, h, 0u, 0u));
     for (uint32_t k = 0; k < 256; ++k) std::fprintf(out, "%d", call<bool>("is_key_without_name", k));
     uint32_t& hero = own::next_hero();

@@ -9,6 +9,7 @@
 namespace xmn::zge {
 namespace {
 constexpr uint32_t kColours8 = 21, kColours4 = 26;        // D3DFMT_A8R8G8B8, D3DFMT_A4R4G4B4
+constexpr uint32_t kManaged = 1;
 template <class Pixel> void fill_level(guest::addr texture, uint32_t level, uint32_t width, uint32_t height, const Pixel* from) {
     const auto rows = device::lock_level(texture, level);
     for (uint32_t y = 0; y < height; ++y, from += width) std::copy_n(from, width, guest::ptr<Pixel>(rows.first + y * rows.distance));
@@ -23,7 +24,7 @@ uint32_t coarse(uint32_t value, uint32_t x, uint32_t y) {
 
 bool load_picture(const char* file, guest::addr* texture, PictureSize* size) {
     const auto image = formats::read_picture(win32::host_path(file, false));
-    if (!image || !device::create_texture(image->width, image->height, 1, kColours8, texture)) return false;
+    if (!image || device::create_texture(image->width, image->height, 1, 0, kColours8, kManaged, texture) < 0) return false;
     std::vector<uint32_t> pixels(size_t(image->width) * image->height);
     for (size_t i = 0; i < pixels.size(); ++i) {
         const uint8_t* const p = &image->rgba[4 * i];
@@ -37,7 +38,7 @@ bool make_font_texture(std::span<const uint8_t> tga, guest::addr* texture) {
     const auto image = formats::read_targa(tga);
     if (!image) return false;
     uint32_t width = image->width, height = image->height;
-    if (!device::create_texture(width, height, uint32_t(std::bit_width(std::max(width, height))), kColours4, texture)) return false;
+    if (device::create_texture(width, height, uint32_t(std::bit_width(std::max(width, height))), 0, kColours4, kManaged, texture) < 0) return false;
     std::vector<uint16_t> pixels(size_t(width) * height);
     for (uint32_t y = 0, i = 0; y < height; ++y)
         for (uint32_t x = 0; x < width; ++x, ++i) {

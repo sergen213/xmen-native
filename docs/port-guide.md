@@ -80,9 +80,13 @@ All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64
 the other two had passed. `OUT/functions.txt` tells for each function how often it was called, compared, different, and
 `outside`: the function reached Windows (files, graphics, sound), so that comparison could not be made. Such functions, and those that no mission calls,
 need a test in `tests/<module>`, or are reported as "read only". A function counts as **compared** only when it was.
-Calls of the Direct3D device that hand nothing back (states, textures, constants, Clear, draws) are not `outside`: both sides only write them down, the
+Calls of the Direct3D device that hand nothing back (states, textures, constants, Clear, draws), `GetViewport`, vertex and index buffers (created,
+locked, released; the bytes under a lock are part of the list) new shaders and vertex
+declarations (with what they are made from) and pages of `VirtualAlloc` are not `outside`: both sides only write them down, the
 two lists must be equal, and the original's calls then reach the device once. The log counts them as "device calls compared"
 (`src/port/device_calls.h`), `functions.txt` as `device=`. Equal calls prove the calls, not the picture.
+DirectSound works alike (`src/port/sound_calls.h`, `sound=`): settings and Play/Stop are written down, questions (status, cursor, Lock) are asked once and answered
+alike on both sides. A question behind a written-down call that would change its answer, creating and releasing still end as `outside`.
 `XMN_PORT_SKIP=zge::DrawList.draw` makes both versions of that function return at once, so that everything that ends in drawing can be compared.
 
 "0 different" says nothing about calls that end `outside`: a wrong message or a bad pointer that leads to the graphics stays hidden there. `native` over
@@ -94,7 +98,9 @@ run `native` and `check` with it as well after changes of anything that has a re
 Missions in lockstep make no pictures. After changes in drawing, menus or effects also compare pictures: `scripts/parity/parity.py`.
 Only the function that is compared is new: calls of other rewritten functions from original code inside it run the original on both sides.
 Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0. When memory differs, the original
-runs again with other garbage on a moved stack, and words that it does not repeat are skipped. Where they come out equal by chance call
+runs again with other garbage on a moved stack, and words that it does not repeat are skipped. So are words for which the original, up to 0x200 bytes
+deeper above the leftovers that the game really had there, writes exactly what the new function wrote; these are
+counted as `depth=`, and the log names the first call of each function. Where they come out equal by chance call
 `port::garbage(place, bytes)` and say why in a comment. `functions.txt` counts both (`garbage`). A function that calls back into any part of the
 game (a visitor of a list) calls `port::call_at_depth(bytes)` before: the callback then finds the stack as in the original.
 

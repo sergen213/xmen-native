@@ -26,7 +26,7 @@ void create_lights(GraphicObject* o) {
 ObjectLights* lights_of(GraphicObject* o) {
     create_lights(o);
     ObjectLights* const l = o->lights.get();
-    const uint32_t frame = level_grid()->unknown_58;
+    const uint32_t frame = level_grid()->frame;
     if (l->frame == frame) return l;
     l->frame = frame;
     l->count = lights_everywhere(l->lights, l->kMost, groups_of(o));

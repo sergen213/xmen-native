@@ -301,7 +301,7 @@ void ControlList::build() {
         vertex_room = needed;
         device::create_vertex_buffer(uint32_t(needed) * sizeof(Vertex), kFormat, &corners);
     }
-    auto* const start = static_cast<Vertex*>(device::lock(corners, uint32_t((n + 1) * (columns + 1)) * kVerticesPerCell * sizeof(Vertex)));
+    auto* const start = static_cast<Vertex*>(device::lock(corners, 0, uint32_t((n + 1) * (columns + 1)) * kVerticesPerCell * sizeof(Vertex)));
     Vertex* to = start;
     int32_t widths[4];
     for (uint32_t i = 0; i < 4; ++i) widths[i] = int32_t(x87(area.right - area.left + 1) * parts[i]);

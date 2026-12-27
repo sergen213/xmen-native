@@ -8,6 +8,7 @@
 #include "world/character_proxy.h"
 #include "world/cut_scene.h"
 #include "world/game_state.h"
+#include "world/hero_values.h"
 #include "world/level.h"
 #include "world/loaders.h"
 #include "world/loading_screen.h"
@@ -53,6 +54,18 @@ constexpr port::Binding kProxies[] = {
     function<&update_pads>(0x4cdbd0, "world::update_pads"),
 };
 constexpr port::Binding kProgram[] = {
+    method<&HeroValue::release>(0x5ff010, "world::HeroValue::release"),
+    method<&HeroValues::construct>(0x5feed0, "world::HeroValues::construct"),
+    method<&HeroValues::destruct>(0x5fef70, "world::HeroValues::destruct"),
+    method<&HeroValues::clear>(0x5fef20, "world::HeroValues::clear"),
+    method<&HeroValues::find>(0x5fee90, "world::HeroValues::find"),
+    method<&HeroValues::add>(0x5fef80, "world::HeroValues::add"),
+    function<&hero_value>(0x5fecb0, "world::hero_value"),
+    function<&start_hero_values>(0x5fed30, "world::start_hero_values"),
+    function<&end_hero_values>(0x5fec70, "world::end_hero_values"),
+    method<&Catalog::construct>(0x5feb80, "world::Catalog::construct"),
+    method<&Catalog::destruct>(0x5febb0, "world::Catalog::destruct"),
+    function<&forget_files_that_load>(0x5fe8f0, "world::forget_files_that_load"),
     function<&set_colour_byte>(0x411f70, "world::set_colour_byte"),
     function<&numbered_animation>(0x4caa40, "world::numbered_animation"),
     function<&forget_numbered_animations>(0x4caa70, "world::forget_numbered_animations"),
