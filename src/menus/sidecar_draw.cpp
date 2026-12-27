@@ -271,8 +271,8 @@ void RenderContext::draw_quad(const Area& a, const float (*places)[2], addr mate
         v.u = places[i][0];
         v.v = places[i][1];
         v.colour = c;
-        port::garbage(&v.unknown_0c, sizeof v.unknown_0c);
-        port::garbage(&v.unknown_1c, sizeof v.unknown_1c);
+        port::garbage(&v.unset, sizeof v.unset);
+        port::garbage(&v.padding, sizeof v.padding);
         room->shape.corners[i] = zge::ptr_to<const Vertex>(&v);
     }
     room->to_pixels = kNoChange;

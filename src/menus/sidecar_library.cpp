@@ -146,7 +146,7 @@ Host* Host::construct() {
     original::start_values().pad_is_lost = 0;
     picture = input = 0;
     context = {};
-    draws = unknown_70 = {};
+    draws = idle_call = {};
     return this;
 }
 void Host::destruct() {
@@ -173,7 +173,7 @@ bool Host::start() {
     context = zge::ptr_to(made ? made->construct() : nullptr);
     context->attach();
     draws = zge::ptr_to(zge::add_frame_call(zge::FrameList::Drawn, original::kDrawHost, this, 0, original::kHostSource, 0xa9));
-    unknown_70 = zge::ptr_to(zge::add_frame_call(zge::FrameList::Scene, original::kDoNothing, this, 0, original::kHostSource, 0xaa));
+    idle_call = zge::ptr_to(zge::add_frame_call(zge::FrameList::Scene, original::kDoNothing, this, 0, original::kHostSource, 0xaa));
     return true;
 }
 void Host::release_picture() {
@@ -190,7 +190,7 @@ void Host::end() {
         context = {};
     }
     zge::remove_frame_call(draws.get());
-    zge::remove_frame_call(unknown_70.get());
+    zge::remove_frame_call(idle_call.get());
     tell(original::kPackageService, original::EndPackages);
     tell(original::kLogService, original::RemoveLog, &log_table);
     original::end_objects();

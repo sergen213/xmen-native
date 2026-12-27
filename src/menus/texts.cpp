@@ -28,8 +28,8 @@ void fill(TextStyle& s, const zge::Vector& at, const Look& l) {
     const float* const unit = application()->pixels_per_unit;
     s.x = unit[0] * at.x;
     s.y = unit[1] * at.y;
-    s.unknown_08 = unit[2] * at.z;
-    s.unknown_0c = 0;
+    s.z = unit[2] * at.z;
+    s.w = 0;
     s.scale[0] = unit[0] * l.scale.x;
     s.scale[1] = unit[1] * l.scale.y;
     s.scale[2] = unit[2] * l.scale.z;
@@ -260,7 +260,7 @@ void Menu::draw(const zge::Vector* at) {
             }
             style->x = place.x;
             style->y = place.y;
-            style->unknown_08 = place.z;
+            style->z = place.z;
             style->scale[0] = unit[0] * scale.value.x;
             style->scale[1] = unit[1] * scale.value.y;
             style->scale[2] = unit[2] * scale.value.z;
@@ -409,7 +409,7 @@ void Keyboard::draw(const zge::Vector* at) {
             style->colour = colour.current();
         }
         constexpr uint32_t kMiddle = 0x11;
-        style->x = x, style->y = y, style->unknown_08 = at->z; // not in pixels
+        style->x = x, style->y = y, style->z = at->z; // not in pixels
         style->scale[0] = scale.value.x, style->scale[1] = scale.value.y, style->scale[2] = scale.value.z;
         style->spacing = kLineSpacing;
         style->alignment = kMiddle;

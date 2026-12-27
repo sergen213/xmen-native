@@ -521,7 +521,7 @@ void ResultDisplay::show_result(uint32_t lost) {
     auto& page = original::key_page();
     page.kept_bindings = world::original::key_bindings();
     input::original::devices()->use(0, guest::ptr<input::Controls>(page.bindings_of_page));
-    original::unknown_8e0340() = 9;
+    input::original::mode_of_main_program() = 9;
     original::page_takes_input() = 1;
     world::original::enter_game_state(kEndState);
     waits = 1;

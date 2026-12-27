@@ -82,7 +82,7 @@ inline Action* actions_of_iceman() { return guest::ptr<Action>(0x8df640); }
 struct HeroControls { Ptr<Controls> nightcrawler, wolverine, iceman; };
 inline HeroControls& hero_controls() { return guest::ref<HeroControls>(0x8e0318); }
 inline TextFile* platform_texts() { return guest::ref<Ptr<TextFile>>(0x8e03f4).get(); }
-struct FileState { uint32_t unknown_00[5], bytes, unknown_18[3]; };
+struct FileState { uint32_t place_and_owner[5], bytes, times[3]; };
 inline constexpr OriginalText kReadBinary{0x7d3c1c};
 inline constexpr auto c_stat = plain<int32_t(const char*, FileState*)>(0x775dfc);
 inline constexpr auto c_open = plain<addr(const char*, const char*)>(0x775ab0);

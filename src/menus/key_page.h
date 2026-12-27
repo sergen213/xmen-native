@@ -99,7 +99,7 @@ struct ControlList : Item {                                 // "BXIGControlList"
     char titles[4][200];
     float parts[4];                                         // of the width
     int32_t title_height, row_height, margin;
-    uint32_t unknown_3b0;
+    uint32_t only_cleared;                                  // nothing here reads it
     uint8_t is_chosen_with_mouse, unknown_3b5[3];
     uint32_t title_alignment, row_alignment, key_alignment, title_colour, row_colour, key_colour, none_colour;
     int32_t pad_row, pad_column, vertex_room, vertex_count;
@@ -189,7 +189,7 @@ struct KeyMenu {                                            // "BxIGMain"
     enum Method : uint32_t { Open, Remove, Method2, Close, Run };
     addr table;
     Ptr<Window> window;
-    zge::AnyPtr unknown_08;
+    zge::AnyPtr owned;                                      // goes with the page; nothing here sets it
     Ptr<ControlList> list;
     uint8_t is_over;
 

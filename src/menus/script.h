@@ -10,7 +10,7 @@ constexpr uint32_t word(const char* text) { return zge::name_hash(0, text); }
 struct Token {
     enum Kind : uint8_t { End, Name, Path, Label, Sign, Text, Number, Whole }; // Label: ":name", the target of GOTO
     Kind kind;
-    uint8_t unknown_01[3];
+    uint8_t spare[3];                                       // the first is cleared
     uint32_t name;                                          // hash of the whole text
     union { int32_t whole; float number; Ptr<const char> text; Ptr<const uint32_t> names; }; // names: how many, then their hashes
     bool is_name() const { return kind == Name || kind == Path; }

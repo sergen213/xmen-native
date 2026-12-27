@@ -70,7 +70,7 @@ void clear_checkpoint() {
 void prepare_first_start() {
     StartValues& v = original::start_values();
     v.has_scenes = v.starts_fresh = 1;
-    v.unknown_0c = v.debug_is_on = 0;
+    v.only_cleared = v.debug_is_on = 0;
     v.first_screen = 2;
 }
 uint32_t take_fresh_start() { return std::exchange(original::start_values().starts_fresh, 0) != 0; }
@@ -86,7 +86,7 @@ void Profile::reset(uint32_t keeps_rest) {
     if (!keeps_rest) zge::fill_bytes(this, 0, sizeof *this);
     std::ranges::fill(bonus_is_locked, uint8_t(1));
     for (auto& hero : costume_is_locked) hero[0] = 0, hero[1] = hero[2] = 1;
-    std::fill_n(unknown_201, 6, uint8_t(0));
+    std::fill_n(spare, 6, uint8_t(0));
     Settings& s = settings;
     s.music_volume = s.effects_volume = s.speech_volume = 100;
     s.sound_mode = 1;

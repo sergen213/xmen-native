@@ -82,7 +82,7 @@ inline constexpr auto start_card_library = plain<void()>(0x47eaf0), stop_card_li
 inline constexpr auto card_library_runs = plain<uint32_t()>(0x47ebf0);
 inline constexpr auto choose_card_file = plain<void(int32_t)>(0x47ea90);
 inline constexpr auto choose_no_card_file = plain<void()>(0x47eac0);
-struct CardMessages { uint32_t room, next; struct { uint32_t kind; int32_t value; uint32_t unknown_8[2]; } all[20]; }; // for the library
+struct CardMessages { uint32_t room, next; struct { uint32_t kind; int32_t value; uint32_t unset[2]; } all[20]; }; // for the library
 inline CardMessages& card_messages() { return *guest::ref<Ptr<CardMessages>>(0x4bdf15c); }
 inline constexpr auto find_card = plain<void(uint32_t card, uint32_t)>(0x47ee30), write_card = plain<void(uint32_t card, uint32_t)>(0x47ee80), format_card = plain<void(uint32_t card, uint32_t)>(0x47efa0);
 inline constexpr auto delete_card_file = plain<void(uint32_t card, uint32_t, uint32_t is_last)>(0x47eed0), read_card = plain<void(uint32_t card, uint32_t, uint32_t)>(0x47ef40);
@@ -174,7 +174,7 @@ inline constexpr auto end_film = plain<void()>(0x4d8f90);
 inline uint32_t& film_is_over() { return guest::ref<uint32_t>(0x8c3a34); }
 
 // ---- sounds
-struct Music { uint8_t unknown_00[0x10]; float volumes[3]; uint32_t unknown_1c; float unknown_20; uint32_t unknown_24; float unknown_28; uint32_t unknown_2c; };
+struct Music { uint8_t unknown_00[0x10]; float volumes[3]; uint32_t unknown_1c; float first_limit; uint32_t cleared_first; float second_limit; uint32_t cleared_last; }; // limits: the largest number for the menus, meaning not known
 inline constexpr uint32_t kMenuMusic = 0x9156fdc;
 inline constexpr auto take_music = plain<addr(uint32_t name)>(0x6024b0);
 inline constexpr auto play_music = method<void(addr)>(0x5eafa0);

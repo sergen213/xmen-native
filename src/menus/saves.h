@@ -26,7 +26,7 @@ struct Profile {
     Settings settings;
     uint32_t unknown_80;
     MissionResult results[kMissions];
-    uint8_t bonus_is_locked[kBonuses], unknown_201[7];
+    uint8_t bonus_is_locked[kBonuses], spare[7];     // spare: cleared for a new one, all but the last
 
     void reset(uint32_t keeps_rest);                        // to the values of a new one; the settings of the pads change with it. Without keeps_rest also
                                                             // the name, the results and so on
@@ -34,7 +34,7 @@ struct Profile {
 static_assert(offsetof(Profile, points) == 0x44 && offsetof(Profile, settings) == 0x48 && offsetof(Profile, results) == 0x84 && sizeof(Profile) == 0x208);
 struct SavedGames {                                         // the file
     static constexpr int32_t kProfiles = 4, kNone = -1;
-    uint32_t unknown_00;
+    uint32_t kind;                                          // always the same number
     int32_t chosen;
     Profile profiles[kProfiles];
 
@@ -49,7 +49,7 @@ struct Progress {                                           // in the mission th
 struct StartValues {                                        // what the front end finds when it starts again after a mission
     uint32_t pad_is_lost;
     uint8_t mission_is_won, unknown_05[3];
-    uint32_t starts_fresh, unknown_0c, debug_is_on, has_scenes;
+    uint32_t starts_fresh, only_cleared, debug_is_on, has_scenes; // nothing here reads the second
     int32_t first_screen;
 };
 static_assert(offsetof(StartValues, first_screen) == 0x18);
@@ -82,7 +82,7 @@ struct ScreenModes {
 };
 
 struct Saves : Listener {                                   // "CZgeSidecarLoadSave"
-    uint32_t unknown_08, unknown_0c;
+    uint32_t only_cleared[2];                               // nothing here reads them
     uint32_t shall_reset, shall_load;                       // with the next picture
     uint32_t card_is_in, watches_card;
     int32_t pictures_to_film;                               // the film at the start; -1: none
@@ -114,7 +114,7 @@ struct Card {
     enum Result : int32_t { Done = 2, Cancelled = 4, Removed = 8, Damaged = 9, Aborted = 0x15 };
     enum Choice : int32_t { Yes = 0, IsGone = -1, Abort = -2 };
     using Call = zge::Callback<void(Saves*, int32_t result)>;
-    uint32_t unknown_00;
+    uint32_t only_cleared;                                  // nothing here reads it
     int32_t state;
     uint32_t id, icon_bytes;
     zge::AnyPtr icon;
@@ -123,7 +123,7 @@ struct Card {
     int32_t result;                                         // when the question is refused
     Call when_done;
     Ptr<Saves> user;
-    zge::Callback<int()> unknown_30[3];
+    zge::Callback<int()> hooks[3];                          // nothing here sets them; functions of the original call them
     char message[0x200];
     Ptr<SavedGames> memory;
     uint32_t is_last;
@@ -149,11 +149,14 @@ static_assert(offsetof(Card, message) == 0x3c && offsetof(Card, game) == 0x250);
 int32_t split(Ptr<char>* to, int32_t room, char* text, const char* between); // writes 0 between the parts and returns their number
 
 struct WindowState {                                        // of the main program
-    uint8_t types_text, unknown_01, key_was_typed, has_popup, unknown_04, left_button, unknown_06[2];
+    uint8_t types_text, wheel_moves_choice, key_was_typed, has_popup, unknown_04, left_button, unknown_06[2];
     int32_t mouse_x, mouse_y, old_width, old_height, chosen_width, chosen_height;
     int32_t sampling;                                       // number in the list
-    uint8_t sampling_is_new, shadows, size_is_new, unknown_27, unknown_28, unknown_29, unknown_2a, unknown_2b;
+    uint8_t sampling_is_new, shadows, size_is_new, accept_presses_fourth, unknown_28; // the fourth: a button of the pad
+    uint8_t counts_as_over_choice;                          // the pointer, wherever it is
+    uint8_t repeats_last_step;                              // what was pressed then counts once more
+    uint8_t accept_presses_start;
 };
-static_assert(offsetof(WindowState, sampling) == 0x20 && offsetof(WindowState, unknown_2a) == 0x2a);
+static_assert(offsetof(WindowState, sampling) == 0x20 && offsetof(WindowState, repeats_last_step) == 0x2a);
 struct Sampling { uint8_t works, unknown_01[11]; };
 } // namespace xmn::menus::sidecar

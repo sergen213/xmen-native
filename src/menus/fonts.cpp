@@ -10,7 +10,7 @@ namespace xmn::menus {
 using zge::x87;
 namespace {
 constexpr uint32_t kLetters = 64;
-struct Corner { float x, y, z, unknown_0c, u, v; Colour colour; uint32_t unknown_1c; };
+struct Corner { float x, y, z, unset, u, v; Colour colour; uint32_t padding; };
 struct Quad { addr material; Ptr<Corner> corners[4]; };
 struct Letters {                                            // that are drawn together
     Ptr<TextQuad> instead;
@@ -42,10 +42,10 @@ Font* make_font(const void* data) {
         std::memcpy(&to, from, sizeof to);
         from += sizeof to;
     };
-    struct { uint8_t height, unknown; uint16_t glyphs, pages; } head;
+    struct { uint8_t height, spare; uint16_t glyphs, pages; } head;
     next(head);
     auto* const f = static_cast<Font*>(zge::engine_heap().allocate(16, uint32_t(sizeof(Font) + head.pages * sizeof(FontPage) + head.glyphs * sizeof(Glyph))));
-    f->height = head.height, f->unknown_01 = head.unknown, f->glyph_count = head.glyphs, f->page_count = head.pages;
+    f->height = head.height, f->spare = head.spare, f->glyph_count = head.glyphs, f->page_count = head.pages;
     auto* const pages = reinterpret_cast<FontPage*>(f + 1);
     auto* const glyphs = reinterpret_cast<Glyph*>(pages + head.pages);
     f->pages = zge::ptr_to(pages), f->glyphs = zge::ptr_to(glyphs);
@@ -113,7 +113,7 @@ int32_t draw_button(const char* command, TextStyle* s) {
     if (const Font* const font = letters().buttons.get()) {
         const TextStyle before = *s;
         if (b->number < kWithoutColour) s->colour.red = s->colour.green = s->colour.blue = 0xff;
-        s->unknown_1c = 0;
+        s->scale_w = 0;
         s->scale[0] = s->scale[1] = s->scale[2] = 1;
         auto* const g = const_cast<Glyph*>(font->glyph(uint8_t('a' + b->number)));
         g->y = 0;
@@ -152,7 +152,7 @@ int32_t obey(const char* command, TextStyle* s, bool changes_style) {
     }
     if (changes_style) {
         std::copy_n(parts, 3, s->scale);
-        s->unknown_1c = std::bit_cast<uint32_t>(parts[3]);
+        s->scale_w = std::bit_cast<uint32_t>(parts[3]);
     }
     return end_of_command(command, kNumbers);
 }
@@ -322,7 +322,7 @@ void draw_text(Font* f, TextStyle* s, const char* text, Ptr<TextQuad>* instead) 
     }
     l.place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
     zge::turn_axes_z(&l.place, &l.place, int16_t(int32_t(s->angle * 182.044448853f)));
-    l.place.row[3].x = s->x, l.place.row[3].y = s->y, l.place.row[3].z = s->unknown_08;
+    l.place.row[3].x = s->x, l.place.row[3].y = s->y, l.place.row[3].z = s->z;
     uint32_t lines = 0;
     while (widths[lines] >= 0) ++lines;
     const x87 high = x87(uint32_t(f->height) * lines) * s->spacing * s->scale[1];

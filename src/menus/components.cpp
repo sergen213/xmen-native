@@ -1,4 +1,6 @@
 #include "menus/components.h"
+#include "menus/original_sidecar.h"
+#include "menus/original_input.h"
 #include "menus/original.h"
 #include "menus/parts.h"
 #include "menus/script.h"
@@ -99,7 +101,7 @@ void Component::draw(const zge::Vector* at) {
             if (!original::page_of_keys()) {
                 input::end_settings();
                 original::page_of_keys() = input::key_page_of_hero();
-                if (original::unknown_8e0340()) original::unknown_8e030c() = 1;
+                if (input::original::mode_of_main_program()) sidecar::original::pad_has_focus() = 1;
                 keys::open_page(1);
             }
             return;

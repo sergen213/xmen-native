@@ -33,8 +33,8 @@ void Hardware::changed(const char* name, int32_t screen) {
     enum Screen : int32_t { First = 1, Attract = 3, ProfileName = 5, KeyPage = 16, Last = 20, Fallback = 2, Unknown100 = 100 };
     if (!is(name, names::kActiveScreen)) return;
     WindowState& w = original::window_state();
-    w.unknown_27 = screen == 19;
-    w.unknown_01 = screen == 10 || screen == 11;
+    w.accept_presses_fourth = screen == 19;
+    w.wheel_moves_choice = screen == 10 || screen == 11;
     if (screen == Attract) {
         screen_takes_input = 0;
         if (!original::play_film_by_itself(original::kAttractFilm)) set(names::kSwitchScreen, Fallback);
@@ -46,7 +46,7 @@ void Hardware::changed(const char* name, int32_t screen) {
     }
     if (screen == ProfileName) w.types_text = !w.types_text;
     else if (screen == 4 || screen == 8) w.types_text = 0;
-    if (screen == 4 || screen == 18) w.unknown_2a = 1;
+    if (screen == 4 || screen == 18) w.repeats_last_step = 1;
     if (screen == KeyPage) {
         original::key_page_is_open() = 1;
         keys::open_page(0);
@@ -126,7 +126,7 @@ void Saves::update() {
         pad_has_focus = number(names::kControllerFocus) == FocusPad;
         if (before != pad_has_focus && original::key_page_is_open()) original::key_menu().list->build();
     }
-    const bool is_over = number(names::kMouseIsOver) != 0 || w.unknown_29;
+    const bool is_over = number(names::kMouseIsOver) != 0 || w.counts_as_over_choice;
     if (!original::pointer_is_hidden()) {
         const Pointer kind = w.left_button ? Pressed : is_over ? OverSomething : Arrow;
         original::pointer_kind() = kind;

@@ -351,7 +351,7 @@ Controls* controls() {
     auto* const made = room<guest::Ptr<Controls>>();
     tell<uint32_t>("Devices::new_controls", static_cast<Devices*>(nullptr), made);
     Controls* const c = made->get();
-    std::fprintf(out, "controls %d %d %d %.9g %.9g %.9g\n", c->unknown_01, c->centres_pointer, c->smooths_mouse, double(c->mouse_factor), double(c->mouse_limit), double(c->kept));
+    std::fprintf(out, "controls %d %d %d %.9g %.9g %.9g\n", c->only_cleared, c->centres_pointer, c->smooths_mouse, double(c->mouse_factor), double(c->mouse_limit), double(c->kept));
     c->centres_pointer = 0;
     return c;
 }
@@ -472,7 +472,7 @@ void players(Devices* d) {                                  // what the game ask
         own::hero_controls().wolverine = round >= 30 && round < 60 ? zge::ptr_to(of_pad) : wolverine;
         own::hero_controls().nightcrawler = round >= 60 ? zge::ptr_to(of_pad) : nightcrawler;
         if (round % 5 < 2) reinterpret_cast<MouseState&>(kit.mouse->state) = {};
-        w.unknown_01 = round % 7 == 1, w.unknown_27 = round % 11 == 2, w.unknown_2a = round % 13 > 7, w.unknown_2b = round % 6 == 3;
+        w.wheel_moves_choice = round % 7 == 1, w.accept_presses_fourth = round % 11 == 2, w.repeats_last_step = round % 13 > 7, w.accept_presses_start = round % 6 == 3;
         w.types_text = round % 10 > 6, w.key_was_typed = round % 4 != 0, w.has_popup = round % 8 == 7;
         own::mode_of_main_program() = round % 13 == 9 ? 9 : round % 13 == 10 ? 1 : 0;
         own::pad_has_focus() = round % 17 == 16, own::leaves_page() = 1;

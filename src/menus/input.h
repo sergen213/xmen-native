@@ -26,7 +26,7 @@ struct ControlTable {
     float strongest(uint32_t action) const;                                 // farthest from 0
 };
 struct Controls {                                           // of a hero or a page
-    uint8_t unknown_00, unknown_01, centres_pointer, smooths_mouse;
+    uint8_t unset, only_cleared, centres_pointer, smooths_mouse;
     float mouse_factor, mouse_limit, last_x, last_y, kept; // the part of the last movement that is added to the next one
     ControlTable table;
 
@@ -36,7 +36,7 @@ static_assert(sizeof(Controls) == 0xe2c && offsetof(Controls, table) == 0x18);
 
 // ---- devices ----------------------------------------------------------------------------------------------------------------------------
 struct MouseState { int32_t x, y, wheel; uint8_t buttons[8]; };
-struct PadState { int32_t axes[6], sliders[2]; uint32_t directions[4]; uint8_t buttons[128]; uint8_t unknown_b0[0x60]; };
+struct PadState { int32_t axes[6], sliders[2]; uint32_t directions[4]; uint8_t buttons[128]; int32_t velocities[8], accelerations[8], forces[8]; };
 struct Guid { uint32_t words[4]; };
 struct DeviceInstance { uint32_t bytes; Guid instance, product; uint32_t kind; char name[260]; };
 struct AxisInstance { uint32_t bytes; Guid kind; uint32_t offset, id, flags; char name[260]; uint32_t max_force, force_steps; };
@@ -121,19 +121,20 @@ struct PlayerPad {
         Trigger4 = 0x800, LeftStick = 0x1000, RightStick = 0x2000, Start = 0x4000, Back = 0x8000, LeftStick2 = 0x10000, RightStick2 = 0x20000, Changed = 0x40000, Changed2 = 0x80000 };
     uint32_t player;
     uint16_t flags, unknown_06;
-    uint32_t held, changed, released, unknown_14;
+    uint32_t held, changed, released, wanted;                // wanted: only these count, once all
     struct Values {
         float sticks[4], left, right, up, down, trigger3, trigger2, trigger1, trigger0, left_stick2, right_stick2, trigger6, trigger7, trigger5, trigger4, left_stick, right_stick, start, back;
     } values;
-    uint32_t unknown_70, unknown_74, right, left;           // how strong the motors run
+    uint32_t cleared_with_values, strengths_wanted;         // the second: buttons whose strength counts, once all
+    uint32_t right, left;                                   // how strong the motors run
     Ptr<PadDevice> device;
 };
-static_assert(sizeof(PlayerPad) == 0x84 && offsetof(PlayerPad, unknown_70) == 0x70);
+static_assert(sizeof(PlayerPad) == 0x84 && offsetof(PlayerPad, cleared_with_values) == 0x70);
 struct Packet {                                             // as the console reads a pad
     enum Button : uint16_t { Up = 1, Down = 2, Left = 4, Right = 8, Start = 0x10, Back = 0x20, LeftStick = 0x40, RightStick = 0x80 };
     uint32_t number;
     uint16_t buttons;
-    uint8_t triggers[8], unknown_0e[2];
+    uint8_t triggers[8], padding[2];
     int32_t sticks[4];
 };
 static_assert(sizeof(Packet) == 0x20);
@@ -157,7 +158,7 @@ struct PadDevice {
     int32_t number;
     uint32_t unknown_c0, started, length;
     struct Motors { float right, left; } lost_per_ms, at_start; // the vibration fades
-    uint32_t unknown_dc;
+    uint32_t last_argument;                                 // of vibrate(); nothing here reads it
 };
 static_assert(sizeof(PadDevice) == 0xe0 && offsetof(PadDevice, abilities) == 0x78 && offsetof(PadDevice, vibration) == 0xa0 && offsetof(PadDevice, handle) == 0xb4);
 

@@ -363,7 +363,7 @@ Window* Window::construct(addr window_, addr device_) {
     construct_base(window_, device_);
     table = original::kWindowTable;
     original::construct_font(font);
-    original::prepare_font(font, original::device(), original::kFontMemory, original::kFontFlags, original::kFontUnknown);
+    original::prepare_font(font, original::device(), original::kFontPicture, original::kFontPictureBytes, original::kFontLetters);
     return this;
 }
 void Window::destruct() {
@@ -427,9 +427,9 @@ void Window::draw_text(const char* text, Area a, uint32_t colour, uint32_t align
     enum Flag : uint32_t { Centred = 1, FromRight = 2, Unknown10 = 0x10 };
     constexpr float kSmaller = 0.65f;
     const port::Temporary<TextStyle> style;
-    style->x = float(a.left), style->y = float(a.top), style->unknown_0c = 1;
+    style->x = float(a.left), style->y = float(a.top), style->w = 1;
     style->scale[0] = float(x87(scale_x_) * kSmaller), style->scale[1] = float(x87(scale_y_) * kSmaller), style->scale[2] = 1;
-    style->unknown_1c = std::bit_cast<uint32_t>(406.0f);
+    style->scale_w = std::bit_cast<uint32_t>(406.0f);
     style->colour = {uint8_t(colour >> 16), uint8_t(colour >> 8), uint8_t(colour), uint8_t(colour >> 24)};
     style->spacing = 1.15f, style->tracking = 10;
     if (alignment <= 8) switch (Column(alignment % 3)) {

@@ -42,7 +42,7 @@ float ControlTable::strongest(uint32_t action) const {
     return best;
 }
 Controls* Controls::construct() {
-    unknown_01 = 0, centres_pointer = 1, smooths_mouse = 0;
+    only_cleared = 0, centres_pointer = 1, smooths_mouse = 0;
     mouse_factor = 0.99f, mouse_limit = 10, last_x = 0, last_y = 0, kept = 1;
     table.clear();
     return this;

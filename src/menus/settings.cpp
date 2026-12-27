@@ -259,7 +259,7 @@ void use_controls_of_hero() {
     case 7: use(of.iceman); break;
     default: break;
     }
-    original::window_state().unknown_2a = 0;
+    original::window_state().repeats_last_step = 0;
 }
 uint32_t key_page_of_hero() {
     switch (original::next_hero()) {

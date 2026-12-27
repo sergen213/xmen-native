@@ -12,7 +12,7 @@ constexpr uint32_t kNumber = ~0u;                           // for one that noth
 template <class T> T* element_of(zge::Link* l) { return reinterpret_cast<T*>(static_cast<zge::PoolLink*>(l) + 1); }
 void forget_values(PlayerPad* p) {
     p->values = {};
-    p->unknown_70 = 0;
+    p->cleared_with_values = 0;
 }
 void connect(PadDevice* d, uint32_t number, uint32_t bit) {
     d->handle = open_pad(0, number, 0, 0);
@@ -55,7 +55,7 @@ int32_t read_pad(int32_t handle, Packet* p) {
     original::devices()->read();
     const ControlTable& t = original::devices()->controls[handle - 1]->table;
     p->buttons = 0;
-    std::memset(p->triggers, 0, sizeof p->triggers + sizeof p->unknown_0e);
+    std::memset(p->triggers, 0, sizeof p->triggers + sizeof p->padding);
     std::ranges::fill(p->sticks, 0);
     const auto stick = [&t](int32_t& to, Row first, float of_first, Row second, float of_second) {
         const int32_t a = int32_t(x87(t.strongest(first)) * of_first), b = int32_t(x87(t.strongest(second)) * of_second);
@@ -128,7 +128,7 @@ PlayerPad* new_pad(uint32_t player) {
     zge::Pool* const all = original::pads().all.get();
     auto* const p = static_cast<PlayerPad*>(zge::take(all));
     *p = {};
-    p->unknown_14 = p->unknown_74 = kNumber;
+    p->wanted = p->strengths_wanted = kNumber;
     p->device = zge::ptr_to(new_device(p));
     p->player = player;
     return p;
@@ -159,10 +159,10 @@ void change_vibration(PadDevice* d, uint32_t right, uint32_t left) {
     send(d->handle, &v);
 }
 } // namespace
-void vibrate(PlayerPad* p, uint32_t left, uint32_t right, uint32_t milliseconds, uint32_t unknown) {
+void vibrate(PlayerPad* p, uint32_t left, uint32_t right, uint32_t milliseconds, uint32_t last_argument) {
     PadDevice* const d = p->device.get();
     if (!d) return;
-    d->unknown_dc = unknown;
+    d->last_argument = last_argument;
     d->started = zge::clock_time();
     d->length = milliseconds;
     d->lost_per_ms = {};
@@ -221,7 +221,7 @@ void change_packet(Packet& p) {
     uint8_t &first = p.triggers[0], &second = p.triggers[1];
     constexpr uint16_t kDirections = Packet::Up | Packet::Down | Packet::Left | Packet::Right;
     Packet& last = original::last_packet();
-    if (w.unknown_2a && mode != InPlay) {                   // what was pressed at the last step counts once more
+    if (w.repeats_last_step && mode != InPlay) {                   // what was pressed at the last step counts once more
         const Packet before = last;
         if (before.triggers[1] == kFull && mode == Mode9) mode = InPlay;
         last = p;
@@ -236,13 +236,13 @@ void change_packet(Packet& p) {
         p = {};
         if (original::leaves_page()) second = kFull, original::leaves_page() = 0;
     }
-    if (w.unknown_01)
+    if (w.wheel_moves_choice)
         if (const int32_t wheel = int32_t(original::devices()->mouse_value(Wheel, 0))) p.buttons |= wheel < 0 ? Packet::Down : Packet::Up;
     if (w.types_text) {
         if (w.key_was_typed && !w.has_popup && first == kFull) p.buttons |= Packet::Start, first = 0;
         if (p.buttons & kDirections) w.key_was_typed = 0;
     }
-    if (original::front_end_runs() && !w.unknown_2b) {
+    if (original::front_end_runs() && !w.accept_presses_start) {
         original::FilmTime& film = original::film_time();
         if (film.was_pressed) film.was_pressed = 0;
         else {
@@ -253,7 +253,7 @@ void change_packet(Packet& p) {
             film.was_pressed = 1;
         }
     }
-    if (w.unknown_2a && mode != InPlay && mode != Mode4 && original::key_page_is_open()) page.window->close(1);
+    if (w.repeats_last_step && mode != InPlay && mode != Mode4 && original::key_page_is_open()) page.window->close(1);
 }
 // The mouse turns the camera faster, for each hero in another way.
 void change_turn(PadDevice* d) {
@@ -332,8 +332,8 @@ int update_devices() {
             std::ranges::copy(packet.sticks, d->sticks);
             change_turn(d);
             const sidecar::WindowState& w = original::window_state();
-            if (w.unknown_2b && d->triggers[1]) d->buttons |= Packet::Start;
-            if (w.unknown_27 && d->triggers[1]) d->triggers[3] = d->triggers[1];
+            if (w.accept_presses_start && d->triggers[1]) d->buttons |= Packet::Start;
+            if (w.accept_presses_fourth && d->triggers[1]) d->triggers[3] = d->triggers[1];
             held = tell_player(d);
             const uint32_t changed = added_later | removed_later;
             if (changed & d->bit) held |= PlayerPad::Changed;

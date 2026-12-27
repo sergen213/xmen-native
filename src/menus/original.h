@@ -54,7 +54,6 @@ struct KeyPage {                                            // variables of the 
     addr bindings_of_page, kept_bindings;                   // 8e032c
 };
 inline KeyPage& key_page() { return guest::ref<KeyPage>(0x8e032c); }
-inline uint32_t& unknown_8e0340() { return guest::ref<uint32_t>(0x8e0340); }
 inline uint8_t& page_takes_input() { return guest::ref<uint8_t>(0x8e02d6); }
 inline uint32_t state_of_game() { return guest::ref<uint32_t>(guest::ref<uint32_t>(world::original::game_registries() + 8)); }
 
@@ -218,15 +217,13 @@ inline constexpr addr kDrawMenus = 0x41eef0, kUpdateMenus = 0x41ef90;
 inline constexpr OriginalText kApplicationSource{0x7fa344};
 inline uint32_t milliseconds() { return guest::ref<uint32_t>(0x49cf1fc); }
 inline uint32_t& last_update() { return guest::ref<uint32_t>(0x4ab6b10); }
-inline uint32_t unknown_49cf32c() { return guest::ref<uint32_t>(0x49cf32c); }
 inline Ptr<Component>& waiting_sniffer() { return guest::ref<Ptr<Component>>(0x4aaf69c); }
 inline uint8_t& sniffer_may_work() { return guest::ref<uint8_t>(0x4aaf3b4); }
 // ---- the page for keys ----
 inline uint32_t& page_of_keys() { return guest::ref<uint32_t>(0x8e0308); }
-inline uint8_t& unknown_8e030c() { return guest::ref<uint8_t>(0x8e030c); }
 inline constexpr auto lines_of_page = plain<int32_t()>(0x61f9c0);
 inline constexpr auto page_accepts = plain<void()>(0x61fc10), page_goes_back = plain<void()>(0x61fd60);
-struct PageOfMouse { int32_t line, unknown_350, unknown_354[3], wheel, steps_across; };
+struct PageOfMouse { int32_t line, only_cleared, unknown_354[3], wheel, steps_across; };
 inline PageOfMouse& page_of_mouse() { return guest::ref<PageOfMouse>(0x8e034c); }
 static_assert(offsetof(PageOfMouse, wheel) == 0x14);
 inline int32_t window_width() { return guest::ref<int32_t>(0x838578); }

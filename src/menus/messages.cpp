@@ -209,7 +209,7 @@ SubtitleDisplay* SubtitleDisplay::construct(SubtitleDisplay* d) {
     d->background = slot_on_screen("HUD.SUBTITLES.SUB_BG");
     d->text_box = slot_on_screen("HUD.SUBTITLES.SUB_TEXT");
     d->film_text = {guest::to_guest(find(root(), "PauseMenu.Subtitle.text"))};
-    d->unknown_2c = 0;
+    d->only_cleared = 0;
     return d;
 }
 SubtitleDisplay* SubtitleDisplay::destroy(SubtitleDisplay* d, uint32_t with_memory) {

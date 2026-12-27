@@ -74,7 +74,7 @@ constexpr port::Binding kText[] = {
 Card& card() { return old::card(); }
 void set_card_messages(decltype(Card::show) show, addr context) { card().show = show, card().show_context = context; }
 int card_is(int32_t state) { return card().state == state; }
-template <uint32_t Which> int unknown_card_call() { return card().unknown_30[Which] ? card().unknown_30[Which]() : 0; }
+template <uint32_t Which> int run_card_hook() { return card().hooks[Which] ? card().hooks[Which]() : 0; }
 void stop_card() { card().stop(); }
 template <Card::State S> void begin(Card::Call done, Saves* s) { card().begin(S, done, s); }
 void begin_deleting(uint32_t is_last, Card::Call done, Saves* s) {
@@ -93,7 +93,7 @@ void finish_card(int32_t result) { card().finish(result); }
 void card_library_is_done(int32_t result) { card().library_is_done(result); }
 void say_as_it_is(const char* t) { card().say_as_it_is(t); }
 void say(const char* t) { card().say(t); }
-void ask(const char* choices, uint32_t unknown) { card().ask(choices, unknown); }
+void ask(const char* choices, uint32_t passed_on) { card().ask(choices, passed_on); }
 void choose_first_card_file() { old::choose_card_file(0); }
 void choose(int32_t c) { card().choose(c); }
 void set_brightness(int32_t percent) { zge::set_picture(float(x87(percent) * 0.02f), 1, 1); }
@@ -105,9 +105,9 @@ void reset_profile(Profile* p, uint32_t keeps_rest) { p->reset(keeps_rest); }
 constexpr port::Binding kCard[] = {
     function<&set_card_messages>(0x60d590, "sidecar::set_card_messages"),
     function<&card_is>(0x60d5b0, "sidecar::card_is"),
-    function<&unknown_card_call<0>>(0x60d5d0, "sidecar::unknown_card_call_0"),
-    function<&unknown_card_call<1>>(0x60d5e0, "sidecar::unknown_card_call_1"),
-    function<&unknown_card_call<2>>(0x60d5f0, "sidecar::unknown_card_call_2"),
+    function<&run_card_hook<0>>(0x60d5d0, "sidecar::run_card_hook_0"),
+    function<&run_card_hook<1>>(0x60d5e0, "sidecar::run_card_hook_1"),
+    function<&run_card_hook<2>>(0x60d5f0, "sidecar::run_card_hook_2"),
     function<&stop_card>(0x60d600, "sidecar::Card::stop"),
     function<&begin<Card::ShallSave>>(0x60d640, "sidecar::Card::begin_saving"),
     function<&begin<Card::ShallRead>>(0x60d670, "sidecar::Card::begin_reading"),
@@ -144,7 +144,7 @@ void* construct(Text* t, addr, void* s) { return t->construct(static_cast<const 
 template <class B, const Kind& K> B* construct_behavior(B* b, addr, void* s) {
     b->table = K.table;
     if constexpr (requires { b->style.value; }) b->style.value = guest::to_guest(s);
-    if constexpr (requires { b->unknown_08; }) b->unknown_08 = 0;
+    if constexpr (requires { b->never_set; }) b->never_set = 0;
     return b;
 }
 template <class B, const Kind& K> void* create(Factory*, addr unused, void* style) {

@@ -1,4 +1,5 @@
 #include "menus/actions.h"
+#include "menus/original_sidecar.h"
 #include "menus/components.h"
 #include "menus/options.h"
 #include "menus/original.h"
@@ -53,7 +54,7 @@ Application* Application::construct() {
     texts = {};
     focus_changed = 0;
     play_accept = play_back = play_move = play_change = play_refused = 0;
-    unknown_410 = 0;
+    only_cleared = 0;
     start_keys = StartKey;
     accept_keys = KeyCross;
     cancel_keys = KeySquare;
@@ -215,7 +216,7 @@ int Application::update() {
     }
     if (!focus_per_player.value && focus[0] && held_by_all && changed_by_all) focus[0]->take_input(held_by_all, changed_by_all);
     remove_marked();
-    if (Component* const waiting = original::waiting_sniffer().get(); waiting && !original::unknown_49cf32c()) {
+    if (Component* const waiting = original::waiting_sniffer().get(); waiting && !sidecar::original::sounds_end()) {
         original::sniffer_may_work() = 1;
         const port::Temporary<zge::Vector> origin;
         waiting->draw_as_class(&*origin);

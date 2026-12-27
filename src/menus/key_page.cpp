@@ -20,7 +20,7 @@ struct PartOfPicture { float top, bottom; };                 // of the look of a
 ControlList* ControlList::construct(Window* w, uint32_t kind_, const char* picture_, const char* mouse, const char* pad1, const char* pad2, const char* pad3, const char* pad4) {
     Item::construct(w, kind_);
     table = original::kControlListTable;
-    set = 0, unknown_3b0 = 0, is_chosen_with_mouse = 0;
+    set = 0, only_cleared = 0, is_chosen_with_mouse = 0;
     title_alignment = key_alignment = 4, row_alignment = 3;
     title_colour = row_colour = key_colour = ~0u, none_colour = 0xffff0000;
     devices = zge::ptr_to(original::devices());
@@ -376,7 +376,7 @@ void ControlList::draw() {
 // ---- the whole page ---------------------------------------------------------------------------------------------------------------------
 KeyMenu* KeyMenu::construct() {
     table = original::kKeyMenuTable;
-    window = {}, unknown_08 = {}, is_over = 0;
+    window = {}, owned = {}, is_over = 0;
     return this;
 }
 void KeyMenu::remove() {
@@ -386,8 +386,8 @@ void KeyMenu::remove() {
         zge::original::c_free(w);
     }
     window = {};
-    if (void* const p = unknown_08.get()) port::virtual_call<void>(p, 0, 1u);
-    unknown_08 = {};
+    if (void* const p = owned.get()) port::virtual_call<void>(p, 0, 1u);
+    owned = {};
 }
 void KeyMenu::destruct() {
     table = original::kKeyMenuTable;

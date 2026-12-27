@@ -11,9 +11,9 @@ namespace xmn::menus {
 struct TextStyle {
     enum Alignment : uint32_t { Across = 0xf, FromLeft = 0, Centred = 1, FromRight = 2, Along = 0xf0, FromTop = 0, Middle = 0x10, FromBottom = 0x20 };
     enum Flag : uint32_t { Monospaced = 0x10 };              // all letters are equally wide
-    float x, y, unknown_08, unknown_0c;
+    float x, y, z, w;                                       // nothing here reads w
     float scale[3];
-    uint32_t unknown_1c;                                    // the fourth number of a #SCALE
+    uint32_t scale_w;                                       // the fourth number of a #SCALE; nothing here reads it
     Colour colour;
     float spacing, tracking;                                // between lines, in heights; between letters, in hundredths of a space
     uint32_t alignment, flags;
@@ -28,7 +28,7 @@ static_assert(sizeof(Glyph) == 12);
 struct FontPage { uint16_t width, height; char name[32]; addr material; };
 static_assert(sizeof(FontPage) == 0x28);
 struct Font {                                               // pages and letters follow
-    uint8_t height, unknown_01;
+    uint8_t height, spare;                                  // spare: from the file, nothing reads it
     uint16_t glyph_count, page_count, unknown_06;
     Ptr<FontPage> pages;
     Ptr<Glyph> glyphs;
