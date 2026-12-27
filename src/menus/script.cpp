@@ -111,7 +111,7 @@ void ScriptReader::add(const char* text, int32_t length, Token::Kind kind) {
             ++token_count;
             t->name = key;
             t->kind = kind;
-            t->unknown_01[0] = 0;
+            t->spare[0] = 0;
             switch (kind) {
                 case Token::Path:
                     t->names = {guest::to_guest(names.get() + name_count)};

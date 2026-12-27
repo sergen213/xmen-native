@@ -1,0 +1,18 @@
+# A saved game that is cut off: the message, then an empty list of profiles, a new name that is given up.
+wait_state menu
+wait_steps 400
+key Return
+wait_steps 200
+key Return
+wait_steps 200
+key Down
+wait_steps 30
+key Return
+wait_steps 200
+key Escape
+wait_steps 90
+key Escape
+wait_steps 200
+key Return
+wait_steps 200
+state

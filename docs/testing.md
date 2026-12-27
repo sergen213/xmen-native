@@ -10,6 +10,7 @@ No check may open a window on your desktop or play sound. Results are PASS, FAIL
 | Test scripts | the game | `xmen-native --headless --script FILE --output-dir DIR` |
 | Recorded input | the game | `--record-input FILE`, `--play-input FILE`, `--state-log FILE` |
 | Real window and mouse | the game, KWin | `scripts/headless.sh --size 1600x1000 -- scripts/tests/window.sh BUILD_DIR GAME_DIR`, `scripts/tests/real-input.sh` |
+| Keys, mouse and controller together | the game, KWin | `scripts/headless.sh --size 1280x960 scripts/tests/rebind.sh BUILD_DIR GAME_DIR SAVES OUTPUT_DIR` |
 | Speed | the game | `--benchmark [SECONDS]`, `--benchmark-all-missions` |
 | Comparison with the original | the game, Wine | `scripts/reference/run.sh`, then `scripts/compare-shots.py` |
 | Clean system | bubblewrap, podman or docker | `packaging/smoke-test.sh IMAGE` |

@@ -1,4 +1,5 @@
 #include "menus/sidecar_library.h"
+#include "menus/input.h"
 #include "menus/original_sidecar.h"
 #include "world/game_state.h"
 #include "zge/memory.h"
@@ -145,7 +146,7 @@ Host* Host::construct() {
     original::start_values().pad_is_lost = 0;
     picture = input = 0;
     context = {};
-    draws = unknown_70 = {};
+    draws = idle_call = {};
     return this;
 }
 void Host::destruct() {
@@ -172,7 +173,7 @@ bool Host::start() {
     context = zge::ptr_to(made ? made->construct() : nullptr);
     context->attach();
     draws = zge::ptr_to(zge::add_frame_call(zge::FrameList::Drawn, original::kDrawHost, this, 0, original::kHostSource, 0xa9));
-    unknown_70 = zge::ptr_to(zge::add_frame_call(zge::FrameList::Scene, original::kDoNothing, this, 0, original::kHostSource, 0xaa));
+    idle_call = zge::ptr_to(zge::add_frame_call(zge::FrameList::Scene, original::kDoNothing, this, 0, original::kHostSource, 0xaa));
     return true;
 }
 void Host::release_picture() {
@@ -189,7 +190,7 @@ void Host::end() {
         context = {};
     }
     zge::remove_frame_call(draws.get());
-    zge::remove_frame_call(unknown_70.get());
+    zge::remove_frame_call(idle_call.get());
     tell(original::kPackageService, original::EndPackages);
     tell(original::kLogService, original::RemoveLog, &log_table);
     original::end_objects();
@@ -254,17 +255,17 @@ void Host::update(float seconds) {
 }
 void use_first_pad() {
     world::set_menu_pad(nullptr);
-    original::use_pad(0, original::pad_of_menus(0));
+    original::use_pad(0, input::as_input(input::pad_of(0)));
 }
 void use_pad_that_starts() {
     constexpr uint32_t kStart = 0x4000;
     world::PadInput* chosen = nullptr;
     for (uint32_t i = 0; i < 4 && !chosen; ++i) {
-        world::PadInput* const pad = original::pad_of_menus(i);
+        world::PadInput* const pad = input::as_input(input::pad_of(i));
         const auto* const state = reinterpret_cast<const uint32_t*>(pad);
         if (pad && state[5] & state[2] & kStart) chosen = pad;
     }
-    if (!chosen) chosen = original::pad_of_menus(0);
+    if (!chosen) chosen = input::as_input(input::pad_of(0));
     world::set_menu_pad(chosen);
     original::use_pad(0, chosen);
 }

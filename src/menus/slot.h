@@ -35,7 +35,7 @@ constexpr Colour kWhite{255, 255, 255, 255};
 struct ScriptReader;
 
 struct Slot {                                               // "CZguiSlot"
-    enum Flag : uint8_t { ForeignName = 1, NotDeleted = 2, Listed = 4, Seen = 0x10, ReadOnly = 0x20, unknown_40 = 0x40, ForeignText = 0x80 };
+    enum Flag : uint8_t { ForeignName = 1, NotDeleted = 2, Listed = 4, Seen = 0x10, ReadOnly = 0x20, IgnoresAccept = 0x40, ForeignText = 0x80 };
     // What a slot is made as. A name in front of which stands "_" also makes it read-only.
     enum Kind : uint32_t { AsChild = 0, AsRoot = 1, AsAction = 4, AsProperty = 5 };
     enum Anchor : uint8_t { TopLeft, TopRight, TopCentre, BottomLeft, BottomRight, BottomCentre, MiddleLeft, MiddleRight, MiddleCentre }; // of the parent

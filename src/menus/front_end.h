@@ -59,7 +59,7 @@ struct FrontEnd : Listener {                                // "zgeSidecarMenu"
     int32_t later_value;
     uint32_t unknown_1a0;
     uint8_t unknown_1a4[0x504];
-    uint32_t unknown_6a8;
+    uint32_t spare;
     char much_later_name[0x100];
     int32_t much_later_value;
     uint32_t much_later;                                    // in pictures
@@ -71,7 +71,7 @@ struct FrontEnd : Listener {                                // "zgeSidecarMenu"
     uint32_t unknown_818;
     world::SoundSlot sounds[kSounds], voices[kSounds];
     uint32_t next_voice;
-    uint32_t starts_fresh, unknown_8c4, unknown_8c8, script_is_over;
+    uint32_t starts_fresh, only_cleared[2], script_is_over; // nothing here reads the two in the middle
     Ptr<Script> script;
 
     FrontEnd* construct();
@@ -91,7 +91,7 @@ private:
     void launch_level();
     void launch_mission();
 };
-static_assert(offsetof(FrontEnd, has_scenes) == 0x8c && offsetof(FrontEnd, later_name) == 0x9c && offsetof(FrontEnd, unknown_6a8) == 0x6a8 && offsetof(FrontEnd, much_later) == 0x7b0
+static_assert(offsetof(FrontEnd, has_scenes) == 0x8c && offsetof(FrontEnd, later_name) == 0x9c && offsetof(FrontEnd, spare) == 0x6a8 && offsetof(FrontEnd, much_later) == 0x7b0
     && offsetof(FrontEnd, saves) == 0x7e0 && offsetof(FrontEnd, sounds) == 0x81c && offsetof(FrontEnd, next_voice) == 0x8bc && sizeof(FrontEnd) == 0x8d4);
 
 void enter_front_end();                                     // the state "menu" of the program

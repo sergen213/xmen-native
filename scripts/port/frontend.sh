@@ -12,11 +12,16 @@ chain=${XMN_CHAIN:-$root/.local/campaign} game=${XMN_GAME_DIR:-$root/.local/game
 [[ ! -e $out ]] || { echo "$out exists already" >&2; exit 2; }
 mkdir -p "$out"
 slot=(); ! command -v cpu-slot > /dev/null || slot=(cpu-slot)
-play() { # course saves folder port
-    local to=$out/$1/$3 pictures=(--no-pictures)
+play() { # course saves folder port; saves damaged:NAME are cut off, those of locked:NAME cannot be changed or deleted
+    local to=$out/$1/$3 pictures=(--no-pictures) trouble=
     mkdir -p "$to/data/saves" "$to/config"
+    [[ $2 != *:* ]] || { trouble=${2%%:*}; set -- "$1" "${2#*:}" "$3" "$4"; }
     if [[ $2 == /* ]]; then cp -r "$2/." "$to/data/saves/"
     elif [[ $2 != - ]]; then cp -r "$chain/$2/data/saves/." "$to/data/saves/" 2> /dev/null || cp -r "$chain/$2/." "$to/data/saves/"; fi
+    case $trouble in
+        damaged) find "$to/data/saves" -type f -size +0 -exec truncate -s 700 {} + ;;
+        locked) find "$to/data/saves" -mindepth 1 -type d -exec chmod a-w {} + ;;
+    esac
     { echo "limit 900"
       if [[ $mode == pictures ]]; then awk '{print} /^wait_steps/ {printf "shot %03d.png\n", ++n}' "$here/frontend/$1.txt"; else cat "$here/frontend/$1.txt"; fi
       echo quit; } > "$to/script.txt"
@@ -29,6 +34,7 @@ play() { # course saves folder port
     XMN_PORT=$4 XMN_PORT_REPORT=$to/functions.txt SDL_AUDIO_DRIVER=dummy "${slot[@]}" timeout "${XMN_TIMEOUT:-1500}" "$program" --skip-launcher --headless "${pictures[@]}" \
         --lockstep --no-movies --classic --render-size 640x480 --game-dir "$game" --data-dir "$to/data" --config-dir "$to/config" --script "$to/script.txt" \
         --output-dir "$to" --state-log "$to/state.log" > "$to/log.txt" 2>&1 < /dev/null && echo 0 > "$to/exit" || echo $? > "$to/exit"
+    [[ $trouble != locked ]] || find "$to/data/saves" -type d -exec chmod u+w {} +
 }
 course() { # name saves
     local a=$out/$1/original b=$out/$1/$mode port=$mode what=() n=0
