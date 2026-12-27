@@ -808,6 +808,7 @@ inline constexpr auto clear_entry = plain<void(void*)>(0x404d40);
 inline constexpr auto add_entry = plain<void(void*, void*)>(0x404d60), remove_entry = plain<void(void*, void*)>(0x404da0);
 inline constexpr auto read_sounds = method<void(void*, uint32_t)>(0x50f200);
 template <class T> T* make_light(uint32_t kind) { return plain<T*(uint32_t)>(0x461b50)(kind); }
+inline constexpr auto update_modifiers = method<void(void* element, float seconds)>(0x4759a0); // for a frame that has to be exact
 inline constexpr auto place_light = plain<void(void*)>(0x4617c0), destroy_light = plain<void(void*)>(0x461d80);
 inline constexpr auto mark_light_area = plain<void(void*, uint32_t)>(0x476550);
 inline constexpr auto unknown_43ee30 = plain<void(uint32_t)>(0x43ee30);

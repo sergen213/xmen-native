@@ -1867,6 +1867,11 @@ constexpr port::Binding kCameras[] = {
     method<zge::plain<&SlidingCamera::construct>>(0x5c7970, "heroes::SlidingCamera::construct"),
     method<zge::plain<&SlidingCamera::begin_sliding>>(0x5c79b0, "heroes::SlidingCamera::begin_sliding"),
     method<zge::plain<&SlidingCamera::release_sliding>>(0x5c79c0, "heroes::SlidingCamera::release_sliding"),
+    method<&read_middle>(0x5c31a0, "heroes::read_middle"),
+    method<zge::plain<&PathPlace::construct>>(0x5c79f0, "heroes::PathPlace::construct"),
+    method<zge::plain<&PathCamera::end_path>>(0x5c7aa0, "heroes::PathCamera::end_path"),
+    method<zge::plain<&PathCamera::find_on_path>>(0x5c7b20, "heroes::PathCamera::find_on_path"),
+    method<zge::plain<&PathCamera::update_path>>(0x5c7bb0, "heroes::PathCamera::update_path"),
 };
 
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.

@@ -209,6 +209,36 @@ struct TurnCamera : FlightCamera {                 // while he turns around: fro
 FlightCamera* construct_fly_camera(FlightCamera*, GameCamera*, Hero*);
 void choose_place_behind(FlightCamera*, float);
 
+// Along a path of the level. Where it is on it follows the hero; it looks at him or along a second path. The points of both paths give the
+// field of view, and how much of everything it does and how fast.
+struct PathPlace {                                 // between two points of a path
+    Ptr<void*> path;
+    port::addr point, next;                        // 4: their settings
+    port::addr path_settings;                      // c
+    uint32_t index;
+    float part;                                    // 14
+    PathPlace* construct(void* path_, float at);
+};
+struct PathCamera : CameraBehaviour {
+    enum Flag : uint32_t { AtOnce = 2 };
+    Ptr<void*> path, look_path;                    // 18
+    float at;                                      // 20: 0 to 1
+    uint32_t unknown_24[3];
+    Vector right;                                  // 30: across the path
+    float aside, unknown_44[3];                    // 40
+    float tilt, turn;                              // 50: degrees, away from the direction to the second path
+    uint32_t unknown_58[6];
+    float speed, unknown_74[3];                    // 70
+    Damper damper;                                 // 80
+    Ptr<DeadZone> dead_zone;                       // d0
+    uint32_t flags;
+    void end_path();
+    void find_on_path(float seconds, float* to, Vector* middle);
+    void update_path(float seconds, Vector* place, Matrix* axes, int16_t* angle);
+};
+static_assert(offsetof(PathCamera, aside) == 0x40 && offsetof(PathCamera, speed) == 0x70 && offsetof(PathCamera, damper) == 0x80 && offsetof(PathCamera, flags) == 0xd4);
+uint8_t read_middle(CameraBehaviour*, float, GameCamera*, Vector* to);
+
 struct ShakeCamera : CameraModifier {
     struct Axis { float frequency, amplitude, value, phase; };
     Axis axes[3];                                  // 4
