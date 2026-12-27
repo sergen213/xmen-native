@@ -1,12 +1,105 @@
 #include "world/bindings.h"
+#include "world/character_proxy.h"
 #include "world/cut_scene.h"
 #include "world/game_state.h"
 #include "world/level.h"
+#include "world/loaders.h"
+#include "world/loading_screen.h"
+#include "world/player.h"
+#include "world/subtitles.h"
+#include "world/weapons_ray.h"
+#include "world/pads.h"
 
 namespace xmn::world {
 namespace {
 using port::function;
 using port::method;
+constexpr port::Binding kProxies[] = {
+    method<&CharacterProxy::cast>(0x4ccc30, "world::CharacterProxy::cast"),
+    method<&CharacterProxy::casts>(0x4ccc60, "world::CharacterProxy::casts"),
+    method<&CharacterProxy::takes>(0x4ccc80, "world::CharacterProxy::takes"),
+    method<&collect_point>(0x4ccce0, "world::collect_point"),
+    method<&collect_closest_point>(0x4ccd10, "world::collect_closest_point"),
+    method<&CharacterProxy::find_ground>(0x4ccd60, "world::CharacterProxy::find_ground"),
+    method<&CharacterProxy::forget>(0x4cce50, "world::CharacterProxy::forget"),
+    method<&destruct_collector>(0x4cd060, "world::destruct_collector"),
+    method<&CharacterProxy::construct>(0x4cd0a0, "world::CharacterProxy::construct"),
+    method<&CharacterProxy::destruct>(0x4cd170, "world::CharacterProxy::destruct"),
+    method<&CharacterProxy::ignore>(0x4cd1d0, "world::CharacterProxy::ignore"),
+    method<&CharacterProxy::step>(0x4cd240, "world::CharacterProxy::step"),
+    method<&CharacterProxy::ground_lies_below>(0x4cd350, "world::CharacterProxy::ground_lies_below"),
+    method<&CharacterProxy::destroy>(0x4cd550, "world::CharacterProxy::destroy"),
+    method<&ProxyListener::join>(0x4cd580, "world::ProxyListener::join"),
+    method<&ProxyListener::leave>(0x4cd5b0, "world::ProxyListener::leave"),
+    method<&ProxyListener::update>(0x4cd5e0, "world::ProxyListener::update"),
+    method<&leave_registry>(0x4cd6b0, "world::leave_registry"),
+    method<&ProxyListener::construct>(0x4cd730, "world::ProxyListener::construct"),
+    method<&ProxyListener::hear_of_push>(0x4cd780, "world::ProxyListener::hear_of_push"),
+    method<&ProxyListener::message>(0x4cd7f0, "world::ProxyListener::message"),
+    method<&ProxyListener::destroy>(0x4cd820, "world::ProxyListener::destroy"),
+    method<&ProxyListener::hear_of_planes>(0x4cd860, "world::ProxyListener::hear_of_planes"),
+    function<&prepare_pads>(0x4cda50, "world::prepare_pads"),
+    function<&set_pad_input>(0x4cdae0, "world::set_pad_input"),
+    function<&stop_vibrating>(0x4cdb00, "world::stop_vibrating"),
+    function<&is_held>(0x4cdb30, "world::is_held"),
+    function<&has_changed>(0x4cdb50, "world::has_changed"),
+    function<&strength_of>(0x4cdb90, "world::strength_of"),
+    function<&update_pads>(0x4cdbd0, "world::update_pads"),
+};
+constexpr port::Binding kSession[] = {
+    function<&end_level>(0x4d10d0, "world::end_level"),
+    function<&begin_level>(0x4d1410, "world::begin_level"),
+    method<&Level::close>(0x4d54b0, "world::Level::close"),
+    method<&Level::read_tuning>(0x4d5880, "world::Level::read_tuning"),
+    method<&Level::open>(0x4d5bb0, "world::Level::open"),
+    method<&LevelNames::number_others>(0x4d6440, "world::LevelNames::number_others"),
+    method<&LevelNames::loading_picture>(0x4d6830, "world::LevelNames::loading_picture"),
+    method<&Loader::construct>(0x4d6bb0, "world::Loader::construct"),
+    method<&Loader::destruct>(0x4d6bf0, "world::Loader::destruct"),
+    method<&Loader::destroy_default>(0x4d6c50, "world::Loader::destroy_default"),
+    method<&LoaderManager::join>(0x4d6c80, "world::LoaderManager::join"),
+    method<&LoaderManager::leave>(0x4d6cb0, "world::LoaderManager::leave"),
+    method<&LoaderManager::leave_all>(0x4d6ce0, "world::LoaderManager::leave_all"),
+    function<&LoaderManager::end>(0x4d6d20, "world::LoaderManager::end"),
+    method<&LoaderManager::load>(0x4d6d60, "world::LoaderManager::load"),
+    method<&LoadScope::read>(0x4d6dc0, "world::LoadScope::read"),
+    method<&LoadScope::read_upgrade>(0x4d6eb0, "world::LoadScope::read_upgrade"),
+    method<&LoaderManager::read>(0x4d70a0, "world::LoaderManager::read"),
+    function<&LoaderManager::create>(0x4d7180, "world::LoaderManager::create"),
+    method<&LoaderManager::destroy>(0x4d7260, "world::LoaderManager::destroy"),
+    function<&hint_hero>(0x4d72a0, "world::hint_hero"),
+    function<&loading_clock>(0x4d7300, "world::loading_clock"),
+    function<&is_loading>(0x4d73b0, "world::is_loading"),
+    method<&LoadingScreen::end>(0x4d73c0, "world::LoadingScreen::end"),
+    method<&LoadingScreen::construct>(0x4d7420, "world::LoadingScreen::construct"),
+    method<&LoadingScreen::destruct>(0x4d7440, "world::LoadingScreen::destruct"),
+    function<&name_hints>(0x4d7450, "world::name_hints"),
+    function<&choose_hint>(0x4d7710, "world::choose_hint"),
+    method<&LoadingScreen::show>(0x4d77e0, "world::LoadingScreen::show"),
+    function<&show_loading>(0x4d79e0, "world::show_loading"),
+    method<&Player::construct>(0x4da520, "world::Player::construct"),
+    method<&Player::update>(0x4da5e0, "world::Player::update"),
+    method<&Player::destroy>(0x4da600, "world::Player::destroy"),
+    method<&PlayerSpawn::message>(0x4da670, "world::PlayerSpawn::message"),
+    method<&PlayerSpawn::type>(0x4da760, "world::PlayerSpawn::type"),
+    function<&PlayerSpawn::create>(0x4da770, "world::PlayerSpawn::create"),
+    method<&destroy_plain_entity>(0x4da970, "world::destroy_plain_entity"),
+    method<&FlyingSound::construct>(0x4daa20, "world::FlyingSound::construct"),
+    method<&FlyingSound::destruct>(0x4daa80, "world::FlyingSound::destruct"),
+    function<&next_word>(0x4db5d0, "world::next_word"),
+    function<&make_subtitle_lines>(0x4db660, "world::make_subtitle_lines"),
+    function<&forget_subtitle_lines>(0x4db6f0, "world::forget_subtitle_lines"),
+    function<&find_style>(0x4db730, "world::find_style"),
+    method<&SubtitleLine::leave>(0x4db7f0, "world::SubtitleLine::leave"),
+    function<&update_subtitles>(0x4db8a0, "world::update_subtitles"),
+    function<&say_subtitle>(0x4db960, "world::say_subtitle"),
+    function<&end_subtitles>(0x4dbbb0, "world::end_subtitles"),
+    function<&sort_styles>(0x4dbc60, "world::sort_styles"),
+    method<&read_subtitle_style>(0x4dbd80, "world::read_subtitle_style"),
+    function<&create_subtitle_loader>(0x4dbf70, "world::create_subtitle_loader"),
+    function<&delete_subtitle_loader>(0x4dbfc0, "world::delete_subtitle_loader"),
+    function<&reset_subtitles>(0x4dc000, "world::reset_subtitles"),
+};
 constexpr port::Binding kCutScenes[] = {
     method<&stay_as_it_is>(0x4d0a40, "world::stay_as_it_is"),
     method<&destroy_null_camera>(0x4d0b80, "world::destroy_null_camera"),
@@ -76,8 +169,8 @@ constexpr port::Binding kStates[] = {
     function<&set_menu_pad>(0x4d30d0, "world::set_menu_pad"),
     function<&menu_pad>(0x4d30e0, "world::menu_pad"),
     function<&button_strength>(0x4d30f0, "world::button_strength"),
-    function<&menu_buttons_pressed>(0x4d3180, "world::menu_buttons_pressed"),
-    function<&menu_buttons_released>(0x4d3200, "world::menu_buttons_released"),
+    function<&menu_buttons_held>(0x4d3180, "world::menu_buttons_held"),
+    function<&menu_buttons_changed>(0x4d3200, "world::menu_buttons_changed"),
     function<&begin_pause>(0x4d3240, "world::begin_pause"),
     function<&forget_slow_motion>(0x4d32a0, "world::forget_slow_motion"),
     function<&end_pause>(0x4d32b0, "world::end_pause"),
@@ -119,5 +212,5 @@ constexpr port::Binding kStates[] = {
     function<&can_be_climbed>(0x4de8f0, "world::can_be_climbed"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> game_bindings() { return {kCutScenes, kLevels, kStates}; }
+std::vector<std::span<const port::Binding>> game_bindings() { return {kProxies, kSession, kCutScenes, kLevels, kStates}; }
 } // namespace xmn::world

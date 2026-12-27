@@ -1,4 +1,5 @@
 // Ladders, ropes and poles; lines to slide on; poles to walk along.
+#include "world/character_proxy.h"
 #include "world/movement_tools.h"
 
 namespace xmn::world {
@@ -297,11 +298,7 @@ void go_on_rail(MovingHero* h, float dt) {
     const bool on_rail = m->state >= Move::Grind && m->state <= Move::PoleWalk;
     h->call<void>(23, &m->place);
     Local<original::PointCollector> support;
-    support->proxy = h->call<addr>(59);
-    support->table = original::kPointCollectorTable;
-    support->early_out = 3.40282347e+38f;
-    support->items = to_ptr(support->own);
-    support->room = 0x80000008;
+    begin_collector(&*support, h->call<addr>(59));
     original::collect_support(h->call<addr>(59), &*support);
     const Touched above = look_above(h);
     if (!near_zero(above.hurts)) h->call<void>(54, float(above.hurts * x87(dt)));
@@ -311,7 +308,7 @@ void go_on_rail(MovingHero* h, float dt) {
         else if (m->state == Move::ZipLineZip || m->state == Move::ZipLineHang) set_move(h, Move::Fall);
     } else if (is_past_end(&m->rail, &m->place)) leave_rail(h, dt);
     nearest_on_rail(&m->place, &m->rail);
-    if (!(support->room & 0x80000000)) original::release_physics(support->items.value, (support->room & 0x3fffffff) * sizeof(original::PlaneOfProxy));
+    end_collector(&*support);
 }
 void pole_velocity(MovingHero* h, float, Vec* to, Rail* r) {
     const Movement& m = *h->movement;

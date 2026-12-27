@@ -150,7 +150,7 @@ void walk(MovingHero*, float dt);
 void follow_ground(MovingHero*);                           // stands upright on it
 void stop_with_blend(MovingHero*);
 void start_jump(MovingHero*);
-int may_step(MovingHero*, uint32_t unknown);
+int may_step(MovingHero*, float distance);
 void clear_push_of(MovingHero*);
 int stands_on_floor(MovingHero*);
 int clear_throwback(MovingHero*);

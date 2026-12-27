@@ -1,4 +1,5 @@
 // Walking, jumping off, and the states in which an animation or a fight moves a hero.
+#include "world/character_proxy.h"
 #include "world/movement_tools.h"
 
 namespace xmn::world {
@@ -217,9 +218,9 @@ void start_jump(MovingHero* h) {
     v.y = 0;
     v.x = x + v.x, v.y = y + x87(v.y), v.z = z + x87(v.z);
 }
-int may_step(MovingHero* h, uint32_t unknown) {
+int may_step(MovingHero* h, float distance) {
     const Contacts& c = h->movement->contacts;
-    return !c.unknown_20 && !c.any && !original::touches_itself(h->call<addr>(59), unknown);
+    return !c.unknown_20 && !c.any && !CharacterProxy::ground_lies_below(guest::ptr<CharacterProxy>(h->call<addr>(59)), distance);
 }
 void clear_push_of(MovingHero* h) { h->movement->push = {}; }
 int stands_on_floor(MovingHero* h) { return int(h->movement->contacts.on_floor); }
