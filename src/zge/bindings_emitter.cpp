@@ -13,7 +13,6 @@ struct Ball;
 Particle* new_particle(EmitterKind*);
 void end_particle(EmitterKind*, Particle*);
 void end_emitter_particle(EmitterKind*, Particle*);
-Particle* begin_again(EmitterKind*, Particle*);
 void set_start(EmitterKind*, addr);
 void set_start_context(EmitterKind*, uint32_t);
 uint32_t start_context(const EmitterKind*);
@@ -162,7 +161,6 @@ constexpr port::Binding kParticles[] = {
     function<&start_in_a_row>(0x444c80, "zge::start_in_a_row"),
     function<&add_particle>(0x444e50, "zge::add_particle"),
     function<&start_some>(0x445050, "zge::start_some"),
-    registers<&begin_again, At::Eax, At::Ebx, At::Eax>(0x445110, "zge::begin_again"),
     registers<&place_now, At::Eax, At::Ecx, At::Esi, At::Edi>(0x445190, "zge::place_now"),
     registers<&axes_now, At::None, At::Esi, At::Eax, At::Ecx>(0x445460, "zge::axes_now"),
     function<&bounce_from_planes>(0x445910, "zge::bounce_from_planes"),

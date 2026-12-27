@@ -55,6 +55,8 @@ Vector turned(const Matrix& m, const Vector& v) {
 }
 void set3(Vector* to, float x, float y, float z) { to->x = x; to->y = y; to->z = z; }
 void* born(EmitterKind* k, float time, uint32_t depth) { return Callback<void*(EmitterKind*, uint32_t, float)>{k->start}.at_depth(depth, k, k->unknown_190, time); }
+// The same particle once more. No mission has a kind that needs it, so it is not rewritten.
+void begin_again(EmitterKind* k, Particle* p) { port::OriginalAt<void(EmitterKind*, Particle*), port::At::None, port::At::Ebx, port::At::Eax>{0x445110}(k, p); }
 void ended(EmitterKind* k, Particle* p, uint32_t depth) { Callback<void(EmitterKind*, Particle*)>{k->end_particle}.at_depth(depth, k, p); }
 } // namespace
 
@@ -74,16 +76,6 @@ void end_particle(EmitterKind* k, Particle*) {           // always the oldest on
 void end_emitter_particle(EmitterKind* k, Particle* p) {
     if (Emitter* const e = p->emitter.get(); e->users) release_emitter(e);
     end_particle(k, p);
-}
-Particle* begin_again(EmitterKind* k, Particle* old) {
-    const Particle same = *old;
-    ended(k, old, 72);
-    Particle* const p = new_particle(k);
-    if (!p) return nullptr;
-    ++k->unknown_28;
-    *p = same;
-    p->born = number(k, 0x30);
-    return p;
 }
 void make_room(EmitterKind* k) {
     if (!k->particles) {
@@ -415,7 +407,7 @@ void step_kind(EmitterKind* k) {
         while (Particle* const p = oldest(k)) ended(k, p, kEnd);
         k->flags &= ~kKillAll;
     } else {
-        for (Particle* p; (p = oldest(k)) && age_of(k, p) + kNearlyStep >= number(k, 0x38);) k->flags & EmitterKind::BeginsAgain ? void(begin_again(k, p)) : ended(k, p, kEnd);
+        for (Particle* p; (p = oldest(k)) && age_of(k, p) + kNearlyStep >= number(k, 0x38);) k->flags & EmitterKind::BeginsAgain ? begin_again(k, p) : ended(k, p, kEnd);
     }
     const auto begin_new_ones = [&] {
         const uint32_t type = uint32_t(k->type());
