@@ -54,9 +54,11 @@ the mass and the products of inertia with x change their sign.
 - Children of an object follow with it.
 
 ## Joints
-`HHNC` hinge and `HRAC` ragdoll joint begin with the bone of the parent and the bone, then place, axis and side of each of the two, always parent first.
-- `HHNC`: lowest and highest angle (degrees), friction, u8 limited. Without limits it is another Havok class.
-- `HRAC`: twist from and to, plane from and to, cone from and to (degrees), friction. A cone that is not symmetric is made by turning its axis by half
+`HHNC` hinge and `HRAC` ragdoll joint begin with the bone of the parent and the bone, then a place and two directions of each of the two, always parent first.
+- `HHNC`: the directions are the axis of the hinge and a side across it. Then lowest and highest angle (degrees), friction, u8 limited. Without limits it is another Havok class.
+- `HRAC`: the directions are the plane axis and the twist axis (B: 46,200 joints in play). Then twist from and to, plane from and to, cone from
+  and to (degrees), friction. The cone lies between the twist axes of the two bodies (`+30`, `+60`), and the plane limit is the arcsine of the twist
+  axis of the one times the plane axis of the other. A cone that is not symmetric is made by turning the axis at `+60` round the one at `+50`, by half
   the sum; the half difference is its opening.
 - The limits belong to the file; every ragdoll gets a copy.
 
