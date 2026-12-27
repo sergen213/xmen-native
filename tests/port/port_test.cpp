@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <gtest/gtest.h>
@@ -564,6 +565,29 @@ TEST_F(Compare, TheSmallerOneOfANumberAndGarbageIsGarbage) {
     };
     EXPECT_EQ(compare<&calls_keep_smaller>(keep_smaller(), use).different, 0u);
     EXPECT_EQ(compare<&calls_keep_smaller_wrong>(keep_smaller(), use).different, 1u);
+}
+
+// The original looks for one particular number in an unset word. The C++ function acts as if it ran 0x40 bytes deeper, where that number lies.
+template <int First, int Second> int finds_number(int* self) { self[0] = First; self[1] = Second; return 1; }
+TEST_F(Compare, OneLeftoverIsAnExcuseOnlyForWhatTheOriginalWritesWithIt) {
+    const addr leave = code({0xc7, 0x44, 0x24, 0x80, 0x78, 0x56, 0x34, 0x12, 0xc3}); // mov dword [esp-0x80],0x12345678; ret
+    const auto original = [] { // mov dword [ecx],5; xor eax,eax; cmp dword [esp-0x40],0x12345678; setne al; inc eax; mov [ecx+4],eax; mov eax,1; ret
+        return code({0xc7, 0x01, 0x05, 0, 0, 0, 0x33, 0xc0, 0x81, 0x7c, 0x24, 0xc0, 0x78, 0x56, 0x34, 0x12, 0x0f, 0x95, 0xc0, 0x40, 0x89, 0x41, 0x04, 0xb8, 0x01, 0, 0, 0, 0xc3});
+    };
+    const auto use = [&](addr f) {
+        const addr object = alloc(64);
+        thiscall(leave, object);
+        thiscall(f, object);
+        EXPECT_EQ(ref<int>(object), 5);
+        EXPECT_EQ(ref<int>(object + 4), 2);
+    };
+    const addr equal = original();
+    EXPECT_EQ((compare<&finds_number<5, 1>>(equal, use).different), 0u); // the number is found
+    const std::string line = report_line(std::format("{:08x} test_function", equal));
+    EXPECT_TRUE(line.contains(" garbage=0 ") && line.contains(" depth=1 ")) << line;
+    EXPECT_EQ((compare<&finds_number<5, 3>>(original(), use).different), 1u); // no run of the original writes this
+    EXPECT_EQ((compare<&finds_number<6, 1>>(original(), use).different), 1u); // one word excused, the other wrong
+    EXPECT_EQ((compare<&finds_number<5, 1>>(original(), [](addr f) { thiscall(f, alloc(64)); }).different), 1u); // nobody has left the number
 }
 
 int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }
