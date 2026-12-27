@@ -90,6 +90,10 @@ void on_host_call(const char* name) {
     g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
 }
 
+} // namespace
+void device_calls::end_comparison(const char* name) { on_host_call(name); }
+namespace {
+
 // What a caller sees: the declared result. Registers that hold no result are compared with nothing.
 struct Outcome { uint32_t eax = 0, edx = 0; long double st0 = 0; float xmm = 0; };
 Outcome outcome(const Binding& b, Regs& r, float (&xmm)[8][4], long double st0) {

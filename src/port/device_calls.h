@@ -1,7 +1,9 @@
 #pragma once
 // What the original and a rewritten function tell the Direct3D device during a comparison. Both only write it down, and the two lists must be
-// equal; afterwards the device gets the calls of the original, once. Only calls that hand nothing back take part: with every other one the
-// comparison ends as "outside", and the device first gets what was written down. Development only.
+// equal; afterwards the device gets the calls of the original, once. Two kinds of calls take part: those that hand nothing back, and vertex and
+// index buffers (created, locked, released). A buffer is created once, and the new function gets the same one; at Unlock the list also holds the
+// bytes that the lock covers. With every other call the comparison ends as "outside", and the device first gets what was written down.
+// Development only.
 #include "runtime/guest.h"
 #include <optional>
 #include <string>
@@ -17,6 +19,7 @@ uint32_t excuse();       // words that the original did not repeat in that run a
 std::optional<std::string> difference();
 uint32_t count();        // calls of the original
 void finish();           // the device is as before and has got the calls
-bool writes_down(const char* host_call); // the name of a call that begin() has replaced
+bool writes_down(const char* host_call); // the name of a call that begin() has replaced, or one that we make ourselves
+void end_comparison(const char* why);    // in port.cpp: as with a call that cannot take part
 } // namespace device_calls
 } // namespace xmn::port

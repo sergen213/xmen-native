@@ -759,4 +759,166 @@ TEST_F(Compare, GarbageInCallsOfTheDevice) {
     EXPECT_EQ(compare<&tells_a_set_word>(original(), use).different, 0u);
     EXPECT_EQ(compare<&tells_a_wrong_state>(original(), use).different, 1u);
 }
+
+// ---- buffers ---------------------------------------------------------------------------------------------------------------------
+struct Buffer { addr memory; uint32_t size, locks = 0, dirty = 0, ends = 0; std::vector<uint8_t> uploaded{}; };
+int g_alive = 0, g_made = 0;                               // buffers
+std::vector<std::string> g_buffer_calls;                   // that the device really got
+template <class F> addr buffer_method(const char* name, uint32_t bytes, F) { return make_thunk(name, +[](Call& c) { F{}(c, *host_of<Buffer>(c.args[0])); }, bytes); }
+addr buffer_table() {
+    static const addr table = [] {
+        std::array<addr, 14> t;
+        t.fill(make_thunk("Unexpected", &real_call<0>, 4));
+        t[1] = buffer_method("AddRef", 4, [](Call& c, Buffer&) { c.r.eax = ++ref<ComObject>(c.args[0]).refs; });
+        t[2] = buffer_method("Release", 4, [](Call& c, Buffer& b) {
+            g_buffer_calls.push_back("Release");
+            if ((c.r.eax = --ref<ComObject>(c.args[0]).refs)) return;
+            free(b.memory); delete &b; free(c.args[0]); --g_alive;
+        });
+        t[11] = buffer_method("Lock", 20, [](Call& c, Buffer& b) {
+            ++b.locks;
+            if (!(c.args[4] & 0x10)) { b.dirty = 1; b.ends = c.args[2] ? c.args[1] + c.args[2] : b.size; g_buffer_calls.push_back("Lock"); }
+            ref<addr>(c.args[3]) = b.memory + c.args[1]; c.r.eax = 0;
+        });
+        t[12] = buffer_method("Unlock", 4, [](Call& c, Buffer& b) {
+            c.r.eax = b.locks ? 0 : 0x8876086c;
+            if (!b.locks || --b.locks || !b.dirty) return;
+            b.dirty = 0; b.uploaded = {ptr<uint8_t>(b.memory), ptr<uint8_t>(b.memory) + b.ends}; g_buffer_calls.push_back("Unlock");
+        });
+        t[13] = buffer_method("GetDesc", 8, [](Call& c, Buffer& b) { const uint32_t d[] = {100, 6, 0, 1, b.size, 0}; std::memcpy(ptr(c.args[1]), d, sizeof d); c.r.eax = 0; });
+        return make_vtable(t);
+    }();
+    return table;
+}
+void create_buffer(Call& c) {
+    ++g_made;
+    if (c.args[1] == 13) { ref<addr>(c.args[5]) = 0; c.r.eax = 0x8007000e; return; } // no memory
+    ++g_alive;
+    const addr o = make_com_object(buffer_table(), nullptr);
+    auto* const b = new Buffer{alloc(c.args[1]), c.args[1]};
+    ref<ComObject>(o).host = uint64_t(reinterpret_cast<uintptr_t>(b));
+    ref<addr>(c.args[5]) = o;
+    c.r.eax = 0;
+}
+struct Buffers : Device { Buffers() { ref<addr>(table + 26 * 4) = make_thunk("RealCreate", &create_buffer, 28); g_device_place = place; g_buffer_calls.clear(); } };
+// The original of these tests is C++ as well, with code of the program in front: mov eax,thunk; jmp eax. Its name is one of the calls that a
+// comparison takes for harmless.
+template <void (*F)(int*)> addr as_original() {
+    const addr thunk = make_thunk("GetACP", +[](Call& c) { F(ptr<int>(c.r.ecx)); c.r.eax = 1; }, 0), f = code({0xb8, 0, 0, 0, 0, 0xff, 0xe0});
+    ref<addr>(f + 1) = thunk;
+    return f;
+}
+uint32_t of_buffer(addr b, uint32_t slot) { return port::Original<uint32_t(addr)>::call(ref<addr>(ref<addr>(b) + slot * 4), Convention::Stdcall, b); }
+addr locked(int* place, addr b, uint32_t flags = 0, uint32_t bytes = 0) {
+    port::Original<uint32_t(addr, uint32_t, uint32_t, addr, uint32_t)>::call(ref<addr>(ref<addr>(b) + 11 * 4), Convention::Stdcall, b, 0u, bytes, to_guest(place), flags);
+    const addr a = addr(*place);
+    *place = 0;
+    return a;
+}
+struct Plan { uint32_t size = 64, vertex = 7, flags = 0; bool unlocks = true; int creates = 1, releases = 0; };
+template <Plan P> int makes(int* o) {
+    for (int i = 0; i < P.creates; ++i) {
+        const addr device = ref<addr>(g_device_place);
+        o[i + 1] = int(port::Original<uint32_t(addr, uint32_t, uint32_t, uint32_t, uint32_t, addr, uint32_t)>::call(ref<addr>(ref<addr>(device) + 26 * 4), Convention::Stdcall, device, P.size, 0u, 0u, 1u, to_guest(o + 4 + i), 0u));
+    }
+    const addr b = addr(o[4]);
+    if (!b) return 1;
+    const addr m = locked(o, b, P.flags);
+    for (uint32_t i = 0; i < 16; ++i) ref<uint32_t>(m + i * 4) = i;
+    ref<uint32_t>(m + 20) = P.vertex;
+    if (P.unlocks) of_buffer(b, 12);
+    of_buffer(b, 1);
+    o[8] = int(of_buffer(b, 2));
+    for (int i = 0; i < P.releases; ++i) of_buffer(b, 2);
+    return 1;
+}
+template <Plan P> void makes_only(int* o) { makes<P>(o); }
+template <Plan P, Plan Q = Plan{}> Counts made() { // P: the new function, Q: the original
+    return compare<&makes<P>>(as_original<&makes_only<Q>>(), [](addr f) { thiscall(f, alloc(64)); });
+}
+TEST_F(Compare, BuffersOfTheDevice) {
+    const Buffers d;
+    made<Plan{}>();                                        // the first ones only show where the methods of buffers are
+    g_made = g_alive = 0;
+    g_buffer_calls.clear();
+    addr object = 0;
+    const Counts c = compare<&makes<Plan{}>>(as_original<&makes_only<Plan{}>>(), [&](addr f) { thiscall(f, object = alloc(64)); });
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_made, 1);
+    EXPECT_EQ(g_alive, 1);
+    EXPECT_EQ(g_buffer_calls, (std::vector<std::string>{"Lock", "Unlock"}));
+    const addr b = ref<addr>(object + 16);
+    EXPECT_EQ(ref<ComObject>(b).refs, 1u);
+    EXPECT_EQ(ref<uint32_t>(object + 32), 1u);             // the count that Release gave back
+    const Buffer& host = *host_of<Buffer>(b);
+    EXPECT_EQ(host.locks, 0u);
+    ASSERT_EQ(host.uploaded.size(), 64u);
+    EXPECT_EQ(host.uploaded[20], 7);
+    EXPECT_EQ(host.uploaded[24], 6);
+    on_guest([&] { EXPECT_EQ(of_buffer(b, 2), 0u); });
+    EXPECT_EQ(g_alive, 0);
+}
+template <Plan P> void finds(const char* what) {
+    SCOPED_TRACE(what);
+    const int alive = g_alive, made_before = g_made;
+    g_buffer_calls.clear();
+    const Counts c = made<P>();
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 1u);
+    EXPECT_EQ(g_made, made_before + 1);                    // nothing twice, nothing lost: the device has what the original did
+    EXPECT_EQ(g_alive, alive + 1);
+    EXPECT_EQ(g_buffer_calls, (std::vector<std::string>{"Lock", "Unlock"}));
+}
+TEST_F(Compare, MistakesWithBuffers) {
+    const Buffers d;
+    made<Plan{}>();
+    finds<Plan{.vertex = 8}>("a wrong vertex");
+    finds<Plan{.unlocks = false}>("Unlock is missing");
+    finds<Plan{.flags = 0x2000}>("other flags");
+    finds<Plan{.creates = 2}>("one too many");
+    finds<Plan{.size = 128}>("another description");
+    finds<Plan{.releases = 1}>("released once too often");
+}
+TEST_F(Compare, BuffersThatCannotBeMade) {
+    const Buffers d;
+    made<Plan{}>();
+    g_made = g_alive = 0;
+    const Counts c = made<Plan{.size = 13}, Plan{.size = 13}>();
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_made, 1);
+    EXPECT_EQ(g_alive, 0);
+}
+TEST_F(Compare, ReleasedBuffers) {                         // goes at the end, once
+    const Buffers d;
+    made<Plan{}>();
+    g_made = g_alive = 0;
+    const Counts c = made<Plan{.releases = 1}, Plan{.releases = 1}>();
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_made, 1);
+    EXPECT_EQ(g_alive, 0);
+}
+int locks_only(int* o) { ref<uint32_t>(locked(o, addr(o[1])) + 8) = 5; return 1; }
+void locks_only_original(int* o) { locks_only(o); }
+int unlocks_only(int* o) { of_buffer(addr(o[1]), 12); return 1; }
+void unlocks_only_original(int* o) { unlocks_only(o); }
+TEST_F(Compare, LocksThatStayOpen) {
+    const Buffers d;
+    made<Plan{}>();
+    const addr place = alloc(64), object = alloc(64), device = ref<addr>(d.place);
+    on_guest([&] { port::Original<uint32_t(addr, uint32_t, uint32_t, uint32_t, uint32_t, addr, uint32_t)>::call(ref<addr>(d.table + 26 * 4), Convention::Stdcall, device, 32u, 0u, 0u, 1u, place, 0u); });
+    const addr b = ref<addr>(object + 4) = ref<addr>(place);
+    const Counts first = compare<&locks_only>(as_original<&locks_only_original>(), [&](addr f) { thiscall(f, object); });
+    EXPECT_EQ(first.compared, 1u);
+    EXPECT_EQ(first.different, 0u);
+    EXPECT_EQ(host_of<Buffer>(b)->locks, 1u);              // as the original left it
+    const Counts then = compare<&unlocks_only>(as_original<&unlocks_only_original>(), [&](addr f) { thiscall(f, object); });
+    EXPECT_EQ(then.compared, 1u);
+    EXPECT_EQ(then.different, 0u);
+    EXPECT_EQ(host_of<Buffer>(b)->locks, 0u);
+    ASSERT_EQ(host_of<Buffer>(b)->uploaded.size(), 32u);
+    EXPECT_EQ(host_of<Buffer>(b)->uploaded[8], 5);
+}
 } // namespace
