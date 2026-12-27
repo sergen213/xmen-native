@@ -110,7 +110,8 @@ void set_walker(Phantom*, void*), forget_walker(Phantom*);
 Counted* counted(Phantom*);
 }
 
-// ---- memory --------------------------------------------------------------------------------------------------------------------------------
+// ---- memory: containers.cpp --------------------------------------------------------------------------------------------------------------------------------
+void* take_block(uint32_t bytes, uint32_t kind);
 void free_block(void*, uint32_t bytes, uint32_t kind);
 // Room for one function call, from a pile: give back in the opposite order.
 void* take_scratch(uint32_t bytes);

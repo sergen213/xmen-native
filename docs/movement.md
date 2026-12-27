@@ -30,3 +30,17 @@ He goes straight until he reaches a plane. Up to four planes can stop him at onc
 - Triggers hear of a character only through the casts of its phantom, so every cast has to be made, also when its answer is not used.
 - `move_planes` adds three products in one order for the first of each four contacts and in another for the rest. The last digits depend on it.
 - `remove_listener` with an unknown listener writes in front of the list, as the original does.
+
+## Poses of ragdolls (`poses.cpp`)
+The model has more bones than the ragdoll has bodies. `find_pairs` connects both skeletons once, by names. A bone without a partner that lies
+between two bones with partners belongs to a chain; the others are unpaired. `map_pose` then works from the root:
+
+1. Paired bones follow their partner with the place that they had in the pose at rest.
+2. The first bone of a chain follows its partner and then turns, until the last one lies in the right direction. The bones between keep
+   their places in their parents.
+3. Unpaired bones keep their place in their parent.
+4. Bones marked `keeps_place` go back to the place they have in the parent, so that limbs never become longer. Only their turn stays.
+
+## Layers
+Every thing in the world has one number: 5 bits layer, 5 bits part, 5 bits part that it ignores, 16 bits group. Two parts of the same group
+touch unless one ignores the other. All others touch if `LayerFilter::touched` allows it for their layers.

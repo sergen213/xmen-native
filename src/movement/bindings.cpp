@@ -1,4 +1,6 @@
 #include "movement/bindings.h"
+#include "movement/containers.h"
+#include "movement/poses.h"
 #include "movement/proxy.h"
 #include "movement/rotations.h"
 #include "movement/states.h"
@@ -98,6 +100,55 @@ constexpr port::Binding kStates[] = {
     method<plain<&States::destroy>>(0x716f20, "movement::States::destroy"),
     method<plain<&OnGroundState::construct>>(0x716f50, "movement::OnGroundState::construct"),
 };
+constexpr port::Binding kPoses[] = {
+    method<plain<&SkeletonPairs::free>>(0x468ff0, "movement::SkeletonPairs::free"),
+    function<&find_pair>(0x6cf660, "movement::find_pair"),
+    method<plain<&ChainPair::set>>(0x6cf6a0, "movement::ChainPair::set"),
+    function<&find_pairs>(0x6cf760, "movement::find_pairs"),
+    method<plain<&Mapper::destroy>>(0x6d1140, "movement::Mapper::destroy"),
+    method<plain<&SkeletonPairs::set>>(0x6d11a0, "movement::SkeletonPairs::set"),
+    function<&map_pose>(0x6d1570, "movement::map_pose"),
+    method<plain<&Mapper::construct>>(0x6d1ca0, "movement::Mapper::construct"),
+    function<&leave_parents>(0x6d1cf0, "movement::leave_parents"),
+    function<&enter_parents>(0x6d1d50, "movement::enter_parents"),
+    function<&enter_all>(0x6d1db0, "movement::enter_all"),
+    function<&fix_places>(0x6d1df0, "movement::fix_places"),
+    function<&find_bone>(0x6d1e30, "movement::find_bone"),
+    function<&leave_parents_at_origin>(0x6d1e80, "movement::leave_parents_at_origin"),
+    function<&enter_parents_at_origin>(0x6d1eb0, "movement::enter_parents_at_origin"),
+    function<&keep_places>(0x6d1fb0, "movement::keep_places"),
+    function<&find_chain>(0x6d2150, "movement::find_chain"),
+};
+constexpr port::Binding kContainers[] = {
+    method<plain<&Memory::set_pile>>(0x6d2210, "movement::Memory::set_pile"),
+    method<plain<&Memory::construct>>(0x6d2280, "movement::Memory::construct"),
+    function<&reserve_array>(0x6d23c0, "movement::reserve_array"),
+    function<&grow_array>(0x6d2430, "movement::grow_array"),
+    method<plain<&NameMap::first>>(0x6d2760, "movement::NameMap::first"),
+    method<plain<&NameMap::value>>(0x6d2780, "movement::NameMap::value"),
+    method<plain<&NameMap::set>>(0x6d27a0, "movement::NameMap::set"),
+    method<plain<&NameMap::find>>(0x6d2850, "movement::NameMap::find"),
+    method<plain<&NameMap::remove>>(0x6d28d0, "movement::NameMap::remove"),
+    method<plain<&NameMap::construct>>(0x6d29a0, "movement::NameMap::construct"),
+    method<plain<&NameMap::free>>(0x6d29e0, "movement::NameMap::free"),
+    method<plain<&NameMap::resize>>(0x6d2a00, "movement::NameMap::resize"),
+    method<plain<&ObjectMap::first>>(0x6d2aa0, "movement::ObjectMap::first"),
+    method<plain<&ObjectMap::value>>(0x6d2ac0, "movement::ObjectMap::value"),
+    method<plain<&ObjectMap::next>>(0x6d2ae0, "movement::ObjectMap::next"),
+    method<plain<&ObjectMap::has>>(0x6d2b80, "movement::ObjectMap::has"),
+    method<plain<&ObjectMap::construct>>(0x6d2ba0, "movement::ObjectMap::construct"),
+    method<plain<&ObjectMap::free>>(0x6d2bf0, "movement::ObjectMap::free"),
+    method<plain<&ObjectMap::set>>(0x6d2c10, "movement::ObjectMap::set"),
+    method<plain<&ObjectMap::find>>(0x6d2c90, "movement::ObjectMap::find"),
+    method<plain<&ObjectMap::get>>(0x6d2cd0, "movement::ObjectMap::get"),
+    method<plain<&ObjectMap::remove>>(0x6d2d30, "movement::ObjectMap::remove"),
+    method<plain<&ObjectMap::resize>>(0x6d2df0, "movement::ObjectMap::resize"),
+    method<plain<&LayerFilter::touch>>(0x6d6200, "movement::LayerFilter::touch"),
+    method<&ray_touches>(0x6d6270, "movement::ray_touches"),
+    method<plain<&LayerFilter::allow>>(0x6d62a0, "movement::LayerFilter::allow"),
+    method<plain<&LayerFilter::forbid>>(0x6d62e0, "movement::LayerFilter::forbid"),
+    method<plain<&LayerFilter::construct>>(0x6d6330, "movement::LayerFilter::construct"),
+};
 }
-std::vector<std::span<const port::Binding>> bindings() { return {kRotations, kProxy, kStates}; }
+std::vector<std::span<const port::Binding>> bindings() { return {kRotations, kProxy, kStates, kPoses, kContainers}; }
 } // namespace xmn::movement

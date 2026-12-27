@@ -79,28 +79,4 @@ void forget_walker(Phantom* p) {
 }
 Counted* counted(Phantom* p) { return reinterpret_cast<Counted*>(p); }
 } // namespace world
-
-// ---- memory ------------------------------------------------------------------------------------------------------------------------------
-namespace {
-struct Heap {
-    uint32_t table;
-    uint8_t unknown_04[0x1c];
-    addr next, unknown_24, bottom, end;            // 20: of the pile
-};
-}
-void free_block(void* block, uint32_t bytes, uint32_t kind) { port::virtual_call<void>(heap->get(), 5, block, bytes, kind); }
-void* take_scratch(uint32_t bytes) {
-    auto* const h = static_cast<Heap*>(static_cast<void*>(heap->get()));
-    if (h->next + bytes > h->end) return port::virtual_call<void*>(h, 12, bytes);
-    void* const block = guest::ptr(h->next);
-    h->next += bytes;
-    return block;
-}
-void return_scratch(void* block) {
-    auto* const h = static_cast<Heap*>(static_cast<void*>(heap->get()));
-    h->next = guest::to_guest(block);
-    if (h->bottom == 0 || h->next == h->bottom) port::virtual_call<void>(h, 13, block);
-}
-void grow_array(void* array, uint32_t bytes) { original::grow_array(array, bytes); }
-void reserve_array(void* array, int32_t most, uint32_t bytes) { original::reserve_array(array, most, bytes); }
 } // namespace xmn::movement
