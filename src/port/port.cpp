@@ -294,6 +294,27 @@ void check(Call& c) {
             device = calls_differ();
         } else unsteady |= !words.empty();
     }
+    // A word may also depend on one particular leftover, which no filling imitates. The new function is entered at another depth and so
+    // finds other leftovers. Excused only if the original, a little deeper above the same leftovers, writes exactly what the new one wrote.
+    for (uint32_t shift = 4; !memory.empty() && !device && shift <= 0x200; shift += 4) {
+        Journal::restart();
+        restore_heap(heap);
+        std::memcpy(&c.r, &before.r, offsetof(Regs, esp));
+        std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
+        std::memcpy(ptr(unused.last - old_bytes), old_stack, old_bytes);
+        push_stack(shift);
+        device_calls::again();
+        sound_calls::again();
+        g_phase = Phase::Original;
+        f = before;
+        run_original(e, c, f, st0);
+        g_phase = Phase::None;
+        if (e.binding.gives == At::St0) detail::pop_x87();
+        pop_stack(shift);
+        if (!std::ranges::all_of(memory, [](const Difference& d) { return ref<uint8_t>(d.at) == d.native; })) continue;
+        g_garbage += memory.size();
+        memory.clear();
+    }
     unsteady &= !memory.empty();
     Journal::finish();
     restore_heap(heap_after);

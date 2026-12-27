@@ -98,7 +98,8 @@ run `native` and `check` with it as well after changes of anything that has a re
 Missions in lockstep make no pictures. After changes in drawing, menus or effects also compare pictures: `scripts/parity/parity.py`.
 Only the function that is compared is new: calls of other rewritten functions from original code inside it run the original on both sides.
 Where the original leaves what happened to be on its stack (the fourth word of a vector, padding), write 0. When memory differs, the original
-runs again with other garbage on a moved stack, and words that it does not repeat are skipped. Where they come out equal by chance call
+runs again with other garbage on a moved stack, and words that it does not repeat are skipped. So are words for which the original, up to 0x200 bytes
+deeper above the leftovers that the game really had there, writes exactly what the new function wrote. Where they come out equal by chance call
 `port::garbage(place, bytes)` and say why in a comment. `functions.txt` counts both (`garbage`). A function that calls back into any part of the
 game (a visitor of a list) calls `port::call_at_depth(bytes)` before: the callback then finds the stack as in the original.
 
