@@ -106,5 +106,7 @@ driver (`shot` in a script with `--lockstep`, or `scripts/parity/parity.py`) in 
 `XMN_PORT=original` is a test mode: it has no placement for wide windows and no forced subtitles, which now are options of the rewritten menus. Compare wide pictures with an earlier build.
 `scripts/port/frontend.sh PROGRAM OUT pictures` compares the picture after every key in the menus. It draws every picture: the pause menu reads its keys
 while it is drawn, so with `--picture-every 3` a short press can get lost, in the original as well.
+`scripts/port/menu_lab.sh` (target `xmn_menu_lab`) compares the classes of the menus that the game itself hardly uses, with a menu script of its own. A colour that
+is mixed with a property that does not exist is left out there: the original fills it with old stack.
 
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.
