@@ -1,5 +1,5 @@
 #include "zge/library_math.h"
-#include <xmmintrin.h>
+#include <emmintrin.h>
 
 namespace xmn::zge::library {
 namespace {
@@ -30,7 +30,13 @@ Matrix transposed(const Matrix& m) {
     __m128 r[] = {_mm_loadu_ps(&m.row[0].x), _mm_loadu_ps(&m.row[1].x), _mm_loadu_ps(&m.row[2].x), _mm_loadu_ps(&m.row[3].x)};
     _MM_TRANSPOSE4_PS(r[0], r[1], r[2], r[3]);
     Matrix t;
-    for (uint32_t i = 0; i < 4; ++i) _mm_storeu_ps(&t.row[i].x, r[i]);
+    // The original moves these through the x87 registers, which mark a NaN as noticed. The fourth column of some matrices is garbage.
+    const __m128 noticed = _mm_castsi128_ps(_mm_set1_epi32(0x400000));
+    const __m128i through[] = {_mm_setr_epi32(0, -1, 0, 0), _mm_setr_epi32(-1, 0, 0, 0), _mm_setr_epi32(-1, -1, 0, 0), _mm_setr_epi32(-1, -1, -1, 0)};
+    for (uint32_t i = 0; i < 4; ++i) {
+        const __m128 nan = _mm_and_ps(_mm_cmpunord_ps(r[i], r[i]), _mm_castsi128_ps(through[i]));
+        _mm_storeu_ps(&t.row[i].x, _mm_or_ps(r[i], _mm_and_ps(nan, noticed)));
+    }
     return t;
 }
 Vector* transform(Vector* to, const Vector* v, const Matrix* m) {
