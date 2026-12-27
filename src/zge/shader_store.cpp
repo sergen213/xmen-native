@@ -121,6 +121,11 @@ void register_piece(ShaderPiece* p) {
 }
 
 // ---- writing and compiling ----------------------------------------------------------------------------------------------
+void start_shader(ShaderKey key) {
+    written().key = key;
+    written().text[0] = 0;
+    written_instructions() = 0;
+}
 void append(const ShaderPiece* p) {
     written_instructions() += p->instructions;
     append_text(written().text, p->text.get());

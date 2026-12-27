@@ -94,7 +94,7 @@ int read_positions(ChunkReader* r) {                    // as Key if all numbers
             if (__builtin_fabsf(v) > largest) largest = __builtin_fabsf(v);
         }
     }
-    t->packed = 31.999f > largest;
+    t->packed = 31.9990234f > largest;
     if (t->packed) {
         auto* const packed = reinterpret_cast<Key*>(keys); // in the same memory
         for (uint32_t i = 0; i < t->count; ++i) {
