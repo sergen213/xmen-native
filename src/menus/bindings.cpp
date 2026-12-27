@@ -253,6 +253,7 @@ std::vector<std::span<const port::Binding>> bindings() {
     for (const auto table : bindings_of_input()) all.push_back(table);
     for (const auto table : bindings_of_keys()) all.push_back(table);
     for (const auto table : bindings_of_fonts()) all.push_back(table);
+    for (const auto table : bindings_of_program()) all.push_back(table);
     return all;
 }
 } // namespace xmn::menus

@@ -24,7 +24,7 @@ constexpr float kMargin = 0.01f, kThin = 0.01f, kThickness = 0.005f, kSmallest =
 constexpr uint32_t kVisible = 1, kIsOld = 0x4000000, kMatrixIsOld = 0x8000000, kInLevel = 0x20000000, kNeverListed = 0x80000000;
 // its second word
 constexpr uint32_t kFixedToParent = 2, kMirrored = 8, kNoZone = 0x20, kBoxFollows = 0x400000;
-// GraphicObject::unknown_1c
+// GraphicObject::look
 constexpr uint32_t kDetail = 0xf, kUsersMask = 0xf0000000, kOneUser = 0x10000000;
 
 struct Search { uint32_t name; int32_t index; Ptr<GraphicObject> found; };
@@ -32,9 +32,8 @@ struct Search { uint32_t name; int32_t index; Ptr<GraphicObject> found; };
 Pool* pool(addr at) { return ptr<Pool>(ref<addr>(at)); }
 PointerArray* moved() { return ref<Ptr<PointerArray>>(kMoved).get(); }
 GraphicObject* element(Link* l) { return reinterpret_cast<GraphicObject*>(static_cast<PoolLink*>(l) + 1); }
-Geometry* geometry_of(const GraphicObject* o) { return reinterpret_cast<Geometry*>(o->unknown_0c.get()); }
-const Box& own_box(const GraphicObject* o) { return ref<Box>(o->unknown_0c.value + 0x10); }
-uint32_t& number_19a(GraphicObject* o) { return ref<uint32_t>(guest::to_guest(o) + 0x19a); }
+Geometry* geometry_of(const GraphicObject* o) { return o->geometry.get(); }
+const Box& own_box(const GraphicObject* o) { return ref<Box>(o->geometry.value + 0x10); }
 Matrix unit() { return {{{1.0f, 0, 0, 0}, {0, 1.0f, 0, 0}, {0, 0, 1.0f, 0}, {0, 0, 0, 1.0f}}}; }
 GraphicLinks& links_of(GraphicObject* o) {
     if (!o->links) {
@@ -50,8 +49,8 @@ float radius_of(const Vector& corner, const Vector& middle) {
 }
 Vector middle_of(const Vector& low, const Vector& high) { return {(high.x - low.x) * 0.5f + low.x, (high.y - low.y) * 0.5f + low.y, (high.z - low.z) * 0.5f + low.z, 0}; }
 void use(GraphicObject* o, Geometry* g) {
-    o->unknown_0c.value = guest::to_guest(g);
-    number_19a(o) = g ? g->id : 0;
+    o->geometry = ptr_to(g);
+    geometry_id(o) = g ? g->id : 0;
     if (!g) return;
     ++g->users;
     find_box(o);
@@ -59,15 +58,16 @@ void use(GraphicObject* o, Geometry* g) {
 void change_geometry(GraphicObject* o, Geometry* g) {
     const bool own = has_changing_material(g);              // some materials belong to one object
     if (own) g = copy(g, OwnMaterials);
-    if (o->unknown_0c) release(geometry_of(o));
+    if (o->geometry) release(geometry_of(o));
     use(o, g);
     if (own) release(g);
 }
 void set_mode(GraphicObject* o, uint32_t mode) {
-    const uint32_t old = o->unknown_1c;
-    o->unknown_1c = (((mode & 3) << 14) | (old & 0x10000)) << 2 | (old & 0xfff8ffff);
+    const uint32_t old = o->look;
+    o->look = (((mode & 3) << 14) | (old & 0x10000)) << 2 | (old & 0xfff8ffff);
 }
 } // namespace
+uint32_t& geometry_id(GraphicObject* o) { return ref<uint32_t>(guest::to_guest(o) + 0x19a); }
 
 // ---- making and releasing ----------------------------------------------------------------------------------------------------------------
 int start_objects() {
@@ -96,7 +96,7 @@ int end_objects() {
 void set_creation_call(const Created* c) { ref<Created>(kCreated) = c ? *c : Created{}; }
 int has_name(GraphicObject* o, void* wanted) {
     auto* const s = static_cast<Search*>(wanted);
-    if (!(o->unknown_1c & kUsersMask) || o->name != s->name) return 1;
+    if (!(o->look & kUsersMask) || o->name != s->name) return 1;
     if (--s->index > 0) return 1;
     s->found = ptr_to(o);
     return 0;
@@ -123,9 +123,9 @@ GraphicObject* create_object(void* made_from, uint32_t flags) {
     std::memset(static_cast<void*>(o), 0, kObjectBytes);
     o->matrix = o->world = unit();
     o->flags = 0x603;
-    o->unknown_04[0] = (flags & 8) | 1;
-    o->unknown_1c = kOneUser | 0xff00000;
-    o->unknown_14 = 0x80018001;
+    o->draw_flags = (flags & 8) | 1;
+    o->look = kOneUser | 0xff00000;
+    o->cell = 0x80018001;
     for (uint32_t i = 0; i < kPasses; ++i) {
         const addr p = guest::to_guest(o) + 0x140 + i * 0x20;
         ref<uint32_t>(p + 8) = kNothing;
@@ -136,7 +136,7 @@ GraphicObject* create_object(void* made_from, uint32_t flags) {
     o->name = name;
     std::strcpy(o->text, text->data());
     if (flags & InTheLevel) add_to_level(o);
-    o->unknown_1c |= 0xff00000;
+    o->look |= 0xff00000;
     if (const Created& c = ref<Created>(kCreated); c.run) c.run.at_depth(96, o, g, c.context.get());
     if (g) change_geometry(o, g);
     set_detail(o, 0);
@@ -145,7 +145,7 @@ GraphicObject* create_object(void* made_from, uint32_t flags) {
 }
 void set_geometry(GraphicObject* o, void* geometry, uint32_t flags) {
     change_geometry(o, static_cast<Geometry*>(geometry));
-    set_detail(o, uint8_t(o->unknown_1c & kDetail));
+    set_detail(o, uint8_t(o->look & kDetail));
     const bool listed = o->flags & kInLevel;
     if (listed) put_into_sectors(o, 0);
     find_box(o);
@@ -153,8 +153,8 @@ void set_geometry(GraphicObject* o, void* geometry, uint32_t flags) {
     if (!(flags & NoBody)) create_body(o);
 }
 void set_extra(GraphicObject* o, void* extra) {
-    if (void* const old = o->unknown_180.get()) release(static_cast<Buffer*>(old));
-    o->unknown_180.value = guest::to_guest(extra);
+    if (void* const old = o->values.get()) release(static_cast<Buffer*>(old));
+    o->values.value = guest::to_guest(extra);
     ++static_cast<Buffer*>(extra)->users;
 }
 GraphicObject* copy_object(GraphicObject* from, uint32_t flags) {
@@ -168,8 +168,8 @@ GraphicObject* copy_object(GraphicObject* from, uint32_t flags) {
     } else o = create_object(geometry_of(from), how);
     const auto take_over = [](uint32_t& to, uint32_t v, uint32_t bits) { to = (to & ~bits) | (v & bits); };
     take_over(o->flags, from->flags, 0x403fffff);
-    take_over(o->unknown_04[0], from->unknown_04[0], 0x3fdc6);
-    take_over(o->unknown_1c, from->unknown_1c, 0x30000);
+    take_over(o->draw_flags, from->draw_flags, 0x3fdc6);
+    take_over(o->look, from->look, 0x30000);
     o->box = from->box;
     o->middle = from->middle;
     o->matrix = from->matrix;
@@ -179,9 +179,9 @@ GraphicObject* copy_object(GraphicObject* from, uint32_t flags) {
         o->name = from->name;
         std::strcpy(o->text, from->text);
     }
-    number_19a(o) = number_19a(from);
-    set_detail(o, uint8_t(from->unknown_1c & kDetail));
-    if (void* extra = from->unknown_180.get()) {
+    geometry_id(o) = geometry_id(from);
+    set_detail(o, uint8_t(from->look & kDetail));
+    if (void* extra = from->values.get()) {
         if (flags & CopyExtra) {
             extra = copy(static_cast<const Buffer*>(extra));
             set_extra(o, extra);
@@ -207,8 +207,8 @@ int release(GraphicObject* o, uint32_t with_children) {
         if (o->links && o->links->child) release(o->links->child.get(), with_children);
         if (o->links && o->links->sibling) release(o->links->sibling.get(), with_children);
     }
-    o->unknown_1c = ((o->unknown_1c >> 28) - 1) << 28 | (o->unknown_1c & ~kUsersMask);
-    if (o->unknown_1c & kUsersMask) return 1;
+    o->look = ((o->look >> 28) - 1) << 28 | (o->look & ~kUsersMask);
+    if (o->look & kUsersMask) return 1;
     o->flags &= ~kVisible;
     if (!o->links || !o->links->parent) remove_from_level(o);
     PointerArray* const list = moved();
@@ -224,8 +224,8 @@ int delete_object(GraphicObject* o) {
     if (o->body) port::virtual_call<void>(o->body.get(), BodyLink::Destroy, 1u);
     o->body = {};
     release(geometry_of(o));
-    if (void* const extra = o->unknown_180.get()) release(static_cast<Buffer*>(extra));
-    if (o->unknown_18c) { give_back(pool(kSmallParts), ptr(o->unknown_18c)); o->unknown_18c = 0; }
+    if (void* const extra = o->values.get()) release(static_cast<Buffer*>(extra));
+    if (o->small_part) { give_back(pool(kSmallParts), ptr(o->small_part)); o->small_part = 0; }
     addr& memory = ref<addr>(guest::to_guest(o) + 0x170);
     if (memory) { engine_heap().release(ptr(memory)); memory = 0; }
     if (o->links) { give_back(pool(kLinks), o->links.get()); o->links = {}; }
@@ -299,9 +299,9 @@ int visit_all_objects(VisitGraphic visit, void* context) {
 // ---- matrices ----------------------------------------------------------------------------------------------------------------------------
 void find_world(GraphicObject* o, const PartPose* parent) {
     if (!parent) o->world = o->matrix;
-    else if (o->unknown_04[0] & kFixedToParent) o->world = parent->matrix;
+    else if (o->draw_flags & kFixedToParent) o->world = parent->matrix;
     else multiply(&o->world, o->matrix, parent->matrix);
-    if (o->unknown_04[0] & kMirrored) mirror_x_axis(&o->world, &o->world);
+    if (o->draw_flags & kMirrored) mirror_x_axis(&o->world, &o->world);
     SingleBody* const s = single_body(o);
     if (!s || !s->body || port::virtual_call<uint32_t>(original::motion_of(s->body.get()), 2) != uint32_t(Motion::Keyframed)) return;
     if (s->unknown_04) s->follow(1, 0);
@@ -328,7 +328,7 @@ Matrix* world_to_object(const GraphicObject* o) {
     return invert_rigid(to, &o->world);
 }
 void object_moved(GraphicObject* o) {
-    if (!(o->unknown_1c & kUsersMask)) return;
+    if (!(o->look & kUsersMask)) return;
     if (!(o->flags & kNeverListed)) {
         bool listed = false;
         if (o->flags & kIsOld) for (int32_t i = 0; i < moved()->count && !listed; ++i) listed = moved()->items.get()[i].value == guest::to_guest(o);
@@ -360,7 +360,7 @@ void* bring_up_to_date_for_camera(GraphicObject* o) {
 
 // ---- boxes and places in the level -------------------------------------------------------------------------------------------------------
 void find_box_at(GraphicObject* o, const Matrix* world) {
-    if (o->unknown_04[0] & kBoxFollows) return;          // the bones have made it
+    if (o->draw_flags & kBoxFollows) return;          // the bones have made it
     box_around(&o->box, world, &own_box(o));
     for (float Vector::*c : {&Vector::x, &Vector::y, &Vector::z}) {
         o->box.low.*c = o->box.low.*c - kMargin;
@@ -390,7 +390,7 @@ void thicken(Box* b) {                                   // what is flat
     }
 }
 void find_box(GraphicObject* o) {
-    if (!o->unknown_0c) return;
+    if (!o->geometry) return;
     find_box_at(o, &o->world);
     const Box& own = own_box(o);
     const Vector m = middle_of(own.low, own.high);       // within the object, until it moves
@@ -408,24 +408,24 @@ void find_place_in_level(GraphicObject* o) {
         put_into_sectors(o, 0, &*before);
         put_into_sectors(o, 1, &*after);
     }
-    if (o->unknown_04[0] & kNoZone) return;
+    if (o->draw_flags & kNoZone) return;
     const Vector& at = o->world.row[3];
     const uint32_t cell = uint16_t(int32_t(at.x * kCell)) | uint32_t(uint16_t(int32_t(at.z * kCell))) << 16;
-    if (cell == o->unknown_14) return;
-    o->unknown_14 = cell;
-    o->unknown_04[1] = guest::to_guest(zone_of(&o->box, ptr<const Zone>(o->unknown_04[1])));
+    if (cell == o->cell) return;
+    o->cell = cell;
+    o->zone = guest::to_guest(zone_of(&o->box, ptr<const Zone>(o->zone)));
 }
 
 // ---- how it looks ------------------------------------------------------------------------------------------------------------------------
 void set_detail(GraphicObject* o, uint8_t detail) {
-    o->unknown_1c = (o->unknown_1c & ~kDetail) | (detail & kDetail);
+    o->look = (o->look & ~kDetail) | (detail & kDetail);
     for (uint32_t i = 0; i < kPasses; ++i) {
         ref<uint32_t>(guest::to_guest(o) + 0x140 + i * 0x20) = 0;
         ref<uint32_t>(guest::to_guest(o) + 0x148 + i * 0x20) = kNothing;
     }
     const Geometry* const g = geometry_of(o);
     const PointerArray* const all = g ? ptr<PointerArray>(g->details) : nullptr;
-    o->geometry.value = all && detail < all->count ? all->items.get()[detail].value : 0;
+    o->detail.value = all && detail < all->count ? all->items.get()[detail].value : 0;
 }
 int set_visible(GraphicObject* o, uint32_t visible) {
     o->flags = (o->flags & ~kVisible) | (visible & kVisible);
@@ -441,13 +441,13 @@ uint32_t is_visible(const GraphicObject* o) { return o->flags & kVisible; }
 const char* text_of(const GraphicObject* o) { return o->text; }
 uint32_t exchange_default_mode(uint32_t mode) { return std::exchange(ref<uint32_t>(kDefaultMode), mode); }
 void set_mode_of(GraphicObject* o, uint32_t mode) { set_mode(o, mode); }
-void set_bit_18(GraphicObject* o, uint32_t on) { o->unknown_04[0] = (o->unknown_04[0] & ~0x40000u) | (on & 1) << 18; }
+void set_bit_18(GraphicObject* o, uint32_t on) { o->draw_flags = (o->draw_flags & ~0x40000u) | (on & 1) << 18; }
 void set_kind_15(GraphicObject* o, uint32_t all) {
-    uint32_t& v = o->unknown_04[0];
+    uint32_t& v = o->draw_flags;
     v = (v & ~0x38000u) | (all ? 0x18080 : 0);
 }
 void set_kind_15_to(GraphicObject* o, uint32_t kind) {
-    uint32_t& v = o->unknown_04[0];
+    uint32_t& v = o->draw_flags;
     v = kind == 3 ? (v & 0xfffdffff) | 0x18080 : (v & ~0x38000u) | (kind << 15 & 0x38000);
 }
 void mirror_x(Matrix* to, const Matrix* from) {           // the x of every row

@@ -17,7 +17,7 @@ constexpr uint32_t kEmitterKind = 6;
 Pool* places() { return ptr<Pool>(ref<addr>(original::kEmitterPlacePool)); }
 Pool* named() { return ptr<Pool>(ref<addr>(original::kNamedEntries)); }
 Emitter* emitter_of(const SceneObject* o) { return static_cast<Emitter*>(o->target.get()); }
-TargetPlace* place_of(const SceneObject* o) { return ptr<TargetPlace>(o->unknown_44); }
+TargetPlace* place_of(const SceneObject* o) { return ptr<TargetPlace>(o->own_data); }
 void put(Vector* to, const Vector& v) { to->x = v.x; to->y = v.y; to->z = v.z; }
 // pose * object, in the order in which the original adds.
 Quaternion turned_by(const Quaternion& t, const Quaternion& p) {
@@ -41,9 +41,9 @@ Zone* zone_at(const Vector* v) {
 }
 void move_emitter(Emitter* b, const Matrix* m) {
     b->matrix = *m;
-    put(&b->unknown_80, m->row[3]);
+    put(&b->place, m->row[3]);
     b->zone = ptr_to(zone_at(&m->row[3]));
-    if (b->flags & 2) put(&b->unknown_60, b->matrix.row[3]);
+    if (b->flags & 2) put(&b->place_before, b->matrix.row[3]);
 }
 
 const Pose* main_pose(const SceneObject* o) {
@@ -161,7 +161,7 @@ SceneObject* create_emitter_object(Emitter* b, uint32_t listed) {
     if (listed) list_body(o);
     o->name = o->type && o->type->name ? o->type->name(o) : 0;
     auto* const p = static_cast<TargetPlace*>(take(places()));
-    o->unknown_44 = guest::to_guest(p);
+    o->own_data = guest::to_guest(p);
     p->moved = p->turned = 0;
     p->turn = p->pose_turn = {0, 0, 0, 1};
     p->place = p->pose_place = {0, 0, 0, 0};

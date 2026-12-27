@@ -62,6 +62,7 @@ Diagnostics
   --lockstep                    a clock that only the simulation moves, so that equal input gives equal runs; no sound
   --picture-every N             with --lockstep: one picture after N steps, for faster runs
   --state-log FILE              one line about the game for every simulation step
+  --sound-log FILE              one line about everything that is heard, for every simulation step
   --dump-frame DIR              write everything one picture consists of
   --trace-api                   log every call of the game to Windows
   --gpu-validation              Vulkan validation layer or OpenGL debug output
@@ -202,6 +203,7 @@ CommandLine parse(const std::vector<std::string>& args, Paths& paths, Settings& 
         else if (a == "--lockstep") c.lockstep = true;
         else if (a == "--picture-every") in.number(c.picture_every, 1, 1000);
         else if (a == "--state-log") c.state_log = in.value();
+        else if (a == "--sound-log") c.sound_log = in.value();
         else if (a == "--dump-frame") c.dump_frame = in.value();
         else if (a == "--trace-api") c.trace_api = true;
         else if (a == "--gpu-validation") c.validation = true;

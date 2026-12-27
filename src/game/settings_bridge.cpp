@@ -62,7 +62,7 @@ bool change_resolution(int width, int height) {
         }
     win32::set_screen_size(width, height);
     // What the options menu does (end of 0x614620): remember the old size, set the new one, and raise two flags.
-    // The main loop 0x449ab0 then resets the device, and the views take the new size.
+    // The main loop then resets the device, and the views take the new size.
     const auto store = [](guest::addr a, uint32_t v) { __atomic_store_n(guest::ptr<uint32_t>(a), v, __ATOMIC_SEQ_CST); };
     store(0x8e02bc, guest::ref<uint32_t>(0x838578));
     store(0x8e02c0, guest::ref<uint32_t>(0x83857c));

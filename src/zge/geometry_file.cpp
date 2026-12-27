@@ -179,7 +179,7 @@ int read_mesh(ChunkReader* r, GeometryReading* reading) {
     return result;
 }
 int read_mesh_header(ChunkReader* r, GeometryReading* reading) {
-    struct Header { uint16_t flags; uint8_t unknown_02, unknown_03; uint16_t vertices, faces, slots; uint8_t unknown_0a, unknown_0b, bones, unknown_0d, unknown_0e, unknown_0f; uint32_t checksum; };
+    struct Header { uint16_t flags; uint8_t unknown_02, unknown_03; uint16_t vertices, faces, slots; uint8_t unknown_0a, unknown_0b, bones, unknown_0d, group_count, unknown_0f; uint32_t checksum; };
     Mesh* const m = create_mesh();
     if (!m) return 0;
     const port::Temporary<Header> h;
@@ -190,7 +190,7 @@ int read_mesh_header(ChunkReader* r, GeometryReading* reading) {
     m->unknown_48 = h->unknown_0a;
     m->bones = h->bones;
     m->slots = h->slots;
-    m->unknown_4c = h->unknown_0e;
+    m->group_count = h->group_count;
     m->checksum = h->checksum;
     m->name = guest::to_guest(reading->geometry->name);
     m->unknown_4b = h->unknown_02 ? h->unknown_02 : 4;

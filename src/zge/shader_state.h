@@ -24,7 +24,7 @@ struct ShaderState {
         TextureScale = 38, Wave = 40, WaveOffsets = 41, WaveSecond = 44, Diffuse = 49, Quarters = 50, SineA = 51, SineB = 52, ViewProjection = 53, WaveC = 68, Screen = 76, Numbers77 = 77,
         ViewportSize = 78, ViewportScale = 79, Lights = 80,             // four for each
     };
-    uint32_t unknown_00, unknown_04;                     // ~0
+    addr used_vertices, used_indices;                    // buffers, by the lists that are sorted by material; ~0: unknown
     ShaderKey key;                                       // of the shader that is set; ~0: none
     Ptr<StoredShader> shader;
     OrderedMap<uint64_t, Ptr<StoredShader>> shaders;     // +14, by ShaderKey::number()
