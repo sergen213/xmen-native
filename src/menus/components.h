@@ -254,7 +254,10 @@ struct PlayerInput {
 };
 static_assert(sizeof(PlayerInput) == 0x9c);
 struct ToRemove : zge::Link { Ptr<Slot> slot; };
-struct NativeFunction : zge::TreeNode { zge::Callback<void(Ptr<Slot>*)> run; uint32_t unknown_18; };
+struct NativeFunction : zge::TreeNode {
+    zge::Callback<void(Ptr<Slot>*)> run;
+    uint32_t unknown_18;
+};
 
 struct Application : Component {                            // "CZguiApplication"
     static constexpr int32_t kEverybody = -1;               // one focus for all players
@@ -268,7 +271,7 @@ struct Application : Component {                            // "CZguiApplication
     float canvas_width, canvas_height;
     uint32_t start_keys, accept_keys, option_keys, option_2_keys, cancel_keys;
     addr play_accept, play_back, play_move, play_change, play_refused;
-    uint32_t unknown_410;
+    uint32_t only_cleared;                                  // nothing here reads it
     PlayerInput inputs[kPlayers];
     Ptr<Component> focus[kPlayers];                         // [0] is the one for everybody
     AssetItem default_material;

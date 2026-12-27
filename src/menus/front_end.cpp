@@ -51,14 +51,14 @@ FrontEnd* FrontEnd::construct() {
     saves.table = original::kSavesTable;
     saves.tree = {};
     saves.front_end = zge::ptr_to(this);
-    saves.unknown_08 = saves.unknown_0c = saves.shall_reset = saves.shall_load = saves.card_is_in = saves.watches_card = 0;
+    saves.only_cleared[0] = saves.only_cleared[1] = saves.shall_reset = saves.shall_load = saves.card_is_in = saves.watches_card = 0;
     saves.pictures_to_film = -1;
     unused[0] = {original::kUnusedListenerTable, {}};
     unused[1] = {original::kUnusedListenerTable2, {}};
     for (world::SoundSlot& s : sounds) original::make_sound(&s, 0);
     for (world::SoundSlot& s : voices) original::make_slot(&s);
     script = {};
-    script_is_over = unknown_8c8 = unknown_8c4 = 0;
+    script_is_over = only_cleared[1] = only_cleared[0] = 0;
     music = {};
     next_voice = 0;
     return this;
@@ -117,10 +117,10 @@ bool FrontEnd::start() {
         original::name_sound(&*sound, original::kMenuMusic, 0, 1);
         original::set_music(music.value, &*sound);
         auto& m = *static_cast<original::Music*>(music.get());
-        m.unknown_24 = 0;
-        m.unknown_20 = m.unknown_28 = FLT_MAX;
+        m.cleared_first = 0;
+        m.first_limit = m.second_limit = FLT_MAX;
         m.volumes[0] = m.volumes[1] = m.volumes[2] = 1;
-        m.unknown_2c = 0;
+        m.cleared_last = 0;
         original::destroy_sound(&*sound);
         if (original::start_values().first_screen != 1) original::play_music(music.value);
     }

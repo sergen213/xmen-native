@@ -15,18 +15,18 @@ struct TaskData {
     uint32_t behavior;                                     // number of its name, or 0
     uint32_t references;
     Status status;
-    uint32_t unknown_0c;
+    uint32_t cleared_0c;
 };
 struct MoveTask : TaskData {
     Vec from, to;
-    uint16_t unknown_30, unused_32;
-    uint32_t animation, unknown_38, unknown_3c;
-    float unknown_40;
+    uint16_t turn, unused_32;
+    uint32_t animation, idle_animation, follows_target;
+    float follow_distance;
 };
 struct PlayTask : TaskData {
     uint32_t animation;
     float duration;                                        // 0: once
-    uint32_t unknown_18, face_target, has_place;
+    uint32_t is_done, face_target, has_place;
     float blend;
     uint32_t unknown_28[2];
     Vec place;
@@ -37,15 +37,15 @@ struct AttackTask : TaskData {                             // also circling and 
     float number_1c, number_20, number_24, number_28, number_2c, number_30;
 };
 struct BlockTask : TaskData { uint32_t animation; Ptr<ReactionSet> reactions; };
-struct RangedTask : TaskData { uint32_t kind, stance, shoot_mode, unknown_1c; addr weapon; };
+struct RangedTask : TaskData { uint32_t kind, stance, shoot_mode, cleared_1c; addr weapon; };
 struct TeleportTask : TaskData {
     uint32_t animation, unknown_14[3];
     Vec to;
-    uint32_t unknown_30;
+    uint32_t near_target;
     float time;
     uint32_t extra;
 };
-static_assert(offsetof(MoveTask, animation) == 0x34 && offsetof(MoveTask, unknown_40) == 0x40);
+static_assert(offsetof(MoveTask, animation) == 0x34 && offsetof(MoveTask, follow_distance) == 0x40);
 static_assert(offsetof(PlayTask, place) == 0x30 && offsetof(PlayTask, attack) == 0x40);
 static_assert(offsetof(AttackTask, number_30) == 0x30 && offsetof(TeleportTask, to) == 0x20 && offsetof(TeleportTask, extra) == 0x38);
 
@@ -55,7 +55,7 @@ template <class T> T* new_task() {
     t->behavior = 0;
     t->references = 1;
     t->status = Status::New;
-    t->unknown_0c = 0;
+    t->cleared_0c = 0;
     return t;
 }
 template <class T> void release(Ptr<T>& task) {
@@ -67,25 +67,25 @@ int release_task(TaskData*);                               // 1: it was the last
 PlayTask* new_play_task(uint32_t animation, float duration, uint32_t face_target, float blend = 0.1f);
 AttackTask* new_attack_task(uint32_t kind);
 // The place of `from` is always a local variable of the original; that of `to` only with to_is_local.
-MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float unknown_40 = 0, uint32_t unknown_3c = 0, uint32_t unknown_38 = 0);
-TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t unknown_30, float time); // `to` nullptr: the original leaves garbage
+MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float follow_distance = 0, uint32_t follows_target = 0, uint32_t idle_animation = 0);
+TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time); // `to` nullptr: the original leaves garbage
 
 int add_task(TaskRunner*, Task, TaskData*);
 
 // What an attack does to its victim.
 struct Impact {
     Ptr<const char> animation, death_animation;            // ends of their names
-    uint32_t unknown_08, unknown_0c, unknown_10, unknown_14[3], unknown_20, unknown_24[7], unknown_40, unknown_44, hit_name, unknown_4c, unknown_50[8], unknown_70, unknown_74[3];
+    uint32_t unknown_08, unknown_0c, always_3, unknown_14[3], breaks_blocks, unknown_24[7], always_1, unknown_44, hit_name, attack_name, unknown_50[8], severe_damage, unknown_74[3];
 };
 struct Damage {
     float amount;
-    uint32_t unknown_04[2], unknown_0c, type;
+    uint32_t numbers_04[2], unknown_0c, type;
     Ptr<AIEntity> from;
     uint32_t unknown_18;
     addr push;
     Ptr<Impact> impact;
 };
-static_assert(sizeof(Impact) == 0x80 && offsetof(Impact, unknown_70) == 0x70 && offsetof(Impact, unknown_4c) == 0x4c && offsetof(Damage, impact) == 0x20);
+static_assert(sizeof(Impact) == 0x80 && offsetof(Impact, severe_damage) == 0x70 && offsetof(Impact, attack_name) == 0x4c && offsetof(Damage, impact) == 0x20);
 
 struct Weapon {
     addr table;

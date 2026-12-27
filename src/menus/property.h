@@ -162,7 +162,7 @@ struct ScriptProperty : Property {                          // "OnCreate" and th
     void forget() { start = end = 0, reader = {}, object = {}, native = {}; }
     void read(ScriptReader*);
     int run_for(uint32_t, Slot* instead);                   // instead 0: for `object`. 0: there is nothing to run
-    int run_now(Slot* instead = nullptr, uint32_t unknown = 0) { return port::virtual_call<int>(this, 16, unknown, instead); }
+    int run_now(Slot* instead = nullptr, uint32_t passed_on = 0) { return port::virtual_call<int>(this, 16, passed_on, instead); }
 };
 static_assert(sizeof(WholeProperty) == 0x4c && sizeof(WholePointerProperty) == 0x4c && sizeof(NumberProperty) == 0x4c && sizeof(ColourProperty) == 0x50 && sizeof(VectorProperty) == 0x60 && offsetof(VectorProperty, value) == 0x50);
 static_assert(sizeof(TextProperty) == 0x50 && sizeof(AssetProperty) == 0x54 && sizeof(TextListProperty) == 0x54 && sizeof(ReferenceProperty) == 0x54 && sizeof(ScriptProperty) == 0x5c);

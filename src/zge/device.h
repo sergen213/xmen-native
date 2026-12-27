@@ -55,5 +55,13 @@ void* lock(guest::addr buffer, uint32_t offset = 0, uint32_t bytes = 0, uint32_t
 void unlock(guest::addr buffer);
 uint32_t add_user(guest::addr object);
 uint32_t release(guest::addr object);                   // how many users are left
+
+// For the parts of the program that draw without the renderer.
+bool begin_scene();
+void put_texture(uint32_t stage, guest::addr);          // set_texture() without remembering it, as this part does
+void set_vertex_format(uint32_t);
+void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer); // unchanged if it fails; lies in guest memory
+void set_vertices(guest::addr buffer, uint32_t stride);
+void draw_buffer(uint32_t primitive, uint32_t count);
 } // namespace device
 } // namespace xmn::zge

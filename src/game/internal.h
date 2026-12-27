@@ -67,7 +67,6 @@ struct ViewForPicture {
     bool moved = false;
 };
 void frame_hook_install();
-void place_menu_draws(d3d9::Frame&);
 void interface_update();                          // the window or a setting may have changed
 void state_step();
 void physics_probe_step();                        // measures Jolt against Havok; does nothing without XMN_PHYSICS_PROBE

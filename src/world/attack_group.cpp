@@ -42,19 +42,19 @@ AttackGroup* construct_group(AttackGroup* g, const char* name, const void* sourc
     for (auto& m : g->members) m = {};
     for (addr& o : g->owned) o = 0;
     for (auto& p : g->places) p.spawner = {}, p.done = 0;
-    for (uint32_t& u : g->unknown_440) u = 0;
+    for (uint32_t& u : g->cleared_440) u = 0;
     g->listeners = to_ptr(zge::create_array(3));
-    g->unknown_480 = 0;
-    g->unknown_484 = 0.5f;
-    g->unknown_488 = g->fighting = 0;
+    g->countdown_480 = 0;
+    g->countdown_484 = 0.5f;
+    g->cleared_488 = g->fighting = 0;
     g->next_started = g->next_starts = 0;
     g->time_to_next = 0;
     g->next_group = original::number_property(properties, 4, 4);
     g->next_at = original::number_property(properties, 4, 8);
     g->shares_spawns = g->may_start_next = g->runs = 1;
     g->over = 0;
-    g->unknown_5b0[0] = g->unknown_5b0[1] = 0;
-    g->unknown_5b8[0] = 0;
+    g->cleared_5b0[0] = g->cleared_5b0[1] = 0;
+    g->cleared_5b8[0] = 0;
     return g;
 }
 AttackGroup* create_group(const char* name, const void* source) {
@@ -287,8 +287,8 @@ void start_next_group(AttackGroup* g) {
 }
 void update_group(AttackGroup* g, float dt) {
     if (!g->runs) return;
-    if (g->unknown_480 > 0) g->unknown_480 = g->unknown_480 - x87(dt);
-    g->unknown_484 = g->unknown_484 - x87(dt);
+    if (g->countdown_480 > 0) g->countdown_480 = g->countdown_480 - x87(dt);
+    g->countdown_484 = g->countdown_484 - x87(dt);
     if (g->next_group && !g->next_started && g->may_start_next) {
         if (g->next_starts) {
             const x87 left = g->time_to_next - x87(dt);
@@ -299,7 +299,7 @@ void update_group(AttackGroup* g, float dt) {
     g->fighting = 0;
     for (uint32_t i = 0; i < g->count; ++i)
         if (AIEntity* const m = nth_member(g, i); m && m->tasks->current != 0x12) ++g->fighting;
-    if (!g->fighting) g->unknown_488 = 0;
+    if (!g->fighting) g->cleared_488 = 0;
     if (!g->active) return;
     auto* const character = original::cast<AIEntity>(guest::ptr(g->target), original::kCharacterType);
     if (g->has_met_target || !character || !port::virtual_call<int>(guest::ptr(guest::to_guest(character) + 0x28), 5)) return;

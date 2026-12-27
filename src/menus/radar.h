@@ -57,7 +57,7 @@ struct Radar : ScreenElement {                              // "CxmenRadar"
     float range, second_range;                              // in the world
     float ignored_radius, limit;                            // ac: limit: where marks stop at the edge
     uint32_t unknown_0b4[3];
-    float unknown_0c0;                                      // never above 0
+    float never_negative;                                   // nothing here reads it but the drawing of a mark, which lifts it to 0
     Ptr<FixedMark> mark;
 
     static Radar* construct(Radar*);

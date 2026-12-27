@@ -13,22 +13,27 @@ template <class... A> void run(Move state, Function f, A... args) {
 }
 
 // ---- the mover
+void Movement::place_at(Movement* m, const Vec* place, const Matrix* axes) {
+    if (place) m->place.x = place->x, m->place.y = place->y, m->place.z = place->z;
+    if (axes) m->axes = *axes;
+    m->velocity = m->last_velocity = {};
+}
 Movement* Movement::construct(Movement* m, addr) {
     m->teleport = {};
     m->flight = {};
-    m->unknown_598 = 0;
+    m->cleared_598 = 0;
     m->state = m->previous_state = Move::None;
-    for (float& f : m->unknown_410) f = 1;
-    m->unknown_3f0 = {};
-    m->unknown_434 = m->unknown_438 = 0;
+    for (float& f : m->ones_410) f = 1;
+    m->ground_normal = {};
+    m->cleared_434 = m->cleared_438 = 0;
     m->axes = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     m->place = m->velocity = m->last_place = m->last_velocity = {};
-    m->turn_sideways = m->turn_down = m->unknown_3e8[0] = m->unknown_3e8[1] = 0;
+    m->turn_sideways = m->turn_down = m->cleared_3e8[0] = m->cleared_3e8[1] = 0;
     m->air_time = m->speed = 0;
     m->rail.first = m->rail.second = {};
-    m->unknown_530 = 0;
+    m->cleared_530 = 0;
     m->state_time = 0;
-    m->unknown_594 = 0.400000006f;
+    m->starts_at_0_4 = 0.400000006f;
     std::memset(static_cast<void*>(&m->contacts), 0, sizeof m->contacts);
     m->turn_rate = 12;
     m->impulse = {};
@@ -109,7 +114,7 @@ void measure_velocity(MovingHero* h, float dt) {
     m->speed = speed_xyz(m->velocity);
 }
 void show_move(MovingHero* h, float dt, uint32_t smooth) {
-    struct Level { uint8_t unknown_00[0xb0]; float bottom; uint32_t unknown_b4; uint8_t kills_below; };
+    struct Level { uint8_t unknown_00[0xb0]; float bottom; uint32_t may_respawn; uint8_t kills_below; };
     Movement* const m = h->movement.get();
     h->call<void>(2, &m->place);
     Local<Matrix> to;
@@ -134,7 +139,7 @@ void show_move(MovingHero* h, float dt, uint32_t smooth) {
         h->call<void>(4, &*turn);
     }
     const auto& level = guest::ref<Level>(guest::ref<addr>(original::game_objects() + 0xc));
-    if (m->place.y > level.bottom && level.kills_below && level.unknown_b4) original::respawn_hero(h, original::fell_out_of_level());
+    if (m->place.y > level.bottom && level.kills_below && level.may_respawn) original::respawn_hero(h, original::fell_out_of_level());
 }
 
 // ---- contacts
@@ -148,7 +153,7 @@ int ground_kind(const original::PlaneOfProxy* plane) {
 }
 void clear_contacts(MovingHero* h) {
     Contacts& c = h->movement->contacts;
-    c.unknown_20 = c.unknown_1c = c.unknown_18 = 0;
+    c.touches_20 = c.touches_1c = c.touches_18 = 0;
     c.entity = 0;
 }
 void collect_contacts(MovingHero* h, addr proxy) {
@@ -263,7 +268,7 @@ int start_air(MovingHero* h) {
     case Move::WallJumpLand: m->velocity = {}; break;
     default: break;
     }
-    m->unknown_0b0 = 0;
+    m->cleared_0b0 = 0;
     m->gravity = 1;
     m->faces_place = m->moves_to_place = 0;
     return 1;
@@ -399,7 +404,7 @@ void slide(MovingHero* h, float dt) {
     const float x = 0 * gravity, y = gravity, z = 0 * gravity;
     x87 falls = 0;
     Vec& s = m->slide;
-    if (!m->contacts.unknown_18 && !m->contacts.on_floor) {
+    if (!m->contacts.touches_18 && !m->contacts.on_floor) {
         falls = x + x87(s.x);
         s.x = falls;
         s.y = y + x87(s.y);

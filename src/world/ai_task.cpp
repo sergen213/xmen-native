@@ -10,7 +10,7 @@ PlayTask* new_play_task(uint32_t animation, float duration, uint32_t face_target
     PlayTask* const t = new_task<PlayTask>();
     t->animation = animation;
     t->duration = duration;
-    t->unknown_18 = 0;
+    t->is_done = 0;
     t->face_target = face_target;
     t->has_place = 0;
     t->blend = blend;
@@ -23,19 +23,19 @@ AttackTask* new_attack_task(uint32_t kind) {
     t->number_1c = t->number_20 = t->number_24 = t->number_28 = t->number_2c = t->number_30 = 0;
     return t;
 }
-MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float unknown_40, uint32_t unknown_3c, uint32_t unknown_38) {
+MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float follow_distance, uint32_t follows_target, uint32_t idle_animation) {
     MoveTask* const t = new_task<MoveTask>();
     if (to_is_local) copy_place(t->to, to);
     else t->to = to;
     copy_place(t->from, from);
-    t->unknown_30 = 0;
+    t->turn = 0;
     t->animation = animation;
-    t->unknown_38 = unknown_38;
-    t->unknown_3c = unknown_3c;
-    t->unknown_40 = unknown_40;
+    t->idle_animation = idle_animation;
+    t->follows_target = follows_target;
+    t->follow_distance = follow_distance;
     return t;
 }
-TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t unknown_30, float time) {
+TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time) {
     TeleportTask* const t = new_task<TeleportTask>();
     t->animation = animation;
     if (to) t->to = *to;
@@ -43,7 +43,7 @@ TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t unkn
         t->to = {};
         port::garbage(&t->to, sizeof t->to);
     }
-    t->unknown_30 = unknown_30;
+    t->near_target = near_target;
     t->time = time;
     t->extra = 0;
     return t;

@@ -53,7 +53,7 @@ struct Host {                                               // "CSidecar"
     Allocator general;
     ScriptAllocator scripts;
     addr system_allocator_table;
-    Ptr<zge::FrameCall> draws, unknown_70;
+    Ptr<zge::FrameCall> draws, idle_call;
 
     Host* construct();
     void destruct();

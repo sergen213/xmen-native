@@ -9,7 +9,7 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, SetGammaRamp = 21, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -95,7 +95,7 @@ void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
 namespace {
 constexpr guest::addr kOwnDevice = 0x8e0378;
 template <class... A> auto call_object(guest::addr object, uint32_t method, A... args) { return port::Original<int32_t(guest::addr, A...)>::call(ref<guest::addr>(ref<guest::addr>(object) + method * 4), port::Convention::Stdcall, object, args...); }
-enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
+enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, CreateTexture = 23, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
 } // namespace
 int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateVertexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateIndexBuffer, bytes, usage, format, pool, buffer, 0u); }
@@ -117,4 +117,13 @@ void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags) 
 void unlock(guest::addr buffer) { call_object(buffer, Unlock); }
 uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
+bool begin_scene() { return call(BeginScene) >= 0; }
+void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
+void set_vertex_format(uint32_t f) { call(SetFvf, f); }
+void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {
+    constexpr uint32_t kManaged = 1;
+    call(CreateVertexBuffer, bytes, 0u, format, kManaged, buffer, 0u);
+}
+void set_vertices(guest::addr buffer, uint32_t stride) { call(SetStreamSource, 0u, buffer, 0u, stride); }
+void draw_buffer(uint32_t primitive, uint32_t count) { call(DrawPrimitive, primitive, 0u, count); }
 } // namespace xmn::zge::device

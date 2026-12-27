@@ -1,4 +1,5 @@
 // Walking, jumping off, and the states in which an animation or a fight moves a hero.
+#include "world/root_motion.h"
 #include "world/animation_names.h"
 #include "world/character_proxy.h"
 #include "world/movement_tools.h"
@@ -64,7 +65,7 @@ x87 speed_of_gait(MovingHero* h) {
 // The animation moves him; its direction is turned to where he goes.
 void follow_animation(MovingHero* h) {
     Movement* const m = h->movement.get();
-    const Vec& moves = h->root_motion->velocity;
+    const Vec& moves = h->root_motion->way;
     float speed = speed_xyz(moves);
     if (near_zero(speed)) {
         m->wish = {};
@@ -151,9 +152,9 @@ int start_walk(MovingHero* h) {
         if (!comes_from_air(before) && before != Move::JumpAfterRun) m->gait = stick > kRunsFrom ? Movement::Runs : Movement::Walks;
     } else if (m->state == Move::Stand) m->landed = comes_from_air(before) || before == Move::JumpAfterRun;
     m->walks = 0;
-    m->unknown_044 = m->unknown_080 = m->unknown_084 = 0;
-    m->unknown_064 = 999;
-    m->slide = m->unknown_020 = m->push = {};
+    m->cleared_044 = m->cleared_080 = m->cleared_084 = 0;
+    m->starts_at_999 = 999;
+    m->slide = m->cleared_020 = m->push = {};
     Vec& ahead = m->axes.forward;
     across(&ahead, &kDownwards, &ahead);
     if (is_small(root(squared_xyz(ahead.x, ahead.y, ahead.z)))) {
@@ -202,7 +203,7 @@ void walk(MovingHero* h, float dt) {
 }
 void follow_ground(MovingHero* h) {
     Movement* const m = h->movement.get();
-    const Vec& n = m->unknown_3f0;
+    const Vec& n = m->ground_normal;
     const Vec& from = near_zero(n.x) && near_zero(n.y) && near_zero(n.z) ? kDownwards : n;
     put(m->axes.up, {-from.x, -from.y, -from.z, 0});
     square_axes(&m->axes.forward, &m->axes.right, &m->axes.up);
@@ -221,12 +222,12 @@ void start_jump(MovingHero* h) {
 }
 int may_step(MovingHero* h, float distance) {
     const Contacts& c = h->movement->contacts;
-    return !c.unknown_20 && !c.any && !CharacterProxy::ground_lies_below(guest::ptr<CharacterProxy>(h->call<addr>(59)), distance);
+    return !c.touches_20 && !c.any && !CharacterProxy::ground_lies_below(guest::ptr<CharacterProxy>(h->call<addr>(59)), distance);
 }
 void clear_push_of(MovingHero* h) { h->movement->push = {}; }
 int stands_on_floor(MovingHero* h) { return int(h->movement->contacts.on_floor); }
 int clear_throwback(MovingHero* h) {
-    h->movement->unknown_160 = {};
+    h->movement->throwback = {};
     return 1;
 }
 void move_in_fight(MovingHero* h, float dt) {

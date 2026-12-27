@@ -101,7 +101,6 @@ bool move_away(guest::addr camera, guest::addr view, double elapsed_ms) {
 void describe_frame(d3d9::Frame& frame) {
     frame.step = step();
     heroes::camera_options().shake = float(options().screen_shake) / 100;
-    place_menu_draws(frame);
     const guest::addr view = global<uint32_t>(at::state) == 0 && !in_state("loading") ? view_of(global<guest::addr>(at::camera)) : 0;
     if (!view) return;
     frame.has_camera = true;
