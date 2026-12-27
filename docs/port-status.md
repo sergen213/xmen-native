@@ -4,17 +4,17 @@
 
 | Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 847 | 161 | 67.9 % | 53 |
-| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 704 | 158 | 38.5 % | 184 |
-| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2128 | 409 | 95.1 % | 111 |
+| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 848 | 161 | 68.0 % | 53 |
+| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 768 | 181 | 45.1 % | 202 |
+| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2141 | 413 | 96.0 % | 112 |
 | Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 1638 | 421 | 100.0 % | 138 |
-| Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 179 | 25 | 11.6 % | 24 |
+| Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 462 | 66 | 29.3 % | 149 |
 | Libraries for films and sound | 3026 | 547 | 512 | 88 | 0 | 0 | 0.0 % | 0 |
 | Havok | 1416 | 306 | 809 | 188 | 0 | 0 | 0.0 % | 0 |
 | Libraries | 968 | 196 | 559 | 135 | 0 | 0 | 0.0 % | 0 |
 | Havok, second part, and C library | 215 | 144 | 108 | 73 | 0 | 0 | 0.0 % | 0 |
 | Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
-| **Together** | 20864 | 3480 | 13545 | 2267 | 9551 | 1314 | 56.5 % | 510 |
+| **Together** | 20864 | 3480 | 13545 | 2267 | 9912 | 1382 | 59.3 % | 654 |
 
 Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
 code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
