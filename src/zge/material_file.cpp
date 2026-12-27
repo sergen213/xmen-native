@@ -50,7 +50,7 @@ Texture* texture_of_level(uint32_t name) {
 }
 
 int read_common(const MaterialRecord* r, Material* m) {
-    enum : uint8_t { OtherBit0 = 1, ClearsBit4 = 2, Bright = 8, PlainChrome = 0x10, OtherBit5 = 0x20 };
+    enum : uint8_t { OtherBit0 = 1, NotInMask = 2, Bright = 8, PlainChrome = 0x10, OtherBit5 = 0x20 };
     set_blend(m, r->blend);
     set_bits(m->look, Material::TestDepth, r->test_depth);
     set_bits(m->look, Material::WriteDepth, r->write_depth);
@@ -62,7 +62,7 @@ int read_common(const MaterialRecord* r, Material* m) {
     set_bits(m->look, 0x8000, r->flags & OtherBit5);
     if (m->flags & Material::Bright && !m->unknown_34) m->unknown_34 = 0x40;
     set_bits(m->look, 0x20, r->flags & OtherBit0);
-    set_bits(m->look, 0x10, !(r->flags & ClearsBit4));
+    set_bits(m->look, Material::InMask, !(r->flags & NotInMask));
     m->far = r->far;
     if (r->shines == 1 || r->shines == 2) {
         m->shine = r->shine;

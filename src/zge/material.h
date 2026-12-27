@@ -35,7 +35,7 @@ struct MaterialLayer {
 struct MaterialChanges;
 struct Material {
     enum Flag : uint16_t { SeeThrough = 0xc, BothSides = 0x10, CullShift = 5, Adds = 0x80, Bright = 0x800 }; // Bright: for a picture with a high range
-    enum Look : uint32_t { ChooseKind = 1, TestDepth = 2, WriteDepth = 4, SoftEdges = 8, InFog = 0x40, IsParticle = 0x80, Cutout = 0x100, PlainChrome = 0x1000, InvertedChrome = 0x2000, HasNormals = 0x4000 };
+    enum Look : uint32_t { ChooseKind = 1, TestDepth = 2, WriteDepth = 4, SoftEdges = 8, InMask = 0x10, InFog = 0x40, IsParticle = 0x80, Cutout = 0x100, PlainChrome = 0x1000, InvertedChrome = 0x2000, HasNormals = 0x4000 };
     uint8_t type, unknown_01[5];
     uint16_t users;
     uint16_t flags;                                      // 0x400: every object needs one for itself

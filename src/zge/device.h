@@ -37,5 +37,20 @@ void set_vertex_declaration(guest::addr);
 void set_pixel_constants(uint32_t first, const Vector*, uint32_t count);
 void set_vertex_constants(uint32_t first, const Vector*, uint32_t count);
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
+enum Primitive : uint32_t { Lines = 2, Triangles = 4, Strip = 5, Fan = 6 };
+void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count); // count: of primitives
+void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count);
+void use_vertices(guest::addr buffer, uint32_t stride);
+void use_indices(guest::addr buffer);
+// ---- buffers and pictures; a negative result: it failed ----
+int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer);
+int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer);
+int32_t create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture);
+int32_t create_depth(uint32_t width, uint32_t height, uint32_t format, uint32_t samples, uint32_t quality, uint32_t discard, guest::addr* surface);
+int32_t copy_simple_mesh(guest::addr mesh, guest::addr* to);
+void* lock(guest::addr buffer, uint32_t offset = 0, uint32_t bytes = 0, uint32_t flags = 0); // bytes 0: all
+void unlock(guest::addr buffer);
+uint32_t add_user(guest::addr object);
+uint32_t release(guest::addr object);                   // how many users are left
 } // namespace device
 } // namespace xmn::zge

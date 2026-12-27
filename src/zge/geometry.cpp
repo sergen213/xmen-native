@@ -1,4 +1,5 @@
 #include "zge/geometry.h"
+#include "zge/drawable.h"
 #include "zge/graphic_object.h"
 #include "zge/level.h"
 #include "zge/level_grid.h"
@@ -349,12 +350,12 @@ void* create_drawable(Mesh* m) {
     else if (m->bones) kind = Skinned;
     else if (place_of(m, Mesh::Normals) || m->flags & Mesh::Transparent) kind = WithNormals;
     void* const memory = engine_heap().allocate(16, kDrawableBytes);
-    return memory ? port::OriginalAt<void*(uint32_t, void*, Mesh*), port::At::Eax, port::At::Eax, port::At::Stack, port::At::Stack>{0x4528c0}(kind, memory, m) : nullptr;
+    return memory ? static_cast<Drawable*>(memory)->create(kind, m) : nullptr;
 }
 void* copy_drawable(const Mesh* m, uint32_t flags) {
     if (!m->drawable) return nullptr;
     void* const memory = engine_heap().allocate(16, kDrawableBytes);
-    return memory ? port::OriginalAt<void*(void*, addr, uint32_t), port::At::Eax, port::At::Stack, port::At::Stack, port::At::Stack>{0x4537e0}(memory, m->drawable, flags) : nullptr;
+    return memory ? static_cast<Drawable*>(memory)->create_copy(ptr<const Drawable>(m->drawable), flags) : nullptr;
 }
 Mesh* create_mesh() {
     auto* const m = static_cast<Mesh*>(take(meshes()));
