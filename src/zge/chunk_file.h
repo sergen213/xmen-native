@@ -34,6 +34,7 @@ void add_chunk_handler(uint32_t id, addr read);         // the first one for an 
 ChunkReader* open_chunks(File*, uint32_t id, uint32_t bytes); // id -1: no header, bytes (0: the file) are the contents
 void close(ChunkReader*);
 int read_chunks(ChunkReader*, void* context);           // everything in the open chunk; 0 if a handler stopped it
+void read_header(ChunkReader*);                         // of the next chunk; read_chunks() does it itself
 int enter_chunk(ChunkReader*);                          // always 1
 int leave_chunk(ChunkReader*);                          // 0 at the end of the outer chunk
 int32_t seek_chunk(ChunkReader*, int32_t offset, uint32_t origin); // origin 0: contents of the open chunk, 1: here. -1 at its end

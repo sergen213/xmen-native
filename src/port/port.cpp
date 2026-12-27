@@ -69,7 +69,7 @@ constexpr uint32_t kUndefined = 0x7fedcba9;                // a quiet NaN: arith
 // Host calls that change nothing but guest memory and the heap, which a comparison restores.
 bool harmless(std::string_view name) {
     static constexpr std::string_view kNames[] = {"EnterCriticalSection", "LeaveCriticalSection", "HeapAlloc", "HeapFree", "HeapReAlloc", "HeapSize", "GetLastError",
-        "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange", "GetACP", "GetOEMCP", "GetCPInfo"};
+        "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange", "IsBadReadPtr", "GetACP", "GetOEMCP", "GetCPInfo"};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 // A function may begin with a jump of its own, but that stays inside the module. Hooks and patches jump to our code.
