@@ -60,7 +60,7 @@ void AnimationTimes::read(AnimationTimes* t, const uint8_t* data, uint32_t bytes
         auto* const item = guest::ptr<Item>(old::allocate(sizeof(Item)));
         item->node.key = r.key.entity;
         item->animation = r.key.animation;
-        item->time = (r.time & 0xffffff) * x87(0x1p-24f) + (r.time >> 24);
+        item->time = (r.time & 0xffffff) * x87(5.96046519e-08f) + (r.time >> 24);
         zge::insert(&t->items, &item->node);
     }
 }
