@@ -116,7 +116,6 @@ JPH::RShapeCast cast_of(const ShapeRef& shape, Place from, Vec3 to) {
 } // namespace
 
 namespace {
-constexpr float kLookAhead = 0.02f;                        // contacts that will be there within a step
 constexpr float kMostSkin = 0.06f;                         // of one body, for the search of pairs
 // Moves the surfaces of both bodies outwards by their skin.
 class Thicker final : public JPH::CollideShapeCollector {
@@ -210,13 +209,14 @@ World::World(const Settings& settings) {
     impl_->system.SetGravity(to_jolt(settings.gravity));
     impl_->system.SetContactListener(&impl_->contacts);
     JPH::PhysicsSettings how = impl_->system.GetPhysicsSettings();
-    how.mSpeculativeContactDistance = kLookAhead + 2 * kMostSkin;
+    how.mSpeculativeContactDistance = settings.look_ahead + 2 * kMostSkin;
     impl_->system.SetPhysicsSettings(how);
-    impl_->system.SetSimCollideBodyVsBody([impl = impl_.get()](const JPH::Body& a, const JPH::Body& b, JPH::Mat44Arg at, JPH::Mat44Arg bt, JPH::CollideShapeSettings& s,
+    impl_->system.SetSimCollideBodyVsBody([impl = impl_.get(), ahead = settings.look_ahead](const JPH::Body& a, const JPH::Body& b, JPH::Mat44Arg at, JPH::Mat44Arg bt, JPH::CollideShapeSettings& s,
         JPH::CollideShapeCollector& found, const JPH::ShapeFilter& filter) {
+        if (a.IsSensor() || b.IsSensor()) return JPH::PhysicsSystem::sDefaultSimCollideBodyVsBody(a, b, at, bt, s, found, filter); // as things are, not as they will be
         const auto skin = [impl](const JPH::Body& body) { const auto i = impl->skin_of.find(body.GetID().GetIndexAndSequenceNumber()); return i == impl->skin_of.end() ? 0.f : i->second; };
         const float first = skin(a), second = skin(b);
-        s.mMaxSeparationDistance = kLookAhead + first + second;
+        s.mMaxSeparationDistance = ahead + first + second;
         Thicker thicker(found, first, second);
         JPH::PhysicsSystem::sDefaultSimCollideBodyVsBody(a, b, at, bt, s, thicker, filter);
     });

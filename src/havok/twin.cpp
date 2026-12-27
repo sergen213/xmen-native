@@ -62,7 +62,7 @@ void Twin::begin(addr havok_world) {
     things_.clear();
     joints_.clear();
     shapes_ = {};
-    world_ = std::make_unique<World>(World::Settings{.gravity = vec(havok_world + 0x20)});
+    world_ = std::make_unique<World>(World::Settings{.gravity = vec(havok_world + 0x20), .look_ahead = contact_distance_of(havok_world)});
     const addr table = ref<addr>(kFilter) + 0x1c;
     for (uint32_t a = 0; a < 32; ++a) for (uint32_t b = 0; b < 32; ++b) world_->set_touching(uint8_t(a), uint8_t(b), ref<uint32_t>(table + 4 * a) >> b & 1);
     of_ = havok_world;

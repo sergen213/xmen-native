@@ -104,7 +104,6 @@ inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_
 inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
 inline void delete_material(void* m) { port::Original<void(void*)>{"xmen", 0x46c450, port::Convention::Cdecl}(m); }
 inline void* copy_material(void* m) { return port::Original<void*(void*)>{"xmen", 0x46c8a0, port::Convention::Cdecl}(m); }
-inline void delete_emitter(void* e) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x440b70}(e); }
 // ---- render lists, device ----
 inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
 inline constexpr addr kSectionOfPicture = 0x49c5300, kPictureFlags = 0x49c5378, kColourVolume = 0x4744b0;
@@ -119,7 +118,6 @@ inline int start_device() { return port::Original<int()>{"xmen", 0x420430, port:
 inline void set_screen(uint32_t width, uint32_t height, uint32_t a) { port::Original<void(uint32_t, uint32_t, uint32_t)>{"xmen", 0x420920, port::Convention::Cdecl}(width, height, a); }
 inline void show_picture() { port::Original<void()>{"xmen", 0x46d010, port::Convention::Cdecl}(); }
 inline int end_scene_parts() { return port::Original<int()>{"xmen", 0x4425e0, port::Convention::Cdecl}(); }
-inline int end_materials() { return port::Original<int()>{"xmen", 0x4407b0, port::Convention::Cdecl}(); }
 inline int end_meshes() { return port::Original<int()>{"xmen", 0x46c2f0, port::Convention::Cdecl}(); }
 inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::Convention::Cdecl}(); }
 inline void end_device() { port::Original<int()>{"xmen", 0x420b80, port::Convention::Cdecl}(); }
@@ -150,7 +148,6 @@ inline int start_physics(const char* scene_file) { return port::OriginalAt<int(c
 inline int end_physics() { return port::Original<int()>{"xmen", 0x432470, port::Convention::Cdecl}(); }
 inline int end_scene_objects() { return port::Original<int()>{"xmen", 0x40cb10, port::Convention::Cdecl}(); }
 inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::Convention::Cdecl}(); }
-inline void forget_shadows() { port::Original<void()>{"xmen", 0x441c40, port::Convention::Cdecl}(); }
 inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
 inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
 // ---- space of the level ----
@@ -163,7 +160,7 @@ inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4
 // ---- components ----
 inline constexpr addr kNothing = 0x594ff0, kFirstWord = 0x41a480, kByFirstWord = 0x43a190, kVisitEntry = 0x43a1b0, kVisitClass = 0x43a1e0, kSortClass = 0x43a210;
 inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearchClass = 0x43a2b0, kDeliver = 0x43a2e0, kMakeForObject = 0x41dba0, kEndComponent = 0x41dbe0;
-inline constexpr addr kModelInstances = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
+inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline int visit_graphic_objects(addr visit, void* context) { return port::Original<int(addr, void*)>{"xmen", 0x4430d0, port::Convention::Cdecl}(visit, context); }
 inline void find_bodies(void* list, uint32_t a, uint32_t b) { port::Original<void(void*, uint32_t, uint32_t)>{"xmen", 0x435160, port::Convention::Cdecl}(list, a, b); }
 inline void forget_bodies(void* list) { port::Original<void(void*)>{"xmen", 0x435230, port::Convention::Cdecl}(list); }
@@ -221,6 +218,4 @@ inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float ti
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }
 inline void forget_target(uint32_t ecx, uint32_t kind, void* target, uint32_t a) { port::OriginalAt<void(uint32_t, uint32_t, void*, uint32_t), At::None, At::Ecx, At::Ebx, At::Edi>{0x431b40}(ecx, kind, target, a); }
-inline Emitter* copy_emitter(Emitter* b, uint32_t a) { return cdecl_call<Emitter*>(0x441440, b, a); }
-inline void release_emitter(Emitter* b) { cdecl_call<void>(0x441340, b); }
 } // namespace xmn::zge::original
