@@ -1,23 +1,13 @@
-#include "heroes/camera.h"
-#include "heroes/commands.h"
-#include "heroes/geometry.h"
+#include "heroes/camera_tools.h"
 #include "heroes/hero_parts.h"
 #include "heroes/iceman_commands.h"
-#include "heroes/original_cameras.h"
 #include <algorithm>
 
 namespace xmn::heroes {
 using namespace original;
-using namespace geometry;
+using namespace camera_tools;
 namespace {
-const float kZero = 0, kOne = 1, kNothing = 9.99999975e-06f, kMinus = -1, kPerDegree = 182.044449f, kPerRadian = 10430.3779f, kDegrees = 0.00549316406f;
-constexpr Matrix kStraight{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
-constexpr uint32_t kLockButton = 0x22, kUnknownButton = 0x23;
 constexpr uint32_t kBits = 1, kLetsCameraThrough = 9, kFades = 8; // properties of an object
-int32_t whole(x87 v) { return int32_t(float(v)); }
-bool is_none(float v) { return zge::absolute(v) < kNothing; }
-x87 square(const Vector& v) { return x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x; }
-bool is_held(Commands& c, uint32_t button) { return is_held_down(c.mask_of(button), c.pad); }
 // A number goes towards another one, and does not go past it.
 void approach(float* now, float wanted, float step) {
     const float left = float(x87(wanted) - *now);
@@ -32,7 +22,16 @@ bool lets_camera_through(uint32_t data_of_object) {
     const uint32_t p = properties ? property(properties, 0) : 0;
     return p && (has_property(p, kBits, kLetsCameraThrough) || has_property(p, kBits, kFades));
 }
-PhysicsObject* make_sphere_phantom(float radius) {
+struct SphereWay { Way way; Contacts contacts; };
+uint32_t send_sphere(PhysicsObject* phantom, const Vector* from, SphereWay* w) {
+    static const float kSmallest = 1.1920929e-07f;
+    w->way.unknown_10[0] = w->way.unknown_10[1] = kSmallest;
+    w->contacts.begin();
+    port::virtual_call<void>(phantom, 12, from, &w->way, &w->contacts, 0u);
+    return uint32_t(std::max(w->contacts.found.count, 0));
+}
+}
+PhysicsObject* camera_tools::make_sphere_phantom(float radius) {
     constexpr uint32_t kShapeBytes = 0x10, kPhantomBytes = 0x130, kOfShapes = 0x24, kOfPhantoms = 0x2e, kFilter = 6;
     const StackMatrix axes;
     *axes.get() = kStraight;
@@ -45,24 +44,25 @@ PhysicsObject* make_sphere_phantom(float radius) {
     PhysicsObject* const sphere = make_sphere(room(kShapeBytes, kOfShapes), radius);
     PhysicsObject* const phantom = make_shape_phantom(room(kPhantomBytes, kOfPhantoms), sphere, axes.get(), kFilter);
     sphere->release();
+    add_phantom(physics(), reinterpret_cast<uint8_t*>(phantom));
     return phantom;
 }
-void enter_world(PhysicsObject* p) { add_phantom(physics(), reinterpret_cast<uint8_t*>(p)); }
-void end_phantom(PhysicsObject* p) {
-    if (is_in_world(p)) remove_phantom(physics(), reinterpret_cast<uint8_t*>(p));
-    p->release();
-}
-struct SphereWay { Way way; Contacts contacts; };
-uint32_t send_sphere(PhysicsObject* phantom, const Vector* from, SphereWay* w) {
-    static const float kSmallest = 1.1920929e-07f;
-    w->way.unknown_10[0] = w->way.unknown_10[1] = kSmallest;
-    w->contacts.begin();
-    port::virtual_call<void>(phantom, 12, from, &w->way, &w->contacts, 0u);
-    return uint32_t(std::max(w->contacts.found.count, 0));
-}
+void camera_tools::end_phantom(Ptr<PhysicsObject>* p) {
+    if (is_in_world(p->get())) remove_phantom(physics(), reinterpret_cast<uint8_t*>(p->get()));
+    (*p)->release();
+    *p = {};
 }
 
 // ---- following late ---------------------------------------------------------------------------------------------------------------------
+void Damper::start() {
+    runs = 0;
+    place = unknown_20 = {};
+    least = 0.0199999996f;
+    rate = unknown_38 = 0.200000003f;
+    state = None;
+    teleported_time = back_time = 0.300000012f;
+    back_rate = 0.400000006f;
+}
 void Damper::put_at(const Vector* p) {
     put(&place, *p);
     unknown_20 = {};
@@ -99,6 +99,12 @@ void DeadZone::reset() {
     unknown_4c = 0;
     unknown_50 = unknown_60 = {};
 }
+DeadZone* DeadZone::make() {
+    void* const room = zge::operator_new(sizeof(DeadZone));
+    DeadZone* const z = room ? static_cast<DeadZone*>(room)->construct(0.349999994f, 0.5f) : nullptr;
+    if (z) z->reset();
+    return z;
+}
 DeadZone* DeadZone::construct(float a, float b) {
     unknown_00 = a;
     unknown_04 = b;
@@ -121,19 +127,17 @@ x87 FollowCamera::distance() const {
     if (!is_none(part_of_other)) return (x87(preset().numbers[OtherDistance]->value) - usual) * part_of_other + usual;
     return usual;
 }
+x87 FollowCamera::usual_pitch() const {
+    const float up = float(height()), above = float(x87(up) - camera->height_of_hero());
+    return -(x87(int32_t(int16_t(whole(zge::arc_tangent(x87(above) / distance(), 1) * kPerRadian)))) * kDegrees);
+}
 x87 FollowCamera::angle() const { return from_preset & 1u << Angle ? preset().numbers[Angle]->value : own_angle; }
 
 // ---- life -------------------------------------------------------------------------------------------------------------------------------
 FollowCamera* FollowCamera::construct_follow(GameCamera* c, uint8_t priority_) {
     start_as(c, priority_);
     table = kFollowCameraTable;
-    damper.runs = 0;
-    damper.place = damper.unknown_20 = {};
-    damper.least = 0.0199999996f;
-    damper.rate = damper.unknown_38 = 0.200000003f;
-    damper.state = Damper::None;
-    damper.teleported_time = damper.back_time = 0.300000012f;
-    damper.back_rate = 0.400000006f;
+    damper.start();
     phantom = {};
     if (uint8_t& unset = guest::ref<uint8_t>(kPresetsUnset)) {
         unset = 0;
@@ -150,20 +154,16 @@ FollowCamera* FollowCamera::construct_follow(GameCamera* c, uint8_t priority_) {
     read_view();
     middle = wanted_middle = velocity = {};
     // The next three look at `farther` and `part_of_other`, which have no value yet.
-    const float up = float(height()), above = float(x87(up) - c->height_of_hero());
-    const int32_t steps = int16_t(whole(zge::arc_tangent(above / distance(), 1) * kPerRadian));
+    const x87 down = usual_pitch();
     farther = part_of_other = 0;
     unknown_d0 = unknown_44 = 0;
-    pitch = float(-(x87(steps) * kDegrees));
+    pitch = float(down);
     radius = follow_radius;
     tilt = follow_tilt;
-    void* const room = zge::operator_new(sizeof(DeadZone));
-    dead_zone = keep(room ? static_cast<DeadZone*>(room)->construct(0.349999994f, 0.5f) : nullptr);
-    if (dead_zone) dead_zone->reset();
+    dead_zone = keep(DeadZone::make());
     hero_state = 0xffffffff;
     last_middle = {};
     phantom = keep(make_sphere_phantom(sphere_radius));
-    enter_world(phantom.get());
     return this;
 }
 void FollowCamera::destroy_follow() {
@@ -172,10 +172,7 @@ void FollowCamera::destroy_follow() {
         zge::operator_delete(dead_zone.get());
         dead_zone = {};
     }
-    if (phantom) {
-        end_phantom(phantom.get());
-        phantom = {};
-    }
+    if (phantom) end_phantom(&phantom);
     table = kCameraBehaviourTable;
     destroy_camera_behaviour(guest::to_guest(this));
 }
@@ -236,9 +233,7 @@ void FollowCamera::jump_behind() {
 
     const StackMatrix view;
     *view.get() = kStraight;
-    const float up = float(height()), above = float(x87(up) - camera->height_of_hero());
-    const int32_t steps = int16_t(whole(zge::arc_tangent(x87(above) / distance(), 1) * kPerRadian));
-    const x87 down = -(x87(steps) * kDegrees);
+    const x87 down = usual_pitch();
     pitch = float(down);
     zge::turn_axes_x(view.get(), view.get(), int16_t(whole(down * kPerDegree)));
     Vector way{float(x87(middle.x) - to->x), 0, float(x87(middle.z) - to->z), 0};
@@ -269,28 +264,24 @@ bool FollowCamera::stands_still() {
     const x87 x = x87(last_middle.x) - now->x, y = x87(last_middle.y) - now->y, z = x87(last_middle.z) - now->z;
     return z * z + y * y + x * x < kNothing;
 }
-void FollowCamera::remember(const Vector* p, const Matrix* m) {
-    put(&place, *p);
-    axes = *m;
-}
-void FollowCamera::update_all(float seconds, Vector* p, Matrix* m, int16_t* angle_) {
+void FollowCamera::update_with(float seconds, Vector* p, Matrix* m, int16_t* angle_, bool looks_for_walls) {
     put(p, place);
     *m = axes;
     Hero* const h = camera->hero();
     const auto step = [&](uint32_t which) { port::virtual_call<void>(this, which, seconds, p, m, angle_); };
-    step(7);
-    step(10);
-    step(6);
-    step(8);
-    push_out_of_walls(seconds, p, m);
+    for (const uint32_t which : {7, 10, 6, 8}) step(which);
+    if (looks_for_walls) step(9);
+    else push_out_of_walls(seconds, p, m);
     step(10);
     *angle_ = int16_t(whole(angle() * kPerDegree));
-    remember(p, m);
+    put(&place, *p);
+    axes = *m;
     hero_state = h ? h->mover->state : 0xffffffff;
     const StackObject<Vector> now;
     camera->middle_on_ground(now.get());
     put(&last_middle, *now);
 }
+void FollowCamera::update_all(float seconds, Vector* p, Matrix* m, int16_t* angle_) { update_with(seconds, p, m, angle_, false); }
 void FollowCamera::look_at_middle(float, const Vector* p, Matrix* to) {
     if (flags & LooksElsewhere) return;
     const StackObject<Vector> way;
@@ -350,6 +341,11 @@ void FollowCamera::place_on_sphere(float, Vector* to, uint32_t, const Matrix* m)
     zge::rotate_y(&way, &way, int16_t(around));
     put(to, {float(x87(way.x) + middle.x), float(x87(way.y) + middle.y), float(x87(way.z) + middle.z), 0});
 }
+void FollowCamera::settle_middle(const Vector& before, float part) {
+    const x87 x = x87(middle.x) - before.x, y = x87(middle.y) - before.y;
+    const float z = float(x87(middle.z) - before.z), part_x = float(x * part);
+    put(&wanted_middle, {float(x87(part_x) + before.x), float(y * part + before.y), float(x87(z) * part + before.z), 0});
+}
 void FollowCamera::choose_place(float seconds, Vector* p, Matrix* m, int16_t*) {
     static const float kIdle = 0.300000012f;
     constexpr uint32_t kUnknownState = 0x1e;
@@ -364,10 +360,7 @@ void FollowCamera::choose_place(float seconds, Vector* p, Matrix* m, int16_t*) {
     if (!has_dead_zone) {
         const Vector before = middle;
         camera->middle_on_ground(&middle);
-        const x87 x = x87(middle.x) - before.x, y = x87(middle.y) - before.y;
-        const float z = float(x87(middle.z) - before.z), part = float(x87(float(middle_smoothing)) * seconds);
-        const float part_x = float(x * part);
-        put(&wanted_middle, {float(x87(part_x) + before.x), float(y * part + before.y), float(x87(z) * part + before.z), 0});
+        settle_middle(before, float(x87(float(middle_smoothing)) * seconds));
         if (smooths_middle || h->mover->state == kUnknownState) put(&middle, wanted_middle);
     } else {
         update_dead_zone(dead_zone.get(), seconds, camera.get());
@@ -499,13 +492,11 @@ FlightCamera* FlightCamera::construct_flight(GameCamera* c, Hero* h) {
     phantom = {};
     centre = look = offset = last_look = last_offset = {};
     phantom = keep(make_sphere_phantom(kSphereOfFlight));
-    enter_world(phantom.get());
     return this;
 }
 void FlightCamera::destroy_flight() {
     table = kFlightCameraTable;
-    end_phantom(phantom.get());
-    phantom = {};
+    end_phantom(&phantom);
     destroy_camera_behaviour(guest::to_guest(this));
 }
 template <port::addr Table> FlightCamera* FlightCamera::release_flight(uint32_t how) {

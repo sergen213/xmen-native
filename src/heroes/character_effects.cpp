@@ -211,14 +211,14 @@ void destroy_blur() {
         zge::operator_delete(b);
         *blur = {};
     }
-    end_screen_blur(screen_effects->get());
+    the_camera()->stop_blur();
 }
 void start_blur(uint32_t strength) {
     (*blur)->fades = 0;
-    begin_screen_blur(screen_effects->get(), strength);
+    the_camera()->start_blur(uint8_t(strength));
 }
 void stop_blur(float seconds) {
-    const uint8_t strength = screen_effects->get()[0x104];
+    const uint8_t strength = the_camera()->blur_strength;
     Blur* const b = blur->get();
     b->now = strength;
     b->seconds = seconds;
@@ -230,7 +230,7 @@ void update_blur(float seconds) {
     Blur* const b = blur->get();
     if (!b->fades) return;
     if (b->now == 0) {
-        end_screen_blur(screen_effects->get());
+        the_camera()->stop_blur();
         b->fades = 0;
         return;
     }
@@ -240,6 +240,6 @@ void update_blur(float seconds) {
     if (!(now < kMost)) now = kMost;
     else if (now < 0) now = 0;
     b->now = float(now);
-    set_screen_blur(screen_effects->get(), uint32_t(int64_t(now)));
+    the_camera()->set_blur(uint8_t(int64_t(now)));
 }
 } // namespace xmn::heroes

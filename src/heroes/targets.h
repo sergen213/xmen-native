@@ -106,7 +106,7 @@ struct AttackList : LockingList {                  // those to whom he can telep
     Ptr<Targetable> before;                        // 80: chosen at the last change
     Ptr<Targetable> wanted;                        // 84: is chosen again as soon as possible
     float since_wanted;
-    Ptr<uint8_t> camera;                           // 8c: looks at the chosen one
+    Ptr<struct CameraBehaviour> camera;            // 8c: looks at the chosen one
     uint32_t stick;                                // 90: in which of nine positions; 0: the same as before
     uint32_t in_reach, searches;
     float since_hidden;                            // 9c: seconds
@@ -118,7 +118,6 @@ struct AttackList : LockingList {                  // those to whom he can telep
     void choose_nearest();
 };
 static_assert(offsetof(AttackList, before) == 0x80 && offsetof(AttackList, since_hidden) == 0x9c);
-uint8_t* make_target_camera(uint8_t* room, void* view);
 uint32_t can_be_hit(Destructible*);                // by Nightcrawler's blows
 
 // Objects tell the lists that they are there at the next update of the register.

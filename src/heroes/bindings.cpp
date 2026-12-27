@@ -125,12 +125,6 @@ TargetEntry* new_entry(void*, Targetable* t) {
     if (e) *e = {keep(t), -1};
     return e;
 }
-uint8_t* delete_target_camera(uint8_t* camera, uint32_t release) {
-    guest::ref<uint32_t>(guest::to_guest(camera)) = original::kTargetCameraTable;
-    original::destroy_target_camera(camera);
-    if (release & 1) zge::operator_delete(camera);
-    return camera;
-}
 void delete_entry(void*, TargetEntry* e) { zge::operator_delete(e); }
 MeleeCombo* delete_combo(MeleeCombo* c, uint32_t release) {
     c->table = original::kComboTable;
@@ -156,6 +150,8 @@ void add_grabs_of_new(void*, Fighter* f, uint32_t) { add_grab_places(f); }
 template <addr Load> uint32_t load_set(addr set, uint32_t node, uint32_t reader) { return port::Original<bool(addr, uint32_t, uint32_t)>{"xmen", Load, port::Convention::Thiscall}(set + 4, node, reader); }
 uint32_t load_set_of_wolverine(addr set, uint32_t node, uint32_t reader) { return load_wolverine_sounds(set + 4, node, reader); }
 template <addr Value> uint32_t value(void*) { return guest::ref<uint32_t>(Value); }
+template <addr Value> zge::x87 camera_number(void*) { return guest::ref<float>(Value); }
+template <addr Value> uint32_t byte_at(void*) { return guest::ref<uint8_t>(Value); }
 // Rules of damage of a hero, through the part of him that takes damage.
 template <uint32_t Slot> uint32_t filter_of(Health* h, uint32_t a) { return port::virtual_call<uint32_t>(guest::ptr<void>(guest::to_guest(h) + 0xb4), Slot, a); }
 void set_unknown_d88(Hero* h, uint32_t v) { h->unknown_d88 = v; }
@@ -735,7 +731,7 @@ constexpr port::Binding kLife[] = {
     method<&find_ledge>(0x5d7170, "heroes::find_ledge"),
     method<&is_visible>(0x5d5690, "heroes::is_visible"),
     method<&share_bodies>(0x5d0190, "heroes::share_bodies"),
-    method<&add_shake>(0x5dbdf0, "heroes::add_shake"),
+    method<&add_modifier>(0x5dbdf0, "heroes::add_modifier"),
     method<&update_nightcrawler_look>(0x5d8a60, "heroes::update_nightcrawler_look"),
     method<&set_unknown_d88>(0x5cc8a0, "heroes::set_unknown_d88"),
     method<&unknown_part_44>(0x5cfd90, "heroes::unknown_part_44"),
@@ -879,8 +875,7 @@ constexpr port::Binding kTargets[] = {
 
 constexpr port::Binding kAttackTargets[] = {
     function<&can_be_hit>(0x5e3c60, "heroes::can_be_hit"),
-    method<&make_target_camera>(0x5e3b80, "heroes::make_target_camera"),
-    method<&delete_target_camera>(0x5e3bc0, "heroes::delete_target_camera"),
+    method<zge::plain<&TargetCamera::release_target>>(0x5e3bc0, "heroes::TargetCamera::release"),
     method<zge::plain<&TargetList::update>>(0x5e49d0, "heroes::TargetList::update"),
     method<zge::plain<&TargetChoice::look>>(0x5e3b50, "heroes::TargetChoice::look"),
     method<zge::plain<&TargetChoice::can_hit>>(0x5e3ad0, "heroes::TargetChoice::can_hit"),
@@ -1872,6 +1867,64 @@ constexpr port::Binding kCameras[] = {
     method<zge::plain<&PathCamera::end_path>>(0x5c7aa0, "heroes::PathCamera::end_path"),
     method<zge::plain<&PathCamera::find_on_path>>(0x5c7b20, "heroes::PathCamera::find_on_path"),
     method<zge::plain<&PathCamera::update_path>>(0x5c7bb0, "heroes::PathCamera::update_path"),
+    method<zge::plain<&PathCamera::add_stick>>(0x5c9100, "heroes::PathCamera::add_stick"),
+    method<zge::plain<&PathCamera::read_wanted_middle>>(0x5c9390, "heroes::PathCamera::read_wanted_middle"),
+    method<zge::plain<&PathCamera::begin_path>>(0x5c9460, "heroes::PathCamera::begin_path"),
+    method<zge::plain<&PathCamera::begin_path>>(0x5c9500, "heroes::PathCamera::begin_path_2"),
+    method<zge::plain<&PathCamera::construct_path>>(0x5c9510, "heroes::PathCamera::construct_path"),
+    method<zge::plain<&PathCamera::release_path>>(0x5c9670, "heroes::PathCamera::release_path"),
+    method<zge::plain<&TargetCamera::update_target>>(0x5c96d0, "heroes::TargetCamera::update_target"),
+    method<zge::plain<&TargetCamera::choose_place_for_both>>(0x5c98e0, "heroes::TargetCamera::choose_place_for_both"),
+    method<zge::plain<&TargetCamera::turn_to_target>>(0x5c9d10, "heroes::TargetCamera::turn_to_target"),
+    method<zge::plain<&TargetCamera::look_at_both>>(0x5ca090, "heroes::TargetCamera::look_at_both"),
+    method<zge::plain<&TargetCamera::jump_there>>(0x5ca150, "heroes::TargetCamera::jump_there"),
+    method<zge::plain<&BesideCamera::swing>>(0x5ca1c0, "heroes::BesideCamera::swing"),
+    method<zge::plain<&BesideCamera::release_beside>>(0x5ca4d0, "heroes::BesideCamera::release_beside"),
+    method<zge::plain<&BesideCamera::construct_teleport>>(0x5ca500, "heroes::BesideCamera::construct_teleport"),
+    method<zge::plain<&BesideCamera::stay>>(0x5ca570, "heroes::BesideCamera::stay"),
+    method<zge::plain<&BesideCamera::read_start>>(0x5ca660, "heroes::BesideCamera::read_start"),
+    method<zge::plain<&WolverineCamera::smoothing>>(0x5ca720, "heroes::WolverineCamera::smoothing"),
+    method<zge::plain<&WolverineCamera::approach>>(0x5ca7a0, "heroes::WolverineCamera::approach"),
+    method<zge::plain<&WolverineCamera::find_shoulder>>(0x5ca7f0, "heroes::WolverineCamera::find_shoulder"),
+    method<zge::plain<&WolverineCamera::choose_place>>(0x5ca890, "heroes::WolverineCamera::choose_place"),
+    method<zge::plain<&WolverineCamera::turn>>(0x5cb910, "heroes::WolverineCamera::turn"),
+    method<zge::plain<&WolverineCamera::construct_for>>(0x5cbfc0, "heroes::WolverineCamera::construct_for"),
+    method<&camera_number<0x8d7314>>(0x5cc0d0, "heroes::camera_number<0x8d7314>"),
+    method<&camera_number<0x8d732c>>(0x5cc0e0, "heroes::camera_number<0x8d732c>"),
+    method<&camera_number<0x8d7344>>(0x5cc0f0, "heroes::camera_number<0x8d7344>"),
+    method<&camera_number<0x8d735c>>(0x5cc100, "heroes::camera_number<0x8d735c>"),
+    method<&camera_number<0x8d7374>>(0x5cc110, "heroes::camera_number<0x8d7374>"),
+    method<&camera_number<0x8d738c>>(0x5cc120, "heroes::camera_number<0x8d738c>"),
+    method<&camera_number<0x8d73a4>>(0x5cc130, "heroes::camera_number<0x8d73a4>"),
+    method<&camera_number<0x8d73bc>>(0x5cc140, "heroes::camera_number<0x8d73bc>"),
+    method<&camera_number<0x8d73d4>>(0x5cc150, "heroes::camera_number<0x8d73d4>"),
+    method<&camera_number<0x8d73ec>>(0x5cc160, "heroes::camera_number<0x8d73ec>"),
+    method<&camera_number<0x8d7404>>(0x5cc170, "heroes::camera_number<0x8d7404>"),
+    method<&camera_number<0x8d741c>>(0x5cc180, "heroes::camera_number<0x8d741c>"),
+    method<&camera_number<0x8d7434>>(0x5cc190, "heroes::camera_number<0x8d7434>"),
+    method<&camera_number<0x8d744c>>(0x5cc1a0, "heroes::camera_number<0x8d744c>"),
+    method<&camera_number<0x8d7464>>(0x5cc1b0, "heroes::camera_number<0x8d7464>"),
+    method<&camera_number<0x8d747c>>(0x5cc1c0, "heroes::camera_number<0x8d747c>"),
+    method<&camera_number<0x8d7494>>(0x5cc1d0, "heroes::camera_number<0x8d7494>"),
+    method<&camera_number<0x8d74ac>>(0x5cc1e0, "heroes::camera_number<0x8d74ac>"),
+    method<&camera_number<0x8d74c4>>(0x5cc1f0, "heroes::camera_number<0x8d74c4>"),
+    method<&camera_number<0x8d74dc>>(0x5cc200, "heroes::camera_number<0x8d74dc>"),
+    method<&camera_number<0x8d74f4>>(0x5cc210, "heroes::camera_number<0x8d74f4>"),
+    method<&camera_number<0x8d750c>>(0x5cc220, "heroes::camera_number<0x8d750c>"),
+    method<&camera_number<0x8d7524>>(0x5cc230, "heroes::camera_number<0x8d7524>"),
+    method<&camera_number<0x8d753c>>(0x5cc240, "heroes::camera_number<0x8d753c>"),
+    method<&camera_number<0x8d7554>>(0x5cc250, "heroes::camera_number<0x8d7554>"),
+    method<&camera_number<0x8d756c>>(0x5cc260, "heroes::camera_number<0x8d756c>"),
+    method<&camera_number<0x8d7584>>(0x5cc270, "heroes::camera_number<0x8d7584>"),
+    method<&camera_number<0x8d759c>>(0x5cc280, "heroes::camera_number<0x8d759c>"),
+    method<&camera_number<0x8d75b4>>(0x5cc290, "heroes::camera_number<0x8d75b4>"),
+    method<&camera_number<0x8d75cc>>(0x5cc2a0, "heroes::camera_number<0x8d75cc>"),
+    method<&camera_number<0x8d75e4>>(0x5cc2b0, "heroes::camera_number<0x8d75e4>"),
+    method<&camera_number<0x8d75fc>>(0x5cc2c0, "heroes::camera_number<0x8d75fc>"),
+    method<&camera_number<0x8d7614>>(0x5cc2d0, "heroes::camera_number<0x8d7614>"),
+    method<&camera_number<0x8d762c>>(0x5cc2e0, "heroes::camera_number<0x8d762c>"),
+    method<&byte_at<0x8d7644>>(0x5cc2f0, "heroes::byte_at<0x8d7644>"),
+    method<zge::plain<&TargetCamera::construct_target>>(0x5e3b80, "heroes::TargetCamera::construct_target"),
 };
 
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.

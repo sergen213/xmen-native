@@ -9,6 +9,8 @@ struct GameCamera;
 struct CameraBehaviour;
 struct Caster;
 
+struct CameraModifier;
+void add_modifier(CameraBehaviour*, CameraModifier*);
 struct CameraModifier {
     uint32_t table;
     void change(GameCamera* c, CameraBehaviour* b, float seconds, Vector* place, Matrix* axes, int16_t* angle) { port::virtual_call<void>(this, 1, c, b, seconds, place, axes, angle); }
@@ -126,6 +128,7 @@ struct Damper {
     enum State : uint32_t { None, Teleported, ComesBack };
     uint32_t state;
     float state_left, teleported_time, back_rate, back_time;
+    void start();
     void put_at(const Vector* place);
     void follow(float seconds, Vector* place, uint8_t teleported);
 };
@@ -138,6 +141,7 @@ struct DeadZone {
     uint8_t unknown_20[0x20], runs, unknown_41, unknown_42[6], unknown_48, unknown_49[3];
     float unknown_4c;
     Vector unknown_50, unknown_60;
+    static DeadZone* make();                       // nullptr without memory
     DeadZone* construct(float unknown_00_, float unknown_04_);
     void reset();
 };
@@ -175,14 +179,28 @@ struct FollowCamera : CameraBehaviour {
     void look(float, Vector*, Matrix*, int16_t*);
     void look_at_middle(float, const Vector* place, Matrix* axes);
     x87 height() const, distance() const, angle() const;
+    x87 usual_pitch() const;                       // degrees; down to the middle from there
     uint8_t tilt_by_stick(float seconds), turn_by_stick(float seconds, Vector* place);
     void place_on_sphere(float, Vector* to, uint32_t, const Matrix* axes);
     uint32_t push_out_of_walls(float, Vector* place, Matrix* axes);
-private:
+protected:
+    void update_with(float seconds, Vector* place, Matrix* axes, int16_t* angle, bool looks_for_walls);
+    void settle_middle(const Vector& before, float part); // part of the way from there to `middle`
     bool stands_still();
-    void remember(const Vector*, const Matrix*);
 };
 static_assert(offsetof(FollowCamera, place) == 0x50 && offsetof(FollowCamera, velocity) == 0xa0 && offsetof(FollowCamera, dead_zone) == 0x140 && offsetof(FollowCamera, damper) == 0x150 && offsetof(FollowCamera, phantom) == 0x1c0 && sizeof(FollowCamera) == 0x1d0);
+// The hero and the one whom he has chosen are both in the picture.
+struct TargetCamera : FollowCamera {
+    uint32_t unknown_1d0[4], unknown_1e0;
+    float unknown_1e4;                             // 30
+    uint32_t unknown_1e8[6];
+    TargetCamera* construct_target(GameCamera*);
+    TargetCamera* release_target(uint32_t how);
+    void update_target(float seconds, Vector* place, Matrix* axes, int16_t* angle);
+    void jump_there();
+    void choose_place_for_both(float, Vector*, Matrix*, int16_t*), turn_to_target(float, Vector*, Matrix*, int16_t*), look_at_both(float, Vector*, Matrix*, int16_t*);
+};
+static_assert(offsetof(TargetCamera, unknown_1e4) == 0x1e4 && sizeof(TargetCamera) == 0x200);
 void update_in_steps(CameraBehaviour*, float, Vector*, Matrix*, int16_t*); // its virtual functions 6 to 9
 
 // The cameras of a flight: a place around Iceman and one that it looks at.
@@ -220,24 +238,74 @@ struct PathPlace {                                 // between two points of a pa
     PathPlace* construct(void* path_, float at);
 };
 struct PathCamera : CameraBehaviour {
-    enum Flag : uint32_t { AtOnce = 2 };
+    enum Flag : uint32_t { IgnoresStick = 1, AtOnce = 2 };
     Ptr<void*> path, look_path;                    // 18
     float at;                                      // 20: 0 to 1
     uint32_t unknown_24[3];
     Vector right;                                  // 30: across the path
     float aside, unknown_44[3];                    // 40
-    float tilt, turn;                              // 50: degrees, away from the direction to the second path
-    uint32_t unknown_58[6];
+    float tilt, turn, unknown_58[2];               // 50: degrees, away from the direction to the second path
+    float look_up, look_aside, unknown_68[2];      // 60: degrees; what the player adds with the stick
     float speed, unknown_74[3];                    // 70
     Damper damper;                                 // 80
     Ptr<DeadZone> dead_zone;                       // d0
     uint32_t flags;
-    void end_path();
+    PathCamera* construct_path(GameCamera*, void* path_, void* look_path_);
+    PathCamera* release_path(uint32_t how);
+    void begin_path(), end_path();
+    void add_stick(float, Vector*, Matrix* axes, int16_t* angle);
+    uint8_t read_wanted_middle(float seconds, GameCamera*, Vector* to);
     void find_on_path(float seconds, float* to, Vector* middle);
     void update_path(float seconds, Vector* place, Matrix* axes, int16_t* angle);
 };
 static_assert(offsetof(PathCamera, aside) == 0x40 && offsetof(PathCamera, speed) == 0x70 && offsetof(PathCamera, damper) == 0x80 && offsetof(PathCamera, flags) == 0xd4);
 uint8_t read_middle(CameraBehaviour*, float, GameCamera*, Vector* to);
+
+// Stays beside the hero where it was when this began. After a teleport it swings behind him.
+struct BesideCamera : CameraBehaviour {
+    uint32_t unknown_18[2];
+    Vector offset, start;                          // 20
+    Matrix axes;                                   // 40
+    uint16_t angle, unknown_82;
+    float fixed_height;                            // 84: instead of his own
+    uint32_t flags;                                // bit 0: that counts
+    uint32_t unknown_8c[5];
+    float waits;                                   // a0: seconds until it swings
+    uint32_t has_swung;
+    BesideCamera* construct_teleport(GameCamera*, uint8_t priority_);
+    BesideCamera* release_beside(uint32_t how);
+    void read_start(GameCamera*);
+    void stay(float, Vector* place, Matrix* axes, int16_t* angle), swing(float seconds, Vector* place, Matrix* axes, int16_t* angle);
+private:
+    Vector place_of_hero();
+};
+static_assert(offsetof(BesideCamera, waits) == 0xa0);
+
+// Over Wolverine's shoulder: held by a spring, and turned around a gimbal by the player.
+struct WolverineCamera : CameraBehaviour {
+    enum Number : uint32_t { ForwardOffset = 11, UpOffset, Distance, Spring = 21, Damping, SpringEnd, TargetLevel, TargetUp, TargetDown, LeastHeight, MostHeight, HeightShift,
+        LookAhead, LookAheadUp, TurnScale, TurnSmoothing, GimbalRadius, GimbalLeast, GimbalMost, GimbalShift, GimbalUp, GimbalForward, GimbalScale, GimbalSmoothing, GimbalFollows, GimbalReturn, Returns };
+    enum Flag : uint32_t { Starts = 1, KeepsTilt = 2 };
+    Ptr<Hero> hero;                                // 18
+    Ptr<PhysicsObject> phantom;
+    Vector place, goal, look_at, target, wanted_target; // 20
+    Vector unknown_70, direction;                  // 70: direction: from there to the place
+    float length, speed;                           // 90: of the spring
+    float turning, tilting, tilt, wanted_tilt, unknown_a8[2];
+    Vector gimbal, unknown_c0;                     // b0
+    uint32_t flags;                                // d0
+    WolverineCamera* construct_for(GameCamera*, Hero*);
+    x87 number(Number n) { return port::virtual_call<x87>(this, n); }
+    x87 smoothing(float part, float seconds);      // the same speed at every frame rate
+    void approach(Vector* now, const Vector* to, float speed_, float seconds);
+    void find_shoulder(Vector* to);
+    void choose_place(float seconds, Vector* place, Matrix*, int16_t*), turn(float seconds, Vector* place, Matrix*, int16_t*);
+private:
+    void set_gimbal();
+    Vector gimbal_in_world();
+    x87 follow_part(Number n, float seconds) { return smoothing(float(1.0f - number(n)), seconds); }
+};
+static_assert(offsetof(WolverineCamera, direction) == 0x80 && offsetof(WolverineCamera, gimbal) == 0xb0 && offsetof(WolverineCamera, flags) == 0xd0);
 
 struct ShakeCamera : CameraModifier {
     struct Axis { float frequency, amplitude, value, phase; };

@@ -285,13 +285,13 @@ void AttackList::choose_nearest() {
     const auto view = [&] { return hero->player->view.get(); };
     if (now && (is_held_down(button, pad) || !c->teleports())) {
         if (!camera) {
-            void* const room = zge::operator_new(0x200);
-            camera = keep(room ? make_target_camera(static_cast<uint8_t*>(room), view()) : nullptr);
-            add_camera(view(), camera.get());
+            void* const room = zge::operator_new(sizeof(TargetCamera));
+            camera = keep<CameraBehaviour>(room ? static_cast<TargetCamera*>(room)->construct_target(view()) : nullptr);
+            view()->push(camera.get());
         }
     } else if (camera) {
-        remove_camera(view(), camera.get());
-        if (camera) port::virtual_call<void>(camera.get(), 0, 1u);
+        view()->remove(camera.get());
+        if (camera) camera->release();
         camera = {};
     }
 
@@ -316,13 +316,5 @@ void AttackList::choose_nearest() {
         since_wanted = 0;
     }
     show(nullptr);
-}
-uint8_t* make_target_camera(uint8_t* room, void* view) {
-    make_camera_behaviour(room, view, 0x80);
-    const addr at = guest::to_guest(room);
-    guest::ref<uint32_t>(at) = kTargetCameraTable;
-    guest::ref<uint32_t>(at + 0x1e0) = 0;
-    guest::ref<float>(at + 0x1e4) = 30;
-    return room;
 }
 } // namespace xmn::heroes

@@ -1,15 +1,11 @@
-#include "heroes/camera.h"
-#include "heroes/geometry.h"
-#include "heroes/original_cameras.h"
+#include "heroes/camera_tools.h"
+#include "heroes/iceman_commands.h"
 
 namespace xmn::heroes {
 using namespace original;
-using namespace geometry;
+using namespace camera_tools;
 namespace {
-const float kZero = 0, kOne = 1, kNothing = 9.99999975e-06f, kPerDegree = 182.044449f, kDegrees = 0.00549316406f;
 constexpr uint32_t kNumbers = 5;
-int32_t whole(x87 v) { return int32_t(float(v)); }
-bool is_none(float v) { return zge::absolute(v) < kNothing; }
 x87 number(addr settings, uint32_t at) { return number_property(settings, kNumbers, at); }
 // Settings of a point, and of the way to it. In the order in which the file has them.
 enum PointNumber : uint32_t { FieldOfView = 0, LeastTilt = 0x4, MostTilt = 0x8, LookFreedom = 0xc, LookSpeed = 0x10, TurnSmoothing = 0x14, TiltSmoothing = 0x18, MostAside = 0x1c, AsideFreedom = 0x20, AsideSmoothing = 0x24 };
@@ -24,7 +20,6 @@ x87 per_length(x87 square) {
     return length > kNothing ? kOne / length : x87(0);
 }
 x87 yzx(const Vector& v) { return x87(v.y) * v.y + x87(v.z) * v.z + x87(v.x) * v.x; }
-x87 zyx(const Vector& v) { return x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x; }
 float limited(float step, float most) { return !(zge::absolute(step) > most) ? step : step < 0 ? -most : most; }
 }
 PathPlace* PathPlace::construct(void* path_, float at) {
@@ -42,6 +37,79 @@ PathPlace* PathPlace::construct(void* path_, float at) {
 uint8_t read_middle(CameraBehaviour*, float, GameCamera* c, Vector* to) {
     c->middle_of_places(to);
     return 1;
+}
+PathCamera* PathCamera::construct_path(GameCamera* c, void* path_, void* look_path_) {
+    constexpr uint32_t kBytes = 2, kStaysOnHero = 0x48;
+    start_as(c, 0x80);
+    table = kPathCameraTable;
+    path = {guest::to_guest(path_)};
+    look_path = {guest::to_guest(look_path_)};
+    at = aside = 0;
+    damper.start();
+    put(&right, {1, 0, 0, 0});
+    tilt = turn = unknown_58[0] = unknown_58[1] = 0;
+    look_up = look_aside = unknown_68[0] = unknown_68[1] = 0;
+    flags = 0;
+    dead_zone = {};
+    if (!flag_property(settings_of_path(path_), kBytes, kStaysOnHero)) dead_zone = keep(DeadZone::make());
+    *path_listener = add_level_listener(4, kPathListener, this, 0x3f, kPathFile, 0xac);
+    return this;
+}
+PathCamera* PathCamera::release_path(uint32_t how) {
+    table = kPathCameraTable;
+    remove_level_listener(*path_listener);
+    if (dead_zone) {
+        zge::operator_delete(dead_zone.get());
+        dead_zone = {};
+    }
+    table = kCameraBehaviourTable;
+    destroy_camera_behaviour(guest::to_guest(this));
+    if (how & 1) zge::operator_delete(this);
+    return this;
+}
+// Where the hero is now. His commands count the stick from the new direction on.
+void PathCamera::begin_path() {
+    static const float kLong = 100;
+    end_path();
+    flags |= AtOnce;
+    const StackObject<Vector> middle;
+    find_on_path(kLong, &at, middle.get());
+    Hero* const h = camera->hero();
+    if (!h) return;
+    Commands& c = *h->commands;
+    c.flags |= Commands::Unknown10;
+    c.camera_angle = int16_t(whole(zge::arc_tangent(c.move_stick[1], c.move_stick[0]) * kPerRadian));
+}
+uint8_t PathCamera::read_wanted_middle(float seconds, GameCamera* c, Vector* to) {
+    if (!c->hero()) return 0;
+    const StackObject<Vector> middle;
+    c->middle_on_ground(middle.get());
+    put(to, *middle);
+    if (!dead_zone) return 1;
+    update_dead_zone(dead_zone.get(), seconds, c);
+    if (dead_zone_of_paths == 1) put(to, dead_zone->place);
+    return 1;
+}
+// The player looks around a little.
+void PathCamera::add_stick(float, Vector*, Matrix* axes, int16_t* angle) {
+    static const float kUsualAngle = 0.0153846154f; // 1 / 65
+    if (camera->target_count > 1) return;
+    Hero* const h = camera->hero();
+    if (!h) return;
+    if (!(flags & IgnoresStick)) {
+        const x87 wide = x87(int32_t(*angle)) * kDegrees * kUsualAngle;
+        const float part = kOne < wide ? 1 : float(wide);
+        const auto& stick = h->commands->look_stick;
+        look_aside = float((zge::absolute(stick[0]) * stick[0] * float(look_aside_scale) * part - look_aside) * float(look_smoothing) + look_aside);
+        const float ahead = float(-x87(stick[1]));
+        x87 up = zge::absolute(ahead) * ahead;
+        if (invert_y) up = -up;
+        look_up = float((up * float(look_up_scale) * part - look_up) * float(look_smoothing) + look_up);
+    }
+    zge::turn_axes_y(axes, axes, int16_t(whole(x87(look_aside) * kPerDegree)));
+    const StackMatrix up;
+    zge::turn_axes_x(up.get(), guest::ptr<const Matrix>(kIdentity), int16_t(whole(x87(look_up) * kPerDegree)));
+    compose(axes, *up.get(), *axes);
 }
 void PathCamera::end_path() {
     damper.runs = 0;
@@ -128,7 +196,7 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
     float distance = 0;
     if (settings) if (const x87 fixed = number(settings, Distance); fixed != 0) distance = float(fixed);
     Vector from_him = between(*middle, *place);
-    if (keeps_path_distance && zge::square_root(zyx(from_him)) < distance) distance = 0;
+    if (keeps_path_distance && zge::square_root(square(from_him)) < distance) distance = 0;
     if (camera->target_count > 1) {
         static const float kDownwards = -182.044449f;
         const uint16_t extra = uint16_t(whole(-x87(float(double_extra_angle)) * kDownwards));
@@ -137,7 +205,7 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
         if (far != 0) distance = least != 0 && !(far > least) ? least : float(far);
     }
     if (!is_none(distance)) {
-        const x87 length = zge::square_root(zyx(from_him));
+        const x87 length = zge::square_root(square(from_him));
         x87 z;
         if (length > 0) {
             const x87 k = kOne / length;
@@ -231,7 +299,7 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
         // up and down, but not too steeply
         steps = 0;
         zge::add_scaled(level.get(), to_hero.get(), &across, float(-(x87(across.y) * h.y + x87(across.x) * h.x + x87(across.z) * h.z)));
-        if (const x87 per_level = per_length(zyx(*level)); per_level != 0) {
+        if (const x87 per_level = per_length(square(*level)); per_level != 0) {
             scale(level.get(), per_level);
             const Vector& l = *level;
             steps = int32_t(angle_of_cosine(float(x87(l.z) * ahead.z + x87(l.y) * ahead.y + x87(ahead.x) * l.x)));

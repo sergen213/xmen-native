@@ -30,14 +30,12 @@ struct Attacks {
 struct Flight {
     static constexpr Tuning<float> least_speed{0x8c8524}, brake_speed{0x8c85fc}, stall_time{0x8c8bb0}, stall_pitch{0x8c8bc8}, stall_exit{0x8c8c58};
 };
-uint8_t* view() { return guest::ref<Ptr<uint8_t>>(kCamera).get(); }
+GameCamera* view() { return the_camera(); }
 // The camera that follows him, when it is the one that is used.
-uint8_t* following_camera(uint8_t* v) {
-    const uint8_t count = v[0xf4];
-    void* const last = count ? guest::ref<Ptr<uint8_t>>(guest::to_guest(v) + 0xd0 + count * 4u).get() : nullptr;
-    return static_cast<uint8_t*>(dynamic_cast_(last, 0, kCameraType, kFollowingCameraType, 0));
+FlightCamera* following_camera(GameCamera* v) {
+    CameraBehaviour* const last = v->behaviour_count ? v->top() : nullptr;
+    return static_cast<FlightCamera*>(dynamic_cast_(last, 0, kCameraType, kFollowingCameraType, 0));
 }
-void set_smoothing(uint8_t* camera, float to) { guest::ref<float>(guest::to_guest(camera) + 0x78) = to; }
 float within(const float& v, float low, const float& high) { return (v < high ? v : high) > low ? (v < high ? v : high) : low; }
 float length(const Vector& v) { return float(zge::square_root(x87(v.x) * v.x + x87(v.y) * v.y + x87(v.z) * v.z)); }
 int32_t steps(x87 degrees) { return int32_t(float(degrees * kStepsPerDegree)); }
@@ -212,20 +210,20 @@ void IcemanCommands::cry(uint32_t voice, uint32_t group) {
 
 // ---- cameras -------------------------------------------------------------------------------------------------------------------------
 void IcemanCommands::forget_cameras() { turn_camera = back_camera = hit_camera = {}; }
-void IcemanCommands::remove_camera(Ptr<uint8_t>* camera) {
-    if (!camera->get()) return;
-    original::remove_camera(view(), camera->get());
-    if (uint8_t* const c = camera->get()) port::virtual_call<void>(c, 0, 1u);
+void IcemanCommands::remove_camera(Ptr<CameraBehaviour>* camera) {
+    if (!*camera) return;
+    view()->remove(camera->get());
+    if (*camera) (*camera)->release();
     *camera = {};
 }
 void IcemanCommands::end_turn_camera(float smoothing) {
     if (!turn_camera.get()) return;
-    uint8_t* const v = player->view.get();
-    original::remove_camera(v, turn_camera.get());
-    if (uint8_t* const c = turn_camera.get()) port::virtual_call<void>(c, 0, 1u);
+    GameCamera* const v = player->view.get();
+    v->remove(turn_camera.get());
+    if (turn_camera) turn_camera->release();
     turn_camera = {};
     if (smoothing > kZero)
-        if (uint8_t* const c = following_camera(v)) set_smoothing(c, smoothing);
+        if (FlightCamera* const c = following_camera(v)) c->smoothing = smoothing;
 }
 void IcemanCommands::begin_hit_camera() {
     static const float kUp = -3, kBack = -5;
@@ -237,13 +235,13 @@ void IcemanCommands::begin_hit_camera() {
     offset->x = float((x87(kBack) * a.row[2].x + x87(kUp) * a.row[1].x) + x87(kZero) * a.row[0].x);
     offset->y = float((x87(kZero) * a.row[0].y + x87(kBack) * a.row[2].y) + x87(kUp) * a.row[1].y);
     offset->z = float((x87(kUp) * a.row[1].z + x87(kZero) * a.row[0].z) + x87(kBack) * a.row[2].z);
-    void* const room = zge::operator_new(0x40);
-    hit_camera = keep(room ? make_hit_camera(room, view(), offset.get()) : nullptr);
-    add_camera(view(), hit_camera.get());
+    void* const room = zge::operator_new(sizeof(SlidingCamera));
+    hit_camera = keep<CameraBehaviour>(room ? static_cast<SlidingCamera*>(room)->construct(view(), offset.get()) : nullptr);
+    view()->push(hit_camera.get());
 }
 void IcemanCommands::end_hit_camera() {
     remove_camera(&hit_camera);
-    if (uint8_t* const c = following_camera(view())) set_smoothing(c, 3.5f);
+    if (FlightCamera* const c = following_camera(view())) c->smoothing = 3.5f;
 }
 void IcemanCommands::update_hit_camera(float seconds) {
     if (!(hit_camera_left > kZero)) return;
@@ -272,22 +270,21 @@ void IcemanCommands::update_all(float seconds) {
     since_block = float(x87(seconds) + since_block);
     frame.inside(1, [&] { update(seconds); });
     if (current != Flies) return;
-    uint8_t* const v = view();
+    GameCamera* const v = view();
     const bool looks_back = is_held(LookBehind);
     if (looks_back && !back_camera.get()) {
         void* const room = zge::operator_new(0x80);
         back_camera = keep(room ? make_back_camera(room, v, hero.get()) : nullptr);
-        add_camera(v, back_camera.get());
-        reset_view(guest::to_guest(v));
+        v->push(back_camera.get());
+        v->jump();
     } else if (!is_held(LookBehind) && back_camera.get()) {
         remove_camera(&back_camera);
-        reset_view(guest::to_guest(v));
+        v->jump();
     }
     if (!back_camera.get()) return;
-    const uint8_t count = v[0xf4];
-    if (count && guest::ref<Ptr<uint8_t>>(guest::to_guest(v) + 0xd0 + count * 4u).get() == back_camera.get()) return;
-    original::remove_camera(v, back_camera.get());
-    add_camera(v, back_camera.get());
+    if (v->behaviour_count && v->top() == back_camera.get()) return;
+    v->remove(back_camera.get());
+    v->push(back_camera.get());
 }
 uint32_t IcemanCommands::fall(float seconds) {
     if (action > 1) return 1;
@@ -511,10 +508,10 @@ uint32_t IcemanCommands::turn_around(float seconds) {
         set_mover_state(hero.get(), 0x20);
         hero->freeze_pose();
         play_with_way(kAnimations[side]);
-        uint8_t* const v = guest::ref<Ptr<Player>>(guest::to_guest(hero.get()) + 0xcc)->view.get();
-        void* const room = zge::operator_new(0xb0);
-        turn_camera = keep(room ? make_turn_camera(room, v, hero.get()) : nullptr);
-        add_camera(v, turn_camera.get());
+        GameCamera* const v = hero->player->view.get();
+        void* const room = zge::operator_new(sizeof(TurnCamera));
+        turn_camera = keep<CameraBehaviour>(room ? static_cast<TurnCamera*>(room)->construct_turn(v, hero.get()) : nullptr);
+        v->push(turn_camera.get());
         const x87 whole = playing_length(hero->model());
         duration = whole < kLongest ? (whole > kShortest ? float(whole) : kShortest) : kLongest;
         cry(0xdd0, ~0u);
@@ -862,7 +859,7 @@ void IcemanCommands::read_velocity_of(void* entity, Vector* to) {
         if (Capsule* const capsule = guest::ref<Ptr<Capsule>>(guest::to_guest(ghost) + 0x54c).get()) put(to, *velocity_of_capsule(capsule));
 }
 void IcemanCommands::update_targets(float seconds) {
-    uint8_t* const v = view();
+    GameCamera* const v = view();
     const StackMatrix axes;
     port::virtual_call<void>(v, 14, axes.get());
     port::virtual_call<void>(v, 13);
@@ -870,7 +867,7 @@ void IcemanCommands::update_targets(float seconds) {
     const uint32_t before = locked;
     locked = locks;
     if (!before && locks)
-        if (uint8_t* const c = following_camera(v)) set_smoothing(c, Aiming::lock_smoothing);
+        if (FlightCamera* const c = following_camera(v)) c->smoothing = Aiming::lock_smoothing;
     if (waits_for_next) since_next = float(x87(seconds) + since_next);
     // Pressed twice: no target. Pressed once: another one, after a short time.
     if (wants_next_target) {
@@ -930,7 +927,7 @@ void IcemanCommands::show_aim() {
 void IcemanCommands::update_reticle(float seconds) {
     static const float kFar = 100;
     Targetable* const target = targets.slot<Targetable*>(23);
-    uint8_t* const v = view();
+    GameCamera* const v = view();
     const StackMatrix axes;
     port::virtual_call<void>(v, 14, axes.get());
     Vector eye{};

@@ -105,11 +105,11 @@ void share_bodies(Hero* h, Entity* e, uint8_t with) {
     free_array(r->bodies);
 }
 
-void add_shake(void* view, void* shake) {
-    auto& running = static_cast<Shakes*>(view)->running;
+void add_modifier(CameraBehaviour* b, CameraModifier* m) {
+    auto& running = b->modifiers;
     if (running.count == int32_t(running.room & 0x3fffffff)) grow_array(&running, 4);
-    running.data.get()[running.count++] = guest::to_guest(shake);
-    port::virtual_call<void>(shake, 5, guest::to_guest(view));
+    running.data.get()[running.count++] = keep(m);
+    port::virtual_call<void>(m, 5, b);
 }
 
 // ---- throwing somebody at somebody --------------------------------------------------------------------------------------------------

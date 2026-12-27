@@ -294,7 +294,7 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     }
     port::virtual_call<void>(own_commands.get(), 45, 0u, 4u, 0u, 0u, 0u, 0u, 0u);
     unknown_4dc.get()[4] = 0;
-    if (const uint32_t view = guest::to_guest(player->view.get())) original::reset_view(view);
+    if (GameCamera* const view = player->view.get()) view->jump();
     const StackObject<CapsuleSettings> settings;
     original::make_capsule_settings(settings.get());
     if (body) {

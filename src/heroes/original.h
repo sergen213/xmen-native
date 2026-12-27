@@ -5,6 +5,7 @@
 #include "heroes/iceman.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/projectiles.h"
+#include "heroes/camera.h"
 #include "heroes/character_effects.h"
 #include "heroes/color_effects.h"
 #include "heroes/command_line.h"
@@ -100,8 +101,6 @@ inline constexpr auto format = plain<const char*(const char*, uint32_t, uint32_t
 inline constexpr auto complain = plain<void(const char*, uint32_t)>(0x505ed0);
 inline constexpr auto make_marker = method<Marker*(Marker*, uint32_t)>(0x501900);
 inline constexpr addr kCamera = 0x8bdd48;
-inline constexpr auto camera_follows = method<void(void*, Entity*, float)>(0x5c0d50);
-inline constexpr auto camera_leaves = method<void(void*, Entity*)>(0x5c1b10);
 inline constexpr auto make_damage = method<void(Damage*, float, uint32_t, uint32_t)>(0x4f6400);
 inline constexpr auto let_damage_pass = method<uint32_t(uint32_t*, uint32_t, uint32_t)>(0x4cf040);
 inline constexpr auto choose_damage_rule = method<void(HealthState*, uint32_t)>(0x4cecb0);
@@ -159,13 +158,12 @@ inline constexpr auto send_to_all = method<void(uint8_t*, uint32_t, Hero*)>(0x43
 inline uint8_t* scene_objects() { return guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 0x38; }
 inline constexpr addr kBelowTheWorld = 0x7ab394;
 struct LevelObjects { uint8_t unknown_00[0xb0]; float lowest_place; uint32_t respawns_below; uint8_t has_lowest_place; };
-struct Camera { uint8_t unknown_000[0x11c]; float unknown_11c; };
-inline Camera* the_camera() { return guest::ref<Ptr<Camera>>(kCamera).get(); }
+inline GameCamera* the_camera() { return guest::ref<Ptr<GameCamera>>(kCamera).get(); }
 inline constexpr auto place_mover = method<void(Mover*, const Vector*, const Matrix*)>(0x4cbf10);
 inline constexpr auto set_mover_state = plain<void(Hero*, uint32_t)>(0x4cc1f0);
 inline constexpr auto face = method<void(Mover*, const Vector*)>(0x4cbef0);
 inline constexpr auto element = plain<uint32_t(uint8_t*, uint32_t)>(0x403e80);
-inline constexpr auto reset_cloth = method<void(uint32_t)>(0x4e4de0), reset_view = method<void(uint32_t)>(0x5c2cf0);
+inline constexpr auto reset_cloth = method<void(uint32_t)>(0x4e4de0);
 inline constexpr addr kPhantomOffset = 0x8c4648;
 inline constexpr auto set_length_of_health_bar = plain<void(float)>(0x61a450);
 inline constexpr auto show_health = plain<void(uint32_t, float, float, uint32_t, uint32_t)>(0x61a990);
@@ -235,7 +233,6 @@ inline constexpr auto destroy_array = plain<void(uint32_t)>(0x403db0);
 inline constexpr auto find_material = plain<uint32_t(uint32_t, uint32_t)>(0x46c830);
 inline constexpr addr kHitSphereRadii = 0x8c6d44;
 inline constexpr auto destroy_camera_behaviour = method<void(addr)>(0x4cb9b0);
-inline constexpr auto destroy_caster = method<void(addr)>(0x5c2c80);
 inline constexpr auto destroy_figure = plain<void(uint32_t)>(0x429260);
 inline constexpr auto allocate_named = plain<addr(uint32_t, uint32_t, addr)>(0x405ba0);
 inline constexpr auto make_figure = plain<Cloth*(uint32_t, uint32_t, uint32_t)>(0x42bfe0);
@@ -303,10 +300,6 @@ inline constexpr addr kAttackListTable = 0x7cd644, kTargetCameraTable = 0x7cd60c
 inline constexpr auto find_damage_rule = method<const uint8_t*(HealthState*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4ceb60);
 inline constexpr auto is_held_down = plain<bool(uint32_t, uint32_t)>(0x4cdb30), is_pressed_now = plain<bool(uint32_t, uint32_t)>(0x4cdb50);
 inline constexpr auto seconds_of_step = plain<zge::x87()>(0x4d7ef0);
-inline constexpr auto make_camera_behaviour = method<void(uint8_t*, void*, uint32_t)>(0x5c5500);
-inline constexpr auto destroy_target_camera = method<void(uint8_t*)>(0x5c5850);
-inline constexpr auto add_camera = method<void(uint8_t*, uint8_t*)>(0x5c1330);
-inline constexpr auto remove_camera = method<void(uint8_t*, uint8_t*)>(0x5c1410);
 inline constexpr addr kPlowText = 0x7cc854, kHailUpgrades = 0x8c5410;
 inline constexpr auto make_hit_place = method<void(HitPlace*)>(0x4dfa30);
 inline constexpr auto make_attack_info = method<void(AttackInfo*)>(0x50b820);
@@ -374,8 +367,7 @@ inline constexpr addr kIcemanCommandsTable = 0x7c3c04, kTargetSelectedText = 0x7
 inline constexpr addr kCameraType = 0x822470, kFollowingCameraType = 0x82c814, kFreezableType = 0x828938;
 inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
 inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
-inline constexpr auto make_turn_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6830), make_back_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6cd0);
-inline constexpr auto make_hit_camera = method<uint8_t*(void*, uint8_t*, const Vector*)>(0x5c7970);
+inline constexpr auto make_back_camera = method<CameraBehaviour*(void*, GameCamera*, Hero*)>(0x5c6cd0);
 inline constexpr auto is_on_screen = plain<uint32_t(const Vector*)>(0x4e11f0);
 inline constexpr auto line_of_group = plain<uint32_t(uint32_t)>(0x606cb0);
 inline constexpr auto playing_length = plain<zge::x87(uint32_t)>(0x403290);
@@ -392,8 +384,7 @@ inline constexpr auto allocate_behaviour = plain<void*(uint32_t)>(0x50da60);
 inline constexpr auto make_throw = method<void*(void*, const void*, uint32_t)>(0x522e50);
 inline constexpr auto start_behaviour = method<void(uint32_t*, uint32_t, void*)>(0x50dcc0);
 inline constexpr auto release_behaviour = method<uint32_t(void*)>(0x4eec10);
-inline constexpr auto view_of = method<void*(uint32_t)>(0x4d0ef0);
-inline constexpr auto make_shake = method<void*(void*, float, float, float, float, float, float, float, float)>(0x5c74c0);
+inline constexpr auto top_behaviour = method<CameraBehaviour*(GameCamera*)>(0x4d0ef0);
 inline constexpr auto unknown_4033f0 = plain<zge::x87(uint32_t)>(0x4033f0);
 inline constexpr addr kFuryLoss = 0x8c6fe8, kFuryDifficulty = 0x8c6248, kWolverineHealing = 0x8c6f58, kFuryHealingDifficulty = 0x8c6be8, kHealingDifficulty = 0x8c6ba0;
 
@@ -479,7 +470,6 @@ inline constexpr auto blend_turns = plain<void(Quaternion*, const Quaternion*, c
 inline constexpr addr kArmDown = 0x85cf00;
 inline constexpr auto end_series = method<void(addr)>(0x61ca40);
 inline constexpr auto unknown_4cc4a0 = plain<void(Hero*, float, uint32_t)>(0x4cc4a0);
-inline constexpr auto read_view = method<void(uint32_t, Matrix*)>(0x5c1500);
 inline constexpr auto update_ice_sound = method<void(addr, uint8_t*, float, const Vector*, const Matrix*, uint32_t, uint32_t)>(0x6095c0);
 
 inline constexpr auto make_iceman_commands = method<Commands*(void*, Player*, Hero*)>(0x589290);
@@ -561,7 +551,6 @@ inline constexpr auto unknown_4cc010 = method<void(Mover*, uint32_t, uint32_t)>(
 inline constexpr auto unknown_524920 = method<void(Fighter*, Hero*)>(0x524920), unknown_5248a0 = method<void(Fighter*, Hero*)>(0x5248a0);
 inline constexpr auto unknown_517a60 = method<void(uint8_t*, Hero*)>(0x517a60);
 inline constexpr auto for_all_who_see = method<void(uint8_t*, Hero*, addr)>(0x517890);
-inline constexpr auto make_teleport_camera = method<uint8_t*(void*, uint8_t*, uint32_t)>(0x5ca500);
 inline constexpr auto followed_camera = plain<void*()>(0x4d1020);
 inline constexpr auto speed_of_game = plain<zge::x87()>(0x4d7f40);
 inline constexpr auto set_speed_of_game = plain<void(float)>(0x4d7f30);
@@ -607,7 +596,6 @@ inline constexpr auto slowed_time = method<zge::x87(WolverineCommands*, float)>(
 inline constexpr port::OriginalAt<uint32_t(uint32_t), port::At::Eax, port::At::Eax> is_finisher{0x594ef0};
 inline constexpr port::OriginalAt<void(uint32_t, Hero*), port::At::None, port::At::Eax, port::At::Edi> hold_objects{0x59a5d0};
 inline constexpr auto release_objects = plain<void(Hero*, void*)>(0x59a660);
-inline constexpr auto pop_camera = method<void(uint8_t*)>(0x5c13b0);
 inline constexpr auto unknown_5db3d0 = method<void(Hero*)>(0x5db3d0);
 inline constexpr auto trigger_of = method<uint32_t(WolverineCommands*, uint32_t)>(0x5954e0);
 inline constexpr auto unknown_595190 = method<uint32_t(WolverineCommands*, float)>(0x595190), unknown_596f30 = method<uint32_t(WolverineCommands*, float)>(0x596f30);
@@ -690,7 +678,6 @@ inline constexpr Global<Ptr<zge::HashTable>> events_being_read{0x8d0744};
 inline constexpr Global<zge::HashTable> character_effects{0x8d073c};
 inline constexpr Global<uint32_t> effect_files{0x8c1850}, chosen_hero{0x8bda00};
 inline constexpr Global<Ptr<Blur>> blur{0x8d0738};
-inline constexpr Global<Ptr<uint8_t>> screen_effects{0x8bdd48};
 inline constexpr auto take_holder = [] { return plain<uint32_t*(uint32_t)>(0x44ddf0)(40); };
 inline constexpr auto make_holder = method<void(uint32_t*, uint32_t model, uint32_t, uint32_t)>(0x46b830);
 inline constexpr auto set_scope_library = plain<void(uint32_t)>(0x409fa0);
@@ -702,9 +689,6 @@ inline constexpr auto sounds_of_surface = method<const void*(uint32_t, uint32_t 
 inline constexpr auto stand_on = plain<void(Matrix*, const Vector* up)>(0x4e00d0);
 inline constexpr auto animation_banks = plain<uint32_t()>(0x432540);
 inline constexpr auto load_animations = plain<uint32_t(uint32_t banks, uint32_t name)>(0x432820);
-inline constexpr auto end_screen_blur = method<void(uint8_t*)>(0x5c0e40);
-inline constexpr auto set_screen_blur = method<void(uint8_t*, uint32_t)>(0x5c0e70);
-inline constexpr auto begin_screen_blur = method<void(uint8_t*, uint32_t)>(0x5c1240);
 // Strips
 inline constexpr addr kStripPools = 0x82da00, kDrawStretched = 0x5b4790, kDrawTiled = 0x5b47b0, kSpriteStripSource = 0x7c5f1c, kSpriteStripText = 0x7c5f54;
 inline constexpr Global<zge::ClassPool> sprite_strips{0x8d5a08};

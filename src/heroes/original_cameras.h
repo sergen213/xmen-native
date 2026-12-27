@@ -68,4 +68,11 @@ inline constexpr Tuning<float> path_smoothing{0x82e35c}, least_double_distance{0
 inline constexpr Tuning<uint8_t> keeps_path_distance{0x8d71e0};
 struct SteepestLook { uint16_t angle, unknown_02; uint32_t known; };
 inline constexpr Global<SteepestLook> steepest_look{0x8d722c};
+inline constexpr Global<uint32_t> path_listener{0x8d718c};
+inline constexpr Tuning<uint32_t> dead_zone_of_paths{0x8d7198};
+inline constexpr addr kPathCameraTable = 0x7c8d40, kPathFile = 0x7c8d04, kPathListener = 0x594ff0;
+inline constexpr Tuning<float> look_up_scale{0x82e360}, look_smoothing{0x82e364}, look_aside_scale{0x82e368};
+// Teleporting, Wolverine
+inline constexpr addr kBesideCameraTable = 0x7c8f5c, kTeleportCameraTable = 0x7c8f78, kSmoothings = 0x7c8fe8;
+inline constexpr Tuning<float> swing_delay{0x8d72e4}, swing_speed{0x8d72fc}, wolverine_sphere{0x8d738c}, longest_spring_step{0x82e3bc};
 } // namespace xmn::heroes::original
