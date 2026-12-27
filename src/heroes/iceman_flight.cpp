@@ -298,8 +298,8 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     const StackObject<CapsuleSettings> settings;
     original::make_capsule_settings(settings.get());
     if (body) {
-        original::set_capsule(body.get(), settings.get());
-        original::set_capsule_shape(body.get(), settings.get());
+        original::read_capsule_settings(body.get(), settings.get());
+        original::set_capsule_settings(body.get(), settings.get());
     }
     set_shield(0);
     *original::unknown_8dde7c = 0;
