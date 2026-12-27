@@ -38,8 +38,6 @@ int32_t restore_device();                                   // if it can be rest
 void resize();
 void load_pointer_pictures();
 void release_pointer_pictures();
-uint32_t bits_of(uint32_t format);                          // of a pixel
-void end_render_buffers();
 void restore_states(const uint32_t (&states)[0x1d6]);       // ~0: leave it alone
 
 // ---- start, loop and end ----------------------------------------------------------------------------------------------------------------

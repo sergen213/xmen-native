@@ -3,6 +3,7 @@
 #include "world/engine_hooks.h"
 #include "zge/engine.h"
 #include "zge/memory.h"
+#include "zge/render_buffers.h"
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -225,7 +226,7 @@ int32_t start(addr, addr, addr, int32_t) {
     zge::original::c_free(original::registry_of_program().get());
     original::registry_of_program() = {};
     end_controls();
-    end_render_buffers();
+    zge::end_render_buffers();
     end_devices();
     end_window();
     input::end_settings();

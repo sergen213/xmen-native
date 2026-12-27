@@ -3,6 +3,7 @@
 #include "game/game.h"
 #include "game/settings_bridge.h"
 #include "effects/bindings.h"
+#include "sounds/bindings.h"
 #include "havok/bindings.h"
 #include "heroes/bindings.h"
 #include "movement/bindings.h"
@@ -85,7 +86,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
         const auto t = win32::sound_tables();
         return port::SoundTables{t[0], t[1], t[2], t[3]};
     });
-    for (const auto& tables : {zge::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings()})
+    for (const auto& tables : {zge::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
     havok::install();
     port::coverage_begin();
