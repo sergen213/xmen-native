@@ -27,7 +27,7 @@ struct Pairs : Map<int32_t, Distances> {                    // "CKerningInfo": h
     int32_t distance(int32_t first, int32_t second) const;
 };
 using Fonts = Map<uint32_t, Pairs>;                         // by the address of the chart
-struct AllFonts : Fonts { uint32_t unknown_08; };
+struct AllFonts : Fonts { uint32_t only_cleared; };
 Pairs* pairs_of(Fonts*, const FontChart*);                  // reads them the first time
 AllFonts* make_fonts();
 void destroy(AllFonts*);                                    // at the end of the program

@@ -15,7 +15,7 @@ int hears_arrival(AIEntity*, Entity* who);
 // ---- entity_damage.cpp
 struct ImpulseTask : TaskData { addr bone; uint32_t unused[3]; Vec impulse; };
 static_assert(sizeof(ImpulseTask) == 0x30);
-int damage_entity(addr damage_interface, Damage*, uint32_t unknown);
+int damage_entity(addr damage_interface, Damage*, uint32_t result);
 int react_to_damage(AIEntity*, ReactionSet*, const Damage*, uint32_t shown); // 1: it has a task for it
 void show_ice(AIEntity*, const Damage*);
 addr bone_at_height(AIEntity*, const Vec* place);
@@ -42,11 +42,11 @@ int occupy_place(AIEntity*, Vec* to, uint32_t place);      // where it arrives b
 
 // ---- entity_create.cpp
 struct EntitySource {                                      // what the spawner wants
-    uint32_t unknown_00[6], spawner, path, target;
+    uint32_t scene_object[6], spawner, path, target;
     uint32_t way;                                          // name of its home place
-    uint32_t unknown_28;
+    uint32_t order_flag_1;
     Ptr<AIDefinition> definition;
-    uint32_t unknown_30, team, unknown_38;
+    uint32_t spawner_itself, team, setting_5c;
 };
 static_assert(offsetof(EntitySource, definition) == 0x2c);
 AIEntity* construct_entity(AIEntity*, const char* name, const void* source);

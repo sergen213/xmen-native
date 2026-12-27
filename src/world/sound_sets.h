@@ -55,7 +55,7 @@ struct CollisionSounds {
     static uint8_t read(CollisionSounds*, const zge::XmlDocument*, const char* prefix);
     static void inherit(CollisionSounds*, const CollisionSounds* from);
 };
-struct Cries { addr table; SoundName damaged; float unknown_0c[2]; };
+struct Cries { addr table; SoundName damaged; float limits[2]; }; // limits: of the health that is left; one cry below each
 struct AISoundSet : SoundSet {
     CollisionSounds collisions;                            // 2c
     Cries cries;                                           // 44

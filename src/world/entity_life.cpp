@@ -41,11 +41,11 @@ void think(AIEntity* e, float dt) {
     e->call<void>(40);
     if (task_of(e) == uint32_t(Task::Unknown1c)) e->time_of_hit = original::milliseconds();
     else if (original::milliseconds() - e->time_of_hit > 2000) e->hits = 0;
-    if (e->unknown_4f0 > 0) e->unknown_4f0 = e->unknown_4f0 - x87(dt);
+    if (e->no_cover_time > 0) e->no_cover_time = e->no_cover_time - x87(dt);
     update_records(e->behavior_records.get(), dt);
     update_tree(e->behaviors.get(), dt);
     if (AIEntity* const ally = e->ally_in_the_way.get()) {
-        ally->unknown_4f0 = 1;
+        ally->no_cover_time = 1;
         e->ally_in_the_way = {};
     }
 }
@@ -88,7 +88,7 @@ void blend_second_animation(AIEntity* e) {
         *at = *at - x87(*start);
     }
     const float time = *at;
-    original::blend_animation(e->model(), e->unknown_764, time, e->unknown_768, 0, 0);
+    original::blend_animation(e->model(), e->blended_animation, time, e->blended_animation_run, 0, 0);
 }
 void update_voice(AIEntity* e, float dt) {
     if (!e->speech) return;
@@ -131,7 +131,7 @@ void update_entity(AIEntity* e, float dt) {
         turn_step(e, dt);
         moved = true;
     }
-    if (e->unknown_764) {
+    if (e->blended_animation) {
         blend_second_animation(e);
         moved = true;
     }
@@ -362,7 +362,7 @@ int occupy_place(AIEntity* e, Vec* to, uint32_t place) {
 
 // ---- effects that belong to the figure
 namespace {
-struct FigureEffect { uint8_t unknown_00[0x3c]; uint32_t stays; uint8_t unknown_40[0xc]; uint32_t unknown_4c; uint8_t unknown_50[0x44]; addr figure; };
+struct FigureEffect { uint8_t unknown_00[0x3c]; uint32_t stays; uint8_t unknown_40[0xc]; uint32_t sets_effect_flag; uint8_t unknown_50[0x44]; addr figure; };
 static_assert(offsetof(FigureEffect, figure) == 0x94);
 addr new_effect(addr definition) { return original::construct_effect(original::effect_memory(0xb0), definition, 1); }
 addr new_ending_effect(addr definition) { return original::construct_ending_effect(original::ending_effect_memory(0xc0), definition, 1); }
@@ -391,7 +391,7 @@ addr start_effect(AIEntity* e, uint32_t name, uint32_t follows) {
 void create_effects(AIEntity* e) {
     enum : uint32_t { Unknown1 = 1, IsMaster = 2, IsSlave = 4 }; // a slave ends its master
     AIDefinition* const d = e->definition.get();
-    e->effect_count = e->unknown_854 = 0;
+    e->effect_count = e->cleared_854 = 0;
     for (uint32_t& f : e->effect_flags) f = 0;
     uint32_t master = 0;
     for (const Director* a = first_director(d); a; a = next_director(d)) {
@@ -408,7 +408,7 @@ void create_effects(AIEntity* e) {
     for (const Director* a = first_director(d); a; a = next_director(d), ++n) {
         if (!e->effect_definitions[n]) continue;
         attach(e, &e->effects[n], e->effect_flags[n] & IsSlave ? new_ending_effect(e->effect_definitions[n]) : new_effect(e->effect_definitions[n]));
-        if (guest::ref<FigureEffect>(e->effects[n]).unknown_4c) e->effect_flags[n] |= Unknown1;
+        if (guest::ref<FigureEffect>(e->effects[n]).sets_effect_flag) e->effect_flags[n] |= Unknown1;
         if (a->key == kCreate) run(e->effects[n]);
     }
     n = 0;

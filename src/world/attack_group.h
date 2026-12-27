@@ -16,20 +16,20 @@ struct AttackGroup {
     uint32_t member_marks[kMembers];
     uint32_t changed, count, alive, fighting;
     uint32_t spawners_in_use;                              // only the first ones work
-    uint32_t unknown_440[4];
+    uint32_t cleared_440[4];
     uint32_t active;
     addr owned[8];
     uint32_t fights, over;
     Ptr<zge::PointerArray> listeners;
-    float unknown_480, unknown_484;
-    uint32_t unknown_488;
+    float countdown_480, countdown_484;
+    uint32_t cleared_488;
     Place places[kSpawners];
     uint32_t has_met_target, may_start_next, next_starts;
     float time_to_next;
     uint32_t next_group;                                   // its name
     int32_t next_at;                                       // starts when so many are left
-    uint32_t next_started, shares_spawns, runs, unknown_5b0[2];
-    uint8_t unknown_5b8[8];
+    uint32_t next_started, shares_spawns, runs, cleared_5b0[2];
+    uint8_t cleared_5b8[8];
 
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
     addr properties() { return call<addr>(11); }           // of the level editor

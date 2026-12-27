@@ -35,9 +35,9 @@ bool is_kind(const CoverNode* node, uint8_t kind) {
     const uint8_t* const properties = node->place->properties.get();
     return properties && properties[kKind] == kind;
 }
-TaskData* teleport_task(TeleportMove* self, const Vec* to, uint32_t unknown_30, uint32_t animation) {
+TaskData* teleport_task(TeleportMove* self, const Vec* to, uint32_t near_target, uint32_t animation) {
     const Setting* const time = self->owner->setting(name_hash(0, "TeleportTime"));
-    TaskData* const t = new_teleport_task(animation, to, unknown_30, time ? time->number : 0.100000001f);
+    TaskData* const t = new_teleport_task(animation, to, near_target, time ? time->number : 0.100000001f);
     t->behavior = self->name;
     return t;
 }

@@ -6,7 +6,7 @@
 namespace xmn::world {
 struct Target : AnimObject {
     enum Slot : uint32_t { Properties = 12, Place = 13, Update = 20, Beaten = 22, MiddleOf = 24 };
-    addr damage_interface, unknown_74, watcher;            // objects inside it
+    addr damage_interface, inner_table, watcher;            // objects inside it
     uint32_t unknown_7c;
     Vec last_middle, velocity;
     uint32_t is_enabled;

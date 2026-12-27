@@ -1,5 +1,6 @@
 // Components that take keys. The menus are in texts.cpp.
 #include "menus/components.h"
+#include "menus/original_input.h"
 #include "menus/original.h"
 #include <cmath>
 
@@ -8,7 +9,7 @@ namespace xmn::menus {
 namespace {
 constexpr uint32_t kUnknownKey40000 = 0x40000, kUnknownKey80000 = 0x80000;
 // The page for keys of the PC version has a mouse: its wheel stands for several steps up or down, and `line` follows the selected line.
-bool page_is_open() { return original::page_takes_input() && original::unknown_8e0340(); }
+bool page_is_open() { return original::page_takes_input() && input::original::mode_of_main_program(); }
 void step(ScriptProperty& script, int32_t direction) {
     if (!page_is_open()) {
         script.run_now();
@@ -26,7 +27,7 @@ void step(ScriptProperty& script, int32_t direction) {
             page.wheel -= direction;
             move_line();
         }
-        page.unknown_350 = 0;
+        page.only_cleared = 0;
     } else {
         script.run_now();
         move_line();
@@ -158,7 +159,7 @@ void Toggler::take_input(uint32_t held, uint32_t changed) {
     }
     const Application& app = *application();
     if (keys.pressed(app.accept_keys)) {
-        if (!(flags & unknown_40) && on_accept.run_now()) play_accept(this);
+        if (!(flags & IgnoresAccept) && on_accept.run_now()) play_accept(this);
     } else if (keys.pressed(app.cancel_keys)) {
         if (on_cancel.run_now()) play_back(this);
     } else if (keys.pressed(app.option_keys)) {

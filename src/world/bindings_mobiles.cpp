@@ -11,7 +11,7 @@ constexpr port::Binding kMobiles[] = {
     method<&Mobile::set_behavior>(0x4fa290, "world::Mobile::set_behavior"),
     method<&Mobile::delete_directors>(0x4fa2c0, "world::Mobile::delete_directors"),
     method<&Mobile::message>(0x4fa320, "world::Mobile::message"),
-    method<&Mobile::set_unknown_53c>(0x4fa4f0, "world::Mobile::set_unknown_53c"),
+    method<&Mobile::exchange_53c>(0x4fa4f0, "world::Mobile::exchange_53c"),
     method<&Mobile::touches>(0x4fa530, "world::Mobile::touches"),
     method<&Mobile::leaves>(0x4fa550, "world::Mobile::leaves"),
     method<&Mobile::place_of>(0x4fa5a0, "world::Mobile::place_of"),

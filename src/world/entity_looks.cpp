@@ -1,4 +1,5 @@
 // The figure of an enemy: its animations, the way they carry it along, and the head and spine that turn to what it looks at.
+#include "world/figure_cloth.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
@@ -51,7 +52,7 @@ uint32_t play_animation(AIEntity* e, const uint32_t* animation, float blend, uin
     news->animation[1] = std::bit_cast<uint32_t>(blend);
     news->animation[2] = flags;
     news->animation[3] = done;
-    news->unknown_20[1] = who;                             // not where the components expect it: animation[4] is garbage
+    news->numbers[1] = who;                             // not where the components expect it: animation[4] is garbage
     port::garbage(&news->animation[4], 4);
     zge::for_each(e->components->array(), {original::kTellComponent}, &*news);
     return run;
@@ -83,7 +84,7 @@ void move_with_animation(AIEntity* e, addr model, uint32_t, uint32_t run, float 
         e->root_place = {};
         original::identity_rotation(&e->root_turn);
     }
-    if (!(e->flags_510 & AIEntity::Unknown1) && e->unknown_760) original::unknown_step(e->unknown_760);
+    if (!(e->flags_510 & AIEntity::Unknown1) && e->stepped_object) original::step_object(e->stepped_object);
     Local<Matrix> at;
     Local<Vec> rotation, turn, place, step;
     port::Temporary<zge::BoneTracks> root;
@@ -177,7 +178,7 @@ void turn_bone(AIEntity* e, uint32_t name, float most_yaw, float most_pitch, con
         original::rotation_between(turn, turn, &*wanted, speed);
     }
     zge::BonePose* const pose = zge::find_bone(zge::find_pose(object(e->model()), kMainPose), name);
-    const addr playing = e->unknown_7c0 ? e->unknown_7c0 : e->playing;
+    const addr playing = e->animation_for_bones ? e->animation_for_bones : e->playing;
     if (e->flags_510 & AIEntity::TurnsBones && playing) {  // on top of what the animation does with the bone
         port::Temporary<zge::BoneTracks> tracks;
         zge::find_tracks(guest::ptr<zge::Animation>(playing), &*tracks, name);
@@ -217,16 +218,15 @@ void create_cloth(AIEntity* e) {
     original::reset_skeleton(e->model());
     const addr figure = guest::ref<addr>(original::look_of(e) + 0xc);
     if (!figure) return;
-    const uint32_t count = original::count_cloths(e->model(), guest::ref<addr>(figure + 0x54));
+    const uint32_t count = count_cloths(e->model(), guest::ref<addr>(figure + 0x54));
     if (count) e->cloth = {guest::to_guest(zge::create_array_of_blocks(count))};
     for (uint32_t i = 0; i < count; ++i) {
-        const addr cloth = original::allocate(8);
-        original::construct_cloth(cloth);
+        Cloth* const cloth = Cloth::construct(guest::ptr<Cloth>(original::allocate(sizeof(Cloth))));
         port::Temporary<std::array<char, 0x100>> name;
         std::snprintf(name->data(), name->size(), "PMFigure_AutoCloth%d", int(i));
         const addr asset = guest::ref<addr>(guest::ref<addr>(original::look_of(e) + 0xc) + 0x54);
-        original::open_cloth(cloth, name->data(), e->model(), asset);
-        zge::append(e->cloth->array(), guest::ptr(cloth));
+        Cloth::open(cloth, name->data(), e->model(), asset);
+        zge::append(e->cloth->array(), cloth);
     }
     original::turn_figure(e->model(), &*turn);
 }

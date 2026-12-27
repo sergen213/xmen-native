@@ -1,3 +1,4 @@
+#include "world/loaders.h"
 #include "world/subtitles.h"
 #include "zge/string.h"
 #include "zge/text.h"
@@ -177,7 +178,7 @@ uint8_t read_subtitle_style(zge::XmlScope*, zge::XmlDocument* xml, void*, uint32
     return 1;
 }
 void create_subtitle_loader() {
-    auto* const s = guest::ptr<zge::XmlScope>(old::allocate_scope(sizeof(zge::XmlScope)));
+    auto* const s = guest::ptr<zge::XmlScope>(allocate_scope(sizeof(zge::XmlScope)));
     if (s) {
         s->table = old::kScopeTable;
         s->tag = name_hash(0, "SUBTITLE");

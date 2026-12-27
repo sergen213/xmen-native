@@ -5,3 +5,5 @@ profiles  after-08-AlkWOD
 files     after-24-MMoldWOA
 pause     after-08-AlkWOD
 chase     after-20-SamuraiF
+damaged   damaged:after-08-AlkWOD
+locked    locked:after-08-AlkWOD

@@ -1,5 +1,6 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
 #include "world/setters.h"
+#include "port/frame.h"
 #include "world/level_things.h"
 #include "world/behaviors.h"
 #include "world/bosses.h"
@@ -23,17 +24,19 @@ Vec flat_direction(const Vec& v) {
 }
 int32_t whole_steps(x87 degrees) { return int32_t(float(degrees * kStepsPerDegree)); }
 
+void set_trail(addr effect, Matrix* matrix, const Vec& turn) {
+    set_axes(matrix, turn);
+    set_effect_matrix(effect, matrix);
+    // The original never sets the fourth words of its matrix, which the effect copies.
+    for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
+}
 // The trail of an effect along the way from one place to another.
 struct Trail {
     Local<Vec> from, start, end, turn;                     // place, and rotations
     Local<Matrix> matrix;
-    Vec way;
     addr effect;
     void set() {
-        set_axes(&*matrix, *turn);
-        set_effect_matrix(effect, &*matrix);
-        // The original never sets the fourth words of its matrix, which the effect copies.
-        for (const uint32_t row : {0x4c, 0x5c, 0x6c, 0x7c}) port::garbage(guest::ptr(effect + row), 4);
+        set_trail(effect, &*matrix, *turn);
         original::advance_effect(effect, kFrame);
     }
 };
@@ -120,58 +123,68 @@ uint32_t affordable(AIEntity* self, addr spawner) {
     }
     return uint32_t(int32_t(float(left / each)));
 }
-void show_trail(AIEntity* self, const Vec& place, const Vec& turn) {
+// What the original has on its stack while it makes a copy. The new enemy and the effect find garbage there, and emitters start or stay
+// silent by it. All calls have to happen inside the frame.
+struct CopyFrame {
+    port::Frame frame = port::Frame::aligned(0x220, 32);
+    Vec* const interpolated = frame.local<Vec>(0x40);
+    Vec* const start = frame.local<Vec>(0x60);
+    Vec* const ahead_of_decoy = frame.local<Vec>(0x70);
+    Vec* const ahead = frame.local<Vec>(0x80);
+    Vec* const place = frame.local<Vec>(0xb0);
+    Vec* const from = frame.local<Vec>(0xc0);
+    Vec* const up = frame.local<Vec>(0x110);
+    Matrix* const matrix = frame.local<Matrix>(0x120);
+    Vec* const turn = frame.local<Vec>(0x160);
+    EffectOrder* const order = frame.local<EffectOrder>(0x180);
+};
+void set_three(Vec* to, float x, float y, float z) { to->x = x, to->y = y, to->z = z; }
+void show_trail(AIEntity* self, const CopyFrame& f) {
     static constexpr const char* kName = "MultiManAttack";
-    Local<EffectOrder> order;
-    original::construct_effect_order(&*order, name_hash(0, kName), 0);
+    original::construct_effect_order(f.order, name_hash(0, kName), 0);
     const Vec& own = self->position();
-    order->matrix.position.x = own.x;
-    order->matrix.position.y = own.y;
-    order->matrix.position.z = own.z;
-    Trail t;
-    self->rotation(&*t.start);
-    set_axes(&order->matrix, *t.start);
-    t.effect = create_effect(&*order);
-    if (t.effect) {
+    set_three(&f.order->matrix.position, own.x, own.y, own.z);
+    self->rotation(f.start);
+    set_axes(&f.order->matrix, *f.start);
+    addr effect = 0;
+    f.frame.inside(1, [&] { effect = create_effect(f.order); });
+    if (effect) {
         const Vec& from = self->position();
-        *t.from = {from.x, from.y, from.z, 0};
-        self->rotation(&*t.start);
-        *t.end = turn;
-        t.way = difference(place, *t.from);
+        set_three(f.from, from.x, from.y, from.z);
+        self->rotation(f.start);
+        const Vec way = difference(*f.place, *f.from);
         float time = 0;
         for (int i = 0; i < kTrailFrames; ++i) {
-            original::rotation_between(&*t.turn, &*t.start, &*t.end, time);
-            const float z = t.way.z * x87(time);
-            t.matrix->position = {float(t.way.x * x87(time) + t.from->x), float(t.way.y * x87(time) + t.from->y), float(x87(z) + t.from->z), 0};
+            original::rotation_between(f.interpolated, f.start, f.turn, time);
+            const float z = way.z * x87(time);
+            set_three(&f.matrix->position, way.x * x87(time) + f.from->x, way.y * x87(time) + f.from->y, x87(z) + f.from->z);
             time = x87(time) + kFrame;
-            t.set();
+            set_trail(effect, f.matrix, *f.interpolated);
+            original::advance_effect(effect, kFrame);
         }
     }
-    order->table = original::kEffectOrderTable;
-    if (order->owner) port::virtual_call<void>(guest::ptr(order->owner), 0, 1);
+    f.order->table = original::kEffectOrderTable;
+    if (!f.order->owner) return;
+    port::virtual_call<void>(guest::ptr(f.order->owner), 0, 1);
 }
-bool make_copy(AIEntity* self, addr spawner, const Copies& c, bool decoy, uint32_t* index) {
-    Local<Vec> place, turn, ahead, up;
+bool make_copy(AIEntity* self, addr spawner, const Copies& c, bool decoy, uint32_t* index, const CopyFrame& f) {
+    const auto choose = [&] { f.frame.inside(5, [&] { place_of_copy(self, c.around, c.split, *index, f.place); }); };
     if (decoy) {
-        *ahead = flat_direction(self->sight()->direction);
+        const Vec ahead = flat_direction(self->sight()->direction);
+        set_three(f.ahead_of_decoy, ahead.x, ahead.y, ahead.z);
         float distance = -0.25f;
         if (const Setting* const s = self->setting(0x6102fb5)) distance = -s->number;
-        original::add_scaled(&*place, &self->position(), &*ahead, distance);
-    } else {
-        place_of_copy(self, c.around, c.split, *index, &*place);
-        while (!on_mesh(&*place)) {
-            if (!c.split) return false;
-            place_of_copy(self, c.around, c.split, ++*index, &*place);
-        }
-    }
+        original::add_scaled(f.place, &self->position(), f.ahead_of_decoy, distance);
+    } else for (choose(); !on_mesh(f.place); ++*index, choose()) if (!c.split) return false;
     const Vec& target = reinterpret_cast<AIEntity*>(self->target.get())->position();
-    *ahead = difference(target, *place);
-    ahead->y = 0;
-    normalize(*ahead, root(ahead->x * x87(ahead->x) + ahead->z * x87(ahead->z)));
-    *up = {0, 1, 0, 0};
-    original::rotation_towards(&*turn, &*up, &*ahead);
-    port::virtual_call<void>(guest::ptr(spawner), 38, &*place, &*turn);
-    show_trail(self, *place, *turn);
+    Vec ahead = difference(target, *f.place);
+    ahead.y = 0;
+    normalize(ahead, root(ahead.x * x87(ahead.x) + ahead.z * x87(ahead.z)));
+    set_three(f.ahead, ahead.x, ahead.y, ahead.z);
+    set_three(f.up, 0, 1, 0);
+    original::rotation_towards(f.turn, f.up, f.ahead);
+    port::virtual_call<void>(guest::ptr(spawner), 38, f.place, f.turn);
+    show_trail(self, f);
     return true;
 }
 void finish_impulse(BehaviorTree* tree, uint32_t node) { count_use(tree->nodes.get(), tree->owner.get(), node); }
@@ -188,7 +201,8 @@ int create_phantoms_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t 
         if (c.split && spawner) c.count = std::min(c.count, affordable(self, spawner));
         if (spawner) {
             const bool decoy = s->ex_data == kDecoy;
-            for (uint32_t i = 0, index = 0; i < c.count; ++i, ++index) make_copy(self, spawner, c, decoy, &index); // the place of one that has none stays empty
+            const CopyFrame frame;
+            frame.frame.inside(0, [&] { for (uint32_t i = 0, index = 0; i < c.count; ++i, ++index) make_copy(self, spawner, c, decoy, &index, frame); }); // the place of one that has none stays empty
             // New copies wait in team 0 until they have joined one.
             if (Team* const waiting = team_with_key(team_manager(), 0))
                 for (int32_t left = waiting->count; left > 0; --left) {

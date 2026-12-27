@@ -91,7 +91,7 @@ void set_text(Ptr<const char>& to, const char* text, const char* label) {
 // ---- attacks
 AttackInfo* construct_attack(AttackInfo* a) {
     std::memset(static_cast<void*>(a), 0, offsetof(AttackInfo, hit_effect_2));
-    a->unknown_00 = old::kAttackTable;
+    a->table = old::kAttackTable;
     a->damage_type = 2;
     a->most_hits = 1;
     a->turns_first = 1;
@@ -100,7 +100,7 @@ AttackInfo* construct_attack(AttackInfo* a) {
     return a;
 }
 void destruct_attack(AttackInfo* a) {
-    a->unknown_00 = old::kAttackTable;
+    a->table = old::kAttackTable;
     release({a->impact_animation});
     release({a->death_animation});
     for (addr s = guest::to_guest(a + 1); s > guest::to_guest(&a->hit_effect_2);) old::destruct_speech_sound(s -= sizeof(SoundRef));
@@ -218,18 +218,18 @@ void share_attacks(Attacks* a) {
 // ---- reactions
 Reaction* construct_reaction(Reaction* r) {
     std::memset(static_cast<void*>(r), 0, offsetof(Reaction, may_go_on));
-    r->unknown_00 = old::kReactionTable;
+    r->table = old::kReactionTable;
     r->gravity = 1;
-    r->effect_unknown_28 = 1;
+    r->effect_does_not_stay = 1;
     r->defence = 1;
     r->defence_distance = 5;
     r->mask = 0x40;
-    r->unknown_54 = std::bit_cast<uint32_t>(100.0f);
+    r->serious_damage_percent = std::bit_cast<uint32_t>(100.0f);
     return r;
 }
 void destruct_reaction(Reaction* r) {
-    r->unknown_00 = old::kReactionTable;
-    for (const Text text : {r->animation, r->death_animation, r->block_animation, Text{r->unknown_44[0]}, Text{r->unknown_44[1]}, r->message}) release(text);
+    r->table = old::kReactionTable;
+    for (const Text text : {r->animation, r->death_animation, r->block_animation, Text{r->block_side_animations[0]}, Text{r->block_side_animations[1]}, r->message}) release(text);
 }
 Reaction* destroy_reaction(Reaction* r, uint32_t with_memory) {
     destruct_reaction(r);
@@ -237,16 +237,16 @@ Reaction* destroy_reaction(Reaction* r, uint32_t with_memory) {
     return r;
 }
 ReactionSet* construct_reaction_set(ReactionSet* s) {
-    s->unknown_00 = old::kReactionSetTable;
+    s->table = old::kReactionSetTable;
     s->name = 0;
-    s->unknown_08 = std::bit_cast<uint32_t>(1.0f);         // factor of the damage
+    s->damage_factor = std::bit_cast<uint32_t>(1.0f);         // factor of the damage
     s->random = 0;
     s->count = 0;
     for (auto& r : s->list) r = {};
     return s;
 }
 ReactionSet* destroy_reaction_set(ReactionSet* s, uint32_t with_memory) {
-    s->unknown_00 = old::kReactionSetTable;
+    s->table = old::kReactionSetTable;
     for (auto& r : s->list) if (r) port::virtual_call<void>(r.get(), 0, 1), r = {};
     if (with_memory & 1) zge::operator_delete(s);
     return s;
@@ -285,7 +285,7 @@ int load_reactions(Reactions*, const char* path, int32_t file) {
             zge::TemporaryString name;
             xml->attribute(&*name, "Name");
             set->name = name_hash(0, name->text.get());
-            e.number("DamageMultiplier", set->unknown_08);
+            e.number("DamageMultiplier", set->damage_factor);
             e.flag("ChooseRandom", set->random);
         }
         int32_t at = 0;
@@ -300,20 +300,20 @@ int load_reactions(Reactions*, const char* path, int32_t file) {
             e.number("WaitTime", r->time);
             e.flag("UseGravity", r->gravity);
             e.number("ImpactAnimBlend", r->blend);
-            e.flag("DirectorAutoDelete", r->effect_unknown_28);
+            e.flag("DirectorAutoDelete", r->effect_does_not_stay);
             e.flag("Stunned", r->shocked);
             e.choice("BlockType", r->defence, {{"Block", 1}, {"Evade", 2}, {"Counter", 3}, {"Ignore", 4}, {"None", 0}});
             e.number("BlockTime", r->defence_time);
             e.number("BlockDist", r->defence_distance);
             e.number("BlockVal", r->defence_chance);
             e.text("BlockAnimName", r->block_animation, text::kBlockLabel);
-            e.text("BlockLeftAnimName", reinterpret_cast<Text&>(r->unknown_44[0]), text::kBlockLeftLabel);
-            e.text("BlockRightAnimName", reinterpret_cast<Text&>(r->unknown_44[1]), text::kBlockRightLabel);
-            r->blocks_again = r->may_go_on = r->unknown_60 = 0;
+            e.text("BlockLeftAnimName", reinterpret_cast<Text&>(r->block_side_animations[0]), text::kBlockLeftLabel);
+            e.text("BlockRightAnimName", reinterpret_cast<Text&>(r->block_side_animations[1]), text::kBlockRightLabel);
+            r->blocks_again = r->may_go_on = r->overrides_block_lock = 0;
             e.flag("InterruptAttack", r->blocks_again);
             e.flag("BlockLock", r->may_go_on);
-            e.flag("BlockLockOverride", r->unknown_60);
-            e.number("PercentSeriousDamage", r->unknown_54);
+            e.flag("BlockLockOverride", r->overrides_block_lock);
+            e.number("PercentSeriousDamage", r->serious_damage_percent);
             e.with("BlockBehaviorKey", [r](const char* t) { old::name_block_key(r, t); });
             e.with("BlockMaskKey", [r](const char* t) { r->mask = mask_of_key(name_hash(0, t)); });
             put_reaction(set, at, r);

@@ -19,13 +19,13 @@ uint32_t word(const void* p) { return guest::to_guest(p); }
 void Card::start() {
     auto* const file = static_cast<SavedGames*>(original::allocate(sizeof(SavedGames), kZone, original::kCardMemory));
     memory = {word(file)};
-    file->unknown_00 = kFileKind;
+    file->kind = kFileKind;
     asks_before_saving = asks_before_deleting = 1;
     asks_before_loading = 0;
     const port::Temporary<original::CardFunctions> functions;
     *functions = original::kCardFunctions;
     id = original::register_card(&*functions);
-    unknown_00 = 0;
+    only_cleared = 0;
     icon = {word(zge::load_file(original::kIconFile, &icon_bytes))};
     original::start_card_library();
 }
@@ -78,7 +78,7 @@ void Card::choose(int32_t choice) {
         else original::choose_card_file(choice);
         // The message has two more words, which 0x47ea90 and 0x47eac0 take unset from their stack.
         for (auto& m : original::card_messages().all)
-            if (m.kind == kChoice && m.value == choice) port::garbage(m.unknown_8, sizeof m.unknown_8);
+            if (m.kind == kChoice && m.value == choice) port::garbage(m.unset, sizeof m.unset);
         return;
     }
     pictures_to_wait = 1;
@@ -155,12 +155,12 @@ int32_t split(Ptr<char>* to, int32_t room, char* text, const char* between) {
     } while (count < room);
     return count;
 }
-void Card::ask(const char* choices, uint32_t unknown) {
+void Card::ask(const char* choices, uint32_t passed_on) {
     if (!choices) return;
     const port::Temporary<std::array<char, 0x400>> text;
     const port::Temporary<std::array<Ptr<char>, kChoices>> parts;
     split(parts->data(), kChoices, zge::copy_text(text->data(), choices), original::kNewLine);
-    if (show) show(show_context, message, parts->data(), unknown);
+    if (show) show(show_context, message, parts->data(), passed_on);
 }
 const char* Card::name_of_game() {
     if (!game[0]) zge::insert_texts(game, original::kGameName);

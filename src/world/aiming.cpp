@@ -220,7 +220,7 @@ x87 follow_path(addr path, const Vec* place, uint32_t* segment, Vec* last_place,
     if (jumped) *segment = original::nearest_segment(path, place);
     const float at = original::progress_near(path, place, segment);
     if (jumped) return at;
-    const Vec& there = *original::path_place(path, at);
+    const Vec& there = *original::last_path_place(path, at);
     const float dx = there.x - x87(place->x);
     const x87 dy = there.y - x87(place->y), dz = there.z - x87(place->z);
     if (!(root(dz * dz + dy * dy + dx * x87(dx)) > jump)) return at;
@@ -464,7 +464,7 @@ void push_body(const Blast& b, addr body, float force, bool fades) {
 }
 void* clear_push(void* push) {
     *static_cast<Push*>(push) = {};
-    static_cast<Push*>(push)->unknown_40 = -1;
+    static_cast<Push*>(push)->always_minus_1 = -1;
     return push;
 }
 void explode(const Vec* center, float radius, Damage* d, float force, uint32_t hurts_owner, uint32_t force_fades, uint32_t damage_fades) {

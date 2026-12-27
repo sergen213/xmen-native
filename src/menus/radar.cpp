@@ -192,7 +192,7 @@ void Radar::clear() {
     middle = {};
     angle = 0;
     std::memset(static_cast<void*>(reinterpret_cast<uint8_t*>(this) + 0x80), 0, 0x40);
-    unknown_0c0 = 0;
+    never_negative = 0;
     mark = {};
 }
 void Radar::start() {
@@ -235,7 +235,7 @@ void Radar::look(const Vector* at, uint32_t turned, const Matrix*) {
     middle = *at;
     angle = int16_t(turned);
     make_radar_matrix(at, reinterpret_cast<const Vector*>(&centre), &to_screen, turned, radius / range);
-    unknown_0c0 = 0;
+    never_negative = 0;
     range = float((x87(original::ranges_of_zoom()[zoom]) - range) * original::range_filter() + range);
 }
 void Radar::update() {
@@ -283,7 +283,7 @@ void Radar::draw_mark(const Vector* place, uint32_t turned, uint32_t kind, float
 void Radar::draw_mark_of(RadarMark* m, uint32_t hidden) {
     const world::Local<Vector> place;
     m->get_place(&*place);
-    if (unknown_0c0 < 0) unknown_0c0 = 0;
+    if (never_negative < 0) never_negative = 0;
     if (hidden || !m->is_on_radar()) return;
     const uint32_t kind = m->kind(), turned = m->angle();
     draw_mark(&*place, turned, kind, 0);

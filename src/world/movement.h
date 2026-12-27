@@ -12,7 +12,7 @@ enum class Move : uint32_t {                               // the names are thos
 struct Contacts {                                          // what the capsule of a hero touches in this step
     uint32_t unknown_00[2];
     addr entity;                                           // the first one
-    uint32_t on_floor, at_wall, any, unknown_18, unknown_1c, unknown_20, has_normal, unknown_28[2];
+    uint32_t on_floor, at_wall, any, touches_18, touches_1c, touches_20, has_normal, unknown_28[2];
     Vec normal;                                            // of the walls that never move, their mean
     uint32_t ground;                                       // 40: 2: a slope; its normal
     uint32_t unknown_44[3];
@@ -29,14 +29,14 @@ struct Rail {                                              // ladder, rope, pole
     uint16_t is_60, is_61, is_62, is_63, is_64;            // which of its flags has made it the nearest one
     uint16_t kind;                                         // 0 if it was a flag
     addr object, mesh;
-    uint32_t unknown_18[2];
+    uint32_t padding_18[2];
     Vec first, second, direction, normal, place;           // place: the nearest one to him
 };
 static_assert(sizeof(Rail) == 0x70);
 struct WallPart {                                          // a triangle where one can hold on
     uint32_t number, kind;
     addr object;
-    uint32_t unknown_0c;
+    uint32_t padding_0c;
     Vec corners[3], normal, place;
 };
 static_assert(sizeof(WallPart) == 0x60);
@@ -66,18 +66,18 @@ struct Movement {
     Vec slide;                                             // the fall that adds up while nothing holds him
     enum Gait : uint32_t { Walks, Jogs, Runs, Stops };
     uint32_t gait, landed, unknown_018[2];                 // 10
-    Vec unknown_020, wish;                                 // wish: where the player wants to go
+    Vec cleared_020, wish;                                 // wish: where the player wants to go
     float slide_time;                                      // 40: since the last contact
-    uint32_t unknown_044, unknown_048[7], unknown_064, unknown_068[6], unknown_080, unknown_084, unknown_088[2];
+    uint32_t cleared_044, unknown_048[7], starts_at_999, unknown_068[6], cleared_080, cleared_084, unknown_088[2];
     Vec push, line;                                        // 90; line: the only direction that FallSideControl allows
-    uint32_t unknown_0b0, wall_tap;
+    uint32_t cleared_0b0, wall_tap;
     float gravity;                                         // b8: factor
     uint8_t faces_place, moves_to_place, unknown_0be[2];
     Vec wanted_place;                                      // c0
     uint32_t unknown_0d0[4];
     Teleport teleport;                                     // e0
     uint32_t unknown_130[12];
-    Vec unknown_160;                                       // of Throwback
+    Vec throwback;                                       // of Throwback
     uint32_t unknown_170[12];
     Flight flight;                                         // 1a0: of Iceman
     Contacts contacts;                                     // 280
@@ -88,21 +88,21 @@ struct Movement {
     uint32_t unknown_370[4];
     Matrix axes;                                           // 380: to the right, down, ahead
     Vec last_place, last_velocity;                         // 3c0
-    float turn_sideways, turn_down, unknown_3e8[2];        // 3e0: degrees a second
-    Vec unknown_3f0;
+    float turn_sideways, turn_down, cleared_3e8[2];        // 3e0: degrees a second
+    Vec ground_normal;
     uint32_t unknown_400[4];
-    float unknown_410[4];
-    uint32_t unknown_420[5], unknown_434, unknown_438;
+    float ones_410[4];
+    uint32_t unknown_420[5], cleared_434, cleared_438;
     float air_time, speed;                                 // 43c
     uint8_t walks, unknown_445[11];
     Rail rail;                                             // 450
-    uint32_t unknown_4c0[16];
+    uint32_t held_wall[16];
     Vec wall_normal;                                       // 500
     uint32_t unknown_510[4];
     float state_time;                                      // 520
-    uint32_t unknown_524[3], unknown_530, unknown_534[24];
-    float unknown_594;
-    uint32_t unknown_598;
+    uint32_t unknown_524[3], cleared_530, unknown_534[24];
+    float starts_at_0_4;
+    uint32_t cleared_598;
     float turn_rate;                                       // 59c
     Vec impulse;                                           // 5a0
 
@@ -111,12 +111,14 @@ struct Movement {
     static void face(Movement*, const Vec* direction);
     static x87 limit_speed(Movement*, float most);         // the speed; the square of it if it was slow enough
     static void set_axes(Movement*, const Matrix*);
+    static void place_at(Movement*, const Vec* place, const Matrix* axes); // both may be 0; he stands still
     static void set_velocity(Movement*, const Vec*);
 };
 static_assert(offsetof(Movement, teleport) == 0xe0 && offsetof(Movement, push) == 0x90 && offsetof(Movement, flight) == 0x1a0 && offsetof(Movement, contacts) == 0x280 && offsetof(Movement, state) == 0x340);
-static_assert(offsetof(Movement, axes) == 0x380 && offsetof(Movement, unknown_434) == 0x434 && offsetof(Movement, rail) == 0x450 && offsetof(Movement, wall_normal) == 0x500);
-static_assert(offsetof(Movement, state_time) == 0x520 && offsetof(Movement, unknown_594) == 0x594 && offsetof(Movement, impulse) == 0x5a0 && sizeof(Movement) == 0x5b0);
+static_assert(offsetof(Movement, axes) == 0x380 && offsetof(Movement, cleared_434) == 0x434 && offsetof(Movement, rail) == 0x450 && offsetof(Movement, wall_normal) == 0x500);
+static_assert(offsetof(Movement, state_time) == 0x520 && offsetof(Movement, starts_at_0_4) == 0x594 && offsetof(Movement, impulse) == 0x5a0 && sizeof(Movement) == 0x5b0);
 struct Stick { uint8_t unknown_00[8], pad, command, action, unknown_0b[0xf0 - 11]; float x, y; }; // commands of the player
+struct RootMotion;
 struct MovingHero {
     addr table;
     uint8_t unknown_004[0xc0 - 4];
@@ -127,7 +129,6 @@ struct MovingHero {
     struct Blows { uint32_t unknown_00[4], running; };
     Ptr<Blows> blows;                                      // 4dc
     uint8_t unknown_4e0[0xcd0 - 0x4e0];
-    struct RootMotion { uint32_t unknown_00[28]; Vec velocity; };
     Ptr<RootMotion> root_motion;                           // cd0: of the animation
     uint8_t unknown_cd4[0xd20 - 0xcd4];
     Matrix stick_axes;                                     // what the directions of the stick mean
