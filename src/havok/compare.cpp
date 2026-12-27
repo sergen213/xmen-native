@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "havok/objects.h"
 #include "havok/twin.h"
+#include "port/port.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -150,7 +151,7 @@ void compare_cast(addr world, addr asker, addr cast, Vec3 from, Vec3 to, const s
 namespace {
 struct Falling { addr body; BodyId id; bool free; Vec3 at; };
 std::vector<Falling> g_falling;
-float g_gravity = 0, g_seconds = 0;
+float g_gravity = 0, g_seconds = 0, g_contact_distance = 0;
 Vec3 cross(Vec3 a, Vec3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 Vec3 turned(addr body, Vec3 v) {                           // from the body to the world
     const Vec3 x = vec(motion_of(body) + 0x10), y = vec(motion_of(body) + 0x20), z = vec(motion_of(body) + 0x30);
@@ -183,6 +184,23 @@ void look_at_joint(addr joint) {
     const float turn = angle_round(axis, side, there);
     t.turn += beyond(j->turn, turn), t.turn_other += beyond(j->turn, -turn);
 }
+void put(addr body, const Place& p, Vec3 speed, Vec3 spin) { // wakes nobody: whether a body sleeps is still up to Havok
+    struct Columns { float x[4], y[4], z[4], at[4]; };
+    const port::Temporary<Columns> to;
+    const Quat q = p.turn;
+    *to = {{1 - 2 * (q.y * q.y + q.z * q.z), 2 * (q.x * q.y + q.z * q.w), 2 * (q.x * q.z - q.y * q.w), 0},
+           {2 * (q.x * q.y - q.z * q.w), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z + q.x * q.w), 0},
+           {2 * (q.x * q.z + q.y * q.w), 2 * (q.y * q.z - q.x * q.w), 1 - 2 * (q.x * q.x + q.y * q.y), 0},
+           {p.position.x, p.position.y, p.position.z, 1}};
+    guest::thiscall(0x6fae00, body, {guest::to_guest(&*to)});
+    struct Vector { float x, y, z, w; };
+    const port::Temporary<Vector> v;
+    const auto set = [&](uint32_t slot, Vec3 value) {
+        *v = {value.x, value.y, value.z, 0};
+        port::virtual_call<void>(guest::ptr(motion_of(body)), slot, &*v);
+    };
+    set(21, speed), set(22, spin);
+}
 struct StepTally { uint64_t bodies = 0; Vec3 drift; std::vector<float> place, turn, speed, spin; std::vector<std::pair<float, std::string>> worst; } g_flying, g_touching, g_jointed;
 } // namespace
 void take_step(addr world) {
@@ -199,11 +217,11 @@ void take_step(addr world) {
         w.set_velocity(id, speed_of(thing), spin_of(thing));
     });
 }
-void compare_step(addr world, float seconds) {
+void finish_step(addr world, float seconds, bool keep) {
     if (g_falling.empty()) return;
     World& w = twin().as_it_is();
     std::set<BodyId> touched;
-    g_gravity = ref<float>(world + 0x24), g_seconds = seconds;
+    g_gravity = ref<float>(world + 0x24), g_seconds = seconds, g_contact_distance = contact_distance_of(world);
     w.on_contact([&](const Contact& c) { touched.insert(c.first), touched.insert(c.second); });
     w.step(seconds);
     w.on_contact({});
@@ -224,6 +242,7 @@ void compare_step(addr world, float seconds) {
             if (off > 0.005f && t.worst.size() < 4000) t.worst.emplace_back(off, std::format("off {:.4f} m, moved {:.4f}: shape {:x} mass {:.2f} at {:.3f} {:.3f} {:.3f}, speed havok {:.3f} {:.3f} {:.3f} jolt {:.3f} {:.3f} {:.3f}", off,
                 distance(f.at, h.position), ref<addr>(shape_of(collidable_of(f.body))), 1 / ref<float>(motion_of(f.body) + 0xc0), h.position.x, h.position.y, h.position.z,
                 speed_of(f.body).x, speed_of(f.body).y, speed_of(f.body).z, v.x, v.y, v.z));
+            if (keep) put(f.body, p, v, s);
         }
         w.set_velocity(f.id, {}, {});
         if (f.free) w.set_motion(f.id, Motion::Moved);
@@ -245,7 +264,7 @@ void report_comparison() {
         };
         show("place m", t->place), show("turn rad", t->turn), show("speed m/s", t->speed), show("spin rad/s", t->spin);
         const float n = float(std::max<uint64_t>(t->bodies, 1));
-        text << std::format(" | mean of speed jolt - havok {:.4f} {:.4f} {:.4f}, gravity {:.3f}, step {:.5f}\n", t->drift.x / n, t->drift.y / n, t->drift.z / n, g_gravity, g_seconds);
+        text << std::format(" | mean of speed jolt - havok {:.4f} {:.4f} {:.4f}, gravity {:.3f}, step {:.5f}, contacts from {:.4f} m on\n", t->drift.x / n, t->drift.y / n, t->drift.z / n, g_gravity, g_seconds, g_contact_distance);
         std::ranges::sort(t->worst, std::greater{}, [](const auto& e) { return e.first; });
         for (size_t i = 0; i < std::min<size_t>(t->worst.size(), 10); ++i) text << "  " << t->worst[i].second << "\n";
     }
