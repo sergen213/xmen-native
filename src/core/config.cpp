@@ -67,7 +67,7 @@ struct Writer {
     }
 };
 template <class S, class V> void visit(S& s, V&& f) {
-    f("game.directory", s.game_dir); f("game.saves", s.save_dir); f("game.mods", s.mods_enabled); f("game.skip_intro", s.skip_intro);
+    f("game.directory", s.game_dir); f("game.saves", s.save_dir); f("game.mods", s.mods_enabled); f("game.skip_intro", s.skip_intro); f("game.localized_films", s.localized_films);
     f("display.renderer", s.renderer); f("display.window_mode", s.window_mode);
     f("display.width", s.width, 0, 16384); f("display.height", s.height, 0, 16384); f("display.display", s.display, 0, 64);
     f("display.vsync", s.vsync); f("display.fps_limit", s.fps_limit, 0, 1000); f("display.background_fps", s.background_fps, 1, 1000);

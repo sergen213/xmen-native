@@ -22,7 +22,6 @@ struct Cells {
     float material_rate;                          // replaces 0x4bdf174 in 0x43e0e6
     float detail_scale;                           // factor on the distance that chooses the level of detail
     float centre_shift;                           // of the interface, against the 600 units of the original
-    uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films
 };
 Cells& cells();
 template <class T> uint32_t address(T& cell) { return guest::to_guest(&cell); }
@@ -42,7 +41,7 @@ struct Options {                                  // what the hooks need of Sett
     Settings::Fov fov;
     double camera_distance = 1, draw_distance = 1, hud_scale = 1;
     int screen_shake = 100;
-    bool draw_once = false, skip_intro = false, reduced_flashing = false;
+    bool draw_once = false, skip_intro = false, localized_films = false, reduced_flashing = false;
     Subtitles subtitles = Subtitles::Game;
 };
 const Options& options();                         // as of the last pass of the main loop
@@ -52,7 +51,7 @@ void plan_loop(Plan&);
 void plan_view(Plan&);
 void plan_interface(Plan&);
 void plan_menus(Plan&);
-void plan_films(Plan&);
+void films_update();                              // in interface_update()
 void plan_state(Plan&);
 void plan_guards(Plan&);
 

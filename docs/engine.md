@@ -207,9 +207,19 @@ In memory the interface uses a property tree, not these bytes: `Saves/Profile%i/
 ## Movies
 - Start: 0x4d85e0(name, next state, ...). It checks the 44 names at 0x824df8 and that `assets\movie\<name>.sfd` exists, then enters
   state 4. A missing file or `noMovies` goes straight to the next state.
-- Each file has one MPEG-1 picture stream (640x352 at 59.94 per second) and several ADX sound streams. The language selects the sound
-  stream: English 0, French 1, Spanish 2, others 3 (0x4d8e2e).
-- The decoder runs on the main thread: 0x4b7aa0 is called once per drawn frame. There is no decoder thread.
+- Each file has one MPEG-1 picture stream (640x352, 29.97 pictures a second), ADX sound streams (stereo, 48 kHz) and texts in four
+  languages (private stream 2, tags "SUBTITLE"). The language of the game (0x8bdd5c) selects the texts: English, French, Spanish, Italian
+  are channels 0 to 3; German has none and gets English (0x4d8e2e). **It does not select the sound**: 0x44adc0 takes it and drops it. The
+  original always plays the streams c0 and c1 together. In 42 films c0 is silent and c1 to c4 are four different voices, by the order of the texts
+  English, French, Spanish and Italian (*inferred, nobody has listened to them*). `intro` has four equal streams and is therefore 6 dB
+  louder than meant.
+- `src/films` plays them with decoders of our own (`src/formats/mpeg_video.cpp`, `program_stream.cpp`) in place of the library CRI Sofdec.
+  Compared with the original on 400 pictures of `cs120`: 90.5 % of the colour values equal, 9.4 % off by 1 or 2 of 255, the worst by 8, 0.12
+  on average (another inverse cosine transform). The sound samples are equal bit by bit.
+- 0x4b7aa0 is called once per drawn picture and does all the work. The time of a film is that of its sound. The original's library decodes
+  too little sound per call to keep up below about 42 pictures a second, so films ran slower there, in lockstep (one picture for each step) at
+  73 % of their speed: `intro` 2,065 steps instead of 1,509. Ours do not depend on the number of pictures.
+- The game's slider hardly changes the volume of films: 0x4b8490 computes decibels, the library takes tenths of them. Kept.
 - 0x4d86e0 draws a black rectangle and the picture as two quads in a render callback. Size: see `docs/camera-analysis.md`.
 - Skip: button bit 0x4000 always, bit 0x80 except in "attract", from pad 0 or 1 (0x4d8ee2).
 - Subtitles go to `PauseMenu.Subtitle.text` and appear only when the profile wants them.
@@ -261,8 +271,8 @@ None of these is proven to be a crash players see.
 8. **Closing the window during the film before a mission** (seen in every run: 0x409874, null pointer). The end of the program
    (0x449ec0, 0x424d00, 0x40cb10) deletes all objects of the scene, and some of them still belong to the heap at 0x4a56800, which is
    empty by then. Whether the original also fails there was not checked.
-9. **Films in a window smaller than 640x352** stay black and never end. 0x4b7b00 creates the decoder for pictures up to the size of the
-   window (seen at 320x240). The original has no such window size.
+9. **Films in a window smaller than 640x352** stay black and never end in the original. 0x4b7b00 creates the decoder for pictures up to
+   the size of the window (seen at 320x240). The original has no such window size; our own player has no such limit.
 10. **Closing the window around a save** (proven, 0x47f0f5). The save thread (0x47f9b0, handle at 0x4a9ce78) shows "Saving Successful"
     and then looks every 16 ms for the player's answer in the queue at 0x4bdf15c. The end of the program does not wait for it: 0x47e900
     frees the save data and 0x47ec00 both queues, and the thread reads address 4. The original fails at the same address, seen under
@@ -281,7 +291,6 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x4cb0cc | an unknown level name, or `Fes.Fes`, becomes level 0, which starts the menu | level -1 would index tables (5); level 32 has no character (7) |
 | `menus::sidecar::FrontEnd` | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
 | 0x40cb10 | nothing is deleted from the scene when the program ends | objects of a heap that is gone (8) |
-| 0x4b7b0c, 0x4b7b15 | the film decoder always gets 640x480 as the largest picture | small windows (9) |
 | 0x449ec0 | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
 | 0x47f5a4 | `Data.Dat` is not deleted before a save | the host writes beside it and replaces it in one step, so a complete file is always there (11) |
 | 0x4d5d7d | a character other than 0, 2 and 7 becomes Wolverine | the same (7), for levels of others |
@@ -292,9 +301,8 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
 | `menus::options()` | canvas in the shape of the window; the front end in a 4:3 area | `docs/camera-analysis.md` |
 | 0x626c2e, 0x623d20, 0x42fbd1 | key page, mouse and start picture in a 4:3 area | the same |
-| 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
-| 0x4d85e0 | the film `intro` can be left out | setting |
-| 0x4d85bf and `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
+| `films::options()` | films keep their shape; `intro` can be left out; voices in the language of the game | the same; settings |
+| `films::options()`, `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
 | 0x48f830 | names above 127 characters are refused as a file that does not exist; `zge::open` (0x406770) does the same | both copy into 128 bytes (4) |
 | 0x47f6e1 | `Data.Dat` with a wrong size takes the way of a file that cannot be opened | the original reads from a closed file (3) |
 | 0x48fa16 | a read that waits gets a completion call that does nothing | the call would run the callback of another request (2) |

@@ -707,6 +707,11 @@ uint32_t GetDeviceID(const Guid* from, Guid* to) {
 } // namespace
 
 audio::Mixer& sound_mixer() { return mixer(); }
+audio::Mixer& running_mixer() {
+    start_output();
+    follow_clock();
+    return mixer();
+}
 void set_sound_device(const std::string& name, int channels) {
     Output& o = output();
     std::lock_guard l(o.mutex);

@@ -18,6 +18,7 @@ Options options_of(const Settings& s) {
     o.screen_shake = s.screen_shake;
     o.draw_once = s.graphics().frame_interpolation;
     o.skip_intro = s.skip_intro;
+    o.localized_films = s.localized_films;
     o.reduced_flashing = s.reduced_flashing;
     o.subtitles = s.subtitles;
     return o;
@@ -47,7 +48,6 @@ bool install(const Settings& settings, const StartOptions& start, std::string& e
     plan_view(plan);
     plan_interface(plan);
     plan_menus(plan);
-    plan_films(plan);
     plan_guards(plan);
     if (!plan.apply(error)) { log::error(log::Cat::Compat, "{}", error); return false; }
     interface_update();

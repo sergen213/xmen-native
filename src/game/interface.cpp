@@ -28,6 +28,7 @@ void interface_update() {
         g_radar_flashes.scale(options().reduced_flashing ? 1.f / 3 : 1);
     }
     menus::options().subtitles = options().subtitles == Subtitles::Game ? menus::Subtitles::AsInProfile : options().subtitles == Subtitles::On ? menus::Subtitles::On : menus::Subtitles::Off;
+    films_update();
     if (canvas == g_canvas) return;
     const Size old = std::exchange(g_canvas, canvas);
     cells().centre_shift = (canvas.width - kCanvas.width) / 2;
@@ -50,6 +51,5 @@ void interface_update() {
 void plan_interface(Plan& plan) {
     Cells& c = cells();
     plan.operand(0x4d7aa8, "d805480a8000", address(c.centre_shift)); // loading screen
-    plan.operand(0x4d8ca4, "d805480a8000", address(c.centre_shift)); // subtitles of films
 }
 } // namespace xmn::game
