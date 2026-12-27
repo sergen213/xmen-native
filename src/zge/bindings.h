@@ -23,4 +23,5 @@ std::vector<std::span<const port::Binding>> object_bindings();
 std::vector<std::span<const port::Binding>> geometry_bindings();
 std::vector<std::span<const port::Binding>> emitter_bindings();
 std::vector<std::span<const port::Binding>> material_bindings();
+std::vector<std::span<const port::Binding>> shader_bindings();
 }
