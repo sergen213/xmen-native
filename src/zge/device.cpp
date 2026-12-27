@@ -9,7 +9,7 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, SetGammaRamp = 21, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetRenderTarget = 37, GetRenderTarget = 38, SetDepthStencilSurface = 39, GetDepthStencilSurface = 40, SetTransform = 44, SetScissorRect = 75, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -81,13 +81,15 @@ void set_constants(Method method, uint32_t first, const Vector* v, uint32_t coun
 void set_vertex_constants(uint32_t first, const Vector* v, uint32_t count) { set_constants(SetVertexShaderConstantF, first, v, count); }
 void set_pixel_constants(uint32_t first, const Vector* v, uint32_t count) { set_constants(SetPixelShaderConstantF, first, v, count); }
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride) { call(DrawPrimitiveUp, primitive, count, vertices, stride); }
+bool begin_scene() { return call(BeginScene) >= 0; }
+void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
 void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count) { call(DrawPrimitive, primitive, first, count); }
 void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count) { call(DrawIndexedPrimitive, primitive, 0u, first_vertex, vertices, first_index, count); }
 void draw_indexed_from(uint32_t primitive, uint32_t vertices, uint32_t count, const uint16_t* indices, const void* data, uint32_t stride) {
     constexpr uint32_t kIndex16 = 101;
     call(DrawIndexedPrimitiveUp, primitive, 0u, vertices, count, indices, kIndex16, data, stride);
 }
-void use_simple_vertices(uint32_t format) { call(SetFvf, format); }
+void set_vertex_format(uint32_t format) { call(SetFvf, format); }
 void use_vertices(guest::addr buffer, uint32_t stride) { call(SetStreamSource, 0u, buffer, 0u, stride); }
 void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
 
@@ -95,7 +97,7 @@ void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
 namespace {
 constexpr guest::addr kOwnDevice = 0x8e0378;
 template <class... A> auto call_object(guest::addr object, uint32_t method, A... args) { return port::Original<int32_t(guest::addr, A...)>::call(ref<guest::addr>(ref<guest::addr>(object) + method * 4), port::Convention::Stdcall, object, args...); }
-enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, CreateTexture = 23, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
+enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
 } // namespace
 int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateVertexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateIndexBuffer, bytes, usage, format, pool, buffer, 0u); }
@@ -114,16 +116,45 @@ void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags) 
     call_object(buffer, Lock, offset, bytes, &*room, flags);
     return guest::ptr(*room);
 }
+void* lock(guest::addr buffer, uint32_t bytes) { return lock(buffer, 0, bytes); }
 void unlock(guest::addr buffer) { call_object(buffer, Unlock); }
 uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
-bool begin_scene() { return call(BeginScene) >= 0; }
-void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
-void set_vertex_format(uint32_t f) { call(SetFvf, f); }
+
+// ---- what is drawn into ----
+guest::addr target() {
+    const port::Temporary<guest::addr> surface;
+    call(GetRenderTarget, 0u, &*surface);
+    return *surface;
+}
+guest::addr depth_target() {
+    const port::Temporary<guest::addr> surface;
+    return call(GetDepthStencilSurface, &*surface) >= 0 ? *surface : 0;
+}
+void set_target(guest::addr surface) { call(SetRenderTarget, 0u, surface); }
+void set_depth_target(guest::addr surface) { call(SetDepthStencilSurface, surface); }
+guest::addr surface_of(guest::addr picture) {
+    constexpr uint32_t kGetSurfaceLevel = 18;
+    const port::Temporary<guest::addr> surface;
+    call_object(picture, kGetSurfaceLevel, 0u, &*surface);
+    return *surface;
+}
+Size size_of(guest::addr picture) {
+    constexpr uint32_t kGetLevelDesc = 17;
+    struct Description { uint32_t format, type, usage, pool, samples, quality; Size size; };
+    const port::Temporary<Description> d;
+    call_object(picture, kGetLevelDesc, 0u, &*d);
+    return d->size;
+}
+void set_scissor(const Rectangle& r) {
+    const port::Temporary<Rectangle> room;
+    *room = r;
+    call(SetScissorRect, &*room);
+}
+
+// ---- for the parts of the program that draw without the renderer --------------------------------------------------------------------------
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {
     constexpr uint32_t kManaged = 1;
-    call(CreateVertexBuffer, bytes, 0u, format, kManaged, buffer, 0u);
+    call_object(ref<guest::addr>(original::kDevice), CreateVertexBuffer, bytes, 0u, format, kManaged, buffer, 0u);
 }
-void set_vertices(guest::addr buffer, uint32_t stride) { call(SetStreamSource, 0u, buffer, 0u, stride); }
-void draw_buffer(uint32_t primitive, uint32_t count) { call(DrawPrimitive, primitive, 0u, count); }
 } // namespace xmn::zge::device

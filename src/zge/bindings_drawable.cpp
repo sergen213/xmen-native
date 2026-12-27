@@ -18,7 +18,11 @@ void copy_group(DrawGroup* to, const DrawGroup* from) { to->copy(from); }
 void skin(Drawable* d, const DrawGroup* g) { d->skin(g); }
 
 constexpr port::Binding kBuffers[] = {
+    function<&bits_of>(0x6206e0, "zge::bits_of"),
     function<&start_render_buffers>(0x620780, "zge::start_render_buffers"),
+    function<&end_render_buffers>(0x6207c0, "zge::end_render_buffers"),
+    function<&release_all_buffers>(0x620940, "zge::release_all_buffers"),
+    function<&create_all_buffers>(0x620a70, "zge::create_all_buffers"),
     function_std<&keep_copy>(0x6207d0, "zge::keep_copy"),
     function<&ResourceList::create_head>(0x620820, "zge::ResourceList.create_head"),
     method<plain<&ResourceList::create_node>>(0x6208b0, "zge::ResourceList.create_node"),

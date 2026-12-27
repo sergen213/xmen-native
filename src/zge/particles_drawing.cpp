@@ -204,7 +204,7 @@ void draw_as_lines(Emitter* e) {                         // from where a particl
             const uint32_t colour = byte(x87(shown) * c.w) << 24 | byte(c.x) << 16 | byte(c.y) << 8 | byte(c.z);
             const Vector &at = *place, &v = *velocity;
             *line = {{{at.x, at.y, at.z, 1, colour, 0, 0}, {v.x * seconds + at.x, v.y * seconds + at.y, v.z * seconds + at.z, 1, colour, 1, 0}}};
-            device::use_simple_vertices(kPlaceColourTexture);
+            device::set_vertex_format(kPlaceColourTexture);
             device::draw(device::Lines, 1, line->data(), sizeof(End));
         }
     }

@@ -502,6 +502,8 @@ void remove_enemies(Spawner* s) {
 int create_enemy(Spawner* s, uint32_t class_name) {
     (void)class_name;
     enum Sight : uint32_t { Calm = 1, Far, Near, Endless, Unlimited };
+    // For a new one at a given place the original leaves path, target and way unset, and Prepare asks the spawner for them only when the
+    // stack held 0 there. Ours are always 0: it always asks, so every copy of Multiple Man gets the target of its spawner.
     Local<SpawnOrder> order;
     const int result = s->call<int>(Spawner::Prepare, &*order);
     if (result != 3) return result;

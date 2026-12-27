@@ -1,6 +1,7 @@
 #pragma once
 // What is done to the finished picture of a section: bloom, which lets bright places shine, and saturation, which mixes the blurred
 // picture into the sharp one. Scripts of the director switch the bloom ("SetBloomEvent" in AnimScripts).
+#include "zge/device.h"
 #include "zge/director.h"
 
 namespace xmn::zge {
@@ -58,6 +59,10 @@ void reset_saturation(Camera*);
 int set_saturation(Camera*, uint32_t shows, uint32_t mode, uint32_t adds, uint32_t unknown, uint32_t only_blurred, uint32_t first, uint32_t second, uint32_t colour, uint8_t passes); // always 1
 void draw_saturation_once(Camera*);
 void draw_saturation(Camera*);
+struct BlurPoint { float weight, x, y; };                 // x, y: in points of the picture that is read
+// Adds the picture at all these points, each with its weight. part_x, part_y: size of a point of `from` in the target. Areas may be 0: everything.
+int blur(guest::addr target, bool by_alpha, guest::addr from, uint32_t count, const BlurPoint*, float part_x, float part_y, const device::Rectangle* to, const device::Rectangle* area, uint8_t first_replaces); // always 0
+void draw_bloom(Camera*);
 // ---- factors for all of it, from the tuning of the picture ----
 void set_saturation_colour(float);
 void set_saturation_alpha(float);
