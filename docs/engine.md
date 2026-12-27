@@ -300,7 +300,7 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
 | `menus::options()` | canvas in the shape of the window; the front end in a 4:3 area | `docs/camera-analysis.md` |
-| 0x626c2e, 0x623d20, 0x42fbd1 | key page, mouse and start picture in a 4:3 area | the same |
+| 0x623d20, 0x42fbd1 | mouse and start picture in a 4:3 area | the same |
 | `films::options()` | films keep their shape; `intro` can be left out; voices in the language of the game | the same; settings |
 | `films::options()`, `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
 | 0x48f830 | names above 127 characters are refused as a file that does not exist; `zge::open` (0x406770) does the same | both copy into 128 bytes (4) |

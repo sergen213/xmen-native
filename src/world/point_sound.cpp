@@ -1,3 +1,4 @@
+#include "world/sound_ears.h"
 #include "world/button.h"
 #include "world/level_things.h"
 #include "world/original.h"
@@ -52,8 +53,8 @@ int PointSound::message(PointSound* s, uint32_t name, void*) {
     const Vec* const where = place_of(s->source.to ? static_cast<void*>(s->source.to.get()) : s);
     port::Temporary<float> distance;
     if (old::sound_is_ready(s->sound) && s->nearest != FLT_MAX)
-        if (const addr listener = old::nearest_listener(where, &*distance)) {
-            const Vec& place = *old::place_of_listener(guest::ref<uint8_t>(listener + 0x28));
+        if (const Ears* const listener = nearest_ears(where, &*distance)) {
+            const Vec& place = *old::place_of_listener(listener->number);
             if (*distance < s->farthest) {
                 if (!(s->flags & Wanted) && !(about_length(about_length(place.x, place.y), place.z) < s->nearest)) start(s, s->flags & Flag1);
             } else if (s->source.slot.flags & 1) old::stop_point_sound(s);

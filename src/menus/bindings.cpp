@@ -250,6 +250,9 @@ std::vector<std::span<const port::Binding>> bindings() {
     std::vector<std::span<const port::Binding>> all = bindings_of_library();
     all.insert(all.end(), {kDisplays, kStart, kRadar});
     for (const auto table : bindings_of_front_end()) all.push_back(table);
+    for (const auto table : bindings_of_input()) all.push_back(table);
+    for (const auto table : bindings_of_keys()) all.push_back(table);
+    for (const auto table : bindings_of_fonts()) all.push_back(table);
     return all;
 }
 } // namespace xmn::menus

@@ -5,10 +5,10 @@
 namespace xmn::menus {
 struct Vertex {
     float x, y, z;
-    uint32_t unknown_0c;
+    uint32_t unset;
     float u, v;
     Colour colour;
-    uint32_t unknown_1c;
+    uint32_t padding;
 };
 static_assert(sizeof(Vertex) == 0x20);
 template <uint32_t Corners> struct Shape { addr material; Ptr<const Vertex> corners[Corners]; };

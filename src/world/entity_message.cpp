@@ -18,8 +18,8 @@ constexpr uint32_t kReactionMessage = 0x463b8bb;
 constexpr uint32_t kDefenceBehaviors = 0xe040;
 
 struct Mark { union { float time; addr first; }; addr fields; }; // of an animation
-struct ThrowOrder { Vec velocity, unknown_10; uint32_t unknown_20; Ptr<const char> animations[3]; uint32_t unknown_30; };
-struct VelocityOrder { Vec velocity; float time; uint32_t unknown_14; };
+struct ThrowOrder { Vec velocity, unknown_10; uint32_t unknown_20; Ptr<const char> animations[3]; uint32_t kept_by_thrown; };
+struct VelocityOrder { Vec velocity; float time; uint32_t sets_extra_flag; };
 static_assert(offsetof(ThrowOrder, animations) == 0x24 && offsetof(VelocityOrder, time) == 0x10);
 
 bool dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
@@ -49,7 +49,7 @@ uint32_t thrown(AIEntity* e, const ThrowOrder* order) {
     if (e->tasks->current == uint32_t(Task::Teleport) || dead(e)) return 1;
     const AIDefinition* const d = e->definition.get();
     for (uint32_t i = 0; i < 3; ++i) e->thrown_animations[i] = order->animations[i] ? name_hash(d->animation_set, order->animations[i].get()) : 0;
-    e->unknown_778 = order->unknown_30;
+    e->from_throw_order = order->kept_by_thrown;
     e->set_nearby_position(&order->velocity);
     e->flags_50c |= AIEntity::Thrown;
     e->landing_time = 0.100000001f;
@@ -80,17 +80,17 @@ uint32_t attack_comes(AIEntity* e, AttackNotice* attack) {
         behaviors->mask &= ~e->reaction->mask;
         e->blocking = defence;
         if (const char* const text = e->reaction ? e->reaction->message.get() : nullptr) {
-            struct Words { uint32_t name, unknown_04; addr attack; Message message; };
+            struct Words { uint32_t name, always_1; addr attack; Message message; };
             port::Temporary<Words> w;
             w->name = name_hash(0, text);
-            w->unknown_04 = 1;
+            w->always_1 = 1;
             w->attack = guest::to_guest(attack);
             w->message = {kReactionMessage, guest::to_guest(&w->name)};
             tree_message(behaviors, 0xdc2d6b5, &w->message);
         }
     }
     EntityEvent event{};
-    event.other = {attack->unknown_04};
+    event.other = {attack->other};
     tell_task(e, original::kAboutToBeAttackedEvent, event);
     return message_of_target(e, kAttackComes, attack);
 }
@@ -151,7 +151,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
         e->ordered_velocity.x = order->velocity.x, e->ordered_velocity.y = order->velocity.y, e->ordered_velocity.z = order->velocity.z;
         e->ordered_time = order->time;
         e->flags_50c = (e->flags_50c & ~AIEntity::UnknownVelocity) | AIEntity::ObeysVelocity;
-        if (order->unknown_14) e->flags_50c |= AIEntity::UnknownVelocity;
+        if (order->sets_extra_flag) e->flags_50c |= AIEntity::UnknownVelocity;
         e->set_velocity(&order->velocity, 0, 0);
         return 1;
     }

@@ -28,7 +28,7 @@ struct HealthPools {
     };
     enum Change { Multiply, Divide, Add, Subtract, Fill, Drain, Clear };
     enum class Source { None, Hero, Friend, Enemy, Dynamic = 5, Other };
-    struct Result { float amount; uint32_t unknown_04, pools; }; // pools: bits
+    struct Result { float amount; uint32_t points_lost, pools; }; // pools: bits
     struct Listeners { Ptr<addr> items; int32_t count; uint32_t room; };
     enum Kind { NoKind, Normal, Tires, Freezes };
     static constexpr uint32_t kPools = 8, kFilters = 32;

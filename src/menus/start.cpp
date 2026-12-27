@@ -61,9 +61,9 @@ void start_menus() {
     root()->load(original::common_reader(), app->pack.get(), original::kCommonScript);
     original::menus().console = {guest::to_guest(find(root(), "UI_Common.Console"))};
     original::menus().assertion = {guest::to_guest(find(root(), "UI_Common.Assert"))};
-    original::use_button_font(font_of(original::menu_library(), original::kButtonFont));
+    use_button_font(guest::ptr<Font>(font_of(original::menu_library(), original::kButtonFont)));
     close_library();
-    for (const auto& b : original::kButtonNames) original::name_button(b.name, b.number);
+    for (const auto& b : original::kButtonNames) name_button(b.name, int32_t(b.number));
 }
 void end_menus() {
     zge::use_texts(nullptr);

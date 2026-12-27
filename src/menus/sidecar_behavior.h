@@ -58,7 +58,7 @@ struct Model : Behavior<const uint8_t> { bool hear(Part*, Event*); };
 struct FullFilm : Behavior<const uint8_t> { bool hear(Part*, Event*); };
 struct WindowFilm : Behavior<const uint8_t> { bool hear(Part*, Event*); };
 struct Mesh : Behavior<const uint8_t> {
-    uint32_t unknown_08;                                    // always 0, so the original never loads what it wants to draw
+    uint32_t never_set;                                     // always 0, so the original never loads what it wants to draw
     bool hear(Part*, Event*);
 };
 struct Nothing { addr table; bool hear(Part*, Event*) { return false; } };

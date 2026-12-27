@@ -26,7 +26,7 @@ void send_event(AIEntity* entity, addr table) {
 struct Effect {
     addr table;
     uint8_t unknown_04[0x3c - 4];
-    uint32_t unknown_3c;
+    uint32_t stays;
     uint8_t unknown_40[0x94 - 0x40];
     addr model;
     void start() { port::virtual_call<void>(this, 3, 0); }
@@ -41,7 +41,7 @@ void play_ending(uint32_t name, addr running) {
     if (!definition) return;
     Effect* const e = guest::ptr<Effect>(original::construct_ending_effect(original::ending_effect_memory(0xc0), definition, 1));
     port::virtual_call<void>(e, 19, running);
-    e->unknown_3c = 0;
+    e->stays = 0;
     e->start();
 }
 // To a place further away than it can reach with one step, it walks before anything else.
@@ -88,7 +88,7 @@ int AmbushAction::start(AmbushAction* self, AIEntity* entity, MoveTask* data) {
     walk_there(entity, data);
     self->state = Walks;
     self->animation = data->animation;
-    self->idle = data->unknown_38;
+    self->idle = data->idle_animation;
     return 1;
 }
 int AmbushAction::update(AmbushAction* self, AIEntity* entity, float dt) {
@@ -101,7 +101,7 @@ int AmbushAction::update(AmbushAction* self, AIEntity* entity, float dt) {
 }
 int AmbushAction::end(AmbushAction* self, AIEntity* entity) {
     entity->tasks->clear_movers();
-    if (entity->unknown_4f0 > 0 || self->state != Waits) return 1;
+    if (entity->no_cover_time > 0 || self->state != Waits) return 1;
     void* const target = entity->target.get();
     const bool surprised = target && target_info(target_manager(), entity, target)->flags & TargetInfo::Unknown2;
     PlayTask* const t = new_play_task(0, surprised ? 0.5f : 1.0f, 1);
@@ -199,8 +199,8 @@ int BlockAction::event(BlockAction* self, AIEntity* entity, Event* e) {
         Local<Damage> damage;
         impact->animation = {text::kImpactLight.at};
         impact->death_animation = {text::kDeathLight.at};
-        impact->unknown_10 = 3;
-        impact->unknown_40 = 1;
+        impact->always_3 = 3;
+        impact->always_1 = 1;
         damage->amount = 1;
         damage->type = 1;
         damage->from = to_ptr(entity);
@@ -275,7 +275,7 @@ static bool look_at_target_flat(AIEntity* entity) {
 static void call_done(addr done, AIEntity* entity) { if (done) port::Original<void(AIEntity*)>::call(done, port::Convention::Cdecl, entity); }
 int DelayAction::start(DelayAction* self, AIEntity*, PlayTask* data) {
     self->time = data->duration;
-    self->done = data->unknown_18;
+    self->done = data->is_done;
     return 1;
 }
 int DelayAction::update(DelayAction* self, AIEntity* entity, float dt) {
@@ -370,7 +370,7 @@ int PlayAnimAction::start(PlayAnimAction* self, AIEntity* entity, PlayTask* data
     entity->turn_direction = uint32_t(Direction::None);
     self->animation = data->animation;
     self->time = data->duration;
-    self->done = data->unknown_18;
+    self->done = data->is_done;
     self->faces_target = data->face_target;
     if (data->has_place) {
         self->place[0] = data->place.x, self->place[1] = data->place.y, self->place[2] = data->place.z;
@@ -426,7 +426,7 @@ int PlayAnimAction::event(PlayAnimAction*, AIEntity* entity, Event* e) {
     case 8:
         if (Effect* const effect = new_effect(0xa35bef5)) {
             effect->model = entity->model();
-            effect->unknown_3c = 0;
+            effect->stays = 0;
             effect->start();
         }
         break;
@@ -449,12 +449,12 @@ int MagicAttackAction::start(MagicAttackAction* self, AIEntity* entity, PlayTask
     const AttackInfo* const info = find_attack(entity, data->attack);
     self->animation = info->move;
     self->time = data->duration;
-    self->unknown_30 = info->director;
-    self->unknown_34 = info->first_director;
-    self->unknown_38 = info->last_director;
+    self->director = info->director;
+    self->first_director = info->first_director;
+    self->last_director = info->last_director;
     self->attack = data->attack;
-    if (info->power == kLightning) self->power = original::construct_lightning(original::allocate(0x40), entity, self->attack, self->unknown_30, self->unknown_34);
-    else if (info->power == kQuake) self->power = original::construct_quake(original::allocate(0x50), entity, self->attack, self->unknown_30);
+    if (info->power == kLightning) self->power = original::construct_lightning(original::allocate(0x40), entity, self->attack, self->director, self->first_director);
+    else if (info->power == kQuake) self->power = original::construct_quake(original::allocate(0x50), entity, self->attack, self->director);
     self->faces_target = data->face_target;
     if (data->has_place) {
         self->place[0] = data->place.x, self->place[1] = data->place.y, self->place[2] = data->place.z;
@@ -538,7 +538,7 @@ int TeleportAction::start(TeleportAction* self, AIEntity* entity, TeleportTask* 
     self->to = data->to;
     self->place = data->extra;
     self->animation = data->animation;
-    self->near_target = data->unknown_30;
+    self->near_target = data->near_target;
     if (self->animation) entity->play(original::find_animation(self->animation), 0.1f, 4);
     else leave(self, entity);
     return 1;
@@ -607,7 +607,7 @@ void TakeDamageAction::show(TakeDamageAction* self, AIEntity* entity, Reaction* 
     }
     if (Effect* const effect = new_effect(r->effect)) {
         effect->model = entity->model();
-        effect->unknown_3c = r->effect_unknown_28 == 0;
+        effect->stays = r->effect_does_not_stay == 0;
         effect->start();
         original::attach_effect(guest::to_guest(effect), entity->model(), 0);
     }
@@ -618,7 +618,7 @@ void TakeDamageAction::show(TakeDamageAction* self, AIEntity* entity, Reaction* 
         entity->flags_504 |= AIEntity::Unknown10;
         if (Effect* const effect = new_effect(entity->call<uint32_t>(120))) {
             self->effect = guest::to_guest(effect);
-            effect->unknown_3c = 1;
+            effect->stays = 1;
             effect->model = entity->model();
             effect->start();
             entity->call<void>(119, self->effect);
@@ -686,7 +686,7 @@ int TakeDamageAction::event(TakeDamageAction* self, AIEntity*, Event* e) {
 // ---- Death
 int DeathAction::start(DeathAction* self, AIEntity* entity, TaskData*) {
     self->started = 0;
-    self->unknown_0c = (entity->flags_508 & 2) != 0;
+    self->had_flag_2 = (entity->flags_508 & 2) != 0;
     self->stay_time = entity->time_dead;
     self->fades = 0;
     if (entity->definition->name == name_hash(0, "GiaSent"))
@@ -724,5 +724,33 @@ int DeathAction::update(DeathAction* self, AIEntity* entity, float dt) {
     }
     entity->despawn(0);
     return 1;
+}
+int RagdollDeathAction::start(RagdollDeathAction* self, AIEntity* entity, TaskData* data) {
+    if (const auto* const task = reinterpret_cast<const RagdollDeathTask*>(data)) {
+        self->part = task->part;
+        self->push = task->push;
+    } else {
+        self->part = original::parts_of_model(original::skeleton_of(entity->model()));
+        self->push.x = 0, self->push.y = 1, self->push.z = 0;
+    }
+    return DeathAction::start(self, entity, data);
+}
+// Left out: with the switch "Debug.Ragdoll.HackTestGetup" the original tried to let him stand up, with places that it never set.
+int RagdollDeathAction::update(RagdollDeathAction* self, AIEntity* entity, float dt) {
+    if (!self->started) {
+        self->time = original::ragdoll_duration();
+        entity->flags_50c |= 0x20;
+        set_impulse(entity, self->part, &self->push);
+        self->started = 1;
+        self->figure = original::look_of(entity);
+    } else if (self->disappears) {
+        const x87 left = count_down(self->left, dt);
+        if (left <= 0) entity->despawn(0);
+        else original::set_opacity(self->figure, int32_t(float(left / original::ragdoll_fade_time() * 255)));
+    } else if (count_down(self->time, dt) <= 0) {
+        self->left = original::ragdoll_fade_time();
+        self->disappears = 1;
+    }
+    return 0;
 }
 } // namespace xmn::world

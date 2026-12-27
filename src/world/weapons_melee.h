@@ -19,7 +19,7 @@ struct MeleeWeapon {
     float begin_time, end_time;                            // on the clock of the owner's animation
     TouchListener listener;
     addr figure;
-    uint32_t figure_name, unknown_28, bone_name;
+    uint32_t figure_name, second_name, bone_name;
     addr instance;
     uint8_t on, unknown_35[3];
     addr phantom, world;

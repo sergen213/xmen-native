@@ -44,7 +44,7 @@ int hears_arrival(AIEntity* e, Entity* who) {
         const uint32_t animation = name_hash(e->definition->animation_set, ".startle");
         if (original::find_animation(animation)) {
             Ptr<PlayTask> task = to_ptr(new_play_task(animation, 0, 0));
-            task->unknown_18 = 0;
+            task->is_done = 0;
             add_task(e->tasks.get(), Task::Evade, task.get());
             release(task);
         }

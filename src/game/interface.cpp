@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "game/internal.h"
 #include "menus/displays.h"
+#include "world/loading_screen.h"
 #include <array>
 #include <utility>
 
@@ -33,8 +34,9 @@ void interface_update() {
     const Size old = std::exchange(g_canvas, canvas);
     cells().centre_shift = (canvas.width - kCanvas.width) / 2;
     const bool wide = canvas != kCanvas;
-    global<uint32_t>(at::wide_layout) = wide;     // the branches it selects use the numbers above; see plan_interface
+    global<uint32_t>(at::wide_layout) = wide;     // the branches it selects use the numbers above
     menus::options().canvas = {canvas.width, canvas.height};
+    world::loading_options().shift = cells().centre_shift;
     menus::options().screens = {0, 1};
     if (wide && width > 0) menus::options().screens = {float(menu.x) / float(width), float(menu.width) / float(width)};
     if (!old.width || !guest::on_guest_thread()) return;
@@ -46,10 +48,5 @@ void interface_update() {
     menus::move_parts({old.width, old.height}, menus::options().canvas);
     menus::stretch_covers();
     log::debug(log::Cat::Compat, "the display has {}x{} units for a window of {}x{}", canvas.width, canvas.height, width, height);
-}
-
-void plan_interface(Plan& plan) {
-    Cells& c = cells();
-    plan.operand(0x4d7aa8, "d805480a8000", address(c.centre_shift)); // loading screen
 }
 } // namespace xmn::game

@@ -10,25 +10,25 @@ struct FlyingSound {                                       // Sound::Source with
     SoundSlot slots[2];
     uint8_t slot_flags, unknown_11[3];
     SoundSlot more[3];
-    uint32_t unknown_2c;
-    uint8_t unknown_30, unknown_31[3];
-    uint32_t unknown_34, unknown_38[6];
-    float unknown_50;
+    uint32_t time;
+    uint8_t fade_flags, unknown_31[3];
+    uint32_t material, unknown_38[6];
+    float distance;
     uint32_t unknown_54[7];
     zge::Link link;                                        // a ring
-    uint32_t unknown_78;
+    uint32_t set;
     uint8_t flags, unknown_7d[3];                          // flags 2: plays
 
     static FlyingSound* construct(FlyingSound*);
     static void destruct(FlyingSound*);
 };
-static_assert(offsetof(FlyingSound, unknown_50) == 0x50 && offsetof(FlyingSound, link) == 0x70 && offsetof(FlyingSound, flags) == 0x7c);
+static_assert(offsetof(FlyingSound, distance) == 0x50 && offsetof(FlyingSound, link) == 0x70 && offsetof(FlyingSound, flags) == 0x7c);
 struct RayWeapon {
     addr table;
     uint32_t touches_all, shown, marks;
     Ptr<AIEntity> owner;
     float begin_time, end_time;
-    uint32_t unknown_1c, bone_name;
+    uint32_t second_name, bone_name;
     uint8_t on, unknown_25[3];
     addr figure, bone;                                     // where it begins: one of them, or half a metre below the owner's place
     Ptr<AIEntity> entity;                                  // the owner, too
@@ -61,7 +61,7 @@ struct RayWeapon {
 static_assert(sizeof(FlyingSound) == 0x80 && offsetof(RayWeapon, from) == 0x80 && offsetof(RayWeapon, first_way) == 0xe0 && offsetof(RayWeapon, beam) == 0x100);
 static_assert(offsetof(RayWeapon, goal) == 0x1a0 && offsetof(RayWeapon, sound) == 0x1b8 && offsetof(RayWeapon, beam_sound) == 0x1e0 && sizeof(RayWeapon) == 0x2e0);
 
-RayWeapon* construct_ray_weapon(RayWeapon*, uint32_t unknown_1c, uint32_t bone, RayProperties*);
+RayWeapon* construct_ray_weapon(RayWeapon*, uint32_t second_name, uint32_t bone, RayProperties*);
 void destruct_ray_weapon(RayWeapon*);
 RayWeapon* destroy_ray_weapon(RayWeapon*, uint32_t free);
 void attach_ray_weapon(RayWeapon*, AIEntity* owner);

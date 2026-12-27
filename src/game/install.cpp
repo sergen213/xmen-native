@@ -46,7 +46,6 @@ bool install(const Settings& settings, const StartOptions& start, std::string& e
     plan_state(plan);
     plan_loop(plan);
     plan_view(plan);
-    plan_interface(plan);
     plan_menus(plan);
     plan_guards(plan);
     if (!plan.apply(error)) { log::error(log::Cat::Compat, "{}", error); return false; }

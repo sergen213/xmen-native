@@ -1,3 +1,4 @@
+#include "world/figures.h"
 #include "world/character_proxy.h"
 #include "world/storm.h"
 #include "world/aiming.h"
@@ -217,7 +218,7 @@ void Storm::reset(Storm* s) {
     Local<Vec> rotation;
     old::rotation_of(&*rotation, &s->first_axes);
     set_rotation(s, &*rotation);
-    s->unknown_170[0] = 0;
+    s->cleared_170[0] = 0;
     old::storm_is_animated() = 0;
     old::storm_does() = Stands;
     old::storm_time() = 1;
@@ -384,7 +385,7 @@ int StormSpawn::spawn(StormSpawn* spawn) {
     };
     addr figure = old::find_figure(kFigure, 0, 0);
     if (!figure) {
-        figure = old::load_figure(text::kNpcFile, kFigure, kFigure, 0);
+        figure = load_figure(text::kNpcFile, kFigure, kFigure, 0);
         old::set_bone_name(old::skeleton_of(figure), 0, kFigure);
         place_in_world(figure, 0);
     }

@@ -66,7 +66,7 @@ struct RayProperties : WeaponProperties {
 static_assert(sizeof(WeaponProperties) == 0x50 && sizeof(GunProperties) == 0xa0 && sizeof(RayProperties) == 0x130);
 static_assert(offsetof(GunProperties, hit_director) == 0x84 && offsetof(RayProperties, beam_length) == 0xf4 && offsetof(RayProperties, projectile_sounds) == 0x11c);
 
-struct SceneAsset { char text[0x20]; uint8_t loaded; uint32_t name, unknown_28; };
+struct SceneAsset { char text[0x20]; uint8_t loaded; uint32_t name, cleared_28; };
 struct WeaponType {
     char text[0x20];
     uint8_t loaded;

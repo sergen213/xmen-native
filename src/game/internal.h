@@ -49,7 +49,6 @@ const Options& options();                         // as of the last pass of the 
 // Each part adds its changes to the plan and may be called once per pass, step or picture.
 void plan_loop(Plan&);
 void plan_view(Plan&);
-void plan_interface(Plan&);
 void plan_menus(Plan&);
 void films_update();                              // in interface_update()
 void plan_state(Plan&);
@@ -65,7 +64,6 @@ struct ViewForPicture {
     bool moved = false;
 };
 void frame_hook_install();
-void place_menu_draws(d3d9::Frame&);
 void interface_update();                          // the window or a setting may have changed
 void state_step();
 void physics_probe_step();                        // measures Jolt against Havok; does nothing without XMN_PHYSICS_PROBE
