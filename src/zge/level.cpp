@@ -65,7 +65,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     g->unknown_68 = ptr_to(create_array(128));
     g->geometries = ptr_to(create_array(256));
     g->objects = ptr_to(create_array(1024));
-    g->unknown_64 = ptr_to(create_array(512));
+    g->textures = ptr_to(create_array(512));
     g->sector_pool = {guest::to_guest(create_pool(0x60, 1024, 0, 0, 0))};
     ref<Ptr<LevelGrid>>(original::kLevelGrid) = ptr_to(g);
     create_sectors(g);
