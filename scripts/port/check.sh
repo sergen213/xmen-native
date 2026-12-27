@@ -21,6 +21,9 @@ fi
 export XMN XMN_PORT=$mode XMN_GAME_DIR=${XMN_GAME_DIR:-$root/.local/game/X-Men}
 [[ ! -e $out ]] || { echo "$out exists already" >&2; exit 2; }
 mkdir -p "$out"
+# "SAME" looks alike when only some functions ran, so a limited run says so at the start and at the end.
+limit=$(for v in XMN_PORT_ONLY XMN_PORT_SKIP; do [[ -z ${!v-} ]] || echo "LIMITED: $v names $(tr ',' '\n' <<< "${!v}" | grep -c .) functions; this is no proof of the whole"; done)
+[[ $mode == original || -z $limit ]] || echo "$limit" >&2
 slot=(); ! command -v cpu-slot > /dev/null || slot=(cpu-slot)
 play() { # name start finish previous
     local want= got parts=("$2" "$1" "$3" arrive)
@@ -57,4 +60,5 @@ cat "$out/missing.txt" >> "$out/result.txt"
 cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"=");split($10,g,"=");split($12,v,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2];G[k]+=g[2];V[k]+=v[2]}
     END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k],"garbage="G[k],"device="V[k]}' | sort > "$out/functions.txt"
 echo "$(wc -l < "$out/functions.txt") functions, compared $(grep -vc 'compared=0 ' "$out/functions.txt" || true), different $(grep -vc 'different=0 ' "$out/functions.txt" || true)"
+[[ $mode == original || -z $limit ]] || echo "$limit" >&2
 grep -q . "$out/result.txt" && ! grep -q '^DIFFERENT' "$out/result.txt"

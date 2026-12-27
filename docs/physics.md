@@ -174,3 +174,14 @@ runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e
 Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
 2. Areas in Jolt, strict check as for casts. 3. Own shape and body objects, then the step with contact events and sleep.
 4. The twin and `src/havok` go away.
+
+### Areas and lists of phantoms (read on 27 December 2026, nothing written yet)
+- An area (0x6fb720) and a phantom with a shape (0x6fa350, and the caching kind) keep a list of the things whose boxes overlap theirs. Shapes are not asked:
+  only boxes, which the shape gives for its place, wider by half the contact distance (0x6fc490, 0x6fc4f0), and for a cast along the whole way (0x6fd8f0).
+- All of them go through one function, 0x6f5b90: it hands the new box to the broad phase at +0x64 of the world, gets the pairs that begin and end, takes out those
+  that both lists name (0x774680), asks the filter for new pairs (0x774530), then tells the phantom and its listeners.
+- While the world is locked (+0x88, +0x8c) the change is put into a queue and made afterwards. That order is behaviour.
+- A ray through an area (0x6fb480) asks every shape on the list, from the first to the last.
+- So our own version needs no shapes of Jolt, but the same boxes, the same pairs and the same order of the list.
+- First step: compute the overlaps ourselves beside Havok, after every call of 0x6f5b90, and compare the lists of all missions. Open: how Havok rounds the
+  boxes in its broad phase, and when the boxes of bodies are brought up to date in a step.
