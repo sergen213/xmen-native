@@ -358,7 +358,7 @@ FigureLoader* FigureLoader::construct(FigureLoader* f, Spawner* s, uint32_t name
     f->memory = {};
     f->size = 0;
     f->table = old::kFigureLoaderTable;
-    old::construct_catalog(f->library, old::kLibraryWasRead, f);
+    Catalog::construct(&f->library, old::kLibraryWasRead, guest::to_guest(f));
     f->parts_done = 0;
     f->table = old::kMobileFigureLoaderTable;
     return f;
@@ -366,7 +366,7 @@ FigureLoader* FigureLoader::construct(FigureLoader* f, Spawner* s, uint32_t name
 void FigureLoader::destruct(FigureLoader* f) {
     f->table = old::kFigureLoaderTable;
     if (f->memory) zge::engine_heap().release(guest::ptr(f->memory.value));
-    old::destruct_catalog(f->library);
+    Catalog::destruct(&f->library);
 }
 namespace {
 FigureLoader* destroy(FigureLoader* f, addr table, uint32_t with_memory) {

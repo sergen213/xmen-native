@@ -1,6 +1,7 @@
 #include "port/port.h"
 #include "core/log.h"
 #include "port/device_calls.h"
+#include "port/sound_calls.h"
 #include "port/journal.h"
 #include "runtime/internal.h"
 #include <algorithm>
@@ -28,7 +29,7 @@ struct Entry {
     bool original_only = false;                            // watched, but XMN_PORT_ONLY leaves it out: its C++ function never runs
     bool wrong_stack = false;                              // it removes another number of arguments than the binding says
     uint32_t running = 0;                                  // how often the original is on the stack
-    uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0, device_calls = 0;
+    uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0, device_calls = 0, sound_calls = 0;
     std::string first_outside;
     uint64_t answers = 0, yes = 0, no = 0;                 // only without a declared result: runs of the original, and al after them
     uint32_t changed = 0;                                  // registers that the original changed although they are no declared result; bits as in At
@@ -81,7 +82,7 @@ bool changed(addr where) {
     return module_at(where + 5 + ref<uint32_t>(where + 1)) != module_at(where);
 }
 void on_host_call(const char* name) {
-    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase == Phase::None || harmless(name) || g_names.contains(name) || device_calls::writes_down(name)) return;
+    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase == Phase::None || harmless(name) || g_names.contains(name) || device_calls::writes_down(name) || sound_calls::takes_part(name)) return;
     if (g_phase == Phase::Native) {
         if (!g_comparison->extra) g_comparison->extra = name;
         return;
@@ -90,6 +91,7 @@ void on_host_call(const char* name) {
     Journal::stop();
     g_phase = Phase::None;
     device_calls::finish();
+    sound_calls::finish();
     g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
 }
 
@@ -230,7 +232,8 @@ void check(Call& c) {
     const uint32_t old_bytes = std::min(kOldStack, unused.last - unused.first);
     std::memcpy(old_stack, ptr(unused.last - old_bytes), old_bytes);
     device_calls::begin();
-    if (!Journal::begin(unused)) { g_phase = Phase::None; device_calls::finish(); g_checking = nullptr; run_native(st0); return; }
+    sound_calls::begin();
+    if (!Journal::begin(unused)) { g_phase = Phase::None; device_calls::finish(); sound_calls::finish(); g_checking = nullptr; run_native(st0); return; }
     CpuState f = before;
     run_original(e, c, f, st0);
     const Outcome first = outcome(e.binding, f.r, f.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
@@ -248,6 +251,7 @@ void check(Call& c) {
     std::memcpy(ptr(unused.last - old_bytes), old_stack, old_bytes);
     g_garbage = 0;
     device_calls::second();
+    sound_calls::second();
     g_phase = Phase::Native;
     run_native(st0);
     const Outcome second = outcome(e.binding, c.r, c.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
@@ -258,8 +262,12 @@ void check(Call& c) {
     // Does the original repeat these words when its stack lies elsewhere and holds other garbage? The alignment changes, too: functions
     // that align their stack then find other places. Only the original can excuse a word. The new function is run again as a hint.
     bool unsteady = false;
-    std::optional<std::string> device = foreign ? std::nullopt : device_calls::difference();
-    for (uint32_t i = 0; (!memory.empty() || device) && i < 6; ++i) {
+    const auto calls_differ = [] {
+        auto text = device_calls::difference();
+        return text ? text : sound_calls::difference();
+    };
+    std::optional<std::string> device = foreign ? std::nullopt : calls_differ();
+    for (uint32_t i = 0; (!memory.empty() || device) && i < 7; ++i) {
         const uint32_t shift = (i / 2 + 1) * 0x1234;
         const bool original = i % 2 == 0;
         Journal::restart();
@@ -268,9 +276,10 @@ void check(Call& c) {
         std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
         push_stack(shift);
         const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
-        g_fill = int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0
+        g_fill = i == 6 ? 0 : int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0. Once 0: "if (!name) name = ..." on a name that was never set
         std::memset(ptr(bottom), g_fill, top - bottom);
         device_calls::again();
+        sound_calls::again();
         g_phase = original ? Phase::Original : Phase::Native;
         f = before;
         original ? run_original(e, c, f, st0) : run_native(st0);
@@ -281,20 +290,22 @@ void check(Call& c) {
         std::unordered_set<addr> words;                    // garbage comes in words, and one of its bytes may be equal by chance
         for (const Difference& d : memory) if (ref<uint8_t>(d.at) != (original ? d.original : d.native)) words.insert(d.at / 4);
         if (original) {
-            g_garbage += std::erase_if(memory, [&](const Difference& d) { return words.contains(d.at / 4); }) + device_calls::excuse();
-            device = device_calls::difference();
+            g_garbage += std::erase_if(memory, [&](const Difference& d) { return words.contains(d.at / 4); }) + device_calls::excuse() + sound_calls::excuse();
+            device = calls_differ();
         } else unsteady |= !words.empty();
     }
     unsteady &= !memory.empty();
     Journal::finish();
     restore_heap(heap_after);
     device_calls::finish();
+    sound_calls::finish();
     std::memcpy(ptr(unused.last - old_bytes), first_stack, old_bytes); // the game goes on as after the original: it reads leftovers
     if (foreign) ++e.foreign;
     else {
         ++e.compared;
         e.garbage += g_garbage;
         e.device_calls += device_calls::count();
+        e.sound_calls += sound_calls::count();
         if (!same(e.binding.result, first, second) || !memory.empty() || comparison.extra || device) tell(e, c, first, second, memory, comparison.extra, device, unsteady);
     }
     g_checking = nullptr;
@@ -408,13 +419,14 @@ Total report() {
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
         if (e.original_only) continue;
-        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s device=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s device=%llu sound=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), static_cast<unsigned long long>(e.device_calls), e.first_outside.c_str());
+            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), static_cast<unsigned long long>(e.device_calls), static_cast<unsigned long long>(e.sound_calls), e.first_outside.c_str());
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;
         t.compared += e.compared > 0;
         t.device_calls += e.device_calls;
+        t.sound_calls += e.sound_calls;
         t.different += e.different > 0;
         t.never_compared += e.compared == 0;
         t.never_called += e.calls == 0;
@@ -430,7 +442,7 @@ Total report() {
     }
     if (f) std::fclose(f);
     if (mode_from_environment() == Mode::Check)
-        log::info(log::Cat::Compat, "rewritten functions: {}, compared with the original: {}, different: {}, never compared: {}, of these never called: {}; device calls compared: {}", t.functions, t.compared, t.different, t.never_compared, t.never_called, t.device_calls);
+        log::info(log::Cat::Compat, "rewritten functions: {}, compared with the original: {}, different: {}, never compared: {}, of these never called: {}; device calls compared: {}, sound calls: {}", t.functions, t.compared, t.different, t.never_compared, t.never_called, t.device_calls, t.sound_calls);
     return t;
 }
 } // namespace xmn::port
