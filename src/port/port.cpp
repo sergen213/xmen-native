@@ -30,6 +30,7 @@ struct Entry {
     bool wrong_stack = false;                              // it removes another number of arguments than the binding says
     uint32_t running = 0;                                  // how often the original is on the stack
     uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0, device_calls = 0, sound_calls = 0;
+    uint64_t depth = 0;                                    // bytes that the original writes the same when it runs a little deeper
     std::string first_outside;
     uint64_t answers = 0, yes = 0, no = 0;                 // only without a declared result: runs of the original, and al after them
     uint32_t changed = 0;                                  // registers that the original changed although they are no declared result; bits as in At
@@ -294,6 +295,28 @@ void check(Call& c) {
             device = calls_differ();
         } else unsteady |= !words.empty();
     }
+    // A word may also depend on one particular leftover, which no filling imitates. The new function is entered at another depth and so
+    // finds other leftovers. Excused only if the original, a little deeper above the same leftovers, writes exactly what the new one wrote.
+    for (uint32_t shift = 4; !memory.empty() && !device && shift <= 0x200; shift += 4) {
+        Journal::restart();
+        restore_heap(heap);
+        std::memcpy(&c.r, &before.r, offsetof(Regs, esp));
+        std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
+        std::memcpy(ptr(unused.last - old_bytes), old_stack, old_bytes);
+        push_stack(shift);
+        device_calls::again();
+        sound_calls::again();
+        g_phase = Phase::Original;
+        f = before;
+        run_original(e, c, f, st0);
+        g_phase = Phase::None;
+        if (e.binding.gives == At::St0) detail::pop_x87();
+        pop_stack(shift);
+        if (!std::ranges::all_of(memory, [](const Difference& d) { return ref<uint8_t>(d.at) == d.native; })) continue;
+        if (!e.depth) log::info(log::Cat::Compat, "{}, call {}: the original writes {} bytes as the new function does when it runs {:#x} bytes deeper", e.name.data(), e.calls, memory.size(), shift);
+        e.depth += memory.size();
+        memory.clear();
+    }
     unsteady &= !memory.empty();
     Journal::finish();
     restore_heap(heap_after);
@@ -419,9 +442,9 @@ Total report() {
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
         if (e.original_only) continue;
-        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s device=%llu sound=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s device=%llu sound=%llu depth=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), static_cast<unsigned long long>(e.device_calls), static_cast<unsigned long long>(e.sound_calls), e.first_outside.c_str());
+            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), static_cast<unsigned long long>(e.device_calls), static_cast<unsigned long long>(e.sound_calls), static_cast<unsigned long long>(e.depth), e.first_outside.c_str());
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;
         t.compared += e.compared > 0;
