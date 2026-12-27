@@ -83,7 +83,7 @@ Bomb* Bomb::construct(uint32_t button_name, uint32_t trigger_name, uint32_t near
         const void* const definition = original::find_director(kScenes[i]);
         if (!definition) continue;
         s.scene = keep(new_director(definition));
-        s.scene->unknown_3c = 1;
+        s.scene->is_kept = 1;
         s.scene->model = object->model();
         s.scene->attach(guest::to_guest(main_scene.get()));
     }
@@ -220,15 +220,15 @@ void BridgeA::reset_level() {
     static_cast<Group*>(require_entity(kFirstGroup, Kind::Group))->reset();
     play("ResetLevel"_id);
     for (const auto& b : bombs) {
-        if (b->object) as<AnimatedObject>(b->object.get())->unknown_3c = 0;
+        if (b->object) as<AnimatedObject>(b->object.get())->own_sound = 0;
         for (const auto& s : b->spawns)
             if (s) s->receive("Reset"_id);
         b->become(Bomb::Off, false);
     }
     auto& p = progress();
-    for (uint32_t w = 0; w < 6; ++w) p.almost_said[w] = p.unknown_00[w] = p.activated[w] = p.times_up[w] = 0;
-    p.hero_dead = p.unknown_64 = p.wave_two_said = 0;
-    exploded = disarmed = unknown_50 = 0;
+    for (uint32_t w = 0; w < 6; ++w) p.almost_said[w] = p.cleared_00[w] = p.activated[w] = p.times_up[w] = 0;
+    p.hero_dead = p.cleared_64 = p.wave_two_said = 0;
+    exploded = disarmed = cleared_50 = 0;
     if (p.explosions_scene) end(p.explosions_scene);
     go(0);
 }
@@ -314,7 +314,7 @@ bool BridgeA::first_fight(const Notice& n) {
         call_later(BridgeTuning::first_wave, "SpawnFirstWave"_id);
         play_later(BridgeTuning::first_wave, "BeforeFirstWaveVO"_id);
         listen_to_group(kFirstGroup);
-        unknown_50 = 0;
+        cleared_50 = 0;
         return true;
     case Event::Report:
         if (n.name != report::member_removed) return false;
@@ -422,7 +422,7 @@ void PlacedBomb::show_state() {
         Director* const made = new_director(original::find_director(kScenes[state]));
         scenes[state] = keep(made);
         made->model = object->model();
-        made->unknown_3c = 1;
+        made->is_kept = 1;
         if (scenes[0]) made->attach(guest::to_guest(scenes[0].get()));
     }
     scenes[state]->start();
@@ -458,7 +458,7 @@ void prepare_bombs(uint32_t again) {
         if (again && b.scenes[0]) original::end_director(b.scenes[0].get());
         b.scenes[0] = keep(new_director(definition));
         b.scenes[0]->model = b.object->model();
-        b.scenes[0]->unknown_3c = 1;
+        b.scenes[0]->is_kept = 1;
         b.scenes[0]->start();
         for (auto& scene : std::span(b.scenes).subspan(1)) {
             if (again && scene) original::end_director(scene.get());
@@ -474,7 +474,7 @@ uint32_t look_for_multiple_man(Fighter* f) {
 }
 void BridgeB::forget_progress() {
     auto& p = fight();
-    p.taunts = p.unknown_0c = p.unknown_10 = p.clones_explained = 0;
+    p.taunts = p.cleared_0c = p.cleared_10 = p.clones_explained = 0;
     p.taunts_wanted = random_below(FightTuning::taunts_max - FightTuning::taunts_min) + FightTuning::taunts_min;
 }
 bool BridgeB::reported(const Notice& n) {

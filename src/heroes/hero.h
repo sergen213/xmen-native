@@ -12,8 +12,8 @@ enum class Who : uint32_t { Wolverine = 0, Nightcrawler = 2, Iceman = 7 };
 
 // Moves a hero against the world.
 struct Mover {
-    uint8_t unknown_000[0x298];
-    uint32_t unknown_298, unknown_29c, unknown_2a0;
+    uint8_t unknown_000[0x124], teleport_flags, unknown_125[0x298 - 0x125]; // 124: of the teleport: bit 0: it touches nothing
+    uint32_t at_wall, has_met, unknown_2a0;
     uint8_t unknown_2a4[0x340 - 0x2a4];
     uint32_t state, previous_state;                // 340: walking, in the air and so on
     uint8_t unknown_348[8];
@@ -21,9 +21,9 @@ struct Mover {
     uint8_t unknown_370[0x10];
     Matrix axes;                                   // 380: to the right, down, ahead
     uint8_t unknown_3c0[0x10];
-    Vector unknown_3d0;
+    Vector last_velocity;
 };
-static_assert(offsetof(Mover, state) == 0x340 && offsetof(Mover, axes) == 0x380 && offsetof(Mover, unknown_3d0) == 0x3d0);
+static_assert(offsetof(Mover, state) == 0x340 && offsetof(Mover, axes) == 0x380 && offsetof(Mover, last_velocity) == 0x3d0);
 
 // What has hit him in this step, at +300 of the mover. The places are added and divided by the count.
 struct Blow {
@@ -49,7 +49,7 @@ enum class Power : uint32_t { Teleport = 0, RelocatingAttack = 2, Heal = 3, Heal
 
 struct Hero : Entity {
     static constexpr Kind kind = Kind::Character;
-    enum Flag : uint32_t { Unknown1 = 1, Unknown2 = 2, Moved = 0x10 }; // Moved: put somewhere since the last step
+    enum Flag : uint32_t { Flag1 = 1, Flag2 = 2, Moved = 0x10 }; // Moved: put somewhere since the last step
     uint8_t unknown_010[0x18];
     Health health;                            // 28
     uint8_t unknown_02c[0xc0 - 0x2c];
@@ -60,11 +60,11 @@ struct Hero : Entity {
     Ptr<Commands> commands;                        // d4
     float health_now;                              // d8
     uint8_t unknown_0dc[0x4dc - 0xdc];
-    Ptr<uint32_t> unknown_4dc;
+    Ptr<uint32_t> blow_state;
     float blow_damage;                             // 4e0: of the blow that is running
     uint32_t blow_is_heavy;                        // 0 or 1
     uint8_t unknown_4e8[0x14];
-    uint32_t unknown_4fc, unknown_500;             // both for AttackInfo
+    uint32_t blow_name, blow_reaction;         // both for AttackInfo
     uint8_t unknown_504[4];
     uint32_t throws, throw_behaviour;              // 508: 0, 1: forwards, 2: upwards
     uint8_t shakes_camera, unknown_511[3];
@@ -72,15 +72,15 @@ struct Hero : Entity {
     float reach;
     uint32_t only_victim;                          // 51c: 0: everybody
     uint8_t unknown_520[8];
-    uint32_t unknown_528, sphere_size, unknown_530;
-    uint32_t unknown_534, unknown_538;
+    uint32_t counts_one_more, sphere_size, shakes_at_walls;
+    uint32_t limbs_that_wait, swinging_limbs;
     uint8_t unknown_53c[4];
     struct Swing { Vector last; uint32_t valid; uint8_t unknown_14[0xc]; } swings[7]; // 540: of each limb
     HitList hits[7];                               // 620
-    uint32_t unknown_ccc, unknown_cd0, unknown_cd4;
-    uint32_t unknown_cd8[6], unknown_count;        // cd8: addresses
-    Ptr<uint8_t> body, unknown_cf8;                // cf4: rigid body of the physics
-    uint32_t unknown_cfc;
+    uint32_t last_swing_missed, root_motion, set_only_cd4;
+    uint32_t listed[6], listed_count;        // cd8: addresses
+    Ptr<uint8_t> body, capsule_shape;                // cf4: rigid body of the physics
+    uint32_t bone_pairs;
     uint8_t unknown_d00[0x20];
     Matrix remembered_axes;                        // d20
     uint8_t unknown_d60[4];
@@ -91,7 +91,7 @@ struct Hero : Entity {
     uint32_t invincible;                           // d74: his health does not fall
     uint8_t unknown_d78[0xd84 - 0xd78];
     uint32_t start_place;                          // where a new attempt begins; name
-    uint32_t unknown_d88;
+    uint32_t passes_phantoms;
     uint32_t allowed;                              // d8c: bits of Power
     uint32_t used;                                 // d90: bits of Power since the mission has cleared them
 
@@ -133,16 +133,16 @@ struct Hero : Entity {
 
     // ---- animation, attacks
     void between_hands(Vector* to);
-    uint32_t play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t unknown_4, uint32_t unknown_5, uint32_t layer, float skip);
+    uint32_t play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t stepped, uint32_t context, uint32_t layer, float skip);
     uint32_t advance_animation(float seconds);
-    void unknown_67();
+    void stop_moving();
     void read_bones();
     void forget_hits();
     uint32_t was_hit(uint32_t list, uint32_t victim);
     void add_hit(uint32_t list, uint32_t victim);
-    void forget_unknown_534();
-    void remove_unknown_cd8(uint32_t);
-    void set_unknown_2(uint32_t);
+    void forget_limbs();
+    void remove_listed(uint32_t);
+    void set_flag_2(uint32_t);
     void reset_attacks();
     uint32_t receive_message(uint32_t message, const port::addr* arguments);
     void cancel_commands();
@@ -154,8 +154,8 @@ struct Hero : Entity {
     x87 cooldown();                                // Nightcrawler: milliseconds until he can disappear again
     bool teleporting();                            // Nightcrawler
 };
-static_assert(offsetof(Hero, health) == 0x28 && offsetof(Hero, who) == 0xc0 && offsetof(Hero, unknown_534) == 0x534 && offsetof(Hero, hits) == 0x620);
-static_assert(offsetof(Hero, unknown_ccc) == 0xccc && offsetof(Hero, body) == 0xcf4 && offsetof(Hero, remembered_axes) == 0xd20 && offsetof(Hero, used) == 0xd90);
+static_assert(offsetof(Hero, health) == 0x28 && offsetof(Hero, who) == 0xc0 && offsetof(Hero, limbs_that_wait) == 0x534 && offsetof(Hero, hits) == 0x620);
+static_assert(offsetof(Hero, last_swing_missed) == 0xccc && offsetof(Hero, body) == 0xcf4 && offsetof(Hero, remembered_axes) == 0xd20 && offsetof(Hero, used) == 0xd90);
 
 // A zeroed object on the stack of the game, for code that loads it with movaps.
 template <class T> class StackObject {

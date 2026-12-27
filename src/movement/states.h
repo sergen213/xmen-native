@@ -20,7 +20,7 @@ struct InAirState : State {
 };
 struct OnGroundState : State {
     float gain, most_acceleration;
-    uint8_t follows_ground, unknown_11, unknown_12;
+    uint8_t follows_ground, set_only_11, set_only_12;
     OnGroundState* construct();
 };
 struct States : Counted {

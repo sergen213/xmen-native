@@ -12,8 +12,8 @@ static_assert(sizeof(Corner) == 0x20);
 struct CornerRange {                               // two parts when it goes over the end of the ring
     Ptr<Corner> data;
     uint32_t count;
-    Ptr<Corner> data_2;
-    uint32_t count_2, parts, first, total;         // first: index in the ring
+    Ptr<Corner> rest;
+    uint32_t rest_count, parts, first, total;         // first: index in the ring
     Corner* at(uint32_t i) const;                  // beyond the end: the last one
     void add(const CornerRange*);                  // that lies behind it
 };

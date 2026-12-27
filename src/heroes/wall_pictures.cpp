@@ -26,11 +26,11 @@ void release_buffers(Patch* p) {
 Corner* CornerRange::at(uint32_t i) const {
     if (!parts) return nullptr;
     if (parts == 1) return data.get() + (i < count ? i : count - 1);
-    return i < count ? data.get() + i : data_2.get() + (i - count < count_2 ? i - count : count_2 - 1);
+    return i < count ? data.get() + i : rest.get() + (i - count < rest_count ? i - count : rest_count - 1);
 }
 void CornerRange::add(const CornerRange* o) {
     constexpr uint32_t kBoth = 2;
-    if (parts == kBoth) count_2 += o->count;
+    if (parts == kBoth) rest_count += o->count;
     else {
         count = parts == 1 ? count + o->count : o->count;
         if (parts != 1) {
@@ -40,8 +40,8 @@ void CornerRange::add(const CornerRange* o) {
         }
         if (o->parts == kBoth) {
             parts = kBoth;
-            count_2 = o->count_2;
-            data_2 = o->data_2;
+            rest_count = o->rest_count;
+            rest = o->rest;
         }
     }
     total += o->total;
@@ -60,8 +60,8 @@ bool CornerRing::take(uint32_t wanted, CornerRange* to) {
     to->count = wraps ? size - next : wanted;
     to->parts = wraps ? 2 : 1;
     if (wraps) {
-        to->count_2 = after;
-        to->data_2 = data;
+        to->rest_count = after;
+        to->rest = data;
     }
     next = after;
     to->total = wanted;
@@ -472,8 +472,8 @@ Patch* lay_patch(uint8_t* shape, const Matrix* frame, const WallPicture* w, cons
     p->seconds = w->seconds;
     p->alpha = w->color[3];
     p->flags = (p->flags & kKeptFlags) | kUsualFlags;
-    if (w->unknown_1c) {
-        take_patch_over(guest::ptr<void>(w->unknown_1c), p);
+    if (w->taken_over) {
+        take_patch_over(guest::ptr<void>(w->taken_over), p);
         p->seconds = 0;
     }
     free_array(*keys);

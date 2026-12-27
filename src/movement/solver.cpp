@@ -256,7 +256,7 @@ void solve(const SolverInput* in, SolverOutput* out) {
     s.out = {guest::to_guest(out)};
     SurfaceTouch* const touches = out->touches.get();
     for (int32_t i = 0; i < in->count; ++i) {
-        touches[i].is_touched = touches[i].unknown_01 = 0;
+        touches[i].is_touched = touches[i].set_only_01 = 0;
         touches[i].seconds = touches[i].extra_distance = 0;
         touches[i].dropped = 0;
     }

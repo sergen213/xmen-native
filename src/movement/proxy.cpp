@@ -255,7 +255,7 @@ bool Proxy::add_wall(int32_t of, const Vector* up, float steepest, Array<Surface
     const float upwards = float(dot_zyx((*all)[of].plane, *up));
     if (!(upwards > kUpwards) || !(upwards < steepest)) return false;
     Surface& wall = all->add();
-    std::memcpy(static_cast<void*>(&wall), &(*all)[of], offsetof(Surface, unknown_34));
+    std::memcpy(static_cast<void*>(&wall), &(*all)[of], offsetof(Surface, unused));
     add_scaled(&wall.plane, *up, -x87(upwards));
     scale(&wall.plane, inverse_length(x87(wall.plane.z) * wall.plane.z + x87(wall.plane.y) * wall.plane.y + x87(wall.plane.x) * wall.plane.x));
     return true;

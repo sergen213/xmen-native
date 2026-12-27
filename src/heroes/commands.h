@@ -19,7 +19,7 @@ struct Commands {
     static constexpr uint32_t kLevels = 6, kButtons = 37, kDirections = 8;
     enum Command : uint8_t { Moving = 0, Dying = 9 };
     enum Action : uint8_t { InAir = 10 };          // of Moving
-    enum Flag : uint32_t { KeepsDirection = 1, NewDirection = 2, Unknown10 = 0x10, ForgetsDirections = 0x20, ForgetsButtons = 0x40 };
+    enum Flag : uint32_t { KeepsDirection = 1, NewDirection = 2, KeepsStickMeaning = 0x10, ForgetsDirections = 0x20, ForgetsButtons = 0x40 };
     static constexpr uint8_t kDying = Dying;
     // From the whole to the part. Every number means something else for each number before it.
     struct Doing { uint8_t at[kLevels]; };
@@ -40,13 +40,13 @@ struct Commands {
     float held_since[kButtons][kDirections];       // 108: how long each button is as it is, how long it was as before, and so on
     uint32_t direction;                            // 5a8: of the stick; 0: none, 1 to 8: ahead, then in eighths
     uint32_t directions[kDirections];              // the last ones, new ones first
-    float since_direction[kDirections], unknown_5ec[kDirections]; // 5cc
+    float since_direction[kDirections], since_new_direction[kDirections]; // 5cc
     float still_since;                             // 60c: seconds since the stick has gone back to the middle
     uint8_t direction_count, unknown_611[3];
     uint32_t flags;                                // 614
     int16_t camera_angle, unknown_61a;
     Button buttons[kButtons];                      // 61c
-    uint32_t unknown_744;
+    uint32_t set_only_744;
 
     Doing& doing() { return guest::ref<Doing>(guest::to_guest(&current)); }
     Mover& mover();

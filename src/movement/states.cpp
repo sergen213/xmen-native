@@ -24,7 +24,7 @@ OnGroundState* OnGroundState::construct() {
     gain = 1;
     most_acceleration = 10;
     follows_ground = 1;
-    unknown_11 = unknown_12 = 0;
+    set_only_11 = set_only_12 = 0;
     return begin(this, kOnGroundTable);
 }
 void set_number(void* object, float v) { guest::ref<float>(guest::to_guest(object) + 0xc) = v; }

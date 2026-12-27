@@ -25,7 +25,7 @@ bool lets_camera_through(uint32_t data_of_object) {
 struct SphereWay { Way way; Contacts contacts; };
 uint32_t send_sphere(PhysicsObject* phantom, const Vector* from, SphereWay* w) {
     static const float kSmallest = 1.1920929e-07f;
-    w->way.unknown_10[0] = w->way.unknown_10[1] = kSmallest;
+    w->way.most_overlap = w->way.start_distance = kSmallest;
     w->contacts.begin();
     port::virtual_call<void>(phantom, 12, from, &w->way, &w->contacts, 0u);
     return uint32_t(std::max(w->contacts.found.count, 0));
@@ -56,16 +56,16 @@ void camera_tools::end_phantom(Ptr<PhysicsObject>* p) {
 // ---- following late ---------------------------------------------------------------------------------------------------------------------
 void Damper::start() {
     runs = 0;
-    place = unknown_20 = {};
+    place = set_only_20 = {};
     least = 0.0199999996f;
-    rate = unknown_38 = 0.200000003f;
+    rate = set_only_38 = 0.200000003f;
     state = None;
     teleported_time = back_time = 0.300000012f;
     back_rate = 0.400000006f;
 }
 void Damper::put_at(const Vector* p) {
     put(&place, *p);
-    unknown_20 = {};
+    set_only_20 = {};
     state_left = 0;
     state = None;
 }
@@ -94,10 +94,10 @@ void Damper::follow(float seconds, Vector* p, uint8_t teleported) {
     } else if (state == ComesBack) put_at(p);
 }
 void DeadZone::reset() {
-    runs = unknown_41 = 0;
-    unknown_48 = 0;
-    unknown_4c = 0;
-    unknown_50 = unknown_60 = {};
+    runs = set_only_41 = 0;
+    set_only_48 = 0;
+    set_only_4c = 0;
+    set_only_50 = set_only_60 = {};
 }
 DeadZone* DeadZone::make() {
     void* const room = zge::operator_new(sizeof(DeadZone));
@@ -106,8 +106,8 @@ DeadZone* DeadZone::make() {
     return z;
 }
 DeadZone* DeadZone::construct(float a, float b) {
-    unknown_00 = a;
-    unknown_04 = b;
+    set_only_00 = a;
+    set_only_04 = b;
     reset();
     return this;
 }
@@ -148,7 +148,7 @@ FollowCamera* FollowCamera::construct_follow(GameCamera* c, uint8_t priority_) {
     own_distance = number(Distance);
     own_angle = number(Angle);
     turn_speed = number(TurnSpeed);
-    unknown_34 = number(Unknown34);
+    set_only_34 = number(SetOnly34);
     flags = JumpsAtStart;
     from_preset = 0xffffffff;
     read_view();
@@ -156,7 +156,7 @@ FollowCamera* FollowCamera::construct_follow(GameCamera* c, uint8_t priority_) {
     // The next three look at `farther` and `part_of_other`, which have no value yet.
     const x87 down = usual_pitch();
     farther = part_of_other = 0;
-    unknown_d0 = unknown_44 = 0;
+    set_only_d0 = set_only_44 = 0;
     pitch = float(down);
     radius = follow_radius;
     tilt = follow_tilt;
@@ -193,7 +193,7 @@ void FollowCamera::begin_following() {
         CameraBehaviour::jump();
         flags &= ~uint32_t(JumpsAtStart);
     }
-    unknown_d0 = 0;
+    set_only_d0 = 0;
     const int32_t steps = int16_t(whole(zge::arc_tangent(axes.row[2].y, 1) * kPerRadian));
     pitch = float(-(x87(steps) * kDegrees));
 }
@@ -294,7 +294,7 @@ void FollowCamera::look(float seconds, Vector* p, Matrix* to, int16_t*) {
 uint8_t FollowCamera::tilt_by_stick(float seconds) {
     static const float kIdle = 0.300000012f, kRest = 1.42857146f, kLessThanNothing = -9.99999975e-06f;
     Commands& c = *camera->hero()->commands;
-    if (flags & WaitsForLock && (is_held(c, kLockButton) || is_held(c, kUnknownButton))) flags &= ~uint32_t(WaitsForLock);
+    if (flags & WaitsForLock && (is_held(c, kLockButton) || is_held(c, kOtherLockButton))) flags &= ~uint32_t(WaitsForLock);
     const bool still = stands_still();
     float stick = c.look_stick[1];
     if (invert_y) stick = float(x87(stick) * kMinus);
@@ -348,7 +348,7 @@ void FollowCamera::settle_middle(const Vector& before, float part) {
 }
 void FollowCamera::choose_place(float seconds, Vector* p, Matrix* m, int16_t*) {
     static const float kIdle = 0.300000012f;
-    constexpr uint32_t kUnknownState = 0x1e;
+    constexpr uint32_t kMelee = 0x1e;
     Hero* const h = camera->hero();
     if (flags & IsKept) {
         const auto& stick = h->commands->look_stick;
@@ -361,7 +361,7 @@ void FollowCamera::choose_place(float seconds, Vector* p, Matrix* m, int16_t*) {
         const Vector before = middle;
         camera->middle_on_ground(&middle);
         settle_middle(before, float(x87(float(middle_smoothing)) * seconds));
-        if (smooths_middle || h->mover->state == kUnknownState) put(&middle, wanted_middle);
+        if (smooths_middle || h->mover->state == kMelee) put(&middle, wanted_middle);
     } else {
         update_dead_zone(dead_zone.get(), seconds, camera.get());
         put(&wanted_middle, dead_zone->place);
@@ -380,7 +380,7 @@ void FollowCamera::move(float seconds, Vector* p, Matrix*, int16_t*) {
     Vector way = between(place, *p);
     x87 x = way.x;
     Commands& c = *camera->hero()->commands;
-    if (is_held(c, kLockButton) || is_held(c, kUnknownButton) || !is_none(c.look_stick[0])) {
+    if (is_held(c, kLockButton) || is_held(c, kOtherLockButton) || !is_none(c.look_stick[0])) {
         const Vector& right = axes.row[0];
         const x87 along = x87(way.z) * right.z + x87(way.y) * right.y + x87(way.x) * right.x;
         const float y = float(along * right.y), z = float(along * right.z);
@@ -401,7 +401,7 @@ void FollowCamera::avoid_walls(float seconds, Vector* p, Matrix* m, int16_t*) {
     const StackObject<Ray> ray;
     ray->from = {middle.x, middle.y, middle.z, 0};
     ray->to = {p->x, p->y, p->z, 0};
-    ray->unknown_20[0] = 1;
+    ray->filters[0] = 1;
     ray->filter = 6;
     if (Caster* const c = camera->caster.get()) {
         c->prepare(&ray->from, &ray->to);

@@ -49,8 +49,8 @@ template <class Level> uint32_t event(Level* m, int32_t state, uint32_t event, u
 // Small functions of the virtual tables of the heroes, and of their part that takes damage.
 template <uint32_t Bone> void bone_place_of(Entity* e, Vector* to) { read_bone_place(e, Bone, to); }
 template <uint32_t Bone> void bone_matrix_of(Entity* e, Matrix* to) { read_bone_matrix(e, Bone, to); }
-uint32_t flag_1(Hero* h, uint32_t, uint32_t) { return h->flags & Hero::Unknown1; }
-void set_flag_1(Hero* h, uint32_t on) { h->flags ^= (h->flags ^ on) & Hero::Unknown1; }
+uint32_t is_flag_1_set(Hero* h, uint32_t, uint32_t) { return h->flags & Hero::Flag1; }
+void set_flag_1(Hero* h, uint32_t on) { h->flags ^= (h->flags ^ on) & Hero::Flag1; }
 uint8_t* body_of(Hero* h) { return h->body.get(); }
 x87 maximum_health(Health* h, uint32_t) { // of Wolverine
     auto* const w = guest::ptr<Wolverine>(guest::to_guest(h) - offsetof(Hero, health));
@@ -65,20 +65,20 @@ void play_scene_of(Nightcrawler* n, uint32_t name, uint32_t) { n->play_scene(nam
 uint32_t take_damage_of(Health* h, const Damage* damage, uint32_t) { return guest::ptr<Nightcrawler>(guest::to_guest(h) - offsetof(Hero, health))->take_damage(damage); }
 port::addr choose_vault_target(Nightcrawler* n) { return port::virtual_call<port::addr>(n->vault_targets.get(), 13, 0u); }
 port::addr vault_target(Nightcrawler* n) { return port::virtual_call<port::addr>(n->vault_targets.get(), 19); }
-port::addr unknown_51(Nightcrawler* n) { // what he would vault over
+port::addr vault_object(Nightcrawler* n) { // what he would vault over
     const port::addr entry = port::virtual_call<port::addr>(n, 49);
     return entry ? port::virtual_call<port::addr>(guest::ptr<uint8_t>(entry), 1) : 0;
 }
-uint32_t unknown_75_of(Nightcrawler* n) { return port::virtual_call<uint32_t>(n->target_pictures.get(), 3); }
-uint32_t unknown_64_of(Nightcrawler* n) { return n->controls()->unknown_64(); }
+uint32_t hide_target_pictures_of(Nightcrawler* n) { return port::virtual_call<uint32_t>(n->target_pictures.get(), 3); }
+uint32_t is_being_hit_of(Nightcrawler* n) { return n->controls()->is_being_hit(); }
 uint32_t recoils_of(Nightcrawler* n, uint32_t a, uint32_t b) { return n->controls()->recoils(a, b); }
 x87 maximum_health_of_nightcrawler(Health* h, uint32_t) {
     auto* const n = guest::ptr<Nightcrawler>(guest::to_guest(h) - offsetof(Hero, health));
     const float whole = float(n->value_of_upgrade(0));
     return n->difficulty_factor(original::options()->difficulty) * whole;
 }
-void add_unknown_fc6(Nightcrawler* n) { ++n->unknown_fc6; }
-void remove_unknown_fc6(Nightcrawler* n) { --n->unknown_fc6; }
+void enter_hint_zone(Nightcrawler* n) { ++n->hint_zones; }
+void leave_hint_zone(Nightcrawler* n) { --n->hint_zones; }
 uint32_t play_of_kind(Hero* h, uint32_t kind, float blend, uint32_t mode, uint32_t a, uint32_t b, uint32_t layer, uint32_t) { return original::play_animation_of_kind(h, kind, blend, mode, a, b, layer); }
 x87 quick_teleport_speed() { return original::Tuning<float>{0x8c8e08}; }
 // The physics calls these with a part of the hero.
@@ -88,9 +88,9 @@ void overlap_of(void*, Overlap* o) { meet(o); }
 template <void (*F)(Hero*, const PhysicsArray<ContactPoint>*, ConstraintInput*)> void constraints_of(void* part, const PhysicsArray<ContactPoint>* contacts, ConstraintInput* input) { F(whole(part, kCapsulePart), contacts, input); }
 void contact_of(void* part, const ContactPoint* c) { touch(whole(part, kCapsulePart), c); }
 void contact_of_nightcrawler(void* part, const ContactPoint* c) {
-    constexpr uint32_t kUnknownState = 0x17;
+    constexpr uint32_t kTeleports = 0x17;
     const Mover& m = *whole(part, kCapsulePart)->mover;
-    if (m.state != kUnknownState && !(m.unknown_000[0x124] & 1)) contact_of(part, c);
+    if (m.state != kTeleports && !(m.teleport_flags & 1)) contact_of(part, c);
 }
 void push_of(void* part, void*, const PushInput* input, PushOutput* output) { push(whole(part, kCapsulePart), input, output); }
 void feel_walls_of(Iceman* i, uint32_t) { i->feel_walls(); }
@@ -154,8 +154,8 @@ template <addr Value> zge::x87 camera_number(void*) { return guest::ref<float>(V
 template <addr Value> uint32_t byte_at(void*) { return guest::ref<uint8_t>(Value); }
 // Rules of damage of a hero, through the part of him that takes damage.
 template <uint32_t Slot> uint32_t filter_of(Health* h, uint32_t a) { return port::virtual_call<uint32_t>(guest::ptr<void>(guest::to_guest(h) + 0xb4), Slot, a); }
-void set_unknown_d88(Hero* h, uint32_t v) { h->unknown_d88 = v; }
-uint32_t unknown_part_44(void* part, uint32_t a) { return port::virtual_call<uint32_t>(whole(part, 0x44), 32, a); }
+void set_passes_phantoms(Hero* h, uint32_t v) { h->passes_phantoms = v; }
+uint32_t same_as_slot_32(void* part, uint32_t a) { return port::virtual_call<uint32_t>(whole(part, 0x44), 32, a); }
 int32_t heading_of(void* part) { // a full turn is 65536
     static const float kPerRadian = 10430.3779f;
     const StackMatrix axes;
@@ -164,7 +164,7 @@ int32_t heading_of(void* part) { // a full turn is 65536
 }
 uint32_t same_as_slot_10(void* h) { return port::virtual_call<uint32_t>(h, 10); }
 uint32_t same_as_slot_50(void* h) { return port::virtual_call<uint32_t>(h, 50); }
-uint32_t unknown_66_of(Wolverine* w) { return w->unknown_f68; }
+uint32_t is_striking_of(Wolverine* w) { return w->strikes_now; }
 void forget_choice(uint8_t* list) { guest::ref<uint32_t>(guest::to_guest(list) + 0x1c) = 0; }
 void choose_again(void* list) {
     port::virtual_call<void>(list, 2);
@@ -467,14 +467,14 @@ constexpr port::Binding kHeroes[] = {
     method<&stop_animation>(0x5cc5c0, "heroes::stop_animation"),
     method<zge::plain<&Hero::advance_animation>>(0x5cc5d0, "heroes::Hero::advance_animation"),
     method<zge::plain<&Hero::read_front>>(0x5cc610, "heroes::Hero::read_front"),
-    method<zge::plain<&Hero::forget_unknown_534>>(0x5cc640, "heroes::Hero::forget_unknown_534"),
-    method<zge::plain<&Hero::remove_unknown_cd8>>(0x5cc660, "heroes::Hero::remove_unknown_cd8"),
-    method<zge::plain<&Hero::set_unknown_2>>(0x5cc6b0, "heroes::Hero::set_unknown_2"),
+    method<zge::plain<&Hero::forget_limbs>>(0x5cc640, "heroes::Hero::forget_limbs"),
+    method<zge::plain<&Hero::remove_listed>>(0x5cc660, "heroes::Hero::remove_listed"),
+    method<zge::plain<&Hero::set_flag_2>>(0x5cc6b0, "heroes::Hero::set_flag_2"),
     method<zge::plain<&Hero::read_bones>>(0x5cc6d0, "heroes::Hero::read_bones"),
     method<&is_dead>(0x5cc700, "heroes::is_dead"),
     method<&current_health>(0x5cfe00, "heroes::current_health"),
     method<zge::plain<&Hero::between_hands>>(0x5cc720, "heroes::Hero::between_hands"),
-    method<zge::plain<&Hero::unknown_67>>(0x5cc880, "heroes::Hero::unknown_67"),
+    method<zge::plain<&Hero::stop_moving>>(0x5cc880, "heroes::Hero::stop_moving"),
     function<&profile_index_of>(0x5cc8b0, "heroes::profile_index_of"),
     function<&upgrade_of>(0x5cc8d0, "heroes::upgrade_of"),
     method<zge::plain<&Hero::is_allowed>>(0x5cc910, "heroes::Hero::is_allowed"),
@@ -514,7 +514,7 @@ constexpr port::Binding kHeroes[] = {
     method<&bone_matrix_of<"Hand_L"_id>>(0x5cfce0, "heroes::bone_matrix_of<Hand_L>"),
     method<zge::plain<&Hero::add_health>>(0x5cfda0, "heroes::Hero::add_health"),
     method<zge::plain<&Hero::take_health>>(0x5cfdd0, "heroes::Hero::take_health"),
-    method<&flag_1>(0x5cfe30, "heroes::flag_1"),
+    method<&is_flag_1_set>(0x5cfe30, "heroes::is_flag_1_set"),
     method<&set_flag_1>(0x5cfe40, "heroes::set_flag_1"),
     method<&body_of>(0x5cfe60, "heroes::body_of"),
 };
@@ -540,7 +540,7 @@ constexpr port::Binding kThree[] = {
     method<zge::plain<&Wolverine::set_healable>>(0x5db540, "heroes::Wolverine::set_healable"),
     method<zge::plain<&Wolverine::add_health>>(0x5db5c0, "heroes::Wolverine::add_health"),
     method<zge::plain<&Wolverine::value_of_upgrade>>(0x5db650, "heroes::Wolverine::value_of_upgrade"),
-    method<zge::plain<&Wolverine::unknown_64>>(0x5db6a0, "heroes::Wolverine::unknown_64"),
+    method<zge::plain<&Wolverine::is_being_hit>>(0x5db6a0, "heroes::Wolverine::is_being_hit"),
     method<zge::plain<&Wolverine::can_heal>>(0x5db6d0, "heroes::Wolverine::can_heal"),
     method<zge::plain<&Wolverine::update_mood>>(0x5db740, "heroes::Wolverine::update_mood"),
     method<zge::plain<&Wolverine::set_fury>>(0x5db810, "heroes::Wolverine::set_fury"),
@@ -562,7 +562,7 @@ constexpr port::Binding kThree[] = {
     method<zge::plain<&Iceman::reset_weights>>(0x5d03a0, "heroes::Iceman::reset_weights"),
     method<zge::plain<&Iceman::read_aim>>(0x5d0430, "heroes::Iceman::read_aim"),
     method<zge::plain<&Iceman::play_flight>>(0x5d04c0, "heroes::Iceman::play_flight"),
-    method<zge::plain<&Iceman::unknown_75>>(0x5d05b0, "heroes::Iceman::unknown_75"),
+    method<zge::plain<&Iceman::hide_target_pictures>>(0x5d05b0, "heroes::Iceman::hide_target_pictures"),
     method<zge::plain<&Iceman::end_effects>>(0x5d0af0, "heroes::Iceman::end_effects"),
     method<zge::plain<&Iceman::show_effects>>(0x5d0ba0, "heroes::Iceman::show_effects"),
     method<zge::plain<&Iceman::update_effects>>(0x5d0c00, "heroes::Iceman::update_effects"),
@@ -581,8 +581,8 @@ constexpr port::Binding kNightcrawler[] = {
     method<zge::plain<&Nightcrawler::stop_tail>>(0x5d5970, "heroes::Nightcrawler::stop_tail"),
     method<zge::plain<&Nightcrawler::start_tail>>(0x5d5990, "heroes::Nightcrawler::start_tail"),
     method<zge::plain<&Nightcrawler::restart_tail>>(0x5d59c0, "heroes::Nightcrawler::restart_tail"),
-    method<zge::plain<&Nightcrawler::stop_unknown_fa8>>(0x5d5b00, "heroes::Nightcrawler::stop_unknown_fa8"),
-    method<zge::plain<&Nightcrawler::restart_unknown_fa8>>(0x5d5b20, "heroes::Nightcrawler::restart_unknown_fa8"),
+    method<zge::plain<&Nightcrawler::stop_coat>>(0x5d5b00, "heroes::Nightcrawler::stop_coat"),
+    method<zge::plain<&Nightcrawler::restart_coat>>(0x5d5b20, "heroes::Nightcrawler::restart_coat"),
     method<zge::plain<&Nightcrawler::reset_attacks>>(0x5d5c10, "heroes::Nightcrawler::reset_attacks"),
     method<zge::plain<&Nightcrawler::vanish>>(0x5d5c30, "heroes::Nightcrawler::vanish"),
     method<zge::plain<&Nightcrawler::appear>>(0x5d5c70, "heroes::Nightcrawler::appear"),
@@ -597,8 +597,8 @@ constexpr port::Binding kNightcrawler[] = {
     method<zge::plain<&Nightcrawler::leave_shadow>>(0x5d67f0, "heroes::Nightcrawler::leave_shadow"),
     method<zge::plain<&Nightcrawler::delay_healing>>(0x5d6810, "heroes::Nightcrawler::delay_healing"),
     method<zge::plain<&Nightcrawler::hidden>>(0x5d6820, "heroes::Nightcrawler::hidden"),
-    method<zge::plain<&Nightcrawler::unknown_66>>(0x5d6890, "heroes::Nightcrawler::unknown_66"),
-    method<zge::plain<&Nightcrawler::unknown_58>>(0x5d68e0, "heroes::Nightcrawler::unknown_58"),
+    method<zge::plain<&Nightcrawler::is_striking>>(0x5d6890, "heroes::Nightcrawler::is_striking"),
+    method<zge::plain<&Nightcrawler::body_he_climbs>>(0x5d68e0, "heroes::Nightcrawler::body_he_climbs"),
     method<zge::plain<&Nightcrawler::teleport_target>>(0x5d6920, "heroes::Nightcrawler::teleport_target"),
     method<zge::plain<&Nightcrawler::play_sound>>(0x5d6950, "heroes::Nightcrawler::play_sound"),
     method<zge::plain<&Nightcrawler::set_punch_radius>>(0x5d69e0, "heroes::Nightcrawler::set_punch_radius"),
@@ -609,13 +609,13 @@ constexpr port::Binding kNightcrawler[] = {
     method<zge::plain<&Nightcrawler::play_animation>>(0x5d8870, "heroes::Nightcrawler::play_animation"),
     method<zge::plain<&NightcrawlerCommands::hangs_hidden>>(0x589740, "heroes::NightcrawlerCommands::hangs_hidden"),
     method<zge::plain<&NightcrawlerCommands::teleports>>(0x589780, "heroes::NightcrawlerCommands::teleports"),
-    method<zge::plain<&NightcrawlerCommands::unknown_64>>(0x5897a0, "heroes::NightcrawlerCommands::unknown_64"),
+    method<zge::plain<&NightcrawlerCommands::is_being_hit>>(0x5897a0, "heroes::NightcrawlerCommands::is_being_hit"),
     method<zge::plain<&NightcrawlerCommands::recoils>>(0x58ad90, "heroes::NightcrawlerCommands::recoils"),
     method<zge::plain<&NightcrawlerCommands::begins_jump_attack>>(0x5897d0, "heroes::NightcrawlerCommands::begins_jump_attack"),
     method<zge::plain<&NightcrawlerCommands::cooldown>>(0x589690, "heroes::NightcrawlerCommands::cooldown"),
     method<zge::plain<&MeleeCombo::sounds_of>>(0x5e13b0, "heroes::MeleeCombo::sounds_of"),
     method<zge::plain<&MeleeCombo::reset>>(0x5e13e0, "heroes::MeleeCombo::reset"),
-    method<zge::plain<&MeleeCombo::unknown_08_of_step>>(0x5e1400, "heroes::MeleeCombo::unknown_08_of_step"),
+    method<zge::plain<&MeleeCombo::choice_of_step>>(0x5e1400, "heroes::MeleeCombo::choice_of_step"),
     method<zge::plain<&MeleeCombo::construct>>(0x5e1420, "heroes::MeleeCombo::construct"),
     method<zge::plain<&MeleeCombo::can_go_on>>(0x5e1510, "heroes::MeleeCombo::can_go_on"),
     method<zge::plain<&MeleeCombo::want>>(0x5e15d0, "heroes::MeleeCombo::want"),
@@ -634,13 +634,13 @@ constexpr port::Binding kNightcrawler[] = {
     method<&take_damage_of>(0x5d6530, "heroes::take_damage_of"),
     method<&choose_vault_target>(0x5d5ca0, "heroes::choose_vault_target"),
     method<&vault_target>(0x5d5cb0, "heroes::vault_target"),
-    method<&unknown_51>(0x5d5ce0, "heroes::unknown_51"),
-    method<&unknown_75_of>(0x5d5d50, "heroes::unknown_75_of"),
-    method<&unknown_64_of>(0x5d6850, "heroes::unknown_64_of"),
+    method<&vault_object>(0x5d5ce0, "heroes::vault_object"),
+    method<&hide_target_pictures_of>(0x5d5d50, "heroes::hide_target_pictures_of"),
+    method<&is_being_hit_of>(0x5d6850, "heroes::is_being_hit_of"),
     method<&recoils_of>(0x5d68d0, "heroes::recoils_of"),
     method<&maximum_health_of_nightcrawler>(0x5d8900, "heroes::maximum_health_of_nightcrawler"),
-    method<&add_unknown_fc6>(0x5d87c0, "heroes::add_unknown_fc6"),
-    method<&remove_unknown_fc6>(0x5d87d0, "heroes::remove_unknown_fc6"),
+    method<&enter_hint_zone>(0x5d87c0, "heroes::enter_hint_zone"),
+    method<&leave_hint_zone>(0x5d87d0, "heroes::leave_hint_zone"),
     method<&play_of_kind>(0x5d88d0, "heroes::play_of_kind"),
     function<&quick_teleport_speed>(0x5d5f60, "heroes::quick_teleport_speed"),
 };
@@ -742,12 +742,12 @@ constexpr port::Binding kLife[] = {
     method<&share_bodies>(0x5d0190, "heroes::share_bodies"),
     method<&add_modifier>(0x5dbdf0, "heroes::add_modifier"),
     method<&update_nightcrawler_look>(0x5d8a60, "heroes::update_nightcrawler_look"),
-    method<&set_unknown_d88>(0x5cc8a0, "heroes::set_unknown_d88"),
-    method<&unknown_part_44>(0x5cfd90, "heroes::unknown_part_44"),
+    method<&set_passes_phantoms>(0x5cc8a0, "heroes::set_passes_phantoms"),
+    method<&same_as_slot_32>(0x5cfd90, "heroes::same_as_slot_32"),
     method<&heading_of>(0x5cfea0, "heroes::heading_of"),
     method<&same_as_slot_10>(0x5dc000, "heroes::same_as_slot_10"),
     method<&same_as_slot_50>(0x5d4bb0, "heroes::same_as_slot_50"),
-    method<&unknown_66_of>(0x5dbff0, "heroes::unknown_66_of"),
+    method<&is_striking_of>(0x5dbff0, "heroes::is_striking_of"),
     method<&forget_choice>(0x5d58e0, "heroes::forget_choice"),
     method<&choose_again>(0x5d5e20, "heroes::choose_again"),
     method<&new_target_entry>(0x5d5e00, "heroes::new_target_entry"),
@@ -1154,7 +1154,7 @@ constexpr port::Binding kWolverineCommands[] = {
     method<zge::plain<&WolverineCommands::has_upgrade>>(0x594f80, "heroes::WolverineCommands::has_upgrade"),
     method<zge::plain<&WolverineCommands::stands_still>>(0x595000, "heroes::WolverineCommands::stands_still"),
     method<zge::plain<&WolverineCommands::is_dodging>>(0x595020, "heroes::WolverineCommands::is_dodging"),
-    method<zge::plain<&WolverineCommands::unknown_595040>>(0x595040, "heroes::WolverineCommands::unknown_595040"),
+    method<zge::plain<&WolverineCommands::is_in_action_66>>(0x595040, "heroes::WolverineCommands::is_in_action_66"),
     method<zge::plain<&WolverineCommands::is_free>>(0x596190, "heroes::WolverineCommands::is_free"),
     method<zge::plain<&WolverineCommands::is_out_of_reach>>(0x5961b0, "heroes::WolverineCommands::is_out_of_reach"),
     method<zge::plain<&WolverineCommands::hits_ten_times>>(0x595720, "heroes::WolverineCommands::hits_ten_times"),
@@ -1490,8 +1490,8 @@ constexpr port::Binding kCharacterEffects[] = {
     function<&stop_blur>(0x5a46d0, "heroes::stop_blur"),
 };
 constexpr port::Binding kLightningStrips[] = {
-    method<zge::plain<&LightningStrip::set_unknown_80>>(0x5a37a0, "heroes::LightningStrip::set_unknown_80"),
-    method<zge::plain<&LightningStrip::get_unknown_80>>(0x5a37c0, "heroes::LightningStrip::get_unknown_80"),
+    method<zge::plain<&LightningStrip::set_owner_values>>(0x5a37a0, "heroes::LightningStrip::set_owner_values"),
+    method<zge::plain<&LightningStrip::get_owner_values>>(0x5a37c0, "heroes::LightningStrip::get_owner_values"),
     method<zge::plain<&LightningStrip::set_size>>(0x5a37e0, "heroes::LightningStrip::set_size"),
     method<zge::plain<&LightningStrip::set_width>>(0x5a3800, "heroes::LightningStrip::set_width"),
     method<zge::plain<&LightningStrip::set_color>>(0x5a3820, "heroes::LightningStrip::set_color"),

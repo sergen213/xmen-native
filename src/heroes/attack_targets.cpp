@@ -59,7 +59,7 @@ void TargetChoice::look(const ChoiceQuery* q) {
     update();
 }
 uint32_t TargetChoice::can_hit(Targetable* t) {
-    if (cast(t, kUnknownTargetType1) || is_solid_thing(t)) return 1;
+    if (cast(t, kButtonType) || is_solid_thing(t)) return 1;
     Fighter* const f = fighter(t);
     return f && !is_held(f);
 }
@@ -108,7 +108,7 @@ AttackList* AttackList::construct_for(Nightcrawler* n) {
     return this;
 }
 uint32_t AttackList::accepts(Targetable* t) {
-    if (cast(t, kUnknownTargetType2) || is_solid_thing(t)) return 1;
+    if (cast(t, kGrabTargetType) || is_solid_thing(t)) return 1;
     Fighter* const f = fighter(t);
     return f && !is_held(f) && !has_grab_place(f);
 }

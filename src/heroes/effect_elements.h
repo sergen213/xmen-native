@@ -16,7 +16,7 @@ struct EffectOfElement {                           // the running effect; also w
     zge::AnyPtr holder;                              // ac: what it moves with
     port::addr attached;                                 // b0: a class of its own
     uint8_t unknown_b4[0x54];
-    uint32_t unknown_108;
+    uint32_t is_ready;
     int32_t users;                                 // 10c: it is over when there are none
     zge::List modifiers;                           // 110
     Ptr<EffectPart> root;                          // 11c
@@ -100,15 +100,15 @@ static_assert(offsetof(MarkElement, last) == 0x20 && sizeof(MarkElement) == 0x40
 struct LightElement : EffectElement {
     struct Light {
         uint8_t unknown_00[0x10];
-        uint32_t unknown_10, name;
+        uint32_t number, name;
         uint8_t unknown_18[4];
-        uint32_t unknown_1c, unknown_20, kind, unknown_28;
+        uint32_t extra_bytes, extra, kind, last_search;
         float reach;                               // 2c
-        uint16_t unknown_30, flags;                // 32
+        uint16_t groups, flags;                // 32
         uint8_t unknown_34[0xc];
-        Vector place, unknown_50, color;           // 40
-        float unknown_70[4];
-        float unknown_80[4];
+        Vector place, direction, color;           // 40
+        float numbers[4];
+        float spot[4];
         float intensity;                           // 90
     };
     static_assert(offsetof(Light, intensity) == 0x90 && offsetof(Light, place) == 0x40);
@@ -166,11 +166,11 @@ struct SkeletonEmitter {                           // particles that start along
     Ptr<Joint> joints;
     uint32_t count, definition;                    // 0c
     float start, end;                              // 14
-    uint32_t unknown_1c;
-    float unknown_20;
+    uint32_t kind_is_fresh;
+    float set_only_20;
     uint8_t unknown_24[0xc];
-    uint32_t unknown_30[4];
-    int32_t unknown_40, unknown_44;
+    uint32_t set_only_30[4];
+    int32_t set_only_40, set_only_44;
     uint32_t step;                                 // 48: in which the places were read
     SkeletonEmitter* create();
     bool set_up(uint32_t node, uint32_t definition_, uint32_t bones, float start_, float end_);

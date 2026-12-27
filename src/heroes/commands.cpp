@@ -22,7 +22,7 @@ Commands* Commands::construct(Player* p) {
     player = keep(p);
     pad = p->pad;
     for (uint32_t i = 0; i < 2; ++i) move_stick[i] = look_stick[i] = 0;
-    for (uint32_t i = 0; i < kDirections; ++i) directions[i] = 0, since_direction[i] = unknown_5ec[i] = 0;
+    for (uint32_t i = 0; i < kDirections; ++i) directions[i] = 0, since_direction[i] = since_new_direction[i] = 0;
     reset();
     before = {};
     direction_count = 0;
@@ -30,7 +30,7 @@ Commands* Commands::construct(Player* p) {
     direction = 0;
     camera_angle = 0;
     flags = (flags & ~0x7du) | NewDirection;
-    unknown_744 = 0;
+    set_only_744 = 0;
     read_held();
     return this;
 }
@@ -101,7 +101,7 @@ void Commands::update_directions(float seconds) {
             break;
         }
         since_direction[i] = float(x87(seconds) + since_direction[i]);
-        unknown_5ec[i] = float(x87(seconds) + unknown_5ec[i]);
+        since_new_direction[i] = float(x87(seconds) + since_new_direction[i]);
     }
     const auto compare = [&] { flags = (flags & ~uint32_t(NewDirection)) | (now != directions[0] ? uint32_t(NewDirection) : 0u); };
     if (flags & KeepsDirection) {
@@ -125,10 +125,10 @@ void Commands::update_directions(float seconds) {
         for (uint32_t i = direction_count < kDirections ? direction_count : direction_count - 1u; i > 0; --i) {
             directions[i] = directions[i - 1];
             since_direction[i] = since_direction[i - 1];
-            unknown_5ec[i] = unknown_5ec[i - 1];
+            since_new_direction[i] = since_new_direction[i - 1];
         }
         directions[0] = now;
-        since_direction[0] = unknown_5ec[0] = 0;
+        since_direction[0] = since_new_direction[0] = 0;
         if (direction_count < kDirections) ++direction_count;
     }
     flags &= ~uint32_t(NewDirection);
@@ -222,14 +222,14 @@ void Commands::update(float seconds) {
     }
     frame.next_call(1);
     after_step(seconds);
-    if (flags & Unknown10) {
+    if (flags & KeepsStickMeaning) {
         bool stale = !(zge::absolute(move_stick[0]) > kMoved) && !(zge::absolute(move_stick[1]) > kMoved);
         if (!stale) {
             const int32_t angle = int16_t(int32_t(float(zge::arc_tangent(move_stick[1], move_stick[0]) * kPerRadian)));
             const int32_t off = angle - camera_angle;
             stale = (off < 0 ? -off : off) >= int16_t(int32_t(float(Control::stale_camera_angle) * kPerDegree));
         }
-        if (stale) flags &= ~uint32_t(Unknown10);
+        if (stale) flags &= ~uint32_t(KeepsStickMeaning);
     }
     for (float& s : since) s = float(x87(seconds) + s);
     if (flags & ForgetsDirections) {

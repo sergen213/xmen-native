@@ -55,7 +55,7 @@ struct Constraint {
     Vector plane, velocity;
     float friction, friction_at_rest, extra_up, extra_down;
     uint32_t priority;
-    uint8_t unknown_34[0xc];
+    uint8_t unused[0xc];
 };
 static_assert(sizeof(Constraint) == 0x40);
 struct ConstraintInput {
@@ -73,12 +73,12 @@ struct PushOutput { Vector impulse, place; };
 
 struct CapsuleSettings {
     Vector place, velocity;
-    float unknown_20, unknown_24;
+    float friction, friction_at_rest;
     uint8_t unknown_28[8];
     Vector up;                                     // 30
     uint8_t unknown_40[8];
     port::addr phantom;                            // 48
-    float unknown_4c, radius;
+    float keep_distance, radius;
     uint32_t most_planes;                          // 54
     uint8_t unknown_58[0x18];
 };
@@ -95,9 +95,9 @@ struct Capsule {
     Vector offset;                                 // c0: of its middle from the place of the hero
     PhysicsArray<port::addr> ignored;              // d0: bodies
     uint8_t unknown_dc[0x20];
-    uint32_t unknown_fc;
+    uint32_t is_casting;
 };
-static_assert(offsetof(CapsuleSettings, phantom) == 0x48 && offsetof(CapsuleSettings, most_planes) == 0x54 && offsetof(Capsule, planes) == 0x64 && offsetof(Capsule, offset) == 0xc0 && offsetof(Capsule, unknown_fc) == 0xfc);
+static_assert(offsetof(CapsuleSettings, phantom) == 0x48 && offsetof(CapsuleSettings, most_planes) == 0x54 && offsetof(Capsule, planes) == 0x64 && offsetof(Capsule, offset) == 0xc0 && offsetof(Capsule, is_casting) == 0xfc);
 
 struct Overlap { uint32_t unknown_00; Ptr<Collidable> other; uint32_t ignored; };
 struct LedgeQuery { uint32_t unknown_00; Ptr<Collidable> other; uint32_t found; };
@@ -106,13 +106,13 @@ struct Physics { uint8_t unknown_00[0xc]; float now; }; // the world
 // ---- queries ----------------------------------------------------------------------------------------------------------------------
 struct Ray {
     Vector from, to;
-    uint8_t unknown_20[4];
+    uint8_t filters[4];
     uint32_t filter;
     uint8_t unknown_28[8];
 };
 struct RayHit {
     Vector normal;
-    uint32_t unknown_10;
+    uint32_t part;
     float distance;                                // part of the ray
 };
 struct NearestHit {                                // the nearest thing on a ray
@@ -122,7 +122,7 @@ struct NearestHit {                                // the nearest thing on a ray
     RayHit hit;                                    // 10
     uint8_t unknown_28[8];
     uint32_t what;                                 // 30: 0: nothing
-    uint8_t unknown_34[0xc];
+    uint8_t unused[0xc];
     static constexpr uint32_t kWall = 0x7c3e58, kIce = 0x7cc464; // for Nightcrawler: walls; for Iceman: where ice can be
     void begin(uint32_t kind) {
         table = kind;
@@ -140,7 +140,7 @@ struct RayHits {                                   // everything on a ray
     void end();
 };
 static_assert(sizeof(RayHits::Hit) == 0x30 && offsetof(RayHits::Hit, what) == 0x20);
-struct Way { Vector to; float unknown_10[4]; };    // of a shape that is cast; the numbers are tolerances
+struct Way { Vector to; float most_overlap, start_distance, unused[2]; }; // of a shape that is cast; what is nearer than start_distance is touched at the start
 struct Contacts {                                  // what is on the way of a shape
     uint32_t table;
     float nearest;
@@ -155,10 +155,10 @@ static_assert(offsetof(Contacts, found) == 0x10 && offsetof(Contacts, room) == 0
 struct Pair { port::addr unknown_00, collidable; };
 struct FirstContact {                              // the first thing on the way of a shape
     uint32_t table;
-    float unknown_04;
+    float set_only_04;
     uint8_t found, unknown_09[0x23];
     float part, limit;                             // 2c
-    uint8_t unknown_34[0xc];
+    uint8_t unused[0xc];
     static constexpr uint32_t kTable = 0x7c3d64, kEnded = 0x7ab528;
     FirstContact* begin(uint32_t limit_);
 };
@@ -229,8 +229,8 @@ inline bool is_in_world(const PhysicsObject* o) { return guest::ref<addr>(guest:
 inline Ptr<uint8_t> motion_of(addr body) { return guest::ref<Ptr<uint8_t>>(body + 0x50); }
 inline uint32_t kind_of_motion(addr body) { return port::virtual_call<uint32_t>(motion_of(body).get(), 2); }
 constexpr uint32_t kFixedMotion = 6;
-inline uint8_t unknown_91_of(addr body) { return guest::ref<uint8_t>(body + 0x91); }
-inline uint8_t unknown_92_of(addr body) { return guest::ref<uint8_t>(body + 0x92); }
+inline uint8_t fixed_flag_of(addr body) { return guest::ref<uint8_t>(body + 0x91); }
+inline uint8_t tells_touch(addr body) { return guest::ref<uint8_t>(body + 0x92); }
 inline const Vector& place_of(addr collidable) { return guest::ref<Vector>(guest::ref<addr>(collidable + 8) + 0x30); }
 inline uint32_t collision_rules(const void* world) { return guest::ref<uint32_t>(guest::to_guest(world) + 0x74); }
 inline void find_in_box(const void* world, const zge::Box* box, PhysicsArray<Pair>* pairs) {
