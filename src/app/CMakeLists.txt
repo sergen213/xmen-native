@@ -1,5 +1,5 @@
 # The program needs every other module; while one is missing the rest of the project still builds.
-set(needed core formats installer runtime port physics havok zge world heroes gpu render audio win32 d3d9 game)
+set(needed core formats installer runtime port physics havok zge world heroes menus gpu render audio win32 d3d9 game)
 set(absent ${needed})
 foreach(module IN LISTS needed)
     if(TARGET xmn_${module})

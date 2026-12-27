@@ -21,10 +21,10 @@ void play_film(guest::Call& c) {
     c.r.eax = guest::call(g_play, {c.args[0], c.args[1], c.args[2], c.args[3], c.args[4], c.args[5]});
     none = old;
 }
-// Where eax points to the options of the profile and the next instruction reads one of the two subtitle switches.
+// Where eax points to the options of the profile and the next instruction reads the switch for subtitles.
 void subtitles(guest::Call& c) {
     if (options().subtitles == Subtitles::Game) return;
-    cells().subtitles[5] = cells().subtitles[6] = options().subtitles == Subtitles::On;
+    cells().subtitles[5] = options().subtitles == Subtitles::On;
     c.r.eax = address(cells().subtitles);
 }
 } // namespace
@@ -38,7 +38,5 @@ void plan_films(Plan& plan) {
     plan.patch(0x4b7b15, "a178858300", "b880020000");     // 640
     plan.instead(0x4d85e0, "a1043a8c00", "play film", &play_film, 0, &g_play);
     plan.before(0x4d85bf, "8b481485c9", "film subtitles", &subtitles);
-    plan.before(0x619355, "8b481485c9", "film subtitles", &subtitles);
-    plan.before(0x61943f, "8b481885c9", "game subtitles", &subtitles);
 }
 } // namespace xmn::game

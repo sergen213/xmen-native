@@ -10,6 +10,7 @@ Goal: the game plays without `Xmen.exe` ([architecture-decisions.md](architectur
 | `src/zge` | The engine: texts, XML, objects, tuning values, scene, effects, menus, sound events, main loop |
 | `src/world` | The game: objects, spawning, AI |
 | `src/heroes` | The game: missions, characters, attacks, cameras |
+| `src/menus` | Menus, displays during play, radar |
 | `src/port` | Connects both to the running original, compares, measures. Goes away at the end |
 
 In these three only files named `*bindings*.cpp` and `original*.h` may contain addresses of the original. Everything else is
