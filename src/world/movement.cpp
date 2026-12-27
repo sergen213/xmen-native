@@ -13,6 +13,11 @@ template <class... A> void run(Move state, Function f, A... args) {
 }
 
 // ---- the mover
+void Movement::place_at(Movement* m, const Vec* place, const Matrix* axes) {
+    if (place) m->place.x = place->x, m->place.y = place->y, m->place.z = place->z;
+    if (axes) m->axes = *axes;
+    m->velocity = m->last_velocity = {};
+}
 Movement* Movement::construct(Movement* m, addr) {
     m->teleport = {};
     m->flight = {};

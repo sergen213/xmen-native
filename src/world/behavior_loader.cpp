@@ -233,4 +233,37 @@ RunningBehaviors* behaviors_named(BehaviorLibrary* library, const char* name) {
     ++e->nodes->users;
     return e->nodes.get();
 }
+int destroy_tree(LibraryEntry* e, void*) {
+    if (!e) return 1;
+    RunningBehaviors* const nodes = e->nodes.get();
+    --nodes->users;
+    destruct_nodes(nodes);
+    zge::operator_delete(nodes);
+    e->nodes = {};
+    zge::give_back(original::library_memory().get(), e);
+    return 1;
+}
+void forget_behaviors(BehaviorLibrary* library, uint32_t name) {
+    const LibraryEntry* const e = zge::find<LibraryEntry>(*library, name);
+    if (!e || !e->nodes) return;
+    if (int32_t(--e->nodes->users) >= 1) return;
+    port::Temporary<uint32_t> key;
+    *key = name;
+    destroy_tree(static_cast<LibraryEntry*>(zge::extract(library, &*key)));
+}
+void destroy_library_memory(BehaviorLibrary*) {
+    for (Ptr<zge::Pool>* memory : {&original::library_memory(), &original::node_memory(), &original::pair_memory()})
+        if (*memory) {
+            zge::destroy(memory->get());
+            *memory = {};
+        }
+}
+void destroy_behavior_library() {
+    if (BehaviorLibrary* const library = original::behavior_library().get()) {
+        zge::clear(library, {original::kDestroyTree}, nullptr);
+        destroy_library_memory(library);
+        zge::operator_delete(library);
+    }
+    original::behavior_library() = {};
+}
 } // namespace xmn::world

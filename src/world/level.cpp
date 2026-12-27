@@ -1,3 +1,4 @@
+#include "world/enemies.h"
 #include "world/animation_names.h"
 #include "world/character_proxy.h"
 #include "world/level.h"
@@ -364,7 +365,7 @@ void Level::open(Level* l) {
     show_loading_step();
     old::start_draw_heap();
     old::wake_skeletons();
-    old::start_enemy_updates();
+    start_enemy_updates();
     register_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     show_loading_step();
     auto* const player = guest::ptr<Player>(old::allocate(sizeof(Player)));
@@ -441,7 +442,7 @@ void Level::close(Level* l) {
     }
     old::delete_effect_directors();
     registry->end_all();
-    old::end_enemy_updates();
+    end_enemy_updates();
     forget_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     if (program != kNoProgram) close_program(uint32_t(program));
     old::delete_animation_scripts();

@@ -174,6 +174,17 @@ struct DeathAction : Action {
     static int start(DeathAction*, AIEntity*, TaskData*);
     static int update(DeathAction*, AIEntity*, float dt);
 };
+struct RagdollDeathAction : DeathAction {
+    float left;                                            // of the fading
+    uint32_t disappears, figure;
+    uint32_t part, unknown_34[3];                          // where the push hits
+    Vec push;
+    void prepare() { DeathAction::prepare(), disappears = 0, figure = 0; }
+    static int start(RagdollDeathAction*, AIEntity*, TaskData*);
+    static int update(RagdollDeathAction*, AIEntity*, float dt);
+};
+struct RagdollDeathTask { uint32_t unknown_00[4], part, unknown_14[3]; Vec push; };
+static_assert(offsetof(RagdollDeathAction, left) == 0x24 && offsetof(RagdollDeathAction, push) == 0x40 && offsetof(RagdollDeathTask, push) == 0x20);
 static_assert(offsetof(RangedAttackAction, attack) == 0x28 && offsetof(TeleportAction, trail) == 0x38 && offsetof(MagicAttackAction, power) == 0x40);
 static_assert(offsetof(TakeDamageAction, effect) == 0x1c && offsetof(DeathAction, look) == 0x20 && offsetof(BlockAction, open) == 0x24);
 

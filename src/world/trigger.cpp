@@ -1,3 +1,4 @@
+#include "world/spline_camera.h"
 #include "world/level_things.h"
 #include "world/trigger.h"
 #include "world/aiming.h"
@@ -406,7 +407,7 @@ void SplineTrigger::enters(SplineTrigger* t, void* who) {
         t->path = path(0x20);
         if (t->path) t->look_path = path(0x40);
     }
-    if (t->path) t->camera = old::follow_path_with_camera(camera, t->path, t->look_path);
+    if (t->path) t->camera = guest::to_guest(follow_path_with_camera(camera, t->path, t->look_path));
 }
 
 // ---- doors

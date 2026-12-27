@@ -2,6 +2,8 @@
 #include "world/cut_scene.h"
 #include "world/game_state.h"
 #include "world/program.h"
+#include "zge/xml.h"
+#include <bit>
 
 namespace xmn::world {
 namespace {
@@ -20,6 +22,31 @@ bool approach(float& now, float& speed, float goal, x87 dt, bool may_stand_at_go
     }
     return true;
 }
+}
+// ---- the event of a scene
+FadeHeroEvent* FadeHeroEvent::construct(FadeHeroEvent* e, addr track, float frame, uint32_t name, float goal, float seconds) {
+    e->track = track;
+    e->frame = frame;
+    e->name = name;
+    e->key = name ? name : std::bit_cast<uint32_t>(frame);
+    e->seconds = seconds;
+    e->goal = goal;
+    e->table = old::kFadeHeroEventTable;
+    return e;
+}
+FadeHeroEvent* FadeHeroEvent::read(addr track, zge::XmlDocument* xml) {
+    uint32_t name = 0;
+    float frame, goal = 0, seconds = 0;
+    zge::read_name(xml, "event", 0, &name, nullptr);
+    zge::read_range(xml, "frame", 0, &frame, nullptr);
+    zge::read_range(xml, "targetAlpha", 0, &goal, nullptr);
+    zge::read_range(xml, "duration", 0, &seconds, nullptr);
+    return construct(static_cast<FadeHeroEvent*>(take(old::fade_hero_events())), track, frame, name, goal, seconds);
+}
+FadeHeroEvent* FadeHeroEvent::destroy(FadeHeroEvent* e, uint32_t with_memory) {
+    e->table = old::kSceneEventTable;
+    if (with_memory & 1) give(old::fade_hero_events(), e);
+    return e;
 }
 // ---- the camera
 void ViewAngle::reset() { old::view_angle() = {0, 1, 0, 60, 0, 0, 0}; }

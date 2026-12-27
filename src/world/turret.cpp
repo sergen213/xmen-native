@@ -221,7 +221,7 @@ void Turret::step(Turret* t, float dt) {
 int Turret::message(Turret* t, uint32_t name, void* data) {
     switch (name) {
     case 0: t->call<void>(Step, *static_cast<const float*>(data)); return 1;
-    case 1: old::prepare_turret(t); return 1;
+    case 1: prepare(t); return 1;
     case name_hash(0, "Enable"): enable(t, 1); return 1;
     case name_hash(0, "Disable"):
         if (!t->enabled) return 1;
@@ -242,6 +242,13 @@ int Turret::message(Turret* t, uint32_t name, void* data) {
     }
     default: return TargetableDestructible::message(t, name, data);
     }
+}
+void Turret::prepare(Turret* t) {
+    t->first_matrix = guest::ref<Matrix>(t->head.value + 0x20);
+    kind(t);
+    // Left out: for lasers the original measured here how far away the walls are, in all directions (0x54d220, 0x54ecc0). No level has one.
+    t->point_name = kFirstPoint;
+    t->point = old::find_child(t->call<addr>(6), kFirstPoint);
 }
 uint32_t Turret::kind(Turret* t) {
     if (t->attack_kind == UnknownKind) t->attack_kind = old::byte_property(t->call<addr>(11), 2, 0x2d);

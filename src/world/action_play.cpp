@@ -725,4 +725,32 @@ int DeathAction::update(DeathAction* self, AIEntity* entity, float dt) {
     entity->despawn(0);
     return 1;
 }
+int RagdollDeathAction::start(RagdollDeathAction* self, AIEntity* entity, TaskData* data) {
+    if (const auto* const task = reinterpret_cast<const RagdollDeathTask*>(data)) {
+        self->part = task->part;
+        self->push = task->push;
+    } else {
+        self->part = original::parts_of_model(original::skeleton_of(entity->model()));
+        self->push.x = 0, self->push.y = 1, self->push.z = 0;
+    }
+    return DeathAction::start(self, entity, data);
+}
+// Left out: with the switch "Debug.Ragdoll.HackTestGetup" the original tried to let him stand up, with places that it never set.
+int RagdollDeathAction::update(RagdollDeathAction* self, AIEntity* entity, float dt) {
+    if (!self->started) {
+        self->time = original::ragdoll_duration();
+        entity->flags_50c |= 0x20;
+        set_impulse(entity, self->part, &self->push);
+        self->started = 1;
+        self->figure = original::look_of(entity);
+    } else if (self->disappears) {
+        const x87 left = count_down(self->left, dt);
+        if (left <= 0) entity->despawn(0);
+        else original::set_opacity(self->figure, int32_t(float(left / original::ragdoll_fade_time() * 255)));
+    } else if (count_down(self->time, dt) <= 0) {
+        self->left = original::ragdoll_fade_time();
+        self->disappears = 1;
+    }
+    return 0;
+}
 } // namespace xmn::world

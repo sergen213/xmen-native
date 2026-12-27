@@ -477,7 +477,7 @@ void destruct_enemy_spawner(Spawner* s) {
     std::snprintf(path->data(), path->size(), "%s/%s.xml", "Assets/Btrees", kind_of(s)->behaviors);
     s->table = old::kEnemySpawnerTable;
     s->watcher = old::kEnemySpawnerWatcherTable;
-    old::forget_behaviors(behavior_library(), name_hash(0, path->data()));
+    forget_behaviors(behavior_library(), name_hash(0, path->data()));
     Spawner::destruct(s);
 }
 Spawner* delete_enemy_spawner(Spawner* s, uint32_t with_memory) {

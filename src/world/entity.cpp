@@ -1,3 +1,4 @@
+#include "world/enemies.h"
 #include "world/figure_cloth.h"
 #include "world/anim_object.h"
 #include "world/entity.h"
@@ -62,14 +63,14 @@ void set_wanted_name(AIEntity* entity, uint32_t name) {
 }
 void choose_target(AIEntity* entity) {
     void* found;
-    if (entity->definition->chooses_target != 1 && !original::shared_target_list()->targets[7]) found = original::player_character(0);
+    if (entity->definition->chooses_target != 1 && !shared_target_list()->targets[7]) found = original::player_character(0);
     else {
-        original::shared_target_list()->chooser = to_ptr(entity);
-        original::shared_target_list()->before = entity->target;
-        original::shared_target_list()->choice = entity->definition->target_choice;
-        original::shared_target_list()->order = entity->definition->target_order;
-        original::fill_target_list(original::shared_target_list());
-        found = original::first_target(&original::shared_target_list()->targets, 0);
+        shared_target_list()->chooser = to_ptr(entity);
+        shared_target_list()->before = entity->target;
+        shared_target_list()->choice = entity->definition->target_choice;
+        shared_target_list()->order = entity->definition->target_order;
+        fill_target_list(shared_target_list());
+        found = original::first_target(&shared_target_list()->targets, 0);
     }
     if (void* const before = entity->target.get(); found != before) {
         if (before && before != entity->wanted_target.get()) original::stop_watching(before, &entity->watcher);

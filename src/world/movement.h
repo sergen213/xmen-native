@@ -111,6 +111,7 @@ struct Movement {
     static void face(Movement*, const Vec* direction);
     static x87 limit_speed(Movement*, float most);         // the speed; the square of it if it was slow enough
     static void set_axes(Movement*, const Matrix*);
+    static void place_at(Movement*, const Vec* place, const Matrix* axes); // both may be 0; he stands still
     static void set_velocity(Movement*, const Vec*);
 };
 static_assert(offsetof(Movement, teleport) == 0xe0 && offsetof(Movement, push) == 0x90 && offsetof(Movement, flight) == 0x1a0 && offsetof(Movement, contacts) == 0x280 && offsetof(Movement, state) == 0x340);

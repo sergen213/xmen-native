@@ -1,3 +1,4 @@
+#include "world/sound_marks.h"
 #include "world/view_fades.h"
 #include "world/pads.h"
 #include "world/subtitles.h"
@@ -173,7 +174,7 @@ int begin_cut_scene() {
         if (const addr wolverine = guest::to_guest(old::dynamic_cast_to(hero(), 0, old::kCharacterType, old::kWolverineType, 0))) {
             guest::ref<uint8_t>(wolverine + 0xe78 + 0x30) &= 0xfe;
             const Vec* const place = port::virtual_call<const Vec*>(guest::ptr(wolverine), 13);
-            old::stop_claw_sound(guest::ptr(wolverine + 0xe78), wolverine + 0xda4, place, 0);
+            SoundLoop::change(guest::ptr<SoundLoop>(wolverine + 0xe78), wolverine + 0xda4, place, 0);
         }
     }
     if (s.fade_in == 0) show_cut_scene();

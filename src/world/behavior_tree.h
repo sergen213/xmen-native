@@ -129,6 +129,10 @@ int tree_message(BehaviorTree*, uint32_t kind, void* data);
 // The library holds the trees that were read, by name.
 BehaviorLibrary* behavior_library();
 RunningBehaviors* behaviors_named(BehaviorLibrary*, const char* name);
+void forget_behaviors(BehaviorLibrary*, uint32_t name);    // of one user
+int destroy_tree(struct LibraryEntry*, void* context = nullptr); // visitor
+void destroy_library_memory(BehaviorLibrary*);
+void destroy_behavior_library();
 RunningBehaviors* construct_nodes(RunningBehaviors*, const char* name);
 void read_nodes(RunningBehaviors*, const char* name);
 BehaviorNode* add_node(RunningBehaviors*, const char* name);

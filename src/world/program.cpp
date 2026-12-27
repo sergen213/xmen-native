@@ -1,3 +1,4 @@
+#include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/character_proxy.h"
 #include "world/game_state.h"
@@ -84,7 +85,7 @@ int step_program(float dt) {
     if (flags & MeasuresTime) {
         const char* const level = short_name_of_level(old::level_kind());
         if (flags & StartsTimeLog) {
-            old::start_time_log(old::formatted(text::kTimeLog, level), 0);
+            StepLog::start(old::formatted(text::kTimeLog, level), 0);
             flags &= ~StartsTimeLog;
         }
         float& rest = old::time_to_quit();
@@ -98,7 +99,7 @@ int step_program(float dt) {
             rest = left;
             if (left < 0) {
                 old::asks_for_menu() = 1;
-                old::end_time_log();
+                StepLog::finish();
             }
         }
     }
@@ -268,7 +269,7 @@ zge::XmlScope* delete_scope(zge::XmlScope* s, uint32_t with_memory) {
 }
 void create_effect_loaders() {
     for (const old::ScopeClass& c : old::kEffectLoaders) {
-        auto* const s = guest::ptr<zge::XmlScope>(old::allocate_scope(sizeof(zge::XmlScope)));
+        auto* const s = guest::ptr<zge::XmlScope>(allocate_scope(sizeof(zge::XmlScope)));
         if (s) {
             s->table = old::kScopeTable;
             s->tag = c.tag;

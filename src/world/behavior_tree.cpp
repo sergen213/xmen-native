@@ -411,7 +411,7 @@ void destruct_tree(BehaviorTree* tree) {
     if (tree->times) zge::operator_delete(tree->times.get());
     if (tree->nodes) {
         release_tree(tree->nodes.get(), tree, tree->nodes->root.get());
-        original::forget_behaviors(behavior_library(), tree->name);
+        forget_behaviors(behavior_library(), tree->name);
     }
     tree->owner = {};
     tree->nodes = {};

@@ -1,3 +1,4 @@
+#include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/pads.h"
 #include "world/player.h"
@@ -185,7 +186,7 @@ x87 time_speed() { return old::game_time().speed; }
 void set_time_factor(float v) { old::game_time().factor = v; }
 int step_time(float dt) {
     auto& t = old::game_time();
-    old::note_step_time(dt);
+    StepLog::add(dt);
     t.all = t.all + x87(dt);
     const x87 step = old::tuned_time_speed() * x87(dt) * t.factor;
     t.step = step;

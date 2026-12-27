@@ -1,4 +1,6 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "world/functions.h"
+#include "world/enemies.h"
 #include "world/behavior_tree.h"
 #include "world/cut_scene.h"
 #include "world/definitions.h"
@@ -129,13 +131,13 @@ int begin_level() {
     old::make_presentation();
     show_loading_step();
     show_loading_step();
-    old::start_enemy_groups();
+    create_enemy_areas();
     show_loading_step();
     target_manager();
     ai_places();
     behavior_registry();
     behavior_library();
-    old::shared_target_list();
+    shared_target_list();
     team_manager();
     create_definitions();
     show_loading_step();
@@ -145,7 +147,7 @@ int begin_level() {
     show_loading_step();
     show_loading_step();
     guest::ref<Game>(old::game_objects()).unknown_00 &= ~Loads;
-    old::read_globals();
+    Globals::read();
     show_loading_step();
     show_loading_step();
     old::shows_nothing_yet() = 1;
@@ -196,8 +198,8 @@ void end_level() {
     old::end_all_projectiles();
     old::destroy_projectile_pools();
     destroy_ai_places();
-    old::shared_target_list();
-    old::destroy_shared_targets();
+    shared_target_list();
+    destroy_shared_targets();
     old::forget_object_names();
     old::forget_effect_places();
     step();
@@ -229,7 +231,7 @@ void end_level() {
     old::set_game_objects(0);
     old::hero_kind() = HeroOfLevel;
     destruct_registry();
-    old::destroy_behavior_library();
+    destroy_behavior_library();
     destroy_team_manager();
     if (shows_bar) LoadingScreen::end(old::loading_screen());
     update_pads(kPadStep);
