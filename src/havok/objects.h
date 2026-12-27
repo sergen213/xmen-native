@@ -8,6 +8,7 @@ using guest::addr, guest::ref;
 constexpr addr kWorld = 0x4aaf3a0, kFilter = 0x4aaf3a4;    // the world and its group filter, set by 0x41d5a0
 struct List { addr items; int32_t count; };                // hkArray
 
+inline float contact_distance_of(addr world) { return ref<float>(ref<addr>(world + 0x74) + 8); } // hkCollisionInput: closer things are in contact
 inline physics::Vec3 vec(addr a) { return {ref<float>(a), ref<float>(a + 4), ref<float>(a + 8)}; }
 inline addr collidable_of(addr thing) { return thing + 0x14; }
 inline addr shape_of(addr collidable) { return ref<addr>(collidable); }

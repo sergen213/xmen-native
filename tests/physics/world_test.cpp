@@ -168,6 +168,16 @@ TEST(World, SkinHoldsBodiesApartButNoRays) {
     ASSERT_TRUE(hit);
     EXPECT_NEAR(hit->place.y, w.place(b).position.y + 0.5f, 1e-3f);
 }
+TEST(World, OnlyBodiesNearEnoughBounceInAStep) {
+    World w({.gravity = {}, .look_ahead = 0.1f});
+    ground(w);
+    const BodyId b = w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{0, 0.28f, 0}, {}}, .motion = Motion::Free, .bounce = 0.5f, .linear_damping = 0});
+    const BodyId away = w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{5, 0.32f, 0}, {}}, .motion = Motion::Free, .bounce = 0.5f, .linear_damping = 0});
+    for (const BodyId id : {b, away}) w.set_velocity(id, {0, -20, 0}, {}); // 0.67 m in this step
+    w.step(kStep);
+    EXPECT_NEAR(w.velocity(b).y, 10, 0.1f);                // 0.08 m from the ground
+    EXPECT_NEAR(w.velocity(away).y, -20, 0.1f);            // 0.12 m: it goes on into the ground, as in Havok
+}
 TEST(World, MovedBodyArrivesAndPushes) {
     World w({.gravity = {}});
     const BodyId pusher = ball(w, {-2, 0, 0}, Motion::Moved), b = ball(w, {0, 0, 0});

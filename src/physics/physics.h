@@ -77,7 +77,8 @@ struct Contact { BodyId first, second; Vec3 place, normal; float speed = 0; bool
 // it goes more than `deeper` metres against it: away from it and along it the way is free.
 class World {
 public:
-    struct Settings { Vec3 gravity{0, -9.8f, 0}; uint32_t most_bodies = 8192; };
+    // look_ahead: bodies closer than this at the start of a step are held apart, or bounce, in it. Others move on freely, however fast they are.
+    struct Settings { Vec3 gravity{0, -9.8f, 0}; uint32_t most_bodies = 8192; float look_ahead = 0.02f; };
     explicit World(const Settings&);
     ~World();
     World(const World&) = delete;
