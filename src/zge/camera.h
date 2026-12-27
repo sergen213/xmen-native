@@ -36,7 +36,8 @@ struct Camera {
     struct { uint32_t used, data[7]; } unknown_58c[3];
     struct { uint32_t used, data[8]; } unknown_5ec[3];
     struct { uint32_t used, data[4]; } volumes[3];      // +658
-    uint32_t unknown_694[47];
+    uint32_t unknown_694[44];
+    uint32_t draws_apart[3];                            // +744, by section: its objects wait for the last list; set while a bloom is drawn
     uint8_t section, unknown_751[3];                    // that is drawn now, and its parts:
     AnyPtr section_solid, section_58c, section_5ec, section_550, section_volumes;
     uint32_t unknown_768[6];

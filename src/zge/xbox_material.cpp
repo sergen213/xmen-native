@@ -117,7 +117,7 @@ addr target_of(const MaterialLayer& layer) {
     const int32_t source = layer.source();
     if (source >= MaterialLayer::Picture1 && source <= MaterialLayer::Picture3) {
         constexpr uint32_t kPictures = 0x6f8;            // of the scene
-        return ref<addr>(ref<addr>(ref<addr>(original::kScene) + kPictures + uint32_t(source - MaterialLayer::Picture1) * 4) + 0x18);
+        return ref<addr>(ref<addr>(ref<addr>(original::kDrawnCamera) + kPictures + uint32_t(source - MaterialLayer::Picture1) * 4) + 0x18);
     }
     return source == MaterialLayer::AnyTarget ? ref<addr>(original::kTargets + layer.target() * 8) : 0;
 }

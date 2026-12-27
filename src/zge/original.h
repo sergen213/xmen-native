@@ -111,7 +111,7 @@ inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
 inline void* copy_material(void* m) { return port::Original<void*(void*)>{"xmen", 0x46c8a0, port::Convention::Cdecl}(m); }
 // ---- render lists, device ----
 inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
-inline constexpr addr kSectionOfPicture = 0x49c5300, kPictureFlags = 0x49c5378, kColourVolume = 0x4744b0;
+inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kColourVolume = 0x4744b0;
 inline long double power(long double base, long double by) { // the C library has other last digits
     port::detail::push_x87(base);
     return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
@@ -168,7 +168,7 @@ inline constexpr addr Water = 0x8ba7c4;
 } // namespace kinds
 inline constexpr addr kStandardKinds = kinds::Standard;
 inline constexpr addr kLastKind = 0x4aa886c, kLastMaterial = 0x4aa8870, kLastOrder = 0x4aa8874, kLastMirrored = 0x4aa8878, kBlendForced = 0x4aa887c, kForcedBlend = 0x4aa8880; // kBlendForced: kForcedBlend decides
-inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWantedTextures = 0x4aaac34, kDistorts = 0x4aaf520, kNextOrder = 0x4aaf62c, kScene = 0x49c5300, kTargets = 0x4aa9988, kTime = 0x49cf1fc;
+inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWantedTextures = 0x4aaac34, kDistorts = 0x4aaf520, kNextOrder = 0x4aaf62c, kTargets = 0x4aa9988, kTime = 0x49cf1fc;
 inline constexpr addr kStandardFilter = 0x85db10, kStandardMipFilter = 0x85db0c, kFullAlpha = 0x85ebe0;
 struct PieceTables { addr prelight[2], light1[4], light2[4], light3[4], light4[4], wave[4]; }; // of ShaderPiece*, filled when the program starts
 inline constexpr addr kPieceTables = 0x4ab6a18;
@@ -179,9 +179,10 @@ inline uint32_t bits_of_format(uint32_t format) { return port::Original<uint32_t
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
 inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
+inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
+inline void create_shadow_sides(Mesh* m) { port::OriginalAt<void(Mesh*), port::At::None, port::At::Edi>{0x4ab730}(m); }
+inline void draw_shadow_volume(GraphicObject* o, const Vector* direction, Mesh* m) { port::OriginalAt<void(GraphicObject*, const Vector*, Mesh*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x4ab770}(o, direction, m); }
 inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
-inline void add_lights_to_key(GraphicObject* o, ShaderKey* k) { port::Original<void(GraphicObject*, ShaderKey*)>{"xmen", 0x475610, port::Convention::Cdecl}(o, k); }
-inline void add_material_to_key(Material* m, ShaderKey* k) { port::Original<void(Material*, ShaderKey*)>{"xmen", 0x475720, port::Convention::Cdecl}(m, k); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
 inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step

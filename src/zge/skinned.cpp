@@ -3,17 +3,19 @@
 #include "zge/material.h"
 #include "zge/math.h"
 #include "zge/original.h"
+#include "zge/scene_objects.h"
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
 #include <algorithm>
 #include <cstring>
+#include <string_view>
 #include <utility>
 
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr addr kNextConstant = 0x8e03e4, kMaskFlags = 0x49c537a, kView = 0x4bdf404;
+constexpr addr kNextConstant = 0x8e03e4;
 constexpr uint32_t kConstants = 96, kNone = ~0u;         // so many the shaders for these shadows may use
 constexpr int32_t kLightConstants = 60;                  // between those of bones 32 and 33
 struct SavedConstants {                                  // the shaders of shadows use other places than the usual ones
@@ -57,20 +59,6 @@ void insert_two(Drawable* d, uint32_t at, const EdgeVertex* two) {
     d->vertex_count += 2;
     d->vertex_memory = guest::to_guest(to);
 }
-void start_mask() {                                      // from now on everything drawn sets the stencil
-    using namespace device;
-    enum : uint32_t { StencilEnable = 52, StencilFail, StencilDepthFail, StencilPass, StencilFunction, StencilReference, StencilMask, Keep = 1, Replace = 3 };
-    ref<uint8_t>(kMaskFlags) |= 4;
-    set_state(StencilEnable, 1);
-    set_state(StencilMask, 0xff);
-    set_state(StencilReference, 0);
-    set_state(StencilFunction, Always);
-    set_state(StencilFail, Keep);
-    set_state(StencilDepthFail, Keep);
-    set_state(StencilPass, Replace);
-}
-struct ObjectView { addr mesh, materials, unknown_08; uint8_t alpha[3], unknown_0f; uint32_t unknown_10[4]; }; // of a graphic object, +140
-ObjectView& view_of(GraphicObject* o) { return ref<ObjectView>(guest::to_guest(o) + 0x140 + ref<uint32_t>(kView) * uint32_t(sizeof(ObjectView))); }
 
 // The matrix that takes a vertex of the mesh along with its bone.
 void follow(Matrix* to, const PartPose* poses, const Pivot* p, bool other_order) {
@@ -85,6 +73,25 @@ void follow(Matrix* to, const PartPose* poses, const Pivot* p, bool other_order)
     place.z = float(place.z - by_z);
     to->row[0].w = to->row[1].w = to->row[2].w = 0;
     place.w = 1;
+}
+void follow_all(Drawable* d, const Mesh* mesh, const GraphicObject* o, bool other_order) {
+    auto* const pivots = ptr<PointerArray>(part_of(mesh, Mesh::Pivots));
+    if (!pivots->count) { pivots->current = -1; return; }
+    pivots->current = 0;
+    while (const auto* const p = static_cast<const Pivot*>(pivots->items.get()[pivots->current].get())) {
+        follow(&d->bones[p->bone - 1], o->bones.get(), p, other_order);
+        if (pivots->current < 0 || ++pivots->current >= pivots->count) { pivots->current = -1; break; }
+    }
+}
+void follow_set(DrawGroup* g, const Mesh* mesh, const GraphicObject* o, bool other_order) {
+    struct BoneSet { uint16_t unknown_00, count; uint8_t bone[36]; };
+    const auto* const pivots = ptr<PointerArray>(part_of(mesh, Mesh::Pivots));
+    const BoneSet& s = ref<BoneSet>(part_of(mesh, Mesh::Bones) + uint32_t(sizeof(MeshData)) + g->bone_set * uint32_t(sizeof(BoneSet)));
+    for (uint32_t k = 0; k < s.count; ++k) {
+        const uint8_t bone = s.bone[k];
+        const auto* const p = bone ? static_cast<const Pivot*>(at(pivots, bone - 1)) : nullptr;
+        if (p && p->bone == bone) follow(&g->bones[k], o->bones.get(), p, other_order);
+    }
 }
 } // namespace
 
@@ -269,9 +276,9 @@ void Drawable::draw_shadow() {
 void draw_mask_of_group(Drawable* d, DrawGroup* g, const MaterialSet* set, uint32_t, GraphicObject* o, ShaderKey* key) {
     constexpr addr kMoves = 0x8391a8;
     constexpr uint32_t kUnknown = 0x2000000;
-    Material* const m = ref<Ptr<Material>>(guest::to_guest(set) + sizeof(MaterialSet) + g->material * 4).get();
+    Material* const m = material_of(set, g);
     if (!g->indices || !(m->look & Material::InMask)) return;
-    original::add_material_to_key(m, key);
+    add_material_to_key(m, key);
     key->kind = (key->kind & ~kUnknown) | (o->unknown_04[0] << 22 & kUnknown);
     const ObjectView& view = view_of(o);
     if (!use_and_draw(m, 0, key->kind, key->vertices, uint8_t(o->unknown_1c >> 20), view.alpha[0], view.alpha[1], view.alpha[2], 0)) return;
@@ -279,44 +286,90 @@ void draw_mask_of_group(Drawable* d, DrawGroup* g, const MaterialSet* set, uint3
     d->draw_skinned(g);
 }
 void draw_skinned_mesh(GraphicObject* o) {
-    constexpr uint32_t kSkinnedKey = 0x10000, kStencilEnable = 52;
+    constexpr uint32_t kSkinnedKey = 0x10000;
     const ObjectView& view = view_of(o);
-    const auto* const mesh = ptr<const Mesh>(view.mesh);
-    const auto* const set = ptr<const MaterialSet>(view.materials);
+    const Mesh* const mesh = view.mesh.get();
+    const MaterialSet* const set = view.materials.get();
     Drawable* const d = ptr<Drawable>(mesh->drawable);
     start_mask();
     const port::Temporary<ShaderKey> key;
     *key = {0, kSkinnedKey | (d->form & 0x3f) << 9};
     original::use_matrix_of(o, &o->world);
-    original::add_lights_to_key(o, &*key);
-    auto* const pivots = ptr<PointerArray>(part_of(mesh, Mesh::Pivots));
-    const addr sets = part_of(mesh, Mesh::Bones);
-    if (!sets) {
-        if (!pivots->count) pivots->current = -1;
-        else {
-            pivots->current = 0;
-            while (const auto* const p = static_cast<const Pivot*>(pivots->items.get()[pivots->current].get())) {
-                follow(&d->bones[p->bone - 1], o->bones.get(), p, false);
-                if (pivots->current < 0 || ++pivots->current >= pivots->count) { pivots->current = -1; break; }
-            }
-        }
-    } else for (uint32_t i = 0; i < d->group_count; ++i) {
-        struct BoneSet { uint16_t unknown_00, count; uint8_t bone[36]; };
-        DrawGroup& g = d->groups.get()[i];
-        const BoneSet& s = ref<BoneSet>(sets + uint32_t(sizeof(MeshData)) + g.bone_set * uint32_t(sizeof(BoneSet)));
-        for (uint32_t k = 0; k < s.count; ++k) {
-            const uint8_t bone = s.bone[k];
-            const auto* const p = bone ? static_cast<const Pivot*>(at(pivots, bone - 1)) : nullptr;
-            if (p && p->bone == bone) follow(&g.bones[k], o->bones.get(), p, true);
-        }
-    }
-    d->own_bones = !sets;
+    add_lights_to_key(o, &*key);
+    const bool own_bones = !part_of(mesh, Mesh::Bones);
+    if (own_bones) follow_all(d, mesh, o, false);
+    else for (uint32_t i = 0; i < d->group_count; ++i) follow_set(d->groups.get() + i, mesh, o, true);
+    d->own_bones = own_bones;
     for (uint32_t i = 0; i < d->group_count; ++i) {
         DrawGroup& g = d->groups.get()[i];
-        if (g.indices && ref<Ptr<Material>>(guest::to_guest(set) + sizeof(MaterialSet) + g.material * 4)->look & Material::InMask) draw_mask_of_group(d, &g, set, 0, o, &*key);
+        if (g.indices && material_of(set, &g)->look & Material::InMask) draw_mask_of_group(d, &g, set, 0, o, &*key);
     }
-    device::set_state(kStencilEnable, 0);
-    ref<uint8_t>(kMaskFlags) &= uint8_t(~4);
+    end_mask();
     d->flags &= ~uint32_t(Drawable::Unknown4);
+}
+
+// ---- Iceman ------------------------------------------------------------------------------------------------------------------------------
+namespace {
+constexpr addr kIcemanDrawn = 0x4aaf530, kIceShader = 0x8e03ec;
+bool is_iceman(const GraphicObject* o) {
+    const std::string_view name = o->text;
+    return name == "Skin_Object_Bobby" || name == "Skin_Object_BobbyComic" || name == "Skin_Object_BobbySC";
+}
+void draw_as_ice(GraphicObject* o, uint32_t shader) {
+    ref<uint32_t>(kIceShader) = shader;
+    draw_skinned_mesh(o);
+    ref<uint32_t>(kIceShader) = 0;
+}
+// The vertices follow their bones here and not on the graphics card.
+void draw_sled(GraphicObject* o) {
+    constexpr uint32_t kSkinnedKey = 0x10000, kOnlyForSkins = 0x2000000, kStencilReference = 57;
+    const ObjectView& view = view_of(o);
+    const Mesh* const mesh = view.mesh.get();
+    auto* const d = ptr<Drawable>(mesh->drawable);
+    start_mask();
+    if (d) {
+        const port::Temporary<ShaderKey> key;
+        *key = {0, kSkinnedKey | (d->form & 0x3f) << 9};
+        original::use_matrix_of(o, &o->world);
+        add_lights_to_key(o, &*key);
+        const auto each_group = [&](const auto& what) {
+            for (uint32_t i = 0; i < d->group_count; ++i) {
+                DrawGroup* const g = d->groups.get() + i;
+                Material* const m = material_of(view.materials.get(), g);
+                if (g->indices && m->look & Material::InMask) what(g, m);
+            }
+        };
+        const bool own_bones = !part_of(mesh, Mesh::Bones);
+        if (own_bones) follow_all(d, mesh, o, true);
+        d->own_bones = own_bones;
+        each_group([&](DrawGroup* g, const Material* m) {
+            add_material_to_key(m, &*key);
+            if (!own_bones) follow_set(g, mesh, o, false);
+        });
+        d->lock_all(1);
+        each_group([&](const DrawGroup* g, const Material*) { d->skin(g); });
+        d->unlock_all(1);
+        device::use_vertices(d->more_vertices->buffer, stride_of(d->form));
+        if (d->indices) device::use_indices(d->indices->buffer);
+        each_group([&](const DrawGroup* g, Material* m) {
+            add_material_to_key(m, &*key);
+            device::set_state(kStencilReference, o->unknown_178[1] << 1 | (m->look & 0x8000 ? 0x20 : 0));
+            for (uint32_t part = 0, count = m->kinds ? m->kinds->count : 1; part < count; ++part) {
+                key->kind = (key->kind & ~kOnlyForSkins) | (o->unknown_04[0] << 22 & kOnlyForSkins);
+                if (use_and_draw(m, part, key->kind, key->vertices, uint8_t(o->unknown_1c >> 20), view.alpha[0], view.alpha[1], view.alpha[2], 0)) d->draw(g);
+            }
+        });
+    }
+    end_mask();
+}
+} // namespace
+void draw_iceman(GraphicObject* o) {
+    if (is_iceman(o)) ref<uint8_t>(kIcemanDrawn) = 1;
+    draw_as_ice(o, 3);
+}
+void draw_ice(GraphicObject* o) {
+    if (is_iceman(o)) ref<uint8_t>(kIcemanDrawn) = 1;
+    if (std::string_view(o->text) != "Skin_IcemanSled") draw_as_ice(o, 1);
+    else if (ref<uint8_t>(kIcemanDrawn)) draw_sled(o);
 }
 } // namespace xmn::zge
