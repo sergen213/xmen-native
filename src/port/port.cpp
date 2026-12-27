@@ -259,7 +259,7 @@ void check(Call& c) {
     // that align their stack then find other places. Only the original can excuse a word. The new function is run again as a hint.
     bool unsteady = false;
     std::optional<std::string> device = foreign ? std::nullopt : device_calls::difference();
-    for (uint32_t i = 0; (!memory.empty() || device) && i < 6; ++i) {
+    for (uint32_t i = 0; (!memory.empty() || device) && i < 7; ++i) {
         const uint32_t shift = (i / 2 + 1) * 0x1234;
         const bool original = i % 2 == 0;
         Journal::restart();
@@ -268,7 +268,7 @@ void check(Call& c) {
         std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
         push_stack(shift);
         const addr top = c.r.esp & ~3u, bottom = std::max(self->stack_base, top - 0x4000);
-        g_fill = int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0
+        g_fill = i == 6 ? 0 : int(uint8_t(shift >> 4)) | (i == 4 ? 0x80 : 0); // once a negative number: the smaller one of 0 and a positive one stays 0. Once 0: "if (!name) name = ..." on a name that was never set
         std::memset(ptr(bottom), g_fill, top - bottom);
         device_calls::again();
         g_phase = original ? Phase::Original : Phase::Native;
