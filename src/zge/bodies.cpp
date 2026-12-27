@@ -74,6 +74,34 @@ SingleBody* SingleBody::destroy(uint32_t release) {
     if (release & 1) operator_delete(this);
     return this;
 }
+// The body gets the speed with which it is there after one step.
+void pull_body(const Vector* place, const Quaternion* turn, float per_second, RigidBody* b) {
+    static const float kOne = 1, kNoTurn = 0.00100000005f, kHalfTurn = 3.14159274f;
+    const rotations::Turned t = rotations::turned(*turn, centre_within(b));
+    const Vector& centre = centre_of(b);
+    const float z = float(x87(t.z) + place->z), w = float(x87(t.w) + place->w);
+    const float way_x = float(t.x + place->x - centre.x), way_y = float(x87(t.y) + place->y - centre.y), way_z = float(x87(z) - centre.z);
+    const x87 way_w = x87(w) - centre.w;
+    const AlignedTemporary<Vector> speed;
+    *speed = {float(x87(way_x) * per_second), float(x87(way_y) * per_second), float(x87(way_z) * per_second), float(way_w * per_second)};
+    set_speed(b, speed.get());
+
+    Quaternion rest;
+    rotations::difference(&rest, turn, &turn_of(b));
+    rotations::normalize(&rest);
+    const x87 cosine = absolute(rest.w);
+    const float cosine_ = float(cosine);
+    const x87 half = absolute(cosine) >= kOne ? (cosine_ > 0 ? x87(0) : x87(kHalfTurn)) : original::arc_cosine(cosine_);
+    const float angle = float(half + half);
+    if (angle < kNoTurn) *speed = {};
+    else {
+        Vector axis;
+        rotations::axis_of(&rest, &axis);
+        const x87 k = x87(angle) * per_second;
+        *speed = {float(axis.x * k), float(axis.y * k), float(axis.z * k), float(axis.w * k)};
+    }
+    set_spin(b, speed.get());
+}
 void SingleBody::follow(uint32_t as_movement, uint32_t children) {
     const AlignedTemporary<Matrix> to;
     multiply(&*to, place, object->world);
@@ -86,7 +114,7 @@ void SingleBody::follow(uint32_t as_movement, uint32_t children) {
         if (seconds <= 0) seconds = 0;
         if (!(kNoTime > __builtin_fabsf(seconds))) {
             const AlignedTemporary<Quaternion> turn;
-            quaternion_of_transform(&*turn, &*to);
+            rotations::turn_of(&*turn, &*to);
             pull_body(&to->row[3], &*turn, 1.0f / seconds, b);
         }
     } else {

@@ -1,10 +1,10 @@
-#include "movement/rotations.h"
-#include "movement/original.h"
+#include "zge/rotations.h"
+#include "zge/original.h"
 #include <bit>
 #include <initializer_list>
 #include <utility>
 
-namespace xmn::movement {
+namespace xmn::zge::rotations {
 namespace {
 const float kOne = 1, kZero = 0, kHalf = 0.5f, kMinus = -1;
 float number(const Vector& v, uint32_t i) { return (&v.x)[i]; }
@@ -288,7 +288,7 @@ void BonePlace::multiply(const BonePlace* a, const BonePlace* b) {
     const Turned t = turned(a->turn, b->place);
     const Vector& p = a->place;
     place = {float(t.x + p.x), float(x87(t.y) + p.y), float(x87(t.z) + p.z), float(x87(t.w) + p.w)};
-    movement::multiply(&turn, &a->turn, &b->turn);
+    rotations::multiply(&turn, &a->turn, &b->turn);
     scale = {product(a->scale.x, b->scale.x), product(a->scale.y, b->scale.y), product(a->scale.z, b->scale.z), product(a->scale.w, b->scale.w)};
 }
 void BonePlace::multiply_back(const BonePlace* a, const BonePlace* b) {
@@ -321,7 +321,7 @@ void BonePlace::get(Matrix* to) const {
 }
 bool* BonePlace::split(bool* result, const Matrix* m) {
     SplitMatrix s;
-    movement::split(m, &s);
+    rotations::split(m, &s);
     *this = s.place;
     *result = s.fits;
     return result;
@@ -412,4 +412,4 @@ void move_centre(const Vector* own_centre, Sweep* s) {
     rotate(&there, &s->now, &way);
     for (Vector& v : s->centre) put(&v, {float(x87(there.x) + v.x), float(x87(there.y) + v.y), float(x87(there.z) + v.z), 0});
 }
-} // namespace xmn::movement
+} // namespace xmn::zge::rotations

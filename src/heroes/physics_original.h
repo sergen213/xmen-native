@@ -194,7 +194,7 @@ template <class T> void clear_array(PhysicsArray<T>* a) { // as its own function
 }
 
 // ---- functions of Havok -----------------------------------------------------------------------------------------------------------
-using movement::grow_array, movement::reserve_array;
+using zge::grow_array, zge::reserve_array;
 inline movement::Proxy* proxy_of(void* capsule) { return static_cast<movement::Proxy*>(capsule); }
 inline void set_body_place(void* capsule, const Vector* v) { proxy_of(capsule)->set_place(v); }
 inline constexpr auto set_phantom_place = method<void(uint8_t*, const Vector*, uint32_t)>(0x6fc4f0);

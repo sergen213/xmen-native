@@ -87,9 +87,9 @@ int Ragdoll::add_bone(Skeleton* s, ModelPart* part, uint16_t* count, int16_t par
     s->parents.get()[number] = parent;
     ++*count;
     bones.items.get()[number] = ptr_to(part);
-    const auto bone = ptr<SkeletonBone>(allocate_physics(sizeof(SkeletonBone), kSkeletons));
+    const auto bone = ptr<Bone>(allocate_physics(sizeof(Bone), kSkeletons));
     bone->name = part->name;
-    ref<uint8_t>(guest::to_guest(&bone->not_root)) = number != 0;
+    bone->keeps_place = number != 0;
     s->bones.get()[number] = ptr_to(bone);
     s->rest.get()[number] = {{part->place.x, part->place.y, part->place.z, 0}, {0, 0, 0, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}};
     int good = bool(part->name);
@@ -180,20 +180,16 @@ void Ragdoll::make_mappers() {
     start(*back);
     search->from = skeleton;
     search->to = body_skeleton;
-    search->compare = kSameName;
-    search->pairs = search->unknown_18 = search->unknown_24 = {{}, 0, search->pairs.kForeign};
-    search->keep_unpaired = search->unknown_31[0] = 1;
+    search->same_name = kSameName;
+    search->chains = search->only_there = search->only_back = {{}, 0, search->chains.kForeign};
+    search->find_single = search->find_chains = true;
     report_missing_bones(0);
     find_pairs(&*search, &*there, &*back);
     report_missing_bones(1);
-    to_bodies = ptr_to(make_mapper(allocate_counted(sizeof(Mapper), kSkeletons), &*there));
-    from_bodies = ptr_to(make_mapper(allocate_counted(sizeof(Mapper), kSkeletons), &*back));
-    for (auto* a : {&search->unknown_24, &search->unknown_18, &search->pairs}) release_items(*a);
-    for (auto* p : {&*back, &*there}) {
-        release_items(p->unpaired);
-        release_items(p->chains);
-        release_items(p->single);
-    }
+    to_bodies = ptr_to(ptr<Mapper>(allocate_counted(sizeof(Mapper), kSkeletons))->construct(&*there));
+    from_bodies = ptr_to(ptr<Mapper>(allocate_counted(sizeof(Mapper), kSkeletons))->construct(&*back));
+    back->free();
+    there->free();
 }
 int Ragdoll::make(SceneObject* o, uint32_t layer) {
     object = ptr_to(o);
@@ -207,13 +203,13 @@ int Ragdoll::make(SceneObject* o, uint32_t layer) {
     if (good) {
         Skeleton* const s = skeleton_of_ragdoll(&*all, &*joints);
         body_skeleton = ptr_to(s);
-        set_rest_from_bodies(s, 1);
+        fix_places(s, true);
         bodies = ptr_to(make_ragdoll_bodies(allocate_counted(0x24, original::kRagdolls), &*all, &*joints, s));
         pull = ptr_to(make_pull(allocate_physics(sizeof(RagdollPull), original::kRagdolls), bodies.get()));
         make_mappers();
     }
-    release_items(*joints);
-    release_items(*all);
+    joints->free();
+    all->free();
     return good;
 }
 Ragdoll* Ragdoll::create(SceneObject* o, uint32_t layer) {
@@ -233,7 +229,7 @@ Ragdoll* Ragdoll::create(SceneObject* o, uint32_t layer) {
 void delete_bones(Skeleton* s) {
     const auto release = [](addr memory) { port::virtual_call<void>(physics_memory(), 1, memory); };
     for (int32_t i = 0; i < s->count; ++i) {
-        release_physics(s->bones.get()[i].value, sizeof(SkeletonBone), kSkeletons);
+        release_physics(s->bones.get()[i].value, sizeof(Bone), kSkeletons);
         s->bones.get()[i] = {};
     }
     release(s->parents.value);
@@ -270,7 +266,7 @@ void Ragdoll::end() {
 Ragdoll* Ragdoll::destroy(uint32_t release) {
     table = kRagdollTable;
     end();
-    release_items(bones);
+    bones.free();
     table = kBodyLinkTable;
     if (release & 1) operator_delete(this);
     return this;
@@ -279,10 +275,9 @@ Ragdoll* Ragdoll::destroy(uint32_t release) {
 // ---- poses -------------------------------------------------------------------------------------------------------------------------------
 namespace {
 void set_bone_place(BonePlace* to, const Matrix& m) {
-    const AlignedTemporary<Matrix> place;
-    *place = m;
-    for (Vector& v : place->row) v.w = 0;
-    bone_place(to, &*place);
+    Matrix place = m;
+    for (Vector& v : place.row) v.w = 0;
+    to->split_any(&place);
 }
 }
 bool Ragdoll::in_world() const {
@@ -313,7 +308,7 @@ void Ragdoll::start_pose(const Ptr<ModelPart>* parts, const Matrix* places, Bone
     for (int32_t i = 0; i < skeleton->count; ++i) set_bone_place(&all[position(bones.items.get(), bones.count, parts[i].value)], places[i]);
     *root = all[0];
     const WorkMemory within(pose_bytes(skeleton->count));
-    place_within_parents(skeleton->count, root, all, within.as<BonePlace>());
+    enter_all(skeleton->count, root, all, within.as<BonePlace>());
     map_pose(to_bodies.get(), within.as<BonePlace>(), body_skeleton->rest.get(), to);
 }
 void add_active(Ragdoll* r) {
@@ -355,7 +350,7 @@ void Ragdoll::follow(float seconds) {
     {
         const WorkMemory within(pose_bytes(bodies->skeleton->count));
         body_pose(within.as<BonePlace>());
-        place_bones(body_skeleton->parent_count, body_skeleton->parents.get(), within.as<BonePlace>(), room.as<BonePlace>());
+        enter_parents_at_origin(body_skeleton->parent_count, body_skeleton->parents.get(), within.as<BonePlace>(), room.as<BonePlace>());
     }
     const AlignedTemporary<BonePlace> root;
     root->place = {o->place.x, o->place.y, o->place.z, 0};
@@ -381,7 +376,7 @@ void Ragdoll::lead() {
     {
         const WorkMemory within(pose_bytes(skeleton->count));
         model_pose(within.as<BonePlace>());
-        place_bones(skeleton->parent_count, skeleton->parents.get(), within.as<BonePlace>(), room.as<BonePlace>());
+        enter_parents_at_origin(skeleton->parent_count, skeleton->parents.get(), within.as<BonePlace>(), room.as<BonePlace>());
     }
     SceneObject* const o = object.get();
     const Pose& shown = *o->poses;
@@ -427,12 +422,12 @@ void Ragdoll::set_strength(float v) {
 
 RigidBody* Ragdoll::body_of_bone(const ModelPart* part) const {
     const int32_t i = position(bones.items.get(), bones.count, guest::to_guest(part));
-    const SimpleBonePair* const pair = i < 0 ? nullptr : find_pair(i, &to_bodies->pairs);
+    const BonePair* const pair = i < 0 ? nullptr : find_pair(int16_t(i), &to_bodies->pairs);
     return pair ? bodies->bodies.items.get()[pair->to].get() : nullptr;
 }
 ModelPart* Ragdoll::bone_of_body(const RigidBody* b) const {
     const int32_t i = position(bodies->bodies.items.get(), bodies->skeleton->count, guest::to_guest(b));
-    const SimpleBonePair* const pair = i < 0 ? nullptr : find_pair(i, &from_bodies->pairs);
+    const BonePair* const pair = i < 0 ? nullptr : find_pair(int16_t(i), &from_bodies->pairs);
     return pair ? bones.items.get()[pair->to].get() : nullptr;
 }
 int Ragdoll::body_number(const RigidBody* b) const { return position(bodies->bodies.items.get(), bodies->bodies.count, guest::to_guest(b)); }

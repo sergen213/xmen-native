@@ -1,25 +1,21 @@
-#include "movement/poses.h"
-#include "movement/original.h"
+#include "zge/poses.h"
+#include "zge/original.h"
 
-namespace xmn::movement {
+namespace xmn::zge {
+using namespace rotations;
 namespace {
 constexpr BonePlace kOrigin{{0, 0, 0, 0}, {0, 0, 0, 1}, {1, 1, 1, 0}};
 constexpr int32_t kNone = -1, kWithinChain = -2;
-template <class T> struct Owned : Array<T> {       // for one function call
-    Owned() : Array<T>{{}, 0, Array<T>::kBorrowed} {}
+template <class T> struct Owned : PhysicsArray<T> {       // for one function call
+    Owned() : PhysicsArray<T>{{}, 0, PhysicsArray<T>::kForeign} {}
     ~Owned() { this->free(); }
     Owned(const Owned&) = delete;
     Owned& operator=(const Owned&) = delete;
 };
-template <class T> T& append(Array<T>* a) {        // its unknown fields keep what the memory held
-    if (a->count == a->most()) grow_array(a, sizeof(T));
-    return (*a)[a->count++];
-}
-template <class T> void make_room(Array<T>* a, int32_t count) { // the old items are lost
-    if (a->most() < count) {
-        constexpr uint32_t kArrays = 0x14;
+template <class T> void make_room(PhysicsArray<T>* a, int32_t count) { // the old items are lost
+    if (int32_t(a->size()) < count) {
         a->free();
-        a->data = {guest::to_guest(take_block(uint32_t(count) * sizeof(T), kArrays))};
+        a->items = {guest::to_guest(take_block(uint32_t(count) * sizeof(T), a->kMemoryKind))};
         a->room = (a->room & 0x40000000) | uint32_t(count);
     }
     a->count = count;
@@ -66,18 +62,17 @@ void SkeletonPairs::free() {
 Mapper* Mapper::construct(const SkeletonPairs* p) {
     users = 1;
     table = original::kMapperTable;
-    pairs.single = {{}, 0, pairs.single.kBorrowed};
-    pairs.chains = {{}, 0, pairs.chains.kBorrowed};
-    pairs.unpaired = {{}, 0, pairs.unpaired.kBorrowed};
+    pairs.single = {{}, 0, pairs.single.kForeign};
+    pairs.chains = {{}, 0, pairs.chains.kForeign};
+    pairs.unpaired = {{}, 0, pairs.unpaired.kForeign};
     pairs.set(p);
     return this;
 }
 Mapper* Mapper::destroy(uint32_t free_it) {
-    constexpr uint32_t kSkeletons = 0x37;
     table = original::kMapperTable;
     pairs.free();
     table = original::kCountedTable;
-    if (free_it & 1) free_block(this, bytes, kSkeletons);
+    if (free_it & 1) free_block(this, bytes, original::kSkeletons);
     return this;
 }
 
@@ -92,7 +87,7 @@ int16_t find_bone(const Skeleton* s, const char* name, addr compare) {
         if (same_name(name, s->bones.get()[i]->name.get(), compare)) return int16_t(i);
     return kNone;
 }
-void find_chain(bool* result, const Skeleton* s, int16_t first, int16_t last, Array<int16_t>* to) {
+void find_chain(bool* result, const Skeleton* s, int16_t first, int16_t last, PhysicsArray<int16_t>* to) {
     const auto add_first = [&](int16_t i) {
         to->reserve(to->count + 1);
         for (int32_t k = to->count++; k > 0; --k) (*to)[k] = (*to)[k - 1];
@@ -119,19 +114,19 @@ class Finder {
     const PairSearch& search_;
     const Skeleton &a_, &b_;
     SkeletonPairs &there_, &back_;
-    Scratch<BonePlace> rest_a_, rest_b_;           // in the model
-    Scratch<int16_t> of_a_, of_b_;                 // the bone on the other side
+    WorkArray<BonePlace> rest_a_, rest_b_;           // in the model
+    WorkArray<int16_t> of_a_, of_b_;                 // the bone on the other side
     Finder(const Finder&) = delete;
 
     void add_there(int32_t a, int32_t b) {
-        BonePair& p = append(&there_.single);
+        BonePair& p = there_.single.add();
         p.from = int16_t(a);
         p.to = int16_t(b);
         p.place.multiply_back(&rest_a_[a], &rest_b_[b]);
         of_b_[b] = int16_t(a);
     }
     void add_back(int32_t b, int32_t a) {
-        BonePair& p = append(&back_.single);
+        BonePair& p = back_.single.add();
         p.from = int16_t(b);
         p.to = int16_t(a);
         p.place.multiply_back(&rest_b_[b], &rest_a_[a]);
@@ -146,14 +141,14 @@ class Finder {
         if (!fits_a || !fits_b) return;
         if (also_without_middle ? a.count < 2 || b.count < 2 : a.count == 2 && b.count == 2) return;
         swap_blocks_as_messages_did(false);
-        ChainPair& there = append(&there_.chains);
+        ChainPair& there = there_.chains.add();
         there.from_start = start_a;
         there.from_end = end_a;
         there.to_start = start_b;
         there.to_end = end_b;
         there.end.multiply_back(&rest_a_[end_a], &rest_b_[end_b]);
         there.start.multiply_back(&rest_a_[start_a], &rest_b_[start_b]);
-        ChainPair& back = append(&back_.chains);
+        ChainPair& back = back_.chains.add();
         back.from_start = start_b;
         back.from_end = end_b;
         back.to_start = start_a;
@@ -196,7 +191,7 @@ public:
         Owned<Both> all;
         for (int32_t a = 0; a < a_.count; ++a)
             for (int32_t b = 0; b < b_.count; ++b)
-                if (same_name(name(a_, a), name(b_, b), search_.same_name)) append(&all) = {a, b};
+                if (same_name(name(a_, a), name(b_, b), search_.same_name)) all.add() = {a, b};
         for (const Both& p : all) {
             if (of_a_[p.a] != kNone || of_b_[p.b] != kNone) continue;
             add_there(p.a, p.b);
@@ -217,9 +212,9 @@ public:
     }
     void unpaired() {
         for (int32_t b = 0; b < b_.count; ++b)
-            if (of_b_[b] == kNone) append(&there_.unpaired) = int16_t(b);
+            if (of_b_[b] == kNone) there_.unpaired.add() = int16_t(b);
         for (int32_t a = 0; a < a_.count; ++a)
-            if (of_a_[a] == kNone) append(&back_.unpaired) = int16_t(a);
+            if (of_a_[a] == kNone) back_.unpaired.add() = int16_t(a);
         there_.keep_unpaired = back_.keep_unpaired = true;
     }
 };
@@ -254,7 +249,7 @@ namespace {
 Vector direction(const Vector& from, const Vector& to) {
     static const float kOne = 1;
     const float x = to.x - from.x, y = to.y - from.y;
-    const x87 z = x87(to.z) - from.z, square = x87(x) * x + z * z + x87(y) * y, scale = square == 0 ? x87(0) : kOne / zge::square_root(square);
+    const x87 z = x87(to.z) - from.z, square = x87(x) * x + z * z + x87(y) * y, scale = square == 0 ? x87(0) : kOne / square_root(square);
     return {float(scale * x), float(scale * y), float(z * scale), 0};
 }
 // The shortest turn from one unit vector to another.
@@ -262,11 +257,11 @@ Quaternion turn_from(const Vector& a, const Vector& b, float cosine) {
     static const float kOne = 1, kHalfTurn = 3.14159274f, kShortest = 1e-14f;
     const x87 x = x87(b.z) * a.y - x87(b.y) * a.z;
     const float y = float(x87(a.z) * b.x - x87(b.z) * a.x), z = float(x87(b.y) * a.x - x87(a.y) * b.x);
-    const x87 length = zge::square_root(x * x + x87(z) * z + x87(y) * y);
+    const x87 length = square_root(x * x + x87(z) * z + x87(y) * y);
     if (!(length > kShortest)) return {0, 0, 0, 1}; // also for opposite ones
     const x87 scale = kOne / length;
     const Vector axis{float(x * scale), float(scale * y), float(scale * z), 0};
-    const float angle = zge::absolute(cosine) >= kOne ? (cosine > 0 ? 0 : kHalfTurn) : float(original::arc_cosine(cosine));
+    const float angle = absolute(cosine) >= kOne ? (cosine > 0 ? 0 : kHalfTurn) : float(original::arc_cosine(cosine));
     Quaternion q;
     turn_around(&q, &axis, angle);
     return q;
@@ -277,7 +272,7 @@ void map_chain(const ChainPair& c, const Skeleton& skeleton, const BonePlace* fr
     static const float kSame = -1.1920929e-07f, kOne = 1;
     BonePlace& start = to[c.to_start];
     start.multiply(&from[c.from_start], &c.start);
-    const Scratch<int16_t> chain(0, c.to_end - c.to_start + 1);
+    const WorkArray<int16_t> chain(0, c.to_end - c.to_start + 1);
     bool fits;
     find_chain(&fits, &skeleton, c.to_start, c.to_end, chain.get());
     Vector end = within[c.to_end].place;
@@ -328,4 +323,4 @@ void keep_places(const Skeleton* s, BonePlace* all) {
         all[i].place = {float(x87(sum.x) + parent.place.x), float(x87(sum.y) + parent.place.y), float(x87(sum.z) + parent.place.z), float(x87(sum.w) + parent.place.w)};
     }
 }
-} // namespace xmn::movement
+} // namespace xmn::zge

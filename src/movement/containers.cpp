@@ -4,16 +4,8 @@
 
 namespace xmn::movement {
 namespace {
-constexpr uint32_t kArrays = 0x14;                 // kind of memory
+constexpr uint32_t kArrays = Array<addr>::kMemoryKind;
 constexpr int32_t kFirstRoom = 16;
-void move_items(void* array, int32_t most, uint32_t bytes) {
-    auto& a = *static_cast<Array<uint8_t>*>(array);
-    void* const now = take_block(uint32_t(most) * bytes, kArrays);
-    std::memcpy(now, a.data.get(), uint32_t(a.count) * bytes);
-    if (!(a.room & a.kBorrowed)) free_block(a.data.get(), uint32_t(a.most()) * bytes, kArrays);
-    a.data = {guest::to_guest(now)};
-    a.room = (a.room & 0x40000000) | uint32_t(most);
-}
 uint32_t number_of(const char* name) {
     uint32_t n = 0;
     while (*name) n = n * 31 + uint32_t(int32_t(int8_t(*name++)));
@@ -35,12 +27,6 @@ template <class Free, class Home, class Move> void close_gap(uint32_t i, uint32_
     }
 }
 }
-void grow_array(void* array, uint32_t bytes) {
-    const int32_t count = static_cast<Array<uint8_t>*>(array)->count;
-    move_items(array, count ? count * 2 : 1, bytes);
-}
-void reserve_array(void* array, int32_t most, uint32_t bytes) { move_items(array, most, bytes); }
-
 // ---- by name -------------------------------------------------------------------------------------------------------------------------------
 namespace {
 void start(NameMap* m, int32_t room) {
@@ -166,39 +152,6 @@ void ObjectMap::resize(int32_t room) {
     for (int32_t i = 0; i < before; ++i)
         if (from[i]) set(from[i], from[before + i]);
     free_block(old.all.get(), uint32_t(before) * 8, kArrays);
-}
-
-void* take_block(uint32_t bytes, uint32_t kind) { return port::virtual_call<void*>(original::heap->get(), 4, bytes, kind); }
-void free_block(void* block, uint32_t bytes, uint32_t kind) { port::virtual_call<void>(original::heap->get(), 5, block, bytes, kind); }
-void* take_scratch(uint32_t bytes) {
-    Memory* const m = original::heap->get();
-    if (m->pile + bytes > m->pile_end) return port::virtual_call<void*>(m, 12, bytes);
-    void* const block = guest::ptr(m->pile);
-    m->pile += bytes;
-    return block;
-}
-void return_scratch(void* block) {
-    Memory* const m = original::heap->get();
-    m->pile = guest::to_guest(block);
-    if (m->pile_start == 0 || m->pile == m->pile_start) port::virtual_call<void>(m, 13, block);
-}
-
-// ---- memory --------------------------------------------------------------------------------------------------------------------------------
-Memory* Memory::construct() {
-    table = original::kMemoryTable;
-    users = 1;
-    pile = unknown_24 = pile_end = 0;
-    pile_start = 0xffffffff;
-    for (uint32_t& u : unknown_30) u = 0;
-    unknown_10 = 0;
-    unknown_14 = 0x7fffffff;
-    return this;
-}
-void Memory::set_pile(addr start, uint32_t bytes) {
-    pile_start = 0xffffffff;
-    const uint32_t beside = start & 15;
-    pile = beside ? start - beside + 16 : start;
-    pile_end = pile - beside + bytes;              // right only for 0 and 8
 }
 
 // ---- layers --------------------------------------------------------------------------------------------------------------------------------

@@ -32,6 +32,7 @@ struct SingleBody : BodyLink {
 };
 static_assert(sizeof(SingleBody) == 0xa8);
 void set_body_place(RigidBody*, const Matrix*);          // at once
+void pull_body(const Vector* place, const Quaternion* turn, float per_second, RigidBody*); // on its way it pushes others
 
 // ---- by the object. A ragdoll does not count, unless it says so ----
 SingleBody* single_body(GraphicObject*);
