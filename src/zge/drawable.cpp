@@ -3,6 +3,8 @@
 #include "zge/original.h"
 #include <algorithm>
 #include <cstring>
+#include <span>
+#include <vector>
 
 namespace xmn::zge {
 using guest::ptr;
@@ -82,12 +84,12 @@ void write_indices(Drawable* d, const uint16_t* from) {
     keep_copy(d->indices.get(), from);
 }
 // ---- groups of triangles ----
-uint16_t* groups_of_faces(Drawable* d, const Mesh* m) {  // one for each material
+std::vector<uint16_t> groups_of_faces(Drawable* d, const Mesh* m) {  // one for each material
     d->group_count = m->unknown_4c ? m->unknown_4c : 1;
     d->groups = ptr_to(create_groups(d->group_count));
     d->index_count = m->faces * 3u;
     indices_for(d);
-    auto* const indices = static_cast<uint16_t*>(original::c_malloc(d->index_count * 2));
+    std::vector<uint16_t> indices(d->index_count);
     const Face* const faces = values<Face>(m, Mesh::Faces);
     uint32_t n = 0;
     for (uint32_t i = 0; i < d->group_count; ++i) {
@@ -111,12 +113,12 @@ uint16_t* groups_of_faces(Drawable* d, const Mesh* m) {  // one for each materia
     }
     return indices;
 }
-uint16_t* groups_of_strips(Drawable* d, const Mesh* m) { // strips of the same material and bones become one, joined by triangles without area
+std::vector<uint16_t> groups_of_strips(Drawable* d, const Mesh* m) { // strips of the same material and bones become one, joined by triangles without area
     const uint32_t strips = m->slots;                    // so many are there
     const StripHead* const first = values<StripHead>(m, Mesh::Strips);
     const StripHead* s = first;
     d->group_count = 0;
-    d->index_count = 0;                                  // the original always counts two for a joint, although it may need three
+    d->index_count = 0;                                  // the original always counts two for a joint, although it may need three: the card then gets too few
     uint32_t needed = 0;
     const StripHead* before = nullptr;
     for (uint32_t i = 0, parity = 0; i < strips; before = s, s = s->next(), ++i) {
@@ -129,7 +131,7 @@ uint16_t* groups_of_strips(Drawable* d, const Mesh* m) { // strips of the same m
     }
     d->groups = ptr_to(create_groups(d->group_count));
     indices_for(d);
-    auto* const indices = static_cast<uint16_t*>(original::c_malloc(std::max(needed, d->index_count) * 2));
+    std::vector<uint16_t> indices(std::max(needed, d->index_count));
     s = first;
     uint32_t n = 0, done = 0;
     for (uint32_t i = 0; i < d->group_count; ++i) {
@@ -173,7 +175,7 @@ bool groups_share_vertices(const Drawable* d) {
     return false;
 }
 // The bones of a vertex are numbered anew for each group, so each needs vertices of its own.
-void separate_groups(Drawable* d, uint16_t* indices) {
+void separate_groups(Drawable* d, uint16_t* indices, uint16_t* room) {
     constexpr uint16_t kNone = 0xffff;
     const uint32_t old_count = d->vertex_count;
     const uint8_t* const old = ptr<const uint8_t>(d->vertices->copy);
@@ -198,7 +200,8 @@ void separate_groups(Drawable* d, uint16_t* indices) {
     auto* const to = static_cast<uint8_t*>(device::lock(fresh->buffer));
     for (uint32_t i = 0; i < d->group_count; ++i) for (uint32_t v = 0; v < old_count; ++v)
         if (const uint16_t at = maps[i].get()[v]; at != kNone) std::memcpy(to + at * stride, old + v * stride, stride);
-    write_indices(d, indices);
+    std::memcpy(room, indices, d->index_count * 2);
+    write_indices(d, room);
     keep_copy(fresh.get(), to);
     device::unlock(fresh->buffer);
     start_render_buffers();
@@ -294,13 +297,16 @@ Drawable* Drawable::create(uint32_t f, const Mesh* m) {  // m is always one that
     flags &= ~3u;
     form = f;
     set_form(f);
-    uint16_t* const all = m->slots ? groups_of_strips(this, m) : groups_of_faces(this, m);
-    write_indices(this, all);
+    std::vector<uint16_t> all = m->slots ? groups_of_strips(this, m) : groups_of_faces(this, m);
+    // The original works in this block and writes behind its end when a joint needs three; ours holds only what the card gets.
+    auto* const room = static_cast<uint16_t*>(original::c_malloc(index_count * 2));
+    std::memcpy(room, all.data(), index_count * 2);
+    write_indices(this, room);
     vertex_count = m->vertices;
     vertices_for(this, kDynamic);
     fill(m);
-    if (form == Skinned && groups_share_vertices(this)) separate_groups(this, all);
-    original::c_free(all);
+    if (form == Skinned && groups_share_vertices(this)) separate_groups(this, all.data(), room);
+    original::c_free(room);
     return this;
 }
 Drawable* Drawable::create_shadow(const Mesh* m) {
@@ -490,8 +496,7 @@ void Drawable::fill(const Mesh* m) {
     }
     unlock();
     if (form == Reflecting || form == ReflectingSkinned) original::find_tangents(this, m);
-    constexpr uint16_t kKeepsValues = 0x20;
-    if (m->flags & kKeepsValues) { flags |= MeshHasValues; return; }
+    if (m->flags & Mesh::KeepsValues) { flags |= MeshHasValues; return; }
     for (const uint32_t part : {uint32_t(Mesh::Normals), uint32_t(Mesh::Places), uint32_t(Mesh::Part6)}) {
         auto* const d = ptr<MeshData>(part_of(m, part));
         if (!d || --d->users) continue;
