@@ -224,8 +224,7 @@ void Hero::look(const Frame& frame, uint32_t matrix, float seconds) {
     frame.inside(1, [&] { refresh_animation(seconds); });
     if (!(guest::ref<uint8_t>(guest::to_guest(commands.get()) + 0x614) & 0x10)) {
         Matrix* const view = frame.local<Matrix>(matrix);
-        frame.next_call(1);
-        player->view->read_upright(view);
+        frame.inside(1, [&] { player->view->read_upright(view); }); // it has a matrix of its own on the stack
         remember_axes(view);
     }
     animation_done = 0;
