@@ -1,3 +1,4 @@
+#include "world/animation_names.h"
 #include "world/character_proxy.h"
 #include "world/level.h"
 #include "world/behavior_tree.h"
@@ -407,7 +408,7 @@ void Level::open(Level* l) {
             begin_script(director, 0);
         }
     show_loading_step();
-    old::forget_marks_822004();
+    forget_numbered_animations();
     show_loading_step();
     old::prepare_score_display();
     old::set_registry_of_gui(guest::to_guest(registry), guest::to_guest(hub));
@@ -424,7 +425,7 @@ void Level::close(Level* l) {
     end_member(old::objective_manager_place());
     old::remove_all_animations();
     registry->hub.send(kEnds, nullptr);
-    old::forget_marks_822004();
+    forget_numbered_animations();
     delete_directors(l);
     const int32_t program = LevelNames::program(names, int32_t(l->number));
     if (program != kNoProgram) end_program(uint32_t(program));

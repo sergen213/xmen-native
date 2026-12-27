@@ -1,4 +1,7 @@
 #include "world/bindings.h"
+#include "world/animation_names.h"
+#include "world/program.h"
+#include "world/view_fades.h"
 #include "world/character_proxy.h"
 #include "world/cut_scene.h"
 #include "world/game_state.h"
@@ -45,6 +48,75 @@ constexpr port::Binding kProxies[] = {
     function<&has_changed>(0x4cdb50, "world::has_changed"),
     function<&strength_of>(0x4cdb90, "world::strength_of"),
     function<&update_pads>(0x4cdbd0, "world::update_pads"),
+};
+constexpr port::Binding kProgram[] = {
+    function<&set_colour_byte>(0x411f70, "world::set_colour_byte"),
+    function<&numbered_animation>(0x4caa40, "world::numbered_animation"),
+    function<&forget_numbered_animations>(0x4caa70, "world::forget_numbered_animations"),
+    method<&AnimationTimes::read>(0x4caaa0, "world::AnimationTimes::read"),
+    method<&AnimationTimes::find>(0x4cab70, "world::AnimationTimes::find"),
+    function<&is_animation_key_less>(0x4caba0, "world::is_animation_key_less"),
+    function<&delete_animation_time>(0x4cabc0, "world::delete_animation_time"),
+    method<&AnimationTimes::construct>(0x4cabe0, "world::AnimationTimes::construct"),
+    method<&AnimationTimes::destroy>(0x4cacf0, "world::AnimationTimes::destroy"),
+    function<&switch_movies_off_by_option>(0x4cae30, "world::switch_movies_off_by_option"),
+    method<&fade_hero>(0x4cb1e0, "world::fade_hero"),
+    function<&ViewAngle::is_running>(0x4cb460, "world::ViewAngle::is_running"),
+    function<&ViewAngle::stop>(0x4cb470, "world::ViewAngle::stop"),
+    function<&ViewAngle::reset>(0x4cb480, "world::ViewAngle::reset"),
+    function<&HeroFade::is_running>(0x4cb4c0, "world::HeroFade::is_running"),
+    function<&HeroFade::stop>(0x4cb4d0, "world::HeroFade::stop"),
+    function<&HeroFade::reset>(0x4cb4e0, "world::HeroFade::reset"),
+    method<&set_view_angle>(0x4cb520, "world::set_view_angle"),
+    function<&ViewAngle::update>(0x4cb550, "world::ViewAngle::update"),
+    function<&HeroFade::update>(0x4cb780, "world::HeroFade::update"),
+    function<&HeroFade::start>(0x4cb900, "world::HeroFade::start"),
+    method<&pass_reset_to_camera>(0x4cb9a0, "world::pass_reset_to_camera"),
+    method<&destruct_camera_behavior>(0x4cb9b0, "world::destruct_camera_behavior"),
+    function<&play_animation_of_kind>(0x4cba30, "world::play_animation_of_kind"),
+    function<&update_pictures_of_effects>(0x4cdde0, "world::update_pictures_of_effects"),
+    function<&set_objects_of_mode>(0x4cde10, "world::set_objects_of_mode"),
+    function<&objects_of_mode>(0x4cde30, "world::objects_of_mode"),
+    function<&names_of_levels>(0x4cde50, "world::names_of_levels"),
+    function<&begin_menu>(0x4cde60, "world::begin_menu"),
+    function<&step_menu>(0x4cdf10, "world::step_menu"),
+    function<&end_menu>(0x4cdf20, "world::end_menu"),
+    function<&begin_first_picture>(0x4cdf90, "world::begin_first_picture"),
+    function<&delete_effect_loaders>(0x4cdfa0, "world::delete_effect_loaders"),
+    port::registers<&end_reading, port::At::None, port::At::Eax>(0x4cdff0, "world::end_reading"),
+    function<&end_program>(0x4ce040, "world::end_program"),
+    function<&tuning_table>(0x4ce140, "world::tuning_table"),
+    method<&destruct_scope>(0x4ce180, "world::destruct_scope"),
+    function<&create_effect_loaders>(0x4ce1a0, "world::create_effect_loaders"),
+    port::registers<&begin_reading, port::At::None, port::At::Eax>(0x4ce2d0, "world::begin_reading"),
+    function<&change_mode>(0x4ce340, "world::change_mode"),
+    method<&delete_scope>(0x4ce3d0, "world::delete_scope"),
+    function<&start_program>(0x4ce3f0, "world::start_program"),
+    function<&step_program>(0x4ce8c0, "world::step_program"),
+    function<&ask_for_mode>(0x4cea00, "world::ask_for_mode"),
+    function<&ask_for_menu>(0x4cea20, "world::ask_for_menu"),
+    function<&step_first_picture>(0x4cea70, "world::step_first_picture"),
+    method<&current_camera_behavior>(0x4d0ef0, "world::current_camera_behavior"),
+    function<&state_of_front_end>(0x4d35d0, "world::state_of_front_end"),
+    function<&switch_movies_off>(0x4d8680, "world::switch_movies_off"),
+    function<&movie_goes_on>(0x4d8690, "world::movie_goes_on"),
+    function<&wants_movie>(0x4d86d0, "world::wants_movie"),
+    function<&open_wanted_menu>(0x4d94d0, "world::open_wanted_menu"),
+    method<&NumberTable::destruct>(0x4df560, "world::NumberTable::destruct"),
+    method<&NumberTable::size>(0x4df570, "world::NumberTable::size"),
+    method<&NumberTable::get>(0x4df590, "world::NumberTable::get"),
+    method<&NumberTable::set>(0x4df5a0, "world::NumberTable::set"),
+    method<&NumberTable::add>(0x4df5c0, "world::NumberTable::add"),
+    method<&NumberTable::construct>(0x4df660, "world::NumberTable::construct"),
+    function<&open_reward>(0x4df670, "world::open_reward"),
+    function<&count_collected>(0x4df6f0, "world::count_collected"),
+    function<&give_rewards>(0x4df890, "world::give_rewards"),
+    method<&GameXmlLoader::load>(0x4e2b30, "world::GameXmlLoader::load"),
+    function<&GameXmlLoader::end>(0x4e2bd0, "world::GameXmlLoader::end"),
+    method<&GameXmlLoader::load_as_loader>(0x4e2bf0, "world::GameXmlLoader::load_as_loader"),
+    method<&GameXmlLoader::destroy>(0x4e2c20, "world::GameXmlLoader::destroy"),
+    method<&GameXmlLoader::destruct>(0x4e2c40, "world::GameXmlLoader::destruct"),
+    function<&GameXmlLoader::create>(0x4e2c90, "world::GameXmlLoader::create"),
 };
 constexpr port::Binding kSession[] = {
     function<&end_level>(0x4d10d0, "world::end_level"),
@@ -212,5 +284,5 @@ constexpr port::Binding kStates[] = {
     function<&can_be_climbed>(0x4de8f0, "world::can_be_climbed"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> game_bindings() { return {kProxies, kSession, kCutScenes, kLevels, kStates}; }
+std::vector<std::span<const port::Binding>> game_bindings() { return {kProxies, kProgram, kSession, kCutScenes, kLevels, kStates}; }
 } // namespace xmn::world

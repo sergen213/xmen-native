@@ -1,4 +1,5 @@
 // Walking, jumping off, and the states in which an animation or a fight moves a hero.
+#include "world/animation_names.h"
 #include "world/character_proxy.h"
 #include "world/movement_tools.h"
 
@@ -207,7 +208,7 @@ void follow_ground(MovingHero* h) {
     square_axes(&m->axes.forward, &m->axes.right, &m->axes.up);
 }
 void stop_with_blend(MovingHero* h) {
-    if (!h->blows->running) original::play_animation_of_kind(h, 5, 0.100000001f, 1, 0, 0, 0xcc2d324);
+    if (!h->blows->running) play_animation_of_kind(h, 5, 0.100000001f, 1, 0, 0, 0xcc2d324);
 }
 void start_jump(MovingHero* h) {
     Movement* const m = h->movement.get();

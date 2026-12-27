@@ -1,3 +1,4 @@
+#include "world/program.h"
 #include "world/pads.h"
 #include "world/player.h"
 #include "world/game_state.h"
@@ -46,7 +47,7 @@ int step_game(float dt) {
     old::finish_frame(0);
     old::update_overlay(old::overlay(), dt);
     if (old::asks_for_menu()) {
-        old::open_wanted_menu();
+        open_wanted_menu();
         old::asks_for_menu() = 0;
     }
     if (!(old::pads()[0].flags & 0x40)) old::controller_is_missing() = 1;

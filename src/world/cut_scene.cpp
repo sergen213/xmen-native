@@ -1,3 +1,4 @@
+#include "world/view_fades.h"
 #include "world/pads.h"
 #include "world/subtitles.h"
 #include "world/cut_scene.h"
@@ -364,7 +365,7 @@ AnimatedCamera* AnimatedCamera::construct(AnimatedCamera* b, addr camera, uint8_
 }
 AnimatedCamera* AnimatedCamera::destroy(AnimatedCamera* b, uint32_t with_memory) {
     b->table = old::kAnimatedCameraTable;
-    old::destruct_camera_behavior(b);
+    destruct_camera_behavior(b);
     if (with_memory & 1) zge::operator_delete(b);
     return b;
 }
@@ -392,7 +393,7 @@ void stay_as_it_is(CameraBehavior* b, float, Vec* place, Matrix* axes, int16_t* 
 }
 CameraBehavior* destroy_null_camera(CameraBehavior* b, uint32_t with_memory) {
     b->table = old::kNullCameraTable;
-    old::destruct_camera_behavior(b);
+    destruct_camera_behavior(b);
     if (with_memory & 1) zge::operator_delete(b);
     return b;
 }
