@@ -132,9 +132,9 @@ Checked with pictures at 4:3, 5:4, 16:9 and 21:9 (software OpenGL). At 4:3 every
 - **Names of keys** on the pause screens (Beenox) are recognised by their position (0x4a14f2 and following) and placed in 640ths of the
   window. Both numbers are replaced.
 - **Pause and other screens** always use the canvas without the setting. The setting stops where message boxes, 528 units, no longer fit.
-- **Menus.** Sidecar draws through 0x44b470 with a matrix, which now places the picture in a centred 4:3 area. The art of the menus is
-  wider than 640 units and fills 16:9 by itself. The key binding page draws from 0x624000 to 0x62a000 straight to the device; the
-  viewports of these draws are changed when the picture is handed to the renderer.
+- **Menus.** `sidecar::RenderContext` draws with a matrix, which places the picture in a centred 4:3 area. The art of the menus is
+  wider than 640 units and fills 16:9 by itself. The page for keys and the pointer draw
+  straight to the device; `menus::keys::place_on_screen` puts their corners into the same area.
 - **Mouse.** The window procedure 0x623d20 gets positions stretched from the 4:3 area to the window; everything behind it is unchanged.
 - **Films** are as large as fits with 1.712:1. The film `intro` has a black frame of its own.
 - **Camera distance** moves the camera for the picture only, away from a point 1 unit above the player's feet, and puts it back

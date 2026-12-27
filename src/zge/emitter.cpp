@@ -604,7 +604,7 @@ int clear_emitters() {
 
 // ---- what a level holds, at its end ------------------------------------------------------------------------------------------------------
 void release_texture(void* texture) {
-    remove(level_grid()->unknown_64.get(), texture);
+    remove(level_grid()->textures.get(), texture);
     drop_texture(texture);
 }
 namespace {
@@ -616,6 +616,6 @@ template <class F> void release_list(Ptr<PointerArray>* list, F release_one) { /
 } // namespace
 void release_objects(LevelGrid* l) { release_list(&l->objects, [](void* o) { release(static_cast<GraphicObject*>(o), 1); }); }
 void release_geometries(LevelGrid* l) { release_list(&l->geometries, [](void* g) { release(static_cast<Geometry*>(g)); }); }
-void release_textures(LevelGrid* l) { release_list(&l->unknown_64, release_texture); }
+void release_textures(LevelGrid* l) { release_list(&l->textures, release_texture); }
 void release_models(LevelGrid* l) { release_list(&l->unknown_68, [](void* m) { port::Original<void(void*)>{"xmen", 0x45ac20, port::Convention::Cdecl}(m); }); }
 } // namespace xmn::zge

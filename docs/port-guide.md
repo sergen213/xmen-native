@@ -1,7 +1,10 @@
 # How to rewrite a part of the game
 
-Goal: the game plays without `Xmen.exe` ([architecture-decisions.md](architecture-decisions.md), decision 5). What is done:
-[port-status.md](port-status.md). The original decides what is right.
+Goal: the game plays without `Xmen.exe` ([architecture-decisions.md](architecture-decisions.md), decision 5), and 0 % of the original code is left,
+libraries included (the user, 27 December 2026). What is done: [port-status.md](port-status.md). The original decides what is right.
+
+"Original on purpose" means "later": such functions stay on a list with address and reason until they are rewritten, replaced, or shown to be
+unreachable. Reports keep these three apart: a library that Jolt or a decoder of ours replaces is not decompiled.
 
 ## Layers
 
@@ -24,7 +27,10 @@ function directly and the entry disappears.
 2. **Read the machine code**; the pseudocode loses argument registers, signs of compares, float widths and the order of calls. zword answers
    the rest: `mcp-zword xrefs`, `caller_args`, `read_class`, `decompile`, with `--path xmen/Xmen.exe`.
 3. **Write** what the function means, not what the pseudocode says: no `iVar1`, no `FUN_`, no unexplained numbers. Keep behaviour that looks
-   wrong and say so in a comment. Invent no meaning: an unclear field is `unknown_5c`.
+   wrong and say so in a comment. Names of functions, variables, fields, types and files say in plain English what the thing is or does.
+   `unknown_5c` is only for a field that nobody works with. Once a line uses it, name it after its meaning, or at least after what is
+   observed (who writes it, who reads it). Texts of the game often tell: what `PercentSeriousDamage` fills is no `unknown_54`. Never invent
+   a meaning; if none can be found, a comment at the field says what is known. `tools/port_names.py list src/...` finds what is left.
    Many functions that are not virtual take arguments in any register and return in `xmm0`: link-time optimisation. `show` lists the registers.
 4. **Bind** it with one line in a table: `function<&name_hash>(0x407690, "zge::name_hash")` or `method<...>` for functions that take their object in
    ecx, `function_std<...>` when the function removes its arguments itself. Address and name stay in this form, the tools count them.
@@ -67,7 +73,7 @@ export XMN_GAME_DIR=.local/game/X-Men
 scripts/port/check.sh PROGRAM OUT check 01 09 21     # one mission of each character, both versions side by side; under a minute
 scripts/port/inner.sh PROGRAM OUT/functions.txt OUT2 01 09 21   # compares what only new code calls (compared=0) by itself
 scripts/port/check.sh PROGRAM OUT native             # missions 1 to 24 must repeat the recorded course exactly; about three minutes
-scripts/port/frontend.sh PROGRAM OUT native          # menus: options, keys, profiles, files, pause; log, saved games and registry must be equal
+scripts/port/frontend.sh PROGRAM OUT native          # menus: options, keys, profiles, files, pause, a save that is cut off or locked; log, saved games and registry must be equal
 ```
 
 All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64`. `inner.sh` is not optional: on 26 December 2026 it found nine functions that

@@ -1,4 +1,7 @@
-# Test tool; built only where the Wayland development files exist.
+# Test tools. The controller:
+add_library(xmn-fake-pad MODULE pad.c)
+target_link_libraries(xmn-fake-pad PRIVATE SDL3::SDL3 Threads::Threads)
+# Keyboard and mouse; built only where the Wayland development files exist.
 find_program(WAYLAND_SCANNER wayland-scanner)
 find_library(WAYLAND_CLIENT wayland-client)
 if(NOT WAYLAND_SCANNER OR NOT WAYLAND_CLIENT)

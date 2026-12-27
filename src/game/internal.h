@@ -22,7 +22,6 @@ struct Cells {
     float material_rate;                          // replaces 0x4bdf174 in 0x43e0e6
     float detail_scale;                           // factor on the distance that chooses the level of detail
     float centre_shift;                           // of the interface, against the 600 units of the original
-    uint32_t zero;
     uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films
 };
 Cells& cells();
@@ -67,7 +66,6 @@ struct ViewForPicture {
     bool moved = false;
 };
 void frame_hook_install();
-void place_menu_draws(d3d9::Frame&);
 void interface_update();                          // the window or a setting may have changed
 void state_step();
 void physics_probe_step();                        // measures Jolt against Havok; does nothing without XMN_PHYSICS_PROBE

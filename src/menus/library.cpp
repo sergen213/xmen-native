@@ -34,7 +34,7 @@ AssetItem* AssetItem::construct(const char* own_name) {
 void AssetItem::destruct() {
     table = original::kAssetItemTable;
     if (kind == Material) original::release_material(object);
-    else if (kind == Font) original::release_font(object);
+    else if (kind == Font) release_font(guest::ptr<struct menus::Font>(object));
     else if (kind == Animation) zge::destroy(guest::ptr<zge::Animation>(object));
     Slot::destruct();
 }
@@ -70,22 +70,22 @@ void apply_states(const uint32_t* states, addr material) {
 }
 addr make_white_material() {
     constexpr uint32_t kSide = 8, kBytes = kSide * kSide;
-    struct Pixels { std::array<uint32_t, 8> unknown; std::array<char, 32> name; std::array<uint8_t, kBytes> white; };
+    struct Pixels { std::array<uint32_t, 8> pixels; std::array<char, 32> name; std::array<uint8_t, kBytes> white; };
     const port::Temporary<Pixels> made;
     const addr material = original::create_material();
     const addr image = original::create_image();
     auto& i = guest::ref<original::ImageHeader>(image);
     i.width = i.height = kSide;
-    i.unknown_0c = 4;
-    i.unknown_14 = 32;
-    i.unknown_10 = guest::to_guest(&made->unknown);
-    i.format = 4;
-    i.bits = 16;
-    i.pixels = guest::to_guest(&made->white);
+    i.row_bytes = 4;
+    i.bytes = 32;
+    i.pixels = guest::to_guest(&made->pixels);
+    i.bits = 4;
+    i.colours = 16;
+    i.palette = guest::to_guest(&made->white);
     made->white.fill(0xff);
     original::print_name_and_number(made->name.data(), original::kNameAndNumber, original::kProcedural, original::white_materials()++);
     const addr texture = original::make_texture(guest::to_guest(made->name.data()), image);
-    i.unknown_10 = i.pixels = 0;
+    i.pixels = i.palette = 0;
     zge::give_back(original::pool_of_images(), guest::ptr(image));
     original::add_texture(material, texture);
     original::release_texture(texture);
@@ -300,7 +300,7 @@ int read_font(zge::ChunkReader* r, void* context) {         // the letters, then
     void* const data = work_memory(r->level->child_bytes);
     r->read_all(data);
     AssetItem* const font = loading().get();
-    font->object = original::make_font(data);
+    font->object = guest::to_guest(make_font(data));
     font->kind = AssetItem::Font;
     zge::engine_heap().release(data);
     const TextureHook hook;
