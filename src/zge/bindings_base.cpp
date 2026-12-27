@@ -1,8 +1,10 @@
 // Memory, containers, texts, random numbers.
+#include "port/device_calls.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/containers.h"
 #include "zge/memory.h"
+#include "zge/original.h"
 #include "zge/random.h"
 #include "zge/string.h"
 
@@ -155,6 +157,7 @@ void watch_take(const guest::Call& c, bool after) { if (after) port::block_taken
 void watch_give_back(const guest::Call& c, bool after) { if (after) port::block_released(c.args[1], guest::ref<Pool>(c.args[0]).bytes); }
 } // namespace
 std::vector<std::span<const port::Binding>> base_bindings() {
+    port::compare_device_calls(original::kDevice);
     port::watch(0x40be60, &watch_allocation);
     port::watch(0x40c080, &watch_allocation);
     port::watch(0x40bf30, &watch_release);
