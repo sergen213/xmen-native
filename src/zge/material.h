@@ -3,9 +3,39 @@
 #include "zge/geometry.h"
 
 namespace xmn::zge {
-struct Texture { uint8_t type, unknown_01[3]; uint32_t flags; uint32_t name; uint32_t unknown_0c; uint16_t width, height; }; // flags 1: needs a material of its own
+struct Texture {
+    uint8_t type, unknown_01[3];
+    uint16_t flags;                                      // 1: needs a material of its own
+    uint16_t users;
+    uint32_t name, unknown_0c;
+    uint16_t width, height;
+    uint32_t unknown_14[10];
+    uint32_t wanted;                                     // +3c: bits that are noted when it is used
+    addr picture;                                        // IDirect3DTexture9*
+    uint32_t keeps_edges;                                // the picture does not repeat, whatever the material says
+    uint32_t scale_is_one;
+    uint32_t unknown_4c;
+};
+static_assert(sizeof(Texture) == 0x50 && offsetof(Texture, picture) == 0x40);
+struct MaterialKinds;
+struct MaterialLayer {
+    // Bits of `flags`. The numbers are signed but for the first and the last one.
+    enum Bits : uint32_t { Alpha = 0, Source = 8, Mix = 14, WrapU = 19, WrapV = 22, Target = 25 };
+    enum SourceOf : int32_t { FirstOther = 5, Made = 6, Picture1 = 7, Picture2 = 8, Picture3 = 9, AnyTarget = 10 }; // below 5: the texture
+    enum MixOf : int32_t { Add = 2, Subtract = 3, Merge = 4 };
+    Ptr<Texture> texture;
+    uint32_t flags;
+    uint8_t alpha() const { return uint8_t(flags); }
+    int32_t source() const { return int32_t(flags << 18) >> 26; }
+    int32_t mix() const { return int32_t(flags << 13) >> 27; }
+    int32_t wrap_u() const { return int32_t(flags << 10) >> 29; } // 0: repeats, 1: keeps the edge, 2: mirrors
+    int32_t wrap_v() const { return int32_t(flags << 7) >> 29; }
+    uint32_t target() const { return flags >> 25; }
+};
 struct MaterialChanges;
 struct Material {
+    enum Flag : uint16_t { SeeThrough = 0xc, BothSides = 0x10, CullShift = 5, Adds = 0x80, Bright = 0x800 }; // Bright: for a picture with a high range
+    enum Look : uint32_t { ChooseKind = 1, TestDepth = 2, WriteDepth = 4, SoftEdges = 8, InFog = 0x40, IsParticle = 0x80, Cutout = 0x100, PlainChrome = 0x1000, InvertedChrome = 0x2000, HasNormals = 0x4000 };
     uint8_t type, unknown_01[5];
     uint16_t users;
     uint16_t flags;                                      // 0x400: every object needs one for itself
@@ -14,18 +44,37 @@ struct Material {
     uint32_t unknown_10;
     Ptr<Buffer> values;
     Ptr<MaterialChanges> changes;                        // +18
-    uint32_t unknown_1c[5];
-    uint32_t dirty;                                      // +30
-    uint32_t unknown_34;
+    uint8_t specular[4], diffuse[4], second_colour[4];   // +1c
+    float shine_power;
+    uint32_t unknown_2c;
+    uint32_t look;                                       // +30, bits by Look
+    uint8_t unknown_34, unknown_35, blend, unknown_37;   // blend: see BlendOf in xbox_material.cpp
     Ptr<Matrix> matrices[2];                             // +38: of the first two textures
     float scale_u[2], scale_v[2];
-    uint32_t unknown_50[18];
-    struct { Ptr<Texture> texture; uint32_t unknown_04; } layers[4]; // +98
+    Ptr<MaterialKinds> kinds;                            // +50
+    uint32_t order;                                      // the upper 8 bits: the type in the file
+    uint8_t alpha, unknown_59, pictures, columns;         // pictures: of a particle, side by side in the texture
+    float unknown_5c;
+    float near, far;                                     // +60: where it fades
+    float shine;
+    float unknown_6c, unknown_70;
+    uint32_t unknown_74[2], unknown_7c;
+    float unknown_80, unknown_84;
+    uint32_t unknown_88[4];
+    MaterialLayer layers[4];                             // +98
 };
-static_assert(sizeof(Material) == 0xb8 && offsetof(Material, dirty) == 0x30 && offsetof(Material, matrices) == 0x38 && offsetof(Material, layers) == 0x98);
+static_assert(sizeof(Material) == 0xb8 && offsetof(Material, look) == 0x30 && offsetof(Material, kinds) == 0x50 && offsetof(Material, shine) == 0x68 && offsetof(Material, matrices) == 0x38 && offsetof(Material, layers) == 0x98);
 
+struct WaveSettings {                                    // of the material kinds Wave and RippleMeshDistortion
+    float time, left, part;                              // it flattens in this time; 0: never. part: what is left of its height
+    uint8_t count, unknown_0d[3];
+    float height[3], length[3], speed[3], steepness, at; // at: where it is, for a ripple
+    uint8_t round, unknown_3d[3];                        // 1: from a place, else in a direction
+    float x[3], y[3];
+};
+static_assert(sizeof(WaveSettings) == 0x58);
 struct MaterialChange {                                  // one of five kinds
-    enum Kind : uint8_t { Pictures = 1, Moving = 2, MovingWithPalette = 3, Fading = 4, Blinking = 5 };
+    enum Kind : uint8_t { Pictures = 1, Moving = 2, MovingWithPalette = 3, Waves = 4, Blinking = 5 };
     enum End : uint32_t { Stops = 0, StartsAgain = 1, TurnsBack = 2, Random = 3 };
     uint8_t kind, unknown_01[15];
     union {
@@ -53,8 +102,8 @@ struct MaterialChange {                                  // one of five kinds
             uint32_t unknown_74[3];
             float duration;                              // +80
         } moving;
-        struct { float time, left, part; } fading;
         struct { uint32_t state; float on, first, off, time; } blinking; // state 1: off, 2: no longer the first time
+        WaveSettings waves;
         uint8_t bytes[0x11a0];
     };
 };
@@ -69,6 +118,23 @@ struct MaterialChanges {
     Ptr<MaterialChange> items[5];
 };
 static_assert(sizeof(MaterialChanges) == 0x28);
+
+struct WaveDescription {                                 // as add_waves() takes it
+    float time;
+    uint8_t count, unknown_05[3];
+    float height[3], length[3], speed[3], steepness;
+    uint8_t round, unknown_31[3];
+    float degrees[3];                                    // the direction, unless it is round
+    float x[3], y[3];                                    // else the place
+};
+static_assert(sizeof(WaveDescription) == 0x58);
+struct PictureSettings { uint8_t kind, count, mode, unknown_03; float each, pause; uint32_t names[32]; }; // kind 1: fire
+struct MovingSettings { uint8_t mode, end, axis_u, axis_v; float speed_u, speed_v, pause, most_u, most_v; uint32_t tree_name, object_name; float strength; };
+void add_pictures(uint32_t place, Material*, const PictureSettings*); // place: in MaterialChanges::items
+void add_moving(Material*, uint32_t place, const MovingSettings*);
+void add_blinking(Material*, uint32_t place, const float* on_first_off);
+void add_waves(Material*, const WaveDescription*);       // always at place 4
+void set_waves(uint32_t place, MaterialChanges*, const WaveDescription*);
 
 int add_changes(Material*);                              // an empty list; 0: it has one
 int start_material_changes();                            // always 1, like the next one

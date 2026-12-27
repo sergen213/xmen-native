@@ -51,6 +51,5 @@ void plan_interface(Plan& plan) {
     Cells& c = cells();
     plan.operand(0x4d7aa8, "d805480a8000", address(c.centre_shift)); // loading screen
     plan.operand(0x4d8ca4, "d805480a8000", address(c.centre_shift)); // subtitles of films
-    plan.operand(0x60df30, "8b15b0cd8500", address(c.zero));         // "widescreen" of a new profile, stays as the game writes it
 }
 } // namespace xmn::game
