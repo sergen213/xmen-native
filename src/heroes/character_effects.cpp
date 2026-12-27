@@ -37,6 +37,16 @@ template <class F> void take_all(zge::HashTable* table, F&& f) {
 }
 
 CharacterEffects* effects_of(const Hero* f) { return guest::ref<Ptr<CharacterEffects>>(guest::to_guest(f) + 0xd68).get(); }
+PictureRequest* PictureRequest::begin() {
+    table = kPictureRequestTable;
+    place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+    unknown_80 = name = unknown_8c = 0;
+    holder = {};
+    zge::create(&unknown_20);
+    unknown_20.key = 0;
+    flags = Usual;
+    return this;
+}
 PictureRequest* request_picture(PictureRequest* r, uint32_t name, uint32_t model) {
     r->table = kPictureRequestTable;
     r->place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
@@ -53,6 +63,15 @@ PictureRequest* request_picture(PictureRequest* r, uint32_t name, uint32_t model
     zge::create(&r->unknown_20);
     r->flags = Usual;
     return r;
+}
+void stand_along(Matrix* to, Vector* ahead) {
+    static const float kSteep = 0.949999988f;
+    const auto unit = [](Vector* v) { geometry::make_unit(v, x87(v->x) * v->x + x87(v->y) * v->y + x87(v->z) * v->z); };
+    unit(ahead);
+    geometry::put(&to->row[2], *ahead);
+    to->row[0] = geometry::cross(*ahead, zge::absolute(ahead->y) > kSteep ? Vector{1, 0, 0, 0} : Vector{0, -1, 0, 0});
+    unit(&to->row[0]);
+    to->row[1] = geometry::cross(to->row[2], to->row[0]);
 }
 uint8_t* new_picture(const char* name, const Vector* place) {
     const StackObject<PictureRequest> r;

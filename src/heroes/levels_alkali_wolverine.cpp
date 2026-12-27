@@ -530,7 +530,7 @@ bool AlkWOD::fighting(const Notice& n) {
         const StackVector centre({-27.5f, -18, 24.3f, 0});
         w.vortex = {};
         if (auto* const v = static_cast<Vortex*>(zge::operator_new(sizeof(Vortex))))
-            w.vortex = keep(original::make_vortex(v, centre.get(), 15, 8, 2, 5, 0.75f, 1, 15));
+            w.vortex = keep(v->construct(centre.get(), 15, 8, 2, 5, 0.75f, 1, 15));
         listen_to_group(kDeathstrike);
         listen_to_spawn("AISpawn_Deathstrike"_id);
         play("Spawn_Deathstrike"_id);
@@ -538,7 +538,7 @@ bool AlkWOD::fighting(const Notice& n) {
         return true;
     }
     case Event::Update:
-        original::update_vortex(w.vortex.get(), n.seconds());
+        w.vortex->update(n.seconds());
         if (!w.storm_help_said) {
             w.clock = w.clock + n.seconds();
             if (w.help_since == 0) w.help_since = w.clock;

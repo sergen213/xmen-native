@@ -178,13 +178,6 @@ struct Marker {
 };
 static_assert(sizeof(Marker) == 0x14);
 
-struct Vortex {
-    uint8_t unknown_00[0x20];
-    Vector centre;
-    uint8_t unknown_30[0x20];
-};
-static_assert(sizeof(Vortex) == 0x50);
-
 // An attack, as whoever is hit gets it.
 struct AttackInfo {
     Ptr<const char> impact_sound, death_sound;     // endings of names

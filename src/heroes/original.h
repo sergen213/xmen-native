@@ -29,6 +29,11 @@
 #include "zge/memory.h"
 
 namespace xmn::heroes::original {
+inline constexpr addr kVortexTable = 0x7c21ec, kVictimTable = 0x7c21d8;
+inline constexpr auto push_hero = method<void(Hero*, const Vector* velocity)>(0x5cd960);
+inline constexpr auto turn_fighter = method<void(Fighter*, const Matrix*, uint32_t)>(0x5212a0);
+inline constexpr auto entity_of_body = plain<Entity*(Collidable*)>(0x457610);
+inline Entity* fallen_body(Fighter* f) { return guest::ref<Ptr<Entity>>(guest::to_guest(f) + 0x4d4).get(); }
 // Mission
 inline constexpr auto provide_function = method<void(Mission*, const char*, uint32_t)>(0x5640a0);
 inline constexpr auto withdraw_function = method<void(Mission*, const char*)>(0x564100);
@@ -145,8 +150,6 @@ inline constexpr auto bone_place = method<const Vector*(Fighter*, uint32_t)>(0x4
 inline constexpr auto speak = plain<void(Fighter*, uint32_t, const Vector*, uint32_t, float, uint32_t, uint32_t)>(0x60b850);
 inline constexpr addr kObjectives = 0x8cad90;
 inline constexpr auto find_objective = method<Objective*(void*, uint32_t)>(0x500cd0);
-inline constexpr auto make_vortex = method<Vortex*(Vortex*, const Vector*, float, float, float, float, float, float, float)>(0x56eb30);
-inline constexpr auto update_vortex = method<void(Vortex*, float)>(0x56eec0);
 
 // Heroes
 struct Profile { uint8_t costumes[3], upgrades[3][5]; };   // both: Wolverine, Iceman, Nightcrawler
@@ -534,6 +537,11 @@ inline constexpr Global<uint32_t> chase_a_sentinels{0x8cf2e8}, chase_a_near{0x82
 inline constexpr Global<uint32_t> chase_ab_timer{0x8cf31c};
 inline constexpr Global<ChaseAB::Voices> chase_ab_voices{0x8cf320};
 inline constexpr Global<ChaseBB::Voices> chase_bb_voices{0x8cf394};
+inline constexpr Global<Ptr<Mission>> mold_nca_mission{0x8cf4f8};
+inline constexpr Global<MMoldNCA::Progress> mold_nca{0x8cf500};
+inline constexpr addr kMMoldNCATable = 0x7c2b3c;
+inline constexpr auto construct_mission = method<void(Mission*)>(0x563ac0);
+inline constexpr auto play_in_slot = method<void(PlayingSlot*, const Voice*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x60a6f0);
 inline constexpr Global<MMoldWOA::Progress> mold_woa{0x8cf634};
 inline constexpr Global<MMoldWOA::Settings> mold_woa_settings{0x82c034};
 

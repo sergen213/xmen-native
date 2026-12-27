@@ -95,6 +95,18 @@ void start_effects() {
     make_blur();
     clear_unknown_5b5a10();
 }
+uint32_t draw_electricity() {
+    constexpr uint32_t kPoints = 0x40, kMaterial = 0x50, kSides[] = {0x5c, 0x68}; // of a bolt: two strips along the same points
+    for (int32_t i = 0; i < bolts->count; ++i) {
+        const addr b = guest::to_guest(bolts->data.get()[i].get());
+        for (const uint32_t side : kSides) {
+            const StackObject<CornerStrip> strip;
+            *strip = {guest::ref<uint32_t>(b + kMaterial), guest::ref<Ptr<Ptr<TracerCorner>>>(b + side), guest::ref<uint32_t>(b + kPoints) * 2};
+            draw_strips(2, strip.get(), 1, 0);
+        }
+    }
+    return 1;
+}
 void end_effects() {
     end_tracers();
     end_wall_pictures();

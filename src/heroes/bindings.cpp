@@ -337,6 +337,15 @@ constexpr port::Binding kLevels[] = {
     function<&update<0x8cf630>>(0x57a0f0, "heroes::MMoldWOA::update"),
     function<&reset<0x8cf630>>(0x57a110, "heroes::MMoldWOA::reset"),
     function<&call_by_name<0x8cf630>>(0x57a150, "heroes::MMoldWOA::call_by_name"),
+    method<&event<MMoldNCA>>(0x577260, "heroes::MMoldNCA::event"),
+    method<zge::plain<&MMoldNCA::construct>>(0x576bc0, "heroes::MMoldNCA::construct"),
+    method<&start<0x5771e0, 0x577200>>(0x5771b0, "heroes::MMoldNCA::start"),
+    method<&provide<0x577240>>(0x577220, "heroes::MMoldNCA::provide"),
+    function<&begin<0x8cf4f8>>(0x576ba0, "heroes::MMoldNCA::begin"),
+    function<&end<0x8cf4f8>>(0x576bb0, "heroes::MMoldNCA::end"),
+    function<&update<0x8cf4f8>>(0x5771e0, "heroes::MMoldNCA::update"),
+    function<&reset<0x8cf4f8>>(0x577200, "heroes::MMoldNCA::reset"),
+    function<&call_by_name<0x8cf4f8>>(0x577240, "heroes::MMoldNCA::call_by_name"),
     method<&event<NuclearA>>(0x57b8b0, "heroes::NuclearA::event"),
     method<&start<0x57b510, 0x57b530>>(0x57b4e0, "heroes::NuclearA::start"),
     method<&provide<0x57b570>>(0x57b550, "heroes::NuclearA::provide"),
@@ -1396,6 +1405,50 @@ constexpr port::Binding kTeleportSmoke[] = {
     function<&appear>(0x5a3680, "heroes::appear"),
 };
 
+// Everybody in a list hears of something by his first, second or third function.
+struct Listeners { uint32_t table; PhysicsArray<Ptr<uint32_t>> all; };
+template <uint32_t Slot> void tell_all(Listeners* l, uint32_t what) {
+    for (int32_t i = 0; i < l->all.count; ++i) port::virtual_call<void>(l->all.data.get()[i].get(), Slot, l, what);
+}
+uint32_t name_of_ice_trail() { return guest::ref<uint32_t>(0x8d08bc); }
+uint32_t find_sounds_by_name(uint32_t name) { return original::find_sounds(original::kSoundLibrary, name); }
+uint32_t always_1(void*, uint32_t) { return 1; }
+uint32_t always_1_for_all() { return 1; }        // for whoever asks
+void update_only_modifiers(void* element, float seconds) { port::call_at_depth(0); original::update_modifiers(element, seconds); }
+
+constexpr port::Binding kRest[] = {
+    method<&always_1>(0x583430, "heroes::always_1"),
+    function<&always_1_for_all>(0x594ff0, "heroes::always_1_for_all"),
+    method<&tell_all<1>>(0x5a21c0, "heroes::tell_all<1>"),
+    method<&tell_all<2>>(0x5a21f0, "heroes::tell_all<2>"),
+    method<&tell_all<3>>(0x5a2220, "heroes::tell_all<3>"),
+    function<&name_of_ice_trail>(0x5a5d00, "heroes::name_of_ice_trail"),
+    function<&find_sounds_by_name>(0x5a63a0, "heroes::find_sounds_by_name"),
+    function<&draw_electricity>(0x5a6490, "heroes::draw_electricity"),
+    function<&stand_along>(0x5b2700, "heroes::stand_along"),
+    method<zge::plain<&PictureRequest::begin>>(0x5b8450, "heroes::PictureRequest::begin"),
+    method<&update_only_modifiers>(0x5bb750, "heroes::update_only_modifiers"),
+    method<zge::plain<&TeleportList::choose>>(0x5e1030, "heroes::TeleportList::choose"),
+};
+
+constexpr port::Binding kVortex[] = {
+    function<&start_first_wave>(0x576690, "heroes::start_first_wave"),
+    method<zge::plain<&Vortex::Victim::is_valid>>(0x56dae0, "heroes::Vortex::Victim::is_valid"),
+    method<zge::plain<&Vortex::Victim::construct>>(0x56db00, "heroes::Vortex::Victim::construct"),
+    method<zge::plain<&Vortex::Victim::push>>(0x56dbd0, "heroes::Vortex::Victim::push"),
+    method<zge::plain<&Vortex::has>>(0x56dc30, "heroes::Vortex::has"),
+    method<zge::plain<&Vortex::Victim::read_velocity>>(0x56dc60, "heroes::Vortex::Victim::read_velocity"),
+    method<zge::plain<&Vortex::Victim::read_place>>(0x56dce0, "heroes::Vortex::Victim::read_place"),
+    method<zge::plain<&Vortex::carry>>(0x56dd60, "heroes::Vortex::carry"),
+    method<zge::plain<&Vortex::blow>>(0x56e5e0, "heroes::Vortex::blow"),
+    method<zge::plain<&Vortex::turn_into_wind>>(0x56e8c0, "heroes::Vortex::turn_into_wind"),
+    method<zge::plain<&Vortex::add>>(0x56eac0, "heroes::Vortex::add"),
+    method<zge::plain<&Vortex::construct>>(0x56eb30, "heroes::Vortex::construct"),
+    method<zge::plain<&Vortex::catch_things>>(0x56eb90, "heroes::Vortex::catch_things"),
+    method<zge::plain<&Vortex::release>>(0x56ee80, "heroes::Vortex::release"),
+    method<zge::plain<&Vortex::update>>(0x56eec0, "heroes::Vortex::update"),
+};
+
 constexpr port::Binding kLightning[] = {
     function<&destroy_storm_lightning>(0x5a6470, "heroes::destroy_storm_lightning"),
     method<zge::plain<&StormLightning::create>>(0x5a6510, "heroes::StormLightning::create"),
@@ -1941,6 +1994,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kCameras, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kRest, kVortex, kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kCameras, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes
