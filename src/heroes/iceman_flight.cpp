@@ -44,18 +44,17 @@ void Iceman::create_effects() {
     frame.next_call(1);
     body_scene->start();
 
-    auto* const left = frame.local<original::PictureRequest>(0x160);
-    auto* const right = frame.local<original::PictureRequest>(0xc0);
-    auto* const breath = frame.local<original::PictureRequest>(0x20);
-    const auto request = [&](original::PictureRequest* r, uint32_t name) {
+    auto* const left = frame.local<PictureRequest>(0x160);
+    auto* const right = frame.local<PictureRequest>(0xc0);
+    auto* const breath = frame.local<PictureRequest>(0x20);
+    const auto request = [&](PictureRequest* r, uint32_t name) {
         frame.next_call(0);
         const uint32_t me = model();
-        frame.next_call(2);
-        original::request_picture(r, name, me);
+        frame.inside(2, [&] { request_picture(r, name, me); });
     };
     request(left, "RoosterTailL_Trans"_id);
     request(right, "RoosterTailR_Trans"_id);
-    const auto make = [&](original::PictureRequest* r) {
+    const auto make = [&](PictureRequest* r) {
         frame.next_call(1);
         return original::make_picture(r);
     };
@@ -76,19 +75,19 @@ void Iceman::create_effects() {
         for (uint32_t k = 0; k < 3; ++k) waves[i].sine[k] = number(k);
         waves[i].strength = number(3);
     }
-    void* const room = zge::operator_new(0xe0);
-    frame.next_call(1);
-    trail = keep(room ? original::make_trail(room, this) : nullptr);
+    auto* const room = static_cast<IceTrail*>(zge::operator_new(sizeof(IceTrail)));
+    if (room) frame.inside(1, [&] { room->create(this); });
+    trail = keep(room);
     trail_frame = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
 
     frame.next_call(2);
     original::request_free_picture(breath, original::kIceBreath, 0);
     uint8_t* const picture = make(breath);
-    const auto forget = [&](original::PictureRequest* r) {
+    const auto forget = [&](PictureRequest* r) {
         r->table = original::kPictureRequestTable;
         frame.next_call(1);
-        if (r->unknown_88) port::virtual_call<void>(r->unknown_88.get(), 0, 1u);
-        r->unknown_88 = {};
+        if (r->holder) port::virtual_call<void>(r->holder.get(), 0, 1u);
+        r->holder = {};
     };
     forget(breath);
     keep_as(&frost[0], picture);

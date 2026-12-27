@@ -8,7 +8,8 @@ is the only door to it. **State: the game runs on the original Havok code. As a 
 | `XMN_PHYSICS=` | |
 |---|---|
 | not set | Havok only; every recorded course stays as it is |
-| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off |
+| `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for areas, contact events and sleep |
+| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. Not quite neutral: mission 18 leaves its recorded course at step 8,388 (26 December 2026), although it keeps it without this mode |
 | `jolt` | Jolt answers rays (0x6f5f20) and moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into. Falling bodies, areas and joints stay with Havok |
 
 ## Playing with Jolt's answers
@@ -38,6 +39,9 @@ camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok doe
 - Havok can name one body twice at the start, with equal values. These count as "only Havok".
 - Mission 12: bodies that contradict themselves (below) give differences of metres.
 
+**"Won" is a weak measure.** The scripts were written for one exact course. With Havok alone and a start only one step later, the autopilot won 18 of 24 missions
+(26 December 2026; lost: 5, 7, 10, 11, 15, 17). Compare Jolt with that, on the same shifted courses, not with 24.
+
 ## Falling bodies, one step at a time
 `compare` also gives Jolt the state of all loose bodies before each step of Havok (1/30 s) and compares after it. Missions 1 and 16, 26 December 2026:
 
@@ -50,6 +54,11 @@ camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok doe
 
 Mass, centre, inertia, damping and gravity are therefore taken over correctly. "In the air" means that Jolt saw no contact; Havok may have seen one, which
 explains part of the large values (*hypothesis*). Bodies pass through areas and characters, as in Havok.
+
+Contacts begin where Havok's do, at 0.04 m (its collision input, world +74, +8). Havok does not look ahead: a fast body goes on into the ground and bounces in
+the next step. A look-ahead that grows with the speed raised the median difference of the contacts in mission 23 from 7 to 333 mm. Of the first
+14 differences above 0.4 m there, 11 were bodies of 100 kg falling straight down that are gone after their first contact, probably broken by the game
+(*hypothesis*): Jolt computes a bounce that nobody sees.
 
 The skin of 0.05 m around triangles and convex bodies also holds falling bodies apart. Without it ragdolls at rest hang above the floor for Jolt, and it lets
 them fall: the mean difference in speed was then 0.24 m/s in mission 16, with it 0.0001 m/s.

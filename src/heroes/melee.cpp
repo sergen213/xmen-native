@@ -39,14 +39,14 @@ MeleeCombo* MeleeCombo::construct(Nightcrawler* whose) {
     step = -1;
     hero = keep(whose);
     flags &= ~3u;
-    uint8_t* const attack_sounds = guest::ref<Ptr<uint8_t>>(guest::to_guest(whose) + 0xd68).get();
+    const CharacterEffects* const attack_sounds = effects_of(whose);
     if (!attack_sounds) return this;
     for (uint32_t series = 0; series < None; ++series)
         for (uint32_t i = 0; i < table_of(series).count; ++i) {
             Step& s = table_of(series).steps.get()[i];
             s.sound = zge::name_hash(0, s.sound_name.get());
-            s.sounds = original::find_attack_sounds(attack_sounds, s.sound);
-            if (!s.sounds) s.sounds = original::find_attack_sounds(attack_sounds, "Default"_id);
+            s.sounds = attack_sounds->find_sounds(s.sound);
+            if (!s.sounds) s.sounds = attack_sounds->find_sounds("Default"_id);
         }
     return this;
 }
@@ -194,20 +194,20 @@ void MeleeCombo::hurt_fighter(Fighter* victim, const Vector* place, const Vector
         original::look_along(axes.get(), towards);
         victim->set_orientation(axes.get());
     }
-    uint8_t* const sounds = guest::ref<Ptr<uint8_t>>(guest::to_guest(hero.get()) + 0xd68).get();
+    CharacterEffects* const sounds = effects_of(hero.get());
     port::virtual_call<uint32_t>(&victim->health, 0, blow.get(), 0u);
 
     // The victim has written into `blow` what it has really lost.
     const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(victim->unknown_4d0.get()));
     if (definition.shows_hits && blow->amount >= definition.least_damage) {
-        const StackObject<original::SoundRequest> request;
+        const StackObject<SoundRequest> request;
         request->place = {guest::to_guest(place)};
         request->velocity = {guest::to_guest(&hero->mover->velocity)};
         request->surface = port::virtual_call<uint32_t>(victim, 5);
         request->model = hero->model();
         request->other_model = victim->model();
         const uint32_t effect = blow->amount < definition.medium_damage ? definition.light_hit : blow->amount < definition.heavy_damage ? definition.medium_hit : definition.heavy_hit;
-        original::play_effect(sounds, effect, request.get());
+        sounds->show_effect(effect, request.get());
     }
     hero->award(victim, amount);
 }

@@ -85,7 +85,7 @@ SceneInstance* SceneInstance::construct_free(const void* definition_, uint32_t u
     listener_table = kFreeSceneListenerTable;
     extra = 0;
     extra = make_empty_model();
-    unknown_40d580(extra, 0);
+    hide_model(extra, 0);
     place = extra;
     return this;
 }
@@ -280,7 +280,7 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
             const addr about = unknown_4dfb20(made);
             room->extras.material = about;
             if (at<uint8_t>(about, 0) & 8) {
-                unknown_40d580(made, 1);
+                hide_model(made, 1);
                 unknown_457670(about, 0, 1);
             }
             kind = type_of_text(0, reinterpret_cast<const char*>(guest::ptr<uint8_t>(kAnimObjText)));
@@ -325,7 +325,7 @@ uint8_t* SceneInstance::make_picture(uint32_t name, uint32_t, uint32_t place_, u
     uint8_t* const made = original::make_picture(r);
     r->table = kPictureRequestTable;
     frame.next_call(2);
-    if (uint32_t* const more = r->unknown_88.get()) port::virtual_call<void>(more, 0, 1u);
+    if (uint32_t* const more = r->holder.get()) port::virtual_call<void>(more, 0, 1u);
     return made;
 }
 void SceneInstance::release_object(uint32_t node, uint32_t, uint32_t owns) {

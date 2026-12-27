@@ -172,12 +172,12 @@ void Nightcrawler::update_clothes(float seconds, Cloth* cloth, uint32_t* state) 
 // ---- teleporting ---------------------------------------------------------------------------------------------------------------
 void Nightcrawler::vanish(uint32_t how, uint32_t unknown_1) {
     Frame::plain(4).next_call(4);
-    original::vanish(this, unknown_1, 1, how);
+    heroes::vanish(this, unknown_1, 1, how);
     original::set_drawing(original::model_of(this), 0);
     shadow_flags |= Vanished;
 }
 void Nightcrawler::appear() {
-    original::appear(this);
+    heroes::appear(this);
     original::set_drawing(original::model_of(this), 1);
     shadow_flags &= ~Vanished;
 }
@@ -191,7 +191,7 @@ void Nightcrawler::end_teleport_picture() {
         zge::operator_delete(unknown_f64.get());
         unknown_f64 = {};
     }
-    original::end_vanishing();
+    destroy_teleport_smoke();
     if (!teleport_picture) return;
     --guest::ref<uint32_t>(guest::to_guest(teleport_picture.get()) + 0x10c);
     original::forget_picture(&teleport_picture);
@@ -284,7 +284,7 @@ void Nightcrawler::set_punch_radius(float radius) { punch_shape->radius = radius
 void Nightcrawler::play_sound(uint32_t series, const Vector* place, const Vector* velocity, uint32_t surface, uint32_t, Entity* other, uint32_t which) {
     const uint32_t sounds = combo->sounds_of(series);
     if (!sounds) return;
-    const port::Temporary<original::SoundRequest> request;
+    const port::Temporary<SoundRequest> request;
     request->sounds = sounds;
     request->place = {guest::to_guest(place)};
     request->velocity = {guest::to_guest(velocity)};
@@ -293,7 +293,7 @@ void Nightcrawler::play_sound(uint32_t series, const Vector* place, const Vector
     request->model = model();
     request->other_model = other ? other->model() : 0;
     request->which = which;
-    original::play_attack_sound(guest::ref<Ptr<uint8_t>>(guest::to_guest(this) + 0xd68).get(), &*request, 1);
+    effects_of(this)->play(&*request, true);
 }
 // Collects what hits him; the mover works it off in the next step.
 uint32_t Nightcrawler::take_damage(const Damage* damage) {

@@ -71,8 +71,6 @@ inline constexpr auto request_scene_picture = method<void(PictureRequest*, uint3
 // Events
 inline constexpr auto find_scene_library = plain<addr(uint32_t)>(0x409ae0);
 inline constexpr auto find_in_library = method<uint32_t(addr, uint32_t)>(0x4790d0);
-inline constexpr auto start_blur = plain<void(uint32_t)>(0x5a46b0);
-inline constexpr auto stop_blur = plain<void(float)>(0x5a46d0);
 inline constexpr auto find_spline = plain<uint32_t(uint32_t)>(0x438f20);
 inline constexpr auto switch_splines = plain<void(void*, uint32_t, uint32_t)>(0x4f8c90);
 inline constexpr auto health_state_of = plain<HealthState*(uint32_t)>(0x4cf250);
