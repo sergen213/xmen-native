@@ -48,7 +48,8 @@ struct Tally {
         for (const std::string& p : parts) out << "  part " << p << "\n";
     }
 };
-Tally g_rays{.name = "rays"}, g_casts{.name = "casts"}, g_starts{.name = "start points"}, g_supports{.name = "points near a character"};
+Tally g_rays{.name = "rays"}, g_casts{.name = "casts"}, g_starts{.name = "start points"}, g_supports{.name = "points near a character"}, g_contacts{.name = "points near a shape"},
+    g_touched{.name = "things a shape touches"};
 
 struct First { float fraction = 1; Vec3 normal; addr body = 0; uint32_t part = kNoPart; std::optional<Vec3> at = {}; };
 void count(Tally& t, const First& h, const First& j, float length, const auto& describe) {
@@ -79,12 +80,14 @@ void count(Tally& t, const First& h, const First& j, float length, const auto& d
     if (metres > 0.002f) t.note(metres, text("place"));
 }
 
-// hkAllCdPointCollector and hkAllRayHitCollector: both a list of 0x30 bytes each at +0x10, with room for 8 behind.
+// hkAllCdPointCollector and hkAllRayHitCollector: both a list of 0x30 bytes each at +0x10, with room behind. The game makes them with room for 8.
+// More here: a list that grows takes memory of Havok, so everything made later gets another address, and the course of the game changes.
+constexpr uint32_t kRoom = 1024;
 class Collector {
     addr at_;
 public:
-    explicit Collector(addr table) : at_(guest::alloc(0x1a0)) {
-        ref<addr>(at_) = table, ref<float>(at_ + 4) = 3.40282347e38f, ref<addr>(at_ + 0x10) = at_ + 0x20, ref<uint32_t>(at_ + 0x18) = 0x80000008;
+    explicit Collector(addr table) : at_(guest::alloc(0x20 + kRoom * 0x30)) {
+        ref<addr>(at_) = table, ref<float>(at_ + 4) = 3.40282347e38f, ref<addr>(at_ + 0x10) = at_ + 0x20, ref<uint32_t>(at_ + 0x18) = 0x80000000 | kRoom;
     }
     ~Collector() {
         if (!(ref<uint32_t>(at_ + 0x18) & 0x80000000)) {
@@ -144,11 +147,39 @@ static void compare_points(Tally& tally, addr asker, const Collector& near, cons
     for (size_t i = 0; i < start->size(); ++i) if (!used[i]) count(tally, {}, {(*start)[i].distance, (*start)[i].normal, twin().collidable((*start)[i].body)}, 1, describe);
 }
 
-void compare_support(const AskHavok& ask, addr asker, float within, const std::vector<Near>& jolt) {
+static std::string describe_place(addr asker, float within) {
+    const Vec3 at = vec(transform_of(asker) + 0x30);
+    return std::format("filter {:x} shape {:x} at {:.3f} {:.3f} {:.3f} within {:.3f}", filter_of(asker), ref<addr>(shape_of(asker)), at.x, at.y, at.z, within);
+}
+static void compare_where_it_is(Tally& tally, const AskHavok& ask, addr asker, float within, const std::vector<Near>& jolt) {
     const Collector near(0x7ab534);
     ask(0, near);
-    const Vec3 at = vec(transform_of(asker) + 0x30);
-    compare_points(g_supports, asker, near, &jolt, [&] { return std::format("filter {:x} shape {:x} at {:.3f} {:.3f} {:.3f} within {:.3f}", filter_of(asker), ref<addr>(shape_of(asker)), at.x, at.y, at.z, within); });
+    compare_points(tally, asker, near, &jolt, [&] { return describe_place(asker, within); });
+}
+void compare_support(const AskHavok& ask, addr asker, float within, const std::vector<Near>& jolt) { compare_where_it_is(g_supports, ask, asker, within, jolt); }
+void compare_contacts(const AskHavok& ask, addr asker, float within, const std::vector<Near>& jolt) { compare_where_it_is(g_contacts, ask, asker, within, jolt); }
+
+void compare_touched(const std::function<void(addr)>& ask, addr asker, const std::vector<Near>& jolt) {
+    // hkAllCdBodyPairCollector as the game makes it (0x4de950, 0x4de980): pairs of 16 bytes, the other one at +8
+    const addr pairs = guest::alloc(0x14 + kRoom * 16);
+    guest::thiscall(0x4de950, pairs, {});
+    ref<uint32_t>(pairs + 0x10) = 0x80000000 | kRoom;
+    ask(pairs);
+    std::set<addr> theirs, ours;
+    for (uint32_t i = 0; i < ref<uint32_t>(pairs + 0xc); ++i) theirs.insert(ref<addr>(ref<addr>(pairs + 8) + 16 * i + 8));
+    guest::thiscall(0x4de980, pairs, {});
+    guest::free(pairs);
+    for (const Near& n : jolt) ours.insert(twin().collidable(n.body));
+    std::set<addr> all = theirs;
+    all.insert(ours.begin(), ours.end());
+    if (all.empty()) ++g_touched.neither;
+    for (const addr other : all) {
+        const auto seen = [&](const std::set<addr>& by) { First f; if (by.contains(other)) f = {.fraction = 0, .normal = {0, 1, 0}, .body = other}; return f; };
+        count(g_touched, seen(theirs), seen(ours), 1, [&] {
+            for (const Near& n : jolt) if (twin().collidable(n.body) == other) return describe_place(asker, 0) + std::format(" deep {:.5f}", -n.distance);
+            return describe_place(asker, 0);
+        });
+    }
 }
 
 void compare_cast(const AskHavok& ask, addr asker, addr cast, Vec3 from, Vec3 to, const std::vector<Hit>& jolt, const std::vector<Near>* start) {
@@ -269,7 +300,7 @@ void report_comparison() {
     const char* const path = std::getenv("XMN_PHYSICS_REPORT");
     std::ofstream file(path ? path : "/dev/null");
     std::ostringstream text;
-    for (Tally* t : {&g_rays, &g_casts, &g_starts, &g_supports}) t->print(text);
+    for (Tally* t : {&g_rays, &g_casts, &g_starts, &g_supports, &g_contacts, &g_touched}) t->print(text);
     for (const auto& [name, t] : {std::pair{"one step in the air", &g_flying}, std::pair{"one step with contact", &g_touching}, std::pair{"one step with joints", &g_jointed}}) {
         text << std::format("{}: {} bodies", name, t->bodies);
         const auto show = [&](const char* what, std::vector<float>& v) {
