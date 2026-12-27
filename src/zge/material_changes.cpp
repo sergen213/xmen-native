@@ -18,6 +18,7 @@ using guest::ptr;
 using guest::ref;
 namespace {
 constexpr addr kReady = 0x49cf038, kLists = 0x49cf03c, kItems = 0x49cf040, kSpeed = 0x4bdf174, kTextures = 0x4a9cea4, kWantedTexture = 0x4a9ceac, kFoundTexture = 0x4a9ceb0;
+addr g_speed = kSpeed, g_random = original::kRandomState; // of update_material()
 Pool* pool(addr at) { return ptr<Pool>(ref<addr>(at)); }
 constexpr Matrix kUnit{{{1.0f, 0, 0, 0}, {0, 1.0f, 0, 0}, {0, 0, 1.0f, 0}, {0, 0, 0, 1.0f}}};
 MaterialChange* put_change(Material* m, uint32_t i, uint8_t kind) { // what was there before is forgotten, not given back
@@ -305,12 +306,16 @@ void show_pictures(MaterialChange& c, Material* m, float seconds) {
     set_texture(m, 0, p.pictures[p.now].get());
 }
 } // namespace
+void set_material_clock(addr speed, addr random_state) {
+    g_speed = speed;
+    g_random = random_state;
+}
 uint32_t update_material(Material* m, Matrix* last) {
     if (!level_grid() || !m) return 1;
     MaterialChanges* const all = m->changes.get();
     const uint32_t frame = level_grid()->unknown_58;
     if (all->frame == frame) return all->visible;
-    const float seconds = frame_time() * ref<float>(kSpeed);
+    const float seconds = frame_time() * ref<float>(g_speed);
     all->frame = frame;
     if (all->changed) all->changed.at_depth(port::AlignedFrame(32, 0xcc0).depth(8), m, all->context.get());
     bool turned = false;                                 // it stays set for the next change if that one is Random
@@ -359,8 +364,9 @@ uint32_t update_material(Material* m, Matrix* last) {
         if (s.wait > seconds) { s.wait = s.wait - seconds; continue; }
         if (s.end == MaterialChange::Random) {
             const float most = 1.0f / float(m->layers[0].texture->height) * s.strength * s.strength;
-            s.u = (random_part() - 0.5f) * most;
-            s.v = (random_part() - 0.5f) * most;
+            auto* const random = ptr<uint32_t>(g_random);
+            s.u = (random_part(random) - 0.5f) * most;
+            s.v = (random_part(random) - 0.5f) * most;
         } else {
             const float u = s.in_steps ? s.speed_u : s.speed_u * seconds, v = s.in_steps ? s.speed_v : s.speed_v * seconds;
             s.u = s.u + u;

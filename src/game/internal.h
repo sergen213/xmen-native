@@ -19,11 +19,12 @@ template <class T> T& global(guest::addr a) { return guest::ref<T>(a); }
 
 // Numbers of ours that patched instructions read; one block of guest memory.
 struct Cells {
-    float material_rate;                          // replaces 0x4bdf174 in 0x43e0e6
+    float material_rate;                          // replaces 0x4bdf174 when materials move
     float detail_scale;                           // factor on the distance that chooses the level of detail
     float centre_shift;                           // of the interface, against the 600 units of the original
     uint32_t zero;
     uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films
+    uint32_t material_random;                     // replaces 0x4bdf178 there: the numbers of the game belong to the simulation
 };
 Cells& cells();
 template <class T> uint32_t address(T& cell) { return guest::to_guest(&cell); }

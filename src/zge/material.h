@@ -140,6 +140,9 @@ void set_waves(uint32_t place, MaterialChanges*, const WaveDescription*);
 int add_changes(Material*);                              // an empty list; 0: it has one
 int start_material_changes();                            // always 1, like the next one
 int end_material_changes();
+// Pictures that come more often than steps must neither make the materials faster nor use up random numbers of the simulation: from now on both
+// are at these addresses, the factor on the time of a frame and the state of the random numbers.
+void set_material_clock(guest::addr speed, guest::addr random_state);
 uint32_t update_material(Material*, Matrix* last);       // 0: it does not show now. last: gets the matrix that was made last, or 0
 void restart_changes(Material*);
 void copy_changes(const Material* from, Material* to);
@@ -147,8 +150,10 @@ void release_changes(Material*);
 void set_texture(Material*, uint32_t layer, Texture*);
 void set_texture_matrix(const Matrix*, uint32_t layer, Material*); // only the first two layers have one
 Texture* find_texture(uint32_t name);
+int start_materials();                                   // always 1, like the next one
 int end_materials();                                     // always 1
 Material* create_material();
+Material* copy(const Material*);                         // shares its textures
 int release(Material*);                                  // 1: that was the last user
 int delete_material(Material*);                          // at once; always 1
 int read_material_chunk(ChunkReader*, Material*);        // always 1
