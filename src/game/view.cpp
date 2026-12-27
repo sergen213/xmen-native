@@ -1,13 +1,13 @@
 // Cameras, field of view, culling and detail; docs/camera-analysis.md.
 #include "d3d9/frame.h"
 #include "game/internal.h"
+#include "heroes/camera.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 
 namespace xmn::game {
 namespace {
-guest::addr g_shake = 0;
 
 guest::addr view_of(guest::addr camera) {
     const guest::addr node = camera ? global<guest::addr>(camera + 0x20) : 0;
@@ -98,27 +98,9 @@ bool move_away(guest::addr camera, guest::addr view, double elapsed_ms) {
     return true;
 }
 
-// xmenShakeCamBehaviorModifier: camera, behaviour, dt, position*, matrix*, fov*
-void shake(guest::Call& c) {
-    const auto call = [&] { c.r.eax = guest::thiscall(g_shake, c.r.ecx, {c.args[0], c.args[1], c.args[2], c.args[3], c.args[4], c.args[5]}); };
-    const float part = float(options().screen_shake) / 100;
-    if (part == 1) return call();
-    std::array<float, 3> position;
-    std::array<float, 16> matrix;
-    float *p = guest::ptr<float>(c.args[3]), *m = guest::ptr<float>(c.args[4]);
-    std::copy_n(p, 3, position.begin());
-    std::copy_n(m, 16, matrix.begin());
-    call();
-    for (int i = 0; i < 3; ++i) p[i] = std::lerp(position[i], p[i], part);
-    for (int row = 0; row < 3; ++row) {
-        float length = 0;
-        for (int i = 4 * row; i < 4 * row + 3; ++i) { m[i] = std::lerp(matrix[i], m[i], part); length += m[i] * m[i]; }
-        if (length > 0) for (int i = 4 * row; i < 4 * row + 3; ++i) m[i] /= std::sqrt(length);
-    }
-}
-
 void describe_frame(d3d9::Frame& frame) {
     frame.step = step();
+    heroes::camera_options().shake = float(options().screen_shake) / 100;
     place_menu_draws(frame);
     const guest::addr view = global<uint32_t>(at::state) == 0 && !in_state("loading") ? view_of(global<guest::addr>(at::camera)) : 0;
     if (!view) return;
@@ -153,7 +135,6 @@ void plan_view(Plan& plan) {
     // 0x45bb00 multiplies the half sizes of the culling volume by aspect * 0.75, which is 1 only at 4:3.
     plan.operand(0x45bb62, "d905accd8500", at::one);
     plan.operand(0x45bb6b, "d80d90098000", at::one);
-    plan.instead(0x5c76a0, "558bec83e4f0", "camera shake", &shake, 24, &g_shake);
 
     // Two places compare the distance of an object with those of its levels of detail: movss xmm1, [eax + 8].
     const auto scaled_distance = [](guest::addr back, std::string_view rest) {

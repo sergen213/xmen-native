@@ -15,7 +15,7 @@ struct NightcrawlerCommands : Commands {
     Vector place_before; uint8_t unknown_760[0x10]; // 750: where he was before he used an object
     Vector climbing;                               // 770: his speed on a wall; x also keeps the speed of time while he teleports
     Quaternion turn_before; uint8_t unknown_790[0x10];
-    Ptr<uint8_t> teleport_camera;                  // 7a0
+    Ptr<struct CameraBehaviour> teleport_camera;                  // 7a0
     float since_attacked, unknown_7a8, since_teleport, since_relocation; // 7a4: seconds
     float relocations;                             // 7b4: one after the other; from a table of levels, thus a float
     uint32_t near_target;                          // 7b8: as an object of the first unknown type

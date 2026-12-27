@@ -103,4 +103,12 @@ int behavior_attack_has_room(Behavior* self) {
     if (!direction_named(attack->direction, d) || d == Direction::None) return 1;
     return has_room(self->owner.get(), d) != 0;
 }
+void count_times(BehaviorRecord* r, float dt) {
+    const auto count_down = [dt](float& t) {
+        if (t > 0) if (t = t - x87(dt); t < 0) t = 0;
+    };
+    count_down(r->delay);
+    if (r->active_for >= 0) r->active_for = dt + x87(r->active_for);
+    count_down(r->countdown);
+}
 } // namespace xmn::world

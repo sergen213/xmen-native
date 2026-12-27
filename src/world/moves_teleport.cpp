@@ -1,4 +1,5 @@
 // The step of Nightcrawler from one place to another: he flies there, invisible and untouchable.
+#include "world/character_proxy.h"
 #include "world/movement_tools.h"
 
 namespace xmn::world {
@@ -28,14 +29,10 @@ void end_teleport(MovingHero* h, uint32_t) {
     *place = {m.place.x, m.place.y, m.place.z, 0};
     original::set_place_of_body(h->call<addr>(59), &*place);
     Local<original::PointCollector> support;
-    support->proxy = h->call<addr>(59);
-    support->table = original::kPointCollectorTable;
-    support->early_out = 3.40282347e+38f;
-    support->items = to_ptr(support->own);
-    support->room = 0x80000008;
+    begin_collector(&*support, h->call<addr>(59));
     original::collect_support(h->call<addr>(59), &*support);
     look_at_contacts(h);
-    if (!(support->room & 0x80000000)) original::release_physics(support->items.value, (support->room & 0x3fffffff) * sizeof(original::PlaneOfProxy));
+    end_collector(&*support);
 }
 int is_teleporting(MovingHero* h) { return h->movement->state == Move::Teleport; }
 int aim_teleport(MovingHero* h, const Vec* way, float distance) {

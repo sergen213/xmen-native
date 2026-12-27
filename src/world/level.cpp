@@ -1,6 +1,20 @@
+#include "world/animation_names.h"
+#include "world/character_proxy.h"
 #include "world/level.h"
 #include "world/behavior_tree.h"
+#include "world/definitions.h"
+#include "world/game_state.h"
+#include "world/level_things.h"
+#include "world/loaders.h"
+#include "world/loading_screen.h"
+#include "world/mission.h"
 #include "world/objectives.h"
+#include "world/pads.h"
+#include "world/player.h"
+#include "zge/components.h"
+#include "zge/renderer.h"
+#include "zge/string.h"
+#include "zge/xml.h"
 #include "zge/text.h"
 #include <cstdio>
 
@@ -52,12 +66,31 @@ void LevelNames::number_own(LevelNames* n) {
         n->own_name[count++] = uint8_t(i);
     }
 }
+void LevelNames::number_others(LevelNames* n) {            // the list on the disc: this version has none, the original would write its lines nowhere
+    n->group_of = n->name_of = {};
+    n->lines = {};
+    n->other_count = 0;
+}
+const char* LevelNames::loading_picture(LevelNames* n, uint32_t level, addr) {
+    static constexpr const char* kPictures[] = {"LoadingBobby%s.bmp", "LoadingKurt%s.bmp", "LoadingLogan%s.bmp"};
+    enum : uint8_t { B, K, L, Any };
+    static constexpr uint8_t kPictureOf[] = {K, K, K, K, L, L, L, Any, K, K, B, B, B, Any, Any, Any, Any, Any, Any, Any, Any, B, B, B, L, L, L, L, L};
+    char* const to = fresh_text(n);
+    uint32_t picture = level - 1 < std::size(kPictureOf) ? kPictureOf[level - 1] : uint32_t(Any);
+    if (picture == Any) {
+        const uint32_t before = zge::random_state();
+        zge::set_random_state(zge::clock_time());
+        picture = next_random() % 3;
+        zge::set_random_state(before);
+    }
+    return put(to, kPictures[picture], "-XBox");
+}
 LevelNames* LevelNames::construct(LevelNames* n) {
     n->group_of = {};
     n->lines = {};
     n->next_text = 0;
     number_own(n);
-    old::number_other_levels(n);
+    number_others(n);
     return n;
 }
 void LevelNames::destruct(LevelNames* n) {
@@ -180,9 +213,9 @@ void create_objective_manager() {
 }
 void create_proxy_listener() {
     const addr memory = old::allocate(0x120);
-    old::proxy_listener() = memory ? old::construct_proxy_listener(memory) : 0;
+    old::proxy_listener() = memory ? guest::to_guest(ProxyListener::construct(guest::ptr<ProxyListener>(memory))) : 0;
     old::join_objects(old::named_objects(), guest::ptr(old::proxy_listener()));
-    old::proxy_listener_used() = 0;
+    old::clock_of_proxies() = 0;
 }
 int found_death_plane(addr, void*) {
     old::has_death_plane() = 1;
@@ -211,4 +244,217 @@ void pass_event_on(addr object, uint32_t, uint32_t context, uint32_t event) {
     port::virtual_call<int>(entity, 8, old::name_of_event(event), &*w);
 }
 addr spawned_player() { return guest::ref<Level>(guest::ref<addr>(old::game_objects() + 0xc)).player; }
+
+// ---- it opens and closes
+namespace {
+struct Path { char text[0x100]; };
+zge::ComponentRegistry* registry_of(Level* l) { return reinterpret_cast<zge::ComponentRegistry*>(l->registry); }
+void show_loading_step() { LoadingScreen::show(old::loading_screen(), 0, 0); }
+// A script of a level that is there under a fixed name.
+addr play_script(uint32_t library, uint32_t name, uint32_t unknown_3c) {
+    constexpr uint32_t kBytes = 0xb0;
+    const addr script = old::find_script(library, name);
+    if (!script) return 0;
+    const addr memory = old::effect_memory(kBytes);
+    const addr director = memory ? old::construct_effect(memory, script, 1) : 0;
+    guest::ref<uint32_t>(director + 0x3c) = unknown_3c;
+    return director;
+}
+void begin_script(addr director, uint32_t unknown) { port::virtual_call<void>(guest::ptr(director), 3, unknown); }
+bool file_is_there(const char* format, const char* folder, Path* to) {
+    std::snprintf(to->text, sizeof to->text, format, folder);
+    port::Temporary<uint32_t> bytes;
+    *bytes = 0;
+    old::file_exists(to->text, &*bytes, 0);
+    return *bytes != 0;
+}
+void open_pictures(Level* l) {
+    LevelNames* const names = old::level_names();
+    const addr set = l->textures[0];
+    l->textures[1] = old::add_picture_file(set, text::kCommon);
+    l->textures[2] = old::add_picture_file(set, LevelNames::short_name(names, l->number));
+    const char* const folder = LevelNames::folder(names, l->number);
+    Local<Path> path;
+    const auto add_if_there = [&](const char* file, const char* kind) {
+        if (!file_is_there(file, folder, &*path)) return;
+        std::snprintf(path->text, sizeof path->text, "%s.%s", kind, LevelNames::short_name(names, l->number));
+        l->textures[3] = old::add_picture_file(set, path->text);
+    };
+    add_if_there("%s\\Design.ZIT", "Design");
+    add_if_there("%s\\VFX.ZIT", "VFX");
+}
+void end_member(addr& component) {                         // a component that the level made itself
+    guest::ptr<zge::ComponentHub>(old::named_objects())->remove(guest::ptr<zge::Component>(component));
+    if (component) port::virtual_call<void>(guest::ptr(component), 7, 1);
+    component = 0;
+}
+}
+void Level::read_tuning(Level*, const char* path) {
+    enum : uint32_t { Wolverine = 0, Nightcrawler = 2, Iceman = 7 };
+    struct Costs { int32_t points[3]; };
+    struct Radii { float first, second; };
+    Local<Costs> costs;
+    *costs = {{25000, 40000, 50000}};
+    old::set_upgrade_costs(old::score(), costs->points);
+    if (old::hero_kind() == Iceman) old::set_radar_radius(150, 150);
+    else if (old::hero_kind() == Wolverine || old::hero_kind() == Nightcrawler) old::set_radar_radius(18, 18);
+    port::Temporary<uint32_t> bytes;
+    *bytes = 0;
+    old::file_exists(path, &*bytes, 0);
+    if (!*bytes) return;
+    Local<zge::XmlDocument> xml;
+    xml->create();
+    xml->load(path);
+    xml->next("LevelData");
+    const auto read = [&xml](const char* name, const char* format, void* to) {
+        Local<zge::String> value;
+        xml->attribute(&*value, name);
+        const bool is_there = value->length >= 1;
+        if (is_there) old::scan(value->text.get(), format, to);
+        value->destroy();
+        return is_there;
+    };
+    if (xml->into()) do {
+        const uint32_t name = xml->hashed_name();
+        if (name == name_hash(0, "PointsToMutantUpgrade")) {
+            read("one", text::kWholeNumber, &costs->points[0]);
+            read("two", text::kWholeNumber, &costs->points[1]);
+            read("three", text::kWholeNumber, &costs->points[2]);
+            old::set_upgrade_costs(old::score(), costs->points);
+        } else if (name == name_hash(0, "RadarWorldRadiusSetting")) {
+            Local<Radii> radii;
+            read("radius", text::kNumber, &radii->first);
+            if (!read("secondaryRadius", text::kNumber, &radii->second)) radii->second = radii->first;
+            old::set_radar_radius(radii->first, radii->second);
+        }
+    } while (xml->next(nullptr));
+    xml->destroy();
+}
+void Level::open(Level* l) {
+    LevelNames* const names = old::level_names();
+    zge::ComponentRegistry* const registry = registry_of(l);
+    zge::ComponentHub* const hub = &registry->hub;
+    old::stop_quitting();
+    hub->for_listeners = 0;
+    LoaderManager::load(old::loader_manager().get(), old::formatted(text::kLoadsOfLevel, LevelNames::short_name(names, l->number)), 0, 1);
+    show_loading_step();
+    if (!l->textures[0]) {
+        l->textures[0] = old::create_picture_set();
+        l->loads_textures = 1;
+    }
+    show_loading_step();
+    if (l->loads_textures == 1) {
+        open_pictures(l);
+        show_loading_step();
+        old::hero_kind() = hero_of_spawn(old::hero_kind());
+    }
+    show_loading_step();
+    read_tuning(l, old::formatted(text::kTuningOfLevel, LevelNames::directory(names, l->number)));
+    show_loading_step();
+    old::give_geometries();
+    create_proxy_listener();
+    old::create_physics(old::kChooseCollisions);
+    show_loading_step();
+    {
+        Local<Path> path;
+        old::level_animations() = file_is_there("%s\\lvlanim.zal", LevelNames::directory(names, l->number), &*path) ? old::open_library(path->text) : 0;
+    }
+    show_loading_step();
+    load_scripts(l);
+    show_loading_step();
+    old::start_draw_heap();
+    old::wake_skeletons();
+    old::start_enemy_updates();
+    register_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
+    show_loading_step();
+    auto* const player = guest::ptr<Player>(old::allocate(sizeof(Player)));
+    l->player = guest::to_guest(player ? Player::construct(player, old::hero_kind(), 0, old::camera()) : nullptr);
+    show_loading_step();
+    prepare_walls();
+    show_loading_step();
+    const int32_t program = LevelNames::program(names, int32_t(l->number));
+    if (program != kNoProgram) open_program(uint32_t(program));
+    show_loading_step();
+    registry->make_for_level();
+    old::create_projectiles();
+    show_loading_step();
+    old::make_projectile_pools();
+    show_loading_step();
+    old::finish_picture_set(l->textures[0]);
+    if (const addr globals = guest::to_guest(old::level_globals())) {
+        l->death_height = float(-x87(old::float_property(globals, 5, 0x60)));
+        l->has_death_height = 1;
+    }
+    old::has_death_plane() = 0;
+    hub->visit(name_hash(0, "TriggerDeathPlane"), old::kFoundDeathPlane, nullptr);
+    if (old::has_death_plane()) l->has_death_height = 0;
+    l->is_loaded = 1;
+    enum : uint32_t { Starts = 1, LevelIsLoaded = 0x49bd240 }; // messages
+    hub->send(LevelIsLoaded, nullptr);
+    show_loading_step();
+    old::link_animation_scripts(old::kTellComponentOfLevel, guest::to_guest(registry));
+    show_loading_step();
+    create_objective_manager();
+    ObjectiveManager::load(guest::ptr<ObjectiveManager>(old::objective_manager_place()), old::formatted(text::kObjectivesOfLevel, LevelNames::folder(names, l->number)));
+    hub->send(Starts, nullptr);
+    show_loading_step();
+    if (program != kNoProgram) start_program(uint32_t(program));
+    else provide_level_functions();
+    show_loading_step();
+    old::run_start_scripts();
+    for (LevelScripts& s : l->scripts)
+        if (const addr director = play_script(s.name, name_hash(0, "OnLevelLoaded"), 1)) {
+            s.director = director;
+            begin_script(director, 0);
+        }
+    show_loading_step();
+    forget_numbered_animations();
+    show_loading_step();
+    old::prepare_score_display();
+    old::set_registry_of_gui(guest::to_guest(registry), guest::to_guest(hub));
+    old::allow_quitting();
+}
+void Level::close(Level* l) {
+    constexpr uint32_t kNightcrawler = 2, kEnds = 2;       // a hero; a message
+    LevelNames* const names = old::level_names();
+    zge::ComponentRegistry* const registry = registry_of(l);
+    old::end_draw_heap();
+    stop_vibrating();
+    if (const addr director = play_script(l->scripts[0].name, name_hash(0, "OnLevelShutdown"), 0)) begin_script(director, 1);
+    end_member(old::proxy_listener());
+    end_member(old::objective_manager_place());
+    old::remove_all_animations();
+    registry->hub.send(kEnds, nullptr);
+    forget_numbered_animations();
+    delete_directors(l);
+    const int32_t program = LevelNames::program(names, int32_t(l->number));
+    if (program != kNoProgram) end_program(uint32_t(program));
+    else withdraw_level_functions();
+    delete_clocks();
+    registry->end_made();
+    if (l->player) port::virtual_call<void>(guest::ptr(l->player), 0, 1);
+    l->player = 0;
+    forget_scripts(l);
+    if (old::level_animations()) {
+        old::close_library(old::level_animations());
+        old::level_animations() = 0;
+    }
+    old::delete_effect_directors();
+    registry->end_all();
+    old::end_enemy_updates();
+    forget_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
+    if (program != kNoProgram) close_program(uint32_t(program));
+    old::delete_animation_scripts();
+    old::close_picture_set(l->textures[0]);
+    for (addr& t : l->textures) t = 0;
+    old::forget_material_changes();
+    old::destroy_physics();
+    destroy_definitions();
+    if (old::hero_kind() == kNightcrawler) old::end_grab_targets();
+    old::close_animation_libraries();
+    old::end_score_display();
+    old::reset_directors();
+    old::destroy_task_list(l->tasks);
+    registry->destroy();
+}
 } // namespace xmn::world

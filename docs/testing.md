@@ -50,7 +50,7 @@ Exit status: 0 the script ran to its end, 1 it failed or the game crashed, 2 wro
 |---|---|
 | `--lockstep` | The clock moves only with the steps, so equal input gives equal runs, whatever the computer. No sound |
 | `--no-pictures` | With `--headless`: no graphics device at all. `shot`, `window`, `dump` and `wait_stable` fail |
-| `--picture-every N` | With `--lockstep`: one picture after N steps. Faster, but the game draws random numbers for its pictures, so the run is another one |
+| `--picture-every N` | With `--lockstep`: one picture after N steps. Faster, but the game draws random numbers for its pictures, so the run is another one. The pause menu reads its keys while a picture is drawn and misses short presses then: draw every picture for menus |
 
 In lockstep the game is held while the script works. A `shot` then shows the last finished step, the one that `state` describes, on
 every driver, and takes no step. Without `--lockstep` it shows the picture that comes next.
