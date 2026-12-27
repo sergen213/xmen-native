@@ -2,7 +2,7 @@
 // What the original and a rewritten function tell the Direct3D device during a comparison. Both only write it down, and the two lists must be
 // equal; afterwards the device gets the calls of the original, once. These calls take part: those that hand nothing back, GetViewport, and vertex
 // and index buffers (created, locked, released) and shaders and vertex declarations (created; what they are made
-// from is in the list), and pages of memory. Such a thing is created once, and the new function gets the same one; at Unlock the list also holds the
+// from is in the list), pages of memory and render targets. Such a thing is created once, and the new function gets the same one; at Unlock the list also holds the
 // bytes that the lock covers. With every other call the comparison ends as "outside", and the device first gets what was written down.
 // Development only.
 #include "runtime/guest.h"

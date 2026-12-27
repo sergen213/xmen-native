@@ -42,6 +42,7 @@ std::unordered_set<addr> g_bound;
 std::unordered_map<addr, Watch> g_watches;                 // by address in the program
 std::unordered_set<const char*> g_names;                   // Call::name of our own entries
 enum class Phase : uint8_t { None, Original, Native };
+bool g_first_run = false;                                  // of the original in this comparison
 Phase g_phase = Phase::None;                               // only the thread that checks changes it
 std::atomic<Thread*> g_checking{nullptr};
 struct Comparison {
@@ -69,12 +70,14 @@ Entry& entry_of(const Call& c) { return *reinterpret_cast<Entry*>(const_cast<cha
 constexpr uint32_t kUndefined = 0x7fedcba9;                // a quiet NaN: arithmetic hands it on as it is
 
 // Host calls that change nothing but guest memory and the heap, which a comparison restores.
+// The condition for a name in this list: our version of the call gives a constant or writes only guest memory, which the journal sees and takes back.
 bool harmless(std::string_view name) {
     static constexpr std::string_view kNames[] = {"EnterCriticalSection", "LeaveCriticalSection", "HeapAlloc", "HeapFree", "HeapReAlloc", "HeapSize", "GetLastError",
         "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange",
         "IsBadReadPtr", "GetACP", "GetOEMCP", "GetCPInfo", "InterlockedCompareExchange", "InitializeCriticalSection", "DeleteCriticalSection", "HeapCreate",
         "HeapDestroy", "IsProcessorFeaturePresent", "GetModuleHandleA", "GetVersion", "GetVersionExA", "InterlockedExchangeAdd", "GetCurrentProcess",
-        "GetProcAddress", "LoadLibraryA", "FreeLibrary", "GetSystemInfo"};
+        "GetProcAddress", "LoadLibraryA", "FreeLibrary", "GetSystemInfo",
+        "obj_add_ref", "obj_release", "device_add_ref", "t_GetLevelDesc", "t_GetSurfaceLevel", "s_GetDesc" /* on_host_event() sees when they do more */};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 // A function may begin with a jump of its own, but that stays inside the module. Hooks and patches jump to our code.
@@ -94,6 +97,14 @@ void on_host_call(const char* name) {
     device_calls::finish();
     sound_calls::finish();
     g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
+}
+// Only the first run of the original may do such a thing, and it ends the comparison. Afterwards the journal puts the guest's side back, and what
+// stands on the host's side would no longer fit.
+bool on_host_event(const char* name) {
+    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase == Phase::None) return true;
+    if (g_first_run) { on_host_call(name); return true; }
+    if (!g_comparison->extra) g_comparison->extra = name;
+    return false;
 }
 
 } // namespace
@@ -228,6 +239,7 @@ void check(Call& c) {
     Comparison comparison;
     g_comparison = &comparison;
     g_phase = Phase::Original;
+    g_first_run = true;
     constexpr uint32_t kOldStack = 0x8000;                 // what earlier calls left there is part of the state, too
     static uint8_t old_stack[kOldStack], first_stack[kOldStack];
     const uint32_t old_bytes = std::min(kOldStack, unused.last - unused.first);
@@ -254,6 +266,7 @@ void check(Call& c) {
     device_calls::second();
     sound_calls::second();
     g_phase = Phase::Native;
+    g_first_run = false;
     run_native(st0);
     const Outcome second = outcome(e.binding, c.r, c.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     g_phase = Phase::None;
@@ -434,7 +447,10 @@ void install(std::span<const Binding> table, Mode mode) {
         std::memcpy(e.jump.data() + 1, &distance, 4);
         std::memcpy(ptr(where), e.jump.data(), 5);
     }
-    if (mode == Mode::Check) set_host_call_observer(&on_host_call);
+    if (mode == Mode::Check) {
+        set_host_call_observer(&on_host_call);
+        set_host_event_filter(&on_host_event);
+    }
 }
 Total report() {
     Total t;

@@ -23,13 +23,15 @@ constexpr Slot kSlots[] = { // IDirect3DDevice9
     {87, 1, "SetVertexDeclaration"}, {89, 1, "SetFVF"}, {92, 1, "SetVertexShader"}, {94, 3, "SetVertexShaderConstantF"}, {96, 3, "SetVertexShaderConstantI"}, {98, 3, "SetVertexShaderConstantB"},
     {100, 4, "SetStreamSource"}, {104, 1, "SetIndices"}, {107, 1, "SetPixelShader"}, {109, 3, "SetPixelShaderConstantF"}, {111, 3, "SetPixelShaderConstantI"}, {113, 3, "SetPixelShaderConstantB"},
     {26, 6, "CreateVertexBuffer"}, {27, 6, "CreateIndexBuffer"}, {86, 2, "CreateVertexDeclaration"}, {91, 2, "CreateVertexShader"}, {106, 2, "CreatePixelShader"},
-    {48, 1, "GetViewport"},                                // of the calls so far, or of the device
+    {37, 2, "SetRenderTarget"}, {39, 1, "SetDepthStencilSurface"}, {75, 1, "SetScissorRect"},
+    {48, 1, "GetViewport"}, {38, 2, "GetRenderTarget"}, {40, 1, "GetDepthStencilSurface"}, // answers: of the calls so far, or of the device
     // IDirect3DVertexBuffer9 and IDirect3DIndexBuffer9 begin alike
     {1, 0, "Buffer.AddRef", Of::Buffer}, {2, 0, "Buffer.Release", Of::Buffer}, {11, 4, "Buffer.Lock", Of::Buffer}, {12, 0, "Buffer.Unlock", Of::Buffer},
     // kernel32: the assembler of the shaders takes its memory there
     {0, 4, "Pages.VirtualAlloc", Of::System}, {1, 3, "Pages.VirtualFree", Of::System},
 };
-constexpr uint32_t kGetDesc = 13, kSetViewport = 47, kGetViewport = 48, kViewportBytes = 24;
+constexpr uint32_t kGetDesc = 13, kSetTarget = 37, kGetTarget = 38, kSetDepth = 39, kGetDepth = 40, kSetViewport = 47, kGetViewport = 48, kViewportBytes = 24;
+bool answers(uint32_t slot) { return slot == kGetViewport || slot == kGetTarget || slot == kGetDepth; }
 bool creates_from_data(uint32_t slot) { return slot == 86 || slot == 91 || slot == 106; }
 bool creates(uint32_t slot) { return slot == 26 || slot == 27 || creates_from_data(slot); }
 constexpr uint32_t kMethods = 119, kMost = 8, kUndefined = 0x7fedcba9; // the last one as in port.cpp
@@ -90,6 +92,7 @@ template <class F> void each_pointer(uint32_t slot, const uint32_t* a, F f) {
     case 43: f(1, a[0] * 16); break;
     case 44: f(1, 64); break;
     case 47: f(0, 24); break;
+    case 75: f(0, 16); break;
     case 49: f(0, 68); break;
     case 51: f(1, 104); break;
     case 83: f(2, vertices(a[0], a[1]) * a[3]); break;
@@ -358,17 +361,49 @@ void on_system_call(Call& c) {
     g_list->push_back(std::move(r));
 }
 
+// What the device would say if it had got the calls so far.
+uint32_t answer(Call& c, uint32_t slot) {
+    const auto last = [&](auto fits) {
+        const auto r = std::ranges::find_if(g_list->rbegin(), g_list->rend(), [&](const Record& before) { return before.slot->of == Of::Device && fits(before); });
+        return r == g_list->rend() ? nullptr : &*r;
+    };
+    const auto real = [&](uint32_t arguments) { return send(ref<addr>(g_real + slot * 4), {c.args, arguments + 1}); };
+    if (slot == kGetViewport) {
+        const Record* const r = last([](const Record& before) { return (before.slot->index == kSetViewport && !before.data.empty()) || (before.slot->index == kSetTarget && !before.arguments[0]); });
+        if (!r) return real(1);
+        if (r->slot->index == kSetViewport) std::memcpy(ptr(c.args[1]), r->data[0].bytes.data(), kViewportBytes);
+        else {                                             // a new target sets it to its whole size
+            constexpr uint32_t kSurfaceDesc = 12, kWidth = 6, kHeight = 7;
+            const addr surface = r->arguments[1];
+            send(ref<addr>(ref<addr>(surface) + kSurfaceDesc * 4), std::array{surface, g_scratch});
+            const uint32_t view[] = {0, 0, ref<uint32_t>(g_scratch + kWidth * 4), ref<uint32_t>(g_scratch + kHeight * 4), 0, 0x3f800000};
+            std::memcpy(ptr(c.args[1]), view, sizeof view);
+            std::memset(ptr(g_scratch), 0, 32);
+        }
+        return 0;
+    }
+    const bool target = slot == kGetTarget;
+    const Record* const r = last([&](const Record& before) { return before.slot->index == (target ? kSetTarget : kSetDepth) && (!target || before.arguments[0] == c.args[1]); });
+    if (!r) return real(target ? 2 : 1);
+    constexpr uint32_t kNotFound = 0x88760866;
+    const addr surface = r->arguments[target ? 1 : 0];
+    ref<addr>(c.args[target ? 2 : 1]) = surface;
+    if (!surface) return kNotFound;
+    send(ref<addr>(ref<addr>(surface) + 4), std::array{surface}); // AddRef
+    return 0;
+}
+
 void on_call(Call& c) {
     const Slot* const s = slot_named(c.name);
     if (!g_list || current_thread_id() != g_thread) { c.r.eax = send(ref<addr>(g_real + s->index * 4), {c.args, s->arguments + 1}); return; }
     if (creates(s->index)) { create(c, *s); return; }
     Record r{s, {}, {}};
     std::copy_n(c.args + 1, s->arguments, r.arguments.begin());
-    if (s->index == kGetViewport) {
-        const auto last = std::ranges::find_if(g_list->rbegin(), g_list->rend(), [](const Record& before) { return before.slot->index == kSetViewport && !before.data.empty(); });
-        if (last != g_list->rend()) std::memcpy(ptr(c.args[1]), last->data[0].bytes.data(), kViewportBytes);
-        else send(ref<addr>(g_real + kGetViewport * 4), {c.args, 2});
-        r.arguments[0] = 1;
+    if (answers(s->index)) {
+        c.r.eax = answer(c, s->index);
+        r.arguments[s->arguments - 1] = 1;                 // where the answer goes
+        g_list->push_back(std::move(r));
+        return;
     }
     add_data(r, c.args + 1);
     g_list->push_back(std::move(r));
@@ -479,7 +514,7 @@ void finish() {
     set_imports(false);
     for (const Record& r : g_original) if (r.slot->of == Of::System) {
         if (r.slot->index == 1 && !(r.arguments[2] & kDecommit)) send(g_imports[1].real, {r.arguments.data(), r.slot->arguments});
-    } else if (r.buffer) replay_buffer_call(r, finally); else if (!creates(r.slot->index) && r.slot->index != kGetViewport) replay(r);
+    } else if (r.buffer) replay_buffer_call(r, finally); else if (!creates(r.slot->index) && !answers(r.slot->index)) replay(r);
     for (const auto& [buffer, bytes] : finally) std::ranges::copy(bytes, ptr<uint8_t>(g_first[buffer].memory));
     take_tables();
     std::lock_guard l(g_mutex);
