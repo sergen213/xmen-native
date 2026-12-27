@@ -130,8 +130,8 @@ Group* require_group(uint32_t name) { return original::require_group(name, 0); }
 Fighter* group_slot(Group* g, uint32_t slot) { return original::group_slot(g, slot); }
 Fighter* living_member(Group* g, uint32_t index) { return original::living_member(g, index); }
 
-void camera_follows(Entity* e) { original::camera_follows(guest::ref<Ptr<uint32_t>>(original::kCamera).get(), e, 0); }
-void camera_leaves(Entity* e) { original::camera_leaves(guest::ref<Ptr<uint32_t>>(original::kCamera).get(), e); }
+void camera_follows(Entity* e) { original::the_camera()->follow(e, 0); }
+void camera_leaves(Entity* e) { original::the_camera()->forget(e); }
 Marker* new_marker(uint32_t place, uint32_t objective) {
     Marker* const m = static_cast<Marker*>(zge::operator_new(sizeof(Marker)));
     if (!m) return nullptr;

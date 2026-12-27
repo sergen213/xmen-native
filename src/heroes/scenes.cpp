@@ -375,11 +375,10 @@ void SelectEvent::fire(SceneInstance* s) {
 void BlurEvent::fire_start(SceneInstance*) { start_blur(strength); }
 void BlurEvent::fire_stop(SceneInstance*) { stop_blur(seconds); }
 void ShakeEvent::fire(SceneInstance*) {
-    void* const room = zge::operator_new(0x40);
-    void* const shake = room ? make_shake(room, values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7]) : nullptr;
-    const addr camera = guest::to_guest(the_camera());
-    const uint32_t views = at<uint8_t>(camera, 0xf4);
-    add_shake(guest::ptr<void>(views ? at(camera, 0xd0 + views * 4) : 0), shake);
+    void* const room = zge::operator_new(sizeof(ShakeCamera));
+    ShakeCamera* const shake = room ? static_cast<ShakeCamera*>(room)->construct(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7]) : nullptr;
+    GameCamera* const camera = the_camera();
+    add_modifier(camera->behaviour_count ? camera->top() : nullptr, shake);
 }
 void SplineEvent::fire(SceneInstance*) {
     void* const camera = the_camera();

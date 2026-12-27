@@ -312,8 +312,8 @@ RayWeapon* construct_ray_weapon(RayWeapon* w, uint32_t unknown_1c, uint32_t bone
     w->sweeps = p->sweeps;
     w->properties = to_ptr(p);
     construct_sound(&w->sound);
-    original::construct_flying_sound(&w->beam_sound);
-    original::construct_flying_sound(&w->aim_sound);
+    FlyingSound::construct(&w->beam_sound);
+    FlyingSound::construct(&w->aim_sound);
     fill_name(w->beam_name, p->effect[0] ? p->effect : "LazerBeam");
     if (p->aim_effect[0]) fill_name(w->aim_name, p->aim_effect);
     else w->aim_name[0] = 0;
@@ -325,8 +325,8 @@ RayWeapon* construct_ray_weapon(RayWeapon* w, uint32_t unknown_1c, uint32_t bone
 }
 void destruct_ray_weapon(RayWeapon* w) {
     w->table = original::kRayWeaponTable;
-    original::destruct_flying_sound(&w->aim_sound);
-    original::destruct_flying_sound(&w->beam_sound);
+    FlyingSound::destruct(&w->aim_sound);
+    FlyingSound::destruct(&w->beam_sound);
     destruct_sound(&w->sound);
     for (addr* const effect : {&w->scorch, &w->warning, &w->aim_end, &w->aim_beam, &w->end, &w->beam}) original::drop_effect(effect);
 }
@@ -459,5 +459,29 @@ void update_ray_weapon(RayWeapon* w, float dt) {
     if (near_zero(dt)) return;
     if (w->on) update_burning(w, dt);
     else update_aiming(w, dt);
+}
+
+// ---- a sound that flies with something
+FlyingSound* FlyingSound::construct(FlyingSound* s) {
+    for (SoundSlot& slot : s->slots) original::construct_sound_slot(guest::to_guest(&slot));
+    for (SoundSlot& slot : s->more) original::construct_sound_slot(guest::to_guest(&slot));
+    s->slot_flags &= ~1;
+    s->unknown_30 &= ~3;
+    s->flags &= ~3;
+    s->unknown_2c = s->unknown_34 = s->unknown_78 = 0;
+    s->unknown_50 = 3.40282347e+38f;
+    s->link.next = s->link.previous = to_ptr(&s->link);
+    return s;
+}
+void FlyingSound::destruct(FlyingSound* s) {
+    zge::Link &link = s->link, *const next = link.next.get(), *const previous = link.previous.get();
+    if (next && previous && next != &link && previous != &link) {
+        next->previous = to_ptr(previous);
+        previous->next = to_ptr(next);
+        link.next = link.previous = to_ptr(&link);
+    }
+    for (SoundSlot& slot : s->more) original::end_sound_slot(guest::to_guest(&slot));
+    for (uint32_t i = 3; i--;) original::destruct_sound_slot(guest::to_guest(&s->more[i]));
+    for (uint32_t i = 2; i--;) original::destruct_sound_slot(guest::to_guest(&s->slots[i]));
 }
 } // namespace xmn::world

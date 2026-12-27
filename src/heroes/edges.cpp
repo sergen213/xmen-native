@@ -173,6 +173,25 @@ void TeleportList::prepare() {
 }
 
 // ---- the list -----------------------------------------------------------------------------------------------------------------------------
+void TeleportList::choose() {
+    Edge* const best = port::virtual_call<Edge*>(this, 13, 0u);
+    if (!best) return;
+    const Vector& mine = hero->mover->place;
+    const StackObject<NearestHit> hit;
+    hit->begin(NearestHit::kWall);
+    const StackObject<Ray> ray;
+    ray->unknown_20[0] = 0;
+    ray->filter = 0xf;
+    ray->from = {mine.x, float(x87(mine.y) - float(eye_height)), mine.z, 0};
+    ray->to = {best->place.x, best->place.y, best->place.z, 0};
+    cast_ray(physics(), ray.get(), hit.get());
+    if (hit->what || locked & 1) return;
+    chosen = keep(best);
+    set(&chosen_place, best->place);
+    // Meant to be the square of a distance to him; but of his place only the height is set, the other two are what lay on the stack.
+    unknown_e0 = port::undefined_number();
+    port::garbage(&unknown_e0, 4);
+}
 TeleportList* TeleportList::construct_for(Nightcrawler* n) {
     construct(kTeleportListTable);
     locked &= ~1u;

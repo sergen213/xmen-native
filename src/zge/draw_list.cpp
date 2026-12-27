@@ -2,6 +2,7 @@
 #include "zge/device.h"
 #include "zge/math.h"
 #include "zge/original.h"
+#include "zge/shader_state.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -44,7 +45,7 @@ DrawCommands* create_commands(uint32_t bytes) {
     return c;
 }
 void prepare(uint32_t texture, const Matrix* place) {
-    original::set_world(place);
+    shader_state()->set_world(const_cast<Matrix*>(place)); // sets its fourth column, and the original does that to the matrix of the caller
     struct Flags { uint32_t first, second; };
     const port::Temporary<Flags> flags;
     *flags = {0, 0x8800};

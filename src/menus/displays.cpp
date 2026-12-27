@@ -18,7 +18,7 @@ void set_text_of(Slot* part, const char* text) { find(part, "text")->set_text(te
 Slot* on_screen(const char* path) { return find(original::displays().screen.get(), path); }
 void delete_display(void* d, uint32_t with_memory) { if (with_memory & 1) zge::operator_delete(d); }
 template <class T> T* make(T* (*construct)(T*)) { void* const room = zge::operator_new(sizeof(T)); return room ? construct(static_cast<T*>(room)) : nullptr; }
-template <class T> Ptr<T> ptr_to(T* p) { return {guest::to_guest(p)}; }
+using zge::ptr_to;
 // The picture of the power is cut by an animation: full at its frame 6.
 float time_of_power(x87 part) { constexpr float kWay = 41, kFull = 6; return float(kWay - part * kWay + kFull); }
 }
@@ -362,7 +362,7 @@ void RadarDisplay::show(uint8_t on) {
 }
 void RadarDisplay::update() {                               // not over texts, in the dark or in other screens
     const auto& m = *static_cast<const world::ObjectiveManager*>(world::original::objective_manager());
-    const bool screen_is_there = original::displays().screen_of_level->is_visible != 0;
+    const bool screen_is_there = original::displays().screen_of_level->visible.value != 0;
     if (!asks_enabled() || !asks_shown() || m.texts.count || m.is_dark || !screen_is_there) original::radar_is_on() = 0;
 }
 
@@ -560,7 +560,7 @@ DisplayManager* DisplayManager::destroy(DisplayManager* m, uint32_t with_memory)
     return m;
 }
 namespace {
-struct Input { uint32_t unknown_00[2], pressed, changed, unknown_10, allowed; };
+struct PadOfMenu { uint32_t unknown_00[2], pressed, changed, unknown_10, allowed; };
 bool any_input(uint32_t keys) {
     const Displays& d = original::displays();
     for (uint32_t i = 0; i < d.inputs; ++i) if (keys & d.changed[i] & d.pressed[i]) return true;
@@ -568,12 +568,12 @@ bool any_input(uint32_t keys) {
 }
 }
 bool player_accepts() {
-    if (!any_input(original::accept_keys())) return false;
+    if (!any_input(application()->accept_keys)) return false;
     original::play_accept();
     return true;
 }
 bool player_goes_back() {
-    if (!any_input(original::back_keys())) return false;
+    if (!any_input(application()->cancel_keys)) return false;
     original::play_back();
     return true;
 }
@@ -581,7 +581,7 @@ void DisplayManager::update(float seconds) {
     Displays& d = original::displays();
     d.time += seconds;
     if (seconds > 0) {
-        const auto* input = world::original::input_of_menu<const Input>();
+        const auto* input = world::original::input_of_menu<const PadOfMenu>();
         d.pressed[d.inputs] = input->allowed & input->pressed;
         d.changed[d.inputs++] = input->allowed & input->changed;
     }
@@ -629,7 +629,8 @@ void destroy_displays() {
     end(d.hero), end(d.boss), end(d.ally), end(d.radar), end(d.message), end(d.subtitles), end(d.pickups), end(d.clock), end(d.help), end(d.result), end(d.manager);
 }
 void begin_displays() {
-    original::canvas_of_menus() = {original::canvas_width(), original::canvas_height()};
+    application()->canvas_width = options().canvas.width;
+    application()->canvas_height = options().canvas.height;
     original::displays().screen_of_level = ptr_to(component(find(root(), "InGame")));
     restart_displays();
 }

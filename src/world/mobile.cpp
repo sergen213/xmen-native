@@ -1,5 +1,7 @@
+#include "world/character_proxy.h"
 #include "world/target.h"
 #include "world/mobile.h"
+#include "world/weapons_ray.h"
 #include "world/aiming.h"
 #include "world/entity.h"
 #include "world/movement_tools.h"
@@ -78,7 +80,7 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     add_radar_mark(old::radar(), &*mark);
     m->table = old::kMobileTable;
     set_tables(m, true);
-    old::construct_flying_sound(m->flying_sound);
+    FlyingSound::construct(reinterpret_cast<FlyingSound*>(m->flying_sound));
     for (SoundSlot& s : m->engine_sound) old::construct_sound_slot(guest::to_guest(&s));
     m->engine_flags &= ~1u;
     HealthPools::construct(&m->pools, guest::to_guest(&m->damage_interface));
@@ -122,7 +124,7 @@ void Mobile::destruct(Mobile* m) {
     HealthPools::destruct(&m->pools);
     old::destruct_sound_slot(guest::to_guest(&m->engine_sound[1]));
     old::destruct_sound_slot(guest::to_guest(&m->engine_sound[0]));
-    old::destruct_flying_sound(m->flying_sound);
+    FlyingSound::destruct(reinterpret_cast<FlyingSound*>(m->flying_sound));
     leave_radar(&m->radar_mark);
     m->contact_listener = old::kNoMobileInnerTables[2];
     m->watcher = old::kNoMobileInnerTables[1];
@@ -258,7 +260,7 @@ void Mobile::create_body(Mobile* m) {
     info->phantom = m->phantom;
     info->unknown_50 = std::bit_cast<uint32_t>(radius);
     info->most_planes = 16;
-    m->proxy = old::construct_proxy(old::allocate_counted(0x100, 0x31), &*info, reinterpret_cast<AIEntity*>(m));
+    m->proxy = guest::to_guest(CharacterProxy::construct(guest::ptr<CharacterProxy>(old::allocate_counted(0x100, 0x31)), &*info, reinterpret_cast<SceneEntity*>(m)));
     const Vec& none = old::nowhere();
     old::shape_offset_of_proxy(m->proxy) = {none.x, none.y, none.z, 0};
     old::add_proxy_listener(m->proxy, &m->contact_listener);

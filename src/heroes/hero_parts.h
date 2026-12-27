@@ -95,8 +95,6 @@ void end_wolverine_camera(port::addr behaviour);
 void meet_ice_wall(uint8_t* phantom, Collidable*);
 void add_ray_hit(NearestHit* collector, Collidable*, const RayHit*);
 void find_ledge(void*, LedgeQuery*);
-struct Shakes { uint32_t table, unknown_04; PhysicsArray<port::addr> running; };   // of a camera
-void add_shake(void* view, void* shake);
 uint32_t is_visible(Iceman*, Entity*);
 void share_bodies(Hero*, Entity*, uint8_t with);
 uint32_t aim_throw(const Vector* from, const Vector* way, const Vector* speed, Vector* to);

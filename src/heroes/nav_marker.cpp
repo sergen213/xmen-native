@@ -9,9 +9,9 @@ namespace {
 constexpr Tuning<float> kNearest{0x8d1128}, kFarthest{0x8d1140}, kScale{0x8d1158};
 const float kDegrees = 0.00549316406f, kBinaryDegrees = 182.044449f, kBinaryAngle = 10430.3779f;
 constexpr uint32_t kCorners = 3;
-x87 half_of_view(uint8_t* view) {                  // degrees; the arrow keeps away from the edge
+x87 half_of_view(GameCamera* view) {                  // degrees; the arrow keeps away from the edge
     static const float kEdge = 10, kNarrowest = 1, kWidest = 179, kHalf = 0.5f;
-    const uint32_t angle = angle_of_camera(skeleton(port::virtual_call<uint32_t>(view, 6)));
+    const uint32_t angle = angle_of_camera(skeleton(view->model()));
     const x87 whole = x87(int32_t(int16_t(angle))) * kDegrees - kEdge;
     return (whole < kWidest ? whole > kNarrowest ? whole : x87(kNarrowest) : x87(kWidest)) * kHalf;
 }
@@ -38,9 +38,9 @@ uint32_t draw_marker(NavMarker* m) {
     if (m) port::virtual_call<void>(m, 1);
     return 1;
 }
-void put_on_screen(uint8_t* view, ScreenPoint* to, const Vector* from) {
+void put_on_screen(GameCamera* view, ScreenPoint* to, const Vector* from) {
     static const float kMiddle = 1;
-    place_on_screen(skeleton(port::virtual_call<uint32_t>(view, 6)), from, &to->place, 0);
+    place_on_screen(skeleton(view->model()), from, &to->place, 0);
     const x87 x = x87(to->place.x) + kMiddle, y = x87(to->place.y) + kMiddle;
     to->place.x = float(x87(int32_t(*screen_width >> 1)) * x);
     to->place.y = float(x87(int32_t(*screen_height >> 1)) * y);
@@ -49,11 +49,11 @@ void put_on_screen(uint8_t* view, ScreenPoint* to, const Vector* from) {
 void NavMarker::draw() {
     static const float kLeast = 1;
     if (!shown) return;
-    uint8_t* const view = screen_effects->get();
+    GameCamera* const view = the_camera();
     const StackObject<Matrix> axes;
-    port::virtual_call<void>(view, 14, axes.get());
+    view->read_orientation(axes.get());
     Vector eye{};
-    if (const Vector* const v = port::virtual_call<const Vector*>(view, 13)) put(&eye, *v);
+    if (const Vector* const v = view->position()) put(&eye, *v);
     const float half = float(half_of_view(view));
 
     // Seen from the eye.

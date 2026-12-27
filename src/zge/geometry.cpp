@@ -2,6 +2,7 @@
 #include "zge/graphic_object.h"
 #include "zge/level.h"
 #include "zge/level_grid.h"
+#include "zge/material.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/renderer.h"
@@ -16,7 +17,6 @@ constexpr addr kDetails = 0x4a453e0, kGeometries = 0x4a453e8, kMeshes = 0x4a4748
 constexpr addr kNoticed = 0x49cf0c8, kPictures = 0x4a453f8, kPictureCount = 0x4aaf4c4, kUnknownBlocks = 0x4aaf4c8, kStripBytes = 0x4a47488, kValueBytes = 0x85cf20;
 constexpr uint32_t kMostPictures = 32, kDrawableBytes = 0x9fc, kUsers = 0xfff;
 constexpr uint8_t kPlaces[Mesh::Parts] = {0x0a, 0x0e, 0x12, 0x16, 0x1a, 0x1e, 0x22, 0x26, 0x2e, 0x3a, 0x2a, 0x32, 0x5f, 0x63, 0x67, 0x36};
-struct Material { uint8_t type, unknown_01[5]; uint16_t users; uint8_t unknown_08, flags; uint16_t textures; Ptr<MaterialSet> set; };
 
 Pool* pool(addr at) { return ptr<Pool>(ref<addr>(at + 4)); }
 int start(addr at, uint32_t bytes, addr destroy) {
@@ -288,7 +288,7 @@ int release(MaterialSet* s) {
     return 1;
 }
 MaterialSet* copy(const MaterialSet* from, uint32_t flags) {
-    constexpr uint8_t kChanges = 4;
+    constexpr uint16_t kChanges = 0x400;
     constexpr uint16_t kLookAgain = 8;
     MaterialSet* const s = create_material_set(from->count);
     for (uint32_t i = from->count; i-- > 0;) {

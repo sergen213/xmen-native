@@ -1,4 +1,5 @@
 // Iceman slides through the air on his own ice.
+#include "world/pads.h"
 #include "world/movement_tools.h"
 #include "world/aiming.h"
 
@@ -12,7 +13,7 @@ Flight& flight_of(MovingHero* h) { return h->movement->flight; }
 x87 within_one(x87 v) { return v < 1 ? v > -1 ? v : x87(-1) : x87(1); }
 x87 part_of(x87 v) { return v < 1 ? v > 0 ? v : x87(0) : x87(1); }
 void remember_axes(Movement* m) { m->flight.last_axes = m->axes; }
-bool presses(MovingHero* h, Action a) { return of::is_pressed(of::button_mask(h->commands.get(), a), h->commands->pad); }
+bool presses(MovingHero* h, Action a) { return is_held(of::button_mask(h->commands.get(), a), h->commands->pad); }
 // Fast when it grows, slower when it goes back.
 void approach(float& now, float wanted, float attack, float decay, float dt, bool rate_first) {
     const float change = wanted - x87(now);

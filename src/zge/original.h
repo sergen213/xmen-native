@@ -132,9 +132,11 @@ inline constexpr addr kAnimationScripts = 0x49c5794, kScriptsReady = 0x4aaf408, 
 inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4aaf428, kStoredCount = 0x4aaf42c, kStartedCount = 0x4aaf430, kLevelStarts = 0x4aaf438, kStoredAnimations = 0x4bdf180, kStarted = 0x4bdf360;
 inline constexpr addr kReadScript = 0x4234a0, kStartScriptFile = 0x4234c0;
 // ---- lists of things to draw ----
-inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawHeapBytes = 0x85cdf0, kDrawHeapName = 0x7fa538, kDrawLists = 0x49cd854, kDrawListsReady = 0x49cd850, kNoTexture = 0x4aaf628, kDrawState = 0x4aaf620, kQuadRoom = 0x49c5858;
-inline void set_world(const Matrix* m) { port::Original<void(addr, const Matrix*)>{"xmen", 0x48a5e0, port::Convention::Stdcall}(guest::ref<addr>(kDrawState), m); }
+inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawHeapBytes = 0x85cdf0, kDrawHeapName = 0x7fa538, kDrawLists = 0x49cd854, kDrawListsReady = 0x49cd850, kNoTexture = 0x4aaf628, kDrawState = 0x4aaf620, kShaderText = 0x4aa0858, kShaderInstructions = 0x4aaf624, kShaderPieces = 0x4aaf618, kShaderMode = 0x8e03ec, kVertexFormats = 0x85e170, kDeclarations = 0x4aa07f8, kNoShader = 0x4aa8860, kStoredShaders = 0x4ab12e4, kNoMovement = 0x49cf340, kBlack = 0x8ba96c, kScreenSize = 0x85cd9c, kQuadRoom = 0x49c5858;
 inline void use_material(const uint32_t* flags, uint32_t texture) { port::OriginalAt<void(const uint32_t*, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x44b300}(flags, texture, 0); }
+// Shaders and pieces of them that are part of the program: for a pass with its own lights, for the replaced one, for a pass with one shader for all.
+inline constexpr addr kLitShader = 0x4ab6d20, kLitStart = 0x839268, kLitLights[] = {0x83a0a0, 0x83a4b0, 0x83a8b8}, kLitDiffuse = 0x83ad00, kLitNoLight = 0x83acc0, kLitAmbient = 0x83add0, kLitVertexColour = 0x83ad50;
+inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608;
 // ---- start and end of the engine ----
 inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile = 0x49c5830, kUpdateGame = 0x49c5834, kSceneFileText = 0x49c57a8, kSecond = 0x49c5840, kFrameRate = 0x49c5844, kFrameTime = 0x49c5848, kFramesOfSecond = 0x49c584c;
 inline constexpr addr kEngineFlags = 0x49c5854, kFramesRun = 0x4bdf17c, kWantedFrameTime = 0x4aaf4b0, kGameEnds = 0x85cd94, kTexturesAllocate = 0x4a9f498, kTexturesReady = 0x4aaf614, kLevelsReady = 0x4aaacd8, kGameUpdate = 0x4d8090;

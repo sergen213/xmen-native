@@ -3,6 +3,7 @@
 #include "world/original.h"
 
 namespace xmn::world {
+constexpr int32_t kNoProgram = 0x95;
 struct LevelNames {                                        // the only one lies behind 0x4cde50
     static constexpr uint32_t kOwn = 0x22;                 // levels of the program itself; others come from a list on the disc
     static constexpr uint32_t kTexts = 4, kNames = 0x2b;
@@ -19,11 +20,12 @@ struct LevelNames {                                        // the only one lies 
     static void destruct(LevelNames*);
     static void number_own(LevelNames*);
     static void number_others(LevelNames*);
+    static const char* loading_picture(LevelNames*, uint32_t level, addr); // by the hero of the level, else any
     static const char* folder(LevelNames*, uint32_t level); // of the objectives
     static const char* directory(LevelNames*, uint32_t level);
     static const char* short_name(LevelNames*, uint32_t level);
     static uint32_t loading_time(LevelNames*, uint32_t level); // milliseconds, about
-    static int32_t program(LevelNames*, int32_t level);
+    static int32_t program(LevelNames*, int32_t level);    // kNoProgram
 };
 static_assert(sizeof(LevelNames) == 0x160 && offsetof(LevelNames, texts) == 0x5c && offsetof(LevelNames, own_name) == 0x3a);
 const char* const* all_level_names();
@@ -59,6 +61,9 @@ struct Level {
     static void load_scripts(Level*);
     static void forget_scripts(Level*);
     static void delete_directors(Level*);
+    static void read_tuning(Level*, const char* path);
+    static void open(Level*);
+    static void close(Level*);
 };
 static_assert(sizeof(Level) == 0x674 && offsetof(Level, player) == 0xac && offsetof(Level, textures) == 0xbc && offsetof(Level, scripts) == 0xd0);
 void register_classes(addr registry, addr tasks);
@@ -70,4 +75,6 @@ uint32_t hero_of_spawn(uint32_t hero);                     // 9: what the level 
 void choose_collisions(addr group_filter);                 // which layers of bodies touch
 void pass_event_on(addr object, uint32_t, uint32_t context, uint32_t event); // an event of an animation, to the thing that owns the figure
 addr spawned_player();
+int begin_level();                                         // everything between a choice in the menu and the first step
+void end_level();
 } // namespace xmn::world

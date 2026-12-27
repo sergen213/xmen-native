@@ -301,7 +301,7 @@ void Wolverine::update_sounds(const Frame& frame, float seconds) {
     frame.inside(4, [&] { update_wolverine_sounds(me + 0xe78, me + 0xda4, seconds, at, 0); });
     at = place();
     frame.next_call(4);
-    original::update_slide_sound(me + 0x80, me + 0x4c, seconds, at, 0);
+    update_slide_sound(guest::ptr<uint8_t>(me + 0x80), guest::ptr<uint8_t>(me + 0x4c), seconds, at, 0);
 }
 void Wolverine::update(float seconds) {
     const Frame frame = Frame::aligned(0x60, 32);

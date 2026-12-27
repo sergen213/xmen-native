@@ -98,7 +98,7 @@ struct Emitter {
     AnyPtr extra;                                       // +a0
 };
 struct Light {
-    enum Kind : uint32_t { Everywhere = 0, Everywhere1 = 1, Limited = 2, LimitedWithExtra = 5 };
+    enum Kind : uint32_t { Everywhere = 0, Everywhere1 = 1, Limited = 2, Spot = 3, Spot4 = 4, LimitedWithExtra = 5 };
     enum Flag : uint16_t { On = 1, ThrownAway = 2, Changed = 4, NotInSectors = 8, unknown_10 = 0x10, Negative = 0x20 };
     Ptr<Light> next, previous;
     uint8_t type, unknown_09[3];                        // 3: a light
@@ -116,9 +116,13 @@ struct Light {
     Vector direction;                                   // +50
     float colour[4];
     uint32_t parent_name, parent_bone;
-    uint32_t unknown_78, unknown_7c, unknown_80[4];
-    float unknown_90;
+    uint32_t unknown_78, unknown_7c, unknown_80[4];      // the first three are the numbers that follow
+    float strength;                                     // +90
     uint32_t unknown_94[11];
+
+    float outer_angle() const { return std::bit_cast<float>(unknown_80[0]); } // of a spot, in degrees
+    float inner_angle() const { return std::bit_cast<float>(unknown_80[1]); }
+    float falloff() const { return std::bit_cast<float>(unknown_80[2]); }     // the part of the radius over which it grows darker
 };
 static_assert(sizeof(Light) == 0xc0);
 struct Placement {                                      // a place without anything that could be seen

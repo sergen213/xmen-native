@@ -229,8 +229,8 @@ uint32_t draw_wall_pictures(uint32_t) {
         Patch& p = *patch_of(l);
         if (!(p.seconds > 0) || !p.ready) continue;
         Vector eye{};
-        uint8_t* const view = screen_effects->get();
-        if (const Vector* const v = port::virtual_call<const Vector*>(view, 13)) put(&eye, *v);
+        GameCamera* const view = the_camera();
+        if (const Vector* const v = view->position()) put(&eye, *v);
         const x87 x = x87(eye.x) - p.place.x, y = x87(eye.y) - p.place.y, z = x87(eye.z) - p.place.z;
         const x87 distance = z * p.normal.z + y * p.normal.y + x * p.normal.x;
         // The farther away, the higher above the wall.

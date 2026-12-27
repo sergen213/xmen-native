@@ -84,7 +84,7 @@ inline void apply_impulse(addr b, const Vec* v) { port::virtual_call<void>(motio
 inline const Vec& middle_of_body(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0x60); }
 inline Matrix& transform_of_phantom(addr p) { return guest::ref<Matrix>(p + 0x70); }
 inline Vec& shape_offset_of_proxy(addr p) { return guest::ref<Vec>(p + 0xc0); }
-struct PlaneOfProxy { Vec place, normal; uint32_t unknown_20[2]; addr touched; uint32_t part; }; // what the capsule touches; touched: a BodyPlace
+struct PlaneOfProxy { Vec place, normal; addr own; uint32_t own_part; addr touched; uint32_t part; }; // hkRootCdPoint, what the capsule touches; two BodyPlaces
 inline const PlaneOfProxy* planes_of_proxy(addr p) { return guest::ref<Ptr<PlaneOfProxy>>(p + 0x74).get(); }
 inline int32_t plane_count(addr p) { return guest::ref<int32_t>(p + 0x78); }
 inline int32_t spare_planes(addr p) { return guest::ref<int32_t>(p + 0x64); }
@@ -160,7 +160,7 @@ struct ProxyConstraint { float plane[4]; Vec velocity; float friction, unknown_2
 struct ProxyConstraints { uint32_t unknown_00[18]; Ptr<ProxyConstraint> list; int32_t count; }; // hkCharacterProxy asks with these
 static_assert(sizeof(ProxyConstraint) == 0x40 && offsetof(ProxyConstraints, list) == 0x48);
 struct ProxyTouchesBody { uint32_t unknown_00[4]; float normal[3]; uint32_t unknown_1c[3]; addr body; };
-struct ProxyPushesBody { uint32_t unknown_00[12]; addr body; };
+struct ProxyPushesBody { Vec place, normal; uint32_t unknown_20[2]; float speed, unknown_2c; addr body; };
 static_assert(offsetof(ProxyTouchesBody, body) == 0x28 && offsetof(ProxyPushesBody, body) == 0x30);
 struct PhantomTouches { uint32_t unknown_00; addr shape_place; uint32_t refused; };
 struct BodyTouches { Ptr<BodyPlace> first; uint32_t place, unknown_08[2], speed, unknown_14, unknown_18; };
@@ -196,6 +196,26 @@ struct PointCollector {
     uint32_t unknown_1a4[3];
 };
 static_assert(offsetof(PointCollector, own) == 0x20 && offsetof(PointCollector, proxy) == 0x1a0);
+struct ClosestCollector { uint32_t unknown_00[12]; addr proxy; }; // xmenCharacterProxyClosestCdPointCollector: keeps only the nearest
+struct FoundPoint { Vec place, normal; addr own, other; };        // hkCdPoint; the places may be inside of others
+inline constexpr addr kCollectorTable = 0x7ab528;
+inline constexpr auto add_point = method<void(PointCollector*, const FoundPoint*)>(0x6d4da0);
+inline constexpr auto add_closest_point = method<void(ClosestCollector*, const FoundPoint*)>(0x6d5030);
+// ---- the capsule that walks; what src/world/character_proxy.* needs of Havok's hkCharacterProxy
+struct CastInput { Vec to; float most_overlap, start_distance; }; // hkLinearCastInput
+struct ProxyMotion { uint32_t unknown_00[4]; Vec velocity; };     // hkSimplexSolverInput
+inline constexpr auto construct_plain_proxy = method<void(void*, const ProxyInfo*)>(0x710e40);
+inline constexpr auto destruct_plain_proxy = method<void(void*)>(0x710ef0);
+inline constexpr auto slide = method<void(void* proxy, const StepInfo*, const Vec* gravity, PointCollector* start, PointCollector* way)>(0x711090);
+inline constexpr auto cast_plain_proxy = method<void(void* proxy, const Vec* way, PointCollector*)>(0x712b10);
+inline constexpr auto cast_shape = method<void(void* world, addr shape_place, const CastInput*, PointCollector*, PointCollector* start)>(0x6f6620);
+inline constexpr auto remove_body_listener = method<void(addr body, addr*)>(0x6f4e10);
+inline constexpr auto remove_overlap_listener = method<void(addr phantom, addr*)>(0x6f58d0);
+inline constexpr addr kCharacterProxyTable = 0x7ab57c, kProxyBodyListenerTable = 0x7ab564, kProxyPhantomListenerTable = 0x7ab54c;
+inline constexpr addr kProxyListenerTable = 0x7ab624, kProxyListenerInnerTable = 0x7ab608, kPlainProxyListenerTable = 0x7ab5a0;
+inline constexpr addr kPlainProxyType = 0x822d7c, kCharacterProxyType = 0x822d9c;
+inline const Vec& turn_of_motion(addr b) { return guest::ref<Vec>(guest::to_guest(motion_of(b)) + 0xe0); }
+inline uint8_t& body_tells_touch(addr b) { return guest::ref<uint8_t>(b + 0x92); }
 inline constexpr auto collect_support = method<void(addr proxy, PointCollector*)>(0x711ac0);
 inline constexpr addr kPointCollectorTable = 0x7ab540;
 // Objects that count their users and remember their size for the way back.

@@ -1,3 +1,6 @@
+#include "world/view_fades.h"
+#include "world/pads.h"
+#include "world/subtitles.h"
 #include "world/cut_scene.h"
 #include "world/geometry.h"
 #include "world/objectives.h"
@@ -53,9 +56,9 @@ void set_fades(float out, float in, uint32_t now) {
 }
 void stop_all_shaking() {
     for (uint32_t i = 0; i < 4; ++i) {
-        old::PadState& p = old::pads()[i];
+        PadState& p = old::pads()[i];
         if (p.flags & 0x40) p.flags |= 2;
-        else p.unknown_c0 = 0xffffffff;
+        else p.ignored = 0xffffffff;
     }
 }
 void freeze_hero(uint32_t on) {
@@ -126,7 +129,7 @@ int prepare_cut_scenes() {
 }
 void look_for_skip(float) {
     constexpr uint32_t kStart = 0x4000;
-    if (!old::is_held_down(kStart, 0) || !old::is_pressed_now(kStart, 0)) return;
+    if (!is_held(kStart, 0) || !has_changed(kStart, 0)) return;
     CutScene& s = scene();
     if (!s.is_shown || s.was_skipped == 1) return;
     s.was_skipped = 1;
@@ -295,7 +298,7 @@ void end_cut_scene() {
         old::pause_voices(0);
         s.is_quiet = 0;
         if (s.was_skipped) {
-            old::forget_subtitles();
+            end_subtitles();
             if (!s.level_ends) blacken(0);
         }
     }
@@ -362,7 +365,7 @@ AnimatedCamera* AnimatedCamera::construct(AnimatedCamera* b, addr camera, uint8_
 }
 AnimatedCamera* AnimatedCamera::destroy(AnimatedCamera* b, uint32_t with_memory) {
     b->table = old::kAnimatedCameraTable;
-    old::destruct_camera_behavior(b);
+    destruct_camera_behavior(b);
     if (with_memory & 1) zge::operator_delete(b);
     return b;
 }
@@ -390,7 +393,7 @@ void stay_as_it_is(CameraBehavior* b, float, Vec* place, Matrix* axes, int16_t* 
 }
 CameraBehavior* destroy_null_camera(CameraBehavior* b, uint32_t with_memory) {
     b->table = old::kNullCameraTable;
-    old::destruct_camera_behavior(b);
+    destruct_camera_behavior(b);
     if (with_memory & 1) zge::operator_delete(b);
     return b;
 }

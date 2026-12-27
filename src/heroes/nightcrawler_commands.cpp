@@ -32,11 +32,8 @@ void put(Vector* to, const Vector& v) {
 }
 void scale(Vector* to, const Vector& v, x87 by) { put(to, {float(by * v.x), float(by * v.y), float(by * v.z), 0}); }
 Fighter* fighter_of(void* object, addr type = kEntityType) { return static_cast<Fighter*>(dynamic_cast_(object, 0, type, type_of(Kind::Fighter), 0)); }
-uint8_t* view() { return guest::ref<Ptr<uint8_t>>(kCamera).get(); }
-uint8_t* active_camera(uint8_t* v) {
-    const uint8_t count = v[0xf4];
-    return count ? at<Ptr<uint8_t>>(v, 0xd0 + count * 4u).get() : nullptr;
-}
+GameCamera* view() { return the_camera(); }
+CameraBehaviour* active_camera(const GameCamera* v) { return v->behaviour_count ? v->top() : nullptr; }
 float running_speed(Hero* h) { return tuning_array<float>(kRunningSpeeds, index_of_hero(h)); }
 void read_axes(Hero* h, Matrix* to) { axes_of_stick(h, to); }
 }
@@ -182,7 +179,7 @@ Vector* NightcrawlerCommands::read_teleport_direction(Vector* to) {
 }
 // Where the camera looks counts more than the stick, except when nobody moves it.
 Vector* NightcrawlerCommands::read_camera_direction(Vector* to) {
-    uint8_t* const v = view();
+    GameCamera* const v = view();
     const Mover& m = *hero->mover;
     const StackMatrix axes;
     port::virtual_call<void>(v, 14, axes.get());
@@ -237,7 +234,7 @@ uint32_t NightcrawlerCommands::reset_view() {
     else if (taken || button == kRight) wants = is_just_down(kRight, pad) || is_just_down(kRightToo, pad);
     else wants = is_just_down(button, pad);
     if (wants)
-        if (uint8_t* const v = player->view.get()) original::reset_view(guest::to_guest(v));
+        if (GameCamera* const v = player->view.get()) v->jump();
     return 1;
 }
 
@@ -429,10 +426,10 @@ void forget_turn(const Mover& m) {
 // ---- teleporting -----------------------------------------------------------------------------------------------------------------------
 void NightcrawlerCommands::begin_teleport() {
     constexpr uint32_t kTeleports = 0x6e;
-    uint8_t* const v = view();
+    GameCamera* const v = view();
     void* const room = zge::operator_new(0xc0);
-    teleport_camera = keep(room ? make_teleport_camera(room, v, 0xc0) : nullptr);
-    add_camera(v, teleport_camera.get());
+    teleport_camera = keep<CameraBehaviour>(room ? static_cast<BesideCamera*>(room)->construct_teleport(v, 0xc0) : nullptr);
+    v->push(teleport_camera.get());
     if (Teleport::shows && !(hero->shadow_flags & Nightcrawler::Vanished)) hero->vanish(action > 1, 1);
     port::virtual_call<void>(hero.get(), 27, numbered_animation(kTeleports), 0.1f, 1u, 0u, 0u, kMainLayer, 0u);
     climbing.x = float(speed_of_game());
@@ -444,10 +441,10 @@ void NightcrawlerCommands::begin_teleport() {
         if (Fighter* const f = fighter_of(e)) unknown_5248a0(f, hero.get());
 }
 void NightcrawlerCommands::end_teleport() {
-    uint8_t* const v = view();
+    GameCamera* const v = view();
     if (teleport_camera.get()) {
-        remove_camera(v, teleport_camera.get());
-        if (uint8_t* const c = teleport_camera.get()) port::virtual_call<void>(c, 0, 1u);
+        v->remove(teleport_camera.get());
+        if (teleport_camera) teleport_camera->release();
         teleport_camera = {};
     }
     if (void* const c = dynamic_cast_(followed_camera(), 0, kCameraType, kTeleportCameraType, 0)) at(c, 0x18) |= 0x10;

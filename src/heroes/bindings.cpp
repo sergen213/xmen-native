@@ -11,6 +11,7 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "heroes/original_cameras.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scene_files.h"
 #include "heroes/targets.h"
@@ -124,12 +125,6 @@ TargetEntry* new_entry(void*, Targetable* t) {
     if (e) *e = {keep(t), -1};
     return e;
 }
-uint8_t* delete_target_camera(uint8_t* camera, uint32_t release) {
-    guest::ref<uint32_t>(guest::to_guest(camera)) = original::kTargetCameraTable;
-    original::destroy_target_camera(camera);
-    if (release & 1) zge::operator_delete(camera);
-    return camera;
-}
 void delete_entry(void*, TargetEntry* e) { zge::operator_delete(e); }
 MeleeCombo* delete_combo(MeleeCombo* c, uint32_t release) {
     c->table = original::kComboTable;
@@ -155,6 +150,8 @@ void add_grabs_of_new(void*, Fighter* f, uint32_t) { add_grab_places(f); }
 template <addr Load> uint32_t load_set(addr set, uint32_t node, uint32_t reader) { return port::Original<bool(addr, uint32_t, uint32_t)>{"xmen", Load, port::Convention::Thiscall}(set + 4, node, reader); }
 uint32_t load_set_of_wolverine(addr set, uint32_t node, uint32_t reader) { return load_wolverine_sounds(set + 4, node, reader); }
 template <addr Value> uint32_t value(void*) { return guest::ref<uint32_t>(Value); }
+template <addr Value> zge::x87 camera_number(void*) { return guest::ref<float>(Value); }
+template <addr Value> uint32_t byte_at(void*) { return guest::ref<uint8_t>(Value); }
 // Rules of damage of a hero, through the part of him that takes damage.
 template <uint32_t Slot> uint32_t filter_of(Health* h, uint32_t a) { return port::virtual_call<uint32_t>(guest::ptr<void>(guest::to_guest(h) + 0xb4), Slot, a); }
 void set_unknown_d88(Hero* h, uint32_t v) { h->unknown_d88 = v; }
@@ -340,6 +337,15 @@ constexpr port::Binding kLevels[] = {
     function<&update<0x8cf630>>(0x57a0f0, "heroes::MMoldWOA::update"),
     function<&reset<0x8cf630>>(0x57a110, "heroes::MMoldWOA::reset"),
     function<&call_by_name<0x8cf630>>(0x57a150, "heroes::MMoldWOA::call_by_name"),
+    method<&event<MMoldNCA>>(0x577260, "heroes::MMoldNCA::event"),
+    method<zge::plain<&MMoldNCA::construct>>(0x576bc0, "heroes::MMoldNCA::construct"),
+    method<&start<0x5771e0, 0x577200>>(0x5771b0, "heroes::MMoldNCA::start"),
+    method<&provide<0x577240>>(0x577220, "heroes::MMoldNCA::provide"),
+    function<&begin<0x8cf4f8>>(0x576ba0, "heroes::MMoldNCA::begin"),
+    function<&end<0x8cf4f8>>(0x576bb0, "heroes::MMoldNCA::end"),
+    function<&update<0x8cf4f8>>(0x5771e0, "heroes::MMoldNCA::update"),
+    function<&reset<0x8cf4f8>>(0x577200, "heroes::MMoldNCA::reset"),
+    function<&call_by_name<0x8cf4f8>>(0x577240, "heroes::MMoldNCA::call_by_name"),
     method<&event<NuclearA>>(0x57b8b0, "heroes::NuclearA::event"),
     method<&start<0x57b510, 0x57b530>>(0x57b4e0, "heroes::NuclearA::start"),
     method<&provide<0x57b570>>(0x57b550, "heroes::NuclearA::provide"),
@@ -734,7 +740,7 @@ constexpr port::Binding kLife[] = {
     method<&find_ledge>(0x5d7170, "heroes::find_ledge"),
     method<&is_visible>(0x5d5690, "heroes::is_visible"),
     method<&share_bodies>(0x5d0190, "heroes::share_bodies"),
-    method<&add_shake>(0x5dbdf0, "heroes::add_shake"),
+    method<&add_modifier>(0x5dbdf0, "heroes::add_modifier"),
     method<&update_nightcrawler_look>(0x5d8a60, "heroes::update_nightcrawler_look"),
     method<&set_unknown_d88>(0x5cc8a0, "heroes::set_unknown_d88"),
     method<&unknown_part_44>(0x5cfd90, "heroes::unknown_part_44"),
@@ -878,8 +884,7 @@ constexpr port::Binding kTargets[] = {
 
 constexpr port::Binding kAttackTargets[] = {
     function<&can_be_hit>(0x5e3c60, "heroes::can_be_hit"),
-    method<&make_target_camera>(0x5e3b80, "heroes::make_target_camera"),
-    method<&delete_target_camera>(0x5e3bc0, "heroes::delete_target_camera"),
+    method<zge::plain<&TargetCamera::release_target>>(0x5e3bc0, "heroes::TargetCamera::release"),
     method<zge::plain<&TargetList::update>>(0x5e49d0, "heroes::TargetList::update"),
     method<zge::plain<&TargetChoice::look>>(0x5e3b50, "heroes::TargetChoice::look"),
     method<zge::plain<&TargetChoice::can_hit>>(0x5e3ad0, "heroes::TargetChoice::can_hit"),
@@ -1400,6 +1405,50 @@ constexpr port::Binding kTeleportSmoke[] = {
     function<&appear>(0x5a3680, "heroes::appear"),
 };
 
+// Everybody in a list hears of something by his first, second or third function.
+struct Listeners { uint32_t table; PhysicsArray<Ptr<uint32_t>> all; };
+template <uint32_t Slot> void tell_all(Listeners* l, uint32_t what) {
+    for (int32_t i = 0; i < l->all.count; ++i) port::virtual_call<void>(l->all.data.get()[i].get(), Slot, l, what);
+}
+uint32_t name_of_ice_trail() { return guest::ref<uint32_t>(0x8d08bc); }
+uint32_t find_sounds_by_name(uint32_t name) { return original::find_sounds(original::kSoundLibrary, name); }
+uint32_t always_1(void*, uint32_t) { return 1; }
+uint32_t always_1_for_all() { return 1; }        // for whoever asks
+void update_only_modifiers(void* element, float seconds) { port::call_at_depth(0); original::update_modifiers(element, seconds); }
+
+constexpr port::Binding kRest[] = {
+    method<&always_1>(0x583430, "heroes::always_1"),
+    function<&always_1_for_all>(0x594ff0, "heroes::always_1_for_all"),
+    method<&tell_all<1>>(0x5a21c0, "heroes::tell_all<1>"),
+    method<&tell_all<2>>(0x5a21f0, "heroes::tell_all<2>"),
+    method<&tell_all<3>>(0x5a2220, "heroes::tell_all<3>"),
+    function<&name_of_ice_trail>(0x5a5d00, "heroes::name_of_ice_trail"),
+    function<&find_sounds_by_name>(0x5a63a0, "heroes::find_sounds_by_name"),
+    function<&draw_electricity>(0x5a6490, "heroes::draw_electricity"),
+    function<&stand_along>(0x5b2700, "heroes::stand_along"),
+    method<zge::plain<&PictureRequest::begin>>(0x5b8450, "heroes::PictureRequest::begin"),
+    method<&update_only_modifiers>(0x5bb750, "heroes::update_only_modifiers"),
+    method<zge::plain<&TeleportList::choose>>(0x5e1030, "heroes::TeleportList::choose"),
+};
+
+constexpr port::Binding kVortex[] = {
+    function<&start_first_wave>(0x576690, "heroes::start_first_wave"),
+    method<zge::plain<&Vortex::Victim::is_valid>>(0x56dae0, "heroes::Vortex::Victim::is_valid"),
+    method<zge::plain<&Vortex::Victim::construct>>(0x56db00, "heroes::Vortex::Victim::construct"),
+    method<zge::plain<&Vortex::Victim::push>>(0x56dbd0, "heroes::Vortex::Victim::push"),
+    method<zge::plain<&Vortex::has>>(0x56dc30, "heroes::Vortex::has"),
+    method<zge::plain<&Vortex::Victim::read_velocity>>(0x56dc60, "heroes::Vortex::Victim::read_velocity"),
+    method<zge::plain<&Vortex::Victim::read_place>>(0x56dce0, "heroes::Vortex::Victim::read_place"),
+    method<zge::plain<&Vortex::carry>>(0x56dd60, "heroes::Vortex::carry"),
+    method<zge::plain<&Vortex::blow>>(0x56e5e0, "heroes::Vortex::blow"),
+    method<zge::plain<&Vortex::turn_into_wind>>(0x56e8c0, "heroes::Vortex::turn_into_wind"),
+    method<zge::plain<&Vortex::add>>(0x56eac0, "heroes::Vortex::add"),
+    method<zge::plain<&Vortex::construct>>(0x56eb30, "heroes::Vortex::construct"),
+    method<zge::plain<&Vortex::catch_things>>(0x56eb90, "heroes::Vortex::catch_things"),
+    method<zge::plain<&Vortex::release>>(0x56ee80, "heroes::Vortex::release"),
+    method<zge::plain<&Vortex::update>>(0x56eec0, "heroes::Vortex::update"),
+};
+
 constexpr port::Binding kLightning[] = {
     function<&destroy_storm_lightning>(0x5a6470, "heroes::destroy_storm_lightning"),
     method<zge::plain<&StormLightning::create>>(0x5a6510, "heroes::StormLightning::create"),
@@ -1616,6 +1665,321 @@ constexpr port::Binding kTracers[] = {
     function<&end_tracers>(0x5b8040, "heroes::end_tracers"),
 };
 
+template <port::addr kPool> void* take_from() { return guest::ref<zge::ClassPool>(kPool).take(); }
+template <port::addr kTable, port::addr kPool> void* release_function(EffectFunction* f, uint32_t how) {
+    f->table = kTable;
+    original::end_effect_function(f);
+    if (how & 1) {
+        auto& pool = guest::ref<zge::ClassPool>(kPool);
+        *reinterpret_cast<zge::AnyPtr*>(f) = pool.unused;
+        pool.unused = {guest::to_guest(f)};
+    }
+    return f;
+}
+constexpr port::Binding kEffectElements[] = {
+    function<&take_from<0x8d5c08>>(0x5ba1a0, "heroes::take_director_element"),
+    function<&take_from<0x8d5c3c>>(0x5baab0, "heroes::take_emitter_element"),
+    function<&take_from<0x8d5e44>>(0x5bba20, "heroes::take_light_element"),
+    function<&take_from<0x8d5eb0>>(0x5bd570, "heroes::take_model_element"),
+    function<&take_from<0x8d5f1c>>(0x5be2a0, "heroes::take_mark_element"),
+    function<&take_from<0x8d5f40>>(0x5be3f0, "heroes::take_sound_element"),
+    function<&take_from<0x8d5f6c>>(0x5be780, "heroes::take_target_element"),
+    function<&take_from<0x8d5fd8>>(0x5bfd70, "heroes::take_transform_element"),
+    function<&take_from<0x8d5ffc>>(0x5bfed0, "heroes::take_adsr_function"),
+    function<&take_from<0x8d6020>>(0x5c0030, "heroes::take_curve_function"),
+    function<&take_from<0x8d6044>>(0x5c00d0, "heroes::take_perlin_function"),
+    function<&take_from<0x8d6068>>(0x5c0360, "heroes::take_sine_function"),
+    function<&take_from<0x8d608c>>(0x5c0640, "heroes::take_switch_function"),
+    function<&take_from<0x8d5b98>>(0x5b86b0, "heroes::take_action_element"),
+    function<&take_from<0x8d5bc0>>(0x5b93c0, "heroes::take_beam_element"),
+    function<&take_from<0x8d5e68>>(0x5bcb00, "heroes::take_lightning_element"),
+    method<zge::plain<&DirectorElement::finished>>(0x5ba0a0, "heroes::DirectorElement::finished"),
+    method<zge::plain<&DirectorElement::stop>>(0x5ba0c0, "heroes::DirectorElement::stop"),
+    method<zge::plain<&DirectorElement::create>>(0x5ba0d0, "heroes::DirectorElement::create"),
+    method<zge::plain<&DirectorElement::update>>(0x5ba160, "heroes::DirectorElement::update"),
+    method<zge::plain<&DirectorElement::release>>(0x5ba1d0, "heroes::DirectorElement::release"),
+    method<zge::plain<&EmitterElement::create>>(0x5ba210, "heroes::EmitterElement::create"),
+    method<zge::plain<&EmitterElement::number>>(0x5ba240, "heroes::EmitterElement::number"),
+    method<zge::plain<&EmitterElement::finished>>(0x5ba2e0, "heroes::EmitterElement::finished"),
+    method<zge::plain<&EmitterElement::destroy>>(0x5ba330, "heroes::EmitterElement::destroy"),
+    method<zge::plain<&EmitterElement::stop>>(0x5ba3a0, "heroes::EmitterElement::stop"),
+    method<zge::plain<&EmitterElement::restart>>(0x5ba3f0, "heroes::EmitterElement::restart"),
+    method<zge::plain<&SkeletonEmitter::create>>(0x5ba420, "heroes::SkeletonEmitter::create"),
+    method<zge::plain<&SkeletonEmitter::joint>>(0x5ba480, "heroes::SkeletonEmitter::joint"),
+    method<zge::plain<&SkeletonEmitter::between>>(0x5ba530, "heroes::SkeletonEmitter::between"),
+    method<zge::plain<&SkeletonEmitter::find>>(0x5ba670, "heroes::SkeletonEmitter::find"),
+    function<&place_particle>(0x5ba970, "heroes::place_particle"),
+    method<zge::plain<&EmitterElement::release>>(0x5baae0, "heroes::EmitterElement::release"),
+    method<zge::plain<&SkeletonEmitter::set_up>>(0x5bab10, "heroes::SkeletonEmitter::set_up"),
+    method<zge::plain<&SkeletonEmitter::update>>(0x5bad40, "heroes::SkeletonEmitter::update"),
+    method<zge::plain<&EmitterElement::start>>(0x5baed0, "heroes::EmitterElement::start"),
+    method<zge::plain<&EmitterElement::update>>(0x5bb2b0, "heroes::EmitterElement::update"),
+    method<zge::plain<&LightElement::number>>(0x5bb7c0, "heroes::LightElement::number"),
+    method<zge::plain<&LightElement::create>>(0x5bb7f0, "heroes::LightElement::create"),
+    method<zge::plain<&LightElement::update>>(0x5bb960, "heroes::LightElement::update"),
+    method<zge::plain<&LightElement::release>>(0x5bba50, "heroes::LightElement::release"),
+    method<zge::plain<&ModelElement::number>>(0x5bd340, "heroes::ModelElement::number"),
+    method<zge::plain<&ModelElement::turn>>(0x5bd360, "heroes::ModelElement::turn"),
+    method<zge::plain<&ModelElement::create>>(0x5bd5a0, "heroes::ModelElement::create"),
+    method<zge::plain<&ModelElement::release>>(0x5bd6d0, "heroes::ModelElement::release"),
+    method<zge::plain<&ModelElement::update>>(0x5bd710, "heroes::ModelElement::update"),
+    method<zge::plain<&MarkElement::create>>(0x5bdf00, "heroes::MarkElement::create"),
+    method<zge::plain<&MarkElement::update>>(0x5bdf50, "heroes::MarkElement::update"),
+    method<zge::plain<&MarkElement::release>>(0x5be2d0, "heroes::MarkElement::release"),
+    method<&update_slide_sound>(0x5be300, "heroes::update_slide_sound"),
+    method<zge::plain<&SoundElement::update>>(0x5be370, "heroes::SoundElement::update"),
+    method<zge::plain<&SoundElement::create>>(0x5be420, "heroes::SoundElement::create"),
+    method<zge::plain<&SoundElement::destroy>>(0x5be520, "heroes::SoundElement::destroy"),
+    method<zge::plain<&SoundElement::restart>>(0x5be5f0, "heroes::SoundElement::restart"),
+    method<zge::plain<&SoundElement::release>>(0x5be640, "heroes::SoundElement::release"),
+    method<zge::plain<&TargetElement::create>>(0x5be680, "heroes::TargetElement::create"),
+    function<&find_targets>(0x5be6c0, "heroes::find_targets"),
+    method<zge::plain<&TargetElement::release>>(0x5be7b0, "heroes::TargetElement::release"),
+    method<zge::plain<&TransformElement::destroy>>(0x5bf030, "heroes::TransformElement::destroy"),
+    method<zge::plain<&TransformElement::number>>(0x5bf0a0, "heroes::TransformElement::number"),
+    method<zge::plain<&TransformElement::own_matrix>>(0x5bf160, "heroes::TransformElement::own_matrix"),
+    method<zge::plain<&TransformElement::fix>>(0x5bf170, "heroes::TransformElement::fix"),
+    method<zge::plain<&TransformElement::let_go>>(0x5bf1d0, "heroes::TransformElement::let_go"),
+    method<zge::plain<&TransformElement::get_matrix>>(0x5bf240, "heroes::TransformElement::get_matrix"),
+    method<zge::plain<&TransformElement::place_giver>>(0x5bf2c0, "heroes::TransformElement::place_giver"),
+    method<zge::plain<&TransformElement::place_now>>(0x5bf2f0, "heroes::TransformElement::place_now"),
+    method<zge::plain<&TransformElement::get_last_place>>(0x5bf680, "heroes::TransformElement::get_last_place"),
+    function<&stop_effect_of>(0x5bf800, "heroes::stop_effect_of"),
+    method<zge::plain<&TransformElement::create>>(0x5bf840, "heroes::TransformElement::create"),
+    method<zge::plain<&TransformElement::update>>(0x5bfbc0, "heroes::TransformElement::update"),
+    method<zge::plain<&TransformElement::release>>(0x5bfda0, "heroes::TransformElement::release"),
+    method<zge::plain<&AdsrFunction::create>>(0x5bfdd0, "heroes::AdsrFunction::create"),
+    method<zge::plain<&AdsrFunction::update>>(0x5bfe20, "heroes::AdsrFunction::update"),
+    method<&release_function<0x7c6ea4, 0x8d5ffc>>(0x5bff00, "heroes::AdsrFunction::release"),
+    method<zge::plain<&CurveFunction::create>>(0x5bff30, "heroes::CurveFunction::create"),
+    method<zge::plain<&CurveFunction::update>>(0x5bffc0, "heroes::CurveFunction::update"),
+    method<&release_function<0x7c6ed0, 0x8d6020>>(0x5c0060, "heroes::CurveFunction::release"),
+    method<zge::plain<&PerlinFunction::create>>(0x5c0090, "heroes::PerlinFunction::create"),
+    method<zge::plain<&PerlinFunction::update>>(0x5c02e0, "heroes::PerlinFunction::update"),
+    method<&release_function<0x7c6efc, 0x8d6044>>(0x5c0100, "heroes::PerlinFunction::release"),
+    method<zge::plain<&SineFunction::create>>(0x5c0330, "heroes::SineFunction::create"),
+    method<zge::plain<&SineFunction::update>>(0x5c03c0, "heroes::SineFunction::update"),
+    method<&release_function<0x7c6f34, 0x8d6068>>(0x5c0390, "heroes::SineFunction::release"),
+    method<zge::plain<&SwitchFunction::create>>(0x5c0450, "heroes::SwitchFunction::create"),
+    method<zge::plain<&SwitchFunction::update>>(0x5c0510, "heroes::SwitchFunction::update"),
+    method<&release_function<0x7c6f5c, 0x8d608c>>(0x5c0670, "heroes::SwitchFunction::release"),
+    method<zge::plain<&PerlinFunction::noise>>(0x5c0130, "heroes::PerlinFunction::noise"),
+};
+
+constexpr port::Binding kEffectBolts[] = {
+    method<zge::plain<&ActionElement::act_on>>(0x5b84d0, "heroes::ActionElement::act_on"),
+    function<&act_on_object>(0x5b86e0, "heroes::act_on_object"),
+    method<zge::plain<&ActionElement::create>>(0x5b8710, "heroes::ActionElement::create"),
+    method<zge::plain<&ActionElement::release>>(0x5b8830, "heroes::ActionElement::release"),
+    method<zge::plain<&ActionElement::update>>(0x5b8860, "heroes::ActionElement::update"),
+    method<zge::plain<&BeamElement::forget_pictures>>(0x5b8950, "heroes::BeamElement::forget_pictures"),
+    method<&for_each_value>(0x5b8990, "heroes::for_each_value"),
+    method<zge::plain<&BeamElement::create>>(0x5b89c0, "heroes::BeamElement::create"),
+    method<zge::plain<&BeamElement::number>>(0x5b8b60, "heroes::BeamElement::number"),
+    method<zge::plain<&BeamElement::destroy>>(0x5b8b90, "heroes::BeamElement::destroy"),
+    port::registers<&add_target_in_reach, port::At::Eax, port::At::Eax, port::At::Edi>(0x5b8ca0, "heroes::add_target_in_reach"),
+    method<zge::plain<&BeamElement::draw>>(0x5b8d40, "heroes::BeamElement::draw"),
+    method<zge::plain<&BeamElement::release>>(0x5b93f0, "heroes::BeamElement::release"),
+    function<&add_effect_in_reach>(0x5b9420, "heroes::add_effect_in_reach"),
+    method<zge::plain<&BeamElement::update>>(0x5b9470, "heroes::BeamElement::update"),
+    method<zge::plain<&LightningElement::forget_pictures>>(0x5bbaa0, "heroes::LightningElement::forget_pictures"),
+    method<zge::plain<&LightningElement::find_bones>>(0x5bbb20, "heroes::LightningElement::find_bones"),
+    method<zge::plain<&LightningElement::create>>(0x5bbbe0, "heroes::LightningElement::create"),
+    method<zge::plain<&LightningElement::number>>(0x5bbd00, "heroes::LightningElement::number"),
+    method<zge::plain<&LightningElement::finished>>(0x5bbd50, "heroes::LightningElement::finished"),
+    method<zge::plain<&LightningElement::destroy>>(0x5bbd60, "heroes::LightningElement::destroy"),
+    method<zge::plain<&LightningElement::find_ends>>(0x5bbeb0, "heroes::LightningElement::find_ends"),
+    method<zge::plain<&LightningElement::stop>>(0x5bc0a0, "heroes::LightningElement::stop"),
+    method<zge::plain<&LightningElement::draw>>(0x5bc150, "heroes::LightningElement::draw"),
+    method<zge::plain<&LightningElement::start_bolt>>(0x5bc2b0, "heroes::LightningElement::start_bolt"),
+    function<&add_effect_in_reach>(0x5bca20, "heroes::add_effect_in_reach (lightning)"),
+    method<zge::plain<&LightningElement::release>>(0x5bcb30, "heroes::LightningElement::release"),
+    method<zge::plain<&LightningElement::update>>(0x5bcb60, "heroes::LightningElement::update"),
+};
+
+constexpr port::Binding kEffectDefinitions[] = {
+    method<zge::plain<&EmitterDefinition::clear_numbers>>(0x5b80e0, "heroes::EmitterDefinition::clear_numbers"),
+    method<&make_model_element>(0x5b8190, "heroes::make_model_element"),
+    method<&release_model_definition>(0x5b81d0, "heroes::release_model_definition"),
+    method<zge::plain<&EmitterDefinition::create>>(0x5b8200, "heroes::EmitterDefinition::create"),
+    method<zge::plain<&EmitterDefinition::make_element>>(0x5b8250, "heroes::EmitterDefinition::make_element"),
+    method<zge::plain<&EmitterDefinition::release>>(0x5b82a0, "heroes::EmitterDefinition::release"),
+    method<zge::plain<&EmitterDefinition::look_at_time>>(0x5b82d0, "heroes::EmitterDefinition::look_at_time"),
+    function<&definition_named>(0x5b8310, "heroes::definition_named"),
+    function<&turn_on_if_named>(0x5c0760, "heroes::turn_on_if_named"),
+    function<&start_part_of_group>(0x5c0790, "heroes::start_part_of_group"),
+    port::registers<&skip_to_text, port::At::Eax, port::At::Esi>(0x5c0810, "heroes::skip_to_text"),
+    port::registers<&skip_to_gap, port::At::Eax, port::At::Esi>(0x5c0870, "heroes::skip_to_gap"),
+    method<zge::plain<&NamedDefinitions::destroy>>(0x5c08d0, "heroes::NamedDefinitions::destroy"),
+    method<zge::plain<&NamedDefinitions::for_each>>(0x5c08f0, "heroes::NamedDefinitions::for_each"),
+    method<zge::plain<&GroupDefinition::turn_on>>(0x5c0940, "heroes::GroupDefinition::turn_on"),
+    method<zge::plain<&GroupDefinition::start>>(0x5c0990, "heroes::GroupDefinition::start"),
+    method<zge::plain<&NamedDefinitions::create>>(0x5c09f0, "heroes::NamedDefinitions::create"),
+    method<&collect_target_part>(0x5c0b20, "heroes::collect_target_part"),
+    function<&split_option>(0x5c0b60, "heroes::split_option"),
+    method<zge::plain<&CommandLine::find>>(0x5c0be0, "heroes::CommandLine::find"),
+    method<zge::plain<&CommandLine::create>>(0x5c0c20, "heroes::CommandLine::create"),
+    method<zge::plain<&CommandLine::run>>(0x5c0c30, "heroes::CommandLine::run"),
+};
+
+constexpr port::Binding kCameras[] = {
+    method<zge::plain<&GameCamera::follow>>(0x5c0d50, "heroes::GameCamera::follow"),
+    method<zge::plain<&GameCamera::let_fade>>(0x5c0de0, "heroes::GameCamera::let_fade"),
+    method<zge::plain<&GameCamera::stop_blur>>(0x5c0e40, "heroes::GameCamera::stop_blur"),
+    method<zge::plain<&GameCamera::set_blur>>(0x5c0e70, "heroes::GameCamera::set_blur"),
+    method<zge::plain<&GameCamera::below>>(0x5c0f30, "heroes::GameCamera::below"),
+    method<zge::plain<&GameCamera::target>>(0x5c0f80, "heroes::GameCamera::target"),
+    method<zge::plain<&GameCamera::hero>>(0x5c0fa0, "heroes::GameCamera::hero"),
+    method<zge::plain<&GameCamera::follows>>(0x5c0fc0, "heroes::GameCamera::follows"),
+    method<zge::plain<&FadedObject::construct>>(0x5c0ff0, "heroes::FadedObject::construct"),
+    method<zge::plain<&GameCamera::begin>>(0x5c1040, "heroes::GameCamera::begin"),
+    method<zge::plain<&GameCamera::end>>(0x5c10e0, "heroes::GameCamera::end"),
+    method<zge::plain<&GameCamera::enter_level>>(0x5c11f0, "heroes::GameCamera::enter_level"),
+    method<zge::plain<&GameCamera::leave_level>>(0x5c1220, "heroes::GameCamera::leave_level"),
+    method<zge::plain<&GameCamera::start_blur>>(0x5c1240, "heroes::GameCamera::start_blur"),
+    method<zge::plain<&GameCamera::push>>(0x5c1330, "heroes::GameCamera::push"),
+    method<zge::plain<&GameCamera::pop>>(0x5c13b0, "heroes::GameCamera::pop"),
+    method<zge::plain<&GameCamera::remove>>(0x5c1410, "heroes::GameCamera::remove"),
+    method<zge::plain<&GameCamera::height_of_hero>>(0x5c14c0, "heroes::GameCamera::height_of_hero"),
+    method<zge::plain<&GameCamera::read_upright>>(0x5c1500, "heroes::GameCamera::read_upright"),
+    method<zge::plain<&GameCamera::receive_message>>(0x5c1700, "heroes::GameCamera::receive_message"),
+    function<&set_angle_from_track>(0x5c17f0, "heroes::set_angle_from_track"),
+    method<zge::plain<&CameraTarget::update>>(0x5c1960, "heroes::CameraTarget::update"),
+    method<zge::plain<&GameCamera::clear>>(0x5c1a90, "heroes::GameCamera::clear"),
+    method<zge::plain<&GameCamera::forget>>(0x5c1b10, "heroes::GameCamera::forget"),
+    method<zge::plain<&GameCamera::replace>>(0x5c1bb0, "heroes::GameCamera::replace"),
+    method<zge::plain<&GameCamera::clear_if>>(0x5c1cd0, "heroes::GameCamera::clear_if"),
+    method<zge::plain<&GameCamera::middle>>(0x5c1ce0, "heroes::GameCamera::middle"),
+    method<zge::plain<&GameCamera::middle_of_places>>(0x5c1f00, "heroes::GameCamera::middle_of_places"),
+    method<zge::plain<&GameCamera::middle_on_ground>>(0x5c1f10, "heroes::GameCamera::middle_on_ground"),
+    method<zge::plain<&GameCamera::distance_for>>(0x5c1f20, "heroes::GameCamera::distance_for"),
+    method<zge::plain<&GameCamera::construct>>(0x5c2010, "heroes::GameCamera::construct"),
+    method<&value<0x8d6260>>(0x5c2190, "heroes::value<0x8d6260>"),
+    method<zge::plain<&GameCamera::update_fades>>(0x5c21a0, "heroes::GameCamera::update_fades"),
+    method<zge::plain<&GameCamera::update>>(0x5c27c0, "heroes::GameCamera::update"),
+    method<zge::plain<&GameCamera::jump_behind_hero>>(0x5c2ad0, "heroes::GameCamera::jump_behind_hero"),
+    method<&construct_camera_caster>(0x5c2bb0, "heroes::construct_camera_caster"),
+    method<&destroy_camera_caster>(0x5c2c80, "heroes::destroy_camera_caster"),
+    method<zge::plain<&GameCamera::jump>>(0x5c2cf0, "heroes::GameCamera::jump"),
+    method<zge::plain<&GameCamera::start>>(0x5c2d20, "heroes::GameCamera::start"),
+    method<zge::plain<&GameCamera::stop>>(0x5c3050, "heroes::GameCamera::stop"),
+    method<zge::plain<&GameCamera::destroy_camera>>(0x5c3100, "heroes::GameCamera::destroy_camera"),
+    method<zge::plain<&GameCamera::stop>>(0x5c3170, "heroes::GameCamera::stop_2"),
+    method<zge::plain<&GameCamera::release>>(0x5c3180, "heroes::GameCamera::release"),
+    method<zge::plain<&Damper::put_at>>(0x5c31c0, "heroes::Damper::put_at"),
+    method<zge::plain<&Damper::follow>>(0x5c31f0, "heroes::Damper::follow"),
+    method<zge::plain<&DeadZone::reset>>(0x5c33a0, "heroes::DeadZone::reset"),
+    method<zge::plain<&DeadZone::construct>>(0x5c33d0, "heroes::DeadZone::construct"),
+    method<zge::plain<&FollowCamera::end_following>>(0x5c3f40, "heroes::FollowCamera::end_following"),
+    method<zge::plain<&FollowCamera::read_view>>(0x5c3f70, "heroes::FollowCamera::read_view"),
+    method<zge::plain<&FollowCamera::tilt_by_stick>>(0x5c3fa0, "heroes::FollowCamera::tilt_by_stick"),
+    method<zge::plain<&FollowCamera::move>>(0x5c4210, "heroes::FollowCamera::move"),
+    method<zge::plain<&FollowCamera::look_at_middle>>(0x5c43a0, "heroes::FollowCamera::look_at_middle"),
+    method<zge::plain<&FollowCamera::begin_following>>(0x5c43f0, "heroes::FollowCamera::begin_following"),
+    method<zge::plain<&FollowCamera::height>>(0x5c4480, "heroes::FollowCamera::height"),
+    method<zge::plain<&FollowCamera::distance>>(0x5c4520, "heroes::FollowCamera::distance"),
+    method<zge::plain<&FollowCamera::angle>>(0x5c45c0, "heroes::FollowCamera::angle"),
+    method<zge::plain<&FollowCamera::place_on_sphere>>(0x5c45e0, "heroes::FollowCamera::place_on_sphere"),
+    method<zge::plain<&FollowCamera::turn_by_stick>>(0x5c46b0, "heroes::FollowCamera::turn_by_stick"),
+    method<zge::plain<&FollowCamera::look>>(0x5c47e0, "heroes::FollowCamera::look"),
+    method<zge::plain<&FollowCamera::jump_behind>>(0x5c4800, "heroes::FollowCamera::jump_behind"),
+    method<zge::plain<&FollowCamera::choose_place>>(0x5c4d60, "heroes::FollowCamera::choose_place"),
+    method<zge::plain<&FollowCamera::turn>>(0x5c5020, "heroes::FollowCamera::turn"),
+    method<zge::plain<&FollowCamera::avoid_walls>>(0x5c5150, "heroes::FollowCamera::avoid_walls"),
+    method<&update_in_steps>(0x5c54a0, "heroes::update_in_steps"),
+    method<zge::plain<&FollowCamera::construct_follow>>(0x5c5500, "heroes::FollowCamera::construct_follow"),
+    method<zge::plain<&FollowCamera::destroy_follow>>(0x5c5850, "heroes::FollowCamera::destroy_follow"),
+    method<zge::plain<&FollowCamera::release_follow>>(0x5c58e0, "heroes::FollowCamera::release_follow"),
+    method<zge::plain<&FollowCamera::push_out_of_walls>>(0x5c5900, "heroes::FollowCamera::push_out_of_walls"),
+    method<zge::plain<&FollowCamera::update_all>>(0x5c5d30, "heroes::FollowCamera::update_all"),
+    method<zge::plain<&FlightCamera::update_flight>>(0x5c5f50, "heroes::FlightCamera::update_flight"),
+    method<zge::plain<&FlightCamera::read_view>>(0x5c60a0, "heroes::FlightCamera::read_view"),
+    method<zge::plain<&FlightCamera::approach>>(0x5c61b0, "heroes::FlightCamera::approach"),
+    method<zge::plain<&FlightCamera::construct_flight>>(0x5c62b0, "heroes::FlightCamera::construct_flight"),
+    method<zge::plain<&FlightCamera::begin_flight>>(0x5c63e0, "heroes::FlightCamera::begin_flight"),
+    method<zge::plain<&FlightCamera::jump_there>>(0x5c6400, "heroes::FlightCamera::jump_there"),
+    method<zge::plain<&FlightCamera::destroy_flight>>(0x5c6410, "heroes::FlightCamera::destroy_flight"),
+    method<zge::plain<&FlightCamera::avoid_walls>>(0x5c64c0, "heroes::FlightCamera::avoid_walls"),
+    method<zge::plain<&TurnCamera::construct_turn>>(0x5c6830, "heroes::TurnCamera::construct_turn"),
+    method<zge::plain<&FlightCamera::release_flight<original::kTurnCameraTable>>>(0x5c6990, "heroes::TurnCamera::release"),
+    method<zge::plain<&TurnCamera::choose>>(0x5c69c0, "heroes::TurnCamera::choose"),
+    method<&construct_fly_camera>(0x5c6a90, "heroes::construct_fly_camera"),
+    method<zge::plain<&FlightCamera::release_flight<original::kFlyCameraTable>>>(0x5c6ab0, "heroes::FlyCamera::release"),
+    method<&choose_place_behind>(0x5c6ae0, "heroes::choose_place_behind"),
+    method<zge::plain<&CameraModifier::release>>(0x5c7460, "heroes::CameraModifier::release"),
+    method<zge::plain<&CameraBehaviour::remove>>(0x5c7480, "heroes::CameraBehaviour::remove"),
+    method<zge::plain<&ShakeCamera::construct>>(0x5c74c0, "heroes::ShakeCamera::construct"),
+    method<zge::plain<&ShakeCamera::swing>>(0x5c7620, "heroes::ShakeCamera::swing"),
+    method<zge::plain<&ShakeCamera::shake>>(0x5c76a0, "heroes::ShakeCamera::shake"),
+    method<zge::plain<&SlidingCamera::slide>>(0x5c77b0, "heroes::SlidingCamera::slide"),
+    method<zge::plain<&SlidingCamera::construct>>(0x5c7970, "heroes::SlidingCamera::construct"),
+    method<zge::plain<&SlidingCamera::begin_sliding>>(0x5c79b0, "heroes::SlidingCamera::begin_sliding"),
+    method<zge::plain<&SlidingCamera::release_sliding>>(0x5c79c0, "heroes::SlidingCamera::release_sliding"),
+    method<&read_middle>(0x5c31a0, "heroes::read_middle"),
+    method<zge::plain<&PathPlace::construct>>(0x5c79f0, "heroes::PathPlace::construct"),
+    method<zge::plain<&PathCamera::end_path>>(0x5c7aa0, "heroes::PathCamera::end_path"),
+    method<zge::plain<&PathCamera::find_on_path>>(0x5c7b20, "heroes::PathCamera::find_on_path"),
+    method<zge::plain<&PathCamera::update_path>>(0x5c7bb0, "heroes::PathCamera::update_path"),
+    method<zge::plain<&PathCamera::add_stick>>(0x5c9100, "heroes::PathCamera::add_stick"),
+    method<zge::plain<&PathCamera::read_wanted_middle>>(0x5c9390, "heroes::PathCamera::read_wanted_middle"),
+    method<zge::plain<&PathCamera::begin_path>>(0x5c9460, "heroes::PathCamera::begin_path"),
+    method<zge::plain<&PathCamera::begin_path>>(0x5c9500, "heroes::PathCamera::begin_path_2"),
+    method<zge::plain<&PathCamera::construct_path>>(0x5c9510, "heroes::PathCamera::construct_path"),
+    method<zge::plain<&PathCamera::release_path>>(0x5c9670, "heroes::PathCamera::release_path"),
+    method<zge::plain<&TargetCamera::update_target>>(0x5c96d0, "heroes::TargetCamera::update_target"),
+    method<zge::plain<&TargetCamera::choose_place_for_both>>(0x5c98e0, "heroes::TargetCamera::choose_place_for_both"),
+    method<zge::plain<&TargetCamera::turn_to_target>>(0x5c9d10, "heroes::TargetCamera::turn_to_target"),
+    method<zge::plain<&TargetCamera::look_at_both>>(0x5ca090, "heroes::TargetCamera::look_at_both"),
+    method<zge::plain<&TargetCamera::jump_there>>(0x5ca150, "heroes::TargetCamera::jump_there"),
+    method<zge::plain<&BesideCamera::swing>>(0x5ca1c0, "heroes::BesideCamera::swing"),
+    method<zge::plain<&BesideCamera::release_beside>>(0x5ca4d0, "heroes::BesideCamera::release_beside"),
+    method<zge::plain<&BesideCamera::construct_teleport>>(0x5ca500, "heroes::BesideCamera::construct_teleport"),
+    method<zge::plain<&BesideCamera::stay>>(0x5ca570, "heroes::BesideCamera::stay"),
+    method<zge::plain<&BesideCamera::read_start>>(0x5ca660, "heroes::BesideCamera::read_start"),
+    method<zge::plain<&WolverineCamera::smoothing>>(0x5ca720, "heroes::WolverineCamera::smoothing"),
+    method<zge::plain<&WolverineCamera::approach>>(0x5ca7a0, "heroes::WolverineCamera::approach"),
+    method<zge::plain<&WolverineCamera::find_shoulder>>(0x5ca7f0, "heroes::WolverineCamera::find_shoulder"),
+    method<zge::plain<&WolverineCamera::choose_place>>(0x5ca890, "heroes::WolverineCamera::choose_place"),
+    method<zge::plain<&WolverineCamera::turn>>(0x5cb910, "heroes::WolverineCamera::turn"),
+    method<zge::plain<&WolverineCamera::construct_for>>(0x5cbfc0, "heroes::WolverineCamera::construct_for"),
+    method<&camera_number<0x8d7314>>(0x5cc0d0, "heroes::camera_number<0x8d7314>"),
+    method<&camera_number<0x8d732c>>(0x5cc0e0, "heroes::camera_number<0x8d732c>"),
+    method<&camera_number<0x8d7344>>(0x5cc0f0, "heroes::camera_number<0x8d7344>"),
+    method<&camera_number<0x8d735c>>(0x5cc100, "heroes::camera_number<0x8d735c>"),
+    method<&camera_number<0x8d7374>>(0x5cc110, "heroes::camera_number<0x8d7374>"),
+    method<&camera_number<0x8d738c>>(0x5cc120, "heroes::camera_number<0x8d738c>"),
+    method<&camera_number<0x8d73a4>>(0x5cc130, "heroes::camera_number<0x8d73a4>"),
+    method<&camera_number<0x8d73bc>>(0x5cc140, "heroes::camera_number<0x8d73bc>"),
+    method<&camera_number<0x8d73d4>>(0x5cc150, "heroes::camera_number<0x8d73d4>"),
+    method<&camera_number<0x8d73ec>>(0x5cc160, "heroes::camera_number<0x8d73ec>"),
+    method<&camera_number<0x8d7404>>(0x5cc170, "heroes::camera_number<0x8d7404>"),
+    method<&camera_number<0x8d741c>>(0x5cc180, "heroes::camera_number<0x8d741c>"),
+    method<&camera_number<0x8d7434>>(0x5cc190, "heroes::camera_number<0x8d7434>"),
+    method<&camera_number<0x8d744c>>(0x5cc1a0, "heroes::camera_number<0x8d744c>"),
+    method<&camera_number<0x8d7464>>(0x5cc1b0, "heroes::camera_number<0x8d7464>"),
+    method<&camera_number<0x8d747c>>(0x5cc1c0, "heroes::camera_number<0x8d747c>"),
+    method<&camera_number<0x8d7494>>(0x5cc1d0, "heroes::camera_number<0x8d7494>"),
+    method<&camera_number<0x8d74ac>>(0x5cc1e0, "heroes::camera_number<0x8d74ac>"),
+    method<&camera_number<0x8d74c4>>(0x5cc1f0, "heroes::camera_number<0x8d74c4>"),
+    method<&camera_number<0x8d74dc>>(0x5cc200, "heroes::camera_number<0x8d74dc>"),
+    method<&camera_number<0x8d74f4>>(0x5cc210, "heroes::camera_number<0x8d74f4>"),
+    method<&camera_number<0x8d750c>>(0x5cc220, "heroes::camera_number<0x8d750c>"),
+    method<&camera_number<0x8d7524>>(0x5cc230, "heroes::camera_number<0x8d7524>"),
+    method<&camera_number<0x8d753c>>(0x5cc240, "heroes::camera_number<0x8d753c>"),
+    method<&camera_number<0x8d7554>>(0x5cc250, "heroes::camera_number<0x8d7554>"),
+    method<&camera_number<0x8d756c>>(0x5cc260, "heroes::camera_number<0x8d756c>"),
+    method<&camera_number<0x8d7584>>(0x5cc270, "heroes::camera_number<0x8d7584>"),
+    method<&camera_number<0x8d759c>>(0x5cc280, "heroes::camera_number<0x8d759c>"),
+    method<&camera_number<0x8d75b4>>(0x5cc290, "heroes::camera_number<0x8d75b4>"),
+    method<&camera_number<0x8d75cc>>(0x5cc2a0, "heroes::camera_number<0x8d75cc>"),
+    method<&camera_number<0x8d75e4>>(0x5cc2b0, "heroes::camera_number<0x8d75e4>"),
+    method<&camera_number<0x8d75fc>>(0x5cc2c0, "heroes::camera_number<0x8d75fc>"),
+    method<&camera_number<0x8d7614>>(0x5cc2d0, "heroes::camera_number<0x8d7614>"),
+    method<&camera_number<0x8d762c>>(0x5cc2e0, "heroes::camera_number<0x8d762c>"),
+    method<&byte_at<0x8d7644>>(0x5cc2f0, "heroes::byte_at<0x8d7644>"),
+    method<zge::plain<&TargetCamera::construct_target>>(0x5e3b80, "heroes::TargetCamera::construct_target"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1630,6 +1994,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kRest, kVortex, kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kCameras, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

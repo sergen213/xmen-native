@@ -6,12 +6,13 @@
 #include "zge/frame.h"
 #include "zge/memory.h"
 #include "zge/text.h"
+#include "world/game_state.h"
+#include "zge/graphic_object.h"
 #include <cstring>
 
 namespace xmn::menus {
 namespace {
 using world::kStepsPerRadian, world::kRadiansPerStep;
-constexpr Colour kWhite{0xff, 0xff, 0xff, 0xff};
 enum Picture : uint32_t { ThreatPicture = 2, GlassPicture, GroundPicture, DiskPicture = 6, CompassPicture };
 int32_t to_whole(x87 v) { return _mm_cvttss_si32(_mm_set_ss(float(v))); }
 x87 aspect() {                                              // of the canvas
@@ -143,7 +144,7 @@ void draw_picture_far(float x, float y, float width, float height, addr material
 void draw_flashing_picture(float per_second, float x, float y, float width, float height, addr material, Colour colour, uint32_t angle, float from, float until) {
     draw_picture(x, y, width, height, material, colour, angle, from, until, 1);
     if (!(per_second > 0)) return;
-    const x87 turns = original::game_time() * per_second, part = turns - uint32_t(to_whole(turns)); // of the flash: it grows and disappears
+    const x87 turns = world::time_played() * per_second, part = turns - uint32_t(to_whole(turns)); // of the flash: it grows and disappears
     colour.alpha = uint8_t(0xff - to_whole(part * 255));
     const float growth = float(part + 1.5f);
     draw_picture(x, y, float(x87(width) * aspect() * growth / aspect()), growth * height, material, colour, angle, from, until, 1);
@@ -377,7 +378,7 @@ constexpr uint32_t kFirstPicture = 1, kPictures = 8;
 void load_radar_pictures() {
     for (uint32_t i = kFirstPicture; i < kPictures; ++i) if (auto& p = original::radar_pictures()[i]; p.path) p.material = load_picture(p.path.get());
     constexpr uint32_t kMapObject = zge::name_hash(0, "Prop_HUDmap01");
-    original::map_object() = original::find_any_object(kMapObject);
+    original::map_object() = guest::to_guest(zge::find_any_object(kMapObject));
 }
 void release_radar_pictures() {
     for (uint32_t i = kFirstPicture; i < kPictures; ++i) {

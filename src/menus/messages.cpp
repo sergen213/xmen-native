@@ -28,7 +28,7 @@ MessageDisplay* MessageDisplay::construct(MessageDisplay* d) {
     d->text_box = slot_on_screen("HUD.INFOPOPUP.Popup_Text");
     d->prompt_box = slot_on_screen("HUD.INFOPOPUP.Popup_Prompt");
     d->title = slot_on_screen("HUD.INFOPOPUP.Popup_Title");
-    d->font = original::find_font(original::menu_library(), original::kDisplayFont);
+    d->font = font_of(original::menu_library(), original::kDisplayFont);
     d->letters = d->letters_per_step = d->start_of_page = 0;
     d->message[0] = 0;
     d->is_done = d->is_last_page = d->hid_ally = d->hid_radar = d->radar_waits = 0;
@@ -56,10 +56,10 @@ x87 width_of_letter(uint8_t letter, addr font, float scale, float spacing, int32
     const world::Local<original::TextStyle> style;
     const port::Temporary<original::TextBox> box;
     const port::Temporary<Characters<4>> text;
-    const float all = original::letter_scale();
+    const float all = application()->pixels_per_unit[0];
     style->scale[0] = scale * all;
     style->scale[1] = style->scale[2] = 1;
-    style->colour = 0xffffffff;
+    style->colour = kWhite;
     style->spacing = spacing;
     style->tracking = float(tracking);
     text->text[0] = char(letter);

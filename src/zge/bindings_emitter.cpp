@@ -18,6 +18,7 @@ void set_start_context(EmitterKind*, uint32_t);
 uint32_t start_context(const EmitterKind*);
 void random_angle(const EmitterKind*, int16_t*);
 void random_start(const EmitterKind*, Vector*);
+void first_velocity(const EmitterKind*, Vector*);
 void begin(EmitterKind*, Birth*, float);
 Particle* add_particle(EmitterKind*, const Birth*);
 Particle* start_plain(EmitterKind*, uint32_t, float);
@@ -141,6 +142,7 @@ constexpr port::Binding kEmitters[] = {
 };
 constexpr port::Binding kParticles[] = {
     function<&random_start>(0x443480, "zge::random_start"),
+    function<&first_velocity>(0x4437c0, "zge::first_velocity"),
     registers<&random_angle, At::None, At::Esi, At::Edx>(0x443e00, "zge::random_angle"),
     function<&set_start>(0x443e90, "zge::set_start"),
     function<&set_start_context>(0x443ea0, "zge::set_start_context"),

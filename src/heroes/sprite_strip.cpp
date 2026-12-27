@@ -7,6 +7,15 @@ using namespace original;
 using namespace geometry;
 namespace {
 const float kOne = 1, kShortest = 0.00999999978f;
+// The compiler does float(x87(a) + b) with SSE, which gives the same number, except when both are none: SSE hands on the first one, x87 the
+// one with the greater digits, and a positive one when only the signs differ. A strip that was never placed can have such points.
+x87 in_x87(float v) {
+    x87 r = v;
+    asm volatile("" : "+t"(r));
+    return r;
+}
+Vector sum(const Vector& a, const Vector& b) { return {float(in_x87(a.x) + b.x), float(in_x87(a.y) + b.y), float(in_x87(a.z) + b.z), 0}; }
+Vector difference(const Vector& a, const Vector& b) { return {float(in_x87(a.x) - b.x), float(in_x87(a.y) - b.y), float(in_x87(a.z) - b.z), 0}; }
 void unit_or_zero(Vector* v, x87 square) {         // what is shorter than a centimetre has no direction
     const x87 length = zge::square_root(square);
     if (length < kShortest) *v = {};
@@ -170,19 +179,18 @@ void SpriteStrip::build(const Matrix* eye) {
         const bool is_last = i == steps;
         if (is_last) side = across[(i & 1) ^ 1];
         else if (faces_eye) {
-            const Vector way = between(p.place, points.get()[i + 1].place);
+            const Vector way = difference(points.get()[i + 1].place, p.place);
             Vector& now = across[i & 1];
             const Vector& before = across[(i & 1) ^ 1];
             now = {-way.y, way.x, 0, 0};
             unit_or_zero(&now, square(now));
-            side = {float(x87(now.x) + before.x), float(x87(now.y) + before.y), float(x87(now.z) + before.z), 0};
+            side = sum(now, before);
             unit_or_zero(&side, x87(side.z) * side.z + x87(side.y) * side.y + x87(side.x) * side.x);
             if (lengths) lengths.get()[i + 1] = float(zge::square_root(x87(way.z) * way.z + x87(way.y) * way.y + x87(way.x) * way.x));
         }
         Vector half = side;
         scale(&half, p.width);
-        const Vector left{float(x87(half.x) + p.place.x), float(x87(half.y) + p.place.y), float(x87(half.z) + p.place.z), 0};
-        const Vector right{float(x87(p.place.x) - half.x), float(x87(p.place.y) - half.y), float(x87(p.place.z) - half.z), 0};
+        const Vector left = sum(half, p.place), right = difference(p.place, half);
         if (fades) color[3] = uint8_t(int64_t(x87(int32_t(alpha)) - x87(i) * fade_per_step));
         else if (uses_alpha_of_points) color[3] = uint8_t(int64_t(p.alpha));
         if (kind == Tiled && i) {                  // the end of the picture before
