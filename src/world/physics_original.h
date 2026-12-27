@@ -29,6 +29,13 @@ inline constexpr auto is_valid_key = method<void(addr map, uint8_t* to, addr key
 inline constexpr auto value_of_key = method<addr(addr map, addr key)>(0x6d2780);
 inline constexpr auto insert_key = method<void(addr map, const char* key, addr value)>(0x6d27a0);
 inline constexpr auto remove_key = method<void(addr map, addr key)>(0x6d28d0);
+// What the game knows a body by. The second word is never set: 0x6fbab0 copies it from its stack.
+struct BodyProperty { uint32_t key, padding, value[2]; };
+struct BodyProperties { Ptr<BodyProperty> items; int32_t count; };
+inline void mark_property_padding(addr body) {
+    const auto& all = guest::ref<BodyProperties>(body + 0x44);
+    for (int32_t i = 0; i < all.count; ++i) port::garbage(&all.items.get()[i].padding, 4);
+}
 inline constexpr auto construct_capsule = method<addr(addr memory, const Vec* bottom, const Vec* top, float radius)>(0x6d7f40);
 inline constexpr auto construct_sphere = method<addr(addr memory, float radius)>(0x6d6670);
 inline constexpr auto remove_proxy_listener = method<void(addr proxy, addr*)>(0x710630);
@@ -142,6 +149,12 @@ struct CharacterInput {                                    // hkCharacterInput
     uint32_t unknown_a4[3];
 };
 static_assert(offsetof(CharacterInput, dt) == 0x68 && offsetof(CharacterInput, user) == 0xa0);
+inline constexpr auto set_phantom_transform = method<void(addr phantom, const Matrix*)>(0x6fc490);
+inline constexpr addr kCharacterStateTable = 0x7aeaf8, kEnemyInAirTable = 0x7bb9bc, kEnemyOnGroundTable = 0x7bb9d8;
+inline constexpr auto change_character_state = method<void(void* context, uint32_t state, const CharacterInput*, Vec* velocity)>(0x7165d0);
+inline constexpr auto construct_in_air = method<void(void*)>(0x716c10);
+inline constexpr auto construct_on_ground = method<void(void*)>(0x716f50);
+inline float time_to_fall() { return guest::ref<float>(0x8cc508); }
 struct StepInfo { float start, end, dt, per_second; };     // hkStepInfo
 struct ProxyConstraint { float plane[4]; Vec velocity; float friction, unknown_24; uint32_t unknown_28, priority, unknown_30, unknown_34[3]; }; // hkSurfaceConstraintInfo
 struct ProxyConstraints { uint32_t unknown_00[18]; Ptr<ProxyConstraint> list; int32_t count; }; // hkCharacterProxy asks with these

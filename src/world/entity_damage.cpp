@@ -27,28 +27,6 @@ void damage_armor(AIEntity* e, Damage* damage, float percent) {
     } else port::virtual_call<void>(&e->pools, 16, damage->amount, kArmor);
     damage->amount = percent * x87(0.00999999978f) * damage->amount + rest;
 }
-void show_ice(AIEntity* e, const Damage* damage) {
-    if (!e->frozen_effect) {
-        port::Temporary<addr> effect;
-        original::frozen_effect(e->definition->effects, e->frozen_definition, e->model(), &*effect, 0);
-        original::hold_effect(&e->frozen_effect, *effect);
-        if (!e->frozen_effect) return;
-    }
-    if (!damage->push) return;
-    const auto& push = guest::ref<PushOfDamage>(damage->push);
-    Local<Vec> direction, middle;
-    Local<Matrix> at;
-    *direction = {-push.direction.x, -push.direction.y, -push.direction.z, 0};
-    basis_with_up(&*at, &*direction);
-    if (!e->definition->freezes_at_origin) {
-        original::middle_of(e, &*middle);
-        at->position.x = push.place.x - x87(middle->x);
-        at->position.y = push.place.y - x87(middle->y);
-        at->position.z = push.place.z - x87(middle->z);
-    }
-    set_effect_matrix(e->frozen_effect, &*at);
-    e->frozen_time = 0;
-}
 void tell_friend(AIEntity* e, AIEntity* killer) {
     Team* const team = team_of(team_manager(), e);
     AIEntity* const near = team ? nearest_member(team, e) : nullptr;
@@ -111,6 +89,28 @@ void fall_as_ragdoll(AIEntity* e, const Damage* damage) {
     add_task(e->tasks.get(), Task::Unknown29, task.get());
     release(task);
 }
+}
+void show_ice(AIEntity* e, const Damage* damage) {
+    if (!e->frozen_effect) {
+        port::Temporary<addr> effect;
+        original::frozen_effect(e->definition->effects, e->frozen_definition, e->model(), &*effect, 0);
+        original::hold_effect(&e->frozen_effect, *effect);
+        if (!e->frozen_effect) return;
+    }
+    if (!damage->push) return;
+    const auto& push = guest::ref<PushOfDamage>(damage->push);
+    Local<Vec> direction, middle;
+    Local<Matrix> at;
+    *direction = {-push.direction.x, -push.direction.y, -push.direction.z, 0};
+    basis_with_up(&*at, &*direction);
+    if (!e->definition->freezes_at_origin) {
+        original::middle_of(e, &*middle);
+        at->position.x = push.place.x - x87(middle->x);
+        at->position.y = push.place.y - x87(middle->y);
+        at->position.z = push.place.z - x87(middle->z);
+    }
+    set_effect_matrix(e->frozen_effect, &*at);
+    e->frozen_time = 0;
 }
 int damage_entity(addr self, Damage* damage, uint32_t unknown) {
     AIEntity* const e = guest::ptr<AIEntity>(self - offsetof(AIEntity, damage_interface));

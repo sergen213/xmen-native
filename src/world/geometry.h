@@ -21,5 +21,6 @@ void across(Vec* to, const Vec* normal, const Vec*);       // the part of a vect
 void basis_along(Matrix* to, const Vec* forward);          // upright rotation that looks along a direction; leaves the position and forward.w
 void euler_angles(float* yaw, float* pitch, float* roll, Matrix*); // in degrees; clamps forward.y
 void set_axes(Matrix* to, const Vec& rotation);            // the three axes; leaves position and fourth words
+void axes_of(Matrix* to, const Vec& quaternion);           // like zge::matrix_of(), but the products are rounded and the sums are not. Leaves position and fourth words
 constexpr Vec kDown{0, -1, 0, 0};
 } // namespace xmn::world

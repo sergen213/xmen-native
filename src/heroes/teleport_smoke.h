@@ -22,6 +22,8 @@ struct TeleportSmoke {
     void* release_smoke(uint8_t how);              // 1: frees, 2: an array
 };
 static_assert(sizeof(TeleportSmoke) == 0x28);
+Ptr<ParticleEffect> make_teleport_bursts();         // six
+void delete_particles(const Ptr<ParticleEffect>&); // with their number in front
 void make_teleport_smoke(), destroy_teleport_smoke();
 void update_teleport_smoke(float seconds);
 void vanish(Hero*, uint32_t particles, uint32_t screen, uint32_t kind);

@@ -22,6 +22,7 @@ static_assert(sizeof(Ray) == 0x28 && offsetof(Ray, filter) == 0x24 && sizeof(Sur
 // The game gets every hit through a virtual function of its collector. At +4 is how far hits still interest it.
 struct Collector { addr table; float until; };
 
+bool g_bodies = false;                                     // Jolt also moves the loose bodies
 bool g_compare = false, g_doubt = false, g_asking = false; // doubt: Jolt answers, and Havok is asked for the report. asking: a question of
                                                            // the comparison itself, which Havok alone answers
 
@@ -114,7 +115,7 @@ void place_and_cast(guest::Call& c) {                      // hkShapePhantom::se
     // The box around the way, for the things that watch who passes through them.
     struct Box { float least[4], most[4]; };
     const port::Temporary<Box> box;
-    const float room = ref<float>(ref<addr>(world + 0x74) + 8) * 0.5f + cast.start_within;
+    const float room = contact_distance_of(world) * 0.5f + cast.start_within;
     port::virtual_call<void>(guest::ptr(shape_of(asker)), 3, phantom + 0x70, room, &*box);
     for (uint32_t i = 0; i < 4; ++i) {
         const float way = (&cast.to.x)[i] - ref<float>(c.args[0] + 4 * i);
@@ -129,9 +130,9 @@ void place_and_cast(guest::Call& c) {                      // hkShapePhantom::se
 void step(guest::Call& c) {                                // hkWorld::stepDeltaTime(seconds)
     const addr world = c.r.ecx;
     const float seconds = std::bit_cast<float>(c.args[0]);
-    if (g_compare) take_step(world);
-    port::run_original(c);
-    if (g_compare) compare_step(world, seconds);
+    if (g_compare || g_bodies) take_step(world);
+    port::run_original(c);                                 // with g_bodies still for areas, contact events and sleep
+    if (g_compare || g_bodies) finish_step(world, seconds, g_bodies);
 }
 
 constexpr port::Binding method(addr at, const char* name, guest::Handler run, uint8_t arguments) {
@@ -149,8 +150,8 @@ constexpr port::Binding kTable[] = {
 void install() {
     const char* const v = std::getenv("XMN_PHYSICS");
     const std::string_view wish = v ? v : "";
-    if (wish != "jolt" && wish != "compare") return;
-    g_compare = wish == "compare";
+    if (wish != "jolt" && wish != "bodies" && wish != "compare") return;
+    g_compare = wish == "compare", g_bodies = wish == "bodies";
     g_doubt = !g_compare && std::getenv("XMN_PHYSICS_REPORT");
     log::info(log::Cat::App, "{}", g_compare ? "Jolt gets the questions of the game to Havok, too" : "Jolt answers for Havok where it can already; recordings of other runs do not fit");
     port::install(kTable, port::Mode::Native);

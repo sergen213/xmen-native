@@ -185,6 +185,12 @@ constexpr uint32_t kOfArrays = 0x14;
 template <class T> void free_array(const PhysicsArray<T>& a, uint32_t bytes = sizeof(T)) {
     if (!(a.room & PhysicsArray<T>::kBorrowed)) free_physics(guest::to_guest(a.data.get()), a.most() * bytes, kOfArrays);
 }
+template <class T> void clear_array(PhysicsArray<T>* a) { // as its own functions leave it
+    free_array(*a);
+    a->data = {};
+    a->count = 0;
+    a->room = (a->room & 0xc0000000) | PhysicsArray<T>::kBorrowed;
+}
 
 // ---- functions of Havok -----------------------------------------------------------------------------------------------------------
 inline constexpr auto grow_array = plain<void(void*, uint32_t)>(0x6d2430);
