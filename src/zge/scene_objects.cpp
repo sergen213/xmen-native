@@ -1,6 +1,7 @@
 // Drawing the graphic objects of a scene, see scene_objects.h.
 #include "zge/scene_objects.h"
 #include "zge/camera.h"
+#include "zge/graphic_object.h"
 #include "zge/material.h"
 #include "zge/object_lights.h"
 #include "zge/original.h"
@@ -17,13 +18,13 @@ namespace {
 constexpr addr kView = 0x4bdf404, kMaskFlags = 0x49c537a, kPictureNeeds = 0x49c5379;
 constexpr addr kSorted = 0x4a73d70, kSortedCount = 0x4aaf528, kSortedKinds = 0x4a568b0, kSortedKindsCount = 0x4aaf52c, kNeverRead = 0x85d220;
 enum : uint32_t { StencilEnable = 52, StencilFail, StencilDepthFail, StencilPass, StencilFunction, StencilReference, StencilMask, SlopeBias = 175, DepthBias = 195 };
-enum ObjectBits : uint32_t { ShowsSkins = 8, First = 0x4000, WithoutLights = 0x200000 }; // GraphicObject::unknown_04[0]
+enum ObjectBits : uint32_t { ShowsSkins = 8, First = 0x4000, WithoutLights = 0x200000 }; // GraphicObject::draw_flags
 constexpr uint32_t kOnlyForSkins = 0x2000000, kIgnoresColours = 0x1000000; // ShaderKey::kind
 constexpr uint32_t kSlotFades = 3;                       // of a MaterialKind: 1 if the whole object may fade
 
-uint8_t faded(uint8_t alpha, const GraphicObject* o) { return uint8_t(int32_t(float(x87(alpha) * std::bit_cast<float>(o->unknown_178[0])))); }
+uint8_t faded(uint8_t alpha, const GraphicObject* o) { return uint8_t(int32_t(float(x87(alpha) * o->fade))); }
 uint8_t times(uint8_t alpha, float factor) { return uint8_t(int32_t(float(x87(alpha) * factor))); }
-uint8_t alpha_of(const GraphicObject* o) { return uint8_t(o->unknown_1c >> 20); }
+uint8_t alpha_of(const GraphicObject* o) { return uint8_t(o->look >> 20); }
 MaterialKind* kind_of(const Material* m, uint32_t i) { return m->kinds ? m->kinds->parts[i].get() : nullptr; }
 bool fades(MaterialKind* k) { return port::virtual_call<uint32_t>(k, kSlotFades) == 1; }
 uint32_t times_drawn(const Material* m) { return m && m->kinds ? m->kinds->count : 1; }
@@ -39,10 +40,10 @@ void begin(GraphicObject* o, const Drawable* d, ShaderKey* key) {
 }
 void mark_section(const GraphicObject* o, const Material* m) { // in the stencil: which section of the picture it belongs to
     constexpr uint32_t kMarked = 0x8000, kMark = 0x20;
-    device::set_state(StencilReference, o->unknown_178[1] << 1 | (m->look & kMarked ? kMark : 0));
+    device::set_state(StencilReference, o->section << 1 | (m->look & kMarked ? kMark : 0));
 }
 bool use_part(GraphicObject* o, const ObjectView& view, Material* m, uint32_t part, ShaderKey* key, uint8_t alpha) {
-    key->kind = (key->kind & ~kOnlyForSkins) | (o->unknown_04[0] << 22 & kOnlyForSkins);
+    key->kind = (key->kind & ~kOnlyForSkins) | (o->draw_flags << 22 & kOnlyForSkins);
     return use_and_draw(m, part, key->kind, key->vertices, alpha, view.alpha[0], view.alpha[1], view.alpha[2], 0);
 }
 // Groups that belong into the mask and that `wanted` takes. alpha: of a part of a material; 0: that part does not show.
@@ -85,7 +86,7 @@ void end_mask() {
 void add_lights_to_key(GraphicObject* o, ShaderKey* key) {
     enum : uint16_t { HasColours = 0x400, Lit = 0x1000 };
     const uint16_t flags = view_of(o).mesh->flags;
-    if (!(flags & Lit) || o->unknown_04[0] & WithoutLights) return;
+    if (!(flags & Lit) || o->draw_flags & WithoutLights) return;
     key->kind = (key->kind & ~kIgnoresColours) | (flags & HasColours ? 0 : kIgnoresColours);
     const ObjectLights* const l = lights_of(o);
     const port::Temporary<ShaderKey> with;
@@ -111,9 +112,9 @@ void sort_groups(GraphicObject* o, uint32_t, uint32_t, uint32_t distance) {
     const auto add = [&](uint32_t list, uint32_t number, uint32_t order, addr draw) {
         ref<Ptr<RenderList>>(kLists + list * 4)->add(o, number, 0, order, DrawItem{draw}, kNone, kNone);
     };
-    const uint32_t bits = o->unknown_04[0];
+    const uint32_t bits = o->draw_flags;
     const bool first = bits & First, with_transparent = (bits & 0x38000) == 0x18000;
-    const bool goes_last = ptr<const Camera>(ref<addr>(original::kDrawnCamera))->clears_depth[o->unknown_178[1]];
+    const bool goes_last = ptr<const Camera>(ref<addr>(original::kDrawnCamera))->clears_depth[o->section];
     const uint32_t near_first = first ? 0 : 0xffff - uint16_t(distance), mixed = goes_last ? Last : Mixed;
     const ObjectView& view = view_of(o);
     const Drawable* const d = ptr<const Drawable>(view.mesh->drawable);
@@ -142,7 +143,7 @@ void sort_groups(GraphicObject* o, uint32_t, uint32_t, uint32_t distance) {
                 ref<uint8_t>(kMaskFlags) |= 2;
                 ref<uint8_t>(kPictureNeeds) |= 0x10;
             }
-            return once(is_done, Late, m->unknown_35 == 1 ? kDrawWaving1 : m->unknown_35 == 2 ? kDrawWaving2 : kDrawWaving);
+            return once(is_done, Late, m->ripple_kind == 1 ? kDrawWaving1 : m->ripple_kind == 2 ? kDrawWaving2 : kDrawWaving);
         case 10: add(Single, i, near_first, 0); return true;
         case 14: case 15: return once(is_done, mixed, kDrawMixed);
         case 20: case 21: return !is_done && once(is_done, mixed, kDrawTwice);
@@ -228,9 +229,8 @@ void draw_mixed_object(GraphicObject* o) {
         if (fades(kind_of(m, 0))) a = faded(a, o);
         return m->blend == 2 ? times(a, ref<float>(kAlphaOfBlend2)) : m->blend == 3 ? times(a, ref<float>(kAlphaOfBlend3)) : a;
     };
-    // Two objects of one level lie on the wall behind them. What tells them apart lies behind the object, where only some of them have it.
-    const uint32_t which = ref<uint32_t>(guest::to_guest(o) + 0x19a);
-    const bool on_wall = which == 0x7a3a7f2 || which == 0x8b9b605;
+    const uint32_t shape = geometry_id(o);
+    const bool on_wall = shape == 0x7a3a7f2 || shape == 0x8b9b605; // these two lie on the wall behind them
     const auto draw = [&](const DrawGroup* g, uint32_t i) {
         constexpr addr kBiasKnown = 0x4ab6b74;
         const bool closer = on_wall && i == 1;
@@ -291,8 +291,8 @@ template <class Alpha> void draw_sorted(addr list, addr count, const Alpha& alph
         const port::Temporary<ShaderKey> key;
         begin(o, d, &*key);
         add_material_to_key(m, &*key);
-        if (const addr buffer = d->vertices->buffer; std::exchange(s->unknown_00, buffer) != buffer) device::use_vertices(buffer, stride_of(d->form));
-        if (d->indices) if (const addr buffer = d->indices->buffer; std::exchange(s->unknown_04, buffer) != buffer) device::use_indices(buffer);
+        if (const addr buffer = d->vertices->buffer; std::exchange(s->used_vertices, buffer) != buffer) device::use_vertices(buffer, stride_of(d->form));
+        if (d->indices) if (const addr buffer = d->indices->buffer; std::exchange(s->used_indices, buffer) != buffer) device::use_indices(buffer);
         start_mask();
         mark_section(o, m);
         for (uint32_t part = 0, parts = times_drawn(m); part < parts; ++part) {
@@ -323,10 +323,10 @@ void draw_shadow_of(GraphicObject* o) {
     if (!mesh->drawable) return;
     Mesh* const shadow = ptr<Mesh>(mesh->next);
     if (!shadow) {
-        if (o->unknown_1c & kFlatShadow) original::draw_flat_shadow(o);
+        if (o->look & kFlatShadow) original::draw_flat_shadow(o);
         return;
     }
-    if (!(shadow->flags & Mesh::Shadow) || !(o->unknown_1c & kDrawsShadow)) return;
+    if (!(shadow->flags & Mesh::Shadow) || !(o->look & kDrawsShadow)) return;
     const port::Temporary<Vector> direction;
     shadow_direction(&*direction, o);
     if (!has_part(shadow, Mesh::Part9)) original::create_shadow_sides(shadow);

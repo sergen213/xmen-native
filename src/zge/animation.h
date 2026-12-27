@@ -90,7 +90,7 @@ struct Playing {
     float start, end;
     float remove_at;
     float blend_from, blend_to;                         // when its weight grows from 0 to 1
-    float unknown_14, unknown_18;
+    float out_from, out_to;                             // when it would grow back to 0: always behind the end
     float weight;
     uint32_t id;
     Ptr<AnimationListener> listener;

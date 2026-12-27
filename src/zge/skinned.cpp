@@ -279,9 +279,9 @@ void draw_mask_of_group(Drawable* d, DrawGroup* g, const MaterialSet* set, uint3
     Material* const m = material_of(set, g);
     if (!g->indices || !(m->look & Material::InMask)) return;
     add_material_to_key(m, key);
-    key->kind = (key->kind & ~kUnknown) | (o->unknown_04[0] << 22 & kUnknown);
+    key->kind = (key->kind & ~kUnknown) | (o->draw_flags << 22 & kUnknown);
     const ObjectView& view = view_of(o);
-    if (!use_and_draw(m, 0, key->kind, key->vertices, uint8_t(o->unknown_1c >> 20), view.alpha[0], view.alpha[1], view.alpha[2], 0)) return;
+    if (!use_and_draw(m, 0, key->kind, key->vertices, uint8_t(o->look >> 20), view.alpha[0], view.alpha[1], view.alpha[2], 0)) return;
     const SavedConstants saved(kMoves, 24);
     d->draw_skinned(g);
 }
@@ -353,10 +353,10 @@ void draw_sled(GraphicObject* o) {
         if (d->indices) device::use_indices(d->indices->buffer);
         each_group([&](const DrawGroup* g, Material* m) {
             add_material_to_key(m, &*key);
-            device::set_state(kStencilReference, o->unknown_178[1] << 1 | (m->look & 0x8000 ? 0x20 : 0));
+            device::set_state(kStencilReference, o->section << 1 | (m->look & 0x8000 ? 0x20 : 0));
             for (uint32_t part = 0, count = m->kinds ? m->kinds->count : 1; part < count; ++part) {
-                key->kind = (key->kind & ~kOnlyForSkins) | (o->unknown_04[0] << 22 & kOnlyForSkins);
-                if (use_and_draw(m, part, key->kind, key->vertices, uint8_t(o->unknown_1c >> 20), view.alpha[0], view.alpha[1], view.alpha[2], 0)) d->draw(g);
+                key->kind = (key->kind & ~kOnlyForSkins) | (o->draw_flags << 22 & kOnlyForSkins);
+                if (use_and_draw(m, part, key->kind, key->vertices, uint8_t(o->look >> 20), view.alpha[0], view.alpha[1], view.alpha[2], 0)) d->draw(g);
             }
         });
     }

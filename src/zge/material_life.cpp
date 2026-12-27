@@ -160,9 +160,9 @@ Material* copy(const Material* from) {
     copy_matrices(from, m);
     return m;
 }
-void set_haze_of_blend_2(float v) { ref<float>(0x85d214) = v; }
-void set_haze(float v) { ref<float>(0x85d218) = v; }
-void set_haze_of_blend_3(float v) { ref<float>(0x85d21c) = v; }
+void set_added_particles(float v) { ref<float>(0x85d214) = v; }
+void set_merged_particles(float v) { ref<float>(0x85d218) = v; }
+void set_subtracted_particles(float v) { ref<float>(0x85d21c) = v; }
 
 // For pictures in front of everything: menus, texts.
 void set_flat_states() {

@@ -49,7 +49,7 @@ struct Material {
     float shine_power;
     float unknown_2c;
     uint32_t look;                                       // +30, bits by Look
-    uint8_t unknown_34, unknown_35, blend, unknown_37;   // blend: see BlendOf in xbox_material.cpp
+    uint8_t glow, ripple_kind, blend, unknown_37;   // glow: with the flag Bright, 64 if the file has none. blend: see BlendOf in xbox_material.cpp
     Ptr<Matrix> matrices[2];                             // +38: of the first two textures
     float scale_u[2], scale_v[2];
     Ptr<MaterialKinds> kinds;                            // +50
@@ -80,10 +80,10 @@ struct MaterialChange {                                  // one of five kinds
     uint8_t kind, unknown_01[15];
     union {
         struct {                                         // Pictures
-            uint8_t unknown_10, last, now;               // last: the number of the last picture
+            uint8_t picture_kind, last, now;              // last: the number of the last picture
             uint8_t unknown_13;
             float each, left, pause;
-            uint32_t mode, unknown_24, names_are_new;    // mode 1: again and again, 2: there and back; unknown_24: forwards
+            uint32_t mode, forwards, names_are_new;      // mode 1: again and again, 2: there and back
             uint32_t names[32];
             Ptr<Texture> pictures[32];                   // +ac
         } pictures;
@@ -163,9 +163,9 @@ Material* find_material_with(uint32_t texture, uint32_t index); // by the name o
 Material* find_material(const MaterialSet*, uint32_t name);
 uint16_t material_count(const MaterialSet*);
 void set_material_state(Material*, uint32_t state, uint32_t value, uint8_t layer);
-void set_haze_of_blend_2(float);                         // of flat pictures, by how their material is mixed into the picture
-void set_haze_of_blend_3(float);
-void set_haze(float);
+void set_added_particles(float);                         // of flat pictures, by how their material is mixed into the picture
+void set_subtracted_particles(float);
+void set_merged_particles(float);
 void set_flat_states();
 void drop_texture(void*);                                // one user less
 } // namespace xmn::zge

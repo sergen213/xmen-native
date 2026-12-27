@@ -390,7 +390,7 @@ Mesh* copy(Mesh* from, uint32_t flags) {
     m->unknown_48 = from->unknown_48;
     m->unknown_49 = from->unknown_49;
     m->bones = from->bones;
-    m->unknown_4c = from->unknown_4c;
+    m->group_count = from->group_count;
     m->name = from->name;
     const auto take_over = [=](uint32_t part, uint32_t own) { flags & own ? copy_part(from, m, part, flags) : share_part(from, m, part); };
     take_over(Mesh::Positions, OwnPositions);

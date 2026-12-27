@@ -57,10 +57,10 @@ int read_common(const MaterialRecord* r, Material* m) {
     m->alpha = r->alpha;
     set_bits(m->look, Material::InFog, r->in_fog & 1);
     set_bits(m->flags, Material::Bright, r->flags & Bright);
-    m->unknown_34 = r->unknown_06;
+    m->glow = r->glow;
     set_bits(m->look, Material::PlainChrome, r->flags & PlainChrome);
     set_bits(m->look, 0x8000, r->flags & OtherBit5);
-    if (m->flags & Material::Bright && !m->unknown_34) m->unknown_34 = 0x40;
+    if (m->flags & Material::Bright && !m->glow) m->glow = 0x40;
     set_bits(m->look, 0x20, r->flags & OtherBit0);
     set_bits(m->look, Material::InMask, !(r->flags & NotInMask));
     m->far = r->far;
@@ -173,7 +173,7 @@ int read_merged(const MaterialRecord* r, Material* m) {
 }
 int read_ripple(const MaterialRecord* r, Material* m) {
     const auto& p = r->rest<RipplePart>();
-    m->unknown_35 = p.unknown_04 == 1;
+    m->ripple_kind = p.unknown_04 == 1;
     const port::Temporary<WaveDescription> s;
     s->time = p.time;
     s->count = 1;

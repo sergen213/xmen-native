@@ -147,7 +147,7 @@ void watch_body(const guest::Call& c, bool after) {
     const auto& o = guest::ref<SceneObject>(c.args[0]);
     if (!after) {
         const Pose* const pose = main_pose(&o);
-        turned = guest::ref<TargetPlace>(o.unknown_44).turned || (pose && pose->changed & BonePose::Turned);
+        turned = guest::ref<TargetPlace>(o.own_data).turned || (pose && pose->changed & BonePose::Turned);
     } else if (turned) for (const Vector& row : static_cast<const Emitter*>(o.target.get())->matrix.row) port::garbage(&row.w, 4);
 }
 // The fourth numbers of a box come from the stack of box_around(); everything that puts a figure into the level hands them on.

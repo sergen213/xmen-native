@@ -100,9 +100,9 @@ constexpr port::Binding kLife[] = {
     registers<&set_material_state, At::None, At::Ecx, At::Edx, At::Eax>(0x46ce30, "zge::set_material_state"),
     function<&send_brightness>(0x46d010, "zge::send_brightness"),
     function<&set_flat_states>(0x46d150, "zge::set_flat_states"),
-    function<&set_haze_of_blend_2>(0x46d6c0, "zge::set_haze_of_blend_2"),
-    function<&set_haze>(0x46d6d0, "zge::set_haze"),
-    function<&set_haze_of_blend_3>(0x46d6e0, "zge::set_haze_of_blend_3"),
+    function<&set_added_particles>(0x46d6c0, "zge::set_added_particles"),
+    function<&set_merged_particles>(0x46d6d0, "zge::set_merged_particles"),
+    function<&set_subtracted_particles>(0x46d6e0, "zge::set_subtracted_particles"),
 };
 constexpr port::Binding kFile[] = {
     registers<&texture_of_level, At::Eax, At::Edi>(0x443410, "zge::texture_of_level"),

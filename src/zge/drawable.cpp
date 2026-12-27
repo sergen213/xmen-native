@@ -85,7 +85,7 @@ void write_indices(Drawable* d, const uint16_t* from) {
 }
 // ---- groups of triangles ----
 std::vector<uint16_t> groups_of_faces(Drawable* d, const Mesh* m) {  // one for each material
-    d->group_count = m->unknown_4c ? m->unknown_4c : 1;
+    d->group_count = m->group_count ? m->group_count : 1;
     d->groups = ptr_to(create_groups(d->group_count));
     d->index_count = m->faces * 3u;
     indices_for(d);

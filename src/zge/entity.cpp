@@ -367,7 +367,7 @@ void* Entity::unknown_11() const {
     if (placement) return placement->unknown_38.get();
     switch (kind) {
     case WithModel:
-    case WithObject: return word_14(object()->unknown_180);
+    case WithObject: return word_14(object()->values);
     case WithEmitter: return word_14(emitter()->extra);
     case WithLight: return light()->extra.get();
     default: return nullptr;
@@ -376,7 +376,7 @@ void* Entity::unknown_11() const {
 void* Entity::unknown_12() const {
     switch (kind) {
     case WithModel:
-    case WithObject: { uint8_t* const p = object()->unknown_0c.get(); return p ? word_14(field<AnyPtr>(p, 7)) : nullptr; }
+    case WithObject: { Geometry* const p = object()->geometry.get(); return p ? word_14(field<AnyPtr>(p, 7)) : nullptr; }
     case WithEmitter: { void* const p = emitter()->settings.get(); return p ? word_14(field<AnyPtr>(p, 0x1a0)) : nullptr; }
     default: return nullptr;
     }

@@ -39,7 +39,7 @@ Particle* next(const EmitterKind* k, const Particle* p) {
     return n == k->next ? nullptr : ptr<Particle>(n);
 }
 float age_of(const EmitterKind* k, const Particle* p) {
-    float age = number(k, 0x30) - p->born;
+    float age = k->clock - p->born;
     if (0 > age) age = age + kDay;
     return age;
 }
@@ -54,7 +54,7 @@ Vector turned(const Matrix& m, const Vector& v) {
     return {one(&Vector::x), one(&Vector::y), one(&Vector::z), 0};
 }
 void set3(Vector* to, float x, float y, float z) { to->x = x; to->y = y; to->z = z; }
-void* born(EmitterKind* k, float time, uint32_t depth) { return Callback<void*(EmitterKind*, uint32_t, float)>{k->start}.at_depth(depth, k, k->unknown_190, time); }
+void* born(EmitterKind* k, float time, uint32_t depth) { return Callback<void*(EmitterKind*, uint32_t, float)>{k->start}.at_depth(depth, k, k->start_context, time); }
 // The same particle once more. No mission has a kind that needs it, so it is not rewritten.
 void begin_again(EmitterKind* k, Particle* p) { port::OriginalAt<void(EmitterKind*, Particle*), port::At::None, port::At::Ebx, port::At::Eax>{0x445110}(k, p); }
 void ended(EmitterKind* k, Particle* p, uint32_t depth) { Callback<void(EmitterKind*, Particle*)>{k->end_particle}.at_depth(depth, k, p); }
@@ -71,7 +71,7 @@ Particle* new_particle(EmitterKind* k) {
 void end_particle(EmitterKind* k, Particle*) {           // always the oldest one
     k->oldest = behind(k, k->oldest);
     --k->alive;
-    --k->unknown_28;
+    --k->elements;
 }
 void end_emitter_particle(EmitterKind* k, Particle* p) {
     if (Emitter* const e = p->emitter.get(); e->users) release_emitter(e);
@@ -91,12 +91,12 @@ void make_room(EmitterKind* k) {
 
 // ---- birth -------------------------------------------------------------------------------------------------------------------------------
 void set_start(EmitterKind* k, addr f) { k->start = f; }
-void set_start_context(EmitterKind* k, uint32_t v) { k->unknown_190 = v; }
-uint32_t start_context(const EmitterKind* k) { return k->unknown_190; }
+void set_start_context(EmitterKind* k, uint32_t v) { k->start_context = v; }
+uint32_t start_context(const EmitterKind* k) { return k->start_context; }
 void random_angle(const EmitterKind* k, int16_t* to) {
     if (number(k, 0x288) == 0) { *to = 0; return; }
-    *to = int16_t(k->settings.unknown_dc);
-    *to = int16_t(*to + int32_t(random_part() * k->settings.unknown_e0 * 65536.0f));
+    *to = int16_t(k->settings.turn);
+    *to = int16_t(*to + int32_t(random_part() * k->settings.turn_spread * 65536.0f));
 }
 void random_start(const EmitterKind* k, Vector* to) {    // within the shape of the kind
     const float x = number(k, 0x214), y = number(k, 0x218), z = number(k, 0x21c);
@@ -195,8 +195,8 @@ void begin(EmitterKind* k, Birth* b, float time) {
     b->place = carried(e->matrix, b->place);
     const Vector v = turned(e->matrix, b->velocity);
     set3(&b->velocity, v.x, v.y, v.z);
-    const Vector &now = *place_of(e), &before = e->unknown_60;
-    const float inherits = k->settings.unknown_fc;
+    const Vector &now = *place_of(e), &before = e->place_before;
+    const float inherits = k->settings.inherited;
     if (inherits > kSmall) {
         const float x = float(x87(now.x) - before.x), y = float(x87(now.y) - before.y);
         const x87 long_z = x87(now.z) - before.z;
@@ -214,13 +214,13 @@ void begin(EmitterKind* k, Birth* b, float time) {
     if (time > kSmall) set3(&b->place, b->place.x + (before.x - now.x) * time, (before.y - now.y) * time + b->place.y, b->place.z + (before.z - now.z) * time);
 }
 Particle* add_particle(EmitterKind* k, const Birth* b) {
-    const float life = number(k, 0x38), own = life - random_part() * k->settings.life_varies;
+    const float life = k->lifetime, own = life - random_part() * k->settings.life_varies;
     const float part = life / own;
-    if (k->unknown_28 >= k->element_words) return nullptr;
+    if (k->elements >= k->element_words) return nullptr;
     Particle* const p = new_particle(k);
     if (!p) return nullptr;
     std::memcpy(p->place, &b->place, sizeof p->place);
-    p->born = number(k, 0x30);
+    p->born = k->clock;
     p->life = part;
     switch (k->type()) {
     case 1: case 3: case 8:
@@ -244,7 +244,7 @@ Particle* add_particle(EmitterKind* k, const Birth* b) {
         p->emitter = b->emitter;
         break;
     }
-    ++k->unknown_28;
+    ++k->elements;
     return p;
 }
 Particle* start_plain(EmitterKind* k, uint32_t, float time) {
@@ -273,7 +273,7 @@ Particle* start_emitter(EmitterKind* k, uint32_t, float time) {
 }
 Particle* start_in_a_row(EmitterKind* k, uint32_t, float) { // each one is a little older and lower than the one before
     const AlignedTemporary<Birth> b;
-    const float part = float(int32_t(k->unknown_28)) / float(int32_t(k->element_words));
+    const float part = float(int32_t(k->elements)) / float(int32_t(k->element_words));
     b->place = {0, 0 - number(k, 0x214) * part, 0, 0};
     b->velocity = {0, 0, 0, 0};
     if (const Emitter* const e = k->emitter.get(); e && k->flags & EmitterKind::Fresh) {
@@ -282,12 +282,12 @@ Particle* start_in_a_row(EmitterKind* k, uint32_t, float) { // each one is a lit
         set3(&b->velocity, v.x, v.y, v.z);
     }
     Particle* const p = add_particle(k, &*b);
-    if (p) p->born = number(k, 0x30) - number(k, 0x38) * part;
+    if (p) p->born = k->clock - k->lifetime * part;
     return p;
 }
 int32_t start_some(EmitterKind* k, uint32_t wanted) {    // how many more it should have been, -1: all began
     make_room(k);
-    uint32_t left = k->element_words - k->unknown_28;
+    uint32_t left = k->element_words - k->elements;
     if (left > wanted) left = wanted;
     while (left) {
         --left;
@@ -338,7 +338,7 @@ void axes_now(Matrix* to, const Vector* velocity, const EmitterKind* k, const Pa
     if (axis == 1) {                                     // along its way
         if (!k->emitter) return;
         if (k->named_force) {
-            const Vector* const way = port::Original<const Vector*(addr, float)>{"xmen", 0x439390, port::Convention::Cdecl}(k->named_force, float(x87(age_of(k, p)) / number(k, 0x38)));
+            const Vector* const way = port::Original<const Vector*(addr, float)>{"xmen", 0x439390, port::Convention::Cdecl}(k->named_force, float(x87(age_of(k, p)) / k->lifetime));
             set3(&z, way->x, way->y, way->z);
         } else {
             const Vector& nowhere = ref<Vector>(kNowhere);
@@ -442,7 +442,7 @@ void bounce_within_box(EmitterKind* k, void*) {          // that is, within the 
 }
 void follow_path(EmitterKind* k, void* path) {
     for (Particle* p = oldest(k); p; p = next(k, p)) {
-        const Vector* const at = port::Original<const Vector*(void*, float)>{"xmen", 0x4391c0, port::Convention::Cdecl}(path, float(x87(age_of(k, p)) / number(k, 0x38)));
+        const Vector* const at = port::Original<const Vector*(void*, float)>{"xmen", 0x4391c0, port::Convention::Cdecl}(path, float(x87(age_of(k, p)) / k->lifetime));
         std::memcpy(p->place, at, sizeof p->place);
     }
 }
@@ -450,8 +450,8 @@ void follow_path(EmitterKind* k, void* path) {
 // ---- every frame -------------------------------------------------------------------------------------------------------------------------
 void step_kind(EmitterKind* k) {
     constexpr uint32_t kBirth = 32, kEnd = 28;
-    const float seconds = number(k, 0x188) * ref<float>(kSpeed) * ref<float>(kSeconds);
-    float& now = number(k, 0x30);
+    const float seconds = k->speed * ref<float>(kSpeed) * ref<float>(kSeconds);
+    float& now = k->clock;
     now = now + seconds;
     if (now > kDay) now = now - kDay;
     const char* const text = reinterpret_cast<const char*>(k->settings.unknown_1c);
@@ -460,19 +460,19 @@ void step_kind(EmitterKind* k) {
         while (Particle* const p = oldest(k)) ended(k, p, kEnd);
         k->flags &= ~kKillAll;
     } else {
-        for (Particle* p; (p = oldest(k)) && age_of(k, p) + kNearlyStep >= number(k, 0x38);) k->flags & EmitterKind::BeginsAgain ? begin_again(k, p) : ended(k, p, kEnd);
+        for (Particle* p; (p = oldest(k)) && age_of(k, p) + kNearlyStep >= k->lifetime;) k->flags & EmitterKind::BeginsAgain ? begin_again(k, p) : ended(k, p, kEnd);
     }
     const auto begin_new_ones = [&] {
         const uint32_t type = uint32_t(k->type());
         if (type == 4 || type == 5 || type == 7 || type == 8) { // all at once
-            for (uint32_t left = k->element_words - k->unknown_28; left && born(k, 0, kBirth); --left) {}
-            if (k->flags & EmitterKind::unknown_100) k->flags &= ~uint32_t(EmitterKind::Visible);
+            for (uint32_t left = k->element_words - k->elements; left && born(k, 0, kBirth); --left) {}
+            if (k->flags & EmitterKind::WarmsUp) k->flags &= ~uint32_t(EmitterKind::Visible);
             return;
         }
-        float& rest = number(k, 0x180);                  // of a particle
-        if (k->flags & EmitterKind::unknown_100) {       // as if it had been running for long
-            k->flags &= ~uint32_t(EmitterKind::unknown_100);
-            while (k->unknown_28 < k->element_words) {
+        float& rest = k->birth_rest;                  // of a particle
+        if (k->flags & EmitterKind::WarmsUp) {       // as if it had been running for long
+            k->flags &= ~uint32_t(EmitterKind::WarmsUp);
+            while (k->elements < k->element_words) {
                 const float due = k->settings.births * kStep + rest;
                 const int32_t count = int32_t(due);
                 rest = due - float(count);
@@ -486,10 +486,10 @@ void step_kind(EmitterKind* k) {
         if (pause > 0) {
             rest = rest - seconds;
             if (0 > rest) {
-                number(k, 0x184) = 1.0f - random_part() * pause;
+                k->birth_factor = 1.0f - random_part() * pause;
                 rest = pause;
             }
-            due = number(k, 0x184) * due;
+            due = k->birth_factor * due;
         }
         const float all = rest + due;
         const int32_t count = int32_t(all);
@@ -498,10 +498,10 @@ void step_kind(EmitterKind* k) {
         float time = 0;
         for (int32_t left = count; left && born(k, time, kBirth); --left) time = part + time;
     };
-    if (!(k->flags & EmitterKind::EndsWhenEmpty) && k->flags & EmitterKind::Visible && material_moves(k) && (k->last_frame == ref<uint32_t>(kFrame) || k->flags & EmitterKind::unknown_8000)) {
+    if (!(k->flags & EmitterKind::EndsWhenEmpty) && k->flags & EmitterKind::Visible && material_moves(k) && (k->last_frame == ref<uint32_t>(kFrame) || k->flags & EmitterKind::RunsUnseen)) {
         begin_new_ones();
         if (Emitter* const e = k->emitter.get()) {
-            std::memcpy(&e->unknown_60, place_of(e), 12);
+            std::memcpy(&e->place_before, place_of(e), 12);
             e->flags &= uint8_t(~2u);
         }
     }
@@ -545,14 +545,14 @@ int draw_emitter(Emitter* e) {
     const auto f = [at](uint32_t offset) -> float& { return ref<float>(at + offset); };
     if (!(e->flags & 1)) return 0;                       // not shown
     if (!(e->flags & 0x20)) {
-        if (!e->zone) e->zone = ptr_to(zone_at(&e->unknown_80));
+        if (!e->zone) e->zone = ptr_to(zone_at(&e->place));
         if (const addr zone = e->zone.value; zone && ref<uint32_t>(view + 0x18)) {
             const uint32_t i = ref<uint32_t>(kLookIndex);
             if (ref<uint32_t>(zone + i * 4 + 4) == ref<uint32_t>(kLook + i * 4) || ref<uint8_t>(zone + 0xc) & 0x10) return 0;
         }
-        if (port::Original<uint32_t(addr, const Vector*)>{"xmen", 0x45c850, port::Convention::Cdecl}(view, &e->unknown_80) & 1) return 0;
+        if (port::Original<uint32_t(addr, const Vector*)>{"xmen", 0x45c850, port::Convention::Cdecl}(view, &e->place) & 1) return 0;
         ref<uint32_t>(view + 0x180) |= 1;
-        e->unknown_70 = carried(ref<Matrix>(view + 0x80), e->unknown_80);
+        e->place_in_view = carried(ref<Matrix>(view + 0x80), e->place);
         const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
         const float shift = f(8) + f(0x8c), most = ref<float>(kLargestShift), z = f(0x78) - (shift > most ? most : shift);
         if (z > 0) return 0;
@@ -567,7 +567,7 @@ int draw_emitter(Emitter* e) {
     }
     auto* const k = static_cast<EmitterKind*>(e->settings.get());
     k->last_frame = ref<uint32_t>(kFrame);
-    if (!k->unknown_28) return 0;
+    if (!k->elements) return 0;
     port::OriginalAt<void(Emitter*, uint32_t), port::At::None, port::At::Eax, port::At::Stack>{0x470800}(e, ref<uint32_t>(0x4aa9a10));
     return 1;
 }
@@ -585,11 +585,11 @@ void set_programs(EmitterKind* k) {
     k->end_particle = kPrograms[type].end;
     k->update = kPrograms[type].update;
     k->draw = kPrograms[type].draw;
-    k->unknown_190 = 0;
-    if (type == 6) k->flags |= EmitterKind::unknown_8000;
+    k->start_context = 0;
+    if (type == 6) k->flags |= EmitterKind::RunsUnseen;
     if (type >= 7) {
-        k->flags = (k->flags & ~uint32_t(EmitterKind::Fresh)) | EmitterKind::unknown_100;
-        k->unknown_188 = 0;                              // their time stands still
+        k->flags = (k->flags & ~uint32_t(EmitterKind::Fresh)) | EmitterKind::WarmsUp;
+        k->speed = 0;                              // their time stands still
     }
 }
 } // namespace xmn::zge

@@ -34,7 +34,7 @@ struct Mesh {
     addr parts_0a[13];                                   // see part()
     addr next;                                           // drawn or used with this one
     uint16_t vertices, faces, slots;
-    uint8_t unknown_48, unknown_49, bones, unknown_4b, unknown_4c;
+    uint8_t unknown_48, unknown_49, bones, unknown_4b, group_count;
     uint16_t flags;
     uint32_t checksum;
     addr face_normals;                                   // the values themselves
