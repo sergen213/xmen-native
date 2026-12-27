@@ -44,6 +44,8 @@ function directly and the entry disappears.
     control word of the original in force while a new function runs, so the processor rounds as it did: to 24 bits on the main thread once the
     graphics device exists (Direct3D 9 sets that), to 53 bits before that and on the loading thread. Never let the compiler fold such a formula:
     constants come from variables of type `float` or `double`, as in the original's data.
+  - Write a constant as what it is (`1 / 480.0f`) or with nine digits: seven, as many listings print, can name the neighbour.
+    `tools/port_floats.py .local/game/X-Men/Xmen.exe src/...` finds such decimals.
   - `fsin`, `fcos`, `fpatan`, `fsqrt`, `rsqrtss` and `rcpss` need the instruction itself: `zge/math.h`. No `-ffast-math`, no fused multiply-add.
 - **Order** of random numbers, allocations and calls is behaviour.
 - **Whole numbers** wrap around: use unsigned types where the original overflows.
