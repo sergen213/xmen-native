@@ -1,7 +1,7 @@
 #pragma once
 // The only way from the rewritten engine to the graphics card. Today it calls the Direct3D 9 device of the original program through its
 // table; a renderer without COM has to replace device.cpp alone. Numbers of states, formats and primitives are those of Direct3D 9.
-#include <cstdint>
+#include "runtime/guest.h"
 
 namespace xmn::zge {
 struct Matrix;
@@ -18,6 +18,14 @@ bool clear(uint32_t targets, uint32_t colour);          // the whole target; dep
 bool show();                                            // the finished picture
 void end_scene();
 void set_viewport(const Viewport&);
+Viewport viewport();
+void set_transform(uint32_t type, const Matrix*);      // of the fixed pipeline; the matrix lies in guest memory
+bool create_vertex_shader(guest::addr code, guest::addr* shader); // false if it fails; everything lies in guest memory
+bool create_pixel_shader(guest::addr code, guest::addr* shader);
+bool create_vertex_declaration(guest::addr elements, guest::addr* declaration);
+void set_vertex_shader(guest::addr);
+void set_pixel_shader(guest::addr);
+void set_vertex_declaration(guest::addr);
 void set_vertex_constants(uint32_t first, const Vector*, uint32_t count);
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
 } // namespace device

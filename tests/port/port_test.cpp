@@ -1,5 +1,6 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
 #include "port/frame.h"
+#include "port/device_calls.h"
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
@@ -652,5 +653,110 @@ TEST_F(Compare, OnlyTheOriginalOfAFunctionThatIsLeftOutRuns) {
         EXPECT_EQ(after.compared, before.compared);
         EXPECT_TRUE(report_line("left_out_and_watched").empty());
     }
+}
+
+// ---- calls of the Direct3D device ------------------------------------------------------------------------------------------------
+struct Reached { std::string name; std::vector<uint32_t> words; bool operator==(const Reached&) const = default; };
+std::vector<Reached> g_reached;                            // what the device really got
+template <uint32_t Arguments, uint32_t Pointer = 99> void real_call(Call& c) {
+    Reached r{c.name, {c.args + 1, c.args + 1 + Arguments}};
+    if constexpr (Pointer < Arguments) {
+        const uint32_t* const data = ptr<uint32_t>(r.words[Pointer]);
+        r.words[Pointer] = 0;
+        r.words.insert(r.words.end(), data, data + c.args[3] * 4);
+    }
+    g_reached.push_back(r);
+    c.r.eax = 0;
+}
+struct Device {
+    addr table = alloc(119 * 4), object = alloc(16), place = alloc(4);
+    Device() {
+        for (uint32_t i = 0; i < 119; ++i) ref<addr>(table + i * 4) = make_thunk("Unexpected", &real_call<0>, 4);
+        ref<addr>(table + 17 * 4) = make_thunk("Present", &real_call<4>, 20);
+        ref<addr>(table + 57 * 4) = make_thunk("SetRenderState", &real_call<2>, 12);
+        ref<addr>(table + 81 * 4) = make_thunk("DrawPrimitive", &real_call<3>, 16);
+        ref<addr>(table + 94 * 4) = make_thunk("SetVertexShaderConstantF", &real_call<3, 1>, 16);
+        ref<addr>(object) = table;
+        ref<addr>(place) = object;
+        port::compare_device_calls(place);
+        g_reached.clear();
+    }
+    ~Device() { port::compare_device_calls(0); }
+};
+struct Told { uint32_t slot; std::vector<uint32_t> arguments; };
+addr g_device_place;
+// push the arguments; mov eax,[place]; push eax; mov ecx,[eax]; call [ecx+slot*4] for each; then mov eax,1; ret
+addr tells(const Device& d, const std::vector<Told>& calls) {
+    std::vector<uint8_t> b;
+    const auto word = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back(uint8_t(v >> i * 8)); };
+    for (const Told& t : calls) {
+        for (size_t i = t.arguments.size(); i-- > 0;) { b.push_back(0x68); word(t.arguments[i]); }
+        b.push_back(0xa1); word(d.place);
+        for (const uint8_t v : {0x50, 0x8b, 0x08, 0xff, 0x91}) b.push_back(v);
+        word(t.slot * 4);
+    }
+    for (const uint8_t v : {0xb8, 1, 0, 0, 0, 0xc3}) b.push_back(v);
+    const addr a = alloc_code(b.size());
+    std::memcpy(ptr(a), b.data(), b.size());
+    g_device_place = d.place;
+    return a;
+}
+template <class... A> void tell_device(uint32_t slot, A... a) {
+    const addr device = ref<addr>(g_device_place);
+    port::Original<uint32_t(addr, A...)>::call(ref<addr>(ref<addr>(device) + slot * 4), Convention::Stdcall, device, a...);
+}
+addr g_numbers;                                            // four floats, and the same ones at another place
+int tells_the_same(int*) { tell_device(57, 7u, 1u); tell_device(94, 4u, g_numbers + 16, 1u); tell_device(81, 4u, 0u, 2u); return 1; }
+int tells_wrong_value(int*) { tell_device(57, 7u, 2u); tell_device(94, 4u, g_numbers, 1u); tell_device(81, 4u, 0u, 2u); return 1; }
+int tells_too_little(int*) { tell_device(57, 7u, 1u); tell_device(94, 4u, g_numbers, 1u); return 1; }
+int tells_too_much(int*) { tells_the_same(nullptr); tell_device(57, 7u, 1u); return 1; }
+int tells_in_wrong_order(int*) { tell_device(94, 4u, g_numbers, 1u); tell_device(57, 7u, 1u); tell_device(81, 4u, 0u, 2u); return 1; }
+int tells_wrong_constant(int*) { tell_device(57, 7u, 1u); tell_device(94, 4u, g_numbers + 4, 1u); tell_device(81, 4u, 0u, 2u); return 1; }
+TEST_F(Compare, CallsOfTheDevice) {
+    const Device d;
+    g_numbers = alloc(32);
+    for (uint32_t i = 0; i < 8; ++i) ref<uint32_t>(g_numbers + i * 4) = 100 + i % 4;
+    const auto original = [&] { return tells(d, {{57, {7, 1}}, {94, {4, g_numbers, 1}}, {81, {4, 0, 2}}}); };
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    const std::vector<Reached> once{{"SetRenderState", {7, 1}}, {"SetVertexShaderConstantF", {4, 0, 1, 100, 101, 102, 103}}, {"DrawPrimitive", {4, 0, 2}}};
+    const uint64_t before = port::report().device_calls;
+    const Counts c = compare<&tells_the_same>(original(), use); // the constants lie at another place
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_reached, once);                            // the calls of the original, once
+    EXPECT_EQ(port::report().device_calls, before + 3);
+    EXPECT_EQ(ref<addr>(d.object), d.table);
+    for (const auto& wrong : {+[](addr f, const std::function<void(addr)>& u) { return compare<&tells_wrong_value>(f, u); }, +[](addr f, const std::function<void(addr)>& u) { return compare<&tells_too_little>(f, u); },
+             +[](addr f, const std::function<void(addr)>& u) { return compare<&tells_too_much>(f, u); }, +[](addr f, const std::function<void(addr)>& u) { return compare<&tells_in_wrong_order>(f, u); },
+             +[](addr f, const std::function<void(addr)>& u) { return compare<&tells_wrong_constant>(f, u); }}) {
+        g_reached.clear();
+        EXPECT_EQ(wrong(original(), use).different, 1u);
+        EXPECT_EQ(g_reached, once);                        // the mistake does not reach the device
+    }
+}
+int tells_and_shows(int*) { tell_device(57, 7u, 1u); tell_device(17, 0u, 0u, 0u, 0u); tell_device(57, 8u, 1u); return 1; }
+TEST_F(Compare, OtherCallsOfTheDeviceEndTheComparison) {
+    const Device d;
+    const Counts c = compare<&tells_and_shows>(tells(d, {{57, {7, 1}}, {17, {0, 0, 0, 0}}, {57, {8, 1}}}), [](addr f) { thiscall(f, alloc(64)); });
+    EXPECT_EQ(c.compared, 0u);
+    EXPECT_EQ(g_reached, (std::vector<Reached>{{"SetRenderState", {7, 1}}, {"Present", {0, 0, 0, 0}}, {"SetRenderState", {8, 1}}})); // nothing lost, nothing twice
+}
+int tells_a_set_word(int*) { tell_device(57, 7u, 0u); return 1; }
+int tells_a_wrong_state(int*) { tell_device(57, 9u, 0u); return 1; }
+TEST_F(Compare, GarbageInCallsOfTheDevice) {
+    const Device d;
+    // push dword [esp-64]; push 7; mov eax,[place]; push eax; mov ecx,[eax]; call [ecx+57*4]; mov eax,1; ret: the value is what the stack holds
+    const auto original = [&] {
+        const addr f = alloc_code(64);
+        const uint8_t b[] = {0xff, 0x74, 0x24, 0xc0, 0x6a, 0x07, 0xa1, 0, 0, 0, 0, 0x50, 0x8b, 0x08, 0xff, 0x91, 0xe4, 0, 0, 0, 0xb8, 1, 0, 0, 0, 0xc3};
+        std::memcpy(ptr(f), b, sizeof b);
+        std::memcpy(ptr(f + 7), &d.place, 4);
+        g_device_place = d.place;
+        return f;
+    };
+    const addr leave = code({0xc7, 0x44, 0x24, 0xc0, 0x2a, 0, 0, 0, 0xc3}); // mov dword [esp-64],42; ret
+    const auto use = [&](addr f) { const addr object = alloc(64); thiscall(leave, object); thiscall(f, object); };
+    EXPECT_EQ(compare<&tells_a_set_word>(original(), use).different, 0u);
+    EXPECT_EQ(compare<&tells_a_wrong_state>(original(), use).different, 1u);
 }
 } // namespace

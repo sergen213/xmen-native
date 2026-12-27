@@ -21,9 +21,7 @@ template <class T> T& global(guest::addr a) { return guest::ref<T>(a); }
 struct Cells {
     float material_rate;                          // replaces 0x4bdf174 in 0x43e0e6
     float detail_scale;                           // factor on the distance that chooses the level of detail
-    float canvas_width, canvas_height;
     float centre_shift;                           // of the interface, against the 600 units of the original
-    float key_at_x[4], key_at_y[2], key_x[4];     // names of keys in the pause screens; see plan_interface
     uint32_t zero;
     uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films
 };

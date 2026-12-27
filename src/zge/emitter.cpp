@@ -4,6 +4,7 @@
 #include "zge/frame.h"
 #include "zge/level.h"
 #include "zge/level_grid.h"
+#include "zge/material.h"
 #include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/original.h"
@@ -21,7 +22,7 @@ namespace {
 constexpr addr kReady = 0x49cf080, kEmitters = 0x49cf084, kKinds = 0x49cf088, kForces = 0x49cf08c, kCalls = 0x49cf090, kTimed = 0x49cf094, kUpdateCall = 0x49cf098, kDrawCall = 0x49cf09c;
 constexpr addr kEmitterRead = 0x49cf0a0, kFrame = 0x49cf0a4, kWanted = 0x49cf0a8, kIndex = 0x49cf0ac, kFoundEmitter = 0x49cf0b0, kFoundKind = 0x49cf0b4, kSpeed = 0x49cf058, kSteps = 0x49cf07c, kSeconds = 0x4aaf4b0;
 constexpr addr kSizes = 0x49cf048, kSpare = 0x49cf05c, kParticleBytes = 0x49cf044, kCopies = 0x4ab6b40, kNamedForces = 0x49ce210, kMaterialRead = 0x4a56890, kNamesWanted = 0x8bb404, kTypeNames = 0x4abfec8;
-constexpr addr kUpdateList = 0x49c5674, kDrawList = 0x49c55f4, kView = 0x4bdf408, kUnitMatrix = 0x85cee0, kSource = 0x7fa9e0, kTextures = 0x4a9cea4;
+constexpr addr kUpdateList = 0x49c5674, kDrawList = 0x49c55f4, kView = 0x4bdf408, kUnitMatrix = 0x85cee0, kSource = 0x7fa9e0;
 constexpr uint32_t kParticle = 0x34, kSizeCount = 4, kSizeStep = 0x400, kFixed = 0xffffffff, kMostParticles = 1001;
 constexpr float kLeastLife = 0.05f, kStepsPerSecond = 60;
 enum Type : uint32_t { Billboard, Poly, Spark, OfGeometry, OfEmitters = 6, FixedBillboard = 7, FixedGeometry = 8 };
@@ -604,10 +605,7 @@ int clear_emitters() {
 // ---- what a level holds, at its end ------------------------------------------------------------------------------------------------------
 void release_texture(void* texture) {
     remove(level_grid()->unknown_64.get(), texture);
-    if (--users_of_material(texture)) return;
-    port::OriginalAt<void(void*), port::At::None, port::At::Esi>{0x4805a0}(texture);
-    ref<uint8_t>(guest::to_guest(texture)) = 0;
-    give_back(pool(kTextures), texture);
+    drop_texture(texture);
 }
 namespace {
 template <class F> void release_list(Ptr<PointerArray>* list, F release_one) { // each one leaves the list by itself

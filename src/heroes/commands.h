@@ -4,13 +4,14 @@
 #include "heroes/objects.h"
 
 namespace xmn::heroes {
+struct GameCamera;
 struct Hero;
 struct Mover;
 struct Player {
     uint32_t unknown_00;
     uint8_t pad, unknown_05[0xcf];                 // number of the controller
     Ptr<Hero> hero;                                // d4
-    Ptr<uint8_t> view;
+    Ptr<GameCamera> view;
 };
 static_assert(offsetof(Player, hero) == 0xd4);
 

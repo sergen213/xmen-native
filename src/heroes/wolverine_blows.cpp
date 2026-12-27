@@ -206,7 +206,7 @@ uint32_t WolverineCommands::choose_next_blow() {
     constexpr uint32_t kTenHits = 0x46381, kMostHits = 5, kSimple = 4, kQuickBlows = 2, kHeavyBlows = 3;
     interrupted = 0;
     if (unknown_8f4) {
-        pop_camera(hero->player->view.get());
+        hero->player->view->pop();
         unknown_8f4 = 0;
     }
     if (unknown_815) {
@@ -282,7 +282,7 @@ void WolverineCommands::leave_attack(uint32_t level, const Doing* next) {
         r.only_victim = 0;
         r.unknown_44 = 0;
         if (unknown_8f4) {
-            pop_camera(hero->player->view.get());
+            hero->player->view->pop();
             unknown_8f4 = 0;
         }
         at<float>(mover.get(), 0x59c) = kUsualTurning;

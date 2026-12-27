@@ -138,3 +138,23 @@ Some rays differ by more. The worst six of each probe are logged; what they show
 ## Still to be done
 The nine missions above, areas, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along
 surfaces (0x711090, to be rewritten as code of the game), and the change of the game code to `physics.h`.
+
+## What the game still asks of Havok, 27 December 2026
+816 functions of Havok (199 KB) run in missions 1 to 24. The game enters them at **155** places: 130 are called by rewritten code (the
+`physics_original.h` of each module), 46 by game code that is still original (21 by both). When these 155 are answered by code of ours, nothing of Havok
+runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e80 besides.
+
+| Group | Entries | How |
+|---|---:|---|
+| Shapes, convex points | 24 | own small objects; `src/physics` builds them already (`shapes.cpp` reads Havok's) |
+| Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
+| World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
+| Areas | 11 | boxes in Jolt's broad phase, own lists, and the triggers that casts tell (see docs/physics.md) |
+| Questions to the world | 4 | rays and casts answered; find_contacts 0x6f9060 and collect_touched 0x6f9210 not yet |
+| Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
+| Filter, collectors, rotations | 14 | small |
+| Arrays, maps, memory, files | 22 | our own containers; physics files are read by `shape_file.cpp` |
+
+Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
+2. find_contacts, collect_touched and areas in Jolt, strict check as for casts. 3. Own shape and body objects, then the step with contact events and sleep.
+4. The twin and `src/havok` go away.

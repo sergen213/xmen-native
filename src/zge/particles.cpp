@@ -132,11 +132,64 @@ void random_start(const EmitterKind* k, Vector* to) {    // within the shape of 
     default: *to = {0, 0, 0, 0};
     }
 }
+namespace {
+uint16_t about(int16_t middle, int16_t spread) {         // an angle
+    uint16_t angle = uint16_t(middle + spread);
+    if (spread) angle = uint16_t(angle - int16_t(next_random() % 0xffff) % (spread * 2));
+    return angle;
+}
+struct Direction { float cosine, sine; };
+Direction direction(uint16_t angle) {
+    const float a = float(x87(int16_t(angle)) * 9.5873799e-05f);
+    return {float(cosine(a)), float(sine(a))};
+}
+} // namespace
+void first_velocity(const EmitterKind* k, Vector* v) {   // v: where it begins, for the kinds that fly away from the middle
+    const float speed = ((random_part() * 2.0f - 1.0f) * number(k, 0x244) - 1.0f) * k->settings.speed;
+    const auto length = [](const Vector& a) { return float(square_root(x87(a.z) * a.z + x87(a.y) * a.y + x87(a.x) * a.x)); };
+    if (k->settings.start_kind == 2) {
+        const float long_ = length(*v);
+        if (0 >= long_) normalize(v, v);
+        else {
+            const float part = 1.0f / long_;
+            set3(v, v->x * part, part * v->y, v->z * part);
+        }
+        const float back = 0 - speed;
+        set3(v, v->x * back, back * v->y, v->z * back);
+        return;
+    }
+    if (k->settings.start_kind == 3) {                   // away from the sides that it touches; the speed is not used
+        const auto side = [&](float at, uint32_t size) {
+            const float half = float(x87(number(k, size)) * 0.5f);
+            return x87(half) - 1e-5f > absolute(x87(at)) ? 0 : at;
+        };
+        const Vector away{side(v->x, 0x214), side(v->y, 0x218), side(v->z, 0x21c), 0};
+        const float long_ = length(away);
+        if (0 >= long_) normalize(v, &away);
+        else {
+            const float part = 1.0f / long_;
+            set3(v, part * away.x, part * away.y, part * away.z);
+        }
+    } else set3(v, 0, speed, 0);
+    const auto angle = [k](uint32_t at) { return ref<int16_t>(guest::to_guest(k) + at); };
+    if (const uint16_t a = about(angle(0x22c), angle(0x22e))) {
+        const auto [c, s] = direction(a);
+        const float x = v->x, y = v->y;
+        v->x = c * x - s * y;
+        v->y = c * y + s * x;
+    }
+    if (const uint16_t a = about(angle(0x230), angle(0x232))) {
+        const auto [c, s] = direction(a);
+        const float x = v->x, z = v->z;
+        v->x = c * x + s * z;
+        v->z = (0 - s * x) + c * z;
+    }
+}
 // time: how much of the frame has gone by, so that a moving emitter leaves no gaps.
 void begin(EmitterKind* k, Birth* b, float time) {
     random_start(k, &b->place);
     set3(&b->velocity, b->place.x, b->place.y, b->place.z);
-    port::Original<void(EmitterKind*, Vector*)>{"xmen", 0x4437c0, port::Convention::Cdecl}(k, &b->velocity);
+    first_velocity(k, &b->velocity);
     Emitter* const e = k->emitter.get();
     if (!(k->flags & EmitterKind::Fresh) || !e) return;
     b->place = carried(e->matrix, b->place);
