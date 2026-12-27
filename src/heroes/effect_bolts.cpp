@@ -359,8 +359,8 @@ void BeamElement::find_all_targets() {
 }
 void BeamElement::place_picture(EffectOfElement* picture, EffectElement* target, const Vector& from, const Vector& to) {
     constexpr uint32_t kTransform = 4, kNormal = 0x165b2f1;
-    const port::Temporary<Matrix> m;
-    const port::Temporary<Vector> up;
+    const StackObject<Matrix> m;
+    const StackObject<Vector> up;
     const auto stand = [&] {
         picture->place.row[0] = m->row[0];
         picture->place.row[1] = m->row[1];
@@ -415,7 +415,7 @@ void BeamElement::update(float seconds) {
             unknown_44e8b0(pictures[i].get(), guest::ref<uint32_t>(shared + 0x10));
         }
     }
-    const port::Temporary<Vector> from, to;
+    const StackObject<Vector> from, to;
     for (uint32_t i = 0; i < target_count; ++i) {
         EffectElement* const target = targets[i]->element.get();
         if (!target) continue;
@@ -600,7 +600,7 @@ LightningStrip* LightningElement::start_bolt(const void* definition, uint32_t pi
     if (!target_count && !on_bones) return nullptr;
     uint32_t from = 0, to = 0;
     Vector way{};
-    const port::Temporary<Vector> first, second;
+    const StackObject<Vector> first, second;
     if (on_bones) {
         void* const holder = effect()->holder.get();
         if (!holder) return nullptr;

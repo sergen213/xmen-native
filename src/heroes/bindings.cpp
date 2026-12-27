@@ -11,6 +11,7 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "heroes/original_cameras.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scene_files.h"
 #include "heroes/targets.h"
@@ -1773,6 +1774,101 @@ constexpr port::Binding kEffectDefinitions[] = {
     method<zge::plain<&CommandLine::run>>(0x5c0c30, "heroes::CommandLine::run"),
 };
 
+constexpr port::Binding kCameras[] = {
+    method<zge::plain<&GameCamera::follow>>(0x5c0d50, "heroes::GameCamera::follow"),
+    method<zge::plain<&GameCamera::let_fade>>(0x5c0de0, "heroes::GameCamera::let_fade"),
+    method<zge::plain<&GameCamera::stop_blur>>(0x5c0e40, "heroes::GameCamera::stop_blur"),
+    method<zge::plain<&GameCamera::set_blur>>(0x5c0e70, "heroes::GameCamera::set_blur"),
+    method<zge::plain<&GameCamera::below>>(0x5c0f30, "heroes::GameCamera::below"),
+    method<zge::plain<&GameCamera::target>>(0x5c0f80, "heroes::GameCamera::target"),
+    method<zge::plain<&GameCamera::hero>>(0x5c0fa0, "heroes::GameCamera::hero"),
+    method<zge::plain<&GameCamera::follows>>(0x5c0fc0, "heroes::GameCamera::follows"),
+    method<zge::plain<&FadedObject::construct>>(0x5c0ff0, "heroes::FadedObject::construct"),
+    method<zge::plain<&GameCamera::begin>>(0x5c1040, "heroes::GameCamera::begin"),
+    method<zge::plain<&GameCamera::end>>(0x5c10e0, "heroes::GameCamera::end"),
+    method<zge::plain<&GameCamera::enter_level>>(0x5c11f0, "heroes::GameCamera::enter_level"),
+    method<zge::plain<&GameCamera::leave_level>>(0x5c1220, "heroes::GameCamera::leave_level"),
+    method<zge::plain<&GameCamera::start_blur>>(0x5c1240, "heroes::GameCamera::start_blur"),
+    method<zge::plain<&GameCamera::push>>(0x5c1330, "heroes::GameCamera::push"),
+    method<zge::plain<&GameCamera::pop>>(0x5c13b0, "heroes::GameCamera::pop"),
+    method<zge::plain<&GameCamera::remove>>(0x5c1410, "heroes::GameCamera::remove"),
+    method<zge::plain<&GameCamera::height_of_hero>>(0x5c14c0, "heroes::GameCamera::height_of_hero"),
+    method<zge::plain<&GameCamera::read_upright>>(0x5c1500, "heroes::GameCamera::read_upright"),
+    method<zge::plain<&GameCamera::receive_message>>(0x5c1700, "heroes::GameCamera::receive_message"),
+    function<&set_angle_from_track>(0x5c17f0, "heroes::set_angle_from_track"),
+    method<zge::plain<&CameraTarget::update>>(0x5c1960, "heroes::CameraTarget::update"),
+    method<zge::plain<&GameCamera::clear>>(0x5c1a90, "heroes::GameCamera::clear"),
+    method<zge::plain<&GameCamera::forget>>(0x5c1b10, "heroes::GameCamera::forget"),
+    method<zge::plain<&GameCamera::replace>>(0x5c1bb0, "heroes::GameCamera::replace"),
+    method<zge::plain<&GameCamera::clear_if>>(0x5c1cd0, "heroes::GameCamera::clear_if"),
+    method<zge::plain<&GameCamera::middle>>(0x5c1ce0, "heroes::GameCamera::middle"),
+    method<zge::plain<&GameCamera::middle_of_places>>(0x5c1f00, "heroes::GameCamera::middle_of_places"),
+    method<zge::plain<&GameCamera::middle_on_ground>>(0x5c1f10, "heroes::GameCamera::middle_on_ground"),
+    method<zge::plain<&GameCamera::distance_for>>(0x5c1f20, "heroes::GameCamera::distance_for"),
+    method<zge::plain<&GameCamera::construct>>(0x5c2010, "heroes::GameCamera::construct"),
+    method<&value<0x8d6260>>(0x5c2190, "heroes::value<0x8d6260>"),
+    method<zge::plain<&GameCamera::update_fades>>(0x5c21a0, "heroes::GameCamera::update_fades"),
+    method<zge::plain<&GameCamera::update>>(0x5c27c0, "heroes::GameCamera::update"),
+    method<zge::plain<&GameCamera::jump_behind_hero>>(0x5c2ad0, "heroes::GameCamera::jump_behind_hero"),
+    method<&construct_camera_caster>(0x5c2bb0, "heroes::construct_camera_caster"),
+    method<&destroy_camera_caster>(0x5c2c80, "heroes::destroy_camera_caster"),
+    method<zge::plain<&GameCamera::jump>>(0x5c2cf0, "heroes::GameCamera::jump"),
+    method<zge::plain<&GameCamera::start>>(0x5c2d20, "heroes::GameCamera::start"),
+    method<zge::plain<&GameCamera::stop>>(0x5c3050, "heroes::GameCamera::stop"),
+    method<zge::plain<&GameCamera::destroy_camera>>(0x5c3100, "heroes::GameCamera::destroy_camera"),
+    method<zge::plain<&GameCamera::stop>>(0x5c3170, "heroes::GameCamera::stop_2"),
+    method<zge::plain<&GameCamera::release>>(0x5c3180, "heroes::GameCamera::release"),
+    method<zge::plain<&Damper::put_at>>(0x5c31c0, "heroes::Damper::put_at"),
+    method<zge::plain<&Damper::follow>>(0x5c31f0, "heroes::Damper::follow"),
+    method<zge::plain<&DeadZone::reset>>(0x5c33a0, "heroes::DeadZone::reset"),
+    method<zge::plain<&DeadZone::construct>>(0x5c33d0, "heroes::DeadZone::construct"),
+    method<zge::plain<&FollowCamera::end_following>>(0x5c3f40, "heroes::FollowCamera::end_following"),
+    method<zge::plain<&FollowCamera::read_view>>(0x5c3f70, "heroes::FollowCamera::read_view"),
+    method<zge::plain<&FollowCamera::tilt_by_stick>>(0x5c3fa0, "heroes::FollowCamera::tilt_by_stick"),
+    method<zge::plain<&FollowCamera::move>>(0x5c4210, "heroes::FollowCamera::move"),
+    method<zge::plain<&FollowCamera::look_at_middle>>(0x5c43a0, "heroes::FollowCamera::look_at_middle"),
+    method<zge::plain<&FollowCamera::begin_following>>(0x5c43f0, "heroes::FollowCamera::begin_following"),
+    method<zge::plain<&FollowCamera::height>>(0x5c4480, "heroes::FollowCamera::height"),
+    method<zge::plain<&FollowCamera::distance>>(0x5c4520, "heroes::FollowCamera::distance"),
+    method<zge::plain<&FollowCamera::angle>>(0x5c45c0, "heroes::FollowCamera::angle"),
+    method<zge::plain<&FollowCamera::place_on_sphere>>(0x5c45e0, "heroes::FollowCamera::place_on_sphere"),
+    method<zge::plain<&FollowCamera::turn_by_stick>>(0x5c46b0, "heroes::FollowCamera::turn_by_stick"),
+    method<zge::plain<&FollowCamera::look>>(0x5c47e0, "heroes::FollowCamera::look"),
+    method<zge::plain<&FollowCamera::jump_behind>>(0x5c4800, "heroes::FollowCamera::jump_behind"),
+    method<zge::plain<&FollowCamera::choose_place>>(0x5c4d60, "heroes::FollowCamera::choose_place"),
+    method<zge::plain<&FollowCamera::turn>>(0x5c5020, "heroes::FollowCamera::turn"),
+    method<zge::plain<&FollowCamera::avoid_walls>>(0x5c5150, "heroes::FollowCamera::avoid_walls"),
+    method<&update_in_steps>(0x5c54a0, "heroes::update_in_steps"),
+    method<zge::plain<&FollowCamera::construct_follow>>(0x5c5500, "heroes::FollowCamera::construct_follow"),
+    method<zge::plain<&FollowCamera::destroy_follow>>(0x5c5850, "heroes::FollowCamera::destroy_follow"),
+    method<zge::plain<&FollowCamera::release_follow>>(0x5c58e0, "heroes::FollowCamera::release_follow"),
+    method<zge::plain<&FollowCamera::push_out_of_walls>>(0x5c5900, "heroes::FollowCamera::push_out_of_walls"),
+    method<zge::plain<&FollowCamera::update_all>>(0x5c5d30, "heroes::FollowCamera::update_all"),
+    method<zge::plain<&FlightCamera::update_flight>>(0x5c5f50, "heroes::FlightCamera::update_flight"),
+    method<zge::plain<&FlightCamera::read_view>>(0x5c60a0, "heroes::FlightCamera::read_view"),
+    method<zge::plain<&FlightCamera::approach>>(0x5c61b0, "heroes::FlightCamera::approach"),
+    method<zge::plain<&FlightCamera::construct_flight>>(0x5c62b0, "heroes::FlightCamera::construct_flight"),
+    method<zge::plain<&FlightCamera::begin_flight>>(0x5c63e0, "heroes::FlightCamera::begin_flight"),
+    method<zge::plain<&FlightCamera::jump_there>>(0x5c6400, "heroes::FlightCamera::jump_there"),
+    method<zge::plain<&FlightCamera::destroy_flight>>(0x5c6410, "heroes::FlightCamera::destroy_flight"),
+    method<zge::plain<&FlightCamera::avoid_walls>>(0x5c64c0, "heroes::FlightCamera::avoid_walls"),
+    method<zge::plain<&TurnCamera::construct_turn>>(0x5c6830, "heroes::TurnCamera::construct_turn"),
+    method<zge::plain<&FlightCamera::release_flight<original::kTurnCameraTable>>>(0x5c6990, "heroes::TurnCamera::release"),
+    method<zge::plain<&TurnCamera::choose>>(0x5c69c0, "heroes::TurnCamera::choose"),
+    method<&construct_fly_camera>(0x5c6a90, "heroes::construct_fly_camera"),
+    method<zge::plain<&FlightCamera::release_flight<original::kFlyCameraTable>>>(0x5c6ab0, "heroes::FlyCamera::release"),
+    method<&choose_place_behind>(0x5c6ae0, "heroes::choose_place_behind"),
+    method<zge::plain<&CameraModifier::release>>(0x5c7460, "heroes::CameraModifier::release"),
+    method<zge::plain<&CameraBehaviour::remove>>(0x5c7480, "heroes::CameraBehaviour::remove"),
+    method<zge::plain<&ShakeCamera::construct>>(0x5c74c0, "heroes::ShakeCamera::construct"),
+    method<zge::plain<&ShakeCamera::swing>>(0x5c7620, "heroes::ShakeCamera::swing"),
+    method<zge::plain<&ShakeCamera::shake>>(0x5c76a0, "heroes::ShakeCamera::shake"),
+    method<zge::plain<&SlidingCamera::slide>>(0x5c77b0, "heroes::SlidingCamera::slide"),
+    method<zge::plain<&SlidingCamera::construct>>(0x5c7970, "heroes::SlidingCamera::construct"),
+    method<zge::plain<&SlidingCamera::begin_sliding>>(0x5c79b0, "heroes::SlidingCamera::begin_sliding"),
+    method<zge::plain<&SlidingCamera::release_sliding>>(0x5c79c0, "heroes::SlidingCamera::release_sliding"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1787,6 +1883,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kCameras, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes
