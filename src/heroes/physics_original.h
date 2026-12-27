@@ -194,7 +194,7 @@ template <class T> void clear_array(PhysicsArray<T>* a) { // as its own function
 }
 
 // ---- functions of Havok -----------------------------------------------------------------------------------------------------------
-inline constexpr auto grow_array = plain<void(void*, uint32_t)>(0x6d2430);
+using movement::grow_array, movement::reserve_array;
 inline movement::Proxy* proxy_of(void* capsule) { return static_cast<movement::Proxy*>(capsule); }
 inline void set_body_place(void* capsule, const Vector* v) { proxy_of(capsule)->set_place(v); }
 inline constexpr auto set_phantom_place = method<void(uint8_t*, const Vector*, uint32_t)>(0x6fc4f0);
@@ -202,7 +202,6 @@ inline constexpr auto make_capsule_shape = method<PhysicsObject*(PhysicsObject*,
 inline constexpr auto make_sphere = method<PhysicsObject*(PhysicsObject*, float)>(0x6d6670);
 inline constexpr auto make_shape_phantom = method<PhysicsObject*(PhysicsObject*, PhysicsObject*, const Matrix*, uint32_t)>(0x6fa350);
 inline constexpr auto make_box_phantom = method<PhysicsObject*(PhysicsObject*, const zge::Box*, uint32_t)>(0x6fb720);
-inline constexpr auto reserve_array = plain<void(void*, int32_t, uint32_t)>(0x6d23c0);
 inline constexpr auto add_to_phantom = method<void(uint8_t*, Collidable*)>(0x6fb620);
 inline constexpr auto cast_ray = method<void(void*, const void*, void*)>(0x6f5f20);
 inline constexpr auto meet_in_shape_phantom = method<void(PhysicsObject*, Collidable*)>(0x6fa250);
