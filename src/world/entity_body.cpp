@@ -2,6 +2,8 @@
 #include "zge/bodies.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
+#include "zge/entity.h"
+#include "zge/geometry.h"
 #include "zge/math.h"
 
 namespace xmn::world {
@@ -26,6 +28,12 @@ zge::Angles body_angles(const AIDefinition* d) {
 }
 
 // ---- bones
+uint32_t bone_body_count(AIEntity* e) {                    // only with functions of ours: comparisons ask, too
+    const zge::GraphicObject* const look = static_cast<zge::Entity*>(static_cast<void*>(e))->object();
+    if (!look) return 0;
+    const addr detail = guest::to_guest(zge::detail_of(guest::ptr<const zge::Geometry>(at<addr>(guest::to_guest(look), 0xc)), 0));
+    return at<uint32_t>(at<addr>(detail, 0xc), 8);
+}
 void create_bone_bodies(AIEntity* e) {
     e->bone_bodies = {};
     e->flags_50c &= ~0x80u;
@@ -50,6 +58,7 @@ void create_bone_bodies(AIEntity* e) {
         }
         const int32_t bone = original::bone_of_shape(shape);
         original::set_body_property(body, 2, uint32_t(bone), uint32_t(bone >> 31));
+        original::mark_property_padding(body);
         original::add_body(original::physics_world(), body, 1);
     }
     e->flags_50c |= AIEntity::HasBoneBodies;

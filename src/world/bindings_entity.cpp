@@ -1,3 +1,5 @@
+#include "world/entity_life.h"
+#include "world/behavior_tree.h"
 #include "world/setters.h"
 #include "world/bindings.h"
 #include "world/attack_group.h"
@@ -133,7 +135,24 @@ void mark_rows(addr matrix, uint32_t rows) { for (uint32_t i = 0; i < rows; ++i)
 void watch_object_matrix(const guest::Call& c, bool after) { // called by 0x45a070, which poses a figure; the second matrix is a copy
     static thread_local Setter s;
     if (!after) s = setter(c, c.args[0]);
-    else if (s.caller == 0x45a094) mark_rows(s.target + 0x20, 3), mark_rows(s.target + 0x60, 3);
+    else if (s.caller == 0x45a094) mark_rows(s.target + 0x20, 4), mark_rows(s.target + 0x60, 4);
+}
+// The same as in update_times(BehaviorTree*, ...): the settings of a tree without times of its own were a local variable of construct_tree().
+void watch_times(const guest::Call& c, bool after) {
+    static thread_local ActionTimes* times;
+    static thread_local bool ended[5];
+    if (!after) {
+        times = guest::ptr<ActionTimes>(c.r.ecx);
+        constexpr uint32_t kStack = 0x100000;
+        const bool is_gone = times->settings.value - c.r.esp + kStack < 2 * kStack;
+        for (uint32_t i = 0; i < 5; ++i) ended[i] = is_gone && c.args[1] != i && times->kinds[i].since <= 0;
+    } else for (uint32_t i = 0; i < 5; ++i) if (ended[i]) port::garbage(&times->kinds[i].left, 4);
+}
+void watch_bone_bodies(const guest::Call& c, bool after) { // the same as in create_bone_bodies()
+    static thread_local AIEntity* entity;
+    if (!after) entity = guest::ptr<AIEntity>(c.r.ecx);
+    else if (const addr* const bodies = entity->bone_bodies.get())
+        for (uint32_t i = 0, count = bone_body_count(entity); i < count; ++i) original::mark_property_padding(bodies[i]);
 }
 void watch_new_effect(const guest::Call& c, bool after) { // the same as in create_effect()
     if (after && c.r.eax) port::garbage(guest::ptr(c.r.eax + 0x92), 2);
@@ -152,6 +171,8 @@ void watch_body_owner(const guest::Call& c, bool after) { // called by 0x4576f0,
 std::vector<std::span<const port::Binding>> entity_bindings() {
     port::watch(0x53a650, &clear_frame_of_shot);
     port::watch(0x42e860, &watch_object_matrix);
+    port::watch(0x521b00, &watch_bone_bodies);
+    port::watch(0x51b600, &watch_times);
     port::watch(0x420200, &watch_new_effect);
     port::watch(0x43b1f0, &watch_effect_matrix);
     port::watch(0x456ad0, &watch_body_owner);

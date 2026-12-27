@@ -23,9 +23,9 @@ constexpr addr kEmitterRead = 0x49cf0a0, kFrame = 0x49cf0a4, kWanted = 0x49cf0a8
 constexpr addr kSizes = 0x49cf048, kSpare = 0x49cf05c, kParticleBytes = 0x49cf044, kCopies = 0x4ab6b40, kNamedForces = 0x49ce210, kMaterialRead = 0x4a56890, kNamesWanted = 0x8bb404, kTypeNames = 0x4abfec8;
 constexpr addr kUpdateList = 0x49c5674, kDrawList = 0x49c55f4, kView = 0x4bdf408, kUnitMatrix = 0x85cee0, kSource = 0x7fa9e0, kTextures = 0x4a9cea4;
 constexpr uint32_t kParticle = 0x34, kSizeCount = 4, kSizeStep = 0x400, kFixed = 0xffffffff, kMostParticles = 1001;
-constexpr float kLeastInterval = 0.05f, kStepsPerSecond = 60;
+constexpr float kLeastLife = 0.05f, kStepsPerSecond = 60;
 enum Type : uint32_t { Billboard, Poly, Spark, OfGeometry, OfEmitters = 6, FixedBillboard = 7, FixedGeometry = 8 };
-enum EmitterFlag : uint8_t { Hidden = 1, Placed = 2, Timed = 4, Drawn = 8 }; // Emitter::flags
+enum EmitterFlag : uint8_t { Shown = 1, Placed = 2, Timed = 4, Drawn = 8 }; // Emitter::flags
 struct Force { uint32_t name, kind; uint32_t unknown_08[2]; Vector a; Vector unknown_20[4]; Vector b; }; // WSMO
 static_assert(sizeof(Force) == 0x70);
 
@@ -194,14 +194,14 @@ EmitterKind* create_kind(EmitterReading* r) {
     if (r->type == OfEmitters && !what) return nullptr;
     auto* const k = static_cast<EmitterKind*>(take(pool(kKinds)));
     std::memset(static_cast<void*>(k), 0, sizeof(EmitterKind));
-    if (s.interval == 0) {
-        k->flags |= EmitterKind::NoInterval;
-        s.interval = s.per_second * (1 / 30.0f);
-        if (!(s.interval > kLeastInterval)) s.interval = kLeastInterval;
-        s.per_second = 0;
+    if (s.life == 0) {
+        k->flags |= EmitterKind::BeginsAgain;
+        s.life = s.speed * (1 / 30.0f);
+        if (!(s.life > kLeastLife)) s.life = kLeastLife;
+        s.speed = 0;
     }
-    const float interval = s.time > 0 && s.interval > s.time ? s.time : s.interval;
-    s.most = uint32_t(int32_t(float(x87(interval) * s.life + 1.0f)));
+    const float life = s.time > 0 && s.life > s.time ? s.time : s.life;
+    s.most = uint32_t(int32_t(float(x87(life) * s.births + 1.0f)));
     if (s.most > kMostParticles) s.most = kMostParticles;
     k->users() = 1;
     k->unknown_30 = 0;
@@ -223,7 +223,7 @@ EmitterKind* create_kind(EmitterReading* r) {
         set_kind_values(k, b);
         --b->users;
     }
-    port::OriginalAt<void(EmitterKind*), port::At::None, port::At::Eax>{0x446160}(k); // the functions of the type
+    set_programs(k);
     port::OriginalAt<void(EmitterKind*), port::At::None, port::At::Esi>{0x4a9ba0}(k);
     apply_forces(k);
     k->force[3] = k->settings.flags & 2 ? 1.0f : 0;
@@ -318,7 +318,7 @@ Emitter* create_emitter(EmitterKind* k, void* material) {
     at<uint8_t>(e, 0) = 4;
     e->users = 1;
     e->name = k->settings.name;
-    e->flags = uint8_t(Drawn | (flags & 1) | (flags & 0x40));
+    e->flags = uint8_t(Drawn | (flags & Shown) | (flags & 0x40));
     move_emitter(e, ptr<const Matrix>(kUnitMatrix));
     at<uint32_t>(e, 0xb8) = 0xffffffff;
     std::memcpy(&e->unknown_60, &e->matrix.row[3], 12);
@@ -399,15 +399,7 @@ int update_emitters(void*) {
             } else k->flags |= EmitterKind::MemoryIsOld;
             continue;
         }
-        if (!k->particles) {
-            const addr room = guest::to_guest(take_particles(k->room));
-            k->particles = k->unused = k->next = k->oldest = room;
-            k->particle_count = k->room / kParticle;
-            k->room_end = room + k->particle_count * kParticle;
-            k->particle_bytes = kParticle;
-            k->alive = 0;
-            k->flags &= ~uint32_t(EmitterKind::MemoryIsOld);
-        }
+        if (!k->particles) make_room(k);
         Callback<void(EmitterKind*)>{k->update}.at_depth(28, k);
     }
     ++ref<uint32_t>(kFrame);

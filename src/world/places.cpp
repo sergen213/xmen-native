@@ -28,7 +28,7 @@ void destruct_places(AIPlaces* p) {
     Places& all = original::places();
     original::forget_objects(&all.cover);
     *p = {};
-    original::forget_objects(&all.unknown_1a0);
+    original::forget_objects(&all.flying);
     all.patrol_count = all.patrol_collected = 0;
     original::forget_objects(&all.teleport);
     all.alarm = all.alarm_time = 0;
@@ -42,6 +42,16 @@ Ptr<CoverNode>* cover_places(AIPlaces* p) {
     p->cover = to_ptr(&cover);
     for (const CoverNode* n = cover.first.get(); n; n = n->next.get()) n->place->properties.get()[5] = 0;
     return &cover.first;
+}
+Ptr<CoverNode>* flying_places(AIPlaces* p) {
+    if (p->flying) return &p->flying->first;
+    constexpr uint32_t kFlyingPlaceType = 0x9710a64;
+    NodeList& list = original::places().flying;
+    original::clear_list(&list);
+    original::collect_objects(&list, kFlyingPlaceType, 0);
+    p->flying = to_ptr(&list);
+    for (const CoverNode* n = list.first.get(); n; n = n->next.get()) n->place->properties.get()[0] = 0;
+    return &p->flying->first;
 }
 int collect_patrol_place(Vec* node, void*) {
     Places& all = original::places();

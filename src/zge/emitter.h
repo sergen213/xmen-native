@@ -6,19 +6,20 @@
 namespace xmn::zge {
 struct EmitterSettings {                                 // as in the file (ZPED)
     uint32_t unknown_00;
-    uint32_t flags;                                      // 1: hidden, 2, 8, 0x10, 0x20, 0x40, 0x80, 0x100
+    uint32_t flags;                                      // 1: shown, 2, 8, 0x10, 0x20, 0x40, 0x80, 0x100
     uint32_t name;
     uint32_t unknown_0c[2];
     uint32_t geometry, emitter;                          // names of what comes out, for the types that need one
     uint32_t unknown_1c[15];
     uint32_t start_kind;                                 // +58: 0 to 3
     uint32_t unknown_5c[8];
-    float life;
+    float births;                                        // in a second
     uint32_t unknown_80, most;
-    float per_second;
+    float speed;
     uint32_t unknown_8c[2];
-    float interval;                                      // +94
-    uint32_t unknown_98[6];
+    float life;                                          // +94, in seconds; 0: they begin again and again
+    float life_varies;
+    uint32_t unknown_9c[5];
     uint32_t unknown_b0, unknown_b4, unknown_b8[2];
     uint32_t type;                                       // name of the type
     uint32_t unknown_c4[3];
@@ -48,7 +49,7 @@ struct EmitterReading {                                  // what the chunks of a
 static_assert(sizeof(EmitterReading) == 0x1e8);
 struct ParticleCall { uint32_t phase; Callback<void(struct EmitterKind*, void* context)> run; AnyPtr context; };
 struct EmitterKind {
-    enum Flag : uint32_t { unknown_100 = 0x100, Visible = 0x200, Fresh = 0x400, EndsWhenEmpty = 0x1000, HasStart = 0x4000, unknown_8000 = 0x8000, NoInterval = 0x10000, MemoryIsOld = 0x20000 };
+    enum Flag : uint32_t { unknown_100 = 0x100, Visible = 0x200, Fresh = 0x400, EndsWhenEmpty = 0x1000, HasStart = 0x4000, unknown_8000 = 0x8000, BeginsAgain = 0x10000, MemoryIsOld = 0x20000 };
     uint32_t flags;                                      // bits 0 to 7: users; 18 to 21: type
     uint32_t unknown_04[3];
     float force[4];                                      // +10
@@ -62,7 +63,7 @@ struct EmitterKind {
     struct { Vector plane, numbers; } planes[6];         // +70
     uint32_t plane_count;
     uint32_t unknown_134[8];
-    addr unused, room_end, next, oldest;                 // +154: in the memory of the particles
+    addr first, room_end, next, oldest;                 // +154: in the memory of the particles
     uint32_t particle_bytes, particle_count, alive;
     addr particles;                                      // +170
     uint32_t room, unknown_178, element_words;
@@ -81,7 +82,7 @@ struct EmitterKind {
     int8_t& users() { return *reinterpret_cast<int8_t*>(&flags); }
     int32_t type() const { return int32_t(flags << 10) >> 28; }
 };
-static_assert(sizeof(EmitterKind) == 0x410 && offsetof(EmitterKind, plane_count) == 0x130 && offsetof(EmitterKind, unused) == 0x154 && offsetof(EmitterKind, values) == 0x1a0 && offsetof(EmitterKind, settings) == 0x1b8);
+static_assert(sizeof(EmitterKind) == 0x410 && offsetof(EmitterKind, plane_count) == 0x130 && offsetof(EmitterKind, first) == 0x154 && offsetof(EmitterKind, values) == 0x1a0 && offsetof(EmitterKind, settings) == 0x1b8);
 
 int start_emitters();                                    // always 1, like the next two
 int end_emitters();
@@ -107,6 +108,9 @@ void visit_by_depth(const DepthTable*, Callback<void(addr)>);
 
 ParticleCall* add_call(EmitterKind*, uint32_t phase, addr run, void* context);
 void run_calls(EmitterKind*, uint32_t phase);
+void make_room(EmitterKind*);                            // for its particles
+void set_programs(EmitterKind*);                         // the functions of its type
+uint32_t material_moves(const EmitterKind*);
 void* take_particles(uint32_t bytes);
 void release_particles(void*, uint32_t bytes);
 void release_spare_particles();

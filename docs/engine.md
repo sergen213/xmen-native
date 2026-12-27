@@ -290,11 +290,11 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
-| 0x41f6c0, 0x41f6e0, 0x61a1a0 and the readers of 0x800af0 | canvas in the shape of the window | `docs/camera-analysis.md` |
+| 0x41f6c0, 0x41f6e0 and `menus::options()` | canvas in the shape of the window | `docs/camera-analysis.md` |
 | 0x60f0a3, 0x60f788, 0x60f346, 0x626c2e, 0x623d20, 0x42fbd1 | menus, mouse and start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
 | 0x4d85e0 | the film `intro` can be left out | setting |
-| 0x4d85bf, 0x619355, 0x61943f | subtitles can be forced on or off without a change of the profile | setting |
+| 0x4d85bf and `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
 | 0x48f830 | names above 127 characters are refused as a file that does not exist; `zge::open` (0x406770) does the same | both copy into 128 bytes (4) |
 | 0x47f6e1 | `Data.Dat` with a wrong size takes the way of a file that cannot be opened | the original reads from a closed file (3) |
 | 0x48fa16 | a read that waits gets a completion call that does nothing | the call would run the callback of another request (2) |

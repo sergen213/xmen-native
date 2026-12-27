@@ -18,11 +18,6 @@ void switch_sound(Curtain* c, int on) {
     const Vec* const where = voice_place(c, c->voice_bone);
     if (c->sound.sound) old::start_sound(&c->sound, c->sound.sound, on, where, 0, 0, 1, 0, 0, 0, 0, 1, 0);
 }
-struct Property { uint32_t key, padding, value[2]; };
-struct Properties { Ptr<Property> items; int32_t count; };
-Properties& properties_of(addr body) { return guest::ref<Properties>(body + 0x44); }
-// The second word of a property is never set: 0x6fbab0 copies it from its stack.
-void mark_padding(addr body) { for (int32_t i = 0; i < properties_of(body).count; ++i) port::garbage(&properties_of(body).items.get()[i].padding, 4); }
 addr create_body(ClothPoint* p) {
     constexpr uint32_t kLayer = 10;
     const float radius = p->radius;
@@ -74,7 +69,7 @@ Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
                 old::set_place_of_free_body(body, &*place);
                 old::set_air_speed(owner, 0);
             } else old::set_body_property(body, kOwner, owner, 0);
-            mark_padding(body);
+            old::mark_property_padding(body);
             old::remove_user(old::shape_of(body));
             old::add_body(old::physics_world(), body, 1);
             p->body = body;
@@ -96,7 +91,7 @@ void Curtain::destruct(Curtain* c) {
                 port::Temporary<uint32_t> unused;
                 old::remove_body(guest::ptr(world), &*unused, body);
             }
-            const auto& all = properties_of(body);
+            const auto& all = guest::ref<old::BodyProperties>(body + 0x44);
             for (int32_t i = 0; i < all.count; ++i)
                 if (all.items.get()[i].key == kOwner) {
                     struct Value { uint32_t words[2]; };
