@@ -25,7 +25,7 @@ static_assert(sizeof(SubtitleLine) == 0xa8 && offsetof(SubtitleLine, style) == 0
 const char* next_word(const char* from, Ptr<const char>* end); // from where to where; end stays unset without a word
 void make_subtitle_lines();
 void forget_subtitle_lines();
-SubtitleStyle* find_style(SubtitleStyle*, const uint32_t* name, const int32_t* count);
+SubtitleStyle* find_style(SubtitleStyle*, uint32_t count, const uint32_t* name);
 void sort_styles(SubtitleStyle*, uint32_t first, uint32_t end);
 void say_subtitle(uint32_t name, uint32_t begins);         // else the sound has ended
 void update_subtitles(float dt);

@@ -307,7 +307,7 @@ int find_edge(MovingHero* h, Rail* edge, WallPart* wall, addr phantom, float lea
     return int(s->found);
 }
 
-// ---- the next wall for Nightcrawler. No mission has walls with these names, so nothing here has ever run beside the original.
+// ---- the next wall for Nightcrawler. No mission has walls with these names: what stands behind that question has never run beside the original.
 int find_next_wall(MovingHero* h, WallPart* to, addr phantom, float most_ahead, float most_slope, uint32_t not_the_same) {
     constexpr float kLeastArea = 0.200000003f, kMore = 0.0500000007f;
     constexpr uint32_t kNoPart = 0xffffffff;
