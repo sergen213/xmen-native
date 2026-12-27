@@ -337,6 +337,10 @@ Mode mode_from_environment() {
     const std::string_view s = v ? v : "";
     return s == "check" ? Mode::Check : s == "original" ? Mode::Original : Mode::Native;
 }
+bool skipped(std::string_view name) {
+    const char* const names = std::getenv("XMN_PORT_SKIP");
+    return names && mode_from_environment() == Mode::Check && ("," + std::string(names) + ",").contains("," + std::string(name) + ",");
+}
 void install(std::span<const Binding> table, Mode mode) {
     if (mode == Mode::Original) return;
     if (mode == Mode::Check) Journal::prepare();
@@ -347,8 +351,13 @@ void install(std::span<const Binding> table, Mode mode) {
     for (const Binding& b : table) {
         const auto watch = g_watches.find(b.at);
         const bool wanted = !only || b.library || list.contains("," + std::string(b.name) + ","); // both sides need the same library
-        if (!wanted && watch == g_watches.end()) continue;
+        const bool skips = skipped(b.name) && b.convention == Convention::Cdecl;
+        if (!wanted && !skips && watch == g_watches.end()) continue;
         const addr where = place(b.module, b.at);
+        if (skips) {
+            if (where) ref<uint8_t>(where) = 0xc3;        // ret
+            continue;
+        }
         if (provided(b.module)) continue;         // inner functions of a module that is gone
         if (!where) { log::error(log::Cat::Compat, "{}: module {} is not loaded", b.name, b.module ? b.module : "-"); continue; }
         if (g_bound.contains(where)) { log::error(log::Cat::Compat, "{}: {:#x} is bound twice", b.name, b.at); continue; }
