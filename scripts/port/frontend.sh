@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # Plays courses through the menus with the original functions and with the rewritten ones: log of the steps, saved games and the settings in
 # the registry must be equal.
-#   scripts/port/frontend.sh PROGRAM OUTPUT_DIR MODE [COURSE...]     MODE: original (twice, to see that a course repeats) | native | check | pictures
-# pictures: native, and the picture after every key as well; only with a software driver. Environment as for check.sh. Courses: frontend/*.txt.
+#   scripts/port/frontend.sh PROGRAM OUTPUT_DIR MODE [COURSE...]     MODE: original (twice, to see that a course repeats) | native | check | pictures | exchange
+# exchange: each side goes on with the saved game that the other one has written. pictures: native, and the picture after every key as well; only with a software driver. Environment as for check.sh. Courses: frontend/*.txt.
 set -euo pipefail
 (($# >= 3)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 program=$(realpath "$1") out=$(realpath -m "$2") mode=$3; shift 3
 chain=${XMN_CHAIN:-$root/.local/campaign} game=${XMN_GAME_DIR:-$root/.local/game/X-Men}
-[[ $mode == original || $mode == native || $mode == check || $mode == pictures ]] || { echo "unknown mode $mode" >&2; exit 2; }
+[[ $mode == original || $mode == native || $mode == check || $mode == pictures || $mode == exchange ]] || { echo "unknown mode $mode" >&2; exit 2; }
 [[ ! -e $out ]] || { echo "$out exists already" >&2; exit 2; }
 mkdir -p "$out"
 slot=(); ! command -v cpu-slot > /dev/null || slot=(cpu-slot)
 play() { # course saves folder port
     local to=$out/$1/$3 pictures=(--no-pictures)
     mkdir -p "$to/data/saves" "$to/config"
-    if [[ $2 != - ]]; then cp -r "$chain/$2/data/saves/." "$to/data/saves/" 2> /dev/null || cp -r "$chain/$2/." "$to/data/saves/"; fi
+    if [[ $2 == /* ]]; then cp -r "$2/." "$to/data/saves/"
+    elif [[ $2 != - ]]; then cp -r "$chain/$2/data/saves/." "$to/data/saves/" 2> /dev/null || cp -r "$chain/$2/." "$to/data/saves/"; fi
     { echo "limit 900"
       if [[ $mode == pictures ]]; then awk '{print} /^wait_steps/ {printf "shot %03d.png\n", ++n}' "$here/frontend/$1.txt"; else cat "$here/frontend/$1.txt"; fi
       echo quit; } > "$to/script.txt"
@@ -36,7 +37,7 @@ course() { # name saves
     play "$1" "$2" original original & play "$1" "$2" "${b##*/}" "$port" & wait
     [[ $(cat "$a/exit") == 0 && $(cat "$b/exit") == 0 ]] || what+=("exit $(cat "$a/exit") and $(cat "$b/exit")")
     [[ -s $a/state.log ]] || what+=("no steps")
-    cmp -s "$a/state.log" "$b/state.log" || what+=("log $(cmp "$a/state.log" "$b/state.log" 2>&1 | grep -oE 'line [0-9]+|EOF.*')")
+    cmp -s "$a/state.log" "$b/state.log" || what+=("log $(cmp "$a/state.log" "$b/state.log" 2>&1 | grep -oE 'line [0-9]+|EOF.*' || true)")
     diff -rq "$a/data" "$b/data" > "$b/saves.txt" || what+=("saved games")
     diff -rq "$a/config" "$b/config" > "$b/settings.txt" || what+=("registry")
     grep -qE 'differs in call|raised a fault' "$b/log.txt" && what+=("$(grep -cE 'differs in call|raised a fault' "$b/log.txt") messages")
@@ -47,11 +48,36 @@ course() { # name saves
     fi
     if ((${#what[@]})); then echo "DIFFERENT $1: ${what[*]:0:8}"; else echo "SAME $1: $(wc -l < "$a/state.log") steps$( ((n)) && echo ", $n pictures")"; fi
 }
+exchange() { # name saves: all four pairs of writer and reader end alike
+    local what=() writer reader first=$out/$1/original-original
+    play "$1" "$2" original original & play "$1" "$2" native native & wait
+    for writer in original native; do
+        find "$out/$1/$writer/data/saves" -type f | grep -q . || what+=("$writer saved nothing")
+        for reader in original native; do play "$1" "$out/$1/$writer/data/saves" "$writer-$reader" "$reader" & done; wait
+    done
+    for writer in original native; do
+        for reader in original native; do
+            local to=$out/$1/$writer-$reader
+            [[ $(cat "$to/exit") == 0 && -s $to/state.log ]] || what+=("$writer to $reader: exit $(cat "$to/exit")")
+            cmp -s "$first/state.log" "$to/state.log" || what+=("$writer to $reader: log")
+            diff -rq "$first/data" "$to/data" > /dev/null || what+=("$writer to $reader: saved games")
+            diff -rq "$first/config" "$to/config" > /dev/null || what+=("$writer to $reader: registry")
+        done
+    done
+    # Without a saved game the course must end differently, or nobody would have had to read it.
+    play "$1" - without original
+    ! { cmp -s "$out/$1/without/state.log" "$first/state.log" && diff -rq "$out/$1/without/data" "$first/data" > /dev/null; } || what+=("it does not matter whether there is a saved game")
+    if ((${#what[@]})); then echo "DIFFERENT $1: ${what[*]}"; else echo "SAME $1: $(wc -l < "$first/state.log") steps for all four pairs"; fi
+}
 while read -r name saves _; do
     [[ $name == \#* || -z $name ]] && continue
     (($# == 0)) || [[ " $* " == *" $name "* ]] || continue
-    course "$name" "$saves" &
+    echo "$name" >> "$out/started.txt"
+    if [[ $mode == exchange ]]; then exchange "$name" "$saves" & else course "$name" "$saves" & fi
     while (($(jobs -r | wc -l) >= ${XMN_JOBS:-2})); do wait -n || true; done
 done < "$here/frontend/courses.list" | tee "$out/result.txt"
 wait
-grep -q . "$out/result.txt" && ! grep -q '^DIFFERENT' "$out/result.txt"
+# A course without a verdict is a failure, too.
+[[ -s $out/started.txt ]] || { echo "no such course" >&2; exit 2; }
+while read -r name; do grep -qE "^(SAME|DIFFERENT) $name:" "$out/result.txt" || echo "DIFFERENT $name: no verdict"; done < "$out/started.txt" | tee "$out/missing.txt"
+[[ ! -s $out/missing.txt ]] && ! grep -q '^DIFFERENT' "$out/result.txt"
