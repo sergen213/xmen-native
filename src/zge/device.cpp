@@ -7,22 +7,16 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitive = 81, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, SetStreamSource = 100, CreatePixelShader = 106, SetPixelShader = 107 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitive = 81, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, SetFvf = 89, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, SetStreamSource = 100, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
     return port::Original<int(addr, A...)>::call(ref<addr>(ref<addr>(device) + m * 4), port::Convention::Stdcall, device, args...);
 }
 uint32_t& remembered(uint32_t s) { return ref<uint32_t>(original::kDeviceStates + s * 4); }
-constexpr uint32_t kFirstStage = 0xd6, kFirstSampler = 0x156, kStates = 32; // places in the same table
 enum ObjectMethod : uint32_t { Release = 2, Lock = 11, Unlock = 12 };
 template <class... A> int call_object(addr object, ObjectMethod m, A... args) {
     return port::Original<int(addr, A...)>::call(ref<addr>(ref<addr>(object) + m * 4), port::Convention::Stdcall, object, args...);
-}
-void set_place(uint32_t place, Method m, uint32_t which, uint32_t what, uint32_t value) {
-    if (remembered(place) == value) return;
-    remembered(place) = value;
-    call(m, which, what, value);
 }
 } // namespace
 
@@ -32,6 +26,23 @@ void set_state(uint32_t s, uint32_t value) {
     call(SetRenderState, s, value);
 }
 uint32_t state(uint32_t s) { return remembered(s); }
+// Behind the render states: the textures, then 32 states for each texture, then as many of its sampler.
+constexpr uint32_t kTextures = 210, kStages = 214, kSamplers = 342;
+void set_stage(uint32_t n, uint32_t s, uint32_t value) {
+    if (remembered(kStages + n * 32 + s) == value) return;
+    remembered(kStages + n * 32 + s) = value;
+    call(SetTextureStageState, n, s, value);
+}
+void set_sampler(uint32_t n, uint32_t s, uint32_t value) {
+    if (remembered(kSamplers + n * 32 + s) == value) return;
+    remembered(kSamplers + n * 32 + s) = value;
+    call(SetSamplerState, n, s, value);
+}
+guest::addr texture(uint32_t n) { return remembered(kTextures + n); }
+bool set_texture(uint32_t n, guest::addr t) {
+    remembered(kTextures + n) = t;
+    return call(SetTexture, n, t) >= 0;
+}
 void forget_states() { fill_bytes(guest::ptr(original::kDeviceStates), 0xff, kRememberedStates * 4); }
 bool clear(uint32_t targets, uint32_t colour) { return call(Clear, 0u, 0u, targets, colour, 1.0f, 0u) >= 0; }
 bool show() { return call(Present, 0u, 0u, 0u, 0u) >= 0; }
@@ -53,20 +64,22 @@ bool create_vertex_declaration(guest::addr elements, guest::addr* declaration) {
 void set_vertex_shader(guest::addr s) { call(SetVertexShader, s); }
 void set_pixel_shader(guest::addr s) { call(SetPixelShader, s); }
 void set_vertex_declaration(guest::addr d) { call(SetVertexDeclaration, d); }
-void set_vertex_constants(uint32_t first, const Vector* v, uint32_t count) {
+namespace {
+void set_constants(Method method, uint32_t first, const Vector* v, uint32_t count) {
     const TemporaryMatrix room;                         // `v` may lie on our own stack
     const Vector* from = v;
     if (count <= 4) {
         for (uint32_t i = 0; i < count; ++i) (*room).row[i] = v[i];
         from = (*room).row;
     }
-    call(SetVertexShaderConstantF, first, from, count);
+    call(method, first, from, count);
 }
+} // namespace
+void set_vertex_constants(uint32_t first, const Vector* v, uint32_t count) { set_constants(SetVertexShaderConstantF, first, v, count); }
+void set_pixel_constants(uint32_t first, const Vector* v, uint32_t count) { set_constants(SetPixelShaderConstantF, first, v, count); }
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride) { call(DrawPrimitiveUp, primitive, count, vertices, stride); }
 bool begin_scene() { return call(BeginScene) >= 0; }
-void set_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
-void set_stage(uint32_t stage, uint32_t what, uint32_t value) { set_place(kFirstStage + stage * kStates + what, SetTextureStageState, stage, what, value); }
-void set_sampler(uint32_t sampler, uint32_t what, uint32_t value) { set_place(kFirstSampler + sampler * kStates + what, SetSamplerState, sampler, what, value); }
+void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
 void set_vertex_format(uint32_t f) { call(SetFvf, f); }
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {
     constexpr uint32_t kManaged = 1;

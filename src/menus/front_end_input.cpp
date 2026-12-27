@@ -1,5 +1,6 @@
 #include "menus/front_end.h"
 #include "menus/original_input.h"
+#include "world/pads.h"
 #include "world/game_state.h"
 #include "zge/renderer.h"
 #include "zge/text.h"

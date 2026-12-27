@@ -71,7 +71,7 @@ void use_picture(addr picture, bool is_smooth, bool ends_stages) {
     enum Stage : uint32_t { ColourOperation = 1, ColourFirst = 2, AlphaOperation = 4, AlphaFirst = 5 };
     enum Sampler : uint32_t { AcrossMode = 1, DownMode = 2, Magnifier = 5, Minifier = 6 };
     constexpr uint32_t kOff = 1, kPicture = 2, kFirstOnly = 2, kClamp = 3;
-    device::set_texture(0, picture);
+    device::put_texture(0, picture);
     device::set_stage(0, ColourOperation, kFirstOnly);
     device::set_stage(0, ColourFirst, kPicture);
     device::set_stage(0, AlphaOperation, kFirstOnly);

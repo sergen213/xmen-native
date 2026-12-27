@@ -7,13 +7,21 @@ namespace xmn::zge {
 struct Matrix;
 struct Vector;
 namespace device {
-enum State : uint32_t { ZEnable = 7, FillMode = 8, StencilEnable = 52, StencilFail, StencilZFail, StencilPass, StencilFunction, StencilReference, StencilMask };
+enum State : uint32_t { ZEnable = 7, FillMode = 8, ZWrite = 14, AlphaTest = 15, SourceBlend = 19, TargetBlend = 20, CullMode = 22, ZFunction = 23, AlphaReference = 24, AlphaFunction = 25, AlphaBlend = 27, FogEnable = 28, SpecularEnable = 29, StencilEnable = 52, StencilFail, StencilZFail, StencilPass, StencilFunction, StencilReference, StencilMask, ColourWrite = 168, BlendOperation = 171, BlendFactor = 193, DepthBias = 195 };
+enum Compare : uint32_t { Less = 2, Greater = 5, GreaterOrEqual = 7, NotEqual = 6, Always = 8 };
+enum Blend : uint32_t { One = 2, SourceAlpha = 5, InverseSourceAlpha = 6, Factor = 14, InverseFactor = 15 };
+enum Stage : uint32_t { ColourOperation = 1, ColourArgument1, ColourArgument2, AlphaOperation, AlphaArgument1, AlphaArgument2 };
+enum Sampler : uint32_t { AddressU = 1, AddressV, AddressW, MagnifyFilter = 5, MinifyFilter, MipFilter, MipBias };
 enum Target : uint32_t { Colour = 1, Depth = 2, Stencil = 4 };
 struct Viewport { uint32_t x, y, width, height; float near, far; };
 
 void set_state(uint32_t state, uint32_t value);         // nothing happens if it has this value already
 uint32_t state(uint32_t);                               // the value that was set last, ~0 after forget_states()
 void forget_states();                                   // of textures, too
+void set_stage(uint32_t texture, uint32_t state, uint32_t value); // D3DTEXTURESTAGESTATETYPE; again nothing happens if it is so already
+void set_sampler(uint32_t texture, uint32_t state, uint32_t value); // D3DSAMPLERSTATETYPE
+guest::addr texture(uint32_t n);
+bool set_texture(uint32_t n, guest::addr);              // always tells the device
 bool clear(uint32_t targets, uint32_t colour);          // the whole target; depth 1, stencil 0
 bool show();                                            // the finished picture
 void end_scene();
@@ -26,14 +34,13 @@ bool create_vertex_declaration(guest::addr elements, guest::addr* declaration);
 void set_vertex_shader(guest::addr);
 void set_pixel_shader(guest::addr);
 void set_vertex_declaration(guest::addr);
+void set_pixel_constants(uint32_t first, const Vector*, uint32_t count);
 void set_vertex_constants(uint32_t first, const Vector*, uint32_t count);
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
 
 // For the parts of the program that draw without the renderer.
 bool begin_scene();
-void set_texture(uint32_t stage, guest::addr);
-void set_stage(uint32_t stage, uint32_t what, uint32_t value); // like set_state
-void set_sampler(uint32_t sampler, uint32_t what, uint32_t value);
+void put_texture(uint32_t stage, guest::addr);          // set_texture() without remembering it, as this part does
 void set_vertex_format(uint32_t);
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer); // unchanged if it fails; lies in guest memory
 void* lock(guest::addr buffer, uint32_t bytes);

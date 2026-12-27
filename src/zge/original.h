@@ -10,12 +10,14 @@ struct Camera;
 struct Entity;
 struct GraphicObject;
 struct Light;
+struct Material;
 struct Matrix;
 struct ModelInstance;
 struct ModelPart;
 struct Pose;
 struct Quaternion;
 struct SceneObject;
+struct Texture;
 struct TreeNode;
 struct TuningTable;
 struct TuningVariable;
@@ -137,6 +139,51 @@ inline void use_material(const uint32_t* flags, uint32_t texture) { port::Origin
 // Shaders and pieces of them that are part of the program: for a pass with its own lights, for the replaced one, for a pass with one shader for all.
 inline constexpr addr kLitShader = 0x4ab6d20, kLitStart = 0x839268, kLitLights[] = {0x83a0a0, 0x83a4b0, 0x83a8b8}, kLitDiffuse = 0x83ad00, kLitNoLight = 0x83acc0, kLitAmbient = 0x83add0, kLitVertexColour = 0x83ad50;
 inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608;
+// ---- materials ----
+namespace piece {                                          // where the pointer to the ShaderPiece with this name is, without "ShaderFragment_"
+inline constexpr addr pre_0 = 0x8a83d4, postlight_copy = 0x8a8514, postlight_diffuse = 0x8a8568, postlight_particle = 0x8a85a4, mtl_UVXForm = 0x8ab6d8;
+inline constexpr addr mtl_UVXForm2 = 0x8ab890, mtl_UVCopy2 = 0x8ab8f0, mtl_0 = 0x8ab9f4, mtl_3DTxr = 0x8abb18, mtl_3DTxrIndirect = 0x8abb94, post_0 = 0x8ad1b0;
+inline constexpr addr normal_meshd = 0x8ad3e0, color_alphaatten = 0x8ad4ec, color_modulateMatColor = 0x8ad53c, vertex_rippleMeshD = 0x8ad618, post_rippleMeshD = 0x8ae460;
+inline constexpr addr normalflip = 0x8ae4c8, vertex_0 = 0x8ae5d4, calcLOD = 0x8ae700, vertex_waveInit = 0x8ae768, vertex_waveGetDirec = 0x8ae978;
+inline constexpr addr vertex_waveGetCenter = 0x8aea68, vertex_gerstnerWave = 0x8af818, vertex_waveEnd = 0x8af880, vertex_billboard = 0x8af9c0, vertex_2 = 0x8afec0;
+inline constexpr addr normal_waveInit = 0x8b0b60, normal_wave = 0x8b0ca4, normal_waveEnd = 0x8b0cec, normalize_normal = 0x8b0d7c, normal_0 = 0x8b0df8;
+inline constexpr addr mtl_ReflectVector = 0x8b220c, mtl_ReflectVector_SphereT1 = 0x8b2398, Particle = 0x8b2fa0, Particle_Billboard = 0x8b3088;
+inline constexpr addr Particle_Billboard_Rot_Main = 0x8b3720, Particle_Billboard_Rot_Z = 0x8b3940, Particle_Billboard_Rot_X = 0x8b3a68, Particle_Billboard_Rot_Y = 0x8b3b90;
+inline constexpr addr Particle_Proj = 0x8b3bec, AlphaCull = 0x8b90d8, ChromeWithRefl = 0x8b942c, ChromeSubWithRefl = 0x8b9490, ChromeAddWithRefl = 0x8b9534;
+inline constexpr addr Chrome = 0x8b95c4, ChromeSub = 0x8b9654, ChromeAdd = 0x8b9720, ChromeAddInv = 0x8b97f8, DecalSingleLayer = 0x8b9864, DecalMerge = 0x8b99d8;
+inline constexpr addr DecalSub = 0x8b9b10, DecalAdd = 0x8b9c48, pre_1 = 0x8ad084, vertex_3 = 0x8affd4, pre_1_globalAlpha = 0x8ad0f4, Vertex_ScreenSpace_XF = 0x8b0288;
+} // namespace piece
+namespace kinds {                                          // where the pointer to the MaterialKinds is, by the class of the first part
+inline constexpr addr Alpha = 0x8a67bc, AlphaBright = 0x8ba778, NormalMap = 0x8ba784, Standard = 0x8a6f64, AlphaAtten = 0x8a67c0, AlphaCull = 0x8a67c4;
+inline constexpr addr MaterialAlpha = 0x8ba794, DecalBright = 0x8ba780, Decal = 0x8ba798, Grass = 0x8ba79c, StencilMask = 0x8a6f68, Particle = 0x8a67c8, Chrome = 0x8ba7a0;
+inline constexpr addr NormalMapIced = 0x8ba790, Iced = 0x8ba7b0, NormalMapChrome = 0x8ba788, ChromeBright = 0x8ba77c, Wave = 0x8ba7b4, MeshDistortion = 0x8ba7b8;
+inline constexpr addr ParticleMeshDistortion = 0x8ba7c0, RippleMeshDistortion = 0x8ba7bc, Chrome2 = 0x8ba7a8, IceMan = 0x8ba7a4, Mirror = 0x8ba7ac, Overlay = 0x8a67cc;
+inline constexpr addr Water = 0x8ba7c4;
+} // namespace kinds
+inline constexpr addr kStandardKinds = kinds::Standard;
+inline constexpr addr kLastKind = 0x4aa886c, kLastMaterial = 0x4aa8870, kLastOrder = 0x4aa8874, kLastMirrored = 0x4aa8878, kBlendForced = 0x4aa887c, kForcedBlend = 0x4aa8880; // kBlendForced: kForcedBlend decides
+inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWantedTextures = 0x4aaac34, kDistorts = 0x4aaf520, kNextOrder = 0x4aaf62c, kScene = 0x49c5300, kTargets = 0x4aa9988, kTime = 0x49cf1fc;
+inline constexpr addr kStandardFilter = 0x85db10, kStandardMipFilter = 0x85db0c, kFullAlpha = 0x85ebe0;
+struct PieceTables { addr prelight[2], light1[4], light2[4], light3[4], light4[4], wave[4]; }; // of ShaderPiece*, filled when the program starts
+inline constexpr addr kPieceTables = 0x4ab6a18;
+inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { port::OriginalAt<void(addr, const uint8_t*, float), port::At::None, port::At::Esi, port::At::Eax>{0x489b10}(state, rgba, shine); } // no mission does it
+inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
+inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
+inline constexpr addr kMaterialSteps = 0x7f8238;
+inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
+inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step
+    using port::At;
+    switch (step) {
+    case 10: port::OriginalAt<void(addr, Material*), At::None, At::Edx, At::Eax>{0x4c99d0}(record, m); return true;
+    case 16: port::OriginalAt<void(addr, Material*), At::None, At::Esi>{0x4c96a0}(record, m); return true;
+    case 18: port::OriginalAt<void(Material*, addr), At::None, At::Ebx>{0x4c94c0}(m, record); return true;
+    case 19: port::OriginalAt<void(addr, Material*), At::None, At::Ecx, At::Eax>{0x4ca5b0}(record, m); return true;
+    case 23: port::OriginalAt<void(Material*, addr), At::None, At::Eax>{0x4ca720}(m, record); return true;
+    case 24: port::OriginalAt<void(Material*, addr), At::None, At::Eax>{0x4c9570}(m, record); return true;
+    case 26: port::OriginalAt<void(addr, Material*), At::None, At::Ebx>{0x4ca0a0}(record, m); return true;
+    default: return false;
+    }
+}
 // ---- start and end of the engine ----
 inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile = 0x49c5830, kUpdateGame = 0x49c5834, kSceneFileText = 0x49c57a8, kSecond = 0x49c5840, kFrameRate = 0x49c5844, kFrameTime = 0x49c5848, kFramesOfSecond = 0x49c584c;
 inline constexpr addr kEngineFlags = 0x49c5854, kFramesRun = 0x4bdf17c, kWantedFrameTime = 0x4aaf4b0, kGameEnds = 0x85cd94, kTexturesAllocate = 0x4a9f498, kTexturesReady = 0x4aaf614, kLevelsReady = 0x4aaacd8, kGameUpdate = 0x4d8090;
