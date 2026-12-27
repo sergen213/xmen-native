@@ -37,6 +37,7 @@ int step_game(float dt) {
     Game* const g = game();
     if (!g) return 0;
     old::update_target_register();
+    port::call_at_depth(24);
     const int result = old::plain<int(float)>(g->state->step)(dt);
     if (old::front_end_runs()) return result;
     old::draw_frame(old::frame_view(), 0, 0, old::frame_target());
@@ -90,27 +91,42 @@ void look_for_menu(float) {
     }
 }
 int step_play(float dt) {
+    // Everything that happens in the level is called from here, and some of it hands on what it finds on the stack: at the original's depth.
     constexpr uint32_t mine = uint32_t(State::Plays), kNightcrawler = 2;
     old::play_step() = dt;
     look_for_menu(dt);
     add_time_played(dt);
     if (!still(mine)) return 1;
+    port::call_at_depth(16);
     old::update_directors(dt);
+    port::call_at_depth(20);
     old::update_all_animations(dt);
     if (old::hero_kind() == kNightcrawler) old::update_shadows_of_nightcrawler(dt);
     next_turn();
     if (!still(mine)) return 1;
     port::Temporary<float> step;
     *step = dt;
-    update_sights(target_manager(), *step);
+    {
+        const port::Deeper deeper(16);
+        update_sights(target_manager(), *step);
+    }
+    port::call_at_depth(20);
     old::send_to_all(old::named_objects(), 0, &*step);
-    Clocks::update(clocks(), *step);
+    {
+        const port::Deeper deeper(16);
+        Clocks::update(clocks(), *step);
+    }
     if (!still(mine)) return 1;
+    port::call_at_depth(16);
     old::update_player(spawned_player(), float(time_step()));
+    port::call_at_depth(20);
     old::update_heroes_things(*step);
     if (!still(mine)) return 1;
+    port::call_at_depth(16);
     old::move_projectiles(*step);
+    port::call_at_depth(16);
     old::update_score(old::score(), *step);
+    const port::Deeper deeper(16);
     update_step_timers(float(time_step()));
     return 1;
 }
