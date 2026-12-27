@@ -140,7 +140,7 @@ int step_first_picture(float dt) {
 }
 int begin_menu() {
     LoadingScreen* const screen = old::loading_screen();
-    old::begin_loading_screen(screen, text::kLoadingScreenFile, LevelNames::loading_picture(names_of_levels(), old::level_kind(), old::picture_name()), 1000, 0, 0);
+    LoadingScreen::begin(screen, text::kLoadingScreenFile, LevelNames::loading_picture(names_of_levels(), old::level_kind(), old::picture_name()), 1000, 0, 0);
     LoadingScreen::show(screen, 0, 0);
     LoaderManager::load(old::loader_manager().get(), text::kShellLoads, 0, 1);
     LoadingScreen::show(screen, 0, 0);

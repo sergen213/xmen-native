@@ -2,6 +2,9 @@
 #include "world/animation_names.h"
 #include "world/program.h"
 #include "world/view_fades.h"
+#include "world/figure_cloth.h"
+#include "world/front_end.h"
+#include "world/root_motion.h"
 #include "world/character_proxy.h"
 #include "world/cut_scene.h"
 #include "world/game_state.h"
@@ -118,6 +121,36 @@ constexpr port::Binding kProgram[] = {
     method<&GameXmlLoader::destruct>(0x4e2c40, "world::GameXmlLoader::destruct"),
     function<&GameXmlLoader::create>(0x4e2c90, "world::GameXmlLoader::create"),
 };
+constexpr port::Binding kFrontEnd[] = {
+    function<&RootMotion::begin>(0x4cbac0, "world::RootMotion::begin"),
+    function<&RootMotion::step>(0x4cbb80, "world::RootMotion::step"),
+    function<&is_same_text>(0x4e2cf0, "world::is_same_text"),
+    method<&FrontEnd::show>(0x4e2d10, "world::FrontEnd::show"),
+    method<&FrontEnd::set_text>(0x4e2d30, "world::FrontEnd::set_text"),
+    method<&FrontEnd::destruct>(0x4e2d90, "world::FrontEnd::destruct"),
+    method<&FrontEnd::set_has_level>(0x4e2db0, "world::FrontEnd::set_has_level"),
+    method<&FrontEnd::switch_screen>(0x4e2dc0, "world::FrontEnd::switch_screen"),
+    method<&FrontEnd::ask>(0x4e2de0, "world::FrontEnd::ask"),
+    method<&FrontEnd::close_dialog>(0x4e2e70, "world::FrontEnd::close_dialog"),
+    method<&FrontEnd::close_asked>(0x4e2ec0, "world::FrontEnd::close_asked"),
+    method<&FrontEnd::kind_of_dialog>(0x4e2f60, "world::FrontEnd::kind_of_dialog"),
+    function<&ask_dialog>(0x4e2fa0, "world::ask_dialog"),
+    method<&FrontEnd::start>(0x4e2fc0, "world::FrontEnd::start"),
+    function<&name_of_menu_level>(0x4e3090, "world::name_of_menu_level"),
+    method<&FrontEnd::open_level>(0x4e30a0, "world::FrontEnd::open_level"),
+    method<&FrontEnd::close_level>(0x4e31c0, "world::FrontEnd::close_level"),
+    method<&FrontEnd::open_asked>(0x4e3260, "world::FrontEnd::open_asked"),
+    method<&FrontEnd::construct>(0x4e3360, "world::FrontEnd::construct"),
+    method<&FrontEnd::step>(0x4e33d0, "world::FrontEnd::step"),
+    method<&FrontEnd::set_camera>(0x4e3480, "world::FrontEnd::set_camera"),
+    method<&Cloth::construct>(0x4e4cc0, "world::Cloth::construct"),
+    method<&Cloth::destruct>(0x4e4cd0, "world::Cloth::destruct"),
+    method<&Cloth::open>(0x4e4ce0, "world::Cloth::open"),
+    function<&count_cloths>(0x4e4e20, "world::count_cloths"),
+    method<&Cloth::update>(0x4e4ee0, "world::Cloth::update"),
+    function<&nearest_of_two>(0x4ec260, "world::nearest_of_two"),
+    function<&side_of>(0x4ec510, "world::side_of"),
+};
 constexpr port::Binding kSession[] = {
     function<&end_level>(0x4d10d0, "world::end_level"),
     function<&begin_level>(0x4d1410, "world::begin_level"),
@@ -148,6 +181,7 @@ constexpr port::Binding kSession[] = {
     function<&name_hints>(0x4d7450, "world::name_hints"),
     function<&choose_hint>(0x4d7710, "world::choose_hint"),
     method<&LoadingScreen::show>(0x4d77e0, "world::LoadingScreen::show"),
+    method<&LoadingScreen::begin>(0x4d79f0, "world::LoadingScreen::begin"),
     function<&show_loading>(0x4d79e0, "world::show_loading"),
     method<&Player::construct>(0x4da520, "world::Player::construct"),
     method<&Player::update>(0x4da5e0, "world::Player::update"),
@@ -284,5 +318,5 @@ constexpr port::Binding kStates[] = {
     function<&can_be_climbed>(0x4de8f0, "world::can_be_climbed"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> game_bindings() { return {kProxies, kProgram, kSession, kCutScenes, kLevels, kStates}; }
+std::vector<std::span<const port::Binding>> game_bindings() { return {kFrontEnd, kProxies, kProgram, kSession, kCutScenes, kLevels, kStates}; }
 } // namespace xmn::world

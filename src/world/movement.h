@@ -117,6 +117,7 @@ static_assert(offsetof(Movement, teleport) == 0xe0 && offsetof(Movement, push) =
 static_assert(offsetof(Movement, axes) == 0x380 && offsetof(Movement, unknown_434) == 0x434 && offsetof(Movement, rail) == 0x450 && offsetof(Movement, wall_normal) == 0x500);
 static_assert(offsetof(Movement, state_time) == 0x520 && offsetof(Movement, unknown_594) == 0x594 && offsetof(Movement, impulse) == 0x5a0 && sizeof(Movement) == 0x5b0);
 struct Stick { uint8_t unknown_00[8], pad, command, action, unknown_0b[0xf0 - 11]; float x, y; }; // commands of the player
+struct RootMotion;
 struct MovingHero {
     addr table;
     uint8_t unknown_004[0xc0 - 4];
@@ -127,7 +128,6 @@ struct MovingHero {
     struct Blows { uint32_t unknown_00[4], running; };
     Ptr<Blows> blows;                                      // 4dc
     uint8_t unknown_4e0[0xcd0 - 0x4e0];
-    struct RootMotion { uint32_t unknown_00[28]; Vec velocity; };
     Ptr<RootMotion> root_motion;                           // cd0: of the animation
     uint8_t unknown_cd4[0xd20 - 0xcd4];
     Matrix stick_axes;                                     // what the directions of the stick mean

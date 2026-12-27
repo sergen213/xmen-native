@@ -22,7 +22,7 @@ void show_loading_step() { LoadingScreen::show(old::loading_screen(), 0, 0); }
 void begin_loading(uint32_t has_hints) {
     LevelNames* const names = old::level_names();
     const uint32_t level = old::level_kind(), time = LevelNames::loading_time(names, level);
-    old::begin_loading_screen(old::loading_screen(), text::kLoadingScreenFile, LevelNames::loading_picture(names, level, old::picture_of_loading()), time, has_hints, 0);
+    LoadingScreen::begin(old::loading_screen(), text::kLoadingScreenFile, LevelNames::loading_picture(names, level, old::picture_of_loading()), time, has_hints, 0);
 }
 void open_page(old::GuiPage& page, const char* file) { page.gui = old::load_gui(old::screen(), page.root, old::gui_pack(), file); }
 void close_page(old::GuiPage& page) {
@@ -56,7 +56,7 @@ int begin_level() {
     if (!menu_pad()) set_menu_pad(old::input_of_pad(0));
     set_pad_input(0, menu_pad());
     old::controller_is_missing() = 0;
-    // With an option on the command line the original also wrote files "tagfiles/<level>-tag" and "<level>usage.txt" for its developers.
+    // Left out: with an option on the command line the original wrote "tagfiles/<level>-tag" and "<level>usage.txt" for its developers.
     old::release_graphics();
     old::create_common_table(old::effect_table(), 0x1e);
     old::shows_nothing_yet() = 1;

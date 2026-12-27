@@ -1,4 +1,5 @@
 #pragma once
+#include <span>
 // Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
 #include <array>
 #include "world/physics_original.h"
@@ -294,7 +295,6 @@ struct SharedTargetList : TargetList {};
 inline constexpr auto shared_target_list = plain<SharedTargetList*()>(0x519c20);
 inline constexpr auto fill_target_list = method<void(SharedTargetList*)>(0x519c70);
 inline constexpr auto first_target = method<void*(void* targets, addr test)>(0x5e2350);
-inline constexpr auto update_cloth = method<void(void*, float dt)>(0x4e4ee0);
 inline constexpr auto set_ragdoll_part = method<void(void*, float)>(0x46b640);
 inline uint32_t& name_of_blocking() { return guest::ref<uint32_t>(0x8cc4f4); }
 inline uint32_t& names_known() { return guest::ref<uint32_t>(0x8cc4f8); }
@@ -333,10 +333,6 @@ inline Ptr<List<AIEntity>>& enemies() { return guest::ref<Ptr<List<AIEntity>>>(0
 inline uint32_t& next_turn_number() { return guest::ref<uint32_t>(0x8cc220); }
 inline uint32_t& hero_kind() { return guest::ref<uint32_t>(0x8bda00); }
 inline float health_factor(uint32_t hero, uint32_t difficulty) { return guest::ref<float>((hero == 2 ? 0x827730 : hero == 7 ? 0x827718 : 0x827724) + difficulty * 4); }
-inline constexpr auto construct_cloth = method<void(addr)>(0x4e4cc0);
-inline constexpr auto open_cloth = method<void(addr, const char* name, addr model, addr asset)>(0x4e4ce0);
-inline constexpr auto destruct_cloth = method<void(addr)>(0x4e4cd0);
-inline constexpr auto count_cloths = plain<uint32_t(addr model, addr asset)>(0x4e4e20);
 inline constexpr auto turn_of_figure = plain<const Vec*(addr model)>(0x40d510);
 inline constexpr auto reset_skeleton = plain<void(addr model)>(0x4589d0);
 // bodies of the bones
@@ -1126,7 +1122,6 @@ inline uint32_t player_spawn_type() { return guest::ref<uint32_t>(0x8c3ba0); }
 
 // ---- the loading screen
 inline LoadingScreen* loading_screen() { return guest::ptr<LoadingScreen>(0x8c15e8); }
-inline constexpr auto begin_loading_screen = method<int(LoadingScreen*, const char* file, const char* picture, uint32_t milliseconds, uint32_t has_hints, uint32_t)>(0x4d79f0);
 inline constexpr auto construct_gui_root = method<void(void*)>(0x430960);
 inline constexpr auto destruct_gui_root = method<void(void*)>(0x4309a0);
 inline constexpr auto set_progress = plain<int(addr callback, addr context, float)>(0x449ee0);
@@ -1328,13 +1323,62 @@ inline constexpr auto set_object_matrix = plain<void(addr object, const Matrix*)
 inline constexpr auto scene_object_of = plain<addr(addr object, uint32_t makes)>(0x458500);
 inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db090);
 inline constexpr auto find_effect_of_level = plain<addr(uint32_t name)>(0x40bcf0);
+// ---- the loading screen begins
+struct LoadingTime { uint32_t level; float with_hints, without; }; // seconds
+inline std::span<const LoadingTime> loading_times() { return {guest::ptr<const LoadingTime>(0x824808), 34}; }
+inline bool picture_is_wide() { return guest::ref<uint32_t>(0x85cdb0) != 0; }
+inline constexpr addr kShowLoading = 0x4d79e0;
+
+// ---- cloth that hangs on a figure, made by the files of the figure
+inline constexpr auto create_figure_cloth = plain<ClothFigure*(addr model, addr asset, uint32_t name)>(0x42bfe0);
+inline constexpr auto cloth_by_name = plain<addr(addr asset, uint32_t name)>(0x42bfa0);
+inline constexpr auto place_cloth_point = plain<void(ClothFigure*, addr point)>(0x4285b0);
+inline constexpr auto set_cloth_stiffness = plain<void(ClothFigure*, float)>(0x42cb90);
+inline constexpr auto update_model = plain<void(addr model)>(0x4589d0);
+
+// ---- the way that an animation walks
+inline constexpr auto find_tracks = plain<void(addr animation, void* to, uint32_t bone)>(0x41b700);
+inline constexpr auto sample_turn = plain<void(void* tracks, float time, Vec* to)>(0x41b780);
+inline constexpr auto sample_place = plain<void(void* tracks, float time, Vec* to)>(0x41b7c0);
+inline constexpr auto last_run = plain<uint32_t(addr model)>(0x403370);
+
+// ---- the menus of a film in the program's own format; its names come from the film
+inline constexpr auto close_pictures_of_menu = plain<void()>(0x60d600), update_film = plain<void()>(0x60db80), prepare_film = plain<void()>(0x60dfc0);
+inline constexpr auto set_dialog_handler = plain<void(addr code, void* context)>(0x60d590);
+inline constexpr addr kAskDialog = 0x4e2fa0;
+inline constexpr auto construct_film = method<void(void*)>(0x611530);
+inline constexpr auto destruct_film = method<void(void*)>(0x6111e0);
+inline constexpr auto close_film = method<void(void*)>(0x6117d0);
+inline constexpr auto create_film = method<void(void*)>(0x6115c0);
+inline constexpr auto open_film = method<void(void*, uint32_t, uint32_t)>(0x6113f0);
+inline constexpr auto step_film = method<void(void*, float)>(0x611910);
+inline constexpr auto widen = plain<uint32_t(void* to, const char* from)>(0x611180);
+inline constexpr auto compare_text = plain<int(const char*, const char*)>(0x6d3c50);
+inline constexpr auto insert_texts = plain<void(char* to, const char* from)>(0x407350);
+inline constexpr auto picture_set_of_menu = plain<addr()>(0x432540);
+inline constexpr auto forget_physics_of_menu = plain<void()>(0x41d450);
+inline constexpr auto set_camera_kind_of = plain<void(addr camera, uint32_t)>(0x40e8f0);
+inline constexpr auto prepare_menu_camera = method<void(addr camera, uint32_t)>(0x5c1bd0);
+struct Colour { uint8_t red, green, blue, alpha; };
+inline constexpr auto set_background_colour = plain<void(addr target, const Colour*)>(0x40f560);
+inline constexpr auto set_fog_colour = plain<void(addr target, const Colour*)>(0x40f580);
+inline constexpr auto set_far = plain<float(addr target, float)>(0x40edb0);
+inline constexpr auto set_fog_near = plain<float(addr target, float)>(0x40f5a0);
+inline constexpr auto set_fog_far = plain<float(addr target, float)>(0x40f5c0);
+inline constexpr auto set_fog_kind = plain<void(addr target, uint32_t)>(0x40f5e0);
+inline constexpr auto keep_fog = plain<void(addr target)>(0x40f810);
+inline float& far_of_camera() { return guest::ref<float>(0x8d632c); }
+inline const Vec& zero_place() { return guest::ref<Vec>(0x4aaf480); }
+inline constexpr addr kNoTurn = 0x85ce80, kFrontEndTable = 0x7b5c20, kEmptyFrontEndTable = 0x7b5c08;
 } // namespace original
 
 namespace text {
 inline constexpr OriginalText kNoText{0x7f7c8a};
 inline constexpr OriginalText kNoLevelName{0x7adfec};
 inline constexpr OriginalText kHintText{0x7ae5c8}, kLoadingBarWidth{0x7ae5a4}, kLoadingScreenFile{0x7ab688}, kGameName{0x7ac1c0}, kInGameFile{0x7ac1b4}, kPauseFile{0x7ac1a8}, kDebugFile{0x7ac19c}, kPauseMenuFile{0x7ac18c},
-    kCommonLoads{0x7ac16c}, kHideRadar{0x7ac150}, kShowRadar{0x7ac134}, kCommon{0x7add6c}, kLoadsOfLevel{0x7add74}, kTuningOfLevel{0x7add28}, kObjectivesOfLevel{0x7add14}, kTuningFile{0x7abb44}, kShellLoads{0x7ab66c}, kTimeLog{0x7abb58}, kAnimationTimes{0x7ab038}, kWholeNumber{0x7f92ec}, kNumber{0x7f9538};
+    kCommonLoads{0x7ac16c}, kHideRadar{0x7ac150}, kShowRadar{0x7ac134}, kCommon{0x7add6c}, kLoadsOfLevel{0x7add74}, kTuningOfLevel{0x7add28}, kObjectivesOfLevel{0x7add14}, kTuningFile{0x7abb44}, kShellLoads{0x7ab66c}, kTimeLog{0x7abb58}, kAnimationTimes{0x7ab038}, kPositionX{0x7ae65c}, kBarMostWidth{0x7ae634}, kHintFrameVisible{0x7ae61c}, kHintsVisible{0x7ae60c},
+    kBarBottomVisible{0x7ae5f4}, kBarTopVisible{0x7ae5dc}, kFes{0x7abfc4}, kSwitchScreen{0x7b5c74}, kClosePopup{0x7b5c90}, kDialogResponse{0x7b5bb8}, kBootFinished{0x7b5c34}, kConsole{0x7b5c54}, kLanguage{0x7b5cb0},
+    kDialogTitle{0x7b5dc0}, kDialogPrompt{0x7b5da4}, kButtonText1{0x7b5d84}, kButtonText2{0x7b5d64}, kDefaultButton{0x7b5d40}, kDialogType{0x7b5d20}, kReopenPopup{0x7b5cfc}, kPopup{0x7b5ce4}, kWholeNumber{0x7f92ec}, kNumber{0x7f9538};
 inline constexpr OriginalText kPauseMenu{0x7ac25c}, kCutSceneLetterBox{0x7ac248}, kFov{0x7ac23c}, kMotionBlur{0x7ac230}, kScreenWidth{0x7ac280}, kScreenHeight{0x7ac270}, kSize{0x7ac268}, kTime{0x7ac28c},
     kFadeScreenVisible{0x7ac294}, kBottomRightAlpha{0x7ac2a8}, kBottomLeftAlpha{0x7ac2cc}, kTopRightAlpha{0x7ac2f0}, kTopLeftAlpha{0x7ac310}, kFadeInTimeProperty{0x7ac360}, kFadeOutTimeProperty{0x7ac354},
     kFadeOutIsDone{0x7ac37c}, kFadeInIsDone{0x7ac36c};

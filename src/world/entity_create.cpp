@@ -1,3 +1,4 @@
+#include "world/figure_cloth.h"
 #include "world/target.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
@@ -430,7 +431,7 @@ void destruct_entity(AIEntity* e) {
     if (e->cloth) {
         for (int32_t i = 0; i < e->cloth->room; ++i)
             if (Cloth* const c = e->cloth->at(i)) {
-                original::destruct_cloth(guest::to_guest(c));
+                Cloth::destruct(c);
                 zge::operator_delete(c);
             }
         zge::destroy(e->cloth->array());

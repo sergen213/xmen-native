@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "game/internal.h"
 #include "menus/displays.h"
+#include "world/loading_screen.h"
 #include <algorithm>
 #include <array>
 #include <format>
@@ -49,6 +50,7 @@ void interface_update() {
     const bool wide = canvas != kCanvas;
     global<uint32_t>(at::wide_layout) = wide;     // the branches it selects use the numbers above; see plan_interface
     menus::options().canvas = {canvas.width, canvas.height};
+    world::loading_options().shift = c.centre_shift;
     if (!old.width || !guest::on_guest_thread()) return;
     if (const guest::addr manager = global<guest::addr>(at::interface); manager && global<float>(manager + 0x3e0) == old.width) {
         global<float>(manager + 0x3e0) = canvas.width;
@@ -66,7 +68,6 @@ void plan_interface(Plan& plan) {
     const auto returns = [](uint32_t cell) { return std::format("d905{:02x}{:02x}{:02x}{:02x}c3", cell & 255, cell >> 8 & 255, cell >> 16 & 255, cell >> 24); };
     plan.patch(0x41f6c0, "a1b0cd850085c0", returns(address(c.canvas_width)));
     plan.patch(0x41f6e0, "d905200a8000c3", returns(address(c.canvas_height)));
-    plan.operand(0x4d7aa8, "d805480a8000", address(c.centre_shift)); // loading screen
     plan.operand(0x4d8ca4, "d805480a8000", address(c.centre_shift)); // subtitles of films
     plan.operand(0x4a14f2, "0f2e055c0c8000", address(c.key_at_x[0]));
     plan.operand(0x4a14f9, "f30f1005580c8000", address(c.key_at_y[0]));

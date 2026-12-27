@@ -1,6 +1,7 @@
 // What the game is doing, its levels, and the switches for tests; docs/engine.md and docs/simulation-analysis.md.
 #include "core/log.h"
 #include "game/internal.h"
+#include "world/loading_screen.h"
 #include <algorithm>
 #include <array>
 #include <format>
@@ -29,7 +30,6 @@ constexpr auto kPublic = [] {
 std::string_view character_name(uint32_t id) { return id == 0 ? W : id == 2 ? N : id == 7 ? I : ""; }
 
 std::string g_arguments;
-std::atomic<bool> g_loading{false};
 std::atomic<uint32_t> g_sub_state{0};             // of state 0, as of the last step
 std::mutex g_mutex;
 struct Player { bool known = false; float health = 0; std::array<float, 3> position{}; } g_player;
@@ -41,7 +41,6 @@ void command_line(guest::Call& c) {
     std::memcpy(guest::ptr(text), g_arguments.c_str(), std::min<size_t>(g_arguments.size() + 1, 0xfff)); // the parser writes into it
     c.args[1] = text;
 }
-void loading_screen(guest::Call&) { g_loading = true; }
 guest::addr game_data() { return global<uint32_t>(at::state) == 0 ? global<guest::addr>(at::state_table + 16) : 0; }
 } // namespace
 uint32_t sub_state() {
@@ -53,7 +52,7 @@ std::span<const Level> levels() { return kPublic; }
 void set_arguments(std::string s) { g_arguments = std::move(s); }
 
 void state_step() {
-    g_loading = false;                            // levels load inside one step, so a new step means that is over
+    world::loading_options().has_begun = false;                          // levels load inside one step, so a new step means that is over
     const guest::addr game = game_data();
     g_sub_state = sub_state();
     if (options().skip_intro && global<uint32_t>(at::state) == 6) global<float>(at::state_time) = 3; // seconds the start picture stays
@@ -72,7 +71,7 @@ void state_step() {
 namespace {
 std::string_view state_name() {
     if (step() == 0) return "start";
-    if (g_loading) return "loading";
+    if (world::loading_options().has_begun) return "loading";
     switch (global<uint32_t>(at::state)) {
     case 0:
         switch (g_sub_state) {
@@ -124,6 +123,5 @@ void set_invincible(bool on) { global<uint8_t>(0x8d7680) = on; }
 
 void plan_state(Plan& plan) {
     plan.before(0x448c30, "83ec08a1b8ab7f00", "command line", &command_line);
-    plan.before(0x4d79f0, "81ec08040000", "loading screen", &loading_screen);
 }
 } // namespace xmn::game

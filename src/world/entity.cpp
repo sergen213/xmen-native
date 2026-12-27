@@ -1,3 +1,4 @@
+#include "world/figure_cloth.h"
 #include "world/anim_object.h"
 #include "world/entity.h"
 #include "world/health_pools.h"
@@ -128,7 +129,7 @@ void drop_effects(AIEntity* entity) {
 }
 void update_cloth(AIEntity* entity, float dt) {
     if (!entity->cloth) return;
-    for (int32_t i = 0; i < entity->cloth->room; ++i) original::update_cloth(entity->cloth->at(i), dt); // takes the room for the count
+    for (int32_t i = 0; i < entity->cloth->room; ++i) Cloth::update(entity->cloth->at(i), dt); // takes the room for the count
 }
 void change_ragdoll_part(AIEntity* entity, float) {
     x87 part = entity->ragdoll_change + x87(entity->ragdoll_part);

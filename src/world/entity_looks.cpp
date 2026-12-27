@@ -1,4 +1,5 @@
 // The figure of an enemy: its animations, the way they carry it along, and the head and spine that turn to what it looks at.
+#include "world/figure_cloth.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
@@ -217,16 +218,15 @@ void create_cloth(AIEntity* e) {
     original::reset_skeleton(e->model());
     const addr figure = guest::ref<addr>(original::look_of(e) + 0xc);
     if (!figure) return;
-    const uint32_t count = original::count_cloths(e->model(), guest::ref<addr>(figure + 0x54));
+    const uint32_t count = count_cloths(e->model(), guest::ref<addr>(figure + 0x54));
     if (count) e->cloth = {guest::to_guest(zge::create_array_of_blocks(count))};
     for (uint32_t i = 0; i < count; ++i) {
-        const addr cloth = original::allocate(8);
-        original::construct_cloth(cloth);
+        Cloth* const cloth = Cloth::construct(guest::ptr<Cloth>(original::allocate(sizeof(Cloth))));
         port::Temporary<std::array<char, 0x100>> name;
         std::snprintf(name->data(), name->size(), "PMFigure_AutoCloth%d", int(i));
         const addr asset = guest::ref<addr>(guest::ref<addr>(original::look_of(e) + 0xc) + 0x54);
-        original::open_cloth(cloth, name->data(), e->model(), asset);
-        zge::append(e->cloth->array(), guest::ptr(cloth));
+        Cloth::open(cloth, name->data(), e->model(), asset);
+        zge::append(e->cloth->array(), cloth);
     }
     original::turn_figure(e->model(), &*turn);
 }

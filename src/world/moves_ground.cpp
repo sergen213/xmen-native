@@ -1,4 +1,5 @@
 // Walking, jumping off, and the states in which an animation or a fight moves a hero.
+#include "world/root_motion.h"
 #include "world/animation_names.h"
 #include "world/character_proxy.h"
 #include "world/movement_tools.h"
@@ -64,7 +65,7 @@ x87 speed_of_gait(MovingHero* h) {
 // The animation moves him; its direction is turned to where he goes.
 void follow_animation(MovingHero* h) {
     Movement* const m = h->movement.get();
-    const Vec& moves = h->root_motion->velocity;
+    const Vec& moves = h->root_motion->way;
     float speed = speed_xyz(moves);
     if (near_zero(speed)) {
         m->wish = {};
