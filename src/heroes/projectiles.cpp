@@ -28,7 +28,7 @@ void show_objects(SceneInstance* scene, uint32_t shown) {
         if (!track) continue;
         const uint32_t object = scene->objects.get()[track->object];
         if (!object) continue;
-        if ((guest::ref<uint32_t>(object) & 0x1f) != kPicture) unknown_40d580(object, shown);
+        if ((guest::ref<uint32_t>(object) & 0x1f) != kPicture) hide_model(object, shown);
         else if (uint8_t* const picture = guest::ref<Ptr<uint8_t>>(object + 0x70).get()) show_picture(picture, 0);
     }
 }

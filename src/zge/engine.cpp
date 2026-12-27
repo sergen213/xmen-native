@@ -1,3 +1,4 @@
+#include "zge/emitter.h"
 #include "zge/engine.h"
 #include "zge/chunk_file.h"
 #include "zge/graphic_object.h"
@@ -115,7 +116,7 @@ int run_engine(float seconds) {
     return 1;
 }
 void forget_scene() {
-    original::forget_shadows();
+    release_spare_particles();
     original::forget_models();
     original::forget_named();
 }

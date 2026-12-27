@@ -100,7 +100,7 @@ IcemanCommands* IcemanCommands::construct_for(Player* p, Iceman* i) {
     wants_block = wants_hail = wants_beam = wants_turn = wants_next_target = locks = 0;
     yaw = pitch = 0;
     make_screen_picture(target_picture, kTargetSelectedText);
-    make_arrow(&marker);
+    marker.create();
     targets.construct_for(i);
     waits_for_next = locked = 0;
     since_next = 0;
@@ -119,7 +119,7 @@ void IcemanCommands::destroy_iceman() {
     beam.destroy();
     destroy_screen_picture(reticle_picture);
     end_iceman_list(&targets);
-    destroy_arrow(&marker);
+    marker.destroy();
     destroy_screen_picture(target_picture);
     table = kCommandsTable;
 }
@@ -915,7 +915,7 @@ void IcemanCommands::show_aim() {
         if (target) {
             const StackObject<Vector> place;
             target->read_place(place.get());
-            set_arrow_place(&marker, place.get());
+            marker.set_target(place.get());
             marker.shown = !is_on_screen(place.get());
         } else marker.shown = 0;
     } else {

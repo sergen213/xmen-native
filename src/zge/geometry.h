@@ -96,6 +96,7 @@ void release_part(Mesh*, uint32_t part);
 void* create_part(uint32_t bytes, Mesh*, uint32_t part, uint32_t keep); // the place for the values; keep: a copy of the present part itself
 int release(MaterialSet*);
 MaterialSet* copy(const MaterialSet*, uint32_t flags);
+Buffer* read_buffer(ChunkReader*);                       // a name, then one row of bytes
 Pool* mesh_uses();
 Pool* meshes();
 Pool* details();

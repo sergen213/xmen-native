@@ -2,6 +2,7 @@
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/draw_list.h"
+#include "zge/emitter.h"
 #include "zge/frame.h"
 #include "zge/light.h"
 #include "zge/graphic_object.h"
@@ -40,8 +41,8 @@ int release_thrown() {
             give_back(ptr<Pool>(ref<addr>(original::kLightPool)), light);
             break;
         }
-        case Thrown::Model: give_back(ptr<Pool>(ref<addr>(original::kModelInstances)), what); break;
-        case Thrown::Emitter: original::delete_emitter(what); break;
+        case Thrown::Emitter: give_back(ptr<Pool>(ref<addr>(original::kEmitters)), what); break;
+        case Thrown::EmitterKind: delete_kind(static_cast<EmitterKind*>(what)); break;
         }
         give_back(old, t);
         any = 1;
@@ -76,7 +77,7 @@ int start_renderer() {
 int end_renderer() {
     ref<uint32_t>(original::kRendererState) &= ~1u;
     ref<uint32_t>(original::kDebugTextOn) = 0;
-    if (!original::end_scene_parts() || !original::end_materials()) return 0;
+    if (!original::end_scene_parts() || !end_emitters()) return 0;
     end_draw_lists();
     if (!end_lights()) return 0;
     if (ref<uint32_t>(original::kModelsReady + 4) & 1) {

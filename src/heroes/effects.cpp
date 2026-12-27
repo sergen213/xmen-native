@@ -1,6 +1,7 @@
 #include "heroes/effects.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "heroes/wall_pictures.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
 #include "port/frame.h"
@@ -55,6 +56,15 @@ uint32_t ParticleEffect::load(uint32_t name, const char*) {
     flags_of(body) &= 0xfe;
     start_particles(body);
     return 1;
+}
+void* ParticleEffect::release_particles_of(uint8_t how) {
+    void* room = this;
+    if (how & 2) {
+        room = guest::ptr<void>(guest::to_guest(this) - 4);
+        for (uint32_t i = guest::ref<uint32_t>(guest::to_guest(room)); i--;) this[i].destroy();
+    } else destroy();
+    if (how & 1) zge::operator_delete(room);
+    return room;
 }
 void ParticleEffect::move(const Matrix* m) { if (body) move_particles(body, m); }
 
@@ -115,7 +125,7 @@ uint32_t show_bullet(const port::Frame& frame, uint32_t material, const Vector* 
     }
     const uint32_t which = uint32_t(int32_t(float(random_number() * kPictures)));
     const StackObject<WallPicture> w;
-    w->one = 1;
+    w->turned = 1;
     for (uint32_t i = 0; i < 4; ++i) w->color[i] = uint8_t(int32_t(float(MarkTuning::color[i])));
     w->material = find_material(mark->pictures[which], 0);
     put(&w->place, *place);
@@ -124,7 +134,7 @@ uint32_t show_bullet(const port::Frame& frame, uint32_t material, const Vector* 
     w->fades_in = MarkTuning::fades_in;
     w->seconds = MarkTuning::seconds;
     w->size = float(random_number() * float(MarkTuning::more_size) + float(MarkTuning::size));
-    w->fuzzy = MarkTuning::fuzzy;
+    w->scatter = MarkTuning::fuzzy;
     frame.next_call(3);                            // the picture keeps padding from the stack
     add_wall_picture(w.get());
     return 1;

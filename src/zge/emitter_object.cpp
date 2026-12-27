@@ -1,5 +1,6 @@
 // Scene objects that show an emitter: a place that particles and pieces come out of.
 #include "zge/animation.h"
+#include "zge/emitter.h"
 #include "zge/entity.h"
 #include "zge/level_grid.h"
 #include "zge/light.h"
@@ -139,14 +140,14 @@ void list_body(SceneObject* o) { list_named(o, kEmitterKind, emitter_of(o)->name
 void unlist_body(SceneObject* o) { unlist_named(o, kEmitterKind); }
 int body_object_removed(SceneObject* o) {
     if (TargetPlace* const p = place_of(o)) give_back(places(), p);
-    original::release_emitter(emitter_of(o));
+    release_emitter(emitter_of(o));
     unlist_body(o);
     return 1;
 }
 SceneObject* copy_body_object(SceneObject* o, uint32_t flags) {
-    Emitter* const b = original::copy_emitter(emitter_of(o), flags >> 1 & 1);
+    Emitter* const b = copy_emitter(emitter_of(o), flags >> 1 & 1);
     SceneObject* const to = create_emitter_object(b, 1);
-    original::release_emitter(b);                          // the object has one of its own
+    release_emitter(b);                          // the object has one of its own
     return to;
 }
 SceneObject* create_emitter_object(Emitter* b, uint32_t listed) {
