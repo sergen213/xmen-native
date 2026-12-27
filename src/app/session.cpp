@@ -86,6 +86,9 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
         const auto t = win32::sound_tables();
         return port::SoundTables{t[0], t[1], t[2], t[3]};
     });
+    // heroes::LightElement::update compares the fourth number of a place, too, which nobody sets.
+    { const uint8_t was[] = {0x74, 0x66}, now[] = {0xeb, 0x66}; guest::patch(0x5bb9a3, was, now); }
+    { const uint8_t was[] = {0x89, 0x56, 0x2c}, now[] = {0x90, 0x90, 0x90}; guest::patch(0x5bb9d9, was, now); }
     for (const auto& tables : {zge::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
     havok::install();
