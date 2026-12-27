@@ -1,5 +1,6 @@
 #include "zge/emitter.h"
 #include "zge/engine.h"
+#include "zge/libraries.h"
 #include "zge/chunk_file.h"
 #include "zge/graphic_object.h"
 #include "zge/entity.h"
@@ -54,13 +55,13 @@ int start_engine(uint32_t argument_count, const Ptr<const char>* arguments) {
     }
     if (!original::start_menus() || !start_scene()) return 0;
     ref<uint32_t>(original::kLevelsReady) = 1;
-    if (!original::start_levels() || !original::start_physics(ptr<char>(ref<addr>(original::kSceneFile)))) return 0;
+    if (!original::start_levels() || !start_libraries(ptr<char>(ref<addr>(original::kSceneFile)))) return 0;
     ref<addr>(original::kUpdateGame) = original::kGameUpdate;
     return 1;
 }
 int end_engine() {
     if (!ref<uint32_t>(original::kEngineOn)) return 1;
-    if (!original::end_physics()) return 0;
+    if (!end_libraries()) return 0;
     ref<uint32_t>(original::kLevelsReady) = 0;
     if (!original::end_scene_objects() || !original::end_models() || !original::end_menus() || !end_renderer()) return 0;
     if (ref<uint32_t>(original::kPacksReady)) {

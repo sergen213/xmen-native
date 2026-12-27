@@ -55,7 +55,6 @@ inline constexpr auto copy_model = plain<uint32_t(uint32_t, uint32_t)>(0x40ceb0)
 inline constexpr auto find_mesh = plain<addr(uint32_t)>(0x4431b0);
 inline constexpr auto use_mesh = plain<addr(addr, uint32_t)>(0x42d8f0);
 inline constexpr auto model_of_mesh = plain<uint32_t(addr, uint32_t)>(0x458500);
-inline constexpr auto find_model_file = plain<uint32_t(uint32_t, uint32_t)>(0x431ab0);
 inline constexpr auto unknown_457670 = plain<void(addr, uint32_t, uint32_t)>(0x457670);
 inline constexpr auto find_figure = plain<addr(uint32_t)>(0x440d30), skin_of_figure = plain<addr(uint32_t)>(0x440da0), properties_of_figure = plain<addr(uint32_t)>(0x440db0);
 inline constexpr auto name_of_model = plain<addr(uint32_t)>(0x40d5d0);

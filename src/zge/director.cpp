@@ -607,4 +607,13 @@ int reset_directors() {
     create(&ref<Tree>(original::kTrackers), original::kKeyLess, 0);
     return 1;
 }
+TreeNode* find_library_script(uint32_t library, uint32_t name) {
+    if (!library) return nullptr;
+    const port::Temporary<uint32_t> key;
+    *key = library;
+    auto* const found = static_cast<ScriptLibrary*>(find(&ref<Tree>(original::kScriptLibraries), &*key));
+    if (!found) return nullptr;
+    *key = name;
+    return find(&found->scripts, &*key);
+}
 } // namespace xmn::zge

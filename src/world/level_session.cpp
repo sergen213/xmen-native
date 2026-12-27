@@ -1,4 +1,6 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "world/level_objects.h"
 #include "world/functions.h"
 #include "world/enemies.h"

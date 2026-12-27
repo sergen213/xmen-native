@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "heroes/camera.h"
 #include "heroes/geometry.h"
 #include "heroes/hero_parts.h"
@@ -239,7 +241,7 @@ GameCamera* GameCamera::construct(Entity* follows_) {
     unknown_114 = 0;
     unknown_118 = 0xffffffff;
     since_teleport = 0;
-    set_model(reinterpret_cast<Hero*>(this), make_camera_object(1));
+    set_model(reinterpret_cast<Hero*>(this), guest::to_guest(zge::make_camera_object(1)));
     restart_poses(scene_object_of(this));
     set_position(&*origin);
     set_orientation(guest::ptr<const Matrix>(kIdentity));
@@ -261,7 +263,7 @@ void GameCamera::destroy_camera() {
         const uint32_t o = scene_object_of(this);
         set_model(reinterpret_cast<Hero*>(this), 0);
         delete_poses(o);
-        free_camera_object(o);
+        zge::destroy_loaded<zge::LoadedObject::CameraObject>(guest::ptr<zge::SceneObject>(o));
     }
     table = kCameraEntityTable;
     destroy_entity(reinterpret_cast<Hero*>(this));

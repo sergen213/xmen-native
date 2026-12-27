@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "heroes/scenes.h"
 #include "heroes/original_scenes.h"
 #include "zge/memory.h"
@@ -275,7 +277,7 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
             if (const uint32_t first = part ? first_part(part, 0) : 0)
                 if (const addr about = parts_of_mesh(first); about && at<uint8_t>(about, 0x4e) & 0x10) at(drawn, 0) |= 0x80;
             made = model_of_mesh(drawn, 0);
-        } else if (const uint32_t file = find_model_file(1, name)) {
+        } else if (const uint32_t file = zge::find_loaded_model(1, name)) {
             made = copy_model(file, 3);
             const addr about = unknown_4dfb20(made);
             room->extras.material = about;

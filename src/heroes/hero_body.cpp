@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "heroes/tracers.h"
 #include "heroes/hero_body.h"
 #include "port/frame.h"
@@ -249,7 +251,7 @@ void create(Hero* h) {
     h->unknown_count = 0;
     std::memset(h->unknown_cd8, 0, sizeof h->unknown_cd8);
     port::virtual_call<void>(h, 82);
-    const uint32_t costume = load_model(1, h->costume());
+    const uint32_t costume = guest::to_guest(zge::load_model_by_name(1, guest::ptr<char>(h->costume())));
     set_model(h, costume);
     set_unknown_4122f0(h, unknown_4dfb20(costume));
     struct Name { char text[32]; };

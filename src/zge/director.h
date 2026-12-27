@@ -42,6 +42,7 @@ struct ScriptObject {                                   // something that the ac
 static_assert(sizeof(ScriptObject) == 0x9c && offsetof(ScriptObject, place) == 0x40 && offsetof(ScriptObject, entity) == 0x80 && offsetof(ScriptObject, source) == 0x98);
 
 struct ScriptLibrary : TreeNode { Tree scripts, triggers; }; // key: hash of the file name
+TreeNode* find_library_script(uint32_t library, uint32_t name); // a script of a loaded library; 0 without
 struct Script : TreeNode {                              // key: hash of the name
     int32_t users;
     char name[64];

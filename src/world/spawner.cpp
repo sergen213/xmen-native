@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "world/attack_files.h"
 #include "world/spawner.h"
 #include "world/aiming.h"
@@ -180,7 +182,7 @@ int Spawner::spawn(Spawner* s) {
     if (!s->enabled) return Disabled;
     const uint32_t living = s->call<uint32_t>(LivingOfAll);
     if (living >= s->call<uint32_t>(MostOfAll)) return TooMany;
-    if (!s->figure) s->figure = {old::figure_named(1, s->call<uint32_t>(Figure))};
+    if (!s->figure) s->figure = {zge::find_loaded_model(1, s->call<uint32_t>(Figure))};
     return s->call<int>(Create, s->call<uint32_t>(ClassName));
 }
 void Spawner::spawn_at(Spawner* s, const Vec* place, const Vec* rotation) {
@@ -377,7 +379,7 @@ FigureLoader* destroy(FigureLoader* f, addr table, uint32_t with_memory) {
 }
 // Starts to read the figure of a new spawner unless it is there.
 void read_figure(Spawner* s, uint32_t name, addr table) {
-    if (!s->figure) s->figure = {old::figure_named(1, name)};
+    if (!s->figure) s->figure = {zge::find_loaded_model(1, name)};
     if (s->figure) return;
     FigureLoader* const f = FigureLoader::construct(guest::ptr<FigureLoader>(old::allocate(sizeof(FigureLoader))), s, name, 0);
     f->table = table;
@@ -412,10 +414,10 @@ void delete_loader(FigureLoader* f) { port::virtual_call<void>(f, 0, 1); }
 // The effects of a character, from character.xml beside its animations; read once.
 addr effects_of(uint32_t name) {
     if (zge::HashEntry* const known = zge::find(&old::characters(), name)) return guest::to_guest(known);
-    if (!old::find_animation_bank(0, 0, name, 0, 0)) return 0;
+    if (!zge::find_entry(nullptr, 0, name, 0, 0)) return 0;
     port::Temporary<Folder> folder;
     port::Temporary<File> path;
-    std::snprintf(folder->text, sizeof folder->text, "%s", old::path_of_animation_bank(name));
+    std::snprintf(folder->text, sizeof folder->text, "%s", zge::path_of_animation_bank(name));
     char* const end = std::strrchr(folder->text, '\\');
     *(end ? end : folder->text) = 0;
     std::snprintf(path->text, sizeof path->text, "%s\\character.xml", folder->text);
@@ -431,7 +433,7 @@ void figure_was_read(Ptr<FigureLoader>* done) {
     if (f->is_cancelled) f->is_reading = 0;
     else {
         Spawner* const s = f->spawner.get();
-        if (!s->figure) s->figure = {old::figure_from_memory(0, f->name, f->memory.value, f->size)};
+        if (!s->figure) s->figure = {guest::to_guest(zge::figure_from_memory(0, f->name, f->memory.get(), f->size))};
         zge::engine_heap().release(guest::ptr(f->memory.value));
         f->memory = {};
         f->is_reading = 0;
@@ -553,8 +555,8 @@ int load_enemy(Spawner* s) {
         for (int32_t k = 0; k < motions.count; ++k) {
             Motion& m = *motions.items.get()[k];
             if (m.is_loaded) continue;
-            old::load_animation(old::animation_banks(), m.name);
-            std::snprintf(path->text, sizeof path->text, "%s", old::path_of_animation_bank(m.name));
+            zge::load_animations(zge::picture_set(), m.name);
+            std::snprintf(path->text, sizeof path->text, "%s", zge::path_of_animation_bank(m.name));
             char* const end = std::strrchr(path->text, '\\');
             *(end ? end : path->text) = 0;
             std::snprintf(file->text, sizeof file->text, "%s\\DIRECTOR.XML", path->text);
@@ -562,7 +564,7 @@ int load_enemy(Spawner* s) {
             zge::exists(file->text, &*size);
             if (*size) {
                 zge::load_scripts(file->text, library(), nullptr, 0);
-                if (const addr director = old::find_script(library(), m.name)) {
+                if (const addr director = guest::to_guest(zge::find_library_script(library(), m.name))) {
                     const addr memory = old::effect_memory(0xb0);
                     const addr effect = memory ? old::construct_effect(memory, director, 1) : 0;
                     guest::ref<uint32_t>(effect + 0x3c) = 0;

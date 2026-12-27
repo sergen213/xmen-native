@@ -322,7 +322,6 @@ inline constexpr auto after_move = plain<void(Hero*, Capsule*)>(0x4cc7e0);
 // A new hero
 struct HeroFiles { addr name; addr transitions; addr sounds; uint32_t loaded, used; };
 inline constexpr auto load_transitions = method<uint8_t*(void*, addr)>(0x4cabe0);
-inline constexpr auto load_model = plain<uint32_t(uint32_t, uint32_t)>(0x432c00);
 inline constexpr auto load_file = plain<uint32_t(addr)>(0x401580);
 inline constexpr auto set_model = method<void(Hero*, uint32_t)>(0x412760);
 inline constexpr auto set_unknown_4122f0 = method<void(Hero*, uint32_t)>(0x4122f0);
@@ -687,12 +686,9 @@ inline constexpr auto make_holder = method<void(uint32_t*, uint32_t model, uint3
 inline constexpr auto set_scope_library = plain<void(uint32_t)>(0x409fa0);
 inline constexpr auto read_effects_file = method<void(uint32_t, const char*, uint32_t, uint32_t)>(0x4d6d60);
 inline constexpr auto add_library = method<void(uint8_t*, uint32_t, addr)>(0x4d45b0);
-inline constexpr auto scene_of_library = plain<const void*(uint32_t library, uint32_t name)>(0x4313d0);
 inline constexpr auto sounds_of_attack = plain<uint32_t(uint32_t name, uint32_t library)>(0x6014c0);
 inline constexpr auto sounds_of_surface = method<const void*(uint32_t, uint32_t surface, uint32_t otherwise)>(0x601480);
 inline constexpr auto stand_on = plain<void(Matrix*, const Vector* up)>(0x4e00d0);
-inline constexpr auto animation_banks = plain<uint32_t()>(0x432540);
-inline constexpr auto load_animations = plain<uint32_t(uint32_t banks, uint32_t name)>(0x432820);
 // Strips
 inline constexpr addr kStripPools = 0x82da00, kDrawStretched = 0x5b4790, kDrawTiled = 0x5b47b0, kSpriteStripSource = 0x7c5f1c, kSpriteStripText = 0x7c5f54;
 inline constexpr Global<zge::ClassPool> sprite_strips{0x8d5a08};

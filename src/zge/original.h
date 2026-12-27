@@ -216,8 +216,6 @@ inline void show_loading_picture(const char* file, uint32_t width, uint32_t heig
 inline int start_menus() { return port::Original<int()>{"xmen", 0x41f760, port::Convention::Cdecl}(); }
 inline int end_menus() { return port::Original<int()>{"xmen", 0x41f7a0, port::Convention::Cdecl}(); }
 inline int start_levels() { return port::Original<int()>{"xmen", 0x4b3750, port::Convention::Cdecl}(); }
-inline int start_physics(const char* scene_file) { return port::OriginalAt<int(const char*), port::At::Eax, port::At::Eax>{0x4322f0}(scene_file); }
-inline int end_physics() { return port::Original<int()>{"xmen", 0x432470, port::Convention::Cdecl}(); }
 inline int end_scene_objects() { return port::Original<int()>{"xmen", 0x40cb10, port::Convention::Cdecl}(); }
 inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::Convention::Cdecl}(); }
 inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
@@ -239,6 +237,33 @@ inline constexpr addr kScenePointHeap = 0x49ce0e0, kScenePointHeapMemory = 0x4aa
 inline constexpr addr kScenePointPool = 0x49ce168, kSceneDataPool = 0x49ce16c, kScenePointItemPool = 0x49ce170;
 inline constexpr addr kScenePointCallback = 0x49ce174;  // asked about every point that is read, with the word behind it as its context
 inline constexpr addr kReadScenePoint = 0x434af0, kReadSceneData = 0x434ca0, kReadSceneFile = 0x446850; // readers of chunks
+// ---- libraries (libraries.cpp) ----
+inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kOpenPictureSets = 0x49cdf00, kLoadedObjectPool = 0x49cdf04, kLibraryEntryPool = 0x49cdf08;
+inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
+inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
+// The reader of the text files. It holds one file at a time.
+inline int open_tokenizer(const char* file_name) { return port::OriginalAt<int(const char*), port::At::Eax, port::At::Esi>{0x4b5b70}(file_name); }
+inline void close_tokenizer() { port::Original<void()>{"xmen", 0x4b5bc0, port::Convention::Cdecl}(); }
+inline int next_token(char* to, uint32_t room) { return port::Original<int(char*, uint32_t)>{"xmen", 0x4b5bf0, port::Convention::Cdecl}(to, room); }
+inline int next_number(uint32_t* to) { return port::OriginalAt<int(uint32_t*), port::At::Eax, port::At::Esi>{0x4b61e0}(to); }
+inline int expect_token(char* word) { return port::OriginalAt<int(char*), port::At::Eax, port::At::Eax>{0x4b6290}(word); } // raises `word` to capitals
+inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
+inline int start_navigation() { return cdecl_int(0x437470); }
+inline int end_navigation() { return cdecl_int(0x437570); }
+inline void end_navigation_of_level() { cdecl_int(0x4375d0); }
+inline int start_paths() { return cdecl_int(0x438c60); }
+inline int end_paths() { return cdecl_int(0x438cc0); }
+inline int start_clumps() { return cdecl_int(0x4b6d40); }
+inline int end_clumps() { return cdecl_int(0x4b6e60); }
+inline void forget_clumps() { cdecl_int(0x4b6ec0); }
+inline void finish_level_grid() { cdecl_int(0x442e70); }
+inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
+inline void prepare_materials() { cdecl_int(0x4634d0); }
+inline void forget_shaders() { cdecl_int(0x45e020); }
+inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
+inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
+inline void bind_model_physics(addr object, addr description) { port::OriginalAt<void(addr, addr), port::At::None, port::At::Eax, port::At::Ecx>{0x463500}(object, description); }
+inline void release_loaded_of_kind_2(void* record) { port::Original<void(void*)>{"xmen", 0x432cc0, port::Convention::Cdecl}(record); }
 // ---- effect orders and holders ----
 inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
 inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }
@@ -293,5 +318,4 @@ inline int can_be_seen(GraphicObject* o) { return port::Original<int(GraphicObje
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }
-inline void forget_target(uint32_t ecx, uint32_t kind, void* target, uint32_t a) { port::OriginalAt<void(uint32_t, uint32_t, void*, uint32_t), At::None, At::Ecx, At::Ebx, At::Edi>{0x431b40}(ecx, kind, target, a); }
 } // namespace xmn::zge::original

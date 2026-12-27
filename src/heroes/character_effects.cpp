@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "heroes/character_effects.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
@@ -100,7 +102,7 @@ CharacterEffects* CharacterEffects::create(uint32_t name, const char* file) {
     set_scope_library(scope);
     read_effects_file(*effect_files, file, 0, 1);
     add_library(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get(), scope, kNoText);
-    if (const void* const scene = scene_of_library(scope, "CharacterFX"_id)) {
+    if (const void* const scene = zge::find_library_script(scope, "CharacterFX"_id)) {
         Director* const made = new_free_director(scene);
         made->unknown_3c = 0;
         made->start();
@@ -193,11 +195,11 @@ bool read_character_scenes(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) 
     const zge::TemporaryString text("");
     const auto load = [&](const char* attribute) {
         read_text(&*text, *xml, attribute);
-        return text->length ? load_animations(animation_banks(), zge::name_hash(0, text->text.get())) : 0;
+        return text->length ? guest::to_guest(zge::load_animations(zge::picture_set(), zge::name_hash(0, text->text.get()))) : 0;
     };
     if (load(strength < 2 ? "UpgradeScene1" : strength < 4 ? "UpgradeScene2" : "UpgradeScene3")) return true;
     read_text(&*text, *xml, "Scene");
-    load_animations(animation_banks(), zge::name_hash(0, text->text.get()));
+    guest::to_guest(zge::load_animations(zge::picture_set(), zge::name_hash(0, text->text.get())));
     return true;
 }
 bool read_character_event(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) {

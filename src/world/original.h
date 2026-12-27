@@ -850,8 +850,6 @@ inline constexpr auto properties_of_object = plain<addr(const zge::SceneObject*)
 inline constexpr auto properties_of_graphic = plain<addr(addr object)>(0x4dc6c0);
 inline constexpr auto text_of_object = plain<const char*(void* graphic)>(0x42e550);
 inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
-inline constexpr auto figure_named = plain<addr(int, uint32_t name)>(0x431ab0);
-inline constexpr auto figure_from_memory = plain<addr(int, uint32_t name, addr memory, uint32_t bytes)>(0x432c20);
 inline constexpr auto finish_loader = plain<void(void* loader)>(0x507090);
 inline constexpr auto alignment_of_selected = plain<uint32_t(void* pack)>(0x4580a0);
 inline constexpr auto size_of_selected = plain<uint32_t(void* pack)>(0x458070);
@@ -861,13 +859,8 @@ inline zge::List& mobile_figure_loaders() { return guest::ref<zge::List>(0x8ca97
 inline uint32_t& enemies_living() { return guest::ref<uint32_t>(0x8c8e60); }
 inline uint32_t& mobiles_living() { return guest::ref<uint32_t>(0x8ca974); }
 inline zge::HashTable& characters() { return guest::ref<zge::HashTable>(0x8d073c); }
-inline constexpr auto find_animation_bank = plain<int(int, int, uint32_t name, int, int)>(0x431a00);
-inline constexpr auto path_of_animation_bank = plain<const char*(uint32_t name)>(0x4328c0);
-inline constexpr auto animation_banks = plain<addr()>(0x432540);
-inline constexpr auto load_animation = plain<void(addr banks, uint32_t name)>(0x432820);
 inline constexpr auto construct_character = method<addr(addr memory, uint32_t name, const char* path)>(0x5a4840);
 inline uint32_t& newest_character_effects() { return guest::ref<uint32_t>(0x8c93e0); }
-inline constexpr auto find_script = plain<addr(addr library, uint32_t name)>(0x4313d0);
 inline constexpr auto effect_record = plain<addr(uint32_t name)>(0x45e2e0);
 inline addr registry_of_game() { return guest::ref<addr>(game_registries() + 0xc) + 4; }
 inline constexpr auto make_component = method<addr(addr registry, uint32_t class_name, const char* name, void* source, int)>(0x41df40);
@@ -1113,10 +1106,6 @@ inline constexpr auto scan = [](const char* text, const char* format, void* to) 
 inline constexpr auto set_upgrade_costs = method<void(void* score, const int32_t* three)>(0x61cb20);
 inline constexpr auto set_radar_radius = plain<void(float, float second)>(0x61cb70);
 inline constexpr auto stop_quitting = plain<void()>(0x41fbf0), allow_quitting = plain<void()>(0x41fc00);
-inline constexpr auto create_picture_set = plain<addr()>(0x432550);
-inline constexpr auto close_picture_set = plain<int(addr)>(0x432580);
-inline constexpr auto add_picture_file = plain<addr(addr set, const char* name)>(0x432700);
-inline constexpr auto finish_picture_set = plain<int(addr)>(0x432910);
 inline constexpr auto give_geometries = plain<void()>(0x4487f0);
 inline constexpr auto create_physics = plain<int(addr choose_collisions)>(0x41d5a0);
 inline constexpr auto destroy_physics = plain<void()>(0x41d770);
@@ -1318,7 +1307,6 @@ inline constexpr auto step_film = method<void(void*, float)>(0x611910);
 inline constexpr auto widen = plain<uint32_t(void* to, const char* from)>(0x611180);
 inline constexpr auto compare_text = plain<int(const char*, const char*)>(0x6d3c50);
 inline constexpr auto insert_texts = plain<void(char* to, const char* from)>(0x407350);
-inline constexpr auto picture_set_of_menu = plain<addr()>(0x432540);
 inline constexpr auto forget_physics_of_menu = plain<void()>(0x41d450);
 inline constexpr auto set_camera_kind_of = plain<void(addr camera, uint32_t)>(0x40e8f0);
 inline constexpr auto prepare_menu_camera = method<void(addr camera, uint32_t)>(0x5c1bd0);
