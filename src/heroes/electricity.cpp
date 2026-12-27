@@ -32,10 +32,8 @@ void take_curve(Ptr<float>* to) {
 }
 void start_electricity() {
     constexpr uint32_t kLine = 0x24b, kWhen = 0xbf, kKnots = 1, kOctaves = 5;
-    struct Place { uint8_t bytes[0x18]; };
     if (*electricity_listener) return;
-    const StackObject<Place> nowhere;
-    *storm_locator = {make_locator(guest::ptr<const char>(kLocatorText), nowhere.get())};
+    *storm_locator = {make_locator(guest::ptr<const char>(kLocatorText))};
     *electricity_listener = add_level_listener(1, kElectricityAgain, nullptr, kWhen, kElectricitySource, kLine);
     forget_bolts();
     auto* const made = static_cast<Noise*>(zge::operator_new(sizeof(Noise)));
@@ -82,7 +80,7 @@ void update_electricity(float seconds) {
 
 // ---- all effects ------------------------------------------------------------------------------------------------------------------------
 void start_effects_of_game() {
-    unknown_5b7e30();
+    start_tracers();
     start_wall_pictures();
 }
 void start_effects() {
@@ -93,12 +91,12 @@ void start_effects() {
     unknown_475500();
     unknown_4cb480();
     unknown_4cb4e0();
-    start_teleport_particles();
+    make_hero_fade();
     make_blur();
-    unknown_5b5a10();
+    clear_unknown_5b5a10();
 }
 void end_effects() {
-    unknown_5b8040();
+    end_tracers();
     end_wall_pictures();
     destroy_hit_marks();
     end_electricity();
@@ -109,15 +107,15 @@ void end_effects() {
     unknown_475500();
     unknown_4cb470();
     unknown_4cb4d0();
-    end_teleport_particles();
+    destroy_hero_fade();
     remove_picture_fades();
-    unknown_5b5300();
+    remove_samurai_teleports();
     destroy_blur();
-    unknown_5b5a10();
+    clear_unknown_5b5a10();
 }
 void update_effects(float seconds) {
     constexpr uint32_t kInRow = 5;
-    unknown_5b7fa0(seconds);
+    update_tracers(seconds);
     update_wall_pictures(seconds);
     update_electricity(seconds);
     if (StormLightning* const l = storm_lightning->get()) l->update(seconds);
@@ -134,8 +132,8 @@ void update_effects(float seconds) {
     update_color_effects(float(seconds_of_step()));
     unknown_4cb550(seconds);
     unknown_4cb780(seconds);
-    update_teleport_particles(seconds);
-    unknown_5b5370(seconds);
+    update_hero_fade(seconds);
+    update_samurai_teleports(seconds);
     update_blur(float(seconds_of_step()));
 }
 } // namespace xmn::heroes

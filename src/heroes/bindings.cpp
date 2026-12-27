@@ -1573,6 +1573,49 @@ constexpr port::Binding kElectricity[] = {
     function<&remove_color_effects>(0x5b21f0, "heroes::remove_color_effects"),
 };
 
+constexpr port::Binding kTracers[] = {
+    function<&fade_model>(0x5b4a40, "heroes::fade_model"),
+    method<zge::plain<&HeroFade::create>>(0x5b4b00, "heroes::HeroFade::create"),
+    function<&make_hero_fade>(0x5b4bf0, "heroes::make_hero_fade"),
+    function<&destroy_hero_fade>(0x5b4d10, "heroes::destroy_hero_fade"),
+    function<&update_hero_fade>(0x5b4d60, "heroes::update_hero_fade"),
+    function<&fade_hero>(0x5b4ef0, "heroes::fade_hero"),
+    method<zge::plain<&ScreenPicture::destroy>>(0x5b4fa0, "heroes::ScreenPicture::destroy"),
+    method<zge::plain<&ScreenPicture::hide>>(0x5b4fd0, "heroes::ScreenPicture::hide"),
+    method<zge::plain<&ScreenPicture::create>>(0x5b4ff0, "heroes::ScreenPicture::create"),
+    method<zge::plain<&ScreenPicture::show>>(0x5b5060, "heroes::ScreenPicture::show"),
+    method<zge::plain<&ScreenPicture::show_from_camera>>(0x5b5180, "heroes::ScreenPicture::show_from_camera"),
+    function<&remove_samurai_teleports>(0x5b5300, "heroes::remove_samurai_teleports"),
+    function<&update_samurai_teleports>(0x5b5370, "heroes::update_samurai_teleports"),
+    function<&make_locator>(0x5b56a0, "heroes::make_locator"),
+    function<&clear_unknown_5b5a10>(0x5b5a10, "heroes::clear_unknown_5b5a10"),
+    method<zge::plain<&Tracer::curve_point>>(0x5b5a70, "heroes::Tracer::curve_point"),
+    method<zge::plain<&Tracer::restart>>(0x5b5b30, "heroes::Tracer::restart"),
+    method<zge::plain<&Tracer::age>>(0x5b5b60, "heroes::Tracer::age"),
+    function<&tracer_object_type>(0x5b5c10, "heroes::tracer_object_type"),
+    method<zge::plain<&TracerPlace::create>>(0x5b5c20, "heroes::TracerPlace::create"),
+    function<&make_tracer_object>(0x5b5c50, "heroes::make_tracer_object"),
+    method<zge::plain<&TracerPlace::find_nodes>>(0x5b5ce0, "heroes::TracerPlace::find_nodes"),
+    method<zge::plain<&Tracer::create>>(0x5b5dd0, "heroes::Tracer::create"),
+    method<zge::plain<&Tracer::destroy>>(0x5b5e40, "heroes::Tracer::destroy"),
+    method<zge::plain<&Tracer::set_up>>(0x5b5ee0, "heroes::Tracer::set_up"),
+    method<zge::plain<&Tracer::draw>>(0x5b61f0, "heroes::Tracer::draw"),
+    method<zge::plain<&Tracer::add_curve>>(0x5b6550, "heroes::Tracer::add_curve"),
+    method<zge::plain<&Tracer::move>>(0x5b6db0, "heroes::Tracer::move"),
+    function<&draw_tracers>(0x5b7840, "heroes::draw_tracers"),
+    function<&end_tracer>(0x5b7900, "heroes::end_tracer"),
+    function<&stop_tracers_of>(0x5b7950, "heroes::stop_tracers_of"),
+    method<zge::plain<&Tracers::find>>(0x5b79a0, "heroes::Tracers::find"),
+    method<zge::plain<&TracerPlace::follow>>(0x5b79f0, "heroes::TracerPlace::follow"),
+    function<&add_tracer>(0x5b7ab0, "heroes::add_tracer"),
+    function<&add_tracer_place>(0x5b7b80, "heroes::add_tracer_place"),
+    function<&start_tracer>(0x5b7cd0, "heroes::start_tracer"),
+    function<&start_tracers>(0x5b7e30, "heroes::start_tracers"),
+    function<&clear_tracers>(0x5b7ea0, "heroes::clear_tracers"),
+    function<&update_tracers>(0x5b7fa0, "heroes::update_tracers"),
+    function<&end_tracers>(0x5b8040, "heroes::end_tracers"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1587,6 +1630,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

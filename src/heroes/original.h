@@ -9,6 +9,7 @@
 #include "heroes/color_effects.h"
 #include "heroes/effects.h"
 #include "heroes/electricity.h"
+#include "heroes/hero_fade.h"
 #include "heroes/ice_trail.h"
 #include "heroes/lightning_strip.h"
 #include "heroes/nav_marker.h"
@@ -17,6 +18,7 @@
 #include "heroes/wall_pictures.h"
 #include "heroes/lightning.h"
 #include "heroes/teleport_smoke.h"
+#include "heroes/tracers.h"
 #include "zge/containers.h"
 #include "zge/memory.h"
 
@@ -253,9 +255,6 @@ inline constexpr auto properties_of_group = plain<uint32_t(uint32_t)>(0x4dc6c0),
 inline constexpr auto has_property = plain<bool(uint32_t, uint32_t, uint32_t)>(0x434990);
 inline constexpr auto property = plain<uint32_t(uint32_t, uint32_t)>(0x434910);
 inline constexpr auto set_held = method<void(Entity*, uint32_t)>(0x524f80);
-inline constexpr auto make_screen_picture = method<uint8_t*(void*, addr)>(0x5b4ff0);
-inline constexpr auto destroy_screen_picture = method<void(uint8_t*)>(0x5b4fa0);
-inline constexpr auto show_screen_picture = method<void(uint8_t*, const Vector*, uint32_t)>(0x5b5180);
 inline constexpr addr kTargetRegister = 0x82ee88, kTargetListTable = 0x7cd59c, kEnemyListTable = 0x7cd2ec, kIcemanListTable = 0x7cd414, kTeleportListTable = 0x7cd12c, kEdgeTable = 0x7cd104;
 inline constexpr addr kLockingListTable = 0x7cd4dc, kLockingListTable17 = 0x7cd544, kPlainListTable = 0x7cc9c4;
 inline constexpr addr kGrabTargetTable = 0x7cd5f0, kGrabListenerTable = 0x7cd5e4, kGrabSpawnListenerTable = 0x7cd604, kGrabPool = 0x8c1838, kGrabSpawnListener = 0x8c183c;
@@ -349,8 +348,6 @@ inline constexpr auto name_field = plain<uint32_t(addr, uint32_t)>(0x41ae30);
 inline constexpr auto move_sound = method<void(Voice*, const Vector*, uint32_t, uint32_t)>(0x60a8d0);
 inline constexpr auto play_step = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f0e10);
 inline constexpr auto play_footfall = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f14e0);
-inline constexpr auto start_tracer = plain<void(const void*)>(0x5b7cd0);
-inline constexpr auto end_tracer = plain<void(const void*)>(0x5b7900);
 inline constexpr auto shoot_beam = plain<void(const void*)>(0x5a97d0);
 inline constexpr auto hide_model = plain<void(uint32_t, uint32_t)>(0x40d580);
 inline constexpr auto unknown_4202e0 = plain<void(uint32_t, uint32_t)>(0x4202e0);
@@ -374,7 +371,6 @@ inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
 inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
 inline constexpr auto make_turn_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6830), make_back_camera = method<uint8_t*(void*, uint8_t*, Hero*)>(0x5c6cd0);
 inline constexpr auto make_hit_camera = method<uint8_t*(void*, uint8_t*, const Vector*)>(0x5c7970);
-inline constexpr auto show_picture_at = method<void(uint8_t*, const Vector*, float, uint32_t)>(0x5b5060);
 inline constexpr auto is_on_screen = plain<uint32_t(const Vector*)>(0x4e11f0);
 inline constexpr auto line_of_group = plain<uint32_t(uint32_t)>(0x606cb0);
 inline constexpr auto playing_length = plain<zge::x87(uint32_t)>(0x403290);
@@ -483,7 +479,6 @@ inline constexpr auto update_slide_sound = method<void(addr, addr, float, const 
 inline constexpr auto update_ice_sound = method<void(addr, uint8_t*, float, const Vector*, const Matrix*, uint32_t, uint32_t)>(0x6095c0);
 
 inline constexpr auto make_iceman_commands = method<Commands*(void*, Player*, Hero*)>(0x589290);
-inline constexpr auto unknown_5b4fd0 = method<void(addr)>(0x5b4fd0);
 inline constexpr auto power = plain<zge::x87(float, float)>(0x410a60);
 inline constexpr addr kIceTrailType = 0x828ad0;
 inline constexpr auto forget_picture = method<void(Ptr<uint8_t>*)>(0x44f790);
@@ -755,6 +750,31 @@ inline constexpr auto first_material = plain<uint32_t(uint32_t, uint32_t)>(0x43d
 inline constexpr auto run_of_material = plain<float*(uint32_t)>(0x43df50);
 inline constexpr auto put_anchor = method<void(IceAnchor*, const Vector*, float)>(0x5aa870);
 inline constexpr auto update_anchor = method<void(IceAnchor*, float)>(0x5ab2a0);
+// Tracers, pictures, the fading hero and the Silver Samurai
+struct TracerCorner { Vector place; float u, v; uint8_t color[4]; uint32_t unknown_1c; };
+struct CornerStrip { uint32_t material; Ptr<Ptr<TracerCorner>> corners; uint32_t count; };
+struct HeroFadeState { uint32_t phase; Ptr<HeroFade> particles; uint32_t comes_back, active; float speed, to, now; }; // phase: 1 gone, 2 on the way, 3 on the way back
+struct SilverSamurai { uint8_t unknown_00[0x70]; float time, vanish_seconds; uint32_t materials[4]; };
+inline constexpr addr kDrawTracers = 0x5b7840, kTracerSource = 0x7c6230, kTracerObjectTable = 0x7c61dc, kLocatorTable = 0x7c618c, kTracerObjectType = 0x82da9c;
+inline constexpr Global<Ptr<Tracers>> tracers{0x8d5b90};
+inline constexpr Global<uint32_t> tracer_type{0x8d5b94}, unknown_8d5b88{0x8d5b88};
+inline constexpr Global<TracerCorner[0x200]> tracer_corners{0x8d1190};
+inline constexpr Global<Ptr<TracerCorner>[0x200]> tracer_corner_list{0x8d5190};
+inline constexpr Global<HeroFadeState> hero_fade_state{0x8d5a2c};
+inline constexpr Global<Vector> usual_light{0x82da20};
+inline constexpr Global<Ptr<SilverSamurai>> silver_samurai{0x8d5a48};
+inline constexpr Global<PhysicsArray<Ptr<SamuraiTeleport>>> samurai_teleports{0x82da34};
+inline constexpr Global<PhysicsArray<uint32_t>> unknown_82da68{0x82da68};
+inline constexpr auto draw_strips = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b450);
+inline constexpr auto allocate_block = plain<void*(uint32_t)>(0x4096e0);
+inline constexpr auto free_block_of = plain<void(void*, uint32_t)>(0x405ca0);
+inline constexpr auto color_property = plain<void(uint32_t, uint32_t, uint32_t, void*)>(0x434a20);
+inline constexpr auto text_property = plain<void(uint32_t, uint32_t, uint32_t, char*)>(0x434a70);
+inline constexpr auto find_child = plain<uint32_t(uint32_t, uint32_t)>(0x40db80);
+inline constexpr auto name_entity = method<void(void*, const char*)>(0x412020);
+inline constexpr auto create_entity_from = method<void(void*, const char*, const void*)>(0x412070);
+inline constexpr auto set_model_flag_18 = plain<void(uint32_t, uint32_t)>(0x42e840), set_node_kind = plain<void(uint32_t, uint32_t)>(0x42f1d0);
+inline constexpr auto set_size = plain<void(uint32_t, const Vector*)>(0x41a550);
 // Electricity, noise and colours
 inline constexpr uint32_t kCurves = 8, kCurveSteps = 32;
 inline constexpr addr kElectricityAgain = 0x5a6490, kElectricitySource = 0x7c58a0, kLocatorText = 0x7c58d8, kColorEffectTable = 0x7c5f10;
@@ -764,7 +784,6 @@ inline constexpr Global<Ptr<Noise>> noise{0x8d0dc4};
 inline constexpr Global<Ptr<float>[kCurves]> rough_curves{0x8d0da4}, smooth_curves{0x8d0d84};
 inline constexpr Global<PhysicsArray<Ptr<ColorSet>>> color_sets{0x82d9e8};
 inline constexpr Global<PhysicsArray<Ptr<ColorEffect>>> color_effects{0x82d9f4};
-inline constexpr auto make_locator = plain<uint32_t(const char*, const void*)>(0x5b56a0);
 inline constexpr auto destroy_locator = plain<void(Entity*)>(0x50d270);
 inline constexpr auto end_bolt = method<void(uint8_t*)>(0x5a63c0);
 inline constexpr auto update_bolt = method<uint32_t(uint8_t*, float*)>(0x5a8190);
@@ -772,11 +791,8 @@ inline constexpr auto make_screen_effect = plain<uint32_t(uint32_t name, const v
 inline constexpr auto change_screen_effect = plain<void(uint32_t, const void*)>(0x4233d0);
 inline constexpr auto remove_screen_effect = plain<void(uint32_t)>(0x423410);
 inline constexpr auto unknown_45df70 = plain<void(uint32_t camera, uint32_t)>(0x45df70), unknown_45df80 = plain<void(uint32_t camera, uint32_t)>(0x45df80);
-inline constexpr auto start_teleport_particles = plain<void()>(0x5b4bf0), end_teleport_particles = plain<void()>(0x5b4d10);
-inline constexpr auto update_teleport_particles = plain<void(float)>(0x5b4d60);
 inline constexpr auto unknown_475500 = plain<void()>(0x475500), unknown_4cb480 = plain<void()>(0x4cb480), unknown_4cb4e0 = plain<void()>(0x4cb4e0), unknown_4cb470 = plain<void()>(0x4cb470), unknown_4cb4d0 = plain<void()>(0x4cb4d0);
-inline constexpr auto unknown_5b7e30 = plain<void()>(0x5b7e30), unknown_5b8040 = plain<void()>(0x5b8040), unknown_5b5300 = plain<void()>(0x5b5300), unknown_5b5a10 = plain<void()>(0x5b5a10);
-inline constexpr auto unknown_5b7fa0 = plain<void(float)>(0x5b7fa0), unknown_4cb550 = plain<void(float)>(0x4cb550), unknown_4cb780 = plain<void(float)>(0x4cb780), unknown_5b5370 = plain<void(float)>(0x5b5370);
+inline constexpr auto unknown_4cb550 = plain<void(float)>(0x4cb550), unknown_4cb780 = plain<void(float)>(0x4cb780);
 // Lightning
 inline constexpr addr kStormLightningTable = 0x7c5824, kIdleText = 0x7bb5c4, kSoundLibrary = 0x82f5b8, kSoundsType = 0x82d904, kArcSoundsType = 0x8231b8;
 inline constexpr Global<uint32_t> storm_mode{0x8ce6a4}, electric_arc_count{0x8d0ddc};

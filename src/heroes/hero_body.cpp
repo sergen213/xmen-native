@@ -1,3 +1,4 @@
+#include "heroes/tracers.h"
 #include "heroes/hero_body.h"
 #include "port/frame.h"
 #include "heroes/iceman.h"
@@ -374,7 +375,6 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     constexpr uint32_t kStartTracer = 0x3ded1d4, kEndTracer = 0x7a3b074, kSwing = 0x55e4cfb, kFootfall = 0x8eb2e90, kHide = 0xabebc05, kShow = 0xb2987a5;
     constexpr uint32_t kStopAnimation = 0xa3e6495, kScene = 0xb13ccc2, kFallAsleep = 0xbf5d620, kBeams = 0xf4c3c04;
     auto* const step_voice = guest::ptr<Voice>(guest::to_guest(this) + 0xd78);
-    struct Tracer { uint32_t model, name, object; };
     switch (message) {
     case kDestroy:
         if (step_voice->state & 1) original::move_sound(step_voice, position(), 0, 0);
@@ -413,16 +413,16 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kStartTracer: {
         const uint32_t name = original::name_field(arguments[1], "TracerName"_id), object = original::name_field(arguments[1], 0x57a4a0a);
         if (!name || !object) return 1;
-        const port::Temporary<Tracer> t;
+        const port::Temporary<TracerRequest> t;
         *t = {model(), name, object};
-        if (original::scene_object(object)) original::start_tracer(&*t);
+        if (original::scene_object(object)) start_tracer(&*t);
         return 1;
     }
     case kEndTracer:
         if (const uint32_t name = original::name_field(arguments[1], "TracerName"_id)) {
-            const port::Temporary<Tracer> t;
+            const port::Temporary<TracerRequest> t;
             t->name = name;
-            original::end_tracer(&*t);
+            end_tracer(&*t);
         }
         return 1;
     case kSwing: {
