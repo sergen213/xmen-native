@@ -145,7 +145,8 @@ int split_arguments(char (*to)[128], uint32_t* count, char* text) {
     constexpr const char* kBetween = " ,\t\n";
     std::strcpy(to[0], "default.xbe");                       // the program itself, as on the console
     *count = 1;
-    for (char* part = std::strtok(text, kBetween); part; part = std::strtok(nullptr, kBetween)) std::strcpy(to[(*count)++], part);
+    char* rest = nullptr;
+    for (char* part = strtok_r(text, kBetween, &rest); part; part = strtok_r(nullptr, kBetween, &rest)) std::strcpy(to[(*count)++], part);
     return 1;
 }
 int start_engine(const char*, uint32_t width, uint32_t height, uint32_t of_host) {
