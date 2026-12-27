@@ -25,6 +25,7 @@ bool set_texture(uint32_t n, guest::addr);              // always tells the devi
 bool clear(uint32_t targets, uint32_t colour);          // the whole target; depth 1, stencil 0
 bool show();                                            // the finished picture
 void end_scene();
+void set_brightness(const uint16_t (&curves)[3][256]);  // of red, green and blue on the screen
 void set_viewport(const Viewport&);
 Viewport viewport();
 void set_transform(uint32_t type, const Matrix*);      // of the fixed pipeline; the matrix lies in guest memory

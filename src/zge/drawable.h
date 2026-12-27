@@ -108,6 +108,7 @@ uint32_t stride_of(uint32_t form);
 void* material_set(const Mesh*, int32_t);                // 0 behind the last one
 void add_material_set(Mesh*, void*);
 uint16_t material_set_count(const Mesh*);
+addr mesh_of(const MeshUse*);
 void place_of_vertex(const Mesh*, uint32_t i, Vector* to);
 Vector* normal_of_face(const Mesh*, uint32_t face, Vector* to);
 Vector* texture_place(const Mesh*, uint32_t i, Vector* to); // z, w: 1

@@ -1,4 +1,5 @@
 #include "zge/renderer.h"
+#include "zge/material.h"
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/draw_list.h"
@@ -34,7 +35,7 @@ int release_thrown() {
         void* const what = t->what.get();
         switch (t->kind) {
         case Thrown::Object: delete_object(static_cast<GraphicObject*>(what)); break;
-        case Thrown::Material: original::delete_material(what); break;
+        case Thrown::Material: delete_material(static_cast<Material*>(what)); break;
         case Thrown::OldLight: {
             auto* const light = static_cast<Light*>(what);
             if (light->extra) engine_heap().release(light->extra.get());
@@ -51,6 +52,22 @@ int release_thrown() {
 }
 void release_all_thrown() { while (release_thrown()) {} }
 
+// The desktop's own settings are not known, so this is a curve around the middle: contrast, brightness and gamma of the game, the player and the level.
+void send_brightness() {
+    constexpr addr kDirect = 0x85d208;
+    constexpr float kHalf = 32767, kMost = 65535;
+    static const float kPart = 1.0f / 255;
+    const auto product = [](uint32_t i) { return ref<float>(original::kPictureOfLevel + i * 4) * ref<float>(original::kPicture + i * 4) * ref<float>(kDirect + i * 4); };
+    const float brighter = (product(0) - 1.0f) * kHalf, contrast = product(1), power = 1.0f / product(2);
+    uint16_t curves[3][256];
+    for (int32_t i = 0; i < 256; ++i) {
+        const float bent = float(int32_t(original::power(x87(i) * kPart, power) * kMost));
+        const float v = (bent - kHalf) * contrast + kHalf + brighter;
+        const float in_range = v > 0 ? v < kMost ? v : kMost : 0;
+        curves[0][i] = curves[1][i] = curves[2][i] = uint16_t(int32_t(in_range));
+    }
+    device::set_brightness(curves);
+}
 int start_renderer() {
     fill_bytes(ptr(original::kRendererState), 0, 0xc4);
     ref<uint32_t>(original::kRendererState) |= 5;
@@ -61,9 +78,9 @@ int start_renderer() {
     ref<uint32_t>(original::kClearColour) = ref<uint32_t>(original::kWantedClearColour);
     for (uint32_t i = 2; i < 6; ++i) set(original::kScreenNumbers + i * 4, 1);
     set_numbers(original::kPicture, 1);
-    original::show_picture();
+    send_brightness();
     set_numbers(original::kPictureOfLevel, 1);
-    original::show_picture();
+    send_brightness();
     ref<uint32_t>(original::kPassesOn) = 1;
     create_frame_lists();
     for (uint32_t i = 0; i < 2; ++i) thrown(i) = ptr_to(create_pool(sizeof(ThrownThing), 900, 0, 0, 0));
@@ -107,7 +124,7 @@ void set_picture(float brightness, float contrast, float gamma) {
     set(original::kPicture, brightness);
     set(original::kPicture + 4, contrast);
     set(original::kPicture + 8, gamma);
-    original::show_picture();
+    send_brightness();
 }
 void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, uint32_t argument) {
     if (!ref<uint32_t>(original::kPassesOn)) return;

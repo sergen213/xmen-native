@@ -14,6 +14,7 @@ int start_renderer();                                   // 0 if a part fails
 int end_renderer();
 int show_frame();                                       // draws everything
 void set_picture(float brightness, float contrast, float gamma); // 1: as it is
+void send_brightness();
 uint32_t clock_time();                                  // milliseconds
 
 struct Camera;

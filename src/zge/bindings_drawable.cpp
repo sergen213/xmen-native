@@ -66,6 +66,7 @@ constexpr port::Binding kMesh[] = {
     function<&material_set>(0x451750, "zge::Mesh.material_set"),
     function<&add_material_set>(0x451770, "zge::Mesh.add_material_set"),
     function<&material_set_count>(0x451850, "zge::Mesh.material_set_count"),
+    function<&mesh_of>(0x46cd60, "zge::MeshUse.mesh"),
     function<&normal_of_face>(0x4519b0, "zge::Mesh.normal_of_face"),
     function<&edge_of>(0x451bc0, "zge::Mesh.edge"),
     function<&edge_number>(0x451c20, "zge::Mesh.edge_number"),

@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/material_file.h"
+#include "zge/renderer.h"
 #include "zge/xbox_material_kinds.h"
 
 namespace xmn::zge {
@@ -85,6 +86,24 @@ constexpr port::Binding kKinds[] = {
     method<&kind::set_ripple>(0x4c7820, "zge::RippleMeshDistortion.set"),
     method<&kind::write_ripple>(0x4c83f0, "zge::RippleMeshDistortion.write"),
 };
+constexpr port::Binding kLife[] = {
+    function<&read_material_chunk>(0x46c0a0, "zge::read_material_chunk"),
+    function<&end_materials>(0x46c2f0, "zge::end_materials"),
+    function<&create_material>(0x46c330, "zge::create_material"),
+    function<pick<int(Material*)>(&release)>(0x46c410, "zge::release_material"),
+    function<&delete_material>(0x46c450, "zge::delete_material"),
+    function<&add_texture>(0x46c720, "zge::add_texture"),
+    function<&find_material_with>(0x46c7c0, "zge::find_material_with"),
+    function<pick<Material*(uint32_t, uint32_t)>(&find_material)>(0x46c830, "zge::find_material"),
+    function<&material_count>(0x46cbf0, "zge::material_count"),
+    function<pick<Material*(const MaterialSet*, uint32_t)>(&find_material)>(0x46cc00, "zge::find_material_of_set"),
+    registers<&set_material_state, At::None, At::Ecx, At::Edx, At::Eax>(0x46ce30, "zge::set_material_state"),
+    function<&send_brightness>(0x46d010, "zge::send_brightness"),
+    function<&set_flat_states>(0x46d150, "zge::set_flat_states"),
+    function<&set_haze_of_blend_2>(0x46d6c0, "zge::set_haze_of_blend_2"),
+    function<&set_haze>(0x46d6d0, "zge::set_haze"),
+    function<&set_haze_of_blend_3>(0x46d6e0, "zge::set_haze_of_blend_3"),
+};
 constexpr port::Binding kFile[] = {
     registers<&texture_of_level, At::Eax, At::Edi>(0x443410, "zge::texture_of_level"),
     registers<+[](const uint8_t* file, Material* m) { read_material(m, file); }, At::None, At::Eax, At::Edi>(0x4b96e0, "zge::read_material"),
@@ -102,5 +121,5 @@ constexpr port::Binding kFile[] = {
     registers<+[](Material* m, const DecalRecord* r) { return read_decal(r, m); }, At::Eax, At::Esi>(0x4ca8b0, "zge::read_decal_material"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> xbox_material_bindings() { return {kUse, kText, kKinds, kFile}; }
+std::vector<std::span<const port::Binding>> xbox_material_bindings() { return {kUse, kText, kKinds, kLife, kFile}; }
 } // namespace xmn::zge

@@ -3,11 +3,13 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/scene.h"
+#include <array>
+#include <cstring>
 
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -43,6 +45,11 @@ void forget_states() { fill_bytes(guest::ptr(original::kDeviceStates), 0xff, kRe
 bool clear(uint32_t targets, uint32_t colour) { return call(Clear, 0u, 0u, targets, colour, 1.0f, 0u) >= 0; }
 bool show() { return call(Present, 0u, 0u, 0u, 0u) >= 0; }
 void end_scene() { call(EndScene); }
+void set_brightness(const uint16_t (&curves)[3][256]) {
+    const port::Temporary<std::array<uint16_t, 3 * 256>> room;
+    std::memcpy(&*room, curves, sizeof curves);
+    call(SetGammaRamp, 0u, 1u, &*room);
+}
 void set_viewport(const Viewport& v) {
     const port::Temporary<Viewport> room;
     *room = v;

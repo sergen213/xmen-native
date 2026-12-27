@@ -17,6 +17,7 @@ struct Texture {
     uint32_t unknown_4c;
 };
 static_assert(sizeof(Texture) == 0x50 && offsetof(Texture, picture) == 0x40);
+struct ChunkReader;
 struct MaterialKinds;
 struct MaterialLayer {
     // Bits of `flags`. The numbers are signed but for the first and the last one.
@@ -41,12 +42,12 @@ struct Material {
     uint16_t flags;                                      // 0x400: every object needs one for itself
     uint16_t textures;
     Ptr<MaterialSet> set;
-    uint32_t unknown_10;
+    uint32_t name;
     Ptr<Buffer> values;
     Ptr<MaterialChanges> changes;                        // +18
     uint8_t specular[4], diffuse[4], second_colour[4];   // +1c
     float shine_power;
-    uint32_t unknown_2c;
+    float unknown_2c;
     uint32_t look;                                       // +30, bits by Look
     uint8_t unknown_34, unknown_35, blend, unknown_37;   // blend: see BlendOf in xbox_material.cpp
     Ptr<Matrix> matrices[2];                             // +38: of the first two textures
@@ -146,5 +147,20 @@ void release_changes(Material*);
 void set_texture(Material*, uint32_t layer, Texture*);
 void set_texture_matrix(const Matrix*, uint32_t layer, Material*); // only the first two layers have one
 Texture* find_texture(uint32_t name);
+int end_materials();                                     // always 1
+Material* create_material();
+int release(Material*);                                  // 1: that was the last user
+int delete_material(Material*);                          // at once; always 1
+int read_material_chunk(ChunkReader*, Material*);        // always 1
+void add_texture(Material*, Texture*);                   // as one more layer; may be 0
+Material* find_material(uint32_t name, uint32_t index);  // the index-th with this name, or 0
+Material* find_material_with(uint32_t texture, uint32_t index); // by the name of its first texture
+Material* find_material(const MaterialSet*, uint32_t name);
+uint16_t material_count(const MaterialSet*);
+void set_material_state(Material*, uint32_t state, uint32_t value, uint8_t layer);
+void set_haze_of_blend_2(float);                         // of flat pictures, by how their material is mixed into the picture
+void set_haze_of_blend_3(float);
+void set_haze(float);
+void set_flat_states();
 void drop_texture(void*);                                // one user less
 } // namespace xmn::zge

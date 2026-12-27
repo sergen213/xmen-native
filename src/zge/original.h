@@ -108,11 +108,14 @@ inline constexpr addr kReadSpotLight = 0x4b6ae0, kReadLight = 0x4617e0, kForgetF
 inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t type) { return port::OriginalAt<GraphicObject*(uint32_t, uint32_t, uint32_t), port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>{0x443330}(name, index, type); }
 // ---- what is thrown away: it lives for two more frames ----
 inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
-inline void delete_material(void* m) { port::Original<void(void*)>{"xmen", 0x46c450, port::Convention::Cdecl}(m); }
 inline void* copy_material(void* m) { return port::Original<void*(void*)>{"xmen", 0x46c8a0, port::Convention::Cdecl}(m); }
 // ---- render lists, device ----
 inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
 inline constexpr addr kSectionOfPicture = 0x49c5300, kPictureFlags = 0x49c5378, kColourVolume = 0x4744b0;
+inline long double power(long double base, long double by) { // the C library has other last digits
+    port::detail::push_x87(base);
+    return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
+}
 inline long double arc_cosine(long double v) { return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775a10}(v); } // the C library has other last digits
 // ---- turns ----
 inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x85cd00, kYAxis = 0x85cd10;
@@ -122,7 +125,6 @@ inline constexpr addr kPicture = 0x85cdd8, kPictureOfLevel = 0x85cde4, kPassesOn
 inline constexpr addr kStartParts[] = {0x480270, 0x46c210, 0x45aa10, 0x461a40, 0x44b490, 0x440640, 0x442550}; // shaders, meshes, models, lights, ?, materials, scene
 inline int start_device() { return port::Original<int()>{"xmen", 0x420430, port::Convention::Cdecl}(); }
 inline void set_screen(uint32_t width, uint32_t height, uint32_t a) { port::Original<void(uint32_t, uint32_t, uint32_t)>{"xmen", 0x420920, port::Convention::Cdecl}(width, height, a); }
-inline void show_picture() { port::Original<void()>{"xmen", 0x46d010, port::Convention::Cdecl}(); }
 inline int end_scene_parts() { return port::Original<int()>{"xmen", 0x4425e0, port::Convention::Cdecl}(); }
 inline int end_meshes() { return port::Original<int()>{"xmen", 0x46c2f0, port::Convention::Cdecl}(); }
 inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::Convention::Cdecl}(); }

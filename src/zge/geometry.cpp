@@ -284,7 +284,7 @@ MaterialSet* create_material_set(uint32_t count) {
 }
 int release(MaterialSet* s) {
     if (--s->users) return 1;
-    for (uint32_t i = s->count; i-- > 0;) if (Material* const m = materials(s)[i].get(); !--m->users) original::delete_material(m);
+    for (uint32_t i = s->count; i-- > 0;) if (Material* const m = materials(s)[i].get(); !--m->users) delete_material(m);
     engine_heap().release(s);
     return 1;
 }

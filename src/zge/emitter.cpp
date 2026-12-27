@@ -43,10 +43,8 @@ void set_values(Ptr<Buffer>* to, Buffer* b) {
     if (b) ++b->users;
 }
 void tell_material(void* m) {                            // that particles use it
-    const auto set = port::OriginalAt<void(void*, uint32_t, uint32_t, uint32_t), port::At::None, port::At::Ecx, port::At::Edx, port::At::Eax, port::At::Stack>{0x46ce30};
-    set(m, 5, 0, 0);
-    set(m, 13, 1, 0);
-    set(m, 14, 1, 0);
+    enum : uint32_t { WritesDepth = 5, Wrap = 13, WrapDown = 14 };
+    for (const auto& [state, value] : {std::pair{WritesDepth, 0u}, std::pair{Wrap, 1u}, std::pair{WrapDown, 1u}}) set_material_state(static_cast<Material*>(m), state, value, 0);
 }
 int32_t index_of_size(uint32_t bytes) {
     for (uint32_t i = 0; i < kSizeCount; ++i) if (bytes <= ref<uint32_t>(kSizes + i * 4)) return int32_t(i);

@@ -2,6 +2,7 @@
 #include "zge/geometry.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/renderer.h"
 #include "zge/text.h"
 #include <cmath>
 #include <cstring>
@@ -71,7 +72,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     create_sectors(g);
     ref<float>(original::kUnknownOfLevel) = 1;
     for (uint32_t i = 0; i < 3; ++i) ref<float>(original::kPictureOfLevel + i * 4) = 1;
-    original::show_picture();
+    send_brightness();
     ref<uint32_t>(original::kPassesOn) = 1;
     return g;
 }

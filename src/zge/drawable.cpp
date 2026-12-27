@@ -597,6 +597,7 @@ void* material_set(const Mesh* m, int32_t i) {
     return all && i < int32_t(all->count) ? all->items.get()[i].get() : nullptr;
 }
 uint16_t material_set_count(const Mesh* m) { return uint16_t(ptr<const PointerArray>(part_of(m, Mesh::Materials))->count); }
+addr mesh_of(const MeshUse* u) { return u->mesh; }
 void add_material_set(Mesh* m, void* set) {
     const addr old = part_of(m, Mesh::Materials);
     auto* all = ptr<PointerArray>(old);
