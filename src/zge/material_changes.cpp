@@ -1,4 +1,4 @@
-// What moves on a material: pictures that follow each other, textures that slide or turn, fading and blinking.
+// What moves on a material: pictures that follow each other, textures that slide or turn, waves and blinking.
 #include "zge/bodies.h"
 #include "zge/engine.h"
 #include "zge/graphic_object.h"
@@ -56,7 +56,7 @@ void set_texture(Material* m, uint32_t layer, Texture* t) {
     if (old == t) return;
     if (old) drop_texture(old);
     m->layers[uint8_t(layer)].texture = ptr_to(t);
-    m->dirty |= 1;
+    m->look |= Material::ChooseKind;
     if (!t) return;
     if (const Texture* const first = m->layers[0].texture.get(); !layer && first) {
         m->flags = uint16_t(first->flags & 1 ? m->flags | 4 : m->flags & ~4);
@@ -104,10 +104,6 @@ int add_changes(Material* m) {                           // 0: it has some
 MaterialChange* change_of(const Material* m, uint32_t i) { return m->changes ? m->changes->items[i].get() : nullptr; }
 void* moving_part(MaterialChange* c) { return c->kind == MaterialChange::MovingWithPalette || c->kind == MaterialChange::Moving ? &c->moving : nullptr; }
 
-struct PictureSettings { uint8_t kind, count, mode, unknown_03; float each, pause; uint32_t names[1]; };
-struct MovingSettings { uint8_t mode, end, axis_u, axis_v; float speed_u, speed_v, pause, most_u, most_v; uint32_t tree_name, object_name; float strength; };
-struct FadingSettings { float time; uint8_t count, unknown_05[3]; uint32_t from[3], by[3], to[3]; float unknown_2c; uint8_t has_turns, unknown_31[3]; float degrees[3]; float a[3], b[3]; };
-struct FadingLayers { float time, first_time; uint32_t unknown_08; uint8_t count, unknown_0d[3]; uint32_t from[3], by[3], to[3]; float unknown_34, unknown_38; uint8_t has_turns, unknown_3d[3]; float a[3], b[3]; };
 void add_pictures(uint32_t i, Material* m, const PictureSettings* s) {
     MaterialChange* const c = put_change(m, i, MaterialChange::Pictures);
     auto& p = c->pictures;
@@ -174,28 +170,32 @@ void add_moving(Material* m, uint32_t i, const MovingSettings* s) {
     put_change(m, i, MaterialChange::Moving);
     set_moving(m->changes.get(), i, s);
 }
-void set_fading(uint32_t i, MaterialChanges* all, const FadingSettings* s) {
-    MaterialChange* const c = all->items[i].get();
-    auto& f = *reinterpret_cast<FadingLayers*>(c->bytes);
-    f.count = s->count;
-    f.unknown_34 = s->unknown_2c;
-    f.unknown_38 = 0;
-    f.first_time = s->time;
-    f.time = s->time;
-    f.has_turns = s->has_turns;
-    for (uint8_t k = 0; k < f.count; ++k) {
-        f.from[k] = s->from[k];
-        f.to[k] = s->to[k];
-        f.by[k] = s->by[k];
-        if (f.has_turns) {
-            f.a[k] = s->a[k];
-            f.b[k] = s->b[k];
+void set_waves(uint32_t i, MaterialChanges* all, const WaveDescription* s) {
+    WaveSettings& w = all->items[i]->waves;
+    w.count = s->count;
+    w.steepness = s->steepness;
+    w.at = 0;
+    w.left = s->time;
+    w.time = s->time;
+    w.round = s->round;
+    for (uint8_t k = 0; k < w.count; ++k) {
+        w.height[k] = s->height[k];
+        w.speed[k] = s->speed[k];
+        w.length[k] = s->length[k];
+        if (w.round) {
+            w.x[k] = s->x[k];
+            w.y[k] = s->y[k];
             continue;
         }
         const float angle = float(x87(int16_t(int32_t(s->degrees[k] * 182.04444885253906f))) * 9.5873799e-05f), c1 = float(cosine(angle)), s1 = float(sine(angle));
-        f.a[k] = c1 * 0.0f + s1;
-        f.b[k] = s1 * 0.0f + c1;
+        w.x[k] = c1 * 0.0f + s1;
+        w.y[k] = s1 * 0.0f + c1;
     }
+}
+void add_waves(Material* m, const WaveDescription* s) {
+    constexpr uint32_t kPlace = 4;
+    put_change(m, kPlace, MaterialChange::Waves);
+    set_waves(kPlace, m->changes.get(), s);
 }
 void add_blinking(Material* m, uint32_t i, const float* s) {
     auto& b = put_change(m, i, MaterialChange::Blinking)->blinking;
@@ -220,7 +220,7 @@ void restart_changes(Material* m) {
             break;
         case MaterialChange::MovingWithPalette: c->moving.time = 0; [[fallthrough]];
         case MaterialChange::Moving: c->moving.wait = c->moving.u = c->moving.v = c->moving.shown_u = c->moving.shown_v = 0; break;
-        case MaterialChange::Fading: c->fading.left = c->fading.time; break;
+        case MaterialChange::Waves: c->waves.left = c->waves.time; break;
         }
     }
 }
@@ -255,10 +255,10 @@ void release_changes(Material* m) {
 }
 
 // ---- every frame -------------------------------------------------------------------------------------------------------------------------
-void fade(MaterialChanges* all, uint32_t i, float seconds) {
+void flatten(MaterialChanges* all, uint32_t i, float seconds) {
     MaterialChange* const c = all->items[i].get();
-    ref<float>(guest::to_guest(c) + 0x48) += ref<float>(guest::to_guest(c) + 0x38);
-    auto& f = c->fading;
+    WaveSettings& f = c->waves;
+    f.at += f.speed[0];
     if (f.time == 0) {
         f.part = 1.0f;
         all->visible = 1;
@@ -320,7 +320,7 @@ uint32_t update_material(Material* m, Matrix* last) {
         auto& s = c->moving;
         switch (c->kind) {
         case MaterialChange::Blinking: blink(*c, seconds); continue;
-        case MaterialChange::Fading: fade(all, i, seconds); continue;
+        case MaterialChange::Waves: flatten(all, i, seconds); continue;
         case MaterialChange::Pictures: show_pictures(*c, m, seconds); continue;
         case MaterialChange::MovingWithPalette:          // the original mixes the colours, too, but nothing reads them
             s.time = seconds + s.time;
