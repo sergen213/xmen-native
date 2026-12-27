@@ -1,5 +1,6 @@
 // The bodies of an enemy: the capsule that walks through the physics world ("proxy"), one for each bone, and the ragdoll.
 #include "zge/bodies.h"
+#include "world/character_proxy.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
 #include "zge/entity.h"
@@ -204,7 +205,7 @@ void create_proxy(AIEntity* e) {
     info->up = {0, -1, 0, 0};
     info->most_planes = 16;
     info->phantom = e->physics_body;
-    e->physics_proxy = original::construct_proxy(original::allocate_counted(0x100, kBodies), &*info, e);
+    e->physics_proxy = guest::to_guest(CharacterProxy::construct(guest::ptr<CharacterProxy>(original::allocate_counted(0x100, kBodies)), &*info, reinterpret_cast<SceneEntity*>(e)));
     original::add_proxy_listener(e->physics_proxy, &guest::ref<addr>(guest::to_guest(e) + 0x4b0));
     original::shape_offset_of_proxy(e->physics_proxy) = *up;
 
@@ -340,7 +341,7 @@ void update_physics(AIEntity* e, float dt) {
     e->moves_by.x = velocity.x, e->moves_by.y = velocity.y, e->moves_by.z = velocity.z;
     const auto& lowest = original::end_of_world(guest::to_guest(original::physics_world()));
     if (lowest.y - x87(0.5f) <= original::place_of_body(e->physics_proxy)->y) return e->despawn(0); // y points down: it fell out of the world
-    original::find_ground(e->physics_proxy, &e->ground, &e->ground_part, &original::middle_offset(), 0.800000012f);
+    CharacterProxy::find_ground(guest::ptr<CharacterProxy>(e->physics_proxy), &e->ground, &e->ground_part, &original::middle_offset(), 0.800000012f);
 }
 
 // Havok asks before the capsule slides along these planes. Slopes that are not quite flat get a second, upright plane against sliding.

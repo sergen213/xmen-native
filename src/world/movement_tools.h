@@ -1,5 +1,6 @@
 #pragma once
 // Arithmetic that the states of the movement share.
+#include "world/animation_names.h"
 #include "world/movement.h"
 
 namespace xmn::world::moves {
@@ -31,7 +32,7 @@ inline void turn_to(Movement* m, const Vec& way, x87 cosine, float most) {
     zge::rotate_y(engine(&ahead), engine(&ahead), angle_steps(sign * most * kStepsPerDegree));
     Movement::face(m, &ahead);
 }
-inline void play(MovingHero* h, uint32_t number, float blend) { h->call<void>(27, original::numbered_animation(number), blend, 1, 0, 0, 0xcc2d324, 0); }
+inline void play(MovingHero* h, uint32_t number, float blend) { h->call<void>(27, numbered_animation(number), blend, 1, 0, 0, 0xcc2d324, 0); }
 inline void set_animation_speed(MovingHero* h, float speed) { original::set_animation_speed(h->call<addr>(6), speed); }
 // Where he moves, or looks when he stands.
 inline Vec direction_of(const Movement& m, float speed) {

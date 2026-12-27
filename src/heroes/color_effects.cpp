@@ -4,7 +4,7 @@
 namespace xmn::heroes {
 using namespace original;
 namespace {
-uint32_t camera() { return skeleton(port::virtual_call<uint32_t>(screen_effects->get(), 6)); }
+uint32_t camera() { return skeleton(the_camera()->model()); }
 // What `f` does counts for the part of the picture that the effect has chosen.
 template <class F> void with_choice(const ColorEffect* e, F&& f) {
     unknown_45df70(camera(), e->unknown_choice);

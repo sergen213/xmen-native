@@ -153,7 +153,7 @@ void Hero::put(const Vector* v) {
     flags |= Moved;
     const auto& level = guest::ref<original::LevelObjects>(guest::ref<uint32_t>(guest::to_guest(original::the_level()) + 0xc));
     if (v->y > level.lowest_place && level.has_lowest_place && level.respawns_below) respawn_near(this, original::kBelowTheWorld); // y points down
-    original::the_camera()->unknown_11c = 1;
+    original::the_camera()->since_teleport = 1;
 }
 void Hero::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     original::send_to_all(original::scene_objects(), 0x8fc405b, this);
@@ -166,7 +166,7 @@ void Hero::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     unknown_4dc.get()[4] = 0;
     if (cloth)
         for (uint32_t i = 0; i < guest::ref<uint16_t>(guest::to_guest(cloth.get()) + 0xa); ++i) original::reset_cloth(original::element(cloth.get(), i));
-    if (const uint32_t view = guest::to_guest(player->view.get())) original::reset_view(view);
+    if (GameCamera* const view = player->view.get()) view->jump();
 }
 void Hero::respawn_with(const Vector* place, const Quaternion* q, uint32_t reason) {
     const StackMatrix axes;
@@ -224,8 +224,7 @@ void Hero::look(const Frame& frame, uint32_t matrix, float seconds) {
     frame.inside(1, [&] { refresh_animation(seconds); });
     if (!(guest::ref<uint8_t>(guest::to_guest(commands.get()) + 0x614) & 0x10)) {
         Matrix* const view = frame.local<Matrix>(matrix);
-        frame.next_call(1);
-        original::read_view(guest::to_guest(player->view.get()), view);
+        frame.inside(1, [&] { player->view->read_upright(view); }); // it has a matrix of its own on the stack
         remember_axes(view);
     }
     animation_done = 0;

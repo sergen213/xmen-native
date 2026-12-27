@@ -15,7 +15,8 @@ struct Place { Vec3 position; Quat turn; };
 
 // Which things touch. Between groups, and without one (0), a table for 32 layers decides. Inside a group, for example the parts of one
 // character, two things touch unless one of them avoids the part number of the other; so without numbers they never do.
-struct Filter { uint8_t layer = 0; uint16_t group = 0; uint8_t part = 0, avoids = 0; };
+// all: a question for everything, so that only its Accept decides.
+struct Filter { uint8_t layer = 0; uint16_t group = 0; uint8_t part = 0, avoids = 0; bool all = false; };
 
 class Shape;                                               // shared and unchangeable
 using ShapeRef = std::shared_ptr<const Shape>;
@@ -68,6 +69,7 @@ struct Hit {
     float fraction = 1;                                    // of the way
     Vec3 place, normal;                                    // of the surface that was hit
     uint32_t part = kNoPart;                               // of the triangle, else the place in the innermost together(); kNoPart when it is neither
+    Vec3 own = {};                                         // casts only: the place on the shape that asks. Differs from `place` when the two overlap at the start
 };
 // The nearest points of two surfaces. The normal points from the other body to the shape that asks; distance is negative inside of it.
 struct Near { BodyId body = kNoBody; Vec3 place, normal; float distance = 0; uint32_t part = kNoPart; };

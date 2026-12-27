@@ -25,6 +25,30 @@ template <const BehaviorClass& C> Behavior* construct_behavior(Behavior* b) {
     return b;
 }
 template <const BehaviorClass& C> Behavior* new_behavior() { return construct_behavior<C>(static_cast<Behavior*>(take(guest::ref<Pool>(C.pool)))); }
+// What a behaviour keeps in the tree of its owner. The bigger kinds end with whether the message has come.
+template <addr PoolAt, addr Table, bool HasMessage> BehaviorRecord* new_record() {
+    auto* const r = static_cast<BehaviorRecord*>(take(guest::ref<Pool>(PoolAt)));
+    if (!r) return nullptr;
+    r->active_time = r->has_random_active_time = r->random_max = r->random_min = r->delay = 0;
+    r->active_for = r->countdown = -1;
+    if constexpr (HasMessage) r->message_received = 0;
+    r->table = Table;
+    return r;
+}
+template <addr PoolAt> BehaviorRecord* free_record(BehaviorRecord* r, uint32_t free) {
+    r->table = 0x7ad75c;
+    if (free & 1) give(guest::ref<Pool>(PoolAt), r);
+    return r;
+}
+void reset_teleport_attack(Behavior* b) {
+    behavior_reset(b);
+    guest::ref<uint32_t>(guest::to_guest(b) + 0x48) = guest::ref<uint32_t>(guest::to_guest(b) + 0x4c) = 0;
+}
+struct UseCounter { uint32_t unknown_00; Ptr<RunningBehaviors> behaviors; Ptr<AIEntity> owner; };
+int count_use_of_node(const UseCounter* c, uint32_t, int32_t node) { // visitor
+    count_use(c->behaviors.get(), c->owner.get(), node);
+    return 1;
+}
 template <const BehaviorClass& C> Behavior* delete_behavior(Behavior* self, uint32_t free) {
     self->table = original::kBehaviorTable;
     self->record->active_for = -1;
@@ -205,6 +229,16 @@ constexpr port::Binding kClasses[] = {
     function<&new_behavior<kStateChangeImpulse>>(0x4d3c10, "world::StateChangeImpulse::create"),
     method<&delete_behavior<kSurvivalBehavior>>(0x5491b0, "world::SurvivalBehavior::destroy"),
     function<&new_behavior<kSurvivalBehavior>>(0x549200, "world::SurvivalBehavior::create"),
+    method<&count_times>(0x4d4790, "world::count_times"),
+    function<&new_record<0x8cb5b8, 0x7ad75c, false>>(0x4d4810, "world::new_record"),
+    function<&new_record<0x8cb5dc, 0x7ad768, true>>(0x4d4870, "world::new_circle_record"),
+    function<&new_record<0x8cb6b4, 0x7ad7a4, true>>(0x4d4a50, "world::new_message_record"),
+    method<&free_record<0x8cb5b8>>(0x4d4850, "world::free_record"),
+    method<&free_record<0x8cb5dc>>(0x4d56c0, "world::delete_circle_record"),
+    method<&free_record<0x8cb6b4>>(0x4d5720, "world::delete_message_record"),
+    method<&reset_teleport_attack>(0x4d4d50, "world::reset_teleport_attack"),
+    function<&count_use_of_node>(0x4d4f30, "world::count_use_of_node"),
+    method<&behavior_can_start>(0x4d4f50, "world::impulse_can_start"),
     method<&delete_behavior<kTeleportAttackBehavior>>(0x4d4dd0, "world::TeleportAttackBehavior::destroy"),
     function<&new_behavior<kTeleportAttackBehavior>>(0x4d4d80, "world::TeleportAttackBehavior::create"),
     method<&delete_behavior<kTeleportEvadeBehavior>>(0x5497a0, "world::TeleportEvadeBehavior::destroy"),

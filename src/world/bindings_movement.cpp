@@ -1,3 +1,4 @@
+#include "world/edges.h"
 #include "world/bindings.h"
 #include "world/movement.h"
 
@@ -19,6 +20,11 @@ constexpr port::Binding kMovement[] = {
     function<&show_move>(0x4cc4a0, "world::show_move"),
     function<&ground_kind>(0x4cc700, "world::ground_kind"),
     function<&collect_contacts>(0x4cc7e0, "world::collect_contacts"),
+    function<&closest_points>(0x4dc1f0, "world::closest_points"),
+    function<&look_at_object>(0x4dc770, "world::look_at_object"),
+    function<&find_edge>(0x4de9c0, "world::find_edge"),
+    function<&find_next_wall>(0x4dec20, "world::find_next_wall"),
+    function<&area_of_triangle>(0x4dfe20, "world::area_of_triangle"),
     method<&Movement::construct>(0x4cca10, "world::Movement::construct"),
     method<&Movement::set_axes>(0x4e3640, "world::Movement::set_axes"),
     method<&copy_stick_axes>(0x4e36e0, "world::copy_stick_axes"),

@@ -235,7 +235,7 @@ void Host::update(float seconds) {
     } else if (original::start_values().pad_is_lost)
         for (const Input i : {Up, Down, Left, Right, Accept, Back, Third, Fourth, Start}) set(i, false);
     else {
-        const uint32_t pressed = world::menu_buttons_pressed();
+        const uint32_t pressed = world::menu_buttons_held();
         const auto across = float(world::button_strength(0)), down = float(world::button_strength(1));
         const auto is_low = [](float v) { return v >= -1.001f && v <= -0.999f; };
         const auto is_high = [](float v) { return v >= 0.999f && v <= 1.001f; };
@@ -247,7 +247,7 @@ void Host::update(float seconds) {
         set(Back, pressed & PadBack);
         set(Third, pressed & PadThird);
         set(Fourth, pressed & PadFourth);
-        if (world::menu_buttons_released() & PadStart) set(Start, pressed & PadStart);
+        if (world::menu_buttons_changed() & PadStart) set(Start, pressed & PadStart);
     }
     scripts.count_pictures();
     tell(original::kViewService, original::UpdateViews, seconds, 1.0f);

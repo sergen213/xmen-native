@@ -26,7 +26,8 @@ static_assert(offsetof(BehaviorSettings, state) == 0xc4);
 
 // What an entity remembers of one behaviour, also while the behaviour is not there.
 struct BehaviorRecord {
-    float unknown_00, active_time, has_random_active_time, random_max, random_min;
+    addr table;
+    float active_time, has_random_active_time, random_max, random_min;
     float delay;                                           // counts down; while it is not 0 the behaviour stays off
     float active_for;                                      // below 0: not active
     float countdown;                                       // for the behaviour's own use
@@ -34,6 +35,7 @@ struct BehaviorRecord {
 };
 static_assert(offsetof(BehaviorRecord, message_received) == 0x20);
 
+void count_times(BehaviorRecord*, float dt);
 struct Behavior {
     addr table;
     Ptr<AIEntity> owner;

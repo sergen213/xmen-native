@@ -23,8 +23,11 @@ struct PictureRequest {
     uint32_t unknown_8c;
     uint16_t flags;                                // 90
     uint8_t unknown_92[0xe];
+    PictureRequest* begin();                       // nothing special: no name, no holder, no place
 };
 static_assert(offsetof(PictureRequest, place) == 0x40 && offsetof(PictureRequest, flags) == 0x90 && sizeof(PictureRequest) == 0xa0);
+
+void stand_along(Matrix* to, Vector* ahead);       // `ahead` becomes a unit vector; to is a turn whose third axis it is
 
 struct CharacterEvent : zge::HashEntry { uint32_t picture, sound; };
 struct CharacterEffects : zge::HashEntry {

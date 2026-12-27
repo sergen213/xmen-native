@@ -1,6 +1,8 @@
 #include "havok/twin.h"
 #include "core/log.h"
 #include "havok/objects.h"
+#include <algorithm>
+#include <vector>
 #include <cmath>
 #include <cstring>
 
@@ -51,11 +53,14 @@ void Twin::take_joints(addr havok_world) {
             } else if (unknown_joints_.insert(ref<addr>(limits)).second) log::warn(log::Cat::App, "physics: joints of the unknown kind {:x} are left out", ref<addr>(limits));
         }
     });
+    std::vector<JointId> gone;                             // sorted, because the order in which Jolt loses them decides how it numbers and solves the rest
     std::erase_if(joints_, [&](const auto& entry) {
         if (entry.second.seen == round_) return false;
-        world_->part(entry.second.joint);
+        gone.push_back(entry.second.joint);
         return true;
     });
+    std::ranges::sort(gone);
+    for (const JointId joint : gone) world_->part(joint);
 }
 
 void Twin::begin(addr havok_world) {
@@ -101,6 +106,7 @@ World& Twin::world(addr havok_world) {
         ++count;
         const auto [at, fresh] = things_.try_emplace(c);
         Thing& t = at->second;
+        if (fresh) t.order = ++last_order_;
         t.seen = round_;
         const float* transform = guest::ptr<float>(transform_of(c));
         if (const uint64_t mark = fresh || look || t.shape != s ? Shapes::mark(s) : t.mark; mark != t.mark || t.shape != s) {
@@ -123,11 +129,14 @@ World& Twin::world(addr havok_world) {
         if (t.filter != filter_of(c)) world_->set_filter(t.body, filter(t.filter = filter_of(c)));
     });
     if (count != things_.size()) {
-        std::erase_if(things_, [&](auto& entry) {
+        std::vector<std::pair<uint32_t, BodyId>> gone;     // sorted, as in take_joints()
+        std::erase_if(things_, [&](const auto& entry) {
             if (entry.second.seen == round_) return false;
-            if (entry.second.body != kNoBody) world_->remove(entry.second.body);
+            if (entry.second.body != kNoBody) gone.emplace_back(entry.second.order, entry.second.body);
             return true;
         });
+        std::ranges::sort(gone);
+        for (const auto& [order, body] : gone) world_->remove(body);
         changed = true;
     }
     for (const auto& [table, n] : shapes_.unknown) log::warn(log::Cat::App, "physics: {} shapes of the unknown kind {:x} are left out", n, table);

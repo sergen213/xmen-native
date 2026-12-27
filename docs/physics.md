@@ -118,7 +118,19 @@ Some rays differ by more. The worst six of each probe are logged; what they show
   measuring, not yet seen in the code.
 - The game looks up the material under a foot with the number of the part that was hit: the triangle, or the place in a list of shapes. A missing
   number makes it read outside of its table.
-- A trigger in a box of its own (0x7b9c30) is not hit by rays and shapes.
+- A trigger in a box of its own (0x7b9c30) is not hit by rays and shapes, but **a cast of a character is what tells it that somebody comes or goes**: the
+  agent of the trigger (0x6f1f00, 0x6f2210) looks at each question of a caching phantom whether the way hits the box or begins near it. Without that no
+  trigger notices characters. In mission 13 fire raptors then flew on that are gone at that moment with Havok, and the tanks were lost. On eight courses
+  (start 3 to 10 steps later) Havok won all, Jolt none; since the triggers are told, Jolt wins all of the eight that were run (0 and 3 to 9 steps).
+- Moving a phantom (0x6f9d80, 0x6fd8f0) asks only the things on its own list (+120), the last first, and does not look at the filters again. Only
+  0x6f6620 asks the whole world.
+- What a character touches where it stands (0x6fdba0) comes from the same agents, so it has to be answered by the same engine as the casts.
+- **A comparison can hide a fault.** With `XMN_PHYSICS_REPORT` Havok is asked too, and its side effects reach the game. The course with and without it must be
+  the same, step by step; a difference means that something besides the answers is missing. 27 December 2026, all missions with `jolt`: 24 of 24 equal on a
+  course that starts one step later, 23 of 24 on one that starts two steps later. Open: mission 15 there, where after 125,000 equal questions a ray starts
+  1.4 cm beside the other. With `bodies` 18 of 24 were equal. Of the other six, run again after the order below was made to depend on the game only, 5 and 9
+  are equal, too; ragdolls still differ in 7, 16, 18 and 24 although the state before the step is equal, probably because a new part at the address of an old one keeps its number in Jolt (*hypothesis*).
+- **Order.** Two things hit at the same distance come in the order in which they appeared in the world, never by address or by Jolt's number.
 - **Areas compare boxes, not shapes.** An area (phantom) keeps a list of everything whose box around it touches its own (0x6f5b90, 0x6ffb60, 0x6ffa40; the
   boxes are wider by half the tolerance at +8 of the world's collision input). Its listeners hear who comes and goes. The exact shapes are only used when the
   game then asks for contacts.
@@ -126,3 +138,23 @@ Some rays differ by more. The worst six of each probe are logged; what they show
 ## Still to be done
 The nine missions above, areas, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along
 surfaces (0x711090, to be rewritten as code of the game), and the change of the game code to `physics.h`.
+
+## What the game still asks of Havok, 27 December 2026
+816 functions of Havok (199 KB) run in missions 1 to 24. The game enters them at **155** places: 130 are called by rewritten code (the
+`physics_original.h` of each module), 46 by game code that is still original (21 by both). When these 155 are answered by code of ours, nothing of Havok
+runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e80 besides.
+
+| Group | Entries | How |
+|---|---:|---|
+| Shapes, convex points | 24 | own small objects; `src/physics` builds them already (`shapes.cpp` reads Havok's) |
+| Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
+| World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
+| Areas | 11 | boxes in Jolt's broad phase, own lists, and the triggers that casts tell (see docs/physics.md) |
+| Questions to the world | 4 | rays and casts answered; find_contacts 0x6f9060 and collect_touched 0x6f9210 not yet |
+| Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
+| Filter, collectors, rotations | 14 | small |
+| Arrays, maps, memory, files | 22 | our own containers; physics files are read by `shape_file.cpp` |
+
+Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
+2. find_contacts, collect_touched and areas in Jolt, strict check as for casts. 3. Own shape and body objects, then the step with contact events and sleep.
+4. The twin and `src/havok` go away.

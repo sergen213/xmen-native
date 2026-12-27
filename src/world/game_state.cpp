@@ -1,3 +1,6 @@
+#include "world/program.h"
+#include "world/pads.h"
+#include "world/player.h"
 #include "world/game_state.h"
 #include "world/destructible.h"
 #include "world/entity_life.h"
@@ -15,7 +18,7 @@ constexpr uint32_t kStart = 0x4000, kAccept = 0x80;
 Game* game() { return guest::ptr<Game>(old::game_objects()); }
 ObjectiveManager* objectives() { return static_cast<ObjectiveManager*>(old::objective_manager()); }
 bool still(uint32_t state) { return !old::front_end_runs() && game()->state->number == state; }
-bool was_pressed(uint32_t mask) { return old::is_held_down(mask, 0) && old::is_pressed_now(mask, 0); }
+bool was_pressed(uint32_t mask) { return is_held(mask, 0) && has_changed(mask, 0); }
 void run(addr code) { old::plain<void()>(code)(); }
 void set_speeds(float to) {
     old::set_particle_speed(to);
@@ -44,7 +47,7 @@ int step_game(float dt) {
     old::finish_frame(0);
     old::update_overlay(old::overlay(), dt);
     if (old::asks_for_menu()) {
-        old::open_wanted_menu();
+        open_wanted_menu();
         old::asks_for_menu() = 0;
     }
     if (!(old::pads()[0].flags & 0x40)) old::controller_is_missing() = 1;
@@ -53,7 +56,7 @@ int step_game(float dt) {
 addr camera_that_follows() { return old::following_camera(); }
 
 int begin_pause() {
-    old::stop_vibrating();
+    stop_vibrating();
     port::virtual_call<void>(guest::ptr(guest::ref<addr>(spawned_player() + 0xd4)), 75);
     old::speed_before_pause() = old::director_speed();
     set_speeds(0);
@@ -66,7 +69,7 @@ int step_pause(float dt) {
     old::pause_step() = dt;
     const uint32_t mine = uint32_t(State::Won);
     if (!still(mine)) return 1;
-    old::stop_vibrating();
+    stop_vibrating();
     old::update_directors(dt);
     if (!still(mine)) return 1;
     port::Temporary<float> step;
@@ -86,7 +89,7 @@ void look_for_menu(float) {
         open_menu(0);
     }
     if (was_pressed(kStart) && objectives()->fade_is_over) {
-        old::stop_vibrating();
+        stop_vibrating();
         open_menu(0);
     }
 }
@@ -118,7 +121,7 @@ int step_play(float dt) {
     }
     if (!still(mine)) return 1;
     port::call_at_depth(16);
-    old::update_player(spawned_player(), float(time_step()));
+    Player::update(guest::ptr<Player>(spawned_player()), float(time_step()));
     port::call_at_depth(20);
     old::update_heroes_things(*step);
     if (!still(mine)) return 1;
@@ -132,9 +135,9 @@ int step_play(float dt) {
 }
 int begin_halt() {
     old::halt_time() = 0.5f;
-    old::PadState& p = old::pads()[0];
+    PadState& p = old::pads()[0];
     if (p.flags & 0x40) p.flags |= 2;
-    else p.unknown_c0 = guest::ref<uint32_t>(guest::to_guest(&p) + 8); // what is pressed now
+    else p.ignored = p.changed;
     old::speed_before_halt() = old::effect_speed();
     old::stop_physics();
     set_speeds(0);
@@ -153,7 +156,7 @@ int step_halt(float dt) {
         open_menu(3);
     }
     if (was_pressed(kStart) && objectives()->fade_is_over) {
-        old::stop_vibrating();
+        stop_vibrating();
         open_menu(3);
         return 1;
     }
@@ -198,7 +201,7 @@ void set_menu_pad(PadInput* p) { old::pad_of_menu() = to_ptr(p); }
 PadInput* menu_pad() { return old::pad_of_menu().get(); }
 x87 button_strength(uint32_t button) {
     const uint32_t bit = 1u << (button & 31);
-    const auto strength = [&](const PadInput* p) { return p->held & bit ? p->buttons[button] : 0.0f; };
+    const auto strength = [&](const PadInput* p) { return p->is_moved & bit ? p->buttons[button] : 0.0f; };
     if (const PadInput* const p = menu_pad()) return strength(p);
     float most = 0;
     for (uint32_t i = 0; i < 4; ++i)
@@ -213,8 +216,8 @@ uint32_t of_all_pads(uint32_t PadInput::*which) {
     return all;
 }
 }
-uint32_t menu_buttons_pressed() { return of_all_pads(&PadInput::pressed); }
-uint32_t menu_buttons_released() { return of_all_pads(&PadInput::released); }
+uint32_t menu_buttons_held() { return of_all_pads(&PadInput::held); }
+uint32_t menu_buttons_changed() { return of_all_pads(&PadInput::changed); }
 
 // ---- missions
 namespace {

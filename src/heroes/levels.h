@@ -2,6 +2,8 @@
 // One class for each level. `on` answers whether the mission has handled the event in that state; what it has not handled comes
 // again with the state kAlways.
 #include "heroes/mission.h"
+#include "heroes/hero_parts.h"
+#include "heroes/vortex.h"
 #include "heroes/wolverine.h"
 #include "zge/math.h"
 
@@ -355,6 +357,30 @@ struct ChaseBB : Mission {
 private:
     bool always(const Notice&);
 };
+
+struct MMoldNCA : Mission {                        // Nightcrawler in the Master Mould
+    enum State { Entrance, SentinelRoom, HallB, FirstNode, SecondNode, ThirdNode };
+    struct Progress {
+        Ptr<Marker> exit, nodes[3];                                                 // from the last to the first
+        uint32_t drone_seen, dead_sentinels;                                        // 10
+        uint32_t node_hint_timer, exit_hint_timer;
+        uint32_t checkpoint, failed;                                                // 20
+    };
+    static_assert(sizeof(Progress) == 0x28);
+    Ptr<Hero> hero;
+    uint32_t room, bay;                                                             // bay: the next one that lets drones out
+    uint32_t resetting;
+    Voice sentinel_spawn, sentinel_half, sentinel_hurt_again, first_drone, first_sentinel_dead; // 30
+    PlayingSlot slot;                                                               // 58
+    MMoldNCA* construct();
+    bool on(int32_t in, const Notice&);
+private:
+    bool always(const Notice&), in_entrance(const Notice&), in_sentinel_room(const Notice&), in_hall(const Notice&), at_node(int32_t in, const Notice&);
+    void sentinel_hurt(Fighter*, float damage), say_in_turn(const Voice&), next_drones(), show_node(uint32_t node);
+    void enter_sentinel_room(), enter_first_node(), enter_second_node(), enter_third_node();
+};
+static_assert(offsetof(MMoldNCA, slot) == 0x58 && sizeof(MMoldNCA) == 0x60);
+void start_first_wave();
 
 struct MMoldWOA : Mission {
     struct Progress { uint32_t dead_waves, unknown_04, unknown_08; };

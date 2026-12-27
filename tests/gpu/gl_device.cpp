@@ -301,6 +301,52 @@ TEST_F(Gl, ScopesAreTimed) {
     });
 }
 
+// Mesa since 22.3 (its commit 1d15dc04): when a clear follows directly after another framebuffer was bound, gl_FragCoord of the next draw can keep the
+// direction of the one before. Only the window's own rows run upwards, so a picture could turn over after it was shown.
+TEST_F(Gl, RowsKeepTheirDirectionAfterThePictureWasShown) {
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) GTEST_SKIP() << SDL_GetError();
+    SDL_Window* window = SDL_CreateWindow("test", 64, 48, prepare_window(Api::OpenGL) | SDL_WINDOW_HIDDEN);
+    if (!window) { const std::string why = SDL_GetError(); SDL_QuitSubSystem(SDL_INIT_VIDEO); GTEST_SKIP() << why; }
+    std::atomic<bool> done = false;
+    std::string error;
+    bool opened = false;
+    std::thread render([&] {
+        DeviceDesc desc;
+        desc.window = window;
+        desc.validation = true;
+        if (std::unique_ptr<Device> d = open_device(Api::OpenGL, desc, error)) {
+            opened = true;
+            const Ref<Program> rows = d->create_program({.vertex = kFullScreen, .fragment = std::string(kColorOutput) + "void main() { color = vec4(floor(gl_FragCoord.y) / 255.0, 0, 0, 1); }", .name = "rows"});
+            EXPECT_TRUE(rows);
+            const Ref<Texture> other = target(*d, 32);
+            d->window_resized(64, 48);
+            const auto row = [&](Texture* t, uint32_t y) {
+                const auto data = d->read_texture(t, {.y = y, .width = 1, .height = 1});
+                return data.empty() ? -1 : int(data[0]);
+            };
+            for (int frame = 0; rows && frame < 6; ++frame) {
+                SCOPED_TRACE(frame);
+                d->begin_frame();
+                Texture* picture = d->acquire_backbuffer();
+                if (!picture) { ADD_FAILURE() << "no picture"; break; }
+                if (frame % 2) fill(*d, other.get(), rows.get()); // the first target after the window: once this one, once the picture
+                fill(*d, picture, rows.get());
+                EXPECT_EQ(row(picture, 0), 0);
+                EXPECT_EQ(row(picture, 40), 40);
+                if (frame % 2) { EXPECT_EQ(row(other.get(), 5), 5); }
+                d->end_frame();
+                d->present();
+            }
+        }
+        done = true;
+    });
+    while (!done) { SDL_PumpEvents(); SDL_Delay(1); }
+    render.join();
+    SDL_DestroyWindow(window);
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    if (!opened) GTEST_SKIP() << error;
+}
+
 // The window lives on the main thread, which pumps events while the render thread opens the device and draws.
 TEST_F(Gl, WindowContextOnTheRenderThread) {
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) GTEST_SKIP() << SDL_GetError();

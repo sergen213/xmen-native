@@ -7,7 +7,7 @@
 # of a campaign that the original program played. XMN_JOBS: how many at a time (3). XMN_PORT_ONLY, XMN_PORT_SAMPLES: see src/port/port.h.
 # XMN_COURSE=restart: another course for each mission, a part of it and two restarts (scripts/campaign/restarts.list). Its logs of the original
 # are in "logs-restart"; MODE record writes them.
-# Totals of all missions: OUTPUT_DIR/functions.txt (address, name, calls, compared, different, outside, garbage). Exit status 0: nothing differs.
+# Totals of all missions: OUTPUT_DIR/functions.txt (address, name, calls, compared, different, outside, garbage, device calls compared). Exit status 0: nothing differs.
 set -euo pipefail
 (($# >= 3)) || { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 2; }
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -42,15 +42,19 @@ play() { # name start finish previous
         echo "DIFFERENT $1: $(cmp "$logs/$1.log" "$out/$1/state.log" 2>&1 | grep -oE 'line [0-9]+|EOF.*' || echo 'log equal'), $text messages, $(tail -1 "$out/$1.txt" | cut -c1-120)"; fi
 }
 previous=
+: > "$out/started.txt"
 while read -r name start finish _; do
     if (($# == 0)) || [[ " $* " == *" ${name%%-*} "* ]]; then
+        [[ ! -f $chain/logs/$name.log || ( -z $record && ! -f $logs/$name.log ) ]] || echo "$name" >> "$out/started.txt"
         [[ -f $chain/logs/$name.log && ( -n $record || -f $logs/$name.log ) ]] && play "$name" "$start" "$finish" "$previous" &
         while (($(jobs -r | wc -l) >= ${XMN_JOBS:-3})); do wait -n || true; done
     fi
     previous=after-$name
 done < <(grep -E '^[0-9][0-9]-' "$root/scripts/campaign/all.sh") | tee "$out/result.txt"
 wait
-cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"=");split($10,g,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2];G[k]+=g[2]}
-    END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k],"garbage="G[k]}' | sort > "$out/functions.txt"
+while read -r name; do grep -qE "^(SAME|DIFFERENT|RECORDED) $name" "$out/result.txt" || echo "DIFFERENT $name: no verdict"; done < "$out/started.txt" | tee "$out/missing.txt"
+cat "$out/missing.txt" >> "$out/result.txt"
+cat "$out"/*.functions 2> /dev/null | awk '{split($5,c,"=");split($6,m,"=");split($7,d,"=");split($8,o,"=");split($10,g,"=");split($12,v,"="); k=$2" "$3; C[k]+=c[2];M[k]+=m[2];D[k]+=d[2];O[k]+=o[2];G[k]+=g[2];V[k]+=v[2]}
+    END{for(k in C) print k,"calls="C[k],"compared="M[k],"different="D[k],"outside="O[k],"garbage="G[k],"device="V[k]}' | sort > "$out/functions.txt"
 echo "$(wc -l < "$out/functions.txt") functions, compared $(grep -vc 'compared=0 ' "$out/functions.txt" || true), different $(grep -vc 'different=0 ' "$out/functions.txt" || true)"
 grep -q . "$out/result.txt" && ! grep -q '^DIFFERENT' "$out/result.txt"
