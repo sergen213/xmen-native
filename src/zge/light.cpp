@@ -28,7 +28,7 @@ constexpr uint32_t kLightEntry = 3;
 Pool* pool() { return ptr<Pool>(ref<addr>(original::kLightPool)); }
 Ptr<Light>& first_light() { return ref<Ptr<Light>>(original::kFirstLight); }
 Ptr<Light>& last_light() { return ref<Ptr<Light>>(original::kLastLight); }
-TargetPlace* place_of(const SceneObject* o) { return ptr<TargetPlace>(o->unknown_44); }
+TargetPlace* place_of(const SceneObject* o) { return ptr<TargetPlace>(o->own_data); }
 void put(Vector* to, const Vector& v) { to->x = v.x; to->y = v.y; to->z = v.z; }
 bool has_sectors(const Light* l) { return !(l->flags & Light::NotInSectors); }
 
@@ -37,11 +37,11 @@ struct LightRecord {                                    // of the file
     uint32_t kind : 10, groups : 22;
     uint32_t parent_name, parent_bone;
     float place[3], direction[3], radius;
-    uint32_t unknown_2c[3];
+    uint32_t of_kind[3];
     uint8_t colour[4];
     uint32_t number;
     float strength;
-    uint32_t unknown_44[6];
+    uint32_t with_extra, unknown_48[5];
 };
 static_assert(sizeof(LightRecord) == 0x5c);
 } // namespace
@@ -107,11 +107,11 @@ Light* copy_light(const Light* from) {
     l->parent_name = from->parent_name;
     l->parent_bone = from->parent_bone;
     put(&l->place, from->place);
-    l->unknown_78 = from->unknown_78;
+    l->with_extra = from->with_extra;
     l->unknown_7c = from->unknown_7c;
     l->radius = from->radius;
     l->extra_bytes = from->extra_bytes;
-    l->unknown_18 = from->unknown_18;
+    l->extra_name = from->extra_name;
     std::memcpy(l->colour, from->colour, sizeof l->colour);
     l->strength = from->strength;
     if (l->extra_bytes) {
@@ -157,16 +157,16 @@ int read_light(ChunkReader* r, void*) {
     put(&l->place, {c.place[0], c.place[1], c.place[2], 0});
     put(&l->direction, {c.direction[0], c.direction[1], c.direction[2], 0});
     l->radius = c.radius;
-    std::memcpy(l->unknown_80, c.unknown_2c, sizeof c.unknown_2c);
+    std::memcpy(l->unknown_80, c.of_kind, sizeof c.of_kind);
     l->groups = uint16_t(c.groups);
     l->parent_name = c.parent_name;
     l->parent_bone = c.parent_bone;
-    l->unknown_78 = c.unknown_44[0];
-    if (l->kind == Light::Limited && c.unknown_44[0]) l->kind = Light::LimitedWithExtra;
+    l->with_extra = c.with_extra;
+    if (l->kind == Light::Limited && c.with_extra) l->kind = Light::LimitedWithExtra;
     l->extra = {};
     const uint32_t bytes = r->level->child_bytes;
     if (bytes != sizeof c) {
-        r->read(&l->unknown_18);
+        r->read(&l->extra_name);
         if (const uint32_t extra = bytes - sizeof c - 4) {
             l->extra = {guest::to_guest(engine_heap().allocate(16, extra))};
             l->extra_bytes = uint16_t(extra);
@@ -275,7 +275,7 @@ SceneObject* create_light_object(Light* l, uint32_t listed) {
     if (listed) list_light(o);
     o->name = o->type && o->type->name ? o->type->name(o) : 0;
     auto* const p = static_cast<TargetPlace*>(engine_heap().allocate(16, sizeof(TargetPlace)));
-    o->unknown_44 = guest::to_guest(p);
+    o->own_data = guest::to_guest(p);
     p->moved = p->turned = 0;
     p->turn = p->pose_turn = {0, 0, 0, 1};
     p->place = p->pose_place = {0, 0, 0, 0};

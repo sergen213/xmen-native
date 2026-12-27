@@ -18,7 +18,7 @@ template <class F> void each_child(const GraphicObject* o, F f) {
     for (GraphicObject* c = o->links->child.get(); c; c = c->links ? c->links->sibling.get() : nullptr) f(c);
 }
 BodyDescription* description_of(const GraphicObject* o) {
-    BodySet* const set = o->geometry->bodies.get();
+    BodySet* const set = bodies_of(o->detail.get());
     return set ? set->bodies.items.get() : nullptr;
 }
 SingleBody* link_of(void* collidable) {

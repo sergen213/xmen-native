@@ -10,8 +10,12 @@ struct Camera;
 struct Entity;
 struct GraphicObject;
 struct Light;
+struct Drawable;
+struct GraphicObject;
 struct Material;
 struct Matrix;
+struct Mesh;
+struct ShaderKey;
 struct ModelInstance;
 struct ModelPart;
 struct Pose;
@@ -104,11 +108,13 @@ inline constexpr addr kReadSpotLight = 0x4b6ae0, kReadLight = 0x4617e0, kForgetF
 inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t type) { return port::OriginalAt<GraphicObject*(uint32_t, uint32_t, uint32_t), port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>{0x443330}(name, index, type); }
 // ---- what is thrown away: it lives for two more frames ----
 inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
-inline void delete_material(void* m) { port::Original<void(void*)>{"xmen", 0x46c450, port::Convention::Cdecl}(m); }
-inline void* copy_material(void* m) { return port::Original<void*(void*)>{"xmen", 0x46c8a0, port::Convention::Cdecl}(m); }
 // ---- render lists, device ----
 inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
-inline constexpr addr kSectionOfPicture = 0x49c5300, kPictureFlags = 0x49c5378, kColourVolume = 0x4744b0;
+inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kDrawBloom = 0x4744b0, kPictureTuning = 0x85d208;
+inline long double power(long double base, long double by) { // the C library has other last digits
+    port::detail::push_x87(base);
+    return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
+}
 inline long double arc_cosine(long double v) { return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775a10}(v); } // the C library has other last digits
 // ---- turns ----
 inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x85cd00, kYAxis = 0x85cd10;
@@ -118,7 +124,6 @@ inline constexpr addr kPicture = 0x85cdd8, kPictureOfLevel = 0x85cde4, kPassesOn
 inline constexpr addr kStartParts[] = {0x480270, 0x46c210, 0x45aa10, 0x461a40, 0x44b490, 0x440640, 0x442550}; // shaders, meshes, models, lights, ?, materials, scene
 inline int start_device() { return port::Original<int()>{"xmen", 0x420430, port::Convention::Cdecl}(); }
 inline void set_screen(uint32_t width, uint32_t height, uint32_t a) { port::Original<void(uint32_t, uint32_t, uint32_t)>{"xmen", 0x420920, port::Convention::Cdecl}(width, height, a); }
-inline void show_picture() { port::Original<void()>{"xmen", 0x46d010, port::Convention::Cdecl}(); }
 inline int end_scene_parts() { return port::Original<int()>{"xmen", 0x4425e0, port::Convention::Cdecl}(); }
 inline int end_meshes() { return port::Original<int()>{"xmen", 0x46c2f0, port::Convention::Cdecl}(); }
 inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::Convention::Cdecl}(); }
@@ -162,13 +167,22 @@ inline constexpr addr Water = 0x8ba7c4;
 } // namespace kinds
 inline constexpr addr kStandardKinds = kinds::Standard;
 inline constexpr addr kLastKind = 0x4aa886c, kLastMaterial = 0x4aa8870, kLastOrder = 0x4aa8874, kLastMirrored = 0x4aa8878, kBlendForced = 0x4aa887c, kForcedBlend = 0x4aa8880; // kBlendForced: kForcedBlend decides
-inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWantedTextures = 0x4aaac34, kDistorts = 0x4aaf520, kNextOrder = 0x4aaf62c, kScene = 0x49c5300, kTargets = 0x4aa9988, kTime = 0x49cf1fc;
+inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWantedTextures = 0x4aaac34, kDistorts = 0x4aaf520, kNextOrder = 0x4aaf62c, kTargets = 0x4aa9988, kTime = 0x49cf1fc;
 inline constexpr addr kStandardFilter = 0x85db10, kStandardMipFilter = 0x85db0c, kFullAlpha = 0x85ebe0;
 struct PieceTables { addr prelight[2], light1[4], light2[4], light3[4], light4[4], wave[4]; }; // of ShaderPiece*, filled when the program starts
 inline constexpr addr kPieceTables = 0x4ab6a18;
 inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { port::OriginalAt<void(addr, const uint8_t*, float), port::At::None, port::At::Esi, port::At::Eax>{0x489b10}(state, rgba, shine); } // no mission does it
 inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
+inline uint32_t bits_of_format(uint32_t format) { return port::Original<uint32_t(uint32_t)>{"xmen", 0x6206e0, port::Convention::Cdecl}(format); } // 0: unknown
+inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
+inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
+inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
+inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
+inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
+inline void create_shadow_sides(Mesh* m) { port::OriginalAt<void(Mesh*), port::At::None, port::At::Edi>{0x4ab730}(m); }
+inline void draw_shadow_volume(GraphicObject* o, const Vector* direction, Mesh* m) { port::OriginalAt<void(GraphicObject*, const Vector*, Mesh*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x4ab770}(o, direction, m); }
+inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
 inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step

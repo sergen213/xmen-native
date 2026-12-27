@@ -1,6 +1,7 @@
 #pragma once
 // The bodies of the physics as the level and model files describe them (chunks that begin with H). A set of bodies hangs on the geometry it
 // belongs to; every graphic object with this geometry makes its own body from it.
+#include "zge/geometry.h"
 #include "zge/physics_original.h"
 
 namespace xmn::zge {
@@ -31,7 +32,7 @@ struct BodySet {
     uint32_t users;
 };
 static_assert(sizeof(BodySet) == 0x20);
-struct Geometry { uint32_t unknown_00, has_mesh; AnyPtr mesh; Ptr<BodySet> bodies; }; // shared by the objects that look the same
+BodySet* bodies_of(const Detail*);                       // shared by the objects that look the same
 
 void add_description(BodySet*, const BodyDescription*);
 void add_joint(BodySet*, const Joint*);

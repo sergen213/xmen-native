@@ -55,7 +55,7 @@ void bind_target(uint32_t n, addr picture);              // something that was d
 struct ShaderWriter {
     Ptr<const Material> material;
     Ptr<const ShaderKey> key;
-    uint32_t unknown, matrices;                          // for store_shader()
+    uint32_t traits, matrices;                          // for store_shader()
     uint32_t lit, moves_first, moves_second;             // the first two textures
     Ptr<ShaderState> state;
 

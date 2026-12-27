@@ -62,7 +62,7 @@ SceneObject* create_empty_object() {
     return o;
 }
 int destroy(SceneObject* o) {
-    if (o->flags & SceneObject::unknown_40000) original::forget_shadow(o);
+    if (o->flags & SceneObject::HasShadow) original::forget_shadow(o);
     if (o->ends && o->flags & SceneObject::TellsEnd) o->ends(o, 1);
     if (o->family) {
         detach(o, 1);

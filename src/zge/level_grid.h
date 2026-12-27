@@ -28,12 +28,12 @@ struct LevelGrid {
     Vector size, inverse;                               // of a sector
     Vector low, high;
     int32_t count[3];
-    uint32_t unknown_4c;
+    uint32_t cell_count;
     Ptr<Ptr<Sector>> sectors;                           // by x, y, z; made at the first use
     AnyPtr sector_pool;
-    uint32_t unknown_58;
-    Ptr<PointerArray> objects, geometries, textures, unknown_68;
-    uint32_t unknown_6c;
+    uint32_t frame;                                     // counts the pictures
+    Ptr<PointerArray> objects, geometries, textures, models;
+    addr sky;                                           // GraphicObject
 };
 static_assert(sizeof(LevelGrid) == 0x70);
 struct SectorRange { struct { int32_t from, to; } x, y, z; }; // `to` is included

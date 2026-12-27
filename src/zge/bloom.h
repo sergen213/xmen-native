@@ -1,0 +1,68 @@
+#pragma once
+// What is done to the finished picture of a section: bloom, which lets bright places shine, and saturation, which mixes the blurred
+// picture into the sharp one. Scripts of the director switch the bloom ("SetBloomEvent" in AnimScripts).
+#include "zge/director.h"
+
+namespace xmn::zge {
+struct Camera;
+struct RunningEffect;
+struct BloomSettings {
+    uint32_t unknown_00;                                 // 16 from the start, never read
+    uint8_t shows;
+    uint8_t light[4];                                    // red, green, blue; the fourth has the same value
+    uint8_t blur_levels;
+    uint8_t extreme, strength;
+    Ptr<Camera> camera;                                  // 0: that of the world
+};
+static_assert(sizeof(BloomSettings) == 0x10);
+struct SectionBloom { uint32_t shows; BloomSettings settings; };
+struct Saturation {
+    uint32_t shows;
+    uint32_t adds;                                       // to the picture instead of being mixed into it
+    uint32_t unknown_08;                                 // 1 from the start, never read here
+    uint32_t only_blurred;                               // all three pictures are the blurred one
+    uint8_t first[4], second[4], colour[4];              // constants 1 to 3 of the pixel shader
+    uint32_t mode;                                       // which pixel shader
+    uint8_t passes, unknown_21[3];
+};
+static_assert(sizeof(Saturation) == 0x24);
+
+struct BloomEvent : DirectorAction {
+    Ptr<ScriptObject> camera;
+    uint32_t shows;
+    float light;
+    uint32_t blur_levels;
+    float extreme, strength;
+    float duration;                                      // 0: at once
+    uint32_t section, clears_depth;
+    uint32_t saves, uses_saved;                          // there is one place for each section
+    BloomEvent* create(ScriptObject* camera, const BloomEvent& values);
+    BloomEvent* destroy(uint32_t with_memory);
+    void run(Director*);
+};
+static_assert(sizeof(BloomEvent) == 0x4c);
+struct BloomFade : RunningAction {                       // begun by an event with a duration
+    uint32_t unknown_0c;
+    uint32_t unknown_10;                                 // 0 from the start
+    float start, end;                                    // milliseconds
+    uint32_t shows_from, shows_to;
+    float light_from, light_to, extreme_from, extreme_to, strength_from, strength_to, levels_from, levels_to;
+    uint32_t section, clears_depth;
+};
+static_assert(sizeof(BloomFade) == 0x4c);
+
+BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument*);
+int create_bloom(RunningEffect*, const BloomSettings*); // the same for changing it; always 1
+void remove_bloom();
+void reset_saturation(Camera*);
+int set_saturation(Camera*, uint32_t shows, uint32_t mode, uint32_t adds, uint32_t unknown, uint32_t only_blurred, uint32_t first, uint32_t second, uint32_t colour, uint8_t passes); // always 1
+void draw_saturation_once(Camera*);
+void draw_saturation(Camera*);
+// ---- factors for all of it, from the tuning of the picture ----
+void set_saturation_colour(float);
+void set_saturation_alpha(float);
+void set_saturation_added(float);
+void set_bloom_strength(float);
+void set_bloom_extreme(float);
+void set_bloom_light(float);
+} // namespace xmn::zge

@@ -2,6 +2,7 @@
 #include "zge/geometry.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/renderer.h"
 #include "zge/text.h"
 #include <cmath>
 #include <cstring>
@@ -42,7 +43,7 @@ void measure(LevelGrid* g) {
     g->count[0] = 1 > std::ceil(double(first)) ? 1 : int32_t(float(std::ceil(double((x87(g->high.x) - g->low.x) / g->size.x))));
     g->count[1] = sectors_along(x87(g->high.y) - g->low.y, g->size.y);
     g->count[2] = sectors_along(x87(g->high.z) - g->low.z, g->size.z);
-    g->unknown_4c = uint32_t(g->count[0] * g->count[2] * g->count[1]);
+    g->cell_count = uint32_t(g->count[0] * g->count[2] * g->count[1]);
 }
 } // namespace
 
@@ -62,7 +63,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     std::memcpy(&g->size, size, sizeof g->size);
     std::memcpy(&g->low, box, sizeof *box);
     measure(g);
-    g->unknown_68 = ptr_to(create_array(128));
+    g->models = ptr_to(create_array(128));
     g->geometries = ptr_to(create_array(256));
     g->objects = ptr_to(create_array(1024));
     g->textures = ptr_to(create_array(512));
@@ -71,7 +72,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     create_sectors(g);
     ref<float>(original::kUnknownOfLevel) = 1;
     for (uint32_t i = 0; i < 3; ++i) ref<float>(original::kPictureOfLevel + i * 4) = 1;
-    original::show_picture();
+    send_brightness();
     ref<uint32_t>(original::kPassesOn) = 1;
     return g;
 }
@@ -131,7 +132,7 @@ void add_to_level(GraphicObject* o) {
     uint32_t& flags = o->flags;
     flags |= kInLevel;
     append(level_grid()->objects.get(), o);
-    if (flags & kSky) level_grid()->unknown_6c = guest::to_guest(o);
+    if (flags & kSky) level_grid()->sky = guest::to_guest(o);
     if (flags & kInAllSectors) original::add_everywhere(o);
     else put_into_sectors(o, 1);
     if (ref<uint32_t>(original::kNotesObjects)) append(ptr<PointerArray>(ref<addr>(original::kNotedObjects)), ptr(guest::to_guest(o) | 1));
@@ -145,14 +146,14 @@ void remove_from_level(GraphicObject* o) {
     else put_into_sectors(o, 0);
 }
 int find_zone_of_object(GraphicObject* o, void*) {      // the file has the number of the zone where its address belongs
-    uint32_t& state = o->unknown_04[0];
+    uint32_t& state = o->draw_flags;
     if (!(state & 0x10)) return 1;
     state = (state & ~0x10u) | 0x20;
     const Pool* const zones = ptr<Pool>(ref<addr>(original::kZonePool));
     Zone* found = nullptr;
     for (Link* l = zones ? zones->used.first.get() : nullptr; l && !found; l = l->next.get())
-        if (auto* const z = reinterpret_cast<Zone*>(static_cast<PoolLink*>(l) + 1); z->name == o->unknown_04[1]) found = z;
-    o->unknown_04[1] = guest::to_guest(found);
+        if (auto* const z = reinterpret_cast<Zone*>(static_cast<PoolLink*>(l) + 1); z->name == o->zone) found = z;
+    o->zone = guest::to_guest(found);
     return 1;
 }
 
