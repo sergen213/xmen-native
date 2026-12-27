@@ -34,7 +34,7 @@ on that list; Classic executes it unchanged.
 | `src/runtime` | Guest memory, PE loader, calls between 32 and 64 bit, threads, exceptions, hooks (`guest.h`) |
 | `src/win32` | Native versions of the imported Windows functions, DirectSound, DirectInput |
 | `src/d3d9` | Direct3D 9 COM objects, state tracking, frame recorder |
-| `src/zge`, `src/world`, `src/heroes` | The rewritten engine and game; only `*bindings*.cpp` and `original*.h` know addresses |
+| `src/zge`, `src/world`, `src/heroes`, `src/menus` | The rewritten engine and game; only `*bindings*.cpp` and `original*.h` know addresses |
 | `src/port` | Bridge to the original, side-by-side comparison, coverage |
 | `src/shader` | Direct3D 9 shader bytecode and fixed-function state to GLSL |
 | `src/gpu` | `gpu.h` device interface; `vk/` Vulkan, `gl/` OpenGL 4.5 |

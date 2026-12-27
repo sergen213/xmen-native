@@ -109,7 +109,7 @@ int body_updated(SceneObject* o) {
     }
     return 1;
 }
-int body_hidden(SceneObject* o, uint32_t hidden) {
+int body_hidden(SceneObject* o, uint32_t hidden) {     // the wrong way round in the original, as for lights: the flag means shown
     Emitter* const b = emitter_of(o);
     b->flags = uint8_t((b->flags & ~1u) | (hidden != 0));
     return 1;

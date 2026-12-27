@@ -1,5 +1,6 @@
 #pragma once
 // What Iceman does: flying with all its actions, falling after a hit, and whom he aims at.
+#include "heroes/hero_fade.h"
 #include "heroes/nav_marker.h"
 #include "heroes/commands.h"
 #include "heroes/ice_beam.h"
@@ -47,13 +48,14 @@ struct IcemanCommands : Commands {
     uint8_t unknown_8d8[8];
     Matrix aim;                                    // 8e0: in his own directions
     float yaw, pitch;                              // 920: the same in degrees
-    uint8_t target_picture[0x18];                  // 928
+    ScreenPicture target_picture;                  // 928
+    uint8_t unknown_934[0xc];
     NavMarker marker;                              // 940
     IcemanList targets;                            // 980
     uint32_t waits_for_next;                       // a00
     float since_next;
     uint32_t locked;                               // a08
-    uint8_t reticle_picture[0xc];
+    ScreenPicture reticle_picture;
     float reticle_yaw, reticle_pitch;              // a18
     IceBeam beam;                                  // a20
     uint8_t unknown_a94[0xc];

@@ -68,13 +68,7 @@ void update_beams(float seconds) {
     for (int32_t i = 0; i < all_beams->count; ++i)
         if (void* const b = all_beams->data.get()[i].get(); guest::ref<uint8_t>(guest::to_guest(b) + 0x70) & 1) update_beam(b, seconds);
 }
-void forget_beams() {
-    PhysicsArray<Ptr<uint8_t>>& all = *all_beams;
-    free_array(all);
-    all.data = {};
-    all.count = 0;
-    all.room = (all.room & 0xc0000000) | PhysicsArray<uint8_t>::kBorrowed;
-}
+void forget_beams() { clear_array(&*all_beams); }
 // The game was made for the Xbox; there its pictures need other strengths.
 void apply_picture_tuning() {
     using Set = port::Original<void(float)>;
