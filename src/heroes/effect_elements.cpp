@@ -250,17 +250,21 @@ LightElement* LightElement::release(uint32_t how) {
 }
 void LightElement::update(float seconds) {
     constexpr uint16_t kChanged = 4, kEverywhere = 8;
+    // It also compares the fourth number, which nobody sets: what lies on the stack there decides whether a light at rest is placed again,
+    // and this changes the order in the lists of lights.
+    const port::Frame frame = port::Frame::aligned(0x20);
+    Vector& at = *frame.local<Vector>(0x10);
+    frame.next_call(1);
     update_modifiers(seconds);
-    const StackObject<Vector> at;
-    get_place(at.get());                           // leaves the fourth number alone, which the original compares, too
-    if (last.x != at->x || last.y != at->y || last.z != at->z) {
+    frame.next_call(1);
+    get_place(&at);
+    if (std::memcmp(&last, &at, sizeof(Vector))) {
         if (!(light->flags & kEverywhere)) mark_light_area(light.get(), 0);
-        put(&last, *at);
-        put(&light->place, *at);
+        last = at;
+        put(&light->place, at);
         place_light(light.get());
         light->flags |= kChanged;
     }
-    port::garbage(&last.w, 4);
     if (changes & 1) light->flags |= kChanged;
 }
 float* LightElement::number(uint32_t name) {
