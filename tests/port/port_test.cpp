@@ -591,6 +591,25 @@ TEST_F(Compare, OneLeftoverIsAnExcuseOnlyForWhatTheOriginalWritesWithIt) {
 }
 
 int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }
+int set_always(int* self) { self[0] = 5; return 1; }
+int add_nothing_at_all(int*) { return 1; }
+int set_wrong(int* self) { self[0] = 6; return 1; }
+TEST_F(Compare, WhatOnlyHappensWithAnEmptyStackIsGarbage) {
+    // sub esp,64; cmp dword [esp+16],0; jne end; mov dword [ecx],5; end: add esp,64; mov eax,1; ret
+    const auto original = [] { return code({0x83, 0xec, 0x40, 0x83, 0x7c, 0x24, 0x10, 0x00, 0x75, 0x06, 0xc7, 0x01, 0x05, 0, 0, 0, 0x83, 0xc4, 0x40, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    const auto use = [](uint8_t old) {
+        return [old](addr f) {
+            const addr object = alloc(64), end = port::push_stack(0);
+            std::memset(ptr(end - 256), old, 256);         // what earlier calls left
+            thiscall(f, object);
+        };
+    };
+    EXPECT_EQ(compare<&set_always>(original(), use(0x11)).different, 0u);
+    EXPECT_EQ(compare<&set_always>(original(), use(0)).different, 0u);
+    EXPECT_EQ(compare<&add_nothing_at_all>(original(), use(0)).different, 0u); // nobody can say which of both is meant
+    const auto never = code({0xb8, 0x01, 0, 0, 0, 0xc3});  // mov eax,1; ret
+    EXPECT_EQ(compare<&set_wrong>(never, use(0)).different, 1u);
+}
 TEST_F(Compare, UndefinedNumbersAreGarbage) {
     // mov dword [ecx],5; mov dword [ecx+4],7; mov eax,1; ret
     const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
