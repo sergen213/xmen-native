@@ -88,7 +88,7 @@ int read_detail(ChunkReader* r, GeometryReading* reading) {
     return 1;
 }
 // ---- values that belong to a geometry or a mesh ------------------------------------------------------------------------------------------
-Buffer* read_buffer(ChunkReader* r) {                    // a name, then one row of bytes
+Buffer* read_buffer(ChunkReader* r) {
     const uint32_t bytes = r->level->child_bytes - 4;
     const port::Temporary<BufferForm> form;
     form->form = (bytes & 0x3ff) << 6 | 0x1000c;

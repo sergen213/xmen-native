@@ -3,8 +3,10 @@
 #include "heroes/effects.h"
 #include "heroes/hero_body.h"
 #include "heroes/projectiles.h"
+#include "heroes/teleport_smoke.h"
 #include "heroes/iceman.h"
 #include "heroes/iceman_commands.h"
+#include "heroes/lightning.h"
 #include "heroes/levels.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/hero_parts.h"
@@ -1385,6 +1387,144 @@ constexpr port::Binding kEffects[] = {
     method<zge::plain<&IceBoulder::update>>(0x5a6220, "heroes::IceBoulder::update"),
 };
 
+constexpr port::Binding kTeleportSmoke[] = {
+    method<zge::plain<&TeleportSmoke::destroy>>(0x5a2250, "heroes::TeleportSmoke::destroy"),
+    method<zge::plain<&TeleportSmoke::create>>(0x5a22b0, "heroes::TeleportSmoke::create"),
+    method<zge::plain<&ParticleEffect::release_particles_of>>(0x5a24b0, "heroes::ParticleEffect::release"),
+    method<zge::plain<&TeleportSmoke::update>>(0x5a2520, "heroes::TeleportSmoke::update"),
+    function<&make_teleport_smoke>(0x5a31c0, "heroes::make_teleport_smoke"),
+    method<zge::plain<&TeleportSmoke::release_smoke>>(0x5a3260, "heroes::TeleportSmoke::release_smoke"),
+    function<&destroy_teleport_smoke>(0x5a3320, "heroes::destroy_teleport_smoke"),
+    function<&update_teleport_smoke>(0x5a3340, "heroes::update_teleport_smoke"),
+    function<&vanish>(0x5a3470, "heroes::vanish"),
+    function<&appear>(0x5a3680, "heroes::appear"),
+};
+
+constexpr port::Binding kLightning[] = {
+    function<&destroy_storm_lightning>(0x5a6470, "heroes::destroy_storm_lightning"),
+    method<zge::plain<&StormLightning::create>>(0x5a6510, "heroes::StormLightning::create"),
+    method<zge::plain<&StormLightning::forget_target>>(0x5a6600, "heroes::StormLightning::forget_target"),
+    method<zge::plain<&StormLightning::destroy>>(0x5a6610, "heroes::StormLightning::destroy"),
+    method<zge::plain<&StormLightning::choose_place>>(0x5a66a0, "heroes::StormLightning::choose_place"),
+    method<zge::plain<&StormLightning::strike>>(0x5a66f0, "heroes::StormLightning::strike"),
+    method<zge::plain<&StormLightning::strike_at>>(0x5a6780, "heroes::StormLightning::strike_at"),
+    method<zge::plain<&StormLightning::hurt>>(0x5a6870, "heroes::StormLightning::hurt"),
+    function<&make_storm_lightning>(0x5a6b80, "heroes::make_storm_lightning"),
+    method<zge::plain<&StormLightning::release_lightning>>(0x5a7590, "heroes::StormLightning::release_lightning"),
+    method<zge::plain<&StormLightning::update>>(0x5a75b0, "heroes::StormLightning::update"),
+    method<zge::plain<&ElectricArc::destroy>>(0x5a6bb0, "heroes::ElectricArc::destroy"),
+    method<zge::plain<&ElectricArc::create>>(0x5a7ba0, "heroes::ElectricArc::create"),
+    method<zge::plain<&ElectricArc::update>>(0x5a7db0, "heroes::ElectricArc::update"),
+    function<&destroy_electric_arcs>(0x5a8130, "heroes::destroy_electric_arcs"),
+    function<&make_electric_arcs>(0x5a8630, "heroes::make_electric_arcs"),
+};
+
+constexpr port::Binding kCharacterEffects[] = {
+    method<zge::plain<&CharacterEffects::find_sounds>>(0x5a4710, "heroes::CharacterEffects::find_sounds"),
+    method<zge::plain<&CharacterEffects::find_event>>(0x5a4730, "heroes::CharacterEffects::find_event"),
+    method<zge::plain<&CharacterEffects::create>>(0x5a4840, "heroes::CharacterEffects::create"),
+    method<zge::plain<&CharacterEffects::show_effect>>(0x5a4930, "heroes::CharacterEffects::show_effect"),
+    method<zge::plain<&CharacterEffects::play>>(0x5a4a40, "heroes::CharacterEffects::play"),
+    method<zge::plain<&CharacterEffects::show_event>>(0x5a4b20, "heroes::CharacterEffects::show_event"),
+    method<zge::plain<&CharacterEffects::play_event>>(0x5a4bd0, "heroes::CharacterEffects::play_event"),
+    method<zge::plain<&CharacterEffects::play_sound>>(0x5a4c20, "heroes::CharacterEffects::play_sound"),
+    method<zge::plain<&CharacterEffects::destroy>>(0x5a4e50, "heroes::CharacterEffects::destroy"),
+    method<&request_picture>(0x5a4750, "heroes::request_picture"),
+    method<&read_character_events>(0x5a4800, "heroes::read_character_events"),
+    method<&read_character_scenes>(0x5a4c70, "heroes::read_character_scenes"),
+    method<&read_character_event>(0x5a4f30, "heroes::read_character_event"),
+    function<&destroy_all_character_effects>(0x5a5170, "heroes::destroy_all_character_effects"),
+    function<&make_blur>(0x5a45a0, "heroes::make_blur"),
+    function<&destroy_blur>(0x5a45d0, "heroes::destroy_blur"),
+    function<&update_blur>(0x5a4600, "heroes::update_blur"),
+    function<&start_blur>(0x5a46b0, "heroes::start_blur"),
+    function<&stop_blur>(0x5a46d0, "heroes::stop_blur"),
+};
+constexpr port::Binding kLightningStrips[] = {
+    method<zge::plain<&LightningStrip::set_unknown_80>>(0x5a37a0, "heroes::LightningStrip::set_unknown_80"),
+    method<zge::plain<&LightningStrip::get_unknown_80>>(0x5a37c0, "heroes::LightningStrip::get_unknown_80"),
+    method<zge::plain<&LightningStrip::set_size>>(0x5a37e0, "heroes::LightningStrip::set_size"),
+    method<zge::plain<&LightningStrip::set_width>>(0x5a3800, "heroes::LightningStrip::set_width"),
+    method<zge::plain<&LightningStrip::set_color>>(0x5a3820, "heroes::LightningStrip::set_color"),
+    method<zge::plain<&LightningStrip::set_faded_ends>>(0x5a3850, "heroes::LightningStrip::set_faded_ends"),
+    method<zge::plain<&LightningStrip::draw>>(0x5a3890, "heroes::LightningStrip::draw"),
+    method<zge::plain<&LightningStrip::set_ends>>(0x5a38c0, "heroes::LightningStrip::set_ends"),
+    method<zge::plain<&LightningStrip::choose_steps>>(0x5a38f0, "heroes::LightningStrip::choose_steps"),
+    method<zge::plain<&LightningStrip::create>>(0x5a3e60, "heroes::LightningStrip::create"),
+    method<zge::plain<&LightningStrip::destroy>>(0x5a3fd0, "heroes::LightningStrip::destroy"),
+    method<zge::plain<&LightningStrip::place_points>>(0x5a4000, "heroes::LightningStrip::place_points"),
+    function<&new_lightning_strip>(0x5a3e10, "heroes::new_lightning_strip"),
+    function<&free_lightning_strip>(0x5a3e40, "heroes::free_lightning_strip"),
+};
+
+constexpr port::Binding kIceTrail[] = {
+    method<zge::plain<&IceSled::appear>>(0x5a9d30, "heroes::IceSled::appear"),
+    method<zge::plain<&IceSled::hide>>(0x5a9d90, "heroes::IceSled::hide"),
+    method<zge::plain<&IcePiece::apply_opacity>>(0x5a9dc0, "heroes::IcePiece::apply_opacity"),
+    method<zge::plain<&IceTrail::is_held>>(0x5a9e10, "heroes::IceTrail::is_held"),
+    method<zge::plain<&IceSled::follow>>(0x5a9f60, "heroes::IceSled::follow"),
+    method<zge::plain<&IcePiece::appear>>(0x5aa940, "heroes::IcePiece::appear"),
+    method<zge::plain<&IcePiece::vanish>>(0x5aaa30, "heroes::IcePiece::vanish"),
+    method<zge::plain<&IcePiece::release>>(0x5aaa80, "heroes::IcePiece::release"),
+    function<&break_piece>(0x5aab20, "heroes::break_piece"),
+    method<zge::plain<&IcePiece::fall>>(0x5aad40, "heroes::IcePiece::fall"),
+    method<zge::plain<&IceTrail::clear>>(0x5aada0, "heroes::IceTrail::clear"),
+    method<zge::plain<&IceTrail::drop_oldest>>(0x5aaec0, "heroes::IceTrail::drop_oldest"),
+    method<zge::plain<&IceTrail::begin>>(0x5aaf60, "heroes::IceTrail::begin"),
+    method<zge::plain<&IceTrail::pause>>(0x5aafd0, "heroes::IceTrail::pause"),
+    method<zge::plain<&IceTrail::show>>(0x5ab0f0, "heroes::IceTrail::show"),
+    method<zge::plain<&IceTrail::drop_loose>>(0x5ab190, "heroes::IceTrail::drop_loose"),
+    function<&drop_broken>(0x5ab1f0, "heroes::drop_broken"),
+    port::registers<&tilt_of, port::At::None, port::At::Esi, port::At::Edi>(0x5ab200, "heroes::tilt_of"),
+    method<zge::plain<&IcePiece::create>>(0x5ab510, "heroes::IcePiece::create"),
+    method<zge::plain<&IcePiece::update>>(0x5ab5d0, "heroes::IcePiece::update"),
+    method<zge::plain<&IceTrail::destroy>>(0x5ab790, "heroes::IceTrail::destroy"),
+    method<zge::plain<&IceTrail::load>>(0x5ab7c0, "heroes::IceTrail::load"),
+    method<zge::plain<&IceTrail::update>>(0x5abd50, "heroes::IceTrail::update"),
+    method<zge::plain<&IceTrail::add>>(0x5ac150, "heroes::IceTrail::add"),
+    method<zge::plain<&IceTrail::create>>(0x5ac940, "heroes::IceTrail::create"),
+    method<zge::plain<&IceTrail::move>>(0x5ac990, "heroes::IceTrail::move"),
+};
+
+constexpr port::Binding kSmallEffects[] = {
+    function<&update_beams>(0x5a9790, "heroes::update_beams"),
+    function<&forget_beams>(0x5a98c0, "heroes::forget_beams"),
+    function<&apply_picture_tuning>(0x5a9910, "heroes::apply_picture_tuning"),
+    method<&request_defined_picture>(0x5a99c0, "heroes::request_defined_picture"),
+    function<&show_footprint>(0x5a9a50, "heroes::show_footprint"),
+    function<&remove_picture_fades>(0x5a9b30, "heroes::remove_picture_fades"),
+    function<&update_picture_fades>(0x5a9ba0, "heroes::update_picture_fades"),
+    function<&draw_marker>(0x5acd60, "heroes::draw_marker"),
+    method<zge::plain<&NavMarker::destroy>>(0x5acd80, "heroes::NavMarker::destroy"),
+    port::registers<&put_on_screen, port::At::None, port::At::Ecx, port::At::Esi, port::At::Stack>(0x5acda0, "heroes::put_on_screen"),
+    method<zge::plain<&NavMarker::create>>(0x5ace30, "heroes::NavMarker::create"),
+    method<zge::plain<&NavMarker::set_target>>(0x5aceb0, "heroes::NavMarker::set_target"),
+    method<zge::plain<&NavMarker::draw>>(0x5aced0, "heroes::NavMarker::draw"),
+};
+
+constexpr port::Binding kWallPictures[] = {
+    function<&reset_patch>(0x5ad9a0, "heroes::reset_patch"),
+    method<zge::plain<&CornerRing::take>>(0x5ada00, "heroes::CornerRing::take"),
+    method<zge::plain<&CornerRange::add>>(0x5adab0, "heroes::CornerRange::add"),
+    method<&is_wall_picture_valid>(0x5adb40, "heroes::is_wall_picture_valid"),
+    method<zge::plain<&Patch::create>>(0x5adc30, "heroes::Patch::create"),
+    function<&forget_patch>(0x5addf0, "heroes::forget_patch"),
+    function<&forget_oldest_patch>(0x5adfb0, "heroes::forget_oldest_patch"),
+    method<zge::plain<&Clipper::change>>(0x5ae020, "heroes::Clipper::change"),
+    method<zge::plain<&Clipper::normal>>(0x5ae120, "heroes::Clipper::normal"),
+    function<&draw_wall_pictures>(0x5ae240, "heroes::draw_wall_pictures"),
+    port::registers<&make_sides, port::At::None, port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>(0x5ae810, "heroes::make_sides"),
+    function<&clip>(0x5ae960, "heroes::clip"),
+    function<&cut_out>(0x5aeb90, "heroes::cut_out"),
+    function<&update_wall_pictures>(0x5af1b0, "heroes::update_wall_pictures"),
+    method<zge::plain<&PatchPool::create>>(0x5af390, "heroes::PatchPool::create"),
+    function<&start_wall_pictures>(0x5af430, "heroes::start_wall_pictures"),
+    method<zge::plain<&PatchPool::destroy>>(0x5af4c0, "heroes::PatchPool::destroy"),
+    function<&lay_patch>(0x5af510, "heroes::lay_patch"),
+    function<&end_wall_pictures>(0x5aff70, "heroes::end_wall_pictures"),
+    function<&add_wall_picture>(0x5b0010, "heroes::add_wall_picture"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1399,6 +1539,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

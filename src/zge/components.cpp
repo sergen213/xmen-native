@@ -1,4 +1,5 @@
 #include "zge/components.h"
+#include "zge/emitter.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -433,7 +434,7 @@ int make_for_light(LightWithExtra* l, ComponentRegistry* r) {
 int end_component(Component* c, ComponentRegistry* r) { r->end(c); return 1; }
 void ComponentRegistry::make_for_level() {
     original::visit_graphic_objects(original::kMakeForObject, this);
-    const Pool* const models = ptr<Pool>(ref<addr>(original::kModelInstances));
+    const Pool* const models = ptr<Pool>(ref<addr>(original::kEmitters));
     for (Link* l = models ? models->used.first.get() : nullptr; l;) {
         Link* const next = l->next.get();
         make_for_model(reinterpret_cast<ModelWithExtra*>(static_cast<PoolLink*>(l) + 1), this);
