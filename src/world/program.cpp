@@ -158,7 +158,7 @@ int step_menu(float dt) { return old::step_menu(dt); }
 void end_menu() { old::end_menu(); }
 void open_wanted_menu() {
     old::forget_wanted_sound();
-    if (old::shows_movies() && !guest::ref<Game>(objects_of_mode()).unknown_04) old::play_movie(second_text_of_level(), Mode::Menu, 0, 0, 0, 0);
+    if (old::shows_movies() && !guest::ref<Game>(objects_of_mode()).skips_movies) old::play_movie(second_text_of_level(), Mode::Menu, 0, 0, 0, 0);
     else ask_for_mode(Mode::Menu);
 }
 uint32_t movie_goes_on() {
@@ -365,7 +365,7 @@ void count_collected(uint8_t mission) {
     static constexpr Prize kPrizes[] = {{0x37, 3, 0xb, 0}, {0x23, 4, 7, 1}, {0x23, 5, 7, 2}};
     SavedGame& saved = game();
     const old::Collected& found = *old::collected();
-    const uint32_t hero = unknown_20_of_mission(nullptr, mission);
+    const uint32_t hero = hero_of_mission(nullptr, mission);
     const auto& before = saved.missions[int8_t(mission)];
     if (found.first > before.first) saved.firsts[hero] += uint8_t(found.first - before.first);
     if (found.second > before.second) saved.seconds[hero] += uint8_t(found.second - before.second);

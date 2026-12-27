@@ -199,8 +199,8 @@ inline constexpr auto fade_hero_to = plain<void(float goal, float seconds)>(0x5b
 inline constexpr addr kAnimObjSoundTable = 0x7ce2ac, kAnimObjSetSoundTable = 0x7ce2a4, kCollidableSoundTable = 0x7ce2d8, kCollidableSetSoundTable = 0x7ce2d0, kCollidableCollisionsSoundTable = 0x7ce2c8, kDestructibleSoundTable = 0x7ce304, kDestructibleSetSoundTable = 0x7ce2fc, kDestructibleCollisionsSoundTable = 0x7ce2f4, kDestructibleCriesSoundTable = 0x7ce320, kTurretSoundTable = 0x7ce338, kTurretSetSoundTable = 0x7ce330, kTurretCollisionsSoundTable = 0x7ce328, kTurretCriesSoundTable = 0x7ce354, kClothSoundTable = 0x7ce3a8, kClothSetSoundTable = 0x7ce3a0, kClothCollisionsSoundTable = 0x7ce398, kClothCriesSoundTable = 0x7ce3c4, kTriggerSoundTable = 0x7ce3dc, kSpeakSoundTable = 0x7ce3f8;
 // ---- attributes
 inline constexpr auto format_name = plain<const char*(const char* format, const char* prefix, int32_t first, const char* rest)>(0x407610); // in one of four places
-inline constexpr auto format_speed = plain<const char*(const char* format, addr name)>(0x407610);
-inline constexpr addr kPrefixFormat = 0x7d00b4, kSpeedFormat = 0x7d00dc, kGainFormat = 0x7d00d4;
+inline constexpr auto format_one_name = plain<const char*(const char* format, addr name)>(0x407610);
+inline constexpr addr kPrefixFormat = 0x7d00b4, kSpeedFormat = 0x7d00dc, kGainFormat = 0x7d00d4, kMostFormat = 0x7d00bc;
 inline Ptr<const char>& speed_name(uint32_t i) { return guest::ptr<Ptr<const char>>(0x830564)[i]; } // Slow, Medium, Fast
 inline constexpr addr kAllElements = 0x7cce4c;             // "..."
 inline constexpr addr kCryLevels = 0x7d0050, kFadingReaderTable = 0x7cc998, kFadingSetTable = 0x7cc9ac, kSlideReaderTable = 0x7d009c, kSlideSetTable = 0x7d00b0;

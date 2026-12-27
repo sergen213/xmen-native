@@ -30,16 +30,16 @@ void wait_for_files(NamedSound*);
 void set_all_wait(uint8_t);
 
 struct VoiceSlot {
-    enum Flag : uint32_t { Plays = 1, Once = 2, Unknown4 = 4 };
+    enum Flag : uint32_t { Plays = 1, Once = 2, Flag4 = 4 }; // Flag4: meaning not known; the library gets 1 for a cue without it, and for a stream that plays once with it
     static constexpr uint16_t kNone = 0xffff;
     uint16_t voice;                                        // of the library
-    uint8_t kind, unknown_03;                              // of the sound
+    uint8_t kind, padding_03;                              // of the sound
     uint32_t flags;
 
     bool has_voice() const { return (kind == NamedSound::Sample || kind == NamedSound::Cue || kind == NamedSound::Stream) && voice != kNone; }
     static VoiceSlot* construct(VoiceSlot*);
     static void destruct(VoiceSlot*);
-    static uint32_t play(VoiceSlot*, const NamedSound*, const Vec* where, const Vec* velocity, uint32_t choice, uint8_t once, uint8_t unknown_4, int32_t held);
+    static uint32_t play(VoiceSlot*, const NamedSound*, const Vec* where, const Vec* velocity, uint32_t choice, uint8_t once, uint8_t flag_4, int32_t held);
     static uint8_t move(VoiceSlot*, const Vec* where, const Vec* velocity, const NamedSound* again);
     static void stop(VoiceSlot*);
     static void forget(VoiceSlot*);                        // it plays on

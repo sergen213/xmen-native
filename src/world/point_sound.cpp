@@ -54,7 +54,7 @@ int PointSound::message(PointSound* s, uint32_t name, void*) {
     port::Temporary<float> distance;
     if (old::sound_is_ready(s->sound) && s->nearest != FLT_MAX)
         if (const Ears* const listener = nearest_ears(where, &*distance)) {
-            const Vec& place = *old::place_of_listener(listener->unknown_28);
+            const Vec& place = *old::place_of_listener(listener->number);
             if (*distance < s->farthest) {
                 if (!(s->flags & Wanted) && !(about_length(about_length(place.x, place.y), place.z) < s->nearest)) start(s, s->flags & Flag1);
             } else if (s->source.slot.flags & 1) old::stop_point_sound(s);

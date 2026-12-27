@@ -243,7 +243,7 @@ const char* text_of_level(uint32_t which) {
 MissionInfo* mission_info(void*, uint32_t mission) { return &old::missions()[uint8_t(mission)]; }
 uint32_t level_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].level; }
 Ptr<const char>* texts_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].texts; }
-uint32_t unknown_20_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].unknown_20; }
+uint32_t hero_of_mission(void*, uint32_t mission) { return old::missions()[uint8_t(mission)].hero; }
 uint8_t mission_count() { return kMissions; }
 uint8_t mission_of_level(void*, uint32_t level) {
     for (uint32_t i = 0; i < kMissions; ++i) if (old::missions()[i].level == level) return uint8_t(i);

@@ -146,7 +146,7 @@ int tell_component(void* component, const void* what) {
     case News::Added: call<void>(c, 0, n.entity); break;
     case News::Updated: call<void>(c, 2, n.dt); break;
     case News::Animated: call<void>(c, 3, n.animation[0], n.animation[1], n.animation[2], n.animation[3], n.animation[4]); break;
-    case News::Unknown3: call<void>(c, 4, n.unknown_20[0], n.unknown_20[1]); break;
+    case News::Unknown3: call<void>(c, 4, n.numbers[0], n.numbers[1]); break;
     case News::Removed: call<void>(c, 1); break;
     case News::Collides: call<void>(c, 5, n.collides); break;
     case News::Unknown6: call<void>(c, 6); break;

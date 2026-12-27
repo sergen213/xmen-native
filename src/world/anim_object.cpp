@@ -21,9 +21,9 @@ bool plays(const SoundSlot& s) { return s.flags & 1; }
 addr slot(const SoundSlot& s) { return guest::to_guest(&s); }
 addr field(const AnimationMark* m, uint32_t name) { return zge::event_number(guest::ptr<const zge::AnimationEvent>(m->fields), name); }
 zge::SceneObject* shown(AnimObject* o) { return guest::ptr<zge::SceneObject>(o->model()); }
-void play_mark(addr sound, const Vec* where, uint32_t unknown, uint32_t voice, addr to) {
-    if (to) old::play_in_slot(to, sound, where, unknown, voice, 0, 1, -1);
-    else old::play_sound(guest::ptr(sound), where, int(unknown), int(voice), 1);
+void play_mark(addr sound, const Vec* where, uint32_t velocity, uint32_t voice, addr to) {
+    if (to) old::play_in_slot(to, sound, where, velocity, voice, 0, 1, -1);
+    else old::play_sound(guest::ptr(sound), where, int(velocity), int(voice), 1);
 }
 AnimObject* begin(AnimObject* o) {
     old::construct_sound_slot(slot(o->sound.first));
@@ -117,20 +117,20 @@ uint32_t material_of_ground(addr ground, uint32_t part) {
     port::Temporary<uint32_t> kind;
     return material_of_kind(old::ground_kind(ground, part, &*kind) ? *kind : 0);
 }
-uint32_t sound_mark(const AnimationMark* mark, const Vec* where, uint32_t unknown, uint32_t voice, uint32_t name, addr to) {
-    if (const addr sound = field(mark, name)) play_mark(sound, where, unknown, voice, to);
+uint32_t sound_mark(const AnimationMark* mark, const Vec* where, uint32_t velocity, uint32_t voice, uint32_t name, addr to) {
+    if (const addr sound = field(mark, name)) play_mark(sound, where, velocity, voice, to);
     return 1;
 }
-uint32_t voice_mark(const AnimationMark* mark, const Vec* where, uint32_t unknown, uint32_t voice, addr to) {
-    return sound_mark(mark, where, unknown, voice, name_hash(0, "SOUND"), to);
+uint32_t voice_mark(const AnimationMark* mark, const Vec* where, uint32_t velocity, uint32_t voice, addr to) {
+    return sound_mark(mark, where, velocity, voice, name_hash(0, "SOUND"), to);
 }
-uint32_t step_mark(const AnimationMark* mark, const Vec* where, uint32_t unknown, uint32_t voice, uint32_t ground, addr to) {
+uint32_t step_mark(const AnimationMark* mark, const Vec* where, uint32_t velocity, uint32_t voice, uint32_t ground, addr to) {
     addr sound = field(mark, kStepSounds);
     if (!sound || !ground) return 1;
     const addr list = guest::ref<addr>(sound);
     if ((guest::ref<uint8_t>(sound + 4) & 7) == 4 && list) sound = guest::to_guest(named_voice(guest::ptr(list), ground, material_of_kind(0)));
     if (!sound) return 1;
-    play_mark(sound, where, unknown, voice, to);
+    play_mark(sound, where, velocity, voice, to);
     old::step_was_heard(where, ground, voice);
     return 1;
 }

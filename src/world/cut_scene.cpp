@@ -50,8 +50,8 @@ void start_director(addr definition) {
 }
 }
 void set_gui_number(Gui* gui, const char* name, float value) { set(gui, name, value); }
-void set_scene_unknown_94(uint32_t v) { scene().unknown_94 = v; }
-void set_scene_unknown_90(uint32_t v) { scene().unknown_90 = v; }
+void set_scene_value_94(uint32_t v) { scene().value_94 = v; }
+void set_scene_value_90(uint32_t v) { scene().value_90 = v; }
 void set_keeps_passing(uint32_t v) { scene().keeps_passing = v; }
 void set_fades(float out, float in, uint32_t now) {
     scene().fade_in = in;
@@ -127,7 +127,7 @@ int prepare_cut_scenes() {
     s.name = s.runs = s.was_skipped = s.is_quiet = 0;
     s.director = s.ears[0] = 0;
     s.place[0] = s.place[1] = s.place[2] = 0;
-    s.unknown_4c = 0;
+    s.cleared_4c = 0;
     s.axes = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     return 1;
 }
@@ -356,12 +356,12 @@ void get_angle(const CameraBehavior* b, int16_t* to) {
     *to = zge::angle(guest::ptr<zge::Camera>(old::skeleton_of(figure)));
 }
 }
-AnimatedCamera* AnimatedCamera::construct(AnimatedCamera* b, addr camera, uint8_t unknown) {
+AnimatedCamera* AnimatedCamera::construct(AnimatedCamera* b, addr camera, uint8_t flag_14) {
     b->camera = camera;
     b->room = 0x80000000;
     b->items = 0;
     b->count = 0;
-    b->unknown_14 = unknown;
+    b->flag_14 = flag_14;
     b->table = old::kAnimatedCameraTable;
     b->place = {};
     b->axes = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};

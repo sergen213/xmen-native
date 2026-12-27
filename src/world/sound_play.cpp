@@ -5,6 +5,7 @@
 #include "world/sound_program.h"
 #include "zge/text.h"
 #include "zge/xml.h"
+#include <cstdio>
 
 namespace xmn::world {
 namespace {
@@ -145,7 +146,7 @@ void PassingPlayer::fly(PassingPlayer* p, const PlacedSoundSet* set, float dt, c
         if (set->flags & PlacedSoundSet::StartsAttached && p->LoopPlayer::start.flags & VoiceSlot::Plays) move_start(p, set, where, nullptr);
         if (p->set->flags & PlacedSoundSet::AtClosestPoint) {
             port::Temporary<float> unused;
-            const Vec* const ears = old::place_of_ears(nearest_ears(where, &*unused)->unknown_28);
+            const Vec* const ears = old::place_of_ears(nearest_ears(where, &*unused)->number);
             const float near = p->set->trigger_distance;
             const bool has_limit = near >= 0;
             Local<Vec> closest;
@@ -241,16 +242,16 @@ void play_contact(float* since, const CollisionSounds* set, const void* body, co
 Cries* construct_cries(Cries* c, const char*, const char*) {
     c->table = old::kCriesTable;
     NamedSound::construct(named(c->damaged), 0);
-    for (uint32_t i = 0; i < kCries; ++i) c->unknown_0c[i] = old::cry_limits()[i];
+    for (uint32_t i = 0; i < kCries; ++i) c->limits[i] = old::cry_limits()[i];
     return c;
 }
 void inherit_cries(Cries* c, const Cries* from) {
     if (gives(from->damaged) && !gives(c->damaged)) NamedSound::assign(named(c->damaged), named(from->damaged));
-    for (uint32_t i = 0; i < kCries; ++i) c->unknown_0c[i] = from->unknown_0c[i];
+    for (uint32_t i = 0; i < kCries; ++i) c->limits[i] = from->limits[i];
 }
 void play_cry(const Cries* c, float part, const Vec* where, const Vec* velocity) {
     uint32_t i = 0;                                        // the original looks at a third limit, which is another number; it makes no difference
-    while (i < kCries && part > c->unknown_0c[i]) ++i;
+    while (i < kCries && part > c->limits[i]) ++i;
     play_once(named(c->damaged), where, velocity, old::cry_names()[i].hash, 1);
 }
 uint8_t read_cries(Cries* c, zge::XmlDocument* xml, const char* prefix) {
@@ -259,8 +260,8 @@ uint8_t read_cries(Cries* c, zge::XmlDocument* xml, const char* prefix) {
         char name[0x20];
         std::snprintf(name, sizeof name, "%sMax", old::cry_names()[i].text.get());
         const x87 limit = read_sound_number(xml, name, old::cry_limits()[i], prefix);
-        c->unknown_0c[i] = limit;
-        if (i && limit < c->unknown_0c[i - 1]) c->unknown_0c[i] = c->unknown_0c[i - 1];
+        c->limits[i] = limit;
+        if (i && limit < c->limits[i - 1]) c->limits[i] = c->limits[i - 1];
     }
     return 1;
 }

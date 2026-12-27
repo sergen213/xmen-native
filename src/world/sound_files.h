@@ -8,11 +8,11 @@ struct [[gnu::packed]] SoundFile {
     static constexpr uint16_t kNone = 0xffff;
     uint16_t bank;
     addr next, previous;                                   // links to the links of others; not at a multiple of four
-    uint8_t unknown_0a[2];
+    uint8_t padding_0a[2];
     uint32_t name;                                         // hash of the file's name; 0 if another one opened it
-    addr unknown_10[2];                                    // an empty ring
+    addr empty_ring[2];                                     // nobody puts anything in
     addr opened_by;                                        // another SoundFile
-    uint16_t cue, unknown_1e;
+    uint16_t cue, padding_1e;
     uint32_t flags;
 
     static uint8_t open_bank(SoundFile*, const char* path, uint32_t with_samples);

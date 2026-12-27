@@ -11,7 +11,7 @@ struct Source {                                            // a sound at a place
     NamedSound sound;
     uint32_t name;                                         // of the object
     zge::Link link;                                        // with those that play, or those that rest
-    uint32_t unknown_1c;
+    uint32_t padding_1c;
     Vec place;
     uint8_t flags, unknown_31[15];
 

@@ -508,16 +508,16 @@ int create_enemy(Spawner* s, uint32_t class_name) {
     const addr from = properties(s);
     const AIDefinition* const d = kind_of(s);
     port::Temporary<EntitySource> source;
-    source->unknown_00[0] = old::skeleton_of(order->model);
+    source->scene_object[0] = old::skeleton_of(order->model);
     source->spawner = old::number_property(from, Numbers, 0x24);
     source->path = order->path;
     source->definition = to_ptr(const_cast<AIDefinition*>(d));
     source->team = old::byte_property(from, Bytes, 0x55);
     source->target = order->target;
     source->way = order->way;
-    source->unknown_28 = order->flags & 1;
-    source->unknown_30 = guest::to_guest(s);
-    source->unknown_38 = old::number_property(from, Numbers, 0x5c);
+    source->order_flag_1 = order->flags & 1;
+    source->spawner_itself = guest::to_guest(s);
+    source->setting_5c = old::number_property(from, Numbers, 0x5c);
     AIEntity* const e = guest::ptr<AIEntity>(old::make_component(old::registry_of_game(), d->voice, order->name, &*source, 0));
     const uint32_t sight = old::byte_property(from, Bytes, 0x54), animation = old::number_property(from, Numbers, 0x58);
     if (!d->spawns_quietly || animation) {
@@ -624,7 +624,7 @@ int create_mobile(Spawner* s, uint32_t class_name) {
     Local<Vec> rotation, velocity;
     port::Temporary<MobileOrder> wanted;
     port::Temporary<MobileSource> source;
-    source->unknown_00[0] = old::skeleton_of(order->model);
+    source->scene_object[0] = old::skeleton_of(order->model);
     old::rotation_of(&*rotation, &order->axes);
     wanted->definition = to_ptr(static_cast<const char*>(guest::ptr<MobileDefinition>(s->definition)->text));
     wanted->layer = kLayer;

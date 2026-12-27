@@ -16,9 +16,9 @@ struct BusScope : zge::XmlScope {                          // an element that na
 static_assert(sizeof(BusScope) == 0x28);
 struct Ears {                                              // of one player: where he hears from
     addr objects[3];                                       // INFERENCE: a cut scene exchanges them
-    uint32_t unknown_0c[5];
+    uint32_t padding_0c, last_place[4];                     // where the first of them was in the last step, a Vec
     zge::Link link;
-    uint8_t unknown_28, flags, unknown_2a[6];
+    uint8_t number, flags, padding_2a[6];                  // number: of the player, for the library
 };
 static_assert(sizeof(Ears) == 0x30 && offsetof(Ears, link) == 0x20);
 

@@ -8,7 +8,7 @@ namespace old = original;
 bool is_camera(addr object) { return (guest::ref<uint32_t>(object) & 0x1f) == 5; }
 const Vec& place_of(addr object) { return is_camera(object) ? *old::place_of_camera(object) : guest::ref<Vec>(object + 0x10); }
 x87 about_length_of(float x, float y, float z) { return about_length(float(about_length(x, y)), z); }
-Vec& last_place(Ears* e) { return guest::ref<Vec>(guest::to_guest(e) + 0x10); }
+Vec& last_place(Ears* e) { return guest::ref<Vec>(guest::to_guest(e->last_place)); }
 enum Flag : uint8_t { HasPlace = 1, Hears = 2 };
 }
 uint8_t update_ears(Ears* e, float steps_per_second, uint8_t may_jump) {
@@ -25,20 +25,20 @@ uint8_t update_ears(Ears* e, float steps_per_second, uint8_t may_jump) {
             velocity->x = x87(x) * steps_per_second, velocity->y = x87(y) * steps_per_second, velocity->z = x87(z) * steps_per_second;
             jumped |= about_length_of(velocity->x, velocity->y, velocity->z) > kFast;
             if (may_jump && jumped) *velocity = {};
-            old::set_ears_velocity(e->unknown_28, &*velocity);
+            old::set_ears_velocity(e->number, &*velocity);
         }
         e->flags |= HasPlace;
         last_place(e) = place;
     }
     if (!(may_jump && jumped))
-        if (const addr object = e->objects[1] ? e->objects[1] : e->objects[2] ? e->objects[2] : e->objects[0]) old::set_ears_place(e->unknown_28, &place_of(object));
+        if (const addr object = e->objects[1] ? e->objects[1] : e->objects[2] ? e->objects[2] : e->objects[0]) old::set_ears_place(e->number, &place_of(object));
     // Without the first one the original means to take one of the others, but reads from address 0.
     if (const addr object = e->objects[0]) {
         Local<Matrix> axes;
         const Matrix* matrix = &*axes;
         if (is_camera(object)) matrix = old::matrix_of_camera(old::skeleton_of(object), 0);
         else set_axes(&*axes, *old::turn_of_figure(object));
-        old::set_ears_axes(e->unknown_28, matrix);
+        old::set_ears_axes(e->number, matrix);
     }
     return jumped;
 }
@@ -53,7 +53,7 @@ void update_all_ears(float dt) {
     zge::Link& all = old::all_ears();
     for (zge::Link* l = all.next.get(); l != &all; l = l->next.get()) {
         Ears* const e = guest::ptr<Ears>(guest::to_guest(l) - offsetof(Ears, link));
-        if (e->flags & Hears) mask |= uint8_t(1 << e->unknown_28);
+        if (e->flags & Hears) mask |= uint8_t(1 << e->number);
         const uint8_t fades = phase != Usual;
         if (const uint8_t jumped = update_ears(e, rate, fades); jumped && jumped != fades) {
             old::set_doppler_factor(0);
@@ -81,7 +81,7 @@ Ears* nearest_ears(const Vec* place, float* distance) {
     zge::Link& all = old::all_ears();
     for (zge::Link* l = all.next.get(); l != &all; l = l->next.get()) {
         Ears* const e = guest::ptr<Ears>(guest::to_guest(l) - offsetof(Ears, link));
-        const Vec& at = *old::place_of_ears(e->unknown_28);
+        const Vec& at = *old::place_of_ears(e->number);
         const x87 length = about_length_of(x87(place->x) - at.x, x87(place->y) - at.y, x87(place->z) - at.z);
         if (length < *distance) {
             *distance = length;

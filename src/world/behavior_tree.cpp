@@ -385,7 +385,7 @@ BehaviorTree* construct_tree(BehaviorTree* tree, const char* name, AIEntity* own
     tree->current = tree->previous = {};
     tree->wanted = {};
     tree->chooses = 0;
-    tree->unknown_2e0 = 0;
+    tree->cleared_2e0 = 0;
     tree->time_of_question = 0;
     BehaviorCell* const cells = guest::ptr<BehaviorCell>(original::allocate_array(sizeof(BehaviorCell) * std::size(tree->cells)));
     tree->cell_memory = to_ptr(cells);

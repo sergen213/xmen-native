@@ -36,7 +36,7 @@ void switch_loop(LoopPlayer& p, const SoundSet& set, uint8_t on, const Vec* wher
 }
 void construct_cries_plainly(Cries* c, addr table) {
     NamedSound::construct(reinterpret_cast<NamedSound*>(&c->damaged), 0);
-    std::memcpy(c->unknown_0c, guest::ptr(old::kCryLevels), sizeof c->unknown_0c);
+    std::memcpy(c->limits, guest::ptr(old::kCryLevels), sizeof c->limits);
     c->table = table;
 }
 void construct_reader(FadingReader& r, const char* name, const char* kind) {
@@ -98,7 +98,7 @@ int SlideSounds::read(SlideSounds* s, zge::XmlDocument* xml, const char* prefix)
     read_sound(xml, "BreakSound", nullptr, &s->breaks, prefix);
     read_sound(xml, "CrackSound", nullptr, &s->cracks, prefix);
     for (uint32_t i = 0; i < 3; ++i) {
-        const auto read = [&](addr format, float& to) { to = read_sound_number(xml, old::format_speed(guest::ptr<const char>(format), guest::to_guest(old::speed_name(i).get())), to, prefix); };
+        const auto read = [&](addr format, float& to) { to = read_sound_number(xml, old::format_one_name(guest::ptr<const char>(format), guest::to_guest(old::speed_name(i).get())), to, prefix); };
         read(old::kSpeedFormat, s->curve[i].speed);
         read(old::kGainFormat, s->curve[i].gain);
     }

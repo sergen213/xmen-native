@@ -84,7 +84,7 @@ int begin_level() {
     game->level = guest::to_guest(level);
     Level::set_sectors(level);
     enum : uint32_t { Unknown1 = 1, Loads = 2 };           // of the game
-    game->unknown_00 = (game->unknown_00 & ~Unknown1) | Loads;
+    game->flags = (game->flags & ~Unknown1) | Loads;
     show_loading_step();
     show_loading_step();
     open_page(old::game_page(), text::kInGameFile);
@@ -146,7 +146,7 @@ int begin_level() {
     prepare_cut_scenes();
     show_loading_step();
     show_loading_step();
-    guest::ref<Game>(old::game_objects()).unknown_00 &= ~Loads;
+    guest::ref<Game>(old::game_objects()).flags &= ~Loads;
     Globals::read();
     show_loading_step();
     show_loading_step();
@@ -155,7 +155,7 @@ int begin_level() {
     show_loading_step();
     old::forget_gui_changes(old::screen());
     LoadingScreen::show(old::loading_screen(), 1, 0);
-    game->unknown_04 = 0;
+    game->skips_movies = 0;
     set_pad_input(0, menu_pad());
     old::controller_is_missing() = 0;
     uint32_t& pad_flags = old::pads()[0].flags;
@@ -226,7 +226,7 @@ void end_level() {
     if (shows_bar) LoadingScreen::show(old::loading_screen(), 1, 0);
     old::destroy_target_register();
     old::end_physics();
-    old::set_next_front_end(game->unknown_04 ? 2 : 0x12);
+    old::set_next_front_end(game->skips_movies ? 2 : 0x12);
     old::release_memory(game);
     old::set_game_objects(0);
     old::hero_kind() = HeroOfLevel;

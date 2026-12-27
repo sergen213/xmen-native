@@ -57,7 +57,7 @@ addr create_gun(AIEntity* e, WeaponSlot* slot, const WeaponOfDefinition& item, c
     w->burst = uint32_t(p->burst_count);
     w->burst_delay = p->burst_delay;
     w->projectile = p->projectile;
-    w->unknown_d4 = p->muzzle_flash;
+    w->muzzle_flash = p->muzzle_flash;
     w->call<void>(19, p->muzzle);
     w->shoots_level = p->aims_sideways_only;
     w->does_not_lead = p->does_not_lead;
@@ -157,7 +157,7 @@ void set_first_values(AIEntity* e, const EntitySource& source) {
     e->definition = source.definition;
     e->target = {}, e->wanted_target = {}, e->wanted_name = 0;
     e->known_target = {}, e->tasks = {}, e->behaviors = {};
-    e->unknown_4f0 = 0, e->ally_in_the_way = {};
+    e->no_cover_time = 0, e->ally_in_the_way = {};
     e->weapons = {}, e->weapon_count = 0, e->weapon_room = kForeignMemory;
     e->flags_504 = AIEntity::Unknown80 | AIEntity::MayMove20;
     e->flags_508 = AIEntity::UpdatesNow;
@@ -185,19 +185,19 @@ void set_first_values(AIEntity* e, const EntitySource& source) {
     e->ground = 0, e->ground_part = 0xffffffff;
     e->death_animation = 0;
     e->animation_start = e->root_time = e->animation_time = 0;
-    e->unknown_760 = e->unknown_764 = e->unknown_768 = 0;
+    e->stepped_object = e->blended_animation = e->blended_animation_run = 0;
     for (uint32_t& a : e->thrown_animations) a = 0;
-    e->unknown_778 = e->unknown_7c0 = 0;
+    e->from_throw_order = e->animation_for_bones = 0;
     e->ragdoll_listener.table = original::kRagdollListenerTable;
     e->ragdoll_listener.entity = {};
     for (uint8_t& t : e->ragdoll_listener.touches) t = 0;
-    e->ragdoll_listener.unknown_1c = 0;
+    e->ragdoll_listener.cleared_1c = 0;
     e->freeze_effect = e->thruster_effect = 0;
-    e->effect_count = e->unknown_854 = 0;
+    e->effect_count = e->cleared_854 = 0;
 }
 void create_sounds(AIEntity* e) {
     const addr sounds = e->definition->sounds;
-    e->unknown_4c8 = sounds ? sounds + 0x30 : 0;
+    e->collision_sounds = sounds ? sounds + 0x30 : 0;
     e->sound.sound = sounds ? sounds + 4 : 0;
     e->death_sound = sounds ? sounds + 0x48 : 0;
     const Vec* const where = world::voice_place(e, e->voice_bone);
@@ -212,9 +212,9 @@ void find_home(AIEntity* e, uint32_t name) {
     } else e->home_place = {};
 }
 void clear_velocities(AIEntity* e) {
-    for (Vec* const v : {&e->velocity_wanted, &e->velocity_pushed, &e->up, &e->unknown_6b0, &e->ragdoll_push, &e->moves_by}) *v = {};
+    for (Vec* const v : {&e->velocity_wanted, &e->velocity_pushed, &e->up, &e->cleared_6b0, &e->ragdoll_push, &e->moves_by}) *v = {};
     for (float& c : e->next_corner) c = 0;
-    e->unknown_60c[0] = 0;
+    e->cleared_60c[0] = 0;
 }
 void start_moving(AIEntity* e) {
     TaskRunner* const tasks = e->tasks.get();
@@ -282,8 +282,8 @@ AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at)
     port::Temporary<addr> mark;                            // the list copies the address from here
     *mark = guest::to_guest(&e->radar_mark);
     add_radar_mark(original::radar(), &*mark);
-    e->unknown_4c4 = std::bit_cast<uint32_t>(-1.0f);
-    e->unknown_4c8 = e->death_sound = 0;
+    e->since_collision_sound = std::bit_cast<uint32_t>(-1.0f);
+    e->collision_sounds = e->death_sound = 0;
     set_tables(e);
     set_first_values(e, source);
     const AIDefinition* const d = e->definition.get();

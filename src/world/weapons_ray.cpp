@@ -243,7 +243,7 @@ EffectOrder* construct_named_effect_order(EffectOrder* order, const char* name, 
     order->name = zge::name_hash(0, name);
     order->definition = 0;
     order->owner = owner;
-    order->unknown_80 = 0;
+    order->cleared_80 = 0;
     original::construct_hash_entry(&order->entry);
     order->entry[2] = 0;
     order->flags = 2;
@@ -288,7 +288,7 @@ void set_sound_strength(FlyingSound* s, addr sound, float part) {
 }
 
 // ---- the component
-RayWeapon* construct_ray_weapon(RayWeapon* w, uint32_t unknown_1c, uint32_t bone, RayProperties* p) {
+RayWeapon* construct_ray_weapon(RayWeapon* w, uint32_t second_name, uint32_t bone, RayProperties* p) {
     w->bone_name = bone;
     w->marks = 0;
     w->owner = {};
@@ -298,7 +298,7 @@ RayWeapon* construct_ray_weapon(RayWeapon* w, uint32_t unknown_1c, uint32_t bone
     w->figure = w->bone = 0;
     w->entity = {};
     w->touches_all = w->shown = 1;
-    w->unknown_1c = unknown_1c;
+    w->second_name = second_name;
     w->duration = p->duration;
     w->length = p->beam_length;
     w->error = p->error;
@@ -468,10 +468,10 @@ FlyingSound* FlyingSound::construct(FlyingSound* s) {
     for (SoundSlot& slot : s->slots) original::construct_sound_slot(guest::to_guest(&slot));
     for (SoundSlot& slot : s->more) original::construct_sound_slot(guest::to_guest(&slot));
     s->slot_flags &= ~1;
-    s->unknown_30 &= ~3;
+    s->fade_flags &= ~3;
     s->flags &= ~3;
-    s->unknown_2c = s->unknown_34 = s->unknown_78 = 0;
-    s->unknown_50 = 3.40282347e+38f;
+    s->time = s->material = s->set = 0;
+    s->distance = 3.40282347e+38f;
     s->link.next = s->link.previous = to_ptr(&s->link);
     return s;
 }

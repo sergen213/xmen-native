@@ -65,8 +65,8 @@ Source* Source::find(uint32_t name) {
 }
 
 // ---- props
-Prop* Prop::construct(Prop* p, uint32_t geometry_name, const NamedSound* sound, int unknown) {
-    NamedSound::construct(&p->sound, unknown);
+Prop* Prop::construct(Prop* p, uint32_t geometry_name, const NamedSound* sound, int not_used) {
+    NamedSound::construct(&p->sound, not_used);
     p->geometry_name = geometry_name;
     p->sound_name = 0;
     p->geometry = 0;

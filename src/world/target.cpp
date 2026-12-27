@@ -9,7 +9,7 @@ namespace old = original;
 void set_tables(Target* t) {
     t->table = old::kTargetTable;
     t->damage_interface = old::kTargetDamageTable;
-    t->unknown_74 = old::kTargetInnerTable;
+    t->inner_table = old::kTargetInnerTable;
     t->watcher = old::kTargetWatcherTable;
 }
 }

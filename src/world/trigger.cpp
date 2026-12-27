@@ -540,14 +540,14 @@ void HurtTrigger::hurt(HurtTrigger* t, void* who) {
     damage->amount = amount;
     damage->type = old::byte_property(from, Bytes, 0x24);
     damage->from = {guest::to_guest(who)};
-    damage->unknown_04[0] = std::bit_cast<uint32_t>(value(0x20));
-    damage->unknown_04[1] = std::bit_cast<uint32_t>(value(0x30));
+    damage->numbers_04[0] = std::bit_cast<uint32_t>(value(0x20));
+    damage->numbers_04[1] = std::bit_cast<uint32_t>(value(0x30));
     const float force = value(0x34);
     Local<Push> push;
     clear_push(&*push);
     port::Temporary<Impact> impact;
     construct_impact(&*impact);
-    impact->unknown_20 = 1;
+    impact->breaks_blocks = 1;
     damage->impact = to_ptr(&*impact);
     if (!near_zero(float(force - x87(1))) && (hero || enemy)) { // pushes him on in the direction he moves
         const Vec& v = hero ? old::character_velocity(hero) : *enemy->call<const Vec*>(26);
@@ -562,7 +562,7 @@ void HurtTrigger::hurt(HurtTrigger* t, void* who) {
 }
 Impact* construct_impact(Impact* i) {
     std::memset(static_cast<void*>(i), 0, sizeof *i);
-    i->unknown_40 = 1;
+    i->always_1 = 1;
     return i;
 }
 

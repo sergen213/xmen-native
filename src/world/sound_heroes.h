@@ -8,7 +8,7 @@ using SetReader = SoundReader<SoundSet>;
 struct HeroSounds : Cries { NamedSound attack; };
 struct NightcrawlerSounds : HeroSounds {
     FadingReader teleports;                                // NightcrawlerBamf
-    uint32_t unknown_54[2];
+    uint32_t never_used_54[2];                             // no function of the sound reads or writes them
     SetReader shadow;
     FadingReader heals;
     SetReader slides;
@@ -58,7 +58,7 @@ struct IcemanPlayer {
     FadingPlayer slide, beam, beam_hit, shield, boost, brake;
     LoopPlayer turn, fall, stall;
     VoiceSlot ski;
-    uint32_t unknown_1c4[3];
+    uint32_t padding_1c4[3];
     Vec beam_end, ski_at;
     float turning, turned;                                 // now and in the last step; below 0: to the left
 

@@ -19,7 +19,7 @@ FrontEnd* FrontEnd::construct(FrontEnd* f) {
     f->rests = f->dialog_was_shown = f->opens_dialog = f->closes_dialog = f->is_changing = 0;
     f->answer[0] = 0;
     old::set_dialog_handler(old::kAskDialog, f);
-    f->unknown_88 = f->has_level = 0;
+    f->is_started = f->has_level = 0;
     f->later[0] = 0;
     f->later_value = f->later_steps = 0;
     return f;
@@ -39,7 +39,7 @@ int FrontEnd::start(FrontEnd* f, uint32_t a, uint32_t b) {
     f->player = port::virtual_call<addr>(guest::ptr(f->film[1]), 2);
     f->set(text::kBootFinished, 1);
     f->set(text::kConsole, kThisConsole);
-    f->unknown_88 = 1;
+    f->is_started = 1;
     const uint32_t language = old::language_of_program();
     f->set(text::kLanguage, language < std::size(kLanguages) ? kLanguages[language] : 0);
     return 1;
@@ -90,14 +90,14 @@ void FrontEnd::set_camera(FrontEnd* f) {
     port::Temporary<Colours> colours;
     *colours = {{0, 0, 0, 0xff}, {0x70, 0x70, 0x70, 0x18}};
     const addr camera = old::camera();
-    struct NullCamera : CameraBehavior { addr items; int32_t count; uint32_t room; uint8_t unknown_14, unknown_15[3]; };
+    struct NullCamera : CameraBehavior { addr items; int32_t count; uint32_t room; uint8_t flags_14, unknown_15[3]; };
     auto* const behavior = guest::ptr<NullCamera>(old::allocate(sizeof(NullCamera)));
     if (behavior) {
         behavior->camera = camera;
         behavior->items = 0;
         behavior->count = 0;
         behavior->room = 0x80000000;
-        behavior->unknown_14 = 0x80;
+        behavior->flags_14 = 0x80;
         behavior->table = old::kNullCameraTable;
     }
     const auto object = [camera] { return port::virtual_call<addr>(guest::ptr(camera), 6); };

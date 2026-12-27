@@ -188,7 +188,7 @@ RunningBehaviors* construct_nodes(RunningBehaviors* all, const char* name) {
     all->times = {};
     read_nodes(all, name);
     all->name = name_hash(0, name);
-    all->unknown_2c8 = 0;
+    all->cleared_2c8 = 0;
     all->users = 0;
     return all;
 }

@@ -163,7 +163,7 @@ Ears* new_ears_of_pad(uint8_t pad) {
     auto* const e = guest::ptr<Ears>(allocate_sound(sizeof(Ears)));
     if (e) {
         e->objects[0] = e->objects[1] = e->objects[2] = 0;
-        e->unknown_28 = e->flags = 0;
+        e->number = e->flags = 0;
         zge::Link& all = old::all_ears();
         e->link = {to_ptr(&all), all.previous};
         all.previous->next = to_ptr(&e->link);

@@ -88,7 +88,7 @@ void ragdoll_touches(AIEntity::RagdollListener* l, const void* contact) {
         const AIDefinition* const d = e->definition.get();
         for (uint32_t k = 0; k < d->sound_bone_count; ++k) {
             if (name != d->sound_bones[k]) continue;
-            if (e->unknown_4c8) original::play_collision_sound(guest::to_guest(&e->unknown_4c4), e->unknown_4c8, c.place, c.speed, c.unknown_18, 0, 1);
+            if (e->collision_sounds) original::play_collision_sound(guest::to_guest(&e->since_collision_sound), e->collision_sounds, c.place, c.speed, c.unknown_18, 0, 1);
             break;
         }
     }

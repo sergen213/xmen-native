@@ -44,8 +44,8 @@ void construct_voice(TurretAttack::Voice& v) {
     v.since = -1;
     v.plays &= 0xfe;
 }
-void start_sound(void* voice, addr sound, uint32_t on, const Vec* where, uint32_t unknown = 0) {
-    old::start_sound(voice, sound, on, where, 0, unknown, 1, 0, 0, 0, 0, 1, 0);
+void start_sound(void* voice, addr sound, uint32_t on, const Vec* where, uint32_t even_if_same = 0) {
+    old::start_sound(voice, sound, on, where, 0, even_if_same, 1, 0, 0, 0, 0, 1, 0);
 }
 template <class... A> void tell(Turret* t, TurretAttack::Slot slot, A... args) { port::virtual_call<void>(t->attack.get(), slot, args...); }
 const Vec& place_of(const Ptr<zge::GraphicObject>& object) { return guest::ref<Vec>(object.value + 0x90); }

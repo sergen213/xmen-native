@@ -128,7 +128,7 @@ void set_all_wait(uint8_t on) { old::all_sounds_wait() = on; }
 
 // ---- slots
 VoiceSlot* VoiceSlot::construct(VoiceSlot* s) {
-    s->flags &= ~(Plays | Once | Unknown4);
+    s->flags &= ~(Plays | Once | Flag4);
     s->voice = kNone;
     s->kind = 0;
     return s;
@@ -167,27 +167,27 @@ void voice_ended(uint32_t, uint32_t goes_on, VoiceSlot* s) {
     VoiceSlot::forget(s);
     if (goes_on) s->flags |= VoiceSlot::Plays;
 }
-uint32_t VoiceSlot::play(VoiceSlot* s, const NamedSound* sound, const Vec* where, const Vec* velocity, uint32_t choice, uint8_t once, uint8_t unknown_4, int32_t held) {
+uint32_t VoiceSlot::play(VoiceSlot* s, const NamedSound* sound, const Vec* where, const Vec* velocity, uint32_t choice, uint8_t once, uint8_t flag_4, int32_t held) {
     for (;;) {
         if (s->flags & Plays) stop(s);
         s->kind = sound->kind();
-        s->flags = (s->flags & ~(Once | Unknown4)) | (once & 1 ? Once : 0u) | (unknown_4 & 1 ? Unknown4 : 0u);
+        s->flags = (s->flags & ~(Once | Flag4)) | (once & 1 ? Once : 0u) | (flag_4 & 1 ? Flag4 : 0u);
         if (s->kind != NamedSound::Table) break;
         sound = static_cast<const NamedSound*>(guest::ptr(old::voice_in_table(guest::ptr(sound->value), choice, zge::name_hash(0, "Default"))));
         if (!sound) return s->flags & Plays;
         held = -1;
-        unknown_4 = 1;
+        flag_4 = 1;
         choice = 0;
     }
     switch (s->kind) {
     case NamedSound::Sample: s->voice = uint16_t(old::play_sample(sound->value, where, once ? 2 : 0, old::kVoiceEnded, s)); break;
-    case NamedSound::Cue: s->voice = uint16_t(old::play_cue(sound->value, where, (once ? 2 : 0) | (unknown_4 ? 0 : 1), old::kVoiceEnded, s)); break;
+    case NamedSound::Cue: s->voice = uint16_t(old::play_cue(sound->value, where, (once ? 2 : 0) | (flag_4 ? 0 : 1), old::kVoiceEnded, s)); break;
     case NamedSound::Stream: {
         constexpr float kFade = 4;
         constexpr uint32_t kHeld = 3;
         if (!sound_runs()) return s->flags & Plays;
         const uint32_t is_held = held == -1 ? !once : held != 0;
-        s->voice = uint16_t(old::play_stream(sound->value, where, velocity, !once || unknown_4, is_held, 0, old::kVoiceEnded, s));
+        s->voice = uint16_t(old::play_stream(sound->value, where, velocity, !once || flag_4, is_held, 0, old::kVoiceEnded, s));
         if (s->voice != kNone && where && once) {
             old::fade_voice_out(s->voice, kFade);
             old::set_voice_state(s->voice, kHeld);

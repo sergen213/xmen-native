@@ -103,7 +103,7 @@ SoundFile* load_sound_file(const char* path, uint32_t with_samples, uint32_t has
     f->next = first();
     guest::ref<addr>(f->next + 4) = link;
     guest::ref<addr>(head()) = link;
-    f->unknown_10[0] = f->unknown_10[1] = guest::to_guest(f) + offsetof(SoundFile, unknown_10);
+    f->empty_ring[0] = f->empty_ring[1] = guest::to_guest(f) + offsetof(SoundFile, empty_ring);
 
     const uint32_t name = hash_of_file_name(path);
     const uint32_t subtitles = has_subtitles & 1 ? SoundFile::HasSubtitles : 0u;

@@ -116,7 +116,7 @@ struct SoundDefaultsEvent : SceneEvent {                   // takes effect while
     float doppler, distance, pan_side, pan_front;
     float fade_in, fade_out, lasts, rests, plays, plays_at_least;
     uint16_t given;                                        // a bit for each that the file has
-    uint16_t unknown_4e;
+    uint16_t padding_4e;
     static SoundDefaultsEvent* construct(SoundDefaultsEvent*, addr track, float frame, uint32_t name);
     static SoundDefaultsEvent* read(addr track, zge::XmlDocument*);
     static void fire(SoundDefaultsEvent*, addr scene);

@@ -110,7 +110,7 @@ inline float& flying_walk_speed() { return guest::ref<float>(0x827f88); }
 inline constexpr auto path_flags = plain<uint32_t(addr path)>(0x438f40);
 inline constexpr auto path_length = plain<x87(addr path)>(0x438f50);
 inline constexpr auto nearest_segment = plain<uint32_t(addr path, const Vec* place)>(0x438fa0);
-inline constexpr auto path_place = plain<const Vec*(addr path, float at)>(0x4391c0);
+inline constexpr auto last_path_place = plain<const Vec*(addr path, float at)>(0x4391c0);
 inline constexpr auto path_direction = plain<Vec*(addr path, float at)>(0x439390);
 inline float& spline_approach_speed() { return guest::ref<float>(0x827b70); }
 inline float& spline_braking() { return guest::ref<float>(0x827b74); }
@@ -214,7 +214,7 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
     uint8_t unknown_04[0x1c];
     uint32_t entry[8];                                     // of a table by name
     Matrix matrix;
-    uint32_t unknown_80, name, owner;                      // owner: object that says where it is; deleted with the order
+    uint32_t cleared_80, name, owner;                      // owner: object that says where it is; deleted with the order
     addr definition;
     uint16_t flags;
     uint8_t unknown_92[14];
@@ -363,7 +363,7 @@ struct LookLimits { float yaw, pitch, speed; };
 inline LookLimits head_limits() { return {guest::ref<float>(0x8cc268), guest::ref<float>(0x8cc280), guest::ref<float>(0x8cc2c8)}; }
 inline LookLimits spine_limits() { return {guest::ref<float>(0x8cc298), guest::ref<float>(0x8cc2b0), guest::ref<float>(0x8cc2e0)}; }
 inline constexpr auto parent_of_bone = plain<addr(addr skeleton, addr bone)>(0x45b760);
-inline constexpr auto unknown_step = plain<void(uint32_t)>(0x41a8a0);
+inline constexpr auto step_object = plain<void(uint32_t)>(0x41a8a0);
 inline float hit_pause_bump() { return guest::ref<float>(0x8cc430); }     // setting Debug.AI.HitPauseBump
 inline constexpr auto find_blend = method<addr(addr blends, uint32_t from, uint32_t to)>(0x4cab70);
 // ---- life of an enemy

@@ -97,8 +97,8 @@ void PlayCutSceneEvent::fire(PlayCutSceneEvent* e, addr) {
     set_frame_events(e->bars, kBarTime);
     set_frame_time(0);
     set_fades(e->fade_out, e->fade_in, 0);
-    set_scene_unknown_94(e->moves_camera);
-    set_scene_unknown_90(e->stops_enemies);
+    set_scene_value_94(e->moves_camera);
+    set_scene_value_90(e->stops_enemies);
     set_keeps_passing(e->keeps_effects);
     show_scene_figures(e->shows_figures);
     freeze_hero(e->shows_hero);
@@ -190,7 +190,7 @@ ColorSettingEvent* ColorSettingEvent::read(addr track, zge::XmlDocument* xml) {
     return construct(new_event<ColorSettingEvent>(), track, frame, name, setting, kind, blend, blur, color);
 }
 void ColorSettingEvent::fire(ColorSettingEvent* e, addr) {
-    struct ColorSet { uint32_t name, bytes, blend, unknown_0c; uint8_t colors[3][4]; float blur; uint32_t unknown_20; uint8_t unknown_24, unknown_25[3]; uint32_t kind; addr camera; };
+    struct ColorSet { uint32_t name, bytes, blend, padding_0c; uint8_t colors[3][4]; float blur; uint32_t cleared_20; uint8_t always_1, padding_25[3]; uint32_t kind; addr camera; };
     static_assert(sizeof(ColorSet) == 0x30);
     constexpr uint8_t kKinds = 3, kBlends = 6;
     Local<ColorSet> set;
@@ -198,11 +198,11 @@ void ColorSettingEvent::fire(ColorSettingEvent* e, addr) {
     set->bytes = sizeof(ColorSet) - sizeof set->name;
     for (auto& color : set->colors) std::copy_n(e->color, 4, color);
     set->blur = e->blur;
-    set->unknown_20 = 0;
-    set->unknown_24 = 1;
+    set->cleared_20 = 0;
+    set->always_1 = 1;
     set->camera = old::skeleton_of(port::virtual_call<addr>(guest::ptr(old::camera()), 6));
-    port::garbage(&set->unknown_0c, 4);
-    port::garbage(set->unknown_25, 3);
+    port::garbage(&set->padding_0c, 4);
+    port::garbage(set->padding_25, 3);
     if (e->kind < kKinds) set->kind = e->kind;
     else port::garbage(&set->kind, 4);
     if (e->blend < kBlends) set->blend = e->blend;

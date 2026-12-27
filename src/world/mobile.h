@@ -62,10 +62,10 @@ struct MobileOrder {                                       // what a spawner wan
     Ptr<const Vec> place, rotation, velocity;
     uint32_t model, path;
 };
-struct MobileSource { uint32_t unknown_00[5]; Ptr<const MobileOrder> order; };
+struct MobileSource { uint32_t scene_object[5]; Ptr<const MobileOrder> order; };
 struct Mobile : AnimObject {
     enum Slot : uint32_t {
-        SetPlace = 2, SetTurn = 4, Properties = 12, Place = 13, GetAxes = 14, Definition = 22, Update, SetUnknown53c = 25, SetBehavior = 27, MoveTo = 30, PlaceOf = 31,
+        SetPlace = 2, SetTurn = 4, Properties = 12, Place = 13, GetAxes = 14, Definition = 22, Update, Exchange53c = 25, SetBehavior = 27, MoveTo = 30, PlaceOf = 31,
         SetAxes = 32, Rotate = 33, SetSize = 34, CreateBody = 35, RemoveBody = 36, SetDestination = 39, Distance = 41, VelocityOf = 43, SetVelocity = 44, Enable = 56,
         SetFilter = 57, FindDirector = 59, PlayDirector = 61, StartDeath = 65, DeathIsOver = 66, DirectorsAreOver = 67, DeleteDirectors = 68, Unknown69 = 69, StepOutside = 70,
         Explode = 71, Move = 72, Drag = 79, Fall = 80, FlyByDefault = 81, Chase = 82, FollowPath = 83, Drift = 84, Unknown86 = 86, PlaceOfBody = 87, SetPlaceOfBody = 88, SetVelocityOfBody = 90
@@ -81,13 +81,13 @@ struct Mobile : AnimObject {
     addr behavior;                                         // decides what it does
     addr phantom, proxy;
     float age;
-    uint32_t unknown_53c;
+    uint32_t exchanged_53c;
     addr directors[16];                                    // 540: effects
     addr death_director;
     addr death_effect, effect;                             // 584
-    uint32_t unknown_58c;
+    uint32_t cleared_58c;
     original::PhysicsArray parts;                            // 590
-    uint32_t unknown_59c[2], targetable, unknown_5a8[2];
+    uint32_t cleared_59c[2], targetable, cleared_5a8[2];
     Vec first_place, first_velocity;                       // 5b0
     uint32_t unknown_5d0[4];
     Matrix first_axes;                                     // 5e0
@@ -97,7 +97,7 @@ struct Mobile : AnimObject {
     uint32_t falls;
     float drag, speed, distance;                           // drag: 0 to 1
     uint32_t knows_distance, stays_level, unknown_664[23];
-    uint32_t unknown_6c0[2], always_moves, unknown_6cc;
+    uint32_t cleared_6c0[2], always_moves, starts_at_1;
     float sight_cosine, turn_speed;                        // 6d0; degrees a second
     uint32_t path_name;
     addr path;
@@ -123,7 +123,7 @@ struct Mobile : AnimObject {
     static void init(Mobile*, const MobileOrder*);
     static MobileDefinition* get_definition(Mobile*);
     static void update(Mobile*, float dt);
-    static uint32_t set_unknown_53c(Mobile*, uint32_t);    // what it was
+    static uint32_t exchange_53c(Mobile*, uint32_t);    // what it was
     static void set_behavior(Mobile*, addr);
     static void move_to(Mobile*, const Vec*);
     static int place_of(Mobile*, Vec* to);

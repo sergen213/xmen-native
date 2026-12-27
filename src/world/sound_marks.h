@@ -15,7 +15,7 @@ struct SoundLoop {
     float rest;
     uint8_t flags;                                         // 2: is in its loop
 
-    static void change(SoundLoop*, addr sounds, const Vec* place, uint32_t unknown);
+    static void change(SoundLoop*, addr sounds, const Vec* place, uint32_t velocity);
 };
 static_assert(sizeof(SoundEnding) == 0x34 && offsetof(SoundLoop, flags) == 0x30);
 } // namespace xmn::world

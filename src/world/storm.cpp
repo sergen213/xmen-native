@@ -218,7 +218,7 @@ void Storm::reset(Storm* s) {
     Local<Vec> rotation;
     old::rotation_of(&*rotation, &s->first_axes);
     set_rotation(s, &*rotation);
-    s->unknown_170[0] = 0;
+    s->cleared_170[0] = 0;
     old::storm_is_animated() = 0;
     old::storm_does() = Stands;
     old::storm_time() = 1;
