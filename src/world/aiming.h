@@ -33,7 +33,7 @@ struct Push {                                              // of a damage; see c
     addr touched;
     uint32_t unknown_24[3];
     Vec direction;
-    int32_t unknown_40;
+    int32_t always_minus_1;
     uint32_t unknown_44[3];
 };
 static_assert(sizeof(Push) == 0x50 && offsetof(Push, direction) == 0x30);

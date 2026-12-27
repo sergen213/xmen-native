@@ -131,12 +131,12 @@ void climb_on(MovingHero* h, float dt) {
     Movement* const m = h->movement.get();
     put(m->last_place, m->place);
     step(m->place, m->place, m->velocity, dt);
-    m->unknown_3f0 = {};
+    m->ground_normal = {};
     const bool past = is_past_end(&m->rail, &m->place);
     measure_velocity(h, dt);
     if (!past) return;
     original::move_hero_phantom(h);
-    if (find_edge(h, &m->rail, reinterpret_cast<WallPart*>(m->unknown_4c0), h->phantom, 0, 0, 0, 0x18, 0) == 1) {
+    if (find_edge(h, &m->rail, reinterpret_cast<WallPart*>(m->held_wall), h->phantom, 0, 0, 0, 0x18, 0) == 1) {
         hold_ladder(h);
         return;
     }
@@ -205,7 +205,7 @@ int hold_rail(MovingHero* h) {
 int start_rail(MovingHero* h) {
     Movement* const m = h->movement.get();
     Matrix& axes = m->axes;
-    m->unknown_438 = 0;
+    m->cleared_438 = 0;
     hold_rail(h);
     if (!near_zero(m->speed)) {
         if (const Vec way = direction_of(*m, m->speed); dot_zyx(way, axes.forward) < 0) {
@@ -226,7 +226,7 @@ int start_rail(MovingHero* h) {
 }
 void end_rail(MovingHero* h) {
     Movement* const m = h->movement.get();
-    m->unknown_438 = 0;
+    m->cleared_438 = 0;
     m->air_time = 0;
     if (m->state == Move::Grind) m->place.y = m->place.y - x87(0.00999999978f);
     m->rail.first = m->rail.second = {};
@@ -272,7 +272,7 @@ void leave_rail(MovingHero* h, float dt) {
     *other = m->rail;
     const uint32_t kinds = m->state == Move::ZipLineZip ? 2 : m->state == Move::ZipLineHang ? 4 : m->state == Move::PoleWalk ? 0x100 : 1;
     original::move_hero_phantom(h);
-    const bool found = find_edge(h, &*other, reinterpret_cast<WallPart*>(m->unknown_4c0), h->phantom, 0, 0, 0, kinds, 0) == 1;
+    const bool found = find_edge(h, &*other, reinterpret_cast<WallPart*>(m->held_wall), h->phantom, 0, 0, 0, kinds, 0) == 1;
     const auto stay = [&] { h->call<void>(23, &m->last_place); };
     if (!found) {
         if (m->state == Move::PoleWalk) stay();
@@ -295,7 +295,7 @@ void go_on_rail(MovingHero* h, float dt) {
     Movement* const m = h->movement.get();
     put(m->last_place, m->place);
     step(m->place, m->place, m->velocity, dt);
-    m->unknown_3f0 = {};
+    m->ground_normal = {};
     const bool on_rail = m->state >= Move::Grind && m->state <= Move::PoleWalk;
     h->call<void>(23, &m->place);
     Local<original::PointCollector> support;

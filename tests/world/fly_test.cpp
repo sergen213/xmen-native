@@ -62,8 +62,8 @@ TEST_F(Flying, DoesNothingWhileSomethingElseMovesTheEnemy) {
     auto& action = guest::ref<FlyWaypointsAction>(guest::alloc(sizeof(FlyWaypointsAction)));
     std::memset(static_cast<void*>(&action), 0xff, sizeof action);
     action.prepare();
-    EXPECT_EQ(action.unknown_08[0], 0u);
-    EXPECT_EQ(action.unknown_08[6], 0u);
+    EXPECT_EQ(action.cleared_08[0], 0u);
+    EXPECT_EQ(action.cleared_08[6], 0u);
     EXPECT_EQ(action.unknown_04, 0xffffffffu);             // the constructor leaves this one as it was
     auto& e = guest::ref<AIEntity>(guest::alloc(sizeof(AIEntity)));
     e.tasks = {guest::alloc(sizeof(TaskRunner))};

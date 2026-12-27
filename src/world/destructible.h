@@ -103,7 +103,7 @@ static_assert(sizeof(TargetableDestructible) == 0x540 && offsetof(TargetableDest
 struct StepTimer {                                         // called for so many steps
     addr table;
     zge::Link link;
-    float unknown_0c, unknown_10;
+    float interval, time_left;
     uint8_t runs, unknown_15[3];
     int32_t steps;
     static StepTimer* construct(StepTimer*, float, uint32_t runs);

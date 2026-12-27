@@ -254,7 +254,7 @@ WeaponType* add_weapon(Definitions* all, const char* name) {
 SceneAsset* add_asset(Definitions* all, const char* name) {
     SceneAsset* const a = guest::ptr<SceneAsset>(old::allocate(sizeof(SceneAsset)));
     a->loaded = 0;
-    a->name = a->unknown_28 = 0;
+    a->name = a->cleared_28 = 0;
     fill_name(a->text, name);
     a->text[0x1f] = 0;
     a->loaded = 0;

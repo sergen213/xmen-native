@@ -15,7 +15,7 @@ addr own_properties(Button* b) { return b->call<addr>(11); }
 void set_tables(Button* b) {
     b->table = old::kButtonTable;
     b->damage_interface = old::kButtonDamageTable;
-    b->unknown_74 = old::kButtonInnerTable;
+    b->inner_table = old::kButtonInnerTable;
     b->watcher = old::kButtonWatcherTable;
     b->use_interface = old::kButtonUseTable;
     b->blip.table = old::kButtonBlipTable;

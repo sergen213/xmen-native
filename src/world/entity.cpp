@@ -1,3 +1,5 @@
+#include "world/enemies.h"
+#include "world/figure_cloth.h"
 #include "world/anim_object.h"
 #include "world/entity.h"
 #include "world/health_pools.h"
@@ -61,14 +63,14 @@ void set_wanted_name(AIEntity* entity, uint32_t name) {
 }
 void choose_target(AIEntity* entity) {
     void* found;
-    if (entity->definition->chooses_target != 1 && !original::shared_target_list()->targets[7]) found = original::player_character(0);
+    if (entity->definition->chooses_target != 1 && !shared_target_list()->targets[7]) found = original::player_character(0);
     else {
-        original::shared_target_list()->chooser = to_ptr(entity);
-        original::shared_target_list()->before = entity->target;
-        original::shared_target_list()->choice = entity->definition->target_choice;
-        original::shared_target_list()->order = entity->definition->target_order;
-        original::fill_target_list(original::shared_target_list());
-        found = original::first_target(&original::shared_target_list()->targets, 0);
+        shared_target_list()->chooser = to_ptr(entity);
+        shared_target_list()->before = entity->target;
+        shared_target_list()->choice = entity->definition->target_choice;
+        shared_target_list()->order = entity->definition->target_order;
+        fill_target_list(shared_target_list());
+        found = original::first_target(&shared_target_list()->targets, 0);
     }
     if (void* const before = entity->target.get(); found != before) {
         if (before && before != entity->wanted_target.get()) original::stop_watching(before, &entity->watcher);
@@ -128,7 +130,7 @@ void drop_effects(AIEntity* entity) {
 }
 void update_cloth(AIEntity* entity, float dt) {
     if (!entity->cloth) return;
-    for (int32_t i = 0; i < entity->cloth->room; ++i) original::update_cloth(entity->cloth->at(i), dt); // takes the room for the count
+    for (int32_t i = 0; i < entity->cloth->room; ++i) Cloth::update(entity->cloth->at(i), dt); // takes the room for the count
 }
 void change_ragdoll_part(AIEntity* entity, float) {
     x87 part = entity->ragdoll_change + x87(entity->ragdoll_part);
@@ -144,7 +146,7 @@ int tell_component(void* component, const void* what) {
     case News::Added: call<void>(c, 0, n.entity); break;
     case News::Updated: call<void>(c, 2, n.dt); break;
     case News::Animated: call<void>(c, 3, n.animation[0], n.animation[1], n.animation[2], n.animation[3], n.animation[4]); break;
-    case News::Unknown3: call<void>(c, 4, n.unknown_20[0], n.unknown_20[1]); break;
+    case News::Unknown3: call<void>(c, 4, n.numbers[0], n.numbers[1]); break;
     case News::Removed: call<void>(c, 1); break;
     case News::Collides: call<void>(c, 5, n.collides); break;
     case News::Unknown6: call<void>(c, 6); break;

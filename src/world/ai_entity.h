@@ -56,8 +56,8 @@ struct AIDefinition {                                      // see definitions.h
     float boss_camera_distance, boss_camera_angle, boss_camera_height, boss_camera_offset;
     uint32_t minds_allies;                                 // does not shoot through them
     addr animation_library;
-    struct Attacks { uint32_t unknown_00; Ptr<Ptr<AttackInfo>> list; } attacks;
-    struct Reactions { uint32_t unknown_00; Ptr<ReactionSet> list[128]; } reactions;
+    struct Attacks { uint32_t table; Ptr<Ptr<AttackInfo>> list; } attacks;
+    struct Reactions { uint32_t table; Ptr<ReactionSet> list[128]; } reactions;
     zge::AnyPtr animations;                                // which animation blends how into which other one
     float animation_factor;
     float turn_speed;                                      // degrees a second
@@ -111,7 +111,7 @@ Setting* setting_named(const AIDefinition*, uint32_t name);
 
 // How a victim shows a hit or a blocked one; a list of up to ten that play one after the other.
 struct Reaction {
-    uint32_t unknown_00;
+    uint32_t table;
     Ptr<const char> animation, death_animation;            // ends of their names
     uint32_t loops;
     enum : uint32_t { NoTime, FixedTime, Forever, WholeAnimation };
@@ -119,18 +119,18 @@ struct Reaction {
     float time;
     uint32_t gravity, effect, order;
     float blend;
-    uint32_t effect_unknown_28, shocked;
+    uint32_t effect_does_not_stay, shocked;
     uint32_t defence;                                      // what it answers with: 0 nothing, 1 blocks, ...
     float defence_chance;                                  // percent
     float defence_time, defence_distance;
     Ptr<const char> block_animation;
-    uint32_t unknown_44[2];
+    uint32_t block_side_animations[2];
     Ptr<const char> message;                               // for its behaviours
-    uint32_t mask, unknown_54, blocks_again, may_go_on, unknown_60; // 54: percent of the damage that gets through armor
+    uint32_t mask, serious_damage_percent, blocks_again, may_go_on, overrides_block_lock; // 54: percent of the damage that gets through armor
 };
-static_assert(offsetof(Reaction, block_animation) == 0x40 && offsetof(Reaction, unknown_60) == 0x60);
+static_assert(offsetof(Reaction, block_animation) == 0x40 && offsetof(Reaction, overrides_block_lock) == 0x60);
 struct ReactionSet {
-    uint32_t unknown_00, name, unknown_08, random;
+    uint32_t table, name, damage_factor, random;
     Ptr<Reaction> list[10];
     uint8_t count;
     Reaction* at(uint32_t i) const { return i < 10 ? list[i].get() : nullptr; }
@@ -139,7 +139,7 @@ static_assert(offsetof(ReactionSet, count) == 0x38);
 
 struct SoundRef { addr sound; uint32_t flags; addr get() const { return (flags & 7) == 4 ? sound : 0; } };
 struct AttackInfo {
-    uint32_t unknown_00, name, move, animation_data, weapon; // move: number in front of ".front", ".left" and ".right"
+    uint32_t table, name, move, animation_data, weapon; // move: number in front of ".front", ".left" and ".right"
     float damage;
     uint32_t severe_damage, damage_type, most_hits;
     float push;
@@ -156,7 +156,7 @@ static_assert(sizeof(AttackInfo) == 0xc0 && offsetof(AttackInfo, end_blend) == 0
 
 // "May I hit you?"
 struct AttackNotice {
-    uint32_t unknown_00, unknown_04;
+    uint32_t unknown_00, other;
     Ptr<AIEntity> attacker;
     uint32_t hit_name;                                     // reactions to it
     uint32_t certain;                                      // no luck needed to defend
@@ -190,8 +190,8 @@ struct AIEntity {
     addr watcher;                                          // object inside the entity: hears when its target goes away
     addr radar_mark;                                       // object inside the entity
     uint32_t on_radar;
-    uint32_t unknown_4c4;
-    addr unknown_4c8, death_sound;
+    uint32_t since_collision_sound;
+    addr collision_sounds, death_sound;
     Ptr<AIDefinition> definition;
     Ptr<Entity> target;
     Ptr<AIEntity> wanted_target;                           // a script chose it
@@ -200,7 +200,7 @@ struct AIEntity {
     Ptr<TaskRunner> tasks;
     Ptr<BehaviorTree> behaviors;
     Ptr<BehaviorRecords> behavior_records;
-    float unknown_4f0;                                     // above 0: takes no cover
+    float no_cover_time;                                     // above 0: takes no cover
     Ptr<AIEntity> ally_in_the_way;
     Ptr<Ptr<WeaponSlot>> weapons;                          // hkArray
     int32_t weapon_count;
@@ -240,7 +240,7 @@ struct AIEntity {
     uint8_t unknown_5d4[0x5e0 - 0x5d4];
     Vec velocity_wanted, velocity_pushed;
     float next_corner[3];                                  // of its way
-    uint32_t unknown_60c[5];
+    uint32_t cleared_60c[5];
     Matrix wanted;                                         // it turns to this rotation
     Vec ragdoll_push;
     Vec up;
@@ -249,7 +249,7 @@ struct AIEntity {
     Vec ordered_velocity;                                  // of a message, for a while
     float ordered_time, landing_time;                      // landing_time: a thrown one may land from then on
     uint32_t unknown_6a8[2];
-    Vec unknown_6b0;
+    Vec cleared_6b0;
     float ragdoll_part, ragdoll_change;
     enum : uint32_t { TurningLeft, TurningRight, NotTurning };
     uint32_t turning, turn_direction;
@@ -267,19 +267,19 @@ struct AIEntity {
     float animation_start, root_time, animation_time;
     uint32_t unknown_714[3];
     Vec root_place, root_turn, turned, played_at;          // of the skeleton's first bone in the animation that moves the entity
-    uint32_t unknown_760, unknown_764, unknown_768;        // unknown_764: a second animation, blended over the other
-    uint32_t thrown_animations[3], unknown_778;
+    uint32_t stepped_object, blended_animation, blended_animation_run;        // blended_animation: a second animation, blended over the other
+    uint32_t thrown_animations[3], from_throw_order;
     Vec head_turn, spine_turn;
     uint32_t unknown_79c;
     float look_at[3];
     uint32_t unknown_7ac;
     float aim_at[3];
-    uint32_t unknown_7bc, unknown_7c0, unknown_7c4;
-    struct RagdollListener { addr table; Ptr<AIEntity> entity; uint8_t touches[18], unknown_1a[2]; uint32_t unknown_1c; } ragdoll_listener;
+    uint32_t unknown_7bc, animation_for_bones, unknown_7c4;
+    struct RagdollListener { addr table; Ptr<AIEntity> entity; uint8_t touches[18], unknown_1a[2]; uint32_t cleared_1c; } ragdoll_listener;
     addr freeze_effect, thruster_effect;
     static constexpr uint32_t kEffects = 8;
     addr effect_definitions[kEffects], effects[kEffects];
-    uint32_t effect_flags[kEffects], effect_count, unknown_854;
+    uint32_t effect_flags[kEffects], effect_count, cleared_854;
     Ptr<List<Component>> components;                            // hear of all changes
     uint32_t unknown_85c;
 
