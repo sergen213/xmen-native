@@ -50,7 +50,8 @@ character (0x6f9210).
 - The points are at most 4.9 cm apart, usually much less than 1 mm.
 - No recorded mission asks the second question. The numbers are from random places near the player in ten missions, asked by a temporary build. Of the 15
   that only Havok names 14 are triggers (`hkBvShape`), which `room_in_physics` leaves out by their entity (read, not tested); the other one was not looked into.
-- Asking Havok as well changes nothing on 21 of 22 shifted courses (11 missions). Mission 15 leaves its course on one, as before this change.
+- Asking Havok as well changes nothing on 21 of 22 shifted courses (11 missions). Mission 15 leaves its course on one, at step 4,662; before this
+  change it did so at step 14,060. The cause is open.
 
 **"Won" is a weak measure.** The scripts were written for one exact course. With Havok alone and a start only one step later, the autopilot won 18 of 24 missions
 (26 December 2026; lost: 5, 7, 10, 11, 15, 17). Compare Jolt with that, on the same shifted courses, not with 24.
