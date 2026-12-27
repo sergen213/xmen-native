@@ -27,7 +27,7 @@ include(CheckPIESupported)
 check_pie_supported()
 
 # In the order of their dependencies. Each src/<module> is a static library xmn_<module>; tests/<module> belongs to it.
-set(all_modules core formats saves installer runtime port physics havok zge movement world heroes effects menus shader gpu render audio win32 d3d9 game app launcher editor)
+set(all_modules core formats saves installer runtime port physics havok zge sounds movement world heroes effects menus shader gpu render audio win32 d3d9 game app launcher editor)
 set(XMN_MODULES "" CACHE STRING "Modules to build, for work on a part of the project; empty: all")
 option(XMN_BUILD_TESTS "Build automated tests" ON)
 option(XMN_BUILD_LAUNCHER "Build the Qt 6 launcher" ON)

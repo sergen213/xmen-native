@@ -201,7 +201,11 @@ ADPCM without block headers.
   game drops the last two samples of mono sounds.
 - Contents: 16,711 sounds; 16,522 mono, 189 stereo; 16 to 48.7 kHz. 565 have the loop flag. Loops often have odd rates (32,016 Hz) because the
   tool stretched them to whole blocks (**H**).
-- Tracks point to small `ZTRK` sequences, whose commands are not decoded. The hash of a track is that of the .wav name without `_01.wav`.
+- Tracks point to small `ZTRK` sequences: 4 bytes of name, then commands. The low three bits of the first byte say how the time before the command is
+  written (0 to 3: none, 4 and 5: a byte or a 32-bit number after one unused byte, and so on), the upper five are the command: 0 and 1 play a note, 2 sets a
+  value, 3 is a mark (1: the end), 4 sets a register, 6 jumps, 9 waits, 10 and 20 skip commands by chance, 11 limits how many of the same track play,
+  12 to 14 range, side and repeat, 15 where to go on, 16 plays another cue, 17 stops all notes, 19 sets the priority; 31 takes the command from the next byte
+  and four parameters of any kind. `src/sounds/sequences.cpp` runs them. The hash of a track is that of the .wav name without `_01.wav`.
 
 **.sfd** (C, compared with ffprobe): MPEG-1 program stream, video 640x352 at 29.97, ADX stereo at 48 kHz. 42 movies have five sound streams (c0
 to c4) and one has four, probably one for each language (**H**).
