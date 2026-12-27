@@ -265,4 +265,180 @@ void draw_saturation(Camera* c) {
     uint32_t drawn = 0;
     do draw_saturation_once(c); while (++drawn < static_cast<const Saturation*>(c->section_saturation.get())->passes);
 }
+
+// ---- bloom -------------------------------------------------------------------------------------------------------------------------------
+namespace {
+constexpr uint32_t kFlat = 29;                           // kind of a shader: corners in points of the picture
+enum BlendOperation : uint32_t { AddBoth = 1, TargetMinusSource = 3 };
+constexpr uint32_t kBlendOperation = 171;
+void draw_flat() { ref<Ptr<MaterialKind>>(ref<addr>(original::kinds::Alpha))->draw(nullptr, kFlat, 0); }
+void blend(uint32_t operation) {
+    device::set_state(device::SourceBlend, device::One);
+    device::set_state(device::TargetBlend, device::One);
+    device::set_state(kBlendOperation, operation);
+}
+addr blur_shader() {
+    constexpr addr kBlurShader = 0x4aaf6dc;
+    return ref<addr>(kBlurShader);
+}
+} // namespace
+int blur(addr target, bool by_alpha, addr from, uint32_t count, const BlurPoint* points, float part_x, float part_y, const device::Rectangle* to, const device::Rectangle* area, uint8_t first_replaces) {
+    namespace piece = original::piece;
+    constexpr uint32_t kAtOnce = 4, kKind = 24, kVertices = 11 << 9, kSelect = 1, kClamp = 3, kPoint = 1, kLinear = 2, kTransform = 24, kPlaces = 11;
+    constexpr uint32_t kSolid = 3, kFog = 28, kLighting = 137, kStencilEnable = 52;
+    constexpr addr kPlacesPiece = 0x8b2754;
+    const auto use_picture = [](uint32_t n, addr picture) { if (device::texture(n) != picture || ref<uint8_t>(original::kAlwaysSet)) device::set_texture(n, picture); };
+    device::forget_states();
+    const addr old_target = device::target(), old_depth = device::depth_target();
+    const addr surface = device::surface_of(target);
+    device::set_target(surface);
+    device::set_depth_target(0);
+    device::release(surface);
+    const device::Size size = device::size_of(from), whole = device::size_of(target);
+    const device::Rectangle all{0, 0, int32_t(size.width), int32_t(size.height)};
+    if (!area) area = &all;
+    device::Rectangle into{0, 0, int32_t(whole.width), int32_t(whole.height)};
+    if (to) into = *to;
+    else {
+        into.right = int32_t(float(area->right - area->left) / part_x);
+        into.bottom = int32_t(float(area->bottom - area->top) / part_y);
+    }
+    device::set_state(kLighting, 0);
+    device::set_state(device::FillMode, kSolid);
+    device::set_state(device::AlphaTest, 0);
+    device::set_state(device::ZEnable, 0);
+    device::set_state(kStencilEnable, 0);
+    device::set_state(kFog, 0);
+    device::set_state(device::AlphaBlend, !first_replaces);
+    device::set_state(kBlendOperation, AddBoth);
+    device::set_state(device::SourceBlend, by_alpha ? device::SourceAlpha : device::One);
+    device::set_state(device::TargetBlend, device::One);
+    for (uint32_t n = 0; n < kAtOnce; ++n) {
+        use_picture(n, from);
+        device::set_stage(n, device::ColourOperation, kSelect);
+        device::set_stage(n, device::AlphaOperation, kSelect);
+        device::set_stage(n, kTransform, 0);
+        device::set_stage(n, kPlaces, n);
+        device::set_sampler(n, device::AddressU, kClamp);
+        device::set_sampler(n, device::AddressV, kClamp);
+        device::set_sampler(n, device::MipFilter, kPoint);
+        device::set_sampler(n, device::MinifyFilter, kLinear);
+        device::set_sampler(n, device::MagnifyFilter, kLinear);
+    }
+    device::set_pixel_shader(blur_shader());
+    ShaderState* const state = shader_state();
+    if (!state->use_shader(kKind, kVertices, 1)) {
+        start_shader({kKind, kVertices});
+        for (const addr p : {piece::pre_0, kPlacesPiece}) append(ptr<ShaderPiece>(ref<addr>(p)));
+        store_shader(state, 0, 0);
+        state->use_shader(kKind, kVertices, 1);
+    }
+
+    struct Corner { float x, y, z, w, always_0; struct { float u, v; } at[kAtOnce]; };
+    static_assert(sizeof(Corner) == 0x34);
+    const port::Temporary<std::array<Corner, 4>> corners;
+    const float left = float(into.left) - 0.5f, top = float(into.top) - 0.5f, right = float(into.right) - 0.5f, bottom = float(into.bottom) - 0.5f;
+    *corners = {{{left, top, 1, 1, 0, {}}, {right, top, 1, 1, 0, {}}, {left, bottom, 1, 1, 0, {}}, {right, bottom, 1, 1, 0, {}}}};
+    device::set_scissor(into);
+    const x87 point_u = x87(1.0f) / size.width, point_v = x87(1.0f) / size.height;
+    const float step_u = float(point_u * part_x), step_v = float(part_y * point_v);
+    const float u0 = float(area->left * point_u), v0 = float(area->top * point_v), u1 = float(area->right * point_u), v1 = float(area->bottom * point_v);
+    for (uint32_t i = 0, n = 0; i < count; ++i) {
+        const BlurPoint& p = points[i];
+        const float by_u = p.x * step_u, by_v = p.y * step_v;
+        auto& c = *corners;
+        c[0].at[n] = {by_u + u0, by_v + v0};
+        c[1].at[n] = {by_u + u1, by_v + v0};
+        c[2].at[n] = {by_u + u0, by_v + v1};
+        c[3].at[n] = {by_u + u1, by_v + v1};
+        if (++n < kAtOnce && i != count - 1) continue;
+        for (; n < kAtOnce; ++n) use_picture(n, 0);
+        const float weight = 0 > p.weight ? 0 - p.weight : p.weight; // that of the last point counts for all four
+        const Vector weights{weight, weight, weight, weight};
+        device::set_pixel_constants(0, &weights, 1);
+        device::set_pixel_constants(1, &weights, 1);
+        device::draw(device::Strip, 2, corners->data(), sizeof(Corner));
+        device::set_state(device::AlphaBlend, 1);
+        n = 0;
+    }
+    for (uint32_t n = 0; n < kAtOnce; ++n) {
+        use_picture(n, 0);
+        device::set_stage(n, device::ColourOperation, kSelect);
+        device::set_stage(n, device::AlphaOperation, kSelect);
+        device::set_sampler(n, device::MipBias, 0);
+    }
+    device::set_target(old_target);
+    if (old_target) device::release(old_target);
+    if (old_depth) {
+        device::set_depth_target(old_depth);
+        device::release(old_depth);
+    }
+    device::forget_states();
+    device::set_pixel_shader(0);
+    return 0;
+}
+void draw_bloom(Camera* c) {
+    constexpr uint32_t kMostLevels = 4;
+    constexpr addr kBloomPixels = 0x8b8bec;              // of a ShaderPiece
+    const auto& bloom = *static_cast<const SectionBloom*>(c->section_bloom.get());
+    if (!bloom.shows) return;
+    const BloomSettings& s = bloom.settings;
+    const float weight = float(s.extreme) * ref<float>(kBloomExtreme) * kOfByte;
+    const port::Temporary<std::array<BlurPoint, 4>> cross, square;
+    *cross = {{{weight, 3, 0}, {weight, -3, 0}, {weight, 0, 3}, {weight, 0, -3}}};
+    *square = {{{weight, 1.5f, -1.5f}, {weight, -1.5f, -1.5f}, {weight, -1.5f, 1.5f}, {weight, 1.5f, 1.5f}}};
+    draw_flat();
+
+    // The picture without what is too dark to shine.
+    const auto dark = [](uint8_t v) { return uint32_t(uint8_t(int32_t(float(x87(v) * ref<float>(kBloomLight))))); };
+    const uint32_t colour = dark(s.light[0]) << 16 | dark(s.light[1]) << 8 | dark(s.light[2]);
+    Area& screen = ptr<Camera>(ref<addr>(original::kDrawnCamera))->area;
+    constexpr addr kWidth = 0x838578, kHeight = 0x83857c;
+    screen.width = float(ref<int32_t>(kWidth));
+    screen.height = float(ref<int32_t>(kHeight));
+    struct Corner { float x, y, z, w; uint32_t colour; float u, v; };
+    const port::Temporary<std::array<Corner, 4>> corners;
+    const float left = screen.x - 0.5f, top = screen.y - 0.5f, right = screen.x + screen.width - 0.5f, bottom = screen.y + screen.height - 0.5f;
+    *corners = {{{left, bottom, 0.1f, 1, colour, 0, 1}, {left, top, 0.1f, 1, colour, 0, 0}, {right, bottom, 0.1f, 1, colour, 1, 1}, {right, top, 0.1f, 1, colour, 1, 0}}};
+    const auto draw = [&] { device::draw(device::Strip, 2, corners->data(), sizeof(Corner)); };
+    ShaderState* const state = shader_state();
+    state->use_pixel_shader(nullptr);
+    const addr old_target = device::target(), old_depth = device::depth_target();
+    set_flat_states();
+    blend(TargetMinusSource);
+    const addr picture = c->pictures[1]->picture, surface = device::surface_of(picture);
+    device::set_target(surface);
+    device::set_depth_target(0);
+    draw();
+    device::release(surface);
+    // The smaller pictures the same way, and each goes into the large one, blurred.
+    for (uint32_t i = 1, levels = s.blur_levels + 1u > kMostLevels ? kMostLevels - 1 : s.blur_levels; i < levels; ++i) {
+        set_flat_states();
+        blend(TargetMinusSource);
+        draw_flat();
+        const addr smaller = c->pictures[1 + i]->picture, part = device::surface_of(smaller);
+        device::set_target(part);
+        device::set_depth_target(0);
+        draw();
+        const float size = 1.0f / float(1 << i);
+        blur(picture, false, smaller, 4, (i == 2 ? square : cross)->data(), size, size, nullptr, nullptr, 0);
+        device::release(part);
+    }
+    device::set_target(old_target);
+    device::set_depth_target(old_depth);
+    device::release(old_depth);
+    device::release(old_target);
+
+    // And now over the picture.
+    set_flat_states();
+    draw_flat();
+    blend(AddBoth);
+    state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(kBloomPixels)));
+    const Vector strength{1, 1, 1, float(s.strength) * ref<float>(kBloomStrength) * kOfByte};
+    device::set_pixel_constants(0, &strength, 1);
+    device::put_texture(0, c->pictures[1]->picture);
+    device::set_state(device::StencilEnable, 1);
+    draw();
+    state->use_pixel_shader(nullptr);
+}
 } // namespace xmn::zge

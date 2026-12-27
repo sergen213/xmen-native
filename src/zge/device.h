@@ -57,6 +57,17 @@ void unlock(guest::addr buffer);
 uint32_t add_user(guest::addr object);
 uint32_t release(guest::addr object);                   // how many users are left
 
+// ---- what is drawn into. Whoever gets a surface releases it ----
+struct Size { uint32_t width, height; };
+struct Rectangle { int32_t left, top, right, bottom; };
+guest::addr target();
+guest::addr depth_target();                             // 0: there is none
+void set_target(guest::addr surface);
+void set_depth_target(guest::addr surface);
+guest::addr surface_of(guest::addr picture);            // the largest one
+Size size_of(guest::addr picture);
+void set_scissor(const Rectangle&);
+
 // For the parts of the program that draw without the renderer.
 bool begin_scene();
 void put_texture(uint32_t stage, guest::addr);          // set_texture() without remembering it, as this part does

@@ -66,6 +66,7 @@ void allow_protection_keys();                                    // from now on 
 void set_page_watcher(void (*)(Pages, bool executable));         // after pages were mapped anew or became code; must not allocate guest memory
 void set_trap_filter(bool (*)(ucontext_t*));
 void set_host_call_observer(void (*)(const char* name));         // sees every host call before it runs, and page allocations
+void set_host_event_filter(bool (*)(const char* name));          // decides for host_event(); without one everything goes on
 struct HeapMark { addr free[64 + 8 * 11], bump, bump_end; };     // what the heap keeps outside guest memory
 HeapMark mark_heap();
 void restore_heap(const HeapMark&);

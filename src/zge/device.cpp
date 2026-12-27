@@ -9,7 +9,7 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, SetGammaRamp = 21, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetTransform = 44, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, CreateVertexBuffer = 26, BeginScene = 41, EndScene = 42, Clear = 43, SetRenderTarget = 37, GetRenderTarget = 38, SetDepthStencilSurface = 39, GetDepthStencilSurface = 40, SetTransform = 44, SetScissorRect = 75, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -117,6 +117,37 @@ void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags) 
 void unlock(guest::addr buffer) { call_object(buffer, Unlock); }
 uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
+
+// ---- what is drawn into ----
+guest::addr target() {
+    const port::Temporary<guest::addr> surface;
+    call(GetRenderTarget, 0u, &*surface);
+    return *surface;
+}
+guest::addr depth_target() {
+    const port::Temporary<guest::addr> surface;
+    return call(GetDepthStencilSurface, &*surface) >= 0 ? *surface : 0;
+}
+void set_target(guest::addr surface) { call(SetRenderTarget, 0u, surface); }
+void set_depth_target(guest::addr surface) { call(SetDepthStencilSurface, surface); }
+guest::addr surface_of(guest::addr picture) {
+    constexpr uint32_t kGetSurfaceLevel = 18;
+    const port::Temporary<guest::addr> surface;
+    call_object(picture, kGetSurfaceLevel, 0u, &*surface);
+    return *surface;
+}
+Size size_of(guest::addr picture) {
+    constexpr uint32_t kGetLevelDesc = 17;
+    struct Description { uint32_t format, type, usage, pool, samples, quality; Size size; };
+    const port::Temporary<Description> d;
+    call_object(picture, kGetLevelDesc, 0u, &*d);
+    return d->size;
+}
+void set_scissor(const Rectangle& r) {
+    const port::Temporary<Rectangle> room;
+    *room = r;
+    call(SetScissorRect, &*room);
+}
 
 // ---- for the parts of the program that draw without the renderer --------------------------------------------------------------------------
 bool begin_scene() { return call(BeginScene) >= 0; }
