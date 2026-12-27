@@ -221,7 +221,7 @@ In memory the interface uses a property tree, not these bytes: `Saves/Profile%i/
   73 % of their speed: `intro` 2,065 steps instead of 1,509. Ours do not depend on the number of pictures.
 - The game's slider hardly changes the volume of films: 0x4b8490 computes decibels, the library takes tenths of them. Kept.
 - 0x4d86e0 draws a black rectangle and the picture as two quads in a render callback. Size: see `docs/camera-analysis.md`.
-- Skip: button bit 0x4000 always, bit 0x80 except in "attract", from pad 0 or 1 (0x4d8ee2).
+- Skip: button bit 0x4000 (Escape) always, bit 0x80 (Return) only in "attract", from any pad (0x4d8ee2, 0x4d8f20; seen in a run).
 - Subtitles go to `PauseMenu.Subtitle.text` and appear only when the profile wants them.
 - Real-time cutscenes are game sub-state 4 (0x4d2eb0, 0x4d3080) and use the director system, not Sofdec.
 

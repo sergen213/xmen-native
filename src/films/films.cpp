@@ -188,10 +188,10 @@ uint32_t update_film(float) {
         f.movie = kMovie;
         f.frame_call = add_frame_call(1, kDrawFilm, 0, kEveryPicture, kFile, kLine);
     }
-    constexpr uint32_t kSkips = 0x4000, kBacks = 0x80;
+    constexpr uint32_t kSkips = 0x4000, kAccepts = 0x80;
     const uint32_t buttons = buttons_held() | buttons_changed();
-    const bool can_go_back = std::string_view(guest::ptr<const char>(f.name)) != "attract";
-    if (!is_playing() || buttons & kSkips || (buttons & kBacks && can_go_back)) stop_film();
+    const bool waits_for_player = std::string_view(guest::ptr<const char>(f.name)) == "attract"; // shown when nobody plays
+    if (!is_playing() || buttons & kSkips || (buttons & kAccepts && waits_for_player)) stop_film();
     return 1;
 }
 uint32_t end_film() {
