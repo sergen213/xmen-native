@@ -1217,7 +1217,7 @@ inline constexpr auto construct_wolverine_camera = method<addr(addr memory, addr
 inline constexpr addr kHeroType = 0x82303c;
 inline constexpr auto camera_below = method<addr(addr camera, addr behavior)>(0x5c0f30); // the one that comes back after it
 inline addr camera_behavior(addr camera) { return guest::ref<uint8_t>(camera + 0xf4) ? guest::ref<addr>(camera + 0xd0 + guest::ref<uint8_t>(camera + 0xf4) * 4) : 0; }
-inline constexpr auto forget_shakes = plain<void()>(0x5c3170);
+inline constexpr auto end_camera_effects = method<void(addr camera)>(0x5c3170); // its shadow, its picture, what it made transparent
 inline constexpr auto start_enemy_groups = plain<void()>(0x52b280);
 inline constexpr auto read_globals = plain<void()>(0x4fa1d0);
 inline constexpr auto release_all_thrown = plain<void()>(0x421e80);

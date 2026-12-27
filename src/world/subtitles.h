@@ -22,7 +22,7 @@ struct SubtitleLine {
 };
 static_assert(sizeof(SubtitleLine) == 0xa8 && offsetof(SubtitleLine, style) == 0x80 && offsetof(SubtitleLine, link) == 0xa0);
 
-const char* next_word(const char* from, const char** end); // from where to where; end stays unset without a word
+const char* next_word(const char* from, Ptr<const char>* end); // from where to where; end stays unset without a word
 void make_subtitle_lines();
 void forget_subtitle_lines();
 SubtitleStyle* find_style(SubtitleStyle*, const uint32_t* name, const int32_t* count);

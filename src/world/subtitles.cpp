@@ -31,13 +31,13 @@ void hide() {
 }
 bool is_on_screen(const SubtitleLine* line) { return line->state == SubtitleLine::Shown || line->state == SubtitleLine::Fades; }
 }
-const char* next_word(const char* p, const char** end) {
+const char* next_word(const char* p, Ptr<const char>* end) {
     const char* start = p;
     bool is_inside = false;
     for (;; ++p) {
         switch (*p) {
         case 0:
-            if (!is_inside) *end = start = p;
+            if (!is_inside) *end = to_ptr(start = p);
             return start;
         case '\r':
             ++p;
@@ -49,7 +49,7 @@ const char* next_word(const char* p, const char** end) {
         default:
             if (!is_inside) start = p;
             is_inside = true;
-            *end = p + 1;
+            *end = to_ptr(p + 1);
         }
     }
 }
@@ -116,12 +116,14 @@ void say_subtitle(uint32_t name, uint32_t begins) {
     do {
         if (is_empty(unused())) return;
         int32_t words = 0;
-        const char *const start = rest, *end = rest;
-        const char* word = next_word(start, &end);
-        while (word && *end && end - start <= int32_t(SubtitleLine::kLetters)) {
+        const char* const start = rest;
+        Ptr<const char> behind = to_ptr(rest);
+        const char* word = next_word(start, &behind);
+        while (*behind && behind.get() - start <= int32_t(SubtitleLine::kLetters)) {
             ++words;
-            word = next_word(end, &end);
+            word = next_word(behind.get(), &behind);
         }
+        const char* const end = behind.get();
         if (end - start <= int32_t(SubtitleLine::kLetters)) word = end; // else the last word belongs to the next line
         SubtitleLine* const line = line_at(unused().next.get());
         const uint32_t length = uint32_t(word - start);

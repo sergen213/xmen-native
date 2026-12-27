@@ -190,7 +190,7 @@ void end_level() {
     const addr below = old::camera_below(camera, old::following_camera());
     while (old::camera_behavior(camera) != below) old::leave_camera(guest::ptr(camera));
     old::following_camera() = 0;
-    old::forget_shakes();
+    old::end_camera_effects(camera);
     step();
     old::end_presentation();
     old::end_all_projectiles();

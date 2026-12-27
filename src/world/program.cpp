@@ -168,7 +168,9 @@ void switch_movies_off(uint8_t v) { old::movies_are_off() = v; }
 void switch_movies_off_by_option() { switch_movies_off(1); }
 uint32_t state_of_front_end() { return old::front_end_state(); }
 int update_pictures_of_effects() {
-    old::update_effect_pictures(float(time_step()));
+    const auto step = float(time_step());
+    port::call_at_depth(8);
+    old::update_effect_pictures(step);
     return 1;
 }
 LevelNames* names_of_levels() { return old::level_names_place().get(); }
