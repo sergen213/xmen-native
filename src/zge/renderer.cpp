@@ -54,10 +54,9 @@ void release_all_thrown() { while (release_thrown()) {} }
 
 // The desktop's own settings are not known, so this is a curve around the middle: contrast, brightness and gamma of the game, the player and the level.
 void send_brightness() {
-    constexpr addr kDirect = 0x85d208;
     constexpr float kHalf = 32767, kMost = 65535;
     static const float kPart = 1.0f / 255;
-    const auto product = [](uint32_t i) { return ref<float>(original::kPictureOfLevel + i * 4) * ref<float>(original::kPicture + i * 4) * ref<float>(kDirect + i * 4); };
+    const auto product = [](uint32_t i) { return ref<float>(original::kPictureOfLevel + i * 4) * ref<float>(original::kPicture + i * 4) * ref<float>(original::kPictureTuning + i * 4); };
     const float brighter = (product(0) - 1.0f) * kHalf, contrast = product(1), power = 1.0f / product(2);
     uint16_t curves[3][256];
     for (int32_t i = 0; i < 256; ++i) {
@@ -126,9 +125,23 @@ void set_picture(float brightness, float contrast, float gamma) {
     set(original::kPicture + 8, gamma);
     send_brightness();
 }
+void set_picture_curve(float brightness, float contrast, float gamma) {
+    set(original::kPictureTuning, brightness);
+    set(original::kPictureTuning + 4, contrast);
+    set(original::kPictureTuning + 8, gamma);
+    send_brightness();
+}
+void set_section(Camera* c, uint32_t i) {
+    c->section_550 = {guest::to_guest(&c->unknown_550[i])};
+    c->section_saturation = {guest::to_guest(&c->saturation[i])};
+    c->section_58c = {guest::to_guest(&c->unknown_58c[i])};
+    c->section_solid = {guest::to_guest(&c->solid[i])};
+    c->section_bloom = {guest::to_guest(&c->bloom[i])};
+    c->section = uint8_t(i);
+}
 void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, uint32_t argument) {
     if (!ref<uint32_t>(original::kPassesOn)) return;
-    const uint32_t mask = draw == original::kColourVolume ? 0xff : ~0x20u;
+    const uint32_t mask = draw == original::kDrawBloom ? 0xff : ~0x20u;
     for (uint32_t i = 0; i < 3; ++i) {
         if (!*reinterpret_cast<const uint32_t*>(static_cast<const char*>(list) + i * stride)) continue;
         ref<uint8_t>(original::kPictureFlags + 2) |= 4;
@@ -137,12 +150,7 @@ void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, 
         device::set_state(device::StencilFunction, 3);  // equal
         device::set_state(device::StencilMask, mask);
         for (const device::State s : {device::StencilFail, device::StencilZFail, device::StencilPass}) device::set_state(s, 1); // keep
-        c->section_550 = {guest::to_guest(&c->unknown_550[i])};
-        c->section_5ec = {guest::to_guest(&c->unknown_5ec[i])};
-        c->section_58c = {guest::to_guest(&c->unknown_58c[i])};
-        c->section_solid = {guest::to_guest(&c->solid[i])};
-        c->section_volumes = {guest::to_guest(&c->volumes[i])};
-        c->section = uint8_t(i);
+        set_section(c, i);
         original::cdecl_call<void>(draw, argument);
     }
     if (device::state(device::StencilEnable)) device::set_state(device::StencilEnable, 0);

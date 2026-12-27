@@ -295,7 +295,7 @@ MaterialSet* copy(const MaterialSet* from, uint32_t flags) {
     for (uint32_t i = from->count; i-- > 0;) {
         Material* m = materials(from)[i].get();
         const bool own = flags & MaterialsThemselves || m->flags & kChanges;
-        if (own) m = static_cast<Material*>(original::copy_material(m));
+        if (own) m = copy(m);
         materials(s)[i] = ptr_to(m);
         m->set = ptr_to(s);
         ++m->users;

@@ -113,7 +113,7 @@ void sort_groups(GraphicObject* o, uint32_t, uint32_t, uint32_t distance) {
     };
     const uint32_t bits = o->unknown_04[0];
     const bool first = bits & First, with_transparent = (bits & 0x38000) == 0x18000;
-    const bool goes_last = ptr<const Camera>(ref<addr>(original::kDrawnCamera))->draws_apart[o->unknown_178[1]];
+    const bool goes_last = ptr<const Camera>(ref<addr>(original::kDrawnCamera))->clears_depth[o->unknown_178[1]];
     const uint32_t near_first = first ? 0 : 0xffff - uint16_t(distance), mixed = goes_last ? Last : Mixed;
     const ObjectView& view = view_of(o);
     const Drawable* const d = ptr<const Drawable>(view.mesh->drawable);

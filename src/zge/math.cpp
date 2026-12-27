@@ -212,4 +212,9 @@ void mirror_x_axis(Matrix* to, const Matrix* from) {
     if (to != from) *to = *from;
     turn_round(to->row[0]);
 }
+void start_box(Box* b, const Vector* v) {
+    b->low.x = b->high.x = v->x;
+    b->low.y = b->high.y = v->y;
+    b->low.z = b->high.z = v->z;
+}
 } // namespace xmn::zge

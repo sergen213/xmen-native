@@ -1,12 +1,13 @@
 #pragma once
 // Cameras: what a picture shows and where it lands. A scene object of the kind Camera moves one; the main camera has none and draws.
+#include "zge/bloom.h"
 #include "zge/scene.h"
 
 namespace xmn::zge {
 struct Area { float x, y, width, height; };             // in picture points
 struct Camera {
     enum Kind : uint32_t { World = 0, Target = 1, Main = 2 };
-    enum Flag : uint32_t { Draws = 1, Moved = 0x80, NewLens = 0x100, NewFog = 0x200 };
+    enum Flag : uint32_t { Draws = 1, WithPictures = 4, Moved = 0x80, NewLens = 0x100, NewFog = 0x200 };
     enum Derived : uint32_t { View, InWorld, TurnBack, Heading }; // numbers of the matrices below
     uint8_t type;                                       // always 2
     uint8_t unknown_01[7];
@@ -34,12 +35,15 @@ struct Camera {
     struct { uint32_t used, data[13]; } solid[3];       // +4a8
     struct { uint32_t used, data[4]; } unknown_550[3];
     struct { uint32_t used, data[7]; } unknown_58c[3];
-    struct { uint32_t used, data[8]; } unknown_5ec[3];
-    struct { uint32_t used, data[4]; } volumes[3];      // +658
-    uint32_t unknown_694[44];
-    uint32_t draws_apart[3];                            // +744, by section: its objects wait for the last list; set while a bloom is drawn
+    Saturation saturation[3];                           // +5ec
+    SectionBloom bloom[3];                              // +658
+    uint32_t unknown_694[25];
+    struct Picture { uint32_t unknown_00[6]; addr picture; }; // picture: IDirect3DTexture9*
+    Ptr<Picture> pictures[5];                           // +6f8: what has been drawn; from the second on for the bloom, each blurred more
+    uint32_t unknown_70c[14];
+    uint32_t clears_depth[3];                           // +744, by section, while its bloom is set: its objects then wait for the last list
     uint8_t section, unknown_751[3];                    // that is drawn now, and its parts:
-    AnyPtr section_solid, section_58c, section_5ec, section_550, section_volumes;
+    AnyPtr section_solid, section_58c, section_saturation, section_550, section_bloom;
     uint32_t unknown_768[6];
 };
 static_assert(sizeof(Camera) == 0x780 && offsetof(Camera, near) == 0x40 && offsetof(Camera, matrices) == 0x80 && offsetof(Camera, derived) == 0x180);

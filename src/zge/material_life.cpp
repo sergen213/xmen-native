@@ -35,6 +35,28 @@ template <class Fits> Material* find(uint32_t name, uint32_t index, Fits fits) {
 }
 } // namespace
 
+int start_materials() {
+    constexpr uint32_t kKinds = 5, kNumbers = 6, kPerChunk = 0x680; // kNumbers: behind the pool, among them those of find()
+    constexpr addr kDeleteMaterial = 0x46c410, kDefaultMaterial = 0x4aaf628;
+    struct Chunk { char name[5]; addr read; };
+    static constexpr Chunk kChunks[kKinds] = {{"MATI", 0x6d6400}, {"MTL2", 0x46bf60}, {"MTLD", 0x46bfc0}, {"MTLS", 0x46c0a0}, {"MTLT", 0x46c150}};
+    std::memset(ptr(kPool), 0, (1 + kNumbers) * 4);
+    ref<uint32_t>(kStarted) = 1;
+    ref<Ptr<Pool>>(kPool) = ptr_to(create_pool(sizeof(Material), kPerChunk, 0, 0, kDeleteMaterial));
+    for (const Chunk& c : kChunks) {
+        uint32_t id;
+        std::memcpy(&id, c.name, sizeof id);
+        add_chunk_handler(id, c.read);
+    }
+    ref<uint32_t>(kUnknownState) = 1;
+    Material* const m = create_material();               // for what has none
+    ref<Ptr<Material>>(kDefaultMaterial) = ptr_to(m);
+    ++m->textures;
+    m->flags = uint16_t((m->flags & ~0x40u) | 0x20);
+    forget_material();
+    start_material_changes();
+    return 1;
+}
 int end_materials() {
     if (ref<uint32_t>(kStarted)) {
         ref<uint32_t>(kUnknownState) = 0;
@@ -124,6 +146,19 @@ void set_material_state(Material* m, uint32_t state, uint32_t value, uint8_t lay
     }
     m->look |= Material::ChooseKind;
     m->order &= 0xff000fff;
+}
+Material* copy(const Material* from) {
+    Material* const m = create_material();
+    if (!m) return nullptr;
+    std::memcpy(static_cast<void*>(m), from, sizeof *m);
+    m->users = 1;
+    m->values = {};
+    for (uint32_t i = 0; i < from->textures; ++i) if (Texture* const t = m->layers[i].texture.get()) ++t->users;
+    if (from->values) m->values = ptr_to(copy(from->values.get()));
+    if (from->changes) copy_changes(from, m);
+    restart_changes(const_cast<Material*>(from));
+    copy_matrices(from, m);
+    return m;
 }
 void set_haze_of_blend_2(float v) { ref<float>(0x85d214) = v; }
 void set_haze(float v) { ref<float>(0x85d218) = v; }

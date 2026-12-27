@@ -361,7 +361,7 @@ int release_emitter(Emitter* e) {
 Emitter* copy_emitter(const Emitter* from, uint32_t own_kind) {
     if (!from) return nullptr;
     const addr shown = ref<addr>(guest::to_guest(from) + 0x14);
-    void* const material = shown ? original::copy_material(ptr(shown)) : nullptr;
+    void* const material = shown ? copy(ptr<const Material>(shown)) : nullptr;
     auto* k = static_cast<EmitterKind*>(from->settings.get());
     if (own_kind) k = copy_kind(k);
     Emitter* const e = create_emitter(k, material);
