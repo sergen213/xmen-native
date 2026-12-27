@@ -35,14 +35,6 @@ void check_level(guest::Call& c) {
     log::error(log::Cat::Missions, "there is no playable level of the name given with -Level; the game starts with its menu");
     c.r.eax = 0;
 }
-// The developers' list of levels, which the menu shows after a game that was started with -Level. It also offers "Fes.Fes".
-void check_chosen_level(guest::Call& c) {
-    if (playable(c.r.eax)) return;
-    log::warn(log::Cat::Missions, "the front end of the console version cannot be started as a level; the list opens again");
-    guest::call(0x4cea00, {1});                   // enters the state menu once more: after a choice the list accepts no input
-    c.r.esp += 4;                                 // an argument that is already pushed
-    c.r.eip = 0x612e38;                           // the end of the function
-}
 // Before the character of a level is stored. 0x4da520 creates Wolverine, Nightcrawler or Iceman and takes an uninitialised pointer
 // for anything else, such as 9, when the data of the level name nobody.
 void check_character(guest::Call& c) {
@@ -76,7 +68,6 @@ void plan_guards(Plan& plan) {
     plan.operand(0x48fa16, "68c0ed4800", place_code("c20c00"));
     plan.before(0x47f6e1, "8b1d14a17a00", "size of the saved game", &check_save_size);
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
-    plan.before(0x612df6, "a3fcd98b00", "chosen level", &check_chosen_level);
     plan.call(0x449ec0, 0x4d7ee0, "end of the game", &end_game, 0);
     // DeleteFileA("Data.Dat") before the new one is written: without it the host replaces the file in one step, and a complete one exists always.
     plan.patch(0x47f5a4, "52ff1558a07a00", "90909090909090");

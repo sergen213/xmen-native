@@ -22,7 +22,6 @@ struct Cells {
     float material_rate;                          // replaces 0x4bdf174 in 0x43e0e6
     float detail_scale;                           // factor on the distance that chooses the level of detail
     float centre_shift;                           // of the interface, against the 600 units of the original
-    uint32_t zero;
     uint32_t subtitles[8];                        // stands in for the options of a profile; 0x14 films
 };
 Cells& cells();

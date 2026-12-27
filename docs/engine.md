@@ -279,7 +279,7 @@ executable that differs. Every value that instructions read now is a cell in gue
 |---|---|---|
 | 0x448c30 | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
 | 0x4cb0cc | an unknown level name, or `Fes.Fes`, becomes level 0, which starts the menu | level -1 would index tables (5); level 32 has no character (7) |
-| 0x612df6 | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
+| `menus::sidecar::FrontEnd` | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
 | 0x40cb10 | nothing is deleted from the scene when the program ends | objects of a heap that is gone (8) |
 | 0x4b7b0c, 0x4b7b15 | the film decoder always gets 640x480 as the largest picture | small windows (9) |
 | 0x449ec0 | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
@@ -290,8 +290,8 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
-| `menus::options()` | canvas in the shape of the window | `docs/camera-analysis.md` |
-| 0x60f0a3, 0x60f788, 0x60f346, 0x626c2e, 0x623d20, 0x42fbd1 | menus, mouse and start picture in a 4:3 area | the same |
+| `menus::options()` | canvas in the shape of the window; the front end in a 4:3 area | `docs/camera-analysis.md` |
+| 0x626c2e, 0x623d20, 0x42fbd1 | key page, mouse and start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
 | 0x4d85e0 | the film `intro` can be left out | setting |
 | 0x4d85bf and `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
