@@ -1,3 +1,4 @@
+#include "zge/level.h"
 #include "zge/renderer.h"
 #include "zge/material.h"
 #include "zge/camera.h"
@@ -93,7 +94,7 @@ int start_renderer() {
 int end_renderer() {
     ref<uint32_t>(original::kRendererState) &= ~1u;
     ref<uint32_t>(original::kDebugTextOn) = 0;
-    if (!original::end_scene_parts() || !end_emitters()) return 0;
+    if (!end_level_parts() || !end_emitters()) return 0;
     end_draw_lists();
     if (!end_lights()) return 0;
     if (ref<uint32_t>(original::kModelsReady + 4) & 1) {

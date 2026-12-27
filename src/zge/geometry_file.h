@@ -3,13 +3,18 @@
 #include "zge/geometry.h"
 
 namespace xmn::zge {
+struct LevelGrid;
 struct GeometryReading {                                 // what the handlers of the chunks hand to each other
-    uint32_t unknown_00[3];
+    uint32_t context;                                    // of a level
+    Ptr<LevelGrid> level;
+    Ptr<GraphicObject> object;                           // the last one
     Ptr<Geometry> geometry;
     Ptr<Detail> detail;
     Ptr<MeshUse> use;
     Ptr<Mesh> mesh;
-    uint32_t unknown_1c[5];
+    AnyPtr materials, other_materials;                   // of the whole level, by number; nothing is ever put into the second table
+    addr next_material;
+    uint32_t material_count, unknown_2c;
     AnyPtr table;
     uint32_t table_bytes;
     AnyPtr indices_8, indices_16;
