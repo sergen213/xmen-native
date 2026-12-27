@@ -29,6 +29,13 @@ inline constexpr auto is_valid_key = method<void(addr map, uint8_t* to, addr key
 inline constexpr auto value_of_key = method<addr(addr map, addr key)>(0x6d2780);
 inline constexpr auto insert_key = method<void(addr map, const char* key, addr value)>(0x6d27a0);
 inline constexpr auto remove_key = method<void(addr map, addr key)>(0x6d28d0);
+// What the game knows a body by. The second word is never set: 0x6fbab0 copies it from its stack.
+struct BodyProperty { uint32_t key, padding, value[2]; };
+struct BodyProperties { Ptr<BodyProperty> items; int32_t count; };
+inline void mark_property_padding(addr body) {
+    const auto& all = guest::ref<BodyProperties>(body + 0x44);
+    for (int32_t i = 0; i < all.count; ++i) port::garbage(&all.items.get()[i].padding, 4);
+}
 inline constexpr auto construct_capsule = method<addr(addr memory, const Vec* bottom, const Vec* top, float radius)>(0x6d7f40);
 inline constexpr auto construct_sphere = method<addr(addr memory, float radius)>(0x6d6670);
 inline constexpr auto remove_proxy_listener = method<void(addr proxy, addr*)>(0x710630);

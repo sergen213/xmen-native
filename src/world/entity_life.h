@@ -84,6 +84,7 @@ void move_by_hand(AIEntity*, float dt);
 
 // ---- entity_body.cpp
 void create_bone_bodies(AIEntity*);
+uint32_t bone_body_count(AIEntity*);
 void move_bone_bodies(AIEntity*, float dt);
 void set_ragdoll(AIEntity*, uint8_t on);
 void create_proxy(AIEntity*);

@@ -311,7 +311,11 @@ constexpr uint32_t kOpens = name_hash(0, "OpeningState"), kShoots = name_hash(0,
 constexpr uint32_t kStill = name_hash(0, "NormalState"), kBeginsToShake = 0xd3ef184, kShakes = 0xd2669c5;
 }
 FireSerpent* FireSerpent::construct(FireSerpent* e, const char* name, const void* source) {
-    construct_entity(e, name, source);
+    const port::AlignedFrame frame(16, 0x20);
+    {
+        const port::Deeper deeper(frame.depth(8));         // the bodies of its bones keep words from the stack
+        construct_entity(e, name, source);
+    }
     set_enemy_tables(e, old::kSerpentTables);
     e->shake_time = 0;
     e->skeleton = old::skeleton_of(guest::to_guest(static_cast<zge::Entity*>(static_cast<void*>(e))->get_scene_object()));
@@ -340,7 +344,7 @@ FireSerpent* FireSerpent::construct(FireSerpent* e, const char* name, const void
     e->state = kOpens;
     Local<Vec> size;
     size->x = size->y = size->z = 2;
-    port::call_at_depth(port::AlignedFrame(16, 0x20).depth(16)); // the fourth words of the box are what lies on the stack
+    port::call_at_depth(frame.depth(12));                  // so do the fourth words of the box
     old::follow_with_box(e->skeleton, &*size, 0x1e);
     return e;
 }
