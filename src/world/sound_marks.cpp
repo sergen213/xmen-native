@@ -1,3 +1,5 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/sound_marks.h"
 #include "world/original.h"
 #include "zge/animation.h"
@@ -10,7 +12,7 @@ void load_sound(const zge::AnimationEvent* mark, uint32_t field) {
     auto* const at = static_cast<uint32_t*>(zge::event_field(mark, field, nullptr));
     if (!at || !*at) return;
     const uint32_t name = *at;
-    auto* const sound = guest::ptr<Sound>(old::allocate_sound(sizeof(Sound)));
+    auto* const sound = guest::ptr<Sound>(allocate_sound(sizeof(Sound)));
     if (sound) old::construct_speech_sound(guest::to_guest(sound), 0);
     *at = guest::to_guest(sound);
     old::name_sound(sound, name, 1, 1);

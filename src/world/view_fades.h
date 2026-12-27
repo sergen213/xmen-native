@@ -28,19 +28,24 @@ struct HeroFade {                                          // 0 to 255
 static_assert(sizeof(ViewAngle) == 0x1c && sizeof(HeroFade) == 0x20);
 void set_view_angle(void* camera, float degrees);
 uint8_t set_colour_byte(uint32_t, uint8_t* colours, uint8_t value, uint32_t index); // the old one
-struct FadeHeroEvent {                                     // of a scene: DirectObjAlphaEvent
+struct SceneEvent {                                        // a step of a scene
     addr table;
     uint32_t unknown_04[4], key;                           // key: `name`, or the frame if it has none
     float frame;
     uint32_t name;
-    addr track;
+    addr track;                                            // whose object it deals with
+
+    void prepare(addr track, float frame, uint32_t name, addr table);
+    void prepare_without_name(addr track, float frame, addr table);
+};
+struct FadeHeroEvent : SceneEvent {                        // DirectObjAlphaEvent
+    static constexpr addr kPool = 0x8bd824, kTable = 0x7ab2e8;
     float seconds, goal;
 
     static FadeHeroEvent* construct(FadeHeroEvent*, addr track, float frame, uint32_t name, float goal, float seconds);
     static FadeHeroEvent* read(addr track, zge::XmlDocument*);
-    static FadeHeroEvent* destroy(FadeHeroEvent*, uint32_t with_memory);
 };
-static_assert(sizeof(FadeHeroEvent) == 0x2c && offsetof(FadeHeroEvent, frame) == 0x18);
+static_assert(sizeof(FadeHeroEvent) == 0x2c && offsetof(SceneEvent, frame) == 0x18);
 void fade_hero(FadeHeroEvent*, uint32_t);                  // DirectObjAlphaEvent
 void pass_reset_to_camera(void* behavior);
 void destruct_camera_behavior(void* behavior);             // and those that work for it

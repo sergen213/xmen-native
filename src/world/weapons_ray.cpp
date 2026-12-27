@@ -1,3 +1,5 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/setters.h"
 #include "world/anim_object.h"
 #include "world/aiming.h"
@@ -57,7 +59,7 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
         const addr ground = original::owner_of(h.body);
         if (!ground) continue;
         Local<uint32_t> number;
-        found->material = original::ground_kind(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? original::material_of_kind(*number) : 0;
+        found->material = original::ground_kind(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? material_of_kind(*number) : 0;
         return true;
     }
     return false;

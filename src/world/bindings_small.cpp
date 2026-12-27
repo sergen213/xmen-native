@@ -13,6 +13,7 @@
 #include "world/loaders.h"
 #include "world/movement.h"
 #include "world/rays.h"
+#include "world/scene_events.h"
 #include "world/physics_original.h"
 #include "world/sound_marks.h"
 #include "world/spline_camera.h"
@@ -106,7 +107,7 @@ addr* destroy_trigger_shape(addr* shape, uint32_t with_memory) {
 constexpr port::Binding kSmall[] = {
     method<&FadeHeroEvent::construct>(0x4cb260, "world::FadeHeroEvent::construct"),
     function<&FadeHeroEvent::read>(0x4cb370, "world::FadeHeroEvent::read"),
-    method<&FadeHeroEvent::destroy>(0x4cb440, "world::FadeHeroEvent::destroy"),
+    method<&destroy_event<FadeHeroEvent>>(0x4cb440, "world::FadeHeroEvent::destroy"),
     method<&Movement::place_at>(0x4cbf10, "world::Movement::place_at"),
     method<&SoundLoop::change>(0x4d22e0, "world::SoundLoop::change"),
     function<&hook_allocate>(0x4d7cc0, "world::hook_allocate"),
@@ -225,6 +226,56 @@ constexpr port::Binding kSmall[] = {
     method<&ignore>(0x564780, "world::ignore"),
     method<&is_healthy>(0x567fc0, "world::is_healthy"),
 };
+constexpr port::Binding kEvents[] = {
+    method<&IceShaderEvent::construct>(0x5e8500, "world::IceShaderEvent::construct"),
+    function<&IceShaderEvent::read>(0x5e8720, "world::IceShaderEvent::read"),
+    method<&destroy_event<IceShaderEvent>>(0x5e88c0, "world::IceShaderEvent::destroy"),
+    method<&FlushObjectivesEvent::construct>(0x5e88e0, "world::FlushObjectivesEvent::construct"),
+    method<&FlushObjectivesEvent::fire>(0x5e8930, "world::FlushObjectivesEvent::fire"),
+    function<&FlushObjectivesEvent::read>(0x5e8960, "world::FlushObjectivesEvent::read"),
+    method<&destroy_event<FlushObjectivesEvent>>(0x5e89f0, "world::FlushObjectivesEvent::destroy"),
+    method<&PlayCutSceneEvent::construct>(0x5e8a10, "world::PlayCutSceneEvent::construct"),
+    method<&FadeCutSceneEvent::construct>(0x5e8ad0, "world::FadeCutSceneEvent::construct"),
+    method<&PlayCutSceneEvent::fire>(0x5e8b30, "world::PlayCutSceneEvent::fire"),
+    method<&FadeCutSceneEvent::fire>(0x5e8be0, "world::FadeCutSceneEvent::fire"),
+    function<&PlayCutSceneEvent::read>(0x5e8c10, "world::PlayCutSceneEvent::read"),
+    function<&FadeCutSceneEvent::read>(0x5e8d80, "world::FadeCutSceneEvent::read"),
+    method<&destroy_event<PlayCutSceneEvent>>(0x5e8e20, "world::PlayCutSceneEvent::destroy"),
+    method<&destroy_event<FadeCutSceneEvent>>(0x5e8e40, "world::FadeCutSceneEvent::destroy"),
+    method<&SetSoundEvent::construct>(0x5e8e60, "world::SetSoundEvent::construct"),
+    method<&SetSoundEvent::fire>(0x5e8f10, "world::SetSoundEvent::fire"),
+    function<&SetSoundEvent::read>(0x5e9040, "world::SetSoundEvent::read"),
+    method<&SetSoundEvent::destroy>(0x5e91a0, "world::SetSoundEvent::destroy"),
+    method<&ColorInstructionEvent::fire>(0x5e9870, "world::ColorInstructionEvent::fire"),
+    method<&ExecuteColorEvent::fire>(0x5e9880, "world::ExecuteColorEvent::fire"),
+    method<&StopColorEvent::fire>(0x5e98a0, "world::StopColorEvent::fire"),
+    method<&LockColorEvent::fire>(0x5e98d0, "world::LockColorEvent::fire"),
+    method<&ColorSettingEvent::construct>(0x5e98f0, "world::ColorSettingEvent::construct"),
+    method<&ColorSettingEvent::fire>(0x5e9960, "world::ColorSettingEvent::fire"),
+    method<&ColorInstructionEvent::construct>(0x5e9a80, "world::ColorInstructionEvent::construct"),
+    method<&StopColorEvent::construct>(0x5e9af0, "world::StopColorEvent::construct"),
+    method<&LockColorEvent::construct>(0x5e9b50, "world::LockColorEvent::construct"),
+    function<&ColorSettingEvent::read>(0x5e9bb0, "world::ColorSettingEvent::read"),
+    function<&ColorInstructionEvent::read>(0x5e9d00, "world::ColorInstructionEvent::read"),
+    function<&ExecuteColorEvent::read>(0x5e9e60, "world::ExecuteColorEvent::read"),
+    function<&StopColorEvent::read>(0x5e9f30, "world::StopColorEvent::read"),
+    function<&LockColorEvent::read>(0x5ea030, "world::LockColorEvent::read"),
+    method<&destroy_event<ColorSettingEvent>>(0x5ea0d0, "world::ColorSettingEvent::destroy"),
+    method<&destroy_event<ColorInstructionEvent>>(0x5ea0f0, "world::ColorInstructionEvent::destroy"),
+    method<&destroy_event<ExecuteColorEvent>>(0x5ea110, "world::ExecuteColorEvent::destroy"),
+    method<&destroy_event<StopColorEvent>>(0x5ea130, "world::StopColorEvent::destroy"),
+    method<&destroy_event<LockColorEvent>>(0x5ea150, "world::LockColorEvent::destroy"),
+    method<&SendMessageEvent::fire>(0x5ea170, "world::SendMessageEvent::fire"),
+    method<&SendMessageEvent::construct>(0x5ea1b0, "world::SendMessageEvent::construct"),
+    function<&SendMessageEvent::read>(0x5ea220, "world::SendMessageEvent::read"),
+    method<&destroy_event<SendMessageEvent>>(0x5ea2f0, "world::SendMessageEvent::destroy"),
+    method<&SetEmitEvent::fire>(0x5ea310, "world::SetEmitEvent::fire"),
+    function<&SetEmitEvent::read>(0x5ea350, "world::SetEmitEvent::read"),
+    method<&destroy_event<SetEmitEvent>>(0x5ea3e0, "world::SetEmitEvent::destroy"),
+    method<&SetVisibleEvent::fire>(0x5ea400, "world::SetVisibleEvent::fire"),
+    function<&SetVisibleEvent::read>(0x5ea450, "world::SetVisibleEvent::read"),
+    method<&destroy_event<SetVisibleEvent>>(0x5ea500, "world::SetVisibleEvent::destroy"),
+};
 }
-std::vector<std::span<const port::Binding>> small_bindings() { return {kSmall}; }
+std::vector<std::span<const port::Binding>> small_bindings() { return {kSmall, kEvents}; }
 } // namespace xmn::world

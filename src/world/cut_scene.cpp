@@ -1,3 +1,6 @@
+#include "world/music.h"
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/sound_marks.h"
 #include "world/view_fades.h"
 #include "world/pads.h"
@@ -26,13 +29,13 @@ void send(uint32_t message, void* data) { old::send_to_all(old::named_objects(),
 void* hero() { return old::player_character(0); }
 void set_volumes(float to) {
     const int32_t on = to != 0;
-    old::fade_music(to, on, -1.0f);
-    old::fade_sounds(to, on, -1.0f);
+    fade_effects(to, on, -1.0f);
+    fade_scene_speech(to, on, -1.0f);
 }
 void set_volumes_sounds_first(float to) {
     const int32_t on = to != 0;
-    old::fade_sounds(to, on, -1.0f);
-    old::fade_music(to, on, -1.0f);
+    fade_scene_speech(to, on, -1.0f);
+    fade_effects(to, on, -1.0f);
 }
 void start_director(addr definition) {
     CutScene& s = scene();
@@ -72,7 +75,7 @@ void show_scene_figures(uint32_t on) {
 }
 void quieten_for_cut_scene() {
     scene().is_quiet = 1;
-    old::pause_voices(1);
+    pause_music(1);
     set_volumes(0);
 }
 int step_during_scene(addr component, float* dt) {
@@ -156,19 +159,19 @@ int begin_cut_scene() {
     auto* const lens = guest::ptr<zge::Camera>(old::skeleton_of(figure()));
     old::saved_camera_angle() = int16_t(zge::angle(lens)) * x87(kDegreesPerStep);
     old::hide_radar();
-    addr* const ears = old::ears_of_pad(0);
+    addr* const ears = ears_of_pad(0)->objects;
     s.ears[0] = ears[1];
     s.ears[1] = ears[0];
     s.ears[2] = ears[2];
     ears[1] = figure();
     ears[0] = figure();
     ears[2] = figure();
-    old::pause_voices(1);
+    pause_music(1);
     if (s.fade_in > 0) {
         s.fading = CutScene::FadesIn;
         set_volumes(0);
         blacken(1);
-    } else old::pause_music(1, 0, 0);
+    } else stop_files(1, 0, 0);
     if (old::hero_kind() == 0) {
         // The claws of Wolverine make no noise any more.
         if (const addr wolverine = guest::to_guest(old::dynamic_cast_to(hero(), 0, old::kCharacterType, old::kWolverineType, 0))) {
@@ -195,11 +198,11 @@ void show_cut_scene() {
 void update_cut_scene(float dt) {
     CutScene& s = scene();
     if (s.fading == CutScene::FadesIn && !s.director) {
-        if (old::sounds_fade() || old::music_fades()) return;
-        old::pause_music(1, 0, 0);
-        old::pause_voices(0);
+        if (scene_speech_fades() || effects_fade()) return;
+        stop_files(1, 0, 0);
+        pause_music(0);
         set_volumes_sounds_first(1);
-        old::update_sounds(0.00999999978f);
+        update_sounds(0.00999999978f);
         show_cut_scene();
         const float time = s.fade_in * x87(1000);
         set(s.menu.get(), t::kFadeInTimeProperty, time);
@@ -245,7 +248,7 @@ void update_cut_scene(float dt) {
         is_over = false;                                   // in this step only the sounds begin to fade
         if (!s.is_quiet) return;
     }
-    if (old::music_fades() || old::sounds_fade() || !is_over) return;
+    if (effects_fade() || scene_speech_fades() || !is_over) return;
     if (!another) {
         if (s.level_ends) {
             ObjectiveManager::darken(static_cast<ObjectiveManager*>(old::objective_manager()), 1);
@@ -294,9 +297,9 @@ void end_cut_scene() {
     steps.items = {};
     steps.count = 0;
     if (s.is_quiet) {
-        old::pause_music(1, 0, s.was_skipped);
+        stop_files(1, 0, s.was_skipped);
         set_volumes(1);
-        old::pause_voices(0);
+        pause_music(0);
         s.is_quiet = 0;
         if (s.was_skipped) {
             end_subtitles();
@@ -337,7 +340,7 @@ void end_cut_scene() {
         old::delete_effect(s.director);
         s.director = 0;
     }
-    addr* const ears = old::ears_of_pad(0);
+    addr* const ears = ears_of_pad(0)->objects;
     ears[1] = s.ears[0];
     ears[0] = s.ears[1];
     ears[2] = s.ears[2];

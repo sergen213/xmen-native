@@ -1,3 +1,5 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/pads.h"
@@ -142,14 +144,14 @@ int begin_halt() {
     old::speed_before_halt() = old::effect_speed();
     old::stop_physics();
     set_speeds(0);
-    old::fade_music(0, 1, -1.0f);
+    fade_effects(0, 1, -1.0f);
     return 1;
 }
 void end_halt() {
     old::pads()[0].flags |= 0x15;
     old::go_on_with_physics();
     set_speeds(old::speed_before_halt());
-    old::fade_music(1, 1, -1.0f);
+    fade_effects(1, 1, -1.0f);
 }
 int step_halt(float dt) {
     if (old::controller_is_missing() && objectives()->fade_is_over) {

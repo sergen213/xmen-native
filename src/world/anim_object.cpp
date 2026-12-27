@@ -1,3 +1,5 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/sound_sets.h"
 #include "world/anim_object.h"
 #include "world/entity.h"
@@ -113,7 +115,7 @@ void* named_voice(void* sound, uint32_t name, uint32_t otherwise) {
 }
 uint32_t material_of_ground(addr ground, uint32_t part) {
     port::Temporary<uint32_t> kind;
-    return old::material_of_kind(old::ground_kind(ground, part, &*kind) ? *kind : 0);
+    return material_of_kind(old::ground_kind(ground, part, &*kind) ? *kind : 0);
 }
 uint32_t sound_mark(const AnimationMark* mark, const Vec* where, uint32_t unknown, uint32_t voice, uint32_t name, addr to) {
     if (const addr sound = field(mark, name)) play_mark(sound, where, unknown, voice, to);
@@ -126,7 +128,7 @@ uint32_t step_mark(const AnimationMark* mark, const Vec* where, uint32_t unknown
     addr sound = field(mark, kStepSounds);
     if (!sound || !ground) return 1;
     const addr list = guest::ref<addr>(sound);
-    if ((guest::ref<uint8_t>(sound + 4) & 7) == 4 && list) sound = guest::to_guest(named_voice(guest::ptr(list), ground, old::material_of_kind(0)));
+    if ((guest::ref<uint8_t>(sound + 4) & 7) == 4 && list) sound = guest::to_guest(named_voice(guest::ptr(list), ground, material_of_kind(0)));
     if (!sound) return 1;
     play_mark(sound, where, unknown, voice, to);
     old::step_was_heard(where, ground, voice);

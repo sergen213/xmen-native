@@ -1,3 +1,5 @@
+#include "world/sound_files.h"
+#include "world/sound_program.h"
 #include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/character_proxy.h"
@@ -20,7 +22,7 @@ bool reads_files(uint32_t mode) { return int32_t(mode) >= 0 && (mode <= Mode::Cu
 void delete_object(addr object) { if (object) port::virtual_call<void>(guest::ptr(object), 0, 1); }
 void end_what_a_mode_leaves() {
     if (int32_t(mode()) >= 0 && mode() <= Mode::CutScene) {
-        old::forget_sounds_of_mode();
+        forget_sounds_of_mode();
         reset_subtitles();
     }
     old::end_all_scenes();
@@ -47,12 +49,11 @@ void begin_reading(uint32_t mode) {
     LoaderManager* const files = LoaderManager::create();
     auto* const xml = guest::ptr<GameXmlLoader>(old::xml_loader_place());
     LoaderManager::join(files, xml ? reinterpret_cast<Loader*>(xml->loader) : nullptr);
-    old::load_sounds_of_mode();
+    load_sounds_of_mode();
     old::start_script_scope();
     create_effect_loaders();
     create_subtitle_loader();
-    addr* const ears = old::new_ears_of_pad(0);
-    *ears = port::virtual_call<addr>(guest::ptr(old::camera()), 6);
+    new_ears_of_pad(0)->objects[0] = port::virtual_call<addr>(guest::ptr(old::camera()), 6);
 }
 void end_reading(uint32_t mode) {
     old::program_reads_files() = 0;
@@ -61,9 +62,9 @@ void end_reading(uint32_t mode) {
     delete_effect_loaders();
     GameXmlLoader::end();
     LoaderManager::end();
-    old::finish_sounds_of_mode();
+    finish_sounds_of_mode();
     delete_subtitle_loader();
-    reinterpret_cast<uint8_t*>(old::ears_of_pad(0))[0x29] |= 2;
+    reinterpret_cast<uint8_t*>(ears_of_pad(0))[0x29] |= 2;
 }
 void change_mode(uint32_t to) {
     if (end_mode()) old::end_draw_heap();
@@ -111,7 +112,7 @@ int step_program(float dt) {
     const auto step = old::plain<int(float)>(old::program_modes()[mode()].step);
     if (mode() == Mode::FirstPicture) return step(dt);
     if (mode() != Mode::Movie) {
-        old::update_sounds(dt);
+        update_sounds(dt);
         update_subtitles(dt);
     }
     const int result = step(dt);
@@ -199,7 +200,7 @@ void start_program(uint32_t count, addr words) {
     old::start_front_end();
     old::load_tuning(tuning_table(), text::kTuningFile, nullptr);
     prepare_pads();
-    old::start_sounds();
+    start_sounds();
     make_subtitle_lines();
     old::start_effect_pictures();
     old::frame_call_of_program() = old::add_frame_call(kPictureOrder, old::kUpdateEffectPictures, 0, kPictureKinds, old::kCoreFile, kLine);
@@ -248,7 +249,7 @@ void end_program() {
         old::program_text() = {};
     }
     forget_subtitle_lines();
-    old::end_sound_program();
+    end_sound_program();
     old::end_gui();
     old::end_hero_values();
     old::end_scene_effects();

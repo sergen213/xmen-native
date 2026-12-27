@@ -240,7 +240,6 @@ inline constexpr auto add_scaled = plain<void(Vec* to, const Vec* from, const Ve
 // ---- weapons
 inline constexpr addr kRayWeaponTable = 0x7bcc9c;
 inline constexpr auto ground_kind = plain<int(addr ground, uint32_t part, uint32_t* to)>(0x4dc070);
-inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
 inline constexpr auto set_slot_strength = method<void(addr slot, float)>(0x60a360);
 inline constexpr auto start_flying_sound = method<void(void*, addr sound, const Vec* from, int)>(0x609a80);
 inline constexpr auto start_flying_sound_at = method<void(void*, addr sound, const Vec* from)>(0x6072b0);
@@ -520,14 +519,6 @@ inline void* radar_display() { return guest::ptr(guest::ref<addr>(0x8ddb34)); }
 inline constexpr addr kSceneAngleChanges = 0x5c17f0, kSceneBlurChanges = 0x5c1860, kStepDuringScene = 0x4d1ce0, kAnimatedCameraTable = 0x7ac33c, kNullCameraTable = 0x7abff4;
 inline constexpr auto gui_property = method<void*(Gui*, const char* path)>(0x4338d0);
 inline constexpr auto gui_event = method<uint8_t(Gui*, int32_t event)>(0x433c10);
-inline constexpr auto pause_voices = plain<void(int)>(0x602530);
-inline constexpr auto fade_music = plain<void(float to, int, float seconds)>(0x5ff6e0);
-inline constexpr auto fade_sounds = plain<void(float to, int, float seconds)>(0x5ff920);
-inline constexpr auto sounds_fade = plain<bool()>(0x5ff9c0);
-inline constexpr auto music_fades = plain<bool()>(0x5ff780);
-inline constexpr auto update_sounds = plain<void(float dt)>(0x5ffbe0);
-inline constexpr auto pause_music = plain<void(int, int, int)>(0x600b20);
-inline constexpr auto ears_of_pad = plain<addr*(uint32_t pad)>(0x5ff5d0);
 inline constexpr auto finish_director = method<void(void*)>(0x43de70);
 inline constexpr auto leave_camera = method<void(void*)>(0x5c13b0);
 inline constexpr auto reset_camera = method<void(void*)>(0x5c2cf0);
@@ -951,15 +942,12 @@ inline constexpr auto show_text_for = plain<int(int, const char* text, uint32_t 
 inline constexpr auto unlock_next_level = plain<void()>(0x4df890);
 inline constexpr auto set_mission_won = plain<void(uint32_t)>(0x611e20);
 inline constexpr auto send_to_all = method<void(addr objects, uint32_t message, void* data)>(0x43ae50);
-inline constexpr auto end_music = plain<void(int, int, float)>(0x5ff880);
-inline constexpr auto end_sounds = plain<void(int, int, float)>(0x5ff6e0);
 inline constexpr auto set_speed_of_game = plain<void(float)>(0x4d7f50);
 inline constexpr auto show_result = plain<void(uint32_t lost)>(0x61a4f0);
 inline addr result_display() { return guest::ref<addr>(0x8ddb44); }
 inline uint32_t answer_of_player() { return guest::ref<uint32_t>(result_display() + 0x2c); }
 inline constexpr auto close_result = method<void(addr display)>(0x619d90);
 inline constexpr auto close_victory = plain<void()>(0x617970);
-inline constexpr auto somebody_speaks = plain<bool()>(0x602500);
 inline constexpr port::Original<addr()> kInputOfMenu = plain<addr()>(0x4d30e0);
 template <class T> T* input_of_menu() { return guest::ptr<T>(kInputOfMenu()); }
 inline constexpr auto show_all_objectives = method<void(void* manager)>(0x502b60);
@@ -1006,7 +994,6 @@ inline constexpr auto attach_sound = method<void(void*, void* entity)>(0x60aed0)
 inline constexpr auto name_sound = method<void(void* sound, uint32_t name, int, int)>(0x60abf0);
 inline constexpr auto sound_is_ready = method<int(void* sound)>(0x60a5c0);
 inline constexpr auto stop_point_sound = method<void(void*)>(0x504d60);
-inline constexpr auto nearest_listener = plain<addr(const Vec* place, float* distance)>(0x6011e0);
 inline constexpr auto place_of_listener = plain<const Vec*(uint32_t number)>(0x4657a0);
 inline constexpr auto set_slot_volume = method<void(addr slot, float)>(0x60a300);
 // ---- things that move and break, curtains, buttons, emitters
@@ -1240,11 +1227,9 @@ inline uint32_t& language_of_program() { return guest::ref<uint32_t>(0x8bdd5c); 
 inline float& time_of_first_picture() { return guest::ref<float>(0x8bdd60); }
 inline constexpr auto language = plain<uint32_t()>(0x6d6400);
 inline constexpr auto start_script_scope = plain<void()>(0x409f10), end_script_scope = plain<void()>(0x409f80);
-inline constexpr auto load_sounds_of_mode = plain<void()>(0x5ffea0), finish_sounds_of_mode = plain<void()>(0x5ff330), forget_sounds_of_mode = plain<void()>(0x600270);
-inline constexpr auto new_ears_of_pad = plain<addr*(uint32_t pad)>(0x5ff560);
 inline constexpr auto end_all_scenes = plain<void()>(0x5e4af0), forget_scene = plain<void()>(0x424dc0), release_class_pools = plain<void()>(0x409960);
 inline constexpr auto end_players = plain<void()>(0x4013d0), end_animation_scripts = plain<void()>(0x423a30), end_scene_effects = plain<void()>(0x4231b0);
-inline constexpr auto end_sound_program = plain<void()>(0x5ff540), end_gui = plain<void()>(0x61b930), end_hero_values = plain<void()>(0x5fec70), end_effect_pictures = plain<void()>(0x41fad0);
+inline constexpr auto end_gui = plain<void()>(0x61b930), end_hero_values = plain<void()>(0x5fec70), end_effect_pictures = plain<void()>(0x41fad0);
 inline constexpr auto remove_frame_call = plain<void(addr)>(0x422ea0);
 inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, addr context, uint32_t kinds, addr file, uint32_t line)>(0x422e50);
 inline constexpr addr kUpdateEffectPictures = 0x4cdde0, kCoreFile = 0x7abb20;
@@ -1252,7 +1237,7 @@ inline constexpr auto update_effect_pictures = plain<void(float)>(0x420010);
 inline constexpr auto exchange_default_mode = plain<uint32_t(uint32_t)>(0x42d880);
 inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0), start_players = plain<void()>(0x4012a0), start_design_readers = plain<void()>(0x4256f0);
 inline constexpr auto read_effect_chunks = plain<int()>(0x42d070), read_material_chunks = plain<int()>(0x42be40);
-inline constexpr auto start_hero_values = plain<void()>(0x5fed30), start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_sounds = plain<void()>(0x5ffb00), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
+inline constexpr auto start_hero_values = plain<void()>(0x5fed30), start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
 inline constexpr auto load_tuning = method<int(void* table, const char* path, uint32_t*)>(0x426d60);
 inline void* tuning_of_program() { return guest::ptr(0x8bddb0); }
 inline uint32_t& tuning_is_made() { return guest::ref<uint32_t>(0x8c05b8); }
@@ -1371,11 +1356,9 @@ inline uint8_t* logged_steps() { return guest::ptr<uint8_t>(0x8c191c); }
 inline constexpr auto write_file = plain<uint32_t(void*, const void*, uint32_t bytes, addr done)>(0x406a40);
 
 // ---- small things
-inline constexpr addr kFadeHeroEventTable = 0x7ab2e8, kSceneEventTable = 0x7ab2c8, kFunctionTable = 0x7b874c, kGlobalsTable = 0x7b88cc;
-inline Pool& fade_hero_events() { return guest::ref<Pool>(0x8bd824); }
+inline constexpr addr kSceneEventTable = 0x7ab2c8, kFunctionTable = 0x7b874c, kGlobalsTable = 0x7b88cc;
 inline Ptr<zge::Pool>& function_memory() { return guest::ref<Ptr<zge::Pool>>(0x8ca954); }
 inline Ptr<Globals>& created_globals() { return guest::ref<Ptr<Globals>>(0x8ca960); }
-inline constexpr auto allocate_sound = plain<addr(uint32_t bytes)>(0x5ff0c0);
 inline constexpr auto update_sound_loop = method<void(void*, addr settings, float, const Vec* place, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x608460);
 inline constexpr auto parts_of_model = plain<addr(addr model)>(0x45b750);
 inline constexpr auto move_emitter = plain<void(addr emitter, const Matrix*)>(0x4416f0);
@@ -1393,6 +1376,18 @@ inline constexpr auto add_area_to_spawner = method<uint8_t(void* spawner, void* 
 inline constexpr addr kRagdollDeathTable = 0x7bc588;
 inline float ragdoll_fade_time() { return guest::ref<float>(0x8cccc0); }
 inline float ragdoll_duration() { return guest::ref<float>(0x8ccca8); }
+
+// ---- events of scenes
+inline constexpr auto object_of_scene = method<addr(addr scene, void* event, uint32_t name)>(0x5e4b30);
+inline constexpr addr kPointSoundType = 0x826b40;
+inline constexpr auto end_source = method<void(addr source)>(0x4f8560);
+inline constexpr auto add_color_set = plain<void(const void* set)>(0x5b1f90), add_color_effect = plain<void(const void* instruction)>(0x5b2030);
+inline constexpr auto start_color_effect = plain<void(uint32_t name)>(0x5b1eb0);
+inline constexpr auto change_color_effect = plain<void(uint32_t name, uint32_t setting, float seconds, uint32_t next)>(0x5b1ef0);
+inline uint32_t& colors_are_locked() { return guest::ref<uint32_t>(0x8d84d0); }
+inline constexpr auto construct_emit_event = method<void(void*, addr track, float frame, uint32_t name, uint32_t on)>(0x4790f0);
+inline constexpr auto construct_visible_event = method<void(void*, addr track, float frame, uint32_t name, uint32_t on, uint32_t part)>(0x4792a0);
+inline constexpr auto fire_emit_event = method<void(void*, addr scene)>(0x479270), fire_visible_event = method<void(void*, addr scene)>(0x479420);
 } // namespace original
 
 namespace text {

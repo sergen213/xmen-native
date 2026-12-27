@@ -522,7 +522,8 @@ int create_enemy(Spawner* s, uint32_t class_name) {
     const uint32_t sight = old::byte_property(from, Bytes, 0x54), animation = old::number_property(from, Numbers, 0x58);
     if (!d->spawns_quietly || animation) {
         PlayTask* const task = new_task<PlayTask>();
-        std::memset(static_cast<void*>(static_cast<TaskData*>(task) + 1), 0, sizeof(PlayTask) - sizeof(TaskData));
+        std::memset(&task->animation, 0, offsetof(PlayTask, place) - offsetof(PlayTask, animation));
+        task->place.x = 0;                                 // sic: the rest of the place stays unset, nothing reads it here
         task->animation = animation;
         add_task(e->tasks.get(), Task(0x1e), task);
         Ptr<PlayTask> mine = to_ptr(task);
