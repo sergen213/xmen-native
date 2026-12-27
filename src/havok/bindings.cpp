@@ -30,7 +30,12 @@ bool g_compare = false, g_doubt = false, g_asking = false; // doubt: Jolt answer
                                                            // the comparison itself, which Havok alone answers
 
 // ---- rays
-std::vector<Hit> ray_hits(addr world, const Ray& ray) { return twin().world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter)); }
+bool sooner(const Hit& a, const Hit& b);
+std::vector<Hit> ray_hits(addr world, const Ray& ray) {
+    auto hits = twin().world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter));
+    std::ranges::stable_sort(hits, [](const Hit& x, const Hit& y) { return sooner(x, y); });
+    return hits;
+}
 void cast_ray(guest::Call& c) {
     const addr world = c.r.ecx, question = c.args[0];
     const Ray& ray = ref<Ray>(question);
@@ -72,8 +77,13 @@ bool may_answer(const Question& q, physics::BodyId id) {
     const addr other = twin().collidable(id);
     return other != q.asker && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
 }
-void sort_as_havok(const Question& q, auto& found) {       // stays as it is for a question to the whole world
-    if (q.phantom) std::ranges::stable_sort(found, [&](const auto& x, const auto& y) {
+// Two things at the same distance, such as two enemies in one blow: by their address in the game, not by Jolt's numbers, which depend on when it was asked.
+bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && twin().collidable(x) < twin().collidable(y); }
+bool sooner(const Hit& a, const Hit& b) { return sooner(a.fraction, a.body, b.fraction, b.body); }
+bool sooner(const Near& a, const Near& b) { return sooner(a.distance, a.body, b.distance, b.body); }
+void sort_as_havok(const Question& q, auto& found) {
+    if (!q.phantom) std::ranges::stable_sort(found, [](const auto& x, const auto& y) { return sooner(x, y); });
+    else std::ranges::stable_sort(found, [&](const auto& x, const auto& y) {
         return x.body != y.body && place_in_list(q.phantom, twin().collidable(x.body), q.stride) > place_in_list(q.phantom, twin().collidable(y.body), q.stride);
     });
 }
