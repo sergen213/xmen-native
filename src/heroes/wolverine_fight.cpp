@@ -32,7 +32,6 @@ void set(Vector& v, x87 x, x87 y, x87 z) {
     v.z = float(z);
 }
 uint32_t attack_sound(const uint8_t* attack) { return attack ? guest::ref<uint32_t>(guest::to_guest(attack) + 0x40) : 0; }
-uint8_t* attack_sounds(Wolverine* w) { return guest::ref<Ptr<uint8_t>>(guest::to_guest(w) + 0xd68).get(); }
 struct FighterDefinition {
     uint8_t unknown_000[0x78], unknown_78, unknown_79[0x7e3];
     uint32_t shows_hits, light_hit, medium_hit, heavy_hit;
@@ -208,7 +207,7 @@ bool Wolverine::blocks(Fighter* fighter) {
     return true;
 }
 void Wolverine::play_hit(const Contact& c, Fighter* fighter, uint32_t sounds_of_hit, uint32_t which, uint32_t shows) {
-    const StackObject<original::SoundRequest> r;
+    const StackObject<SoundRequest> r;
     r->sounds = sounds_of_hit;
     r->place = {guest::to_guest(c.place)};
     r->velocity = {guest::to_guest(&mover->velocity)};
@@ -217,7 +216,7 @@ void Wolverine::play_hit(const Contact& c, Fighter* fighter, uint32_t sounds_of_
     r->model = model();
     r->other_model = fighter->model();
     r->which = which;
-    original::play_attack_sound(attack_sounds(this), r.get(), shows);
+    effects_of(this)->play(r.get(), shows);
 }
 void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
     // Missions ask which blows the player has used.
@@ -248,7 +247,7 @@ void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
     };
     if (c.attack && definition.shows_hits) {
         if (blow->amount >= definition.least_damage) {
-            const StackObject<original::SoundRequest> r;
+            const StackObject<SoundRequest> r;
             r->sounds = attack_sound(c.attack);
             r->place = {guest::to_guest(c.place)};
             r->velocity = {guest::to_guest(&mover->velocity)};
@@ -257,8 +256,8 @@ void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
             r->model = model();
             r->other_model = fighter->model();
             const uint32_t effect = blow->amount < definition.medium_damage ? definition.light_hit : blow->amount < definition.heavy_damage ? definition.medium_hit : definition.heavy_hit;
-            original::play_effect(attack_sounds(this), effect, r.get());
-            original::play_attack_sound(attack_sounds(this), r.get(), 0);
+            effects_of(this)->show_effect(effect, r.get());
+            effects_of(this)->play(r.get(), false);
             cry_of_fury();
         }
     } else if (attack_sound(c.attack) && !original::evades(fighter)) {
@@ -361,13 +360,13 @@ void Wolverine::hit_thing(Contact& c, uint32_t object, Health* damageable) {
     blow->hit = {guest::to_guest(hit.get())};
     port::virtual_call<uint32_t>(damageable, 0, blow.get(), 0u);
     if (const uint32_t sound = attack_sound(c.attack)) {
-        const StackObject<original::SoundRequest> r;
+        const StackObject<SoundRequest> r;
         r->surface = ground_sound();
         r->sounds = sound;
         r->place = {guest::to_guest(c.place)};
         r->velocity = {guest::to_guest(&mover->velocity)};
         r->normal = {guest::to_guest(c.normal)};
-        original::play_attack_sound(attack_sounds(this), r.get(), 1);
+        effects_of(this)->play(r.get(), true);
     }
     shake_pad();
 }
@@ -391,7 +390,7 @@ void Wolverine::hit_wall(Contact& c) {
         }
     }
     if (sparks) {
-        if (const uint32_t sound = attack_sound(c.attack)) original::play_whistle(attack_sounds(this), sound, c.place, guest::to_guest(&mover->velocity), guest::to_guest(c.normal), ground_sound(), 0);
+        if (const uint32_t sound = attack_sound(c.attack)) effects_of(this)->play_sound(sound, c.place, &mover->velocity, c.normal, ground_sound(), 0);
         const uint32_t name = guest::ref<uint32_t>(original::kLimbs + c.limb * 4);
         const uint32_t scene = name == kHandR ? "Wolverine_Slash_Concrete_Hand_R"_id : name == kHandL ? "Wolverine_Slash_Concrete_Hand_L"_id : 0;
         if (const void* const definition = original::find_director(scene)) {
