@@ -5,7 +5,6 @@
 #include "world/sound_program.h"
 #include "zge/text.h"
 #include "zge/xml.h"
-#include <cstdio>
 
 namespace xmn::world {
 namespace {
@@ -257,8 +256,7 @@ void play_cry(const Cries* c, float part, const Vec* where, const Vec* velocity)
 uint8_t read_cries(Cries* c, zge::XmlDocument* xml, const char* prefix) {
     read_sound(xml, "DamagedSound", nullptr, named(c->damaged), prefix);
     for (uint32_t i = 0; i < kCries; ++i) {
-        char name[0x20];
-        std::snprintf(name, sizeof name, "%sMax", old::cry_names()[i].text.get());
+        const char* const name = old::format_one_name(guest::ptr<const char>(old::kMostFormat), guest::to_guest(old::cry_names()[i].text.get()));
         const x87 limit = read_sound_number(xml, name, old::cry_limits()[i], prefix);
         c->limits[i] = limit;
         if (i && limit < c->limits[i - 1]) c->limits[i] = c->limits[i - 1];
