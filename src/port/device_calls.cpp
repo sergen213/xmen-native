@@ -1,4 +1,5 @@
 #include "port/device_calls.h"
+#include "port/port.h"
 #include "runtime/internal.h"
 #include <algorithm>
 #include <array>
@@ -14,17 +15,23 @@
 namespace xmn::port {
 using namespace guest;
 namespace {
-struct Slot { uint32_t index, arguments; const char* name; bool of_buffer = false; }; // arguments without the object itself
+enum class Of : uint8_t { Device, Buffer, System };
+struct Slot { uint32_t index, arguments; const char* name; Of of = Of::Device; }; // arguments without the object itself
 constexpr Slot kSlots[] = { // IDirect3DDevice9
     {21, 3, "SetGammaRamp"}, {43, 6, "Clear"}, {44, 2, "SetTransform"}, {47, 1, "SetViewport"}, {49, 1, "SetMaterial"}, {51, 2, "SetLight"}, {53, 2, "LightEnable"}, {57, 2, "SetRenderState"}, {65, 2, "SetTexture"},
     {67, 3, "SetTextureStageState"}, {69, 3, "SetSamplerState"}, {81, 3, "DrawPrimitive"}, {82, 6, "DrawIndexedPrimitive"}, {83, 4, "DrawPrimitiveUP"}, {84, 8, "DrawIndexedPrimitiveUP"},
     {87, 1, "SetVertexDeclaration"}, {89, 1, "SetFVF"}, {92, 1, "SetVertexShader"}, {94, 3, "SetVertexShaderConstantF"}, {96, 3, "SetVertexShaderConstantI"}, {98, 3, "SetVertexShaderConstantB"},
     {100, 4, "SetStreamSource"}, {104, 1, "SetIndices"}, {107, 1, "SetPixelShader"}, {109, 3, "SetPixelShaderConstantF"}, {111, 3, "SetPixelShaderConstantI"}, {113, 3, "SetPixelShaderConstantB"},
-    {26, 6, "CreateVertexBuffer"}, {27, 6, "CreateIndexBuffer"},
+    {26, 6, "CreateVertexBuffer"}, {27, 6, "CreateIndexBuffer"}, {86, 2, "CreateVertexDeclaration"}, {91, 2, "CreateVertexShader"}, {106, 2, "CreatePixelShader"},
+    {48, 1, "GetViewport"},                                // of the calls so far, or of the device
     // IDirect3DVertexBuffer9 and IDirect3DIndexBuffer9 begin alike
-    {1, 0, "Buffer.AddRef", true}, {2, 0, "Buffer.Release", true}, {11, 4, "Buffer.Lock", true}, {12, 0, "Buffer.Unlock", true},
+    {1, 0, "Buffer.AddRef", Of::Buffer}, {2, 0, "Buffer.Release", Of::Buffer}, {11, 4, "Buffer.Lock", Of::Buffer}, {12, 0, "Buffer.Unlock", Of::Buffer},
+    // kernel32: the assembler of the shaders takes its memory there
+    {0, 4, "Pages.VirtualAlloc", Of::System}, {1, 3, "Pages.VirtualFree", Of::System},
 };
-constexpr uint32_t kGetDesc = 13;
+constexpr uint32_t kGetDesc = 13, kSetViewport = 47, kGetViewport = 48, kViewportBytes = 24;
+bool creates_from_data(uint32_t slot) { return slot == 86 || slot == 91 || slot == 106; }
+bool creates(uint32_t slot) { return slot == 26 || slot == 27 || creates_from_data(slot); }
 constexpr uint32_t kMethods = 119, kMost = 8, kUndefined = 0x7fedcba9; // the last one as in port.cpp
 constexpr uint32_t kNoArgument = ~0u;
 struct Data { uint32_t argument; std::vector<uint8_t> bytes; };
@@ -64,6 +71,18 @@ uint32_t vertices(uint32_t type, uint32_t primitives) {
     default: return primitives + 2;
     }
 }
+uint32_t shader_bytes(addr code) {                         // up to the token that ends it; a comment tells how long it is
+    constexpr uint32_t kEnd = 0xffff, kComment = 0xfffe;
+    const uint32_t* const first = ptr<const uint32_t>(code), * t = first;
+    while (*t != kEnd) t += (*t & 0xffff) == kComment ? 1 + (*t >> 16 & 0x7fff) : 1;
+    return uint32_t(t + 1 - first) * 4;
+}
+uint32_t declaration_bytes(addr elements) {                // up to the one with stream 0xff
+    constexpr uint32_t kElement = 8;
+    uint32_t n = 0;
+    while (ref<uint16_t>(elements + n * kElement) != 0xff) ++n;
+    return (n + 1) * kElement;
+}
 // Which arguments point to data, and how much of it.
 template <class F> void each_pointer(uint32_t slot, const uint32_t* a, F f) {
     switch (slot) {
@@ -80,9 +99,11 @@ template <class F> void each_pointer(uint32_t slot, const uint32_t* a, F f) {
         break;
     case 94: case 96: case 109: case 111: f(1, a[2] * 16); break;
     case 98: case 113: f(1, a[2] * 4); break;
+    case 86: f(0, declaration_bytes(a[0])); break;
+    case 91: case 106: f(0, shader_bytes(a[0])); break;
     }
 }
-bool g_sends = false;                                      // calls of the device that we make ourselves
+bool g_sends = false, g_takes_pages = false;               // calls of the device that we make ourselves; and one that may take pages
 uint32_t send(addr method, std::span<const uint32_t> stack) {
     CpuState f{};
     const bool outer = std::exchange(g_sends, current_thread_id() == g_thread);
@@ -193,12 +214,21 @@ void on_buffer_call(Call& c) {
     }
     g_list->push_back(std::move(r));
 }
+void add_data(Record& r, const uint32_t* arguments) {
+    each_pointer(r.slot->index, arguments, [&](uint32_t argument, uint32_t bytes) {
+        const addr from = r.arguments[argument];
+        if (from) r.data.push_back({argument, {ptr<uint8_t>(from), ptr<uint8_t>(from) + bytes}});
+    });
+}
 bool same_heap(const HeapMark& a, const HeapMark& b) { return std::equal(std::begin(a.free), std::end(a.free), b.free) && a.bump == b.bump && a.bump_end == b.bump_end; }
 void create(Call& c, const Slot& s) {
+    const bool from_data = creates_from_data(s.index);
+    const uint32_t result_at = from_data ? 1 : 4;
     Record r{&s, {}, {}};
     std::copy_n(c.args + 1, s.arguments, r.arguments.begin());
-    r.arguments[4] = r.arguments[4] != 0;
-    const addr out = c.args[5];
+    r.arguments[result_at] = r.arguments[result_at] != 0;
+    add_data(r, c.args + 1);
+    const addr out = c.args[1 + result_at];
     if (g_list == &g_original) {
         Created n{mark_heap(), {}, 0, 0, 0, {}, {}};
         n.result = c.r.eax = send(ref<addr>(g_real + s.index * 4), {c.args, s.arguments + 1});
@@ -206,14 +236,17 @@ void create(Call& c, const Slot& s) {
         n.after = mark_heap();
         if (!n.result) {
             n.object = ref<addr>(out);
-            Known k;
-            measure(n.object, k);
-            n.memory = k.memory;
-            const uint8_t* const o = ptr<uint8_t>(n.object - kHeapHeader), * const m = ptr<uint8_t>(n.memory - kHeapHeader);
+            const uint8_t* const o = ptr<uint8_t>(n.object - kHeapHeader);
             n.object_bytes = {o, o + kHeapHeader + sizeof(ComObject)};
-            n.memory_header = {m, m + kHeapHeader};
-            g_run[n.object] = k;
-            if (!table_of(n.object)) g_new_tables.insert(ref<addr>(n.object));
+            if (!from_data) {
+                Known k;
+                measure(n.object, k);
+                n.memory = k.memory;
+                const uint8_t* const m = ptr<uint8_t>(n.memory - kHeapHeader);
+                n.memory_header = {m, m + kHeapHeader};
+                g_run[n.object] = k;
+                if (!table_of(n.object)) g_new_tables.insert(ref<addr>(n.object));
+            }
         }
         g_created.push_back(std::move(n));
     } else {
@@ -225,10 +258,12 @@ void create(Call& c, const Slot& s) {
         if (n) restore_heap(n->after);
         if (n && n->object) {                              // as new: all this has been restored since
             std::memcpy(ptr(n->object - kHeapHeader), n->object_bytes.data(), n->object_bytes.size());
-            std::memcpy(ptr(n->memory - kHeapHeader), n->memory_header.data(), n->memory_header.size());
-            const Known k{{}, n->memory, uint32_t(alloc_size(n->memory))};
-            std::memset(ptr(k.memory), 0, k.size);
-            g_run[n->object] = k;
+            if (n->memory) {
+                std::memcpy(ptr(n->memory - kHeapHeader), n->memory_header.data(), n->memory_header.size());
+                const Known k{{}, n->memory, uint32_t(alloc_size(n->memory))};
+                std::memset(ptr(k.memory), 0, k.size);
+                g_run[n->object] = k;
+            }
         }
     }
     g_list->push_back(std::move(r));
@@ -263,22 +298,79 @@ void take_tables() {
     for (const addr at : g_new_tables) {
         Table t{at, {}};
         std::memcpy(t.real.data(), ptr(at), sizeof t.real);
-        for (size_t i = 0; i < std::size(kSlots); ++i) if (kSlots[i].of_buffer) ref<addr>(at + kSlots[i].index * 4) = g_thunks[i];
+        for (size_t i = 0; i < std::size(kSlots); ++i) if (kSlots[i].of == Of::Buffer) ref<addr>(at + kSlots[i].index * 4) = g_thunks[i];
         g_tables.push_back(t);
     }
     g_new_tables.clear();
 }
 
+// ---- pages of memory ----------------------------------------------------------------------------------------------------------------
+// The new function gets the same ones, empty again, for the journal has restored them; they are given back at the end.
+struct Import { addr real; std::vector<addr> places; };    // places: where the program keeps the address
+std::array<Import, 2> g_imports;                           // VirtualAlloc, VirtualFree
+struct TakenPages { uint32_t bytes, protect; addr at; };
+std::vector<TakenPages> g_pages;                           // by the original
+size_t g_takes = 0;                                        // of the running function
+constexpr uint32_t kReserve = 0x2000, kDecommit = 0x4000, kExecutable = 0xf0;
+void find_imports() {
+    static constexpr const char* kNames[] = {"VirtualAlloc", "VirtualFree"};
+    for (size_t i = 0; i < g_imports.size(); ++i) {
+        Import& m = g_imports[i];
+        if (m.real || !(m.real = find_export("kernel32", kNames[i]))) continue;
+        for (const char* name : {"xmen", "msvcr71"})
+            if (const Module* const module = find_module(name))
+                for (addr a = module->base; a + 4 <= module->base + module->size; a += 4) if (ref<addr>(a) == m.real) m.places.push_back(a);
+    }
+}
+void set_imports(bool ours) {
+    for (size_t i = 0; i < std::size(kSlots); ++i) {
+        if (kSlots[i].of != Of::System) continue;
+        const Import& m = g_imports[kSlots[i].index];
+        for (const addr a : m.places) ref<addr>(a) = ours ? g_thunks[i] : m.real;
+    }
+}
+void on_system_call(Call& c) {
+    const Slot* const s = slot_named(c.name);
+    const auto real = [&] { return send(g_imports[s->index].real, {c.args, s->arguments}); };
+    if (!g_list || current_thread_id() != g_thread) { c.r.eax = real(); return; }
+    Record r{s, {}, {}};
+    std::copy_n(c.args, s->arguments, r.arguments.begin());
+    const uint32_t* const a = r.arguments.data();
+    if (s->index == 1) {
+        if (a[2] & kDecommit) std::memset(ptr(a[0] & ~0xfffu), 0, a[1]);
+        else for (const TakenPages& p : g_pages) if (p.at == a[0]) block_released(p.at, p.bytes); // nobody reads them any more
+        c.r.eax = 1;
+    } else if (a[0] && !(a[2] & kReserve)) c.r.eax = real(); // part of what is reserved: nothing happens
+    else if (a[3] & kExecutable) {
+        device_calls::end_comparison(s->name);
+        c.r.eax = real();
+        return;
+    } else if (g_list == &g_original) {
+        g_takes_pages = true;
+        c.r.eax = real();
+        g_takes_pages = false;
+        g_pages.push_back({a[1], a[3], c.r.eax});
+    } else {
+        const TakenPages* const p = g_takes < g_pages.size() ? &g_pages[g_takes++] : nullptr;
+        r.at = !p || p->bytes != a[1] || p->protect != a[3];
+        c.r.eax = p ? p->at : 0;
+    }
+    g_list->push_back(std::move(r));
+}
+
 void on_call(Call& c) {
     const Slot* const s = slot_named(c.name);
     if (!g_list || current_thread_id() != g_thread) { c.r.eax = send(ref<addr>(g_real + s->index * 4), {c.args, s->arguments + 1}); return; }
-    if (s->index == 26 || s->index == 27) { create(c, *s); return; }
+    if (creates(s->index)) { create(c, *s); return; }
     Record r{s, {}, {}};
     std::copy_n(c.args + 1, s->arguments, r.arguments.begin());
-    each_pointer(s->index, c.args + 1, [&](uint32_t argument, uint32_t bytes) {
-        const addr from = r.arguments[argument];
-        if (from) r.data.push_back({argument, {ptr<uint8_t>(from), ptr<uint8_t>(from) + bytes}});
-    });
+    if (s->index == kGetViewport) {
+        const auto last = std::ranges::find_if(g_list->rbegin(), g_list->rend(), [](const Record& before) { return before.slot->index == kSetViewport && !before.data.empty(); });
+        if (last != g_list->rend()) std::memcpy(ptr(c.args[1]), last->data[0].bytes.data(), kViewportBytes);
+        else send(ref<addr>(g_real + kGetViewport * 4), {c.args, 2});
+        r.arguments[0] = 1;
+    }
+    add_data(r, c.args + 1);
     g_list->push_back(std::move(r));
     c.r.eax = 0;                                           // S_OK
 }
@@ -317,21 +409,29 @@ void compare_device_calls(addr place) {
     g_scratch = alloc(32);
 }
 
+void compare_page_calls(uint32_t which, addr place) {
+    find_imports();
+    g_imports[which].places.push_back(place);
+}
+
 namespace device_calls {
 void begin() {
     g_original.clear();
     g_native.clear();
     g_excused.clear();
     g_created.clear();
+    g_pages.clear();
     g_run.clear();
     g_device = g_place ? ref<addr>(g_place) : 0;
     if (!g_device) return;
     if (!g_thunks[0]) for (size_t i = 0; i < g_thunks.size(); ++i)
-        g_thunks[i] = make_thunk((g_names[i] = kSlots[i].name).data(), kSlots[i].of_buffer ? &on_buffer_call : &on_call, (kSlots[i].arguments + 1) * 4);
+        g_thunks[i] = make_thunk((g_names[i] = kSlots[i].name).data(), kSlots[i].of == Of::Buffer ? &on_buffer_call : kSlots[i].of == Of::System ? &on_system_call : &on_call, (kSlots[i].arguments + (kSlots[i].of != Of::System)) * 4);
     g_real = ref<addr>(g_device);
     std::memcpy(ptr(g_table), ptr(g_real), kMethods * 4);
-    for (size_t i = 0; i < g_thunks.size(); ++i) if (!kSlots[i].of_buffer) ref<addr>(g_table + kSlots[i].index * 4) = g_thunks[i];
+    for (size_t i = 0; i < g_thunks.size(); ++i) if (kSlots[i].of == Of::Device) ref<addr>(g_table + kSlots[i].index * 4) = g_thunks[i];
     ref<addr>(g_device) = g_table;
+    find_imports();
+    set_imports(true);
     g_thread = current_thread_id();
     g_list = &g_original;
 }
@@ -339,14 +439,14 @@ void second() {
     if (!g_list) return;
     g_list = &g_native;
     g_first = std::exchange(g_run, {});
-    g_creates = 0;
+    g_creates = g_takes = 0;
 }
 void again() {
     if (!g_list) return;
     g_again.clear();
     g_list = &g_again;
     g_run.clear();
-    g_creates = 0;
+    g_creates = g_takes = 0;
 }
 uint32_t excuse() {
     uint32_t bytes = 0;
@@ -376,13 +476,16 @@ void finish() {
     g_list = nullptr;
     ref<addr>(g_device) = g_real;
     std::unordered_map<addr, std::vector<uint8_t>> finally;
-    for (const Record& r : g_original) if (r.buffer) replay_buffer_call(r, finally); else if (r.slot->index != 26 && r.slot->index != 27) replay(r);
+    set_imports(false);
+    for (const Record& r : g_original) if (r.slot->of == Of::System) {
+        if (r.slot->index == 1 && !(r.arguments[2] & kDecommit)) send(g_imports[1].real, {r.arguments.data(), r.slot->arguments});
+    } else if (r.buffer) replay_buffer_call(r, finally); else if (!creates(r.slot->index) && r.slot->index != kGetViewport) replay(r);
     for (const auto& [buffer, bytes] : finally) std::ranges::copy(bytes, ptr<uint8_t>(g_first[buffer].memory));
     take_tables();
     std::lock_guard l(g_mutex);
     for (const auto& [buffer, state] : g_first) g_known[buffer] = state;
 }
 // Our own calls do not count, but the heap may have to grow in one of them; those events have names of two words.
-bool writes_down(const char* name) { return slot_named(name) || (g_sends && !std::strchr(name, ' ')); }
+bool writes_down(const char* name) { return slot_named(name) || (g_sends && (g_takes_pages || !std::strchr(name, ' '))); }
 } // namespace device_calls
 } // namespace xmn::port

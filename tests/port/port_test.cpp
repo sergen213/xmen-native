@@ -921,4 +921,113 @@ TEST_F(Compare, LocksThatStayOpen) {
     ASSERT_EQ(host_of<Buffer>(b)->uploaded.size(), 32u);
     EXPECT_EQ(host_of<Buffer>(b)->uploaded[8], 5);
 }
+
+// ---- shaders and the viewport ------------------------------------------------------------------------------------------------------
+int g_shaders = 0;
+struct Shaders : Device {
+    Shaders() {
+        for (const uint32_t slot : {86u, 91u}) ref<addr>(table + slot * 4) = make_thunk("RealCreate", +[](Call& c) { ++g_shaders; ref<addr>(c.args[2]) = make_com_object(table_of_nothing(), nullptr); c.r.eax = 0; }, 12);
+        ref<addr>(table + 47 * 4) = make_thunk("RealSetViewport", +[](Call& c) { viewport = ref<std::array<uint32_t, 6>>(c.args[1]); c.r.eax = 0; }, 8);
+        ref<addr>(table + 48 * 4) = make_thunk("RealGetViewport", +[](Call& c) { ref<std::array<uint32_t, 6>>(c.args[1]) = viewport; c.r.eax = 0; }, 8);
+        g_device_place = place;
+        g_shaders = 0;
+        viewport = {1, 2, 3, 4, 5, 6};
+    }
+    static addr table_of_nothing() { static const addr t = make_vtable(std::array{make_thunk("Unexpected", &real_call<0>, 4)}); return t; }
+    static inline std::array<uint32_t, 6> viewport;
+};
+template <uint32_t Token, bool AfterEnd = false> int makes_shader(int* o) { // version, a comment that holds the end mark, one token, the end
+    const uint32_t code[] = {0xfffe0101, 0x0001fffe, 0x0000ffff, AfterEnd ? 7u : Token, 0x0000ffff, AfterEnd ? Token : 0u};
+    std::memcpy(o + 4, code, sizeof code);
+    tell_device(91, to_guest(o + 4), to_guest(o + 1));
+    std::memset(o + 4, 0, sizeof code);
+    return 1;
+}
+template <uint32_t Token> void shader_original(int* o) { makes_shader<Token>(o); }
+TEST_F(Compare, NewShaders) {
+    const Shaders d;
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    const Counts same = compare<&makes_shader<7>>(as_original<&shader_original<7>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(g_shaders, 1);
+    EXPECT_EQ(compare<&makes_shader<8>>(as_original<&shader_original<7>>(), use).different, 1u); // another token
+    EXPECT_EQ((compare<&makes_shader<9, true>>(as_original<&shader_original<7>>(), use).different), 0u); // behind the end nobody looks
+    EXPECT_EQ(g_shaders, 3);
+}
+template <uint32_t Offset> int makes_declaration(int* o) {
+    const uint32_t elements[] = {0u, 2u, Offset << 16, 5u, 0xffu, 17u};
+    std::memcpy(o + 4, elements, sizeof elements);
+    tell_device(86, to_guest(o + 4), to_guest(o + 1));
+    std::memset(o + 4, 0, sizeof elements);
+    return 1;
+}
+template <uint32_t Offset> void declaration_original(int* o) { makes_declaration<Offset>(o); }
+TEST_F(Compare, NewVertexDeclarations) {
+    const Shaders d;
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    const Counts same = compare<&makes_declaration<12>>(as_original<&declaration_original<12>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(compare<&makes_declaration<16>>(as_original<&declaration_original<12>>(), use).different, 1u);
+    EXPECT_EQ(g_shaders, 2);
+}
+template <uint32_t X> int asks_for_viewport(int* o) {
+    tell_device(48, to_guest(o));                          // the device's own
+    o[8] = int(X);
+    tell_device(47, to_guest(o + 8));
+    tell_device(48, to_guest(o + 16));                     // the one just set, although the device does not have it yet
+    return o[16];
+}
+template <uint32_t X> void viewport_original(int* o) { asks_for_viewport<X>(o); }
+TEST_F(Compare, Viewport) {
+    const Shaders d;
+    addr object = 0;
+    const auto use = [&](addr f) { thiscall(f, object = alloc(128)); };
+    Shaders::viewport = {1, 2, 3, 4, 5, 6};
+    const Counts same = compare<&asks_for_viewport<1>>(as_original<&viewport_original<1>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(ref<uint32_t>(object + 4), 2u);
+    EXPECT_EQ(ref<uint32_t>(object + 64), 1u);
+    EXPECT_EQ(Shaders::viewport, (std::array<uint32_t, 6>{1, 0, 0, 0, 0, 0}));
+    EXPECT_EQ(compare<&asks_for_viewport<9>>(as_original<&viewport_original<1>>(), use).different, 1u);
+}
+
+int g_page_calls[2];
+addr g_import;                                             // of VirtualAlloc, then VirtualFree
+template <uint32_t Value, uint32_t Bytes = 0x10000> int uses_pages(int* o) {
+    const addr p = port::Original<addr(addr, uint32_t, uint32_t, uint32_t)>::call(ref<addr>(g_import), Convention::Stdcall, 0u, Bytes, 0x3000u, 4u);
+    o[1] = int(p);
+    o[2] = ref<int>(p + 0x8000);                           // empty for both
+    ref<uint32_t>(p + 0x8000) = Value;
+    o[3] = ref<int>(p + 0x8000);
+    port::Original<uint32_t(addr, uint32_t, uint32_t)>::call(ref<addr>(g_import + 4), Convention::Stdcall, p, 0u, 0x8000u);
+    return 1;
+}
+template <uint32_t Value> void pages_original(int* o) { uses_pages<Value>(o); }
+TEST_F(Compare, PagesOfMemory) {
+    const Shaders d;
+    static bool once = false;
+    if (!std::exchange(once, true)) {
+        g_import = alloc(8);
+        ref<addr>(g_import) = make_thunk("RealVirtualAlloc", +[](Call& c) { ++g_page_calls[0]; c.r.eax = alloc_pages(c.args[1]); }, 16);
+        ref<addr>(g_import + 4) = make_thunk("RealVirtualFree", +[](Call& c) { ++g_page_calls[1]; free_pages(c.args[0], 0x10000); c.r.eax = 1; }, 12);
+        export_symbol("kernel32", "VirtualAlloc", ref<addr>(g_import));
+        export_symbol("kernel32", "VirtualFree", ref<addr>(g_import + 4));
+        port::compare_page_calls(0, g_import);
+        port::compare_page_calls(1, g_import + 4);
+    }
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    g_page_calls[0] = g_page_calls[1] = 0;
+    const Counts same = compare<&uses_pages<7>>(as_original<&pages_original<7>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(g_page_calls[0], 1);
+    EXPECT_EQ(g_page_calls[1], 1);
+    EXPECT_EQ(compare<&uses_pages<8>>(as_original<&pages_original<7>>(), use).different, 1u);
+    EXPECT_EQ((compare<&uses_pages<7, 0x20000>>(as_original<&pages_original<7>>(), use).different), 1u);
+    EXPECT_EQ(g_page_calls[0], 3);
+    EXPECT_EQ(g_page_calls[1], 3);
+}
 } // namespace
