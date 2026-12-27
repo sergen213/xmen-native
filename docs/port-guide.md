@@ -65,6 +65,7 @@ export XMN_GAME_DIR=.local/game/X-Men
 scripts/port/check.sh PROGRAM OUT check 01 09 21     # one mission of each character, both versions side by side; under a minute
 scripts/port/inner.sh PROGRAM OUT/functions.txt OUT2 01 09 21   # compares what only new code calls (compared=0) by itself
 scripts/port/check.sh PROGRAM OUT native             # missions 1 to 24 must repeat the recorded course exactly; about three minutes
+scripts/port/frontend.sh PROGRAM OUT native          # menus: options, keys, profiles, files, pause; log, saved games and registry must be equal
 ```
 
 All three must end without a difference before a commit, at `XMN_PORT_SAMPLES=64`. `inner.sh` is not optional: on 26 December 2026 it found nine functions that
@@ -102,5 +103,7 @@ exact instead of excusing it, with the tools in `port/port.h`:
 changes in the scene, lights, effects, menus or drawing, compare pictures of the same step with `XMN_PORT=native` and `XMN_PORT=original` on the software
 driver (`shot` in a script with `--lockstep`, or `scripts/parity/parity.py`) in at least three levels.
 `XMN_PORT=original` is a test mode: it has no placement for wide windows and no forced subtitles, which now are options of the rewritten menus. Compare wide pictures with an earlier build.
+`scripts/port/frontend.sh PROGRAM OUT pictures` compares the picture after every key in the menus. It draws every picture: the pause menu reads its keys
+while it is drawn, so with `--picture-every 3` a short press can get lost, in the original as well.
 
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.
