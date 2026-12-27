@@ -1,29 +1,13 @@
 // The Sidecar menus: 640x480 units, which the game stretches to the window. They get the 4:3 area in its middle.
 #include "d3d9/frame.h"
 #include "game/internal.h"
+#include "menus/options.h"
 #include <algorithm>
 
 namespace xmn::game {
 namespace {
 Rect area() { return menu_area(global<int32_t>(at::window_width), global<int32_t>(at::window_height)); }
 
-// 0x44b470(flags, quads, count, matrix): the menus pass a matrix that changes nothing, for positions in pixels.
-void draw_menu_quad(guest::Call& c) {
-    const Rect r = area();
-    float* m = guest::ptr<float>(c.args[3]);
-    m[0] *= r.width / float(global<int32_t>(at::window_width));
-    m[5] *= r.height / float(global<int32_t>(at::window_height));
-    m[12] += r.x;
-    m[13] += r.y;
-    c.r.eax = guest::call(0x44b470, {c.args[0], c.args[1], c.args[2], c.args[3]});
-}
-// Before SetScissorRect(device, rectangle) of a list that scrolls.
-void clip_menu(guest::Call& c) {
-    const Rect r = area();
-    int32_t* edge = guest::ptr<int32_t>(c.args[1]);
-    const float x = r.width / float(global<int32_t>(at::window_width)), y = r.height / float(global<int32_t>(at::window_height));
-    for (int i = 0; i < 4; ++i) edge[i] = int32_t(float(edge[i]) * (i & 1 ? y : x) + (i & 1 ? r.y : r.x) + 0.5f);
-}
 // The picture with the legal notices while the game starts: DrawPrimitiveUP(device, type, count, vertices, stride) over the whole window.
 void draw_start_picture(guest::Call& c) {
     struct Vertex { float x, y, z, w; uint32_t color; float u, v; };
@@ -73,9 +57,7 @@ void place_menu_draws(d3d9::Frame& frame) {
 }
 
 void plan_menus(Plan& plan) {
-    plan.call(0x60f0a3, 0x44b470, "menu picture", &draw_menu_quad, 0);
-    plan.call(0x60f788, 0x44b470, "menu text", &draw_menu_quad, 0);
-    plan.before(0x60f346, "ff912c010000", "menu clipping", &clip_menu);
+    menus::options().front_end_keeps_shape = true;
     plan.before(0x42fbd1, "ff914c010000", "start picture", &draw_start_picture);
     plan.call(0x626c2e, 0x482660, "key page text", &draw_page_text, 0);
     plan.before(0x623d20, "a0100b8e00", "window message", &window_message);

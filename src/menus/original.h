@@ -212,7 +212,7 @@ inline addr& material_of_page(addr font, uint32_t page) { return guest::ref<addr
 inline const char* file_of_font(addr font) { return guest::ptr<const char>(page_of_font(font, 0) + 4); }
 inline uint16_t& users_of_material(addr material) { return guest::ref<uint16_t>(material + 6); }
 inline constexpr auto set_state_of_material = port::OriginalAt<void(uint32_t value, uint32_t state, addr material, uint32_t stage), port::At::None, port::At::Eax, port::At::Edx, port::At::Ecx>{0x46ce30};
-struct ImageHeader { uint32_t flags, width, height, unknown_0c; addr unknown_10; uint32_t unknown_14; uint8_t format, unknown_19; uint16_t bits; addr pixels; };
+struct ImageHeader { uint32_t flags, width, height, row_bytes; addr pixels; uint32_t bytes; uint8_t bits, unknown_19; uint16_t colours; addr palette; };
 inline constexpr OriginalText kNameAndNumber{0x7fa9d8}, kProcedural{0x85db00};
 inline uint32_t& white_materials() { return guest::ref<uint32_t>(0x4aaf5fc); }
 inline constexpr auto make_texture = port::OriginalAt<addr(addr name, addr image), port::At::Eax, port::At::Eax>{0x480390};
