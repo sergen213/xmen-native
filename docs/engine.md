@@ -235,6 +235,31 @@ In memory the interface uses a property tree, not these bytes: `Saves/Profile%i/
 | start picture | 0x42fe20 | only if the picture in `assets\loading` opens; shares the device through the semaphore 0x4aaf464 |
 | loading group | 0x4c0ac0 | only for groups named `ls_...`; draws from its own thread |
 
+## How a picture is put together
+
+`src/zge/scene_objects.*`, `particles_drawing.cpp`, `bloom.*` and `xbox_material.*` hold the details.
+
+- **Sections.** A camera draws up to three depths of the picture, near to far, kept apart by the stencil (value = section x 2, 0x20 more for some materials). Each
+  has its own bloom, saturation and clearing of the depth (`Camera::section`).
+- **Lists.** Every object is looked at once for each section (`sort_groups`). The kind of a group's first material decides: glass, haze and ripples, see-through
+  things and lines go into one of fourteen lists, there with the function that draws them; all others are collected in one array, sorted by material and drawn in one go.
+- **Distance.** An item is ordered by 16 bits of its distance, from behind for what lets the picture through.
+- **Bloom** is an effect ("Bloom") that a director event `SetBloomEvent` starts, changes, saves for a section and brings back. With a duration it fades.
+  `clearZ` of the event lets the objects of that section wait for the last list.
+- **Saturation** is the game's name for the overlay that mixes the blurred picture into the sharp one, with three constants for the pixel shader.
+- **Iceman's sled** ("Skin_IcemanSled") is only drawn after a figure called "Skin_Object_Bobby", "...BobbyComic" or "...BobbySC", and the processor moves its vertices.
+- **Emitters** are drawn as meshes, as lines from here to the place in the next picture, or as squares whose corners the vertex shader moves by itself: it gets the
+  force, the speeds and up to eight colours and sizes over the life of a particle.
+- **Pictures and steps.** Materials take their time and random numbers from the picture (`set_material_clock`), not from the simulation. No recorded mission has a
+  material that needs random numbers. With two pictures for each step seven of eight missions keep their course; 04-AlkNCE leaves it at step 1464 in the original
+  as well.
+
+### Mistakes of the original that are kept
+
+- A mesh emitter whose particles are turned once (type 5) stretches the third axis by a number that nobody set.
+- The library's transposition of a matrix changes a signalling NaN in seven of the sixteen places. Some matrices have garbage in the fourth column, so this shows.
+- `0x85d220` is written before each sorted list and never read.
+
 ## Suspicious code (candidates for the reported random crashes)
 None of these is proven to be a crash players see.
 
