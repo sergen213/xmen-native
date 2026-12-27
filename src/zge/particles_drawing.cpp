@@ -1,0 +1,286 @@
+// How emitters come onto the screen: as meshes, as short lines, or as flat pictures that the vertex shader turns to the camera. The fourth
+// way, pictures one after the other from behind (0x46f1d0), is only used by kinds that no mission shows.
+#include "zge/camera.h"
+#include "zge/device.h"
+#include "zge/drawable.h"
+#include "zge/emitter.h"
+#include "zge/material.h"
+#include "zge/math.h"
+#include "zge/original.h"
+#include "zge/particle.h"
+#include "zge/scene_objects.h"
+#include "zge/shader_state.h"
+#include "zge/xbox_material.h"
+#include <array>
+#include <cmath>
+#include <cstring>
+
+namespace xmn::zge {
+using guest::ptr;
+using guest::ref;
+namespace {
+constexpr addr kCamera = 0x4bdf408, kSeconds = 0x4aaf4b0;
+constexpr uint32_t kUnlitMesh = 0x1000000, kNotSkinned = 0x40;
+constexpr uint32_t kInWorld = 0x400, kTurnsWithCamera = 0x10, kIsLit = 0x40; // EmitterKind::flags; the others: Emitter::flags
+Camera* drawing_camera() { return ptr<Camera>(ref<addr>(kCamera)); }
+
+const Matrix& placed(Emitter* e) {
+    constexpr addr kResult = 0x4abff00;
+    return e->flags & kTurnsWithCamera ? *turn_with_camera(ptr<Matrix>(kResult), 1, drawing_camera(), &e->matrix) : e->matrix;
+}
+// From the places of the particles into the view.
+Matrix into_view(Emitter* e, const EmitterKind* k) {
+    Camera* const c = drawing_camera();
+    c->derived |= 1u << Camera::InWorld;
+    if (k->flags & kInWorld) {
+        c->derived |= 1u << Camera::View;
+        return c->matrices[Camera::View];
+    }
+    const Matrix& from = placed(e);
+    c->derived |= 1u << Camera::View;
+    Matrix m{};
+    multiply(&m, from, c->matrices[Camera::View]);
+    return m;
+}
+// The colours over the life of a particle; those of a lit emitter in the light of the place where it stands.
+struct Colours {
+    port::Temporary<ParticleColours> lit;
+    const ParticleColours* now;
+    Colours(Emitter* e, const EmitterKind* k) : now(&k->colours) {
+        if (!(e->flags & kIsLit)) return;
+        constexpr float kWhole = 128;
+        const port::Temporary<Vector> light;
+        original::light_at(e, &*light);
+        light->x *= kWhole;
+        light->y *= kWhole;
+        light->z *= kWhole;
+        add_light(&*lit, now, &*light, kWhole);
+        now = &*lit;
+    }
+};
+struct Age {
+    float now, whole, part;
+    Age(const EmitterKind* k, const Particle* p) : now(age_of(k, p) * p->life), whole(k->lifetime * p->life), part(now / whole) {}
+    bool over() const { return !(1.0f >= part); }
+    float shown(const EmitterKind* k, float all) const { // it fades in and out
+        if (k->fade_in > now && k->fade_in != 0) return now / k->fade_in * all;
+        if (now > k->fade_out) return (1.0f - (now - k->fade_out) / (whole - k->fade_out)) * all;
+        return all;
+    }
+};
+const Mesh* mesh_at(const Geometry* g, float away) {     // away: from the camera, negative in front of it
+    const auto* const details = ptr<const PointerArray>(g->details);
+    const auto* const d = details->count ? static_cast<const Detail*>(details->items.get()[0].get()) : nullptr;
+    for (uint32_t i = d->levels >> 4; i < (d->levels & 0xfu); ++i) if (d->uses[i]->distance - away > 0) return ptr<const Mesh>(d->uses[i]->mesh);
+    return nullptr;
+}
+void turned_by(Matrix* m, const Particle* p) {           // velocity and life are the four numbers of a turn
+    const float x = p->velocity[0], y = p->velocity[1], z = p->velocity[2], w = p->life;
+    const float x2 = x * 2.0f, y2 = y * 2.0f, z2 = z * 2.0f;
+    const float xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+    const float depth = port::undefined_number();        // the original forgot to set it
+    m->row[0] = {(1.0f - (zz + yy)) * p->width, (wz + xy) * p->width, (xz - wy) * p->width, 0};
+    m->row[1] = {(xy - wz) * p->height, (1.0f - (zz + xx)) * p->height, (wx + yz) * p->height, 0};
+    m->row[2] = {(wy + xz) * depth, (yz - wx) * depth, (1.0f - (yy + xx)) * depth, 0};
+    m->row[3] = {p->place[0], p->place[1], p->place[2], 0};
+}
+} // namespace
+
+Matrix* turn_with_camera(Matrix* to, uint32_t only_heading, Camera* c, const Matrix* from) {
+    multiply(to, *from, *matrix(c, only_heading ? Camera::Heading : Camera::TurnBack));
+    return to;
+}
+void add_light(ParticleColours* to, const ParticleColours* from, const Vector* light, float most) {
+    const auto up_to = [most](float v) { return most > v ? v : most; };
+    to->count = from->count;
+    to->steps = from->steps;
+    for (uint32_t i = 0; i < from->count; ++i) {
+        const Vector& c = from->colours[i];
+        to->colours[i] = {up_to(light->x + c.x), up_to(c.y + light->y), up_to(c.z + light->z), c.w};
+    }
+}
+void colour_at(const ParticleColours* c, Vector* colour, float part, float* size) {
+    if (c->count == 1) {
+        *colour = c->colours[0];
+        *size = c->sizes[0];
+        return;
+    }
+    const float at = c->steps * part, whole = float(std::floor(double(at))), way = at - whole, left = 1.0f - way;
+    const int32_t i = int32_t(whole);
+    const Vector &a = c->colours[i], &b = c->colours[i + 1];
+    colour->x = (b.x - a.x) * way + a.x;
+    colour->y = (b.y - a.y) * way + a.y;
+    colour->z = (b.z - a.z) * way + a.z;
+    colour->w = a.w * left + b.w * way;
+    *size = c->sizes[i] * left + c->sizes[i + 1] * way;
+}
+void draw_by_kind(Emitter* e, DepthTable* from_behind) {
+    const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
+    const uint32_t type = uint32_t(k->type());
+    if (type < 8 && type != 4 && type != 6) put_by_depth(from_behind, e);
+    else port::Original<void(Emitter*)>{"xmen", 0x46f1d0, port::Convention::Cdecl}(e);
+}
+
+void draw_as_meshes(Emitter* e) {
+    constexpr uint32_t kTurnedOnce = 5, kEverywhere = 1;
+    constexpr float kOfByte = 0.00392156886f;
+    const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
+    const Colours colours(e, k);
+    const port::Temporary<Light> light;                  // that shows the colour of the particle
+    std::memset(static_cast<void*>(&*light), 0, sizeof(Light));
+    light->kind = kEverywhere;
+    light->strength = 1;
+    if (!k->alive || !k->oldest) return;
+    const Mesh* const mesh = mesh_at(k->geometry.get(), e->place_in_view.z);
+    if (!mesh) return;
+    const auto* const sets = ptr<const PointerArray>(part_of(mesh, Mesh::Materials));
+    const auto* const set = sets && sets->count ? static_cast<const MaterialSet*>(sets->items.get()[0].get()) : nullptr;
+    Material* const m = ref<Ptr<Material>>(guest::to_guest(set) + sizeof(MaterialSet)).get();
+    Drawable* const d = ptr<Drawable>(mesh->drawable);
+    uint32_t key = kUnlitMesh;
+    if (m) {
+        MaterialKind* const kind = m->kinds ? m->kinds->parts[0].get() : ref<Ptr<MaterialKind>>(ref<addr>(original::kinds::Standard)).get();
+        key |= kind->features(m) & 0xffffff;
+    }
+    use_and_draw(m, 0, key, ((d->form & 0x3f) | kNotSkinned) << 9, 0xff, 0xff, 0xff, 0xff, 0);
+    device::set_state(device::ZWrite, 0);
+    device::use_vertices(d->vertices->buffer, stride_of(d->form));
+    if (d->indices) device::use_indices(d->indices->buffer);
+    ShaderState* const state = shader_state();
+    const port::Temporary<Vector> velocity;
+    for (const Particle* p = ptr<const Particle>(k->oldest); p; p = next(k, p)) {
+        const Age age(k, p);
+        if (age.over()) continue;
+        const port::Temporary<Matrix> at;
+        if (k->type() == int32_t(kTurnedOnce)) turned_by(&*at, p);
+        else {
+            place_now(p, k, &at->row[3], &*velocity);
+            axes_now(&*at, &*velocity, k, p);
+        }
+        if (!(k->flags & kInWorld)) multiply(&*at, *at, placed(e));
+        const float shown = age.shown(k, 1.0f);
+        Vector c;
+        float size;
+        colour_at(colours.now, &c, age.part, &size);
+        light->colour[0] = c.x * kOfByte;
+        light->colour[1] = c.y * kOfByte;
+        light->colour[2] = c.z * kOfByte;
+        light->colour[3] = float(x87(c.w) * kOfByte * shown);
+        const float by = ((k->size_to - k->size_from) * age.part + k->size_from) * size;
+        for (uint32_t i = 0; i < 3; ++i) for (float Vector::*const v : {&Vector::x, &Vector::y, &Vector::z, &Vector::w}) at->row[i].*v *= by;
+        state->set_world(&*at);
+        state->set_ambient(&*light, nullptr, light->colour[3]);
+        for (uint32_t i = 0; i < d->group_count; ++i) d->draw(d->groups.get() + i);
+    }
+}
+
+void draw_as_lines(Emitter* e) {                         // from where a particle is to where it will be in the next picture
+    constexpr uint32_t kVertices = 0x8800, kPlaceColourTexture = 0x144, kWorld = 256; // of Direct3D
+    const float seconds = ref<float>(kSeconds), all = e->shown;
+    const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
+    const Matrix to_view = into_view(e, k);
+    const Colours colours(e, k);
+    shader_state()->set_transform(&drawing_camera()->matrices[Camera::InWorld], kWorld);
+    Material* const m = static_cast<Material*>(e->material.get());
+    const port::Temporary<Vector> place, velocity;
+    struct End { float x, y, z, w; uint32_t colour; float u, v; };
+    const port::Temporary<std::array<End, 2>> line;
+    for (uint32_t part = 0, parts = m && m->kinds ? m->kinds->count : 1; part < parts; ++part) {
+        use_and_draw(m, part, 0, kVertices, 0xff, 0xff, 0xff, 0xff, 0);
+        device::set_state(device::ZWrite, 0);
+        device::set_state(device::CullMode, 1);
+        if (!k->alive || !k->oldest) continue;
+        for (const Particle* p = ptr<const Particle>(k->oldest); p; p = next(k, p)) {
+            place_now(p, k, &*place, &*velocity);
+            *place = carried(to_view, *place);
+            const Age age(k, p);
+            if (age.over()) continue;
+            Vector c;
+            float size;
+            colour_at(colours.now, &c, age.part, &size);
+            const float shown = age.shown(k, all);
+            c.w = float(x87(shown) * c.w);
+            const auto byte = [](x87 v) { return uint32_t(uint8_t(int32_t(float(v)))); };
+            const uint32_t colour = byte(x87(shown) * c.w) << 24 | byte(c.x) << 16 | byte(c.y) << 8 | byte(c.z);
+            const Vector &at = *place, &v = *velocity;
+            *line = {{{at.x, at.y, at.z, 1, colour, 0, 0}, {v.x * seconds + at.x, v.y * seconds + at.y, v.z * seconds + at.z, 1, colour, 1, 0}}};
+            device::use_simple_vertices(kPlaceColourTexture);
+            device::draw(device::Lines, 1, line->data(), sizeof(End));
+        }
+    }
+}
+
+namespace {
+const uint16_t* indices_of_squares(uint32_t squares) {   // two triangles each; made anew when there are more than ever before
+    constexpr addr kIndices = 0x4aaf51c, kRoom = 0x4ab6b70;
+    uint32_t& room = ref<uint32_t>(kRoom);
+    addr& all = ref<addr>(kIndices);
+    if (squares * 6 > room) {
+        room = squares * 6;
+        if (all) original::c_free(ptr(all));
+        all = guest::to_guest(original::c_malloc(room * 2));
+        auto* to = ptr<uint16_t>(all);
+        for (uint32_t i = 0; i < squares; ++i) for (const uint32_t corner : {0, 1, 2, 0, 2, 3}) *to++ = uint16_t(i * 4 + corner);
+    }
+    return ptr<const uint16_t>(all);
+}
+} // namespace
+void draw_as_squares(Emitter* e) {
+    enum Setting : uint32_t { ComesToRest = 0x200, TurnsBack = 0x400, TurnsFromStart = 0x800 }; // EmitterSettings::flags
+    enum Axis : uint32_t { FromDirection = 1, AxisX = 3, AxisY = 4, AxisZ = 5 };
+    constexpr addr kShaders = 0x8a6f48, kDrawsAlways = 0x4aaf6e0, kLargerPictures = 0x8e02d4, kDeclarations = 0x4aa07f8, kSquaresDrawn = 0x4aaf518;
+    constexpr addr kAdded = 0x85d214, kMerged = 0x85d218, kSubtracted = 0x85d21c;
+    constexpr float kNever = 1e8f, kNeverStops = 1e7f;
+    const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
+    if (!k->elements) return;
+    const auto* const m = static_cast<const Material*>(k->material.get());
+    float shown = e->shown;
+    if (m) shown = ref<float>(m->blend == 2 ? kAdded : m->blend == 3 ? kSubtracted : kMerged) * shown;
+    Camera* const camera = drawing_camera();
+    const Matrix to_view = into_view(e, k);
+    if (ref<uint32_t>(kShaders) != 2 || (!k->corners && !ref<uint32_t>(kDrawsAlways))) return;
+    const port::Temporary<Matrix> world;
+    multiply(&*world, to_view, camera->matrices[Camera::InWorld]);
+    for (Vector& v : world->row) v.w = 0;
+    world->row[3].w = 1;
+    ShaderState* const state = shader_state();
+    state->set_world(&*world);
+
+    const EmitterSettings& s = k->settings;
+    const float turn = s.angle, slows = s.slows;         // turn: in a second
+    float turn_slows = s.turn_slows * (turn > 0 ? 1.0f : -1.0f);
+    if (s.flags & TurnsFromStart) turn_slows = turn_slows - k->unknown_44 * turn;
+    const float turns_until = s.flags & TurnsBack && 0 > turn_slows * turn ? 0 - turn / turn_slows : kNever;
+    const float moves_until = s.flags & ComesToRest && 0 > slows ? 0 - s.speed / slows : kNeverStops;
+    float high = 1;                                      // height of a picture for its width
+    const Emitter* const from = k->emitter.get();
+    if (from) if (const Texture* const t = static_cast<const Material*>(from->material.get())->layers[0].texture.get()) {
+        high = float(t->height) / float(t->width);
+        if (m->unknown_59) {                             // several pictures side by side
+            const int32_t rows = m->pictures / m->columns + (m->pictures % m->columns ? 1 : 0);
+            high = float(x87(float(m->columns) * high) / uint32_t(rows));
+        }
+    }
+    const port::Temporary<Vector> sizes;
+    sizes->x = (k->size_to - k->size_from) / k->lifetime;
+    sizes->y = sizes->x * high;
+    sizes->z = k->size_from;
+    sizes->w = k->size_from * high;
+    if (ref<uint8_t>(kLargerPictures) && from && (from->name == 0x12a38f5 || from->name == 0x18d28b5)) shown = 1.2f;
+    state->set_waves(ptr<const Vector>(guest::to_guest(k->force)), turn, k->force[3] > 0 ? k->unknown_44 : 0, slows, moves_until, int32_t(k->colours.count), k->colours.steps * k->unknown_44,
+                     k->colours.colours, k->colours.sizes, &*sizes, shown, turn_slows * 0.5f, turns_until, m->unknown_6c, m->unknown_70);
+    state->matrix(ShaderState::WorldView);
+
+    uint32_t form = 12;                                  // the pictures look to the camera
+    if (const int32_t type = k->type(); type != 0 && type != 7) form = s.axis == AxisX || s.axis == FromDirection ? 13 : s.axis == AxisY ? 14 : s.axis == AxisZ ? 15 : 12;
+    use_and_draw(static_cast<Material*>(e->material.get()), 0, 0, (form | kNotSkinned) << 9, 0xff, 0xff, 0xff, 0xff, 0);
+    device::set_state(device::CullMode, 1);
+    device::viewport();                                  // the original asks for it and does nothing with it
+    const uint32_t squares = k->corner_count / 4;
+    if (!squares) return;
+    const uint16_t* const indices = indices_of_squares(squares);
+    ++ref<uint32_t>(kSquaresDrawn);
+    device::set_vertex_declaration(ref<addr>(kDeclarations + form * 4));
+    device::draw_indexed_from(device::Triangles, k->corner_count, squares * 2, indices, ptr(k->corners), stride_of(form));
+}
+} // namespace xmn::zge

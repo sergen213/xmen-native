@@ -861,8 +861,6 @@ inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uin
 inline constexpr auto figure_named = plain<addr(int, uint32_t name)>(0x431ab0);
 inline constexpr auto figure_from_memory = plain<addr(int, uint32_t name, addr memory, uint32_t bytes)>(0x432c20);
 inline constexpr auto finish_loader = plain<void(void* loader)>(0x507090);
-inline constexpr auto construct_catalog = method<void(void*, addr done, void* context)>(0x5feb80);
-inline constexpr auto destruct_catalog = method<void(void*)>(0x5febb0);
 inline constexpr auto alignment_of_selected = plain<uint32_t(void* pack)>(0x4580a0);
 inline constexpr auto size_of_selected = plain<uint32_t(void* pack)>(0x458070);
 inline Ptr<zge::Pack>& figure_pack() { return guest::ref<Ptr<zge::Pack>>(0x8cb228); }
@@ -1229,7 +1227,7 @@ inline constexpr auto language = plain<uint32_t()>(0x6d6400);
 inline constexpr auto start_script_scope = plain<void()>(0x409f10), end_script_scope = plain<void()>(0x409f80);
 inline constexpr auto end_all_scenes = plain<void()>(0x5e4af0), forget_scene = plain<void()>(0x424dc0), release_class_pools = plain<void()>(0x409960);
 inline constexpr auto end_players = plain<void()>(0x4013d0), end_animation_scripts = plain<void()>(0x423a30), end_scene_effects = plain<void()>(0x4231b0);
-inline constexpr auto end_gui = plain<void()>(0x61b930), end_hero_values = plain<void()>(0x5fec70), end_effect_pictures = plain<void()>(0x41fad0);
+inline constexpr auto end_gui = plain<void()>(0x61b930), end_effect_pictures = plain<void()>(0x41fad0);
 inline constexpr auto remove_frame_call = plain<void(addr)>(0x422ea0);
 inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, addr context, uint32_t kinds, addr file, uint32_t line)>(0x422e50);
 inline constexpr addr kUpdateEffectPictures = 0x4cdde0, kCoreFile = 0x7abb20;
@@ -1237,10 +1235,14 @@ inline constexpr auto update_effect_pictures = plain<void(float)>(0x420010);
 inline constexpr auto exchange_default_mode = plain<uint32_t(uint32_t)>(0x42d880);
 inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0), start_players = plain<void()>(0x4012a0), start_design_readers = plain<void()>(0x4256f0);
 inline constexpr auto read_effect_chunks = plain<int()>(0x42d070), read_material_chunks = plain<int()>(0x42be40);
-inline constexpr auto start_hero_values = plain<void()>(0x5fed30), start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
+inline constexpr auto start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
 inline constexpr auto load_tuning = method<int(void* table, const char* path, uint32_t*)>(0x426d60);
 inline void* tuning_of_program() { return guest::ptr(0x8bddb0); }
 inline uint32_t& tuning_is_made() { return guest::ref<uint32_t>(0x8c05b8); }
+// ---- values of the heroes and files of figures
+inline constexpr addr kHeroValues = 0x8d8928, kHeroValuesAreMade = 0x8d9930, kDestroyHeroValues = 0x7a4550;
+inline constexpr addr kGameVariablePools[] = {0x8d9934, 0x8d9958, 0x8d997c, 0x8d99a0}; // whole numbers are in the third one
+inline constexpr addr kFilesThatLoad = 0x8d8920, kLibraryType = 0x82fbf4, kAnimationsType = 0x82fc14;
 inline constexpr auto at_exit = plain<int(addr)>(0x7759e6);
 inline constexpr addr kDestroyTuning = 0x7987b0, kTuningTable = 0x7b5ac8, kEmptyTuningTable = 0x7b5a94;
 inline void* sound_table() { return guest::ptr(0x8d5f64); }
@@ -1279,7 +1281,6 @@ inline addr running_movie() { return guest::ref<addr>(0x8c3a3c); }
 inline uint32_t movie_has_begun() { return guest::ref<uint32_t>(0x8c3a38); }
 inline uint32_t movie_is_wanted() { return guest::ref<uint32_t>(0x8c3a34); }
 inline constexpr auto movie_runs = plain<int(addr)>(0x44ae60);
-inline constexpr auto forget_wanted_sound = plain<void()>(0x5fe8f0);
 inline constexpr auto shows_movies = plain<uint8_t()>(0x611d30);
 inline constexpr auto play_movie = plain<void(const char* name, uint32_t next_mode, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4d85e0);
 inline uint32_t front_end_state() { return guest::ref<uint32_t>(0x8251ac); }

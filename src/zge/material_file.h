@@ -6,7 +6,7 @@ namespace xmn::zge {
 struct MaterialRecord {
     uint8_t blend;                                       // 0 to 3; others: as the kind of material does it
     uint8_t write_depth, test_depth, alpha, in_fog;
-    uint8_t flags, unknown_06, unknown_07;
+    uint8_t flags, glow, unknown_07;
     float far, shine, shine_power;
     uint8_t shines, unknown_15[3];                       // 1, 2: with the two numbers above
     uint32_t normals;                                    // name of a texture

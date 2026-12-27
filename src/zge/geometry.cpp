@@ -1,4 +1,5 @@
 #include "zge/geometry.h"
+#include "zge/drawable.h"
 #include "zge/graphic_object.h"
 #include "zge/level.h"
 #include "zge/level_grid.h"
@@ -283,7 +284,7 @@ MaterialSet* create_material_set(uint32_t count) {
 }
 int release(MaterialSet* s) {
     if (--s->users) return 1;
-    for (uint32_t i = s->count; i-- > 0;) if (Material* const m = materials(s)[i].get(); !--m->users) original::delete_material(m);
+    for (uint32_t i = s->count; i-- > 0;) if (Material* const m = materials(s)[i].get(); !--m->users) delete_material(m);
     engine_heap().release(s);
     return 1;
 }
@@ -294,7 +295,7 @@ MaterialSet* copy(const MaterialSet* from, uint32_t flags) {
     for (uint32_t i = from->count; i-- > 0;) {
         Material* m = materials(from)[i].get();
         const bool own = flags & MaterialsThemselves || m->flags & kChanges;
-        if (own) m = static_cast<Material*>(original::copy_material(m));
+        if (own) m = copy(m);
         materials(s)[i] = ptr_to(m);
         m->set = ptr_to(s);
         ++m->users;
@@ -349,12 +350,12 @@ void* create_drawable(Mesh* m) {
     else if (m->bones) kind = Skinned;
     else if (place_of(m, Mesh::Normals) || m->flags & Mesh::Transparent) kind = WithNormals;
     void* const memory = engine_heap().allocate(16, kDrawableBytes);
-    return memory ? port::OriginalAt<void*(uint32_t, void*, Mesh*), port::At::Eax, port::At::Eax, port::At::Stack, port::At::Stack>{0x4528c0}(kind, memory, m) : nullptr;
+    return memory ? static_cast<Drawable*>(memory)->create(kind, m) : nullptr;
 }
 void* copy_drawable(const Mesh* m, uint32_t flags) {
     if (!m->drawable) return nullptr;
     void* const memory = engine_heap().allocate(16, kDrawableBytes);
-    return memory ? port::OriginalAt<void*(void*, addr, uint32_t), port::At::Eax, port::At::Stack, port::At::Stack, port::At::Stack>{0x4537e0}(memory, m->drawable, flags) : nullptr;
+    return memory ? static_cast<Drawable*>(memory)->create_copy(ptr<const Drawable>(m->drawable), flags) : nullptr;
 }
 Mesh* create_mesh() {
     auto* const m = static_cast<Mesh*>(take(meshes()));
@@ -372,7 +373,8 @@ int release(Mesh* m) {
         if (m->unknown_6f) port::virtual_call<void>(ptr(m->unknown_6f), 0, 1u);
         m->unknown_6f = m->drawable = 0;
     }
-    for (uint32_t part = 0; part < Mesh::Parts; ++part) release_part(m, part);
+    for (uint32_t part = 0; part < Mesh::Parts; ++part)  // the weights before part 9: the heap keeps its free blocks in the order in which they came
+        release_part(m, part == Mesh::Part9 ? uint32_t(Mesh::Weights) : part == Mesh::Weights ? uint32_t(Mesh::Part9) : part);
     if (m->next) release(ptr<Mesh>(m->next));
     give_back(meshes(), m);
     return 1;
@@ -388,7 +390,7 @@ Mesh* copy(Mesh* from, uint32_t flags) {
     m->unknown_48 = from->unknown_48;
     m->unknown_49 = from->unknown_49;
     m->bones = from->bones;
-    m->unknown_4c = from->unknown_4c;
+    m->group_count = from->group_count;
     m->name = from->name;
     const auto take_over = [=](uint32_t part, uint32_t own) { flags & own ? copy_part(from, m, part, flags) : share_part(from, m, part); };
     take_over(Mesh::Positions, OwnPositions);

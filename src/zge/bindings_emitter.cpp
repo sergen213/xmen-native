@@ -46,8 +46,8 @@ void add_start_call(EmitterKind*);
 void set_kind_values(EmitterKind*, Buffer*);
 void* material_of_kind(const EmitterKind*);
 Buffer* values_of_kind(const EmitterKind*);
-uint32_t number_28_of_kind(const EmitterKind*);
-float number_38_of_kind(const EmitterKind*);
+uint32_t elements_of_kind(const EmitterKind*);
+float lifetime_of_kind(const EmitterKind*);
 void show_kind(EmitterKind*, uint32_t);
 uint32_t kind_is_visible(const EmitterKind*);
 uint32_t kind_is_fresh(const EmitterKind*);
@@ -105,8 +105,8 @@ constexpr port::Binding kEmitters[] = {
     function<&find_kind>(0x440d30, "zge::find_emitter_kind"),
     function<&material_of_kind>(0x440da0, "zge::material_of_kind"),
     function<&values_of_kind>(0x440db0, "zge::values_of_kind"),
-    function<&number_28_of_kind>(0x440dc0, "zge::number_28_of_kind"),
-    function<&number_38_of_kind>(0x440dd0, "zge::number_38_of_kind"),
+    function<&elements_of_kind>(0x440dc0, "zge::elements_of_kind"),
+    function<&lifetime_of_kind>(0x440dd0, "zge::lifetime_of_kind"),
     function<&show_kind>(0x440de0, "zge::show_kind"),
     function<&kind_is_visible>(0x440e00, "zge::kind_is_visible"),
     function<&name_of_kind>(0x440e10, "zge::name_of_kind"),

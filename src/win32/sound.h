@@ -1,6 +1,8 @@
 #pragma once
 // The host's side of DirectSound: output, volumes and diagnostics.
 #include "audio/mixer.h"
+#include <array>
+#include <string>
 
 namespace xmn::win32 {
 // Quality, headphones, focus, pause and statistics. Usable at any time; nothing is opened before the game asks for sound.
@@ -11,4 +13,8 @@ void set_sound_device(const std::string& name, int channels = 0);
 // No device: sound and cursors follow the guest's clock, clock_ns(), so that runs with a manual clock are repeatable.
 // Call before the game starts. The Mixer's sink receives what would have been played.
 void set_sound_offline();
+// The virtual tables of buffers, their places, the listener and notifications; 0 before the game has asked for sound. For src/port/sound_calls.h.
+std::array<uint32_t, 4> sound_tables();
+// One line about all that is heard now: the listener, then each buffer that plays with size, rate, volume, pan, frequency and place, sorted.
+std::string describe_sounds();
 } // namespace xmn::win32

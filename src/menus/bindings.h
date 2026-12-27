@@ -10,4 +10,5 @@ std::vector<std::span<const port::Binding>> bindings_of_front_end();
 std::vector<std::span<const port::Binding>> bindings_of_input();      // devices, pads, settings
 std::vector<std::span<const port::Binding>> bindings_of_keys();       // page for keys, pointer
 std::vector<std::span<const port::Binding>> bindings_of_fonts();
+std::vector<std::span<const port::Binding>> bindings_of_program();    // start, window, main loop, end
 }

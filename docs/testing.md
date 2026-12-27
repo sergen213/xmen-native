@@ -8,7 +8,7 @@ No check may open a window on your desktop or play sound. Results are PASS, FAIL
 | Static analysis | clang-tidy | `scripts/analyse.sh` |
 | Self-test | nothing; more with the game | `xmen-native --self-test`, `--self-test-json FILE` |
 | Test scripts | the game | `xmen-native --headless --script FILE --output-dir DIR` |
-| Recorded input | the game | `--record-input FILE`, `--play-input FILE`, `--state-log FILE` |
+| Recorded input | the game | `--record-input FILE`, `--play-input FILE`, `--state-log FILE`, `--sound-log FILE` |
 | Real window and mouse | the game, KWin | `scripts/headless.sh --size 1600x1000 -- scripts/tests/window.sh BUILD_DIR GAME_DIR`, `scripts/tests/real-input.sh` |
 | Keys, mouse and controller together | the game, KWin | `scripts/headless.sh --size 1280x960 scripts/tests/rebind.sh BUILD_DIR GAME_DIR SAVES OUTPUT_DIR` |
 | Speed | the game | `--benchmark [SECONDS]`, `--benchmark-all-missions` |

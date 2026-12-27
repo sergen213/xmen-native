@@ -1,6 +1,7 @@
 // The comparison itself: it must accept equal functions and catch every kind of difference. The 32-bit code is written for these tests.
 #include "port/frame.h"
 #include "port/device_calls.h"
+#include "port/sound_calls.h"
 #include "port/port.h"
 #include "runtime/internal.h"
 #include "runtime/sync.h"
@@ -655,6 +656,128 @@ TEST_F(Compare, OnlyTheOriginalOfAFunctionThatIsLeftOutRuns) {
     }
 }
 
+// ---- calls of DirectSound ------------------------------------------------------------------------------------------------------------
+std::vector<std::string> g_reached_sound;                          // what DirectSound really got
+uint32_t g_cursor;
+template <uint32_t Arguments> void heard(Call& c) {
+    std::string s = c.name;
+    for (uint32_t i = 1; i <= Arguments; ++i) s += " " + std::to_string(c.args[i]);
+    g_reached_sound.push_back(s);
+    c.r.eax = 0;
+}
+void cursor_now(Call& c) {
+    g_reached_sound.push_back("cursor");
+    ref<uint32_t>(c.args[1]) = g_cursor += 10;             // goes on between two questions
+    c.r.eax = 0;
+}
+addr g_samples_under_lock;
+void lock_all(Call& c) {
+    g_reached_sound.push_back("lock");
+    ref<addr>(c.args[3]) = g_samples_under_lock;
+    ref<uint32_t>(c.args[4]) = 16;
+    c.r.eax = 0;
+}
+addr g_sound;                                              // the object
+struct FakeSound {
+    static inline addr table = 0;
+    FakeSound() {
+        if (!table) {
+            table = alloc(24 * 4);
+            for (uint32_t i = 0; i < 24; ++i) ref<addr>(table + i * 4) = make_thunk("other", &heard<0>, 4);
+            ref<addr>(table + 9 * 4) = make_thunk("status", &cursor_now, 8);
+            ref<addr>(table + 11 * 4) = make_thunk("lock", &lock_all, 32);
+            ref<addr>(table + 19 * 4) = make_thunk("unlock", &heard<4>, 20);
+            ref<addr>(table + 12 * 4) = make_thunk("play", &heard<3>, 16);
+            ref<addr>(table + 15 * 4) = make_thunk("volume", &heard<1>, 8);
+        }
+        g_sound = alloc(16);
+        ref<addr>(g_sound) = table;
+        static addr others = alloc(24 * 4);
+        port::compare_sound_calls([] { return port::SoundTables{table, others, others, others}; });
+        g_reached_sound.clear();
+        g_cursor = 0;
+    }
+    ~FakeSound() { port::compare_sound_calls(nullptr); }
+};
+struct Said { uint32_t slot; std::vector<uint32_t> arguments; };
+addr says(const std::vector<Said>& calls, const std::vector<uint8_t>& then = {}) { // as tells(), `then`, mov eax,1; ret
+    std::vector<uint8_t> b;
+    const auto word = [&](uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back(uint8_t(v >> i * 8)); };
+    for (const Said& t : calls) {
+        for (size_t i = t.arguments.size(); i-- > 0;) { b.push_back(0x68); word(t.arguments[i]); }
+        b.push_back(0xb8); word(g_sound);
+        for (const uint8_t v : {0x50, 0x8b, 0x08, 0xff, 0x91}) b.push_back(v);
+        word(t.slot * 4);
+    }
+    b.insert(b.end(), then.begin(), then.end());
+    for (const uint8_t v : {0xb8, 1, 0, 0, 0, 0xc3}) b.push_back(v);
+    const addr a = alloc_code(b.size());
+    std::memcpy(ptr(a), b.data(), b.size());
+    return a;
+}
+template <class... A> void say(uint32_t slot, A... a) { port::Original<uint32_t(addr, A...)>::call(ref<addr>(ref<addr>(g_sound) + slot * 4), Convention::Stdcall, g_sound, a...); }
+addr g_answer;
+int says_the_same(int*) { say(9, g_answer); say(15, 5u); say(12, 0u, 0u, 1u); return 1; }
+int says_too_little(int*) { say(9, g_answer); say(15, 5u); return 1; }
+int says_in_another_order(int*) { say(9, g_answer); say(12, 0u, 0u, 1u); say(15, 5u); return 1; }
+int says_another_number(int*) { say(9, g_answer); say(15, 6u); say(12, 0u, 0u, 1u); return 1; }
+template <auto F> void expect_unheard(addr original, const std::vector<std::string>& once) {
+    g_reached_sound.clear();
+    EXPECT_EQ(compare<F>(original, [](addr f) { thiscall(f, alloc(64)); }).different, 1u);
+    EXPECT_EQ(g_reached_sound, once);                              // the mistake does not reach DirectSound
+}
+TEST_F(Compare, CallsOfDirectSound) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    const auto original = [] { return says({{9, {g_answer}}, {15, {5}}, {12, {0, 0, 1}}}); };
+    const std::vector<std::string> once{"cursor", "volume 5", "play 0 0 1"};
+    const uint64_t before = port::report().sound_calls;
+    const Counts c = compare<&says_the_same>(original(), [](addr f) { thiscall(f, alloc(64)); });
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);                            // a second question would have got another answer
+    EXPECT_EQ(g_reached_sound, once);
+    EXPECT_EQ(ref<uint32_t>(g_answer), 10u);
+    EXPECT_EQ(port::report().sound_calls, before + 3);
+    expect_unheard<&says_too_little>(original(), once);
+    expect_unheard<&says_in_another_order>(original(), once);
+    expect_unheard<&says_another_number>(original(), once);
+}
+void fill_under_lock(uint8_t last) {
+    say(11, 0u, 16u, g_answer, g_answer + 4, 0u, 0u, 0u);
+    std::memset(ptr(ref<addr>(g_answer)), 7, 15);
+    ref<uint8_t>(ref<addr>(g_answer) + 15) = last;
+    say(19, ref<addr>(g_answer), 16u, 0u, 0u);
+}
+int fills_the_same(int*) { fill_under_lock(7); return 1; }
+int fills_one_byte_wrong(int*) { fill_under_lock(8); return 1; }
+TEST_F(Compare, BytesUnderALockOfDirectSoundAreCompared) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    g_samples_under_lock = alloc(16);
+    const addr at = g_samples_under_lock;
+    std::vector<uint8_t> fill;                             // mov dword [at+i],07070707h
+    for (uint32_t i = 0; i < 4; ++i) {
+        fill.insert(fill.end(), {0xc7, 0x05});
+        for (uint32_t k = 0; k < 4; ++k) fill.push_back(uint8_t((at + i * 4) >> (k * 8)));
+        fill.insert(fill.end(), 4, 7);
+    }
+    const auto original = [&] { return says({{11, {0, 16, g_answer, g_answer + 4, 0, 0, 0}}, {19, {at, 16, 0, 0}}}, fill); };
+    const auto use = [&](addr f) { std::memset(ptr(at), 0, 16); thiscall(f, alloc(64)); };
+    const Counts same = compare<&fills_the_same>(original(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(compare<&fills_one_byte_wrong>(original(), use).different, 1u);
+    EXPECT_EQ(ref<uint8_t>(at + 15), 7u);                  // the buffer keeps the bytes of the original
+}
+int plays_and_asks(int*) { say(12, 0u, 0u, 1u); say(9, g_answer); return 1; }
+TEST_F(Compare, AnswerThatDependsOnAWrittenCallEndsTheComparison) {
+    const FakeSound d;
+    g_answer = alloc(16);
+    const Counts c = compare<&plays_and_asks>(says({{12, {0, 0, 1}}, {9, {g_answer}}}), [](addr f) { thiscall(f, alloc(64)); });
+    EXPECT_EQ(c.compared, 0u);
+    EXPECT_EQ(g_reached_sound, (std::vector<std::string>{"play 0 0 1", "cursor"}));
+}
+
 // ---- calls of the Direct3D device ------------------------------------------------------------------------------------------------
 struct Reached { std::string name; std::vector<uint32_t> words; bool operator==(const Reached&) const = default; };
 std::vector<Reached> g_reached;                            // what the device really got
@@ -758,5 +881,276 @@ TEST_F(Compare, GarbageInCallsOfTheDevice) {
     const auto use = [&](addr f) { const addr object = alloc(64); thiscall(leave, object); thiscall(f, object); };
     EXPECT_EQ(compare<&tells_a_set_word>(original(), use).different, 0u);
     EXPECT_EQ(compare<&tells_a_wrong_state>(original(), use).different, 1u);
+}
+
+// ---- buffers ---------------------------------------------------------------------------------------------------------------------
+struct Buffer { addr memory; uint32_t size, locks = 0, dirty = 0, ends = 0; std::vector<uint8_t> uploaded{}; };
+int g_alive = 0, g_made = 0;                               // buffers
+std::vector<std::string> g_buffer_calls;                   // that the device really got
+template <class F> addr buffer_method(const char* name, uint32_t bytes, F) { return make_thunk(name, +[](Call& c) { F{}(c, *host_of<Buffer>(c.args[0])); }, bytes); }
+addr buffer_table() {
+    static const addr table = [] {
+        std::array<addr, 14> t;
+        t.fill(make_thunk("Unexpected", &real_call<0>, 4));
+        t[1] = buffer_method("AddRef", 4, [](Call& c, Buffer&) { c.r.eax = ++ref<ComObject>(c.args[0]).refs; });
+        t[2] = buffer_method("Release", 4, [](Call& c, Buffer& b) {
+            g_buffer_calls.push_back("Release");
+            if ((c.r.eax = --ref<ComObject>(c.args[0]).refs)) return;
+            free(b.memory); delete &b; free(c.args[0]); --g_alive;
+        });
+        t[11] = buffer_method("Lock", 20, [](Call& c, Buffer& b) {
+            ++b.locks;
+            if (!(c.args[4] & 0x10)) { b.dirty = 1; b.ends = c.args[2] ? c.args[1] + c.args[2] : b.size; g_buffer_calls.push_back("Lock"); }
+            ref<addr>(c.args[3]) = b.memory + c.args[1]; c.r.eax = 0;
+        });
+        t[12] = buffer_method("Unlock", 4, [](Call& c, Buffer& b) {
+            c.r.eax = b.locks ? 0 : 0x8876086c;
+            if (!b.locks || --b.locks || !b.dirty) return;
+            b.dirty = 0; b.uploaded = {ptr<uint8_t>(b.memory), ptr<uint8_t>(b.memory) + b.ends}; g_buffer_calls.push_back("Unlock");
+        });
+        t[13] = buffer_method("GetDesc", 8, [](Call& c, Buffer& b) { const uint32_t d[] = {100, 6, 0, 1, b.size, 0}; std::memcpy(ptr(c.args[1]), d, sizeof d); c.r.eax = 0; });
+        return make_vtable(t);
+    }();
+    return table;
+}
+void create_buffer(Call& c) {
+    ++g_made;
+    if (c.args[1] == 13) { ref<addr>(c.args[5]) = 0; c.r.eax = 0x8007000e; return; } // no memory
+    ++g_alive;
+    const addr o = make_com_object(buffer_table(), nullptr);
+    auto* const b = new Buffer{alloc(c.args[1]), c.args[1]};
+    ref<ComObject>(o).host = uint64_t(reinterpret_cast<uintptr_t>(b));
+    ref<addr>(c.args[5]) = o;
+    c.r.eax = 0;
+}
+struct Buffers : Device { Buffers() { ref<addr>(table + 26 * 4) = make_thunk("RealCreate", &create_buffer, 28); g_device_place = place; g_buffer_calls.clear(); } };
+// The original of these tests is C++ as well, with code of the program in front: mov eax,thunk; jmp eax. Its name is one of the calls that a
+// comparison takes for harmless.
+template <void (*F)(int*)> addr as_original() {
+    const addr thunk = make_thunk("GetACP", +[](Call& c) { F(ptr<int>(c.r.ecx)); c.r.eax = 1; }, 0), f = code({0xb8, 0, 0, 0, 0, 0xff, 0xe0});
+    ref<addr>(f + 1) = thunk;
+    return f;
+}
+uint32_t of_buffer(addr b, uint32_t slot) { return port::Original<uint32_t(addr)>::call(ref<addr>(ref<addr>(b) + slot * 4), Convention::Stdcall, b); }
+addr locked(int* place, addr b, uint32_t flags = 0, uint32_t bytes = 0) {
+    port::Original<uint32_t(addr, uint32_t, uint32_t, addr, uint32_t)>::call(ref<addr>(ref<addr>(b) + 11 * 4), Convention::Stdcall, b, 0u, bytes, to_guest(place), flags);
+    const addr a = addr(*place);
+    *place = 0;
+    return a;
+}
+struct Plan { uint32_t size = 64, vertex = 7, flags = 0; bool unlocks = true; int creates = 1, releases = 0; };
+template <Plan P> int makes(int* o) {
+    for (int i = 0; i < P.creates; ++i) {
+        const addr device = ref<addr>(g_device_place);
+        o[i + 1] = int(port::Original<uint32_t(addr, uint32_t, uint32_t, uint32_t, uint32_t, addr, uint32_t)>::call(ref<addr>(ref<addr>(device) + 26 * 4), Convention::Stdcall, device, P.size, 0u, 0u, 1u, to_guest(o + 4 + i), 0u));
+    }
+    const addr b = addr(o[4]);
+    if (!b) return 1;
+    const addr m = locked(o, b, P.flags);
+    for (uint32_t i = 0; i < 16; ++i) ref<uint32_t>(m + i * 4) = i;
+    ref<uint32_t>(m + 20) = P.vertex;
+    if (P.unlocks) of_buffer(b, 12);
+    of_buffer(b, 1);
+    o[8] = int(of_buffer(b, 2));
+    for (int i = 0; i < P.releases; ++i) of_buffer(b, 2);
+    return 1;
+}
+template <Plan P> void makes_only(int* o) { makes<P>(o); }
+template <Plan P, Plan Q = Plan{}> Counts made() { // P: the new function, Q: the original
+    return compare<&makes<P>>(as_original<&makes_only<Q>>(), [](addr f) { thiscall(f, alloc(64)); });
+}
+TEST_F(Compare, BuffersOfTheDevice) {
+    const Buffers d;
+    made<Plan{}>();                                        // the first ones only show where the methods of buffers are
+    g_made = g_alive = 0;
+    g_buffer_calls.clear();
+    addr object = 0;
+    const Counts c = compare<&makes<Plan{}>>(as_original<&makes_only<Plan{}>>(), [&](addr f) { thiscall(f, object = alloc(64)); });
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_made, 1);
+    EXPECT_EQ(g_alive, 1);
+    EXPECT_EQ(g_buffer_calls, (std::vector<std::string>{"Lock", "Unlock"}));
+    const addr b = ref<addr>(object + 16);
+    EXPECT_EQ(ref<ComObject>(b).refs, 1u);
+    EXPECT_EQ(ref<uint32_t>(object + 32), 1u);             // the count that Release gave back
+    const Buffer& host = *host_of<Buffer>(b);
+    EXPECT_EQ(host.locks, 0u);
+    ASSERT_EQ(host.uploaded.size(), 64u);
+    EXPECT_EQ(host.uploaded[20], 7);
+    EXPECT_EQ(host.uploaded[24], 6);
+    on_guest([&] { EXPECT_EQ(of_buffer(b, 2), 0u); });
+    EXPECT_EQ(g_alive, 0);
+}
+template <Plan P> void finds(const char* what) {
+    SCOPED_TRACE(what);
+    const int alive = g_alive, made_before = g_made;
+    g_buffer_calls.clear();
+    const Counts c = made<P>();
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 1u);
+    EXPECT_EQ(g_made, made_before + 1);                    // nothing twice, nothing lost: the device has what the original did
+    EXPECT_EQ(g_alive, alive + 1);
+    EXPECT_EQ(g_buffer_calls, (std::vector<std::string>{"Lock", "Unlock"}));
+}
+TEST_F(Compare, MistakesWithBuffers) {
+    const Buffers d;
+    made<Plan{}>();
+    finds<Plan{.vertex = 8}>("a wrong vertex");
+    finds<Plan{.unlocks = false}>("Unlock is missing");
+    finds<Plan{.flags = 0x2000}>("other flags");
+    finds<Plan{.creates = 2}>("one too many");
+    finds<Plan{.size = 128}>("another description");
+    finds<Plan{.releases = 1}>("released once too often");
+}
+TEST_F(Compare, BuffersThatCannotBeMade) {
+    const Buffers d;
+    made<Plan{}>();
+    g_made = g_alive = 0;
+    const Counts c = made<Plan{.size = 13}, Plan{.size = 13}>();
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_made, 1);
+    EXPECT_EQ(g_alive, 0);
+}
+TEST_F(Compare, ReleasedBuffers) {                         // goes at the end, once
+    const Buffers d;
+    made<Plan{}>();
+    g_made = g_alive = 0;
+    const Counts c = made<Plan{.releases = 1}, Plan{.releases = 1}>();
+    EXPECT_EQ(c.compared, 1u);
+    EXPECT_EQ(c.different, 0u);
+    EXPECT_EQ(g_made, 1);
+    EXPECT_EQ(g_alive, 0);
+}
+int locks_only(int* o) { ref<uint32_t>(locked(o, addr(o[1])) + 8) = 5; return 1; }
+void locks_only_original(int* o) { locks_only(o); }
+int unlocks_only(int* o) { of_buffer(addr(o[1]), 12); return 1; }
+void unlocks_only_original(int* o) { unlocks_only(o); }
+TEST_F(Compare, LocksThatStayOpen) {
+    const Buffers d;
+    made<Plan{}>();
+    const addr place = alloc(64), object = alloc(64), device = ref<addr>(d.place);
+    on_guest([&] { port::Original<uint32_t(addr, uint32_t, uint32_t, uint32_t, uint32_t, addr, uint32_t)>::call(ref<addr>(d.table + 26 * 4), Convention::Stdcall, device, 32u, 0u, 0u, 1u, place, 0u); });
+    const addr b = ref<addr>(object + 4) = ref<addr>(place);
+    const Counts first = compare<&locks_only>(as_original<&locks_only_original>(), [&](addr f) { thiscall(f, object); });
+    EXPECT_EQ(first.compared, 1u);
+    EXPECT_EQ(first.different, 0u);
+    EXPECT_EQ(host_of<Buffer>(b)->locks, 1u);              // as the original left it
+    const Counts then = compare<&unlocks_only>(as_original<&unlocks_only_original>(), [&](addr f) { thiscall(f, object); });
+    EXPECT_EQ(then.compared, 1u);
+    EXPECT_EQ(then.different, 0u);
+    EXPECT_EQ(host_of<Buffer>(b)->locks, 0u);
+    ASSERT_EQ(host_of<Buffer>(b)->uploaded.size(), 32u);
+    EXPECT_EQ(host_of<Buffer>(b)->uploaded[8], 5);
+}
+
+// ---- shaders and the viewport ------------------------------------------------------------------------------------------------------
+int g_shaders = 0;
+struct Shaders : Device {
+    Shaders() {
+        for (const uint32_t slot : {86u, 91u}) ref<addr>(table + slot * 4) = make_thunk("RealCreate", +[](Call& c) { ++g_shaders; ref<addr>(c.args[2]) = make_com_object(table_of_nothing(), nullptr); c.r.eax = 0; }, 12);
+        ref<addr>(table + 47 * 4) = make_thunk("RealSetViewport", +[](Call& c) { viewport = ref<std::array<uint32_t, 6>>(c.args[1]); c.r.eax = 0; }, 8);
+        ref<addr>(table + 48 * 4) = make_thunk("RealGetViewport", +[](Call& c) { ref<std::array<uint32_t, 6>>(c.args[1]) = viewport; c.r.eax = 0; }, 8);
+        g_device_place = place;
+        g_shaders = 0;
+        viewport = {1, 2, 3, 4, 5, 6};
+    }
+    static addr table_of_nothing() { static const addr t = make_vtable(std::array{make_thunk("Unexpected", &real_call<0>, 4)}); return t; }
+    static inline std::array<uint32_t, 6> viewport;
+};
+template <uint32_t Token, bool AfterEnd = false> int makes_shader(int* o) { // version, a comment that holds the end mark, one token, the end
+    const uint32_t code[] = {0xfffe0101, 0x0001fffe, 0x0000ffff, AfterEnd ? 7u : Token, 0x0000ffff, AfterEnd ? Token : 0u};
+    std::memcpy(o + 4, code, sizeof code);
+    tell_device(91, to_guest(o + 4), to_guest(o + 1));
+    std::memset(o + 4, 0, sizeof code);
+    return 1;
+}
+template <uint32_t Token> void shader_original(int* o) { makes_shader<Token>(o); }
+TEST_F(Compare, NewShaders) {
+    const Shaders d;
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    const Counts same = compare<&makes_shader<7>>(as_original<&shader_original<7>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(g_shaders, 1);
+    EXPECT_EQ(compare<&makes_shader<8>>(as_original<&shader_original<7>>(), use).different, 1u); // another token
+    EXPECT_EQ((compare<&makes_shader<9, true>>(as_original<&shader_original<7>>(), use).different), 0u); // behind the end nobody looks
+    EXPECT_EQ(g_shaders, 3);
+}
+template <uint32_t Offset> int makes_declaration(int* o) {
+    const uint32_t elements[] = {0u, 2u, Offset << 16, 5u, 0xffu, 17u};
+    std::memcpy(o + 4, elements, sizeof elements);
+    tell_device(86, to_guest(o + 4), to_guest(o + 1));
+    std::memset(o + 4, 0, sizeof elements);
+    return 1;
+}
+template <uint32_t Offset> void declaration_original(int* o) { makes_declaration<Offset>(o); }
+TEST_F(Compare, NewVertexDeclarations) {
+    const Shaders d;
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    const Counts same = compare<&makes_declaration<12>>(as_original<&declaration_original<12>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(compare<&makes_declaration<16>>(as_original<&declaration_original<12>>(), use).different, 1u);
+    EXPECT_EQ(g_shaders, 2);
+}
+template <uint32_t X> int asks_for_viewport(int* o) {
+    tell_device(48, to_guest(o));                          // the device's own
+    o[8] = int(X);
+    tell_device(47, to_guest(o + 8));
+    tell_device(48, to_guest(o + 16));                     // the one just set, although the device does not have it yet
+    return o[16];
+}
+template <uint32_t X> void viewport_original(int* o) { asks_for_viewport<X>(o); }
+TEST_F(Compare, Viewport) {
+    const Shaders d;
+    addr object = 0;
+    const auto use = [&](addr f) { thiscall(f, object = alloc(128)); };
+    Shaders::viewport = {1, 2, 3, 4, 5, 6};
+    const Counts same = compare<&asks_for_viewport<1>>(as_original<&viewport_original<1>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(ref<uint32_t>(object + 4), 2u);
+    EXPECT_EQ(ref<uint32_t>(object + 64), 1u);
+    EXPECT_EQ(Shaders::viewport, (std::array<uint32_t, 6>{1, 0, 0, 0, 0, 0}));
+    EXPECT_EQ(compare<&asks_for_viewport<9>>(as_original<&viewport_original<1>>(), use).different, 1u);
+}
+
+int g_page_calls[2];
+addr g_import;                                             // of VirtualAlloc, then VirtualFree
+template <uint32_t Value, uint32_t Bytes = 0x10000> int uses_pages(int* o) {
+    const addr p = port::Original<addr(addr, uint32_t, uint32_t, uint32_t)>::call(ref<addr>(g_import), Convention::Stdcall, 0u, Bytes, 0x3000u, 4u);
+    o[1] = int(p);
+    o[2] = ref<int>(p + 0x8000);                           // empty for both
+    ref<uint32_t>(p + 0x8000) = Value;
+    o[3] = ref<int>(p + 0x8000);
+    port::Original<uint32_t(addr, uint32_t, uint32_t)>::call(ref<addr>(g_import + 4), Convention::Stdcall, p, 0u, 0x8000u);
+    return 1;
+}
+template <uint32_t Value> void pages_original(int* o) { uses_pages<Value>(o); }
+TEST_F(Compare, PagesOfMemory) {
+    const Shaders d;
+    static bool once = false;
+    if (!std::exchange(once, true)) {
+        g_import = alloc(8);
+        ref<addr>(g_import) = make_thunk("RealVirtualAlloc", +[](Call& c) { ++g_page_calls[0]; c.r.eax = alloc_pages(c.args[1]); }, 16);
+        ref<addr>(g_import + 4) = make_thunk("RealVirtualFree", +[](Call& c) { ++g_page_calls[1]; free_pages(c.args[0], 0x10000); c.r.eax = 1; }, 12);
+        export_symbol("kernel32", "VirtualAlloc", ref<addr>(g_import));
+        export_symbol("kernel32", "VirtualFree", ref<addr>(g_import + 4));
+        port::compare_page_calls(0, g_import);
+        port::compare_page_calls(1, g_import + 4);
+    }
+    const auto use = [](addr f) { thiscall(f, alloc(64)); };
+    g_page_calls[0] = g_page_calls[1] = 0;
+    const Counts same = compare<&uses_pages<7>>(as_original<&pages_original<7>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(g_page_calls[0], 1);
+    EXPECT_EQ(g_page_calls[1], 1);
+    EXPECT_EQ(compare<&uses_pages<8>>(as_original<&pages_original<7>>(), use).different, 1u);
+    EXPECT_EQ((compare<&uses_pages<7, 0x20000>>(as_original<&pages_original<7>>(), use).different), 1u);
+    EXPECT_EQ(g_page_calls[0], 3);
+    EXPECT_EQ(g_page_calls[1], 3);
 }
 } // namespace
