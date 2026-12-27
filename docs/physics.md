@@ -9,7 +9,7 @@ is the only door to it. **State: the game runs on the original Havok code. As a 
 |---|---|
 | not set | Havok only; every recorded course stays as it is |
 | `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for areas, contact events and sleep |
-| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. Not quite neutral: mission 18 leaves its recorded course at step 8,388 (26 December 2026), although it keeps it without this mode |
+| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. |
 | `jolt` | Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies, areas and joints stay with Havok |
 
 ## Playing with Jolt's answers
@@ -50,8 +50,7 @@ character (0x6f9210).
 - The points are at most 4.9 cm apart, usually much less than 1 mm.
 - No recorded mission asks the second question. The numbers are from random places near the player in ten missions, asked by a temporary build. Of the 15
   that only Havok names 14 are triggers (`hkBvShape`), which `room_in_physics` leaves out by their entity (read, not tested); the other one was not looked into.
-- Asking Havok as well changes nothing on 21 of 22 shifted courses (11 missions). Mission 15 leaves its course on one, at step 4,662; before this
-  change it did so at step 14,060. The cause is open.
+- Asking Havok as well changes nothing on any of the 22 shifted courses (11 missions; mission 15 only after the repair described below).
 
 **"Won" is a weak measure.** The scripts were written for one exact course. With Havok alone and a start only one step later, the autopilot won 18 of 24 missions
 (26 December 2026; lost: 5, 7, 10, 11, 15, 17). Compare Jolt with that, on the same shifted courses, not with 24.
@@ -143,7 +142,10 @@ Some rays differ by more. The worst six of each probe are logged; what they show
   the same, step by step; a difference means that something besides the answers is missing. 27 December 2026, all missions with `jolt`: 24 of 24 equal on a
   course that starts one step later, 23 of 24 on one that starts two steps later. Open: mission 15 there, where after 125,000 equal questions a ray starts
   1.4 cm beside the other. With `bodies` 18 of 24 were equal. Of the other six, run again after the order below was made to depend on the game only, 5 and 9
-  are equal, too; ragdolls still differ in 7, 16, 18 and 24 although the state before the step is equal, probably because a new part at the address of an old one keeps its number in Jolt (*hypothesis*).
+  are equal, too. The last cases (mission 15 with `jolt`; 7, 16, 18 and 24 with
+  `bodies`; 15 and 18 with `compare`) had one cause in the comparison itself, found on 27 December: its list of points had room for 8. A question with 9
+  took memory of Havok for a longer list, so everything made later got another address, and the course changed thousands of steps later. The lists now have
+  room for 1,024. Repeated after that: 5, 7, 15, 24 with `jolt`, 1, 5, 7, 9, 13, 16, 18, 24 with `bodies`, 15 and 18 with `compare`; all equal.
 - **Order.** Two things hit at the same distance come in the order in which they appeared in the world, never by address or by Jolt's number.
 - **Areas compare boxes, not shapes.** An area (phantom) keeps a list of everything whose box around it touches its own (0x6f5b90, 0x6ffb60, 0x6ffa40; the
   boxes are wider by half the tolerance at +8 of the world's collision input). Its listeners hear who comes and goes. The exact shapes are only used when the
