@@ -18,11 +18,6 @@ using port::registers;
 using zge::pick;
 using zge::plain;
 
-constexpr port::Binding kSlots[] = {
-    registers<plain<&Slot::child>, At::Eax, At::Esi, At::Ebx>(0x433120, "menus::Slot::child"),
-    method<pick<Slot*(Slot*, const char*)>(&find)>(0x4338d0, "menus::find"),
-};
-
 // ---- displays during play. Small functions that missions, scripts and heroes call.
 template <uint32_t Slot> int tell_hero() { port::virtual_call<void>(heroes::the_hero(), Slot); return 1; }
 template <bool On> void cover() { cover_screen(On); }
@@ -41,7 +36,7 @@ int show_text_for(uint32_t, const char* text, uint32_t time, addr done, uint32_t
 void close_result() { original::displays().result->fade_out(0.3f); }
 void show_result(uint32_t lost) { original::displays().result->show_result(lost); }
 void open_objectives() {
-    original::displays().screen_of_level->is_visible = 0;
+    original::displays().screen_of_level->visible.value = 0;
     clear_objectives();
 }
 void show_state(uint32_t state) { original::displays().hero->show_state(state); }
@@ -251,5 +246,9 @@ constexpr port::Binding kRadar[] = {
 };
 } // namespace
 
-std::vector<std::span<const port::Binding>> bindings() { return {kSlots, kDisplays, kStart, kRadar}; }
+std::vector<std::span<const port::Binding>> bindings() {
+    std::vector<std::span<const port::Binding>> all = bindings_of_library();
+    all.insert(all.end(), {kDisplays, kStart, kRadar});
+    return all;
+}
 } // namespace xmn::menus

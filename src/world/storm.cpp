@@ -1,3 +1,4 @@
+#include "world/character_proxy.h"
 #include "world/storm.h"
 #include "world/aiming.h"
 #include "world/geometry.h"
@@ -297,7 +298,7 @@ void Storm::create_body(Storm* s) {
     info->unknown_44 = info->unknown_40 = 0;
     info->up = {0, -1, 0, 0};
     info->most_planes = 16;
-    s->proxy = old::construct_proxy(old::allocate_counted(0x100, 0x31), &*info, reinterpret_cast<AIEntity*>(s));
+    s->proxy = guest::to_guest(CharacterProxy::construct(guest::ptr<CharacterProxy>(old::allocate_counted(0x100, 0x31)), &*info, reinterpret_cast<SceneEntity*>(s)));
     const Vec& offset = old::nowhere();
     old::shape_offset_of_proxy(s->proxy) = {offset.x, offset.y, offset.z, 0};
 }

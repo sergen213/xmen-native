@@ -1,4 +1,5 @@
 // An enemy in the physics world: the capsule that walks (a proxy), its phantom, the bodies of its bones and the ragdoll it becomes.
+#include "world/character_proxy.h"
 #include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
@@ -51,7 +52,7 @@ void collides_with_other(addr listener, addr mine, void* other, const void*) {
 }
 void velocity_for_ground(addr listener, addr, const void* contact, Vec* to) {
     const addr body = static_cast<const original::ProxyPushesBody*>(contact)->body;
-    if (!body || original::ignores_ground(body)) return;
+    if (!body || original::owner_behind_body(body)) return;
     const Vec& v = listening(listener, kProxyListener)->velocity_wanted;
     *to = {v.x, v.y, v.z, 0};
 }
@@ -179,8 +180,8 @@ void set_ignores_heroes(AIEntity* e, uint8_t on) {
     if (const addr proxy = e->physics_proxy) {
         if (on) forget_ignored(proxy, hero);
         else {
-            original::ignore_body(proxy, hero);
-            original::leave_body(e->physics_proxy, hero);
+            CharacterProxy::ignore(guest::ptr<CharacterProxy>(proxy), guest::ptr<original::BodyPlace>(hero));
+            CharacterProxy::forget(guest::ptr<CharacterProxy>(e->physics_proxy), guest::ptr<original::BodyPlace>(hero));
         }
     }
     port::Temporary<News> news;

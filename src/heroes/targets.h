@@ -106,7 +106,7 @@ struct AttackList : LockingList {                  // those to whom he can telep
     Ptr<Targetable> before;                        // 80: chosen at the last change
     Ptr<Targetable> wanted;                        // 84: is chosen again as soon as possible
     float since_wanted;
-    Ptr<uint8_t> camera;                           // 8c: looks at the chosen one
+    Ptr<struct CameraBehaviour> camera;            // 8c: looks at the chosen one
     uint32_t stick;                                // 90: in which of nine positions; 0: the same as before
     uint32_t in_reach, searches;
     float since_hidden;                            // 9c: seconds
@@ -118,7 +118,6 @@ struct AttackList : LockingList {                  // those to whom he can telep
     void choose_nearest();
 };
 static_assert(offsetof(AttackList, before) == 0x80 && offsetof(AttackList, since_hidden) == 0x9c);
-uint8_t* make_target_camera(uint8_t* room, void* view);
 uint32_t can_be_hit(Destructible*);                // by Nightcrawler's blows
 
 // Objects tell the lists that they are there at the next update of the register.
@@ -178,13 +177,13 @@ struct BestEdges {                                 // of each of six directions
 static_assert(sizeof(BestEdges) == 0x4c);
 struct TeleportList : TargetList {
     Ptr<Nightcrawler> hero;                        // 1c
-    Ptr<TargetEntry> chosen;
+    Ptr<Edge> chosen;
     uint8_t unknown_24[0xc];
     EdgeQuery query;                               // 30
     uint32_t unknown_b0;
     uint8_t unknown_b4[0xc];
     Vector chosen_place, wanted;                   // c0: he looks there
-    float unknown_e0;
+    float unknown_e0;                              // see choose()
     Ptr<uint8_t> tree;                             // of all edges of the level
     uint32_t locked;                               // e8: bit 0
     TeleportList* construct_for(Nightcrawler*);
@@ -192,6 +191,7 @@ struct TeleportList : TargetList {
     TeleportList* delete_list(uint32_t release);
     void prepare();
     void add(const void* box, Edge*);
+    void choose();                                 // the best one, unless a wall is between
 };
 static_assert(offsetof(TeleportList, chosen_place) == 0xc0 && offsetof(TeleportList, locked) == 0xe8);
 uint32_t judge_edge(Edge*, BestEdges*);

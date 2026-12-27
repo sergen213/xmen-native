@@ -1,6 +1,6 @@
 #pragma once
 // What the game does at the moment (it plays, waits, shows a menu or a cut scene), its time, and the list of missions with their progress.
-#include "world/original.h"
+#include "world/pads.h"
 
 namespace xmn::world {
 struct GameState { uint32_t number; addr begin, end, step, unknown_10; };
@@ -30,13 +30,11 @@ x87 time_speed();
 void set_time_factor(float);
 int step_time(float dt);
 // ---- the controller that a menu obeys, else all four together
-struct PadInput { uint32_t unknown_00[2], pressed, released, unknown_10, wanted; float buttons[23]; uint32_t held; };
-static_assert(offsetof(PadInput, buttons) == 0x18 && offsetof(PadInput, held) == 0x74);
 void set_menu_pad(PadInput*);
 PadInput* menu_pad();
 x87 button_strength(uint32_t button);
-uint32_t menu_buttons_pressed();
-uint32_t menu_buttons_released();
+uint32_t menu_buttons_held();
+uint32_t menu_buttons_changed();
 
 // ---- missions
 struct MissionInfo { uint32_t level, unknown_04[3]; Ptr<const char> texts[4]; uint32_t unknown_20; }; // texts: two, and two for the second time

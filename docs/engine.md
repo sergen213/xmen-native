@@ -290,8 +290,7 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
-| 0x5c76a0 | shaking of the camera multiplied | setting |
-| 0x41f6c0, 0x41f6e0 and `menus::options()` | canvas in the shape of the window | `docs/camera-analysis.md` |
+| `menus::options()` | canvas in the shape of the window | `docs/camera-analysis.md` |
 | 0x60f0a3, 0x60f788, 0x60f346, 0x626c2e, 0x623d20, 0x42fbd1 | menus, mouse and start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
 | 0x4d85e0 | the film `intro` can be left out | setting |

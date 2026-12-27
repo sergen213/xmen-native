@@ -2,10 +2,27 @@
 // Weapons that burn along a beam (xmenRaycastMeleeWeaponAIComponent). The beam sweeps through a cone, or grows towards its goal.
 #include "world/definitions.h"
 #include "world/entity.h"
+#include "world/anim_object.h"
 #include "world/weapons.h"
 
 namespace xmn::world {
-struct FlyingSound { SoundSource slots; uint8_t unknown_1c[0x7c - 0x1c]; uint8_t flags, unknown_7d[3]; }; // Sound::Source with a place; flags 2: plays
+struct FlyingSound {                                       // Sound::Source with a place
+    SoundSlot slots[2];
+    uint8_t slot_flags, unknown_11[3];
+    SoundSlot more[3];
+    uint32_t unknown_2c;
+    uint8_t unknown_30, unknown_31[3];
+    uint32_t unknown_34, unknown_38[6];
+    float unknown_50;
+    uint32_t unknown_54[7];
+    zge::Link link;                                        // a ring
+    uint32_t unknown_78;
+    uint8_t flags, unknown_7d[3];                          // flags 2: plays
+
+    static FlyingSound* construct(FlyingSound*);
+    static void destruct(FlyingSound*);
+};
+static_assert(offsetof(FlyingSound, unknown_50) == 0x50 && offsetof(FlyingSound, link) == 0x70 && offsetof(FlyingSound, flags) == 0x7c);
 struct RayWeapon {
     addr table;
     uint32_t touches_all, shown, marks;
