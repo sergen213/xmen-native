@@ -11,6 +11,7 @@
 //   spheres along a beam                     ice_beam.cpp
 //   everything in a box                      hero_targets.cpp (aim_throw)
 #include "heroes/objects.h"
+#include "movement/proxy.h"
 
 namespace xmn::heroes {
 struct Hero;
@@ -194,7 +195,8 @@ template <class T> void clear_array(PhysicsArray<T>* a) { // as its own function
 
 // ---- functions of Havok -----------------------------------------------------------------------------------------------------------
 inline constexpr auto grow_array = plain<void(void*, uint32_t)>(0x6d2430);
-inline constexpr auto set_body_place = method<void(uint8_t*, const Vector*)>(0x70fb90);
+inline movement::Proxy* proxy_of(void* capsule) { return static_cast<movement::Proxy*>(capsule); }
+inline void set_body_place(void* capsule, const Vector* v) { proxy_of(capsule)->set_place(v); }
 inline constexpr auto set_phantom_place = method<void(uint8_t*, const Vector*, uint32_t)>(0x6fc4f0);
 inline constexpr auto make_capsule_shape = method<PhysicsObject*(PhysicsObject*, const Vector*, const Vector*, float)>(0x6d7f40);
 inline constexpr auto make_sphere = method<PhysicsObject*(PhysicsObject*, float)>(0x6d6670);
@@ -212,13 +214,13 @@ inline constexpr auto mass_of_motion = method<zge::x87(uint8_t*)>(0x6fbd70);
 inline constexpr auto listen_to_overlaps = method<void(uint8_t*, addr)>(0x6f59b0);
 inline constexpr auto add_phantom = method<void(void*, uint8_t*)>(0x6f6870);
 inline constexpr auto remove_phantom = method<void(void*, uint8_t*)>(0x6f6450);
-inline constexpr auto place_of_capsule = method<const Vector*(Capsule*)>(0x70fb80);
+inline const Vector* place_of_capsule(Capsule* c) { return proxy_of(c)->place(); }
 inline constexpr auto cast_shape = method<void(void*, addr, const void*, void*, uint32_t)>(0x6f6620);
 inline constexpr auto find_contacts = method<void(void*, addr, uint32_t, void*)>(0x6f9060);
-inline constexpr auto set_capsule = method<void(uint8_t*, const CapsuleSettings*)>(0x70fbe0);
-inline constexpr auto set_capsule_shape = method<void(uint8_t*, const CapsuleSettings*)>(0x70fd00);
-inline constexpr auto listen_to_capsule = method<void(Capsule*, addr)>(0x710680);
-inline constexpr auto ignore_capsule = method<void(Capsule*, addr)>(0x710630);
+inline void read_capsule_settings(void* capsule, CapsuleSettings* to) { proxy_of(capsule)->get(reinterpret_cast<movement::ProxyInfo*>(to)); }
+inline void set_capsule_settings(void* capsule, const CapsuleSettings* s) { proxy_of(capsule)->set(reinterpret_cast<const movement::ProxyInfo*>(s)); }
+inline void listen_to_capsule(Capsule* c, addr listener) { proxy_of(c)->add_listener(guest::ptr<movement::Proxy::Listener>(listener)); }
+inline void ignore_capsule(Capsule* c, addr listener) { proxy_of(c)->remove_listener(guest::ptr<movement::Proxy::Listener>(listener)); }
 inline constexpr auto set_box_of_phantom = method<void(uint8_t*, const zge::Box*)>(0x6fb380);
 inline constexpr auto cast_ray_in_phantom = method<void(uint8_t*, const void*, void*)>(0x6fb480);
 
@@ -241,7 +243,7 @@ inline const Vector& place_of_phantom(const void* phantom) { return guest::ref<V
 inline void cast_phantom(void* phantom, const Vector* from, const Way* to, FirstContact* found) { port::virtual_call<void>(phantom, 12, from, to, found, 0u); }
 // The box around a body where it stands now.
 inline void read_box(addr collidable, addr body, zge::Box* to) { port::virtual_call<void>(guest::ref<Ptr<uint8_t>>(collidable).get(), 3, guest::to_guest(motion_of(body).get()) + 0x10, 0u, to); }
-inline constexpr auto velocity_of_capsule = method<const Vector*(Capsule*)>(0x70fbb0);
+inline const Vector* velocity_of_capsule(Capsule* c) { return proxy_of(c)->get_speed(); }
 // Tables of the collectors, and of the box phantom that collects the walls around Iceman.
 constexpr addr kContactsTable = 0x7ab534, kRayHitsTable = 0x7bba50, kIcemanPhantomTable = 0x7cc430;
 
