@@ -1,4 +1,6 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "world/functions.h"
+#include "world/enemies.h"
 #include "world/behavior_tree.h"
 #include "world/cut_scene.h"
 #include "world/definitions.h"
@@ -22,7 +24,7 @@ void show_loading_step() { LoadingScreen::show(old::loading_screen(), 0, 0); }
 void begin_loading(uint32_t has_hints) {
     LevelNames* const names = old::level_names();
     const uint32_t level = old::level_kind(), time = LevelNames::loading_time(names, level);
-    old::begin_loading_screen(old::loading_screen(), text::kLoadingScreenFile, LevelNames::loading_picture(names, level, old::picture_of_loading()), time, has_hints, 0);
+    LoadingScreen::begin(old::loading_screen(), text::kLoadingScreenFile, LevelNames::loading_picture(names, level, old::picture_of_loading()), time, has_hints, 0);
 }
 void open_page(old::GuiPage& page, const char* file) { page.gui = old::load_gui(old::screen(), page.root, old::gui_pack(), file); }
 void close_page(old::GuiPage& page) {
@@ -56,7 +58,7 @@ int begin_level() {
     if (!menu_pad()) set_menu_pad(old::input_of_pad(0));
     set_pad_input(0, menu_pad());
     old::controller_is_missing() = 0;
-    // With an option on the command line the original also wrote files "tagfiles/<level>-tag" and "<level>usage.txt" for its developers.
+    // Left out: with an option on the command line the original wrote "tagfiles/<level>-tag" and "<level>usage.txt" for its developers.
     old::release_graphics();
     old::create_common_table(old::effect_table(), 0x1e);
     old::shows_nothing_yet() = 1;
@@ -82,7 +84,7 @@ int begin_level() {
     game->level = guest::to_guest(level);
     Level::set_sectors(level);
     enum : uint32_t { Unknown1 = 1, Loads = 2 };           // of the game
-    game->unknown_00 = (game->unknown_00 & ~Unknown1) | Loads;
+    game->flags = (game->flags & ~Unknown1) | Loads;
     show_loading_step();
     show_loading_step();
     open_page(old::game_page(), text::kInGameFile);
@@ -129,13 +131,13 @@ int begin_level() {
     old::make_presentation();
     show_loading_step();
     show_loading_step();
-    old::start_enemy_groups();
+    create_enemy_areas();
     show_loading_step();
     target_manager();
     ai_places();
     behavior_registry();
     behavior_library();
-    old::shared_target_list();
+    shared_target_list();
     team_manager();
     create_definitions();
     show_loading_step();
@@ -144,8 +146,8 @@ int begin_level() {
     prepare_cut_scenes();
     show_loading_step();
     show_loading_step();
-    guest::ref<Game>(old::game_objects()).unknown_00 &= ~Loads;
-    old::read_globals();
+    guest::ref<Game>(old::game_objects()).flags &= ~Loads;
+    Globals::read();
     show_loading_step();
     show_loading_step();
     old::shows_nothing_yet() = 1;
@@ -153,7 +155,7 @@ int begin_level() {
     show_loading_step();
     old::forget_gui_changes(old::screen());
     LoadingScreen::show(old::loading_screen(), 1, 0);
-    game->unknown_04 = 0;
+    game->skips_movies = 0;
     set_pad_input(0, menu_pad());
     old::controller_is_missing() = 0;
     uint32_t& pad_flags = old::pads()[0].flags;
@@ -196,8 +198,8 @@ void end_level() {
     old::end_all_projectiles();
     old::destroy_projectile_pools();
     destroy_ai_places();
-    old::shared_target_list();
-    old::destroy_shared_targets();
+    shared_target_list();
+    destroy_shared_targets();
     old::forget_object_names();
     old::forget_effect_places();
     step();
@@ -224,12 +226,12 @@ void end_level() {
     if (shows_bar) LoadingScreen::show(old::loading_screen(), 1, 0);
     old::destroy_target_register();
     old::end_physics();
-    old::set_next_front_end(game->unknown_04 ? 2 : 0x12);
+    old::set_next_front_end(game->skips_movies ? 2 : 0x12);
     old::release_memory(game);
     old::set_game_objects(0);
     old::hero_kind() = HeroOfLevel;
     destruct_registry();
-    old::destroy_behavior_library();
+    destroy_behavior_library();
     destroy_team_manager();
     if (shows_bar) LoadingScreen::end(old::loading_screen());
     update_pads(kPadStep);

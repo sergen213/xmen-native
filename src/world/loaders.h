@@ -37,4 +37,5 @@ struct LoadScope : zge::XmlScope {                         // for elements insid
     static uint8_t read(LoadScope*, zge::XmlDocument*, void* target, void* context);
     static uint8_t read_upgrade(LoadScope*, zge::XmlDocument*, void* target, void* context); // the file depends on what the hero has learnt
 };
+addr allocate_scope(uint32_t bytes);
 } // namespace xmn::world

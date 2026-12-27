@@ -1,5 +1,5 @@
 #include "menus/displays.h"
-#include "menus/original.h"
+#include "menus/original_input.h"
 #include "world/objectives.h"
 #include "zge/memory.h"
 #include "zge/text.h"
@@ -488,7 +488,7 @@ constexpr uint32_t kRetryText = 0xeab808e, kLostText = 0xeaae924, kWonText = 0xd
 void take_back_bindings() {
     auto& page = original::key_page();
     if (!page.kept_bindings) return;
-    original::use_bindings(world::original::user_interface(), 0, page.kept_bindings);
+    input::original::devices()->use(0, guest::ptr<input::Controls>(page.kept_bindings));
     page.kept_bindings = 0;
     original::page_takes_input() = 0;
 }
@@ -520,8 +520,8 @@ void ResultDisplay::show_result(uint32_t lost) {
     if (lost != 1) return;
     auto& page = original::key_page();
     page.kept_bindings = world::original::key_bindings();
-    original::use_bindings(world::original::user_interface(), 0, page.bindings_of_page);
-    original::unknown_8e0340() = 9;
+    input::original::devices()->use(0, guest::ptr<input::Controls>(page.bindings_of_page));
+    input::original::mode_of_main_program() = 9;
     original::page_takes_input() = 1;
     world::original::enter_game_state(kEndState);
     waits = 1;

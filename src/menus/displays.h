@@ -146,7 +146,7 @@ x87 width_of_letter(uint8_t letter, addr font, float scale, float spacing, int32
 
 struct SubtitleDisplay : Display {                          // "SubtitleHUD"
     Ptr<Slot> text, film_text, background, text_box;        // film_text: in films that the game computes
-    uint8_t unknown_2c, unknown_2d[3];
+    uint8_t only_cleared, unknown_2d[3];
     static SubtitleDisplay* construct(SubtitleDisplay*);
     static SubtitleDisplay* destroy(SubtitleDisplay*, uint32_t with_memory);
     void update();

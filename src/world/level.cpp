@@ -1,3 +1,4 @@
+#include "world/enemies.h"
 #include "world/animation_names.h"
 #include "world/character_proxy.h"
 #include "world/level.h"
@@ -251,16 +252,16 @@ struct Path { char text[0x100]; };
 zge::ComponentRegistry* registry_of(Level* l) { return reinterpret_cast<zge::ComponentRegistry*>(l->registry); }
 void show_loading_step() { LoadingScreen::show(old::loading_screen(), 0, 0); }
 // A script of a level that is there under a fixed name.
-addr play_script(uint32_t library, uint32_t name, uint32_t unknown_3c) {
+addr play_script(uint32_t library, uint32_t name, uint32_t value_3c) {
     constexpr uint32_t kBytes = 0xb0;
     const addr script = old::find_script(library, name);
     if (!script) return 0;
     const addr memory = old::effect_memory(kBytes);
     const addr director = memory ? old::construct_effect(memory, script, 1) : 0;
-    guest::ref<uint32_t>(director + 0x3c) = unknown_3c;
+    guest::ref<uint32_t>(director + 0x3c) = value_3c;
     return director;
 }
-void begin_script(addr director, uint32_t unknown) { port::virtual_call<void>(guest::ptr(director), 3, unknown); }
+void begin_script(addr director, uint32_t argument) { port::virtual_call<void>(guest::ptr(director), 3, argument); }
 bool file_is_there(const char* format, const char* folder, Path* to) {
     std::snprintf(to->text, sizeof to->text, format, folder);
     port::Temporary<uint32_t> bytes;
@@ -364,7 +365,7 @@ void Level::open(Level* l) {
     show_loading_step();
     old::start_draw_heap();
     old::wake_skeletons();
-    old::start_enemy_updates();
+    start_enemy_updates();
     register_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     show_loading_step();
     auto* const player = guest::ptr<Player>(old::allocate(sizeof(Player)));
@@ -441,7 +442,7 @@ void Level::close(Level* l) {
     }
     old::delete_effect_directors();
     registry->end_all();
-    old::end_enemy_updates();
+    end_enemy_updates();
     forget_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     if (program != kNoProgram) close_program(uint32_t(program));
     old::delete_animation_scripts();

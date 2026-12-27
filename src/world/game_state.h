@@ -4,7 +4,7 @@
 
 namespace xmn::world {
 struct GameState { uint32_t number; addr begin, end, step, unknown_10; };
-struct Game { uint32_t unknown_00, unknown_04; Ptr<GameState> state; addr level; };
+struct Game { uint32_t flags, skips_movies; Ptr<GameState> state; addr level; };
 enum class State : uint32_t { Unknown0, Plays, TextStops = 3, CutScene, Menu, Won = 7 }; // INFERENCE: names
 
 void enter_state(uint32_t);
@@ -37,14 +37,14 @@ uint32_t menu_buttons_held();
 uint32_t menu_buttons_changed();
 
 // ---- missions
-struct MissionInfo { uint32_t level, unknown_04[3]; Ptr<const char> texts[4]; uint32_t unknown_20; }; // texts: two, and two for the second time
+struct MissionInfo { uint32_t level, unknown_04[3]; Ptr<const char> texts[4]; uint32_t hero; }; // texts: two, and two for the second time
 static_assert(sizeof(MissionInfo) == 0x24);
 struct MissionProgress { uint8_t is_done, unknown_01[11]; }; // in the saved game
 constexpr uint32_t kMissions = 0x1c, kChapters = 10, kParts = 6; // a part has chapters, a chapter has missions
 MissionInfo* mission_info(void*, uint32_t mission);
 uint32_t level_of_mission(void*, uint32_t mission);
 Ptr<const char>* texts_of_mission(void*, uint32_t mission);
-uint32_t unknown_20_of_mission(void*, uint32_t mission);
+uint32_t hero_of_mission(void*, uint32_t mission);
 uint8_t mission_count();
 uint8_t mission_of_level(void*, uint32_t level);           // 0xff: none
 uint8_t special_mission(void*, uint32_t which);

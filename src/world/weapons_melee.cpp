@@ -197,10 +197,10 @@ void refuse_phantom_touch(TouchListener* l, TouchEvent* e) {
 }
 
 // ---- weapon in a hand
-MeleeWeapon* construct_melee(MeleeWeapon* w, uint32_t figure, uint32_t unknown_28, uint32_t bone, WeaponSounds* sounds) {
+MeleeWeapon* construct_melee(MeleeWeapon* w, uint32_t figure, uint32_t second_name, uint32_t bone, WeaponSounds* sounds) {
     prepare(w, original::kMeleeTable, original::kMeleeListenerTable, sounds);
     w->figure_name = figure;
-    w->unknown_28 = unknown_28;
+    w->second_name = second_name;
     w->bone_name = bone;
     w->figure = 0;
     w->phantom = 0;

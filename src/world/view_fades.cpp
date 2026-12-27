@@ -2,6 +2,7 @@
 #include "world/cut_scene.h"
 #include "world/game_state.h"
 #include "world/program.h"
+#include <bit>
 
 namespace xmn::world {
 namespace {

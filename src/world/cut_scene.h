@@ -10,7 +10,7 @@ struct CutScene {                                          // variables of the o
     enum Frame : uint32_t { FrameRests, FrameShown, FrameComes, FrameGoes };
     Matrix axes;                                           // of its camera; animations move it
     float place[3];
-    uint32_t unknown_4c;
+    uint32_t cleared_4c;
     uint32_t keeps_passing;                                // INFERENCE: whether the picture of the frame before stays on
     uint32_t was_skipped, is_quiet;                        // is_quiet: the sounds of the game are off
     int32_t frame_ends, frame_begins;                      // events of the gui for the black bars
@@ -23,7 +23,7 @@ struct CutScene {                                          // variables of the o
     uint32_t name;
     addr camera, figure;                                   // of the game
     Ptr<Gui> menu;
-    uint32_t unknown_90, unknown_94, runs;
+    uint32_t value_90, value_94, runs;
     addr director;
     uint32_t camera_had_flag;
     uint8_t camera_option, unknown_a5[3];
@@ -44,8 +44,8 @@ void quieten_for_cut_scene();
 void play_cut_scene(uint32_t name, uint32_t level_ends);
 void set_frame_events(uint32_t kind, float size);          // how the black bars come and go
 void set_frame_time(float seconds);
-void set_scene_unknown_94(uint32_t);
-void set_scene_unknown_90(uint32_t);
+void set_scene_value_94(uint32_t);
+void set_scene_value_90(uint32_t);
 void set_keeps_passing(uint32_t);
 void set_fades(float out, float in, uint32_t now);
 void blacken(uint32_t on);
@@ -61,7 +61,7 @@ struct AnimatedCamera : CameraBehavior {                   // xmenAnimCamBehavio
     addr items;
     int32_t count;
     uint32_t room;
-    uint8_t unknown_14, unknown_15[11];
+    uint8_t flag_14, unknown_15[11];
     Vec place;
     uint32_t unknown_30[4];
     Matrix axes;

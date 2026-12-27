@@ -58,7 +58,7 @@ int advance_to_cover_can_start(Behavior* behavior, BehaviorTree* tree, float dt)
         self->standing = 0;
         return 0;
     }
-    if (owner->unknown_4f0 > 0) return 0;
+    if (owner->no_cover_time > 0) return 0;
     if (self->task && (self->task->status == Status::Failed || self->task->status == Status::Done)) {
         self->record->delay = 5;
         return 0;
@@ -129,7 +129,7 @@ int ambush_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
 }
 int ambush_can_start(Behavior* behavior, BehaviorTree* tree, float dt) {
     Ambush* const self = static_cast<Ambush*>(behavior);
-    if (!behavior_can_start(self, tree, dt) || self->owner->unknown_4f0 > 0) return 0;
+    if (!behavior_can_start(self, tree, dt) || self->owner->no_cover_time > 0) return 0;
     const Vec here = self->owner->position();
     const auto distance_to = [&](const CoverPlace* p) { return root(squared_zyx(p->position.x - x87(here.x), p->position.y - x87(here.y), p->position.z - x87(here.z))); };
     if (self->cover) {
@@ -193,7 +193,7 @@ int blocking_running(Behavior* behavior) {
     if (self->task->status != Status::Done) return 0;
     Character* const character = target_character(self->owner.get());
     if (!character || !port::virtual_call<int>(character, 66)) return 0;
-    if (self->reactions && self->reactions->count && self->reactions->at(0)->unknown_60) return 0;
+    if (self->reactions && self->reactions->count && self->reactions->at(0)->overrides_block_lock) return 0;
     if (!self->owner->tasks) return 0;
     self->task->status = Status::New;                      // the attack goes on: block again
     self->give(Task::Block);
@@ -262,7 +262,7 @@ void fire_from_cover_reset(Behavior* behavior) {
 }
 int fire_from_cover_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     AIEntity* const owner = tree->owner.get();
-    if (owner->unknown_4f0 > 0 || !(owner->sight()->flags & TargetInfo::LineOfSight)) return 0;
+    if (owner->no_cover_time > 0 || !(owner->sight()->flags & TargetInfo::LineOfSight)) return 0;
     return common_condition(tree, s, node);
 }
 int fire_from_cover_running(Behavior* self) {
@@ -306,7 +306,7 @@ void fire_from_cover_start(Behavior* behavior, BehaviorTree* tree, float dt) {
         t->stance = kneels;
         t->weapon = weapon;
         t->shoot_mode = self->settings->shoot_mode;
-        t->unknown_1c = 0;
+        t->cleared_1c = 0;
         self->replace(t);
     }
     add_task(tasks, Task::RangedAttack, self->task.get());
@@ -470,7 +470,7 @@ void range_attack_start(Behavior* behavior, BehaviorTree* tree, float dt) {
     t->kind = self->attack;
     t->stance = self->settings->stance;
     t->shoot_mode = self->settings->shoot_mode;
-    t->unknown_1c = 0;
+    t->cleared_1c = 0;
     t->weapon = weapon;
     self->replace(t);
     self->give(Task::RangedAttack);
@@ -481,7 +481,7 @@ void range_attack_end(Behavior* self) { self->owner->end_shooting(self->settings
 namespace {
 struct Vortex : Behavior {
     enum : uint32_t { Off, Caught, Flying, Falling, Landing, Dizzy, Resting };
-    uint32_t unknown_34, phase;
+    uint32_t cleared_34, phase;
 };
 void play_next(Vortex* self, TaskRunner* tasks, const char* suffix, float duration, uint32_t face_target) {
     const uint32_t animation = name_hash(self->owner->definition->animation_set, suffix);
@@ -493,7 +493,7 @@ void play_next(Vortex* self, TaskRunner* tasks, const char* suffix, float durati
 void vortex_reset(Behavior* behavior) {
     Vortex* const self = static_cast<Vortex*>(behavior);
     self->phase = Vortex::Off;
-    self->unknown_34 = 0;
+    self->cleared_34 = 0;
     behavior_reset(self);
 }
 int vortex_running(Behavior* self) { return static_cast<Vortex*>(self)->phase != Vortex::Off; }

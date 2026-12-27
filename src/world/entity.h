@@ -30,7 +30,7 @@ struct News {
     uint32_t kind;
     addr entity;
     float dt;
-    uint32_t animation[5], unknown_20[2], collides;
+    uint32_t animation[5], numbers[2], collides;
 };
 
 // ---- entity_weapons.cpp. Names or places of 0 mean all.

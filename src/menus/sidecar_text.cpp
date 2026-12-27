@@ -70,7 +70,7 @@ AllFonts* make_fonts() {
     if (all) {
         all->table = original::kFontsTable;
         all->root = {};
-        all->unknown_08 = 0;
+        all->only_cleared = 0;
     }
     original::at_exit()(all, original::kDestroyFonts);
     return all;

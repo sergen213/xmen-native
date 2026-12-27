@@ -412,9 +412,9 @@ void TargetableDestructible::radar_place(addr blip, float* to) {
 
 // ---- the area that pushes
 StepTimer* StepTimer::construct(StepTimer* t, float seconds, uint32_t runs) {
-    t->unknown_0c = seconds;
+    t->interval = seconds;
     t->table = old::kNoStepTimerTable;
-    t->unknown_10 = seconds;
+    t->time_left = seconds;
     t->runs = uint8_t(runs);
     zge::push_back(&old::step_timers(), &t->link);
     return t;

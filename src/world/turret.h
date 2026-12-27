@@ -61,6 +61,7 @@ struct Turret : TargetableDestructible {
     static void step(Turret*, float dt);
     static int message(Turret*, uint32_t name, void* data);
     static uint32_t kind(Turret*);
+    static void prepare(Turret*);
     static void next_point(Turret*);
     static void enable(Turret*, uint32_t on);
     static x87 rate(const Turret*, addr properties);       // shots a second
