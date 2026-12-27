@@ -116,6 +116,7 @@ void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags) 
     call_object(buffer, Lock, offset, bytes, &*room, flags);
     return guest::ptr(*room);
 }
+void* lock(guest::addr buffer, uint32_t bytes) { return lock(buffer, 0, bytes); }
 void unlock(guest::addr buffer) { call_object(buffer, Unlock); }
 uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
@@ -152,8 +153,6 @@ void set_scissor(const Rectangle& r) {
 }
 
 // ---- for the parts of the program that draw without the renderer --------------------------------------------------------------------------
-bool begin_scene() { return call(BeginScene) >= 0; }
-void put_texture(uint32_t stage, guest::addr t) { call(SetTexture, stage, t); }
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {
     constexpr uint32_t kManaged = 1;
     call_object(ref<guest::addr>(original::kDevice), CreateVertexBuffer, bytes, 0u, format, kManaged, buffer, 0u);
