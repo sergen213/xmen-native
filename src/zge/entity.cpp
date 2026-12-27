@@ -1,3 +1,4 @@
+#include "zge/emitter.h"
 #include "zge/graphic_object.h"
 #include "zge/entity.h"
 #include "zge/bodies.h"
@@ -83,7 +84,7 @@ void Entity::destroy() {
         scene_object = {};
     }
     if (kind == WithEmitter && target) {
-        original::release_emitter(emitter());
+        release_emitter(emitter());
         target = 0;
     }
 }

@@ -225,7 +225,7 @@ uint32_t NightcrawlerCommands::begins_vault() {
 void NightcrawlerCommands::call_scream(uint32_t with) {
     constexpr uint32_t kPlays = 9;
     if (!is_just_pressed(Unknown0f) || *unknown_8bd9fc != kPlays) return;
-    if (void* const m = guest::ref<Ptr<uint8_t>>(kUnknown8d0dd4).get()) unknown_5a66f0(m, hero.get(), with, 0);
+    if (StormLightning* const l = storm_lightning->get()) l->strike(hero.get(), with, 0);
 }
 // The camera goes behind him with a button of the cross that nothing else uses.
 uint32_t NightcrawlerCommands::reset_view() {

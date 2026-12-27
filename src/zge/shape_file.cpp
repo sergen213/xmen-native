@@ -438,15 +438,17 @@ int read_tree_code(ChunkReader* r, Reading* c) {
 
 // ---- chunks of joints --------------------------------------------------------------------------------------------------------------------
 namespace {
+// Both kinds of joints have two directions, seen from the one body and from the other. Of a hinge: its axis, and a side across it. Of a
+// ragdoll joint: the plane axis and the twist axis.
 struct JointRecord {
     uint32_t parent_bone, bone;
-    float parent_at[3], at[3], parent_axis[3], axis[3], parent_side[3], side[3]; // seen from the one and the other
+    float parent_at[3], at[3], parent_first[3], first[3], parent_second[3], second[3];
 };
 struct HingeRecord { JointRecord joint; float lowest, highest, friction; uint8_t limited, unknown[3]; };
 struct RagdollJointRecord { JointRecord joint; float twist[2], plane[2], cone[2], friction; }; // from, to in degrees
-struct JointPlaces { Vector at, parent_at, axis, parent_axis, side, parent_side; };
+struct JointPlaces { Vector at, parent_at, first, parent_first, second, parent_second; };
 void set_places(JointPlaces& to, const JointRecord& f) {
-    to = {point(f.at), point(f.parent_at), point(f.axis), point(f.parent_axis), point(f.side), point(f.parent_side)};
+    to = {point(f.at), point(f.parent_at), point(f.first), point(f.parent_first), point(f.second), point(f.parent_second)};
 }
 int finish_joint(Reading* c, const JointRecord& f, void* limits) {
     const port::Temporary<Joint> j;
@@ -464,14 +466,14 @@ int read_hinge(ChunkReader* r, Reading* c) {
     void* limits;
     if (f->limited) {
         limits = start_limited_hinge(allocate_counted(0x90, kJoints));
-        place_limited_hinge(limits, &p->at, &p->parent_at, &p->axis, &p->parent_axis, &p->side, &p->parent_side);
+        place_limited_hinge(limits, &p->at, &p->parent_at, &p->first, &p->parent_first, &p->second, &p->parent_second);
         float* const to = static_cast<float*>(limits);
         to[3] = f->lowest * kRadians;
         to[4] = f->highest * kRadians;
         to[5] = f->friction;
     } else {
         limits = start_hinge(allocate_counted(0x60, kJoints));
-        place_hinge(limits, &p->at, &p->parent_at, &p->axis, &p->parent_axis);
+        place_hinge(limits, &p->at, &p->parent_at, &p->first, &p->parent_first);
     }
     return finish_joint(c, f->joint, limits);
 }
@@ -481,7 +483,7 @@ int read_ragdoll_joint(ChunkReader* r, Reading* c) {
     const AlignedTemporary<JointPlaces> p;
     set_places(*p, f->joint);
     void* const limits = start_ragdoll_joint(allocate_counted(0x90, kJoints));
-    place_ragdoll_joint(limits, &p->at, &p->parent_at, &p->axis, &p->parent_axis, &p->side, &p->parent_side);
+    place_ragdoll_joint(limits, &p->at, &p->parent_at, &p->first, &p->parent_first, &p->second, &p->parent_second);
     float* const to = static_cast<float*>(limits);
     to[31] = f->twist[0] * kRadians;
     to[32] = f->twist[1] * kRadians;

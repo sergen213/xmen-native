@@ -286,7 +286,7 @@ void create(Hero* h) {
     shadow[1] = shadow[2] = h->model();
     h->cloth = {};
     port::virtual_call<void>(h, 74);
-    if (uint8_t* const sounds = guest::ref<Ptr<uint8_t>>(object + 0xd68).get()) play_event(sounds, "Create"_id, h->model(), 0, 0);
+    if (CharacterEffects* const effects = effects_of(h)) effects->play_event("Create"_id, h->model(), nullptr, 0);
 }
 // Clothes are fitted while he stands as he was modelled.
 void make_cloth(Hero* h) {
@@ -443,7 +443,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kHide:
     case kShow: {
         const uint32_t hides = message == kHide;
-        original::unknown_40d580(model(), hides);
+        original::hide_model(model(), hides);
         original::unknown_4202e0(model(), hides);
         return 0;
     }

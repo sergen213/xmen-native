@@ -234,8 +234,8 @@ uint8_t* load_attack_sounds(Who who, uint32_t unknown_1) {
     *file = uint32_t(who);
     if (!open_file(name, &*file, 0)) return nullptr;
     const ReaderScope scope("Character"_id, kCharacterScopeTable);
-    void* const room = zge::operator_new(0x30);
-    return room ? make_character_sounds(room, unknown_1, name) : nullptr;
+    void* const room = zge::operator_new(sizeof(CharacterEffects));
+    return room ? reinterpret_cast<uint8_t*>(static_cast<CharacterEffects*>(room)->create(unknown_1, guest::ptr<const char>(name))) : nullptr;
 }
 uint32_t read_character(uint32_t, uint32_t node, uint32_t target, uint32_t reader) {
     return port::virtual_call<uint32_t>(readers(), 3, node, target, reader, 1u, 1u);
