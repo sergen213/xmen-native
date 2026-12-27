@@ -222,6 +222,55 @@ void closest_points(guest::Call& c) {
         if (n.distance <= points.until) give(points, asker, twin().collidable(n.body), n.part, n.place, n.normal, n.distance);
 }
 
+// ---- what a shape of the game touches where it is, asked of the whole world
+struct Input { uint32_t dispatcher, unknown_04; float within; }; // hkCollisionInput, as far as it matters here
+std::vector<Near> near_in_world(addr world, addr asker, float within) {
+    const Cast none{};
+    const Question q{world, asker, none};
+    physics::World& w = twin().world(world);
+    auto found = w.near(twin().shape(shape_of(asker)), place(transform_of(asker)), within, filter(filter_of(asker)), [&](physics::BodyId id) { return may_answer(q, id); });
+    sort_as_havok(q, found);
+    return found;
+}
+void find_contacts(guest::Call& c) {                       // hkWorld::getClosestPoints(collidable, input, points)
+    const addr world = c.r.ecx, asker = c.args[0], input = c.args[1];
+    const float within = ref<Input>(input).within;
+    if (g_asking) { port::run_original(c); return; }
+    const auto compare = [&] {
+        g_asking = true;
+        compare_contacts([&](addr, addr near) { guest::thiscall(0x6f9060, world, {asker, input, near}); }, asker, within, near_in_world(world, asker, within));
+        g_asking = false;
+    };
+    if (g_compare) port::run_original(c);
+    if (g_compare || g_doubt) compare();
+    if (g_compare) return;
+    Collector& points = ref<Collector>(c.args[2]);
+    for (const Near& n : near_in_world(world, asker, within))
+        if (n.distance <= points.until) give(points, asker, twin().collidable(n.body), n.part, n.place, n.normal, n.distance);
+}
+void collect_touched(guest::Call& c) {                     // hkWorld::getPenetrations(collidable, input, pairs)
+    const addr world = c.r.ecx, asker = c.args[0], input = c.args[1], pairs = c.args[2];
+    if (g_asking) { port::run_original(c); return; }
+    const auto touched = [&] {
+        std::vector<Near> found = near_in_world(world, asker, 0);
+        std::erase_if(found, [](const Near& n) { return n.distance >= 0; });
+        return found;
+    };
+    const auto compare = [&] {
+        g_asking = true;
+        compare_touched([&](addr p) { guest::thiscall(0x6f9210, world, {asker, input, p}); }, asker, touched());
+        g_asking = false;
+    };
+    if (g_compare) port::run_original(c);
+    if (g_compare || g_doubt) compare();
+    if (g_compare) return;
+    struct Pairs { addr table; uint8_t has_enough; };      // hkCdBodyPairCollector
+    for (const Near& n : touched()) {
+        if (ref<Pairs>(pairs).has_enough) return;
+        port::virtual_call<void>(guest::ptr(pairs), 1, asker, twin().collidable(n.body));
+    }
+}
+
 // ---- time goes on
 void step(guest::Call& c) {                                // hkWorld::stepDeltaTime(seconds)
     const addr world = c.r.ecx;
@@ -241,6 +290,8 @@ constexpr port::Binding kTable[] = {
     method(0x6f9d80, "havok::place_and_cast", &place_and_cast<4>, 4),
     method(0x6fd8f0, "havok::place_and_cast_caching", &place_and_cast<8>, 4),
     method(0x6fdba0, "havok::closest_points", &closest_points, 1),
+    method(0x6f9060, "havok::find_contacts", &find_contacts, 3),
+    method(0x6f9210, "havok::collect_touched", &collect_touched, 3),
 };
 } // namespace
 

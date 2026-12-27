@@ -9,8 +9,8 @@ is the only door to it. **State: the game runs on the original Havok code. As a 
 |---|---|
 | not set | Havok only; every recorded course stays as it is |
 | `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for areas, contact events and sleep |
-| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. Not quite neutral: mission 18 leaves its recorded course at step 8,388 (26 December 2026), although it keeps it without this mode |
-| `jolt` | Jolt answers rays (0x6f5f20) and moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into. Falling bodies, areas and joints stay with Havok |
+| `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. |
+| `jolt` | Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies, areas and joints stay with Havok |
 
 ## Playing with Jolt's answers
 Missions 1 to 24 with the autopilot, 26 December 2026. Its scripts were written for the course that Havok gives, so a lost fight proves no fault
@@ -38,6 +38,19 @@ camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok doe
   looked at; mission 4 has 1,151.
 - Havok can name one body twice at the start, with equal values. These count as "only Havok".
 - Mission 12: bodies that contradict themselves (below) give differences of metres.
+
+**Two more questions, 27 December 2026.** What a shape touches where it is: the claws of Wolverine (0x6f9060, missions 1 to 24) and whether there is room for a
+character (0x6f9210).
+
+| | Both | Only Havok | Only Jolt |
+|---|---:|---:|---:|
+| Points near the claws | 13,895 | 2 | 1 |
+| Things a character would touch | 34,200 | 15 | 0 |
+
+- The points are at most 4.9 cm apart, usually much less than 1 mm.
+- No recorded mission asks the second question. The numbers are from random places near the player in ten missions, asked by a temporary build. Of the 15
+  that only Havok names 14 are triggers (`hkBvShape`), which `room_in_physics` leaves out by their entity (read, not tested); the other one was not looked into.
+- Asking Havok as well changes nothing on any of the 22 shifted courses (11 missions; mission 15 only after the repair described below).
 
 **"Won" is a weak measure.** The scripts were written for one exact course. With Havok alone and a start only one step later, the autopilot won 18 of 24 missions
 (26 December 2026; lost: 5, 7, 10, 11, 15, 17). Compare Jolt with that, on the same shifted courses, not with 24.
@@ -129,7 +142,10 @@ Some rays differ by more. The worst six of each probe are logged; what they show
   the same, step by step; a difference means that something besides the answers is missing. 27 December 2026, all missions with `jolt`: 24 of 24 equal on a
   course that starts one step later, 23 of 24 on one that starts two steps later. Open: mission 15 there, where after 125,000 equal questions a ray starts
   1.4 cm beside the other. With `bodies` 18 of 24 were equal. Of the other six, run again after the order below was made to depend on the game only, 5 and 9
-  are equal, too; ragdolls still differ in 7, 16, 18 and 24 although the state before the step is equal, probably because a new part at the address of an old one keeps its number in Jolt (*hypothesis*).
+  are equal, too. The last cases (mission 15 with `jolt`; 7, 16, 18 and 24 with
+  `bodies`; 15 and 18 with `compare`) had one cause in the comparison itself, found on 27 December: its list of points had room for 8. A question with 9
+  took memory of Havok for a longer list, so everything made later got another address, and the course changed thousands of steps later. The lists now have
+  room for 1,024. Repeated after that: 5, 7, 15, 24 with `jolt`, 1, 5, 7, 9, 13, 16, 18, 24 with `bodies`, 15 and 18 with `compare`; all equal.
 - **Order.** Two things hit at the same distance come in the order in which they appeared in the world, never by address or by Jolt's number.
 - **Areas compare boxes, not shapes.** An area (phantom) keeps a list of everything whose box around it touches its own (0x6f5b90, 0x6ffb60, 0x6ffa40; the
   boxes are wider by half the tolerance at +8 of the world's collision input). Its listeners hear who comes and goes. The exact shapes are only used when the
@@ -150,11 +166,11 @@ runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e
 | Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
 | World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
 | Areas | 11 | boxes in Jolt's broad phase, own lists, and the triggers that casts tell (see docs/physics.md) |
-| Questions to the world | 4 | rays and casts answered; find_contacts 0x6f9060 and collect_touched 0x6f9210 not yet |
+| Questions to the world | 4 | done: Jolt answers all four |
 | Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
 | Filter, collectors, rotations | 14 | small |
 | Arrays, maps, memory, files | 22 | our own containers; physics files are read by `shape_file.cpp` |
 
 Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
-2. find_contacts, collect_touched and areas in Jolt, strict check as for casts. 3. Own shape and body objects, then the step with contact events and sleep.
+2. Areas in Jolt, strict check as for casts. 3. Own shape and body objects, then the step with contact events and sleep.
 4. The twin and `src/havok` go away.
