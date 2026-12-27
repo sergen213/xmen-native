@@ -7,6 +7,8 @@
 //   XMN_PORT=native|check|original   native (default) uses the C++ functions, original leaves the game alone
 //   XMN_PORT_ONLY=name,name          only these functions, and all library functions; of the others the original runs, whose watch() still hears of it
 //   XMN_PORT_SAMPLES=64              comparisons for each doubling of the calls of a function; 4 is quick, 64 is for results that count
+//   XMN_PORT_SKIP=name,name          check only: both versions of these functions return at once (Cdecl, without a result). The comparison then goes
+//                                    past them: zge::DrawList.draw makes everything comparable that ends in drawing
 //   XMN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
 #include "runtime/guest.h"
 #include <array>
@@ -14,6 +16,7 @@
 #include <functional>
 #include <new>
 #include <span>
+#include <string_view>
 
 namespace xmn::port {
 using guest::addr;
@@ -252,6 +255,7 @@ void garbage(const void*, uint32_t bytes);
 // ---- installing ---------------------------------------------------------------------------------------
 enum class Mode : uint8_t { Native, Check, Original };
 Mode mode_from_environment();
+bool skipped(std::string_view name);               // named in XMN_PORT_SKIP. A function that C++ code calls directly has to ask for itself
 void install(std::span<const Binding>, Mode);      // after the modules are mapped, before the game starts; may be called for each table
 // Instead of a module that is not loaded any more: the other modules import these functions by name, and Original finds them by the old
 // address. "library" are those that change something outside the memory of the game: a comparison ends there. Before the other modules are loaded.

@@ -1525,6 +1525,97 @@ constexpr port::Binding kWallPictures[] = {
     function<&add_wall_picture>(0x5b0010, "heroes::add_wall_picture"),
 };
 
+constexpr port::Binding kSpriteStrips[] = {
+    method<zge::plain<&SpriteStrip::return_vertices>>(0x5b2930, "heroes::SpriteStrip::return_vertices"),
+    method<zge::plain<&SpriteStrip::take_vertices>>(0x5b29a0, "heroes::SpriteStrip::take_vertices"),
+    method<zge::plain<&SpriteStrip::set_color>>(0x5b2ad0, "heroes::SpriteStrip::set_color"),
+    method<zge::plain<&SpriteStrip::set_source>>(0x5b2b10, "heroes::SpriteStrip::set_source"),
+    method<zge::plain<&SpriteStrip::choose_pictures>>(0x5b2ba0, "heroes::SpriteStrip::choose_pictures"),
+    method<&move_to_eye>(0x5b2cb0, "heroes::move_to_eye"),
+    function<&new_sprite_strip>(0x5b2f50, "heroes::new_sprite_strip"),
+    function<&free_sprite_strip>(0x5b2f80, "heroes::free_sprite_strip"),
+    method<zge::plain<&SpriteStrip::destroy>>(0x5b2fa0, "heroes::SpriteStrip::destroy"),
+    method<zge::plain<&SpriteStrip::build>>(0x5b3010, "heroes::SpriteStrip::build"),
+    method<zge::plain<&SpriteStrip::draw_stretched>>(0x5b3b10, "heroes::SpriteStrip::draw_stretched"),
+    method<zge::plain<&SpriteStrip::draw_tiled>>(0x5b41e0, "heroes::SpriteStrip::draw_tiled"),
+    method<zge::plain<&SpriteStrip::create>>(0x5b47e0, "heroes::SpriteStrip::create"),
+};
+
+constexpr port::Binding kElectricity[] = {
+    function<&start_electricity>(0x5a8220, "heroes::start_electricity"),
+    function<&end_electricity>(0x5a8430, "heroes::end_electricity"),
+    function<&update_electricity>(0x5a8570, "heroes::update_electricity"),
+    function<&start_effects_of_game>(0x5b2300, "heroes::start_effects_of_game"),
+    function<&start_effects>(0x5b2310, "heroes::start_effects"),
+    function<&end_effects>(0x5b2360, "heroes::end_effects"),
+    function<&update_effects>(0x5b23c0, "heroes::update_effects"),
+    method<zge::plain<&Noise::values>>(0x5b03b0, "heroes::Noise::values"),
+    method<zge::plain<&NoiseLayer::make_room>>(0x5b03c0, "heroes::NoiseLayer::make_room"),
+    method<zge::plain<&NoiseLayer::smooth>>(0x5b0420, "heroes::NoiseLayer::smooth"),
+    method<zge::plain<&NoiseLayer::fill>>(0x5b0500, "heroes::NoiseLayer::fill"),
+    method<zge::plain<&Noise::destroy>>(0x5b1200, "heroes::Noise::destroy"),
+    method<zge::plain<&Noise::set>>(0x5b1240, "heroes::Noise::set"),
+    method<zge::plain<&Noise::smooth>>(0x5b12d0, "heroes::Noise::smooth"),
+    method<zge::plain<&Noise::create>>(0x5b12e0, "heroes::Noise::create"),
+    method<zge::plain<&Noise::add_octaves>>(0x5b1350, "heroes::Noise::add_octaves"),
+    method<zge::plain<&ColorEffect::create>>(0x5b1500, "heroes::ColorEffect::create"),
+    method<zge::plain<&ColorEffect::release>>(0x5b1550, "heroes::ColorEffect::release"),
+    method<zge::plain<&ColorEffect::vary>>(0x5b1580, "heroes::ColorEffect::vary"),
+    method<zge::plain<&ColorEffect::stop>>(0x5b1920, "heroes::ColorEffect::stop"),
+    function<&find_color_set>(0x5b19c0, "heroes::find_color_set"),
+    function<&find_color_effect>(0x5b19f0, "heroes::find_color_effect"),
+    function<&start_color_effect>(0x5b1a20, "heroes::start_color_effect"),
+    function<&update_color_effects>(0x5b1b30, "heroes::update_color_effects"),
+    function<&start_color_effect_named>(0x5b1eb0, "heroes::start_color_effect_named"),
+    function<&change_color_effect>(0x5b1ef0, "heroes::change_color_effect"),
+    function<&add_color_set>(0x5b1f90, "heroes::add_color_set"),
+    function<&add_color_effect>(0x5b2030, "heroes::add_color_effect"),
+    function<&remove_color_effects>(0x5b21f0, "heroes::remove_color_effects"),
+};
+
+constexpr port::Binding kTracers[] = {
+    function<&fade_model>(0x5b4a40, "heroes::fade_model"),
+    method<zge::plain<&HeroFade::create>>(0x5b4b00, "heroes::HeroFade::create"),
+    function<&make_hero_fade>(0x5b4bf0, "heroes::make_hero_fade"),
+    function<&destroy_hero_fade>(0x5b4d10, "heroes::destroy_hero_fade"),
+    function<&update_hero_fade>(0x5b4d60, "heroes::update_hero_fade"),
+    function<&fade_hero>(0x5b4ef0, "heroes::fade_hero"),
+    method<zge::plain<&ScreenPicture::destroy>>(0x5b4fa0, "heroes::ScreenPicture::destroy"),
+    method<zge::plain<&ScreenPicture::hide>>(0x5b4fd0, "heroes::ScreenPicture::hide"),
+    method<zge::plain<&ScreenPicture::create>>(0x5b4ff0, "heroes::ScreenPicture::create"),
+    method<zge::plain<&ScreenPicture::show>>(0x5b5060, "heroes::ScreenPicture::show"),
+    method<zge::plain<&ScreenPicture::show_from_camera>>(0x5b5180, "heroes::ScreenPicture::show_from_camera"),
+    function<&remove_samurai_teleports>(0x5b5300, "heroes::remove_samurai_teleports"),
+    function<&update_samurai_teleports>(0x5b5370, "heroes::update_samurai_teleports"),
+    function<&make_locator>(0x5b56a0, "heroes::make_locator"),
+    function<&clear_unknown_5b5a10>(0x5b5a10, "heroes::clear_unknown_5b5a10"),
+    method<zge::plain<&Tracer::curve_point>>(0x5b5a70, "heroes::Tracer::curve_point"),
+    method<zge::plain<&Tracer::restart>>(0x5b5b30, "heroes::Tracer::restart"),
+    method<zge::plain<&Tracer::age>>(0x5b5b60, "heroes::Tracer::age"),
+    function<&tracer_object_type>(0x5b5c10, "heroes::tracer_object_type"),
+    method<zge::plain<&TracerPlace::create>>(0x5b5c20, "heroes::TracerPlace::create"),
+    function<&make_tracer_object>(0x5b5c50, "heroes::make_tracer_object"),
+    method<zge::plain<&TracerPlace::find_nodes>>(0x5b5ce0, "heroes::TracerPlace::find_nodes"),
+    method<zge::plain<&Tracer::create>>(0x5b5dd0, "heroes::Tracer::create"),
+    method<zge::plain<&Tracer::destroy>>(0x5b5e40, "heroes::Tracer::destroy"),
+    method<zge::plain<&Tracer::set_up>>(0x5b5ee0, "heroes::Tracer::set_up"),
+    method<zge::plain<&Tracer::draw>>(0x5b61f0, "heroes::Tracer::draw"),
+    method<zge::plain<&Tracer::add_curve>>(0x5b6550, "heroes::Tracer::add_curve"),
+    method<zge::plain<&Tracer::move>>(0x5b6db0, "heroes::Tracer::move"),
+    function<&draw_tracers>(0x5b7840, "heroes::draw_tracers"),
+    function<&end_tracer>(0x5b7900, "heroes::end_tracer"),
+    function<&stop_tracers_of>(0x5b7950, "heroes::stop_tracers_of"),
+    method<zge::plain<&Tracers::find>>(0x5b79a0, "heroes::Tracers::find"),
+    method<zge::plain<&TracerPlace::follow>>(0x5b79f0, "heroes::TracerPlace::follow"),
+    function<&add_tracer>(0x5b7ab0, "heroes::add_tracer"),
+    function<&add_tracer_place>(0x5b7b80, "heroes::add_tracer_place"),
+    function<&start_tracer>(0x5b7cd0, "heroes::start_tracer"),
+    function<&start_tracers>(0x5b7e30, "heroes::start_tracers"),
+    function<&clear_tracers>(0x5b7ea0, "heroes::clear_tracers"),
+    function<&update_tracers>(0x5b7fa0, "heroes::update_tracers"),
+    function<&end_tracers>(0x5b8040, "heroes::end_tracers"),
+};
+
 // The original box_around leaves garbage of its stack in both w's, also when it is called inside of a function that is being compared.
 void watch_box(const guest::Call& c, bool after) {
     if (!after) return;
@@ -1539,6 +1630,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
+    return {kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands};
 }
 } // namespace xmn::heroes

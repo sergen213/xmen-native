@@ -174,17 +174,17 @@ TargetPictures* TargetPictures::construct(Nightcrawler* n) {
     table = kTargetPicturesTable;
     hero = keep(n);
     target = {};
-    void* const first = zge::operator_new(0xc);
-    reticule = keep(first ? make_screen_picture(first, kReticuleText) : nullptr);
-    void* const second = zge::operator_new(0xc);
-    tired = keep(second ? make_screen_picture(second, kTiredReticuleText) : nullptr);
+    auto* const first = static_cast<ScreenPicture*>(zge::operator_new(sizeof(ScreenPicture)));
+    reticule = keep(first ? first->create(guest::ptr<const char>(kReticuleText)) : nullptr);
+    auto* const second = static_cast<ScreenPicture*>(zge::operator_new(sizeof(ScreenPicture)));
+    tired = keep(second ? second->create(guest::ptr<const char>(kTiredReticuleText)) : nullptr);
     return this;
 }
 TargetPictures* TargetPictures::destroy(uint32_t release) {
     table = kTargetPicturesTable;
     for (const auto& picture : {reticule, tired})
-        if (uint8_t* const p = picture.get()) {
-            destroy_screen_picture(p);
+        if (ScreenPicture* const p = picture.get()) {
+            p->destroy();
             zge::operator_delete(p);
         }
     table = kEntityListenerTable;
@@ -196,9 +196,9 @@ void TargetPictures::show(uint32_t* t) {
     if (t) {
         const StackObject<Vector> place;
         port::virtual_call<void>(t, 3, place.get());
-        show_screen_picture(reticule.get(), place.get(), 0xff);
-    } else unknown_5b4fd0(guest::to_guest(reticule.get()));
-    unknown_5b4fd0(guest::to_guest(tired.get()));
+        reticule->show_from_camera(place.get(), 0xff);
+    } else reticule->hide();
+    tired->hide();
 }
 // His way goes on where the camera looks, but level.
 void update_nightcrawler_look(Nightcrawler* n, float seconds) {

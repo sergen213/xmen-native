@@ -5,7 +5,6 @@
 namespace xmn::heroes {
 using namespace original;
 using namespace geometry;
-struct SpriteStrip { uint8_t unknown_00[0x1c]; float unknown_1c[4]; uint32_t columns; };
 namespace {
 const float kLeast = 9.99999975e-06f, kOne = 1, kHalf = 0.5f;
 struct Bits {                                      // one random number for all steps: each turns it further
@@ -21,7 +20,7 @@ void free_lightning_strip(LightningStrip* s) {
     *reinterpret_cast<zge::AnyPtr*>(s) = lightning_strips->unused;
     lightning_strips->unused = {guest::to_guest(s)};
 }
-LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint32_t unknown_3, uint32_t unknown_4, uint32_t columns, uint32_t unknown_6, uint32_t unknown_7, float spread_, uint32_t unknown_9) {
+LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint32_t unknown_3, uint32_t unknown_4, uint32_t repeats, uint32_t unknown_6, uint32_t unknown_7, float spread_, uint32_t unknown_9) {
     struct Size { Ptr<zge::ClassPool> pool; uint32_t most; };
     constexpr uint32_t kSizes = 3;
     count = count_;
@@ -35,16 +34,15 @@ LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint
         break;
     }
     points = {guest::to_guest(steps.get() + count)};
-    zge::fill_bytes(steps.get(), 0, count * (sizeof(Step) + sizeof(Point)));
+    zge::fill_bytes(steps.get(), 0, count * (sizeof(Step) + sizeof(StripPoint)));
     spread = spread_;
     choose_steps();
-    SpriteStrip* const s = new_sprite_strip();
-    strip = {guest::to_guest(s ? make_sprite_strip(s, count, 1, 2, unknown_6, unknown_7, unknown_3, unknown_4, 1, unknown_2, 1, unknown_9) : nullptr)};
-    const StackObject<SpriteSource> source;       // the original sets nothing but the columns
-    source->columns = columns;
-    set_sprite_source(strip.get(), source.get(), points.get(), count, 0, 0);
-    port::garbage(strip->unknown_1c, sizeof strip->unknown_1c);
-    prepare_sprite_strip(strip.get());
+    if (SpriteStrip* const s = new_sprite_strip()) strip = keep(s->create(count, SpriteStrip::Tiled, 2, unknown_6, unknown_7, unknown_3, unknown_4, 1, unknown_2, 1, guest::ptr<VertexPool>(unknown_9)));
+    const StackObject<SpriteSource> source;        // the original sets nothing but the repeats
+    source->repeats = repeats;
+    strip->set_source(source.get(), points.get(), count, 0, 0);
+    port::garbage(&strip->source, offsetof(SpriteSource, repeats));
+    strip->choose_pictures();
     width = 0.0299999993f;
     from = to = {};
     wide_now = high_now = length = unknown_ac = 0;
@@ -59,7 +57,7 @@ void LightningStrip::destroy() {
     *reinterpret_cast<zge::AnyPtr*>(steps.get()) = p->unused;
     p->unused = {guest::to_guest(steps.get())};
     if (SpriteStrip* const s = strip.get()) {
-        destroy_sprite_strip(s);
+        s->destroy();
         free_sprite_strip(s);
     }
 }
@@ -69,7 +67,7 @@ void LightningStrip::set_width(float w) {
 }
 void LightningStrip::set_color(const uint32_t* color) {
     if (!color) return;
-    set_sprite_color(strip.get(), color);
+    strip->set_color(color);
     alpha = float(*color >> 24);
 }
 void LightningStrip::set_ends(const Vector* from_, const Vector* to_) {
@@ -78,7 +76,7 @@ void LightningStrip::set_ends(const Vector* from_, const Vector* to_) {
 }
 void LightningStrip::set_faded_ends(uint32_t n) { faded_ends = uint8_t(std::min(n, uint32_t((count - 1) / 2))); }
 void LightningStrip::draw(uint32_t a, uint32_t b, uint32_t c) {
-    if (strip) draw_sprite_strip(strip.get(), a, high_now, spread, b, c);
+    if (strip) strip->draw_tiled(a, high_now, spread, guest::ptr<const Vector>(b), guest::ptr<const Vector>(c));
 }
 void LightningStrip::choose_steps() {
     static const float kUneven = 0.200000003f, kUnevenHalf = 0.100000001f, kWanders = 0.75f;
@@ -140,7 +138,7 @@ uint32_t LightningStrip::place_points(float seconds, float at, uint32_t grows) {
     scale(&side, high_now);
     scale(&way, length);
     for (uint32_t i = 0; i < count; ++i) {
-        Point& p = points.get()[i];
+        StripPoint& p = points.get()[i];
         const Step& s = steps.get()[i];
         const uint32_t to_end = count - i - 1, near = std::min(i, to_end);
         p.width = width;
