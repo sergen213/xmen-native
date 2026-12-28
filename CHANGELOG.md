@@ -1,5 +1,12 @@
 # Changelog
 
+## Not released yet
+About 79 % of the game code in use is rewritten in C++; the rest of the original `Xmen.exe` still runs.
+
+- Storm collides with her surroundings as in the original (0.2.0 gave her the wrong kind of body)
+- Rewritten: the script language of the menus (Lua), the writing of saved games, shadows, cloth, textures and pictures, sound streams, the mouse in the menus
+- Words of memory that the original reads without ever setting them have fixed values now, so the game no longer depends on what stood there before
+
 ## 0.2.0 (28 December 2026, preview)
 About 74 % of the game code in use is rewritten in C++; the rest of the original `Xmen.exe` still runs.
 

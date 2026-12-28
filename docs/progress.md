@@ -1,6 +1,6 @@
 # Progress
 
-State of 28 December 2026. **The original `Xmen.exe` still runs**; about three quarters of the code in use are rewritten
+State of 28 December 2026. **The original `Xmen.exe` still runs**; about 79 % of the code in use is rewritten
 ([port-status.md](port-status.md)).
 
 PASS: done and checked as described. PARTIAL: part of it. NOT TESTED: exists, nobody has checked it. OPEN: not finished.

@@ -105,6 +105,11 @@ Read before they are set, too, but left alone, because nothing but a picture or 
 - **Angle of flames** (`zge::start_plain`, 0x4445b0): the original takes what the last particle left on the stack, ours takes another leftover. Seen in mission 13: the fire
   in the glow of the phoenix is turned otherwise; a few hundred points of the picture differ. The course is equal.
 
+## Seen on a real graphics card, 28 December 2026
+GeForce GTX 1080 Ti, OpenGL, Classic, 640x480, original against rewritten functions, one or two pictures of each of the missions 1 to 24 (steps 600 and 1800): 41 of 48 are equal
+in every value and point. Five could not be compared (the two runs wrote pictures of different steps), one shows the flames above. In mission 2 seven draws have flat instead of smooth shading
+switched on in ours, without a difference in the picture; the cause is not found, 0.2.0 has it as well. Not tried: Vulkan, enhanced graphics, sound.
+
 ## Kept different on purpose
 - `Speech::speak`, when all 256 speeches are in use: the original leaves an object of its stack in the list of free ones. Ours takes it out. No recorded course gets there.
 - `renew_drawable` leaves out the instruction `wbinvd`, which no Windows program may execute.
