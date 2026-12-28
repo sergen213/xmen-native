@@ -5,7 +5,8 @@
 // the running game call them. In check mode both versions run from the same state and everything they changed is compared.
 //
 //   XMN_PORT=native|check|original   native (default) uses the C++ functions, original leaves the game alone
-//   XMN_PORT_ONLY=name,name          only these functions, and all library functions; of the others the original runs, whose watch() still hears of it
+//   XMN_PORT_ONLY=name,name          only these functions, and all library functions; of the others the original runs, whose watch() still hears of it;
+//                                    @FILE: names from a file, one in a line
 //   XMN_PORT_SAMPLES=64              comparisons for each doubling of the calls of a function; 4 is quick, 64 is for results that count
 //   XMN_PORT_SKIP=name,name          check only: both versions of these functions return at once (Cdecl, without a result). The comparison then goes
 //                                    past them: zge::DrawList.draw makes everything comparable that ends in drawing

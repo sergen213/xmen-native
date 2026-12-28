@@ -45,6 +45,7 @@ void* at(const PointerArray*, int32_t index);           // 0 behind the end
 void* first_of(PointerArray*);
 void* next_of(PointerArray*);
 void* last(PointerArray*);
+int32_t index_of(const PointerArray*, const void* item); // -1: not there
 void* remove_at(PointerArray*, int32_t index);          // the last element takes the place
 void* remove(PointerArray*, void* item);                // the same
 void* remove_current(PointerArray*);                    // the last one if there is no current element

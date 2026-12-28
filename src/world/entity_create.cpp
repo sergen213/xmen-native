@@ -1,6 +1,7 @@
 #include "zge/geometry.h"
 #include "world/sound_slot.h"
 #include "world/figure_cloth.h"
+#include "zge/physics_world.h"
 #include "world/target.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
@@ -303,8 +304,8 @@ AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at)
     if (d->effects) original::start_figure_effect(d->effects, name_hash(0, "CREATE"), e->model(), nullptr, 0);
     guest::ref<uint32_t>(original::look_of(e) + 0x1c) |= 0x10000;
     find_home(e, source.way);
-    e->physics_world = guest::to_guest(original::physics_world());
-    e->collision_group = ++guest::ref<uint32_t>(original::collision_groups() + 0x18);
+    e->physics_world = guest::to_guest(zge::physics_world());
+    e->collision_group = ++guest::ref<uint32_t>(zge::collision_filter() + 0x18);
     clear_velocities(e);
     start_moving(e);
     collect_bones(e);
@@ -357,9 +358,9 @@ void delete_bone_bodies(AIEntity* e) {
     const addr* const bodies = e->bone_bodies.get();
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
         port::Temporary<uint32_t> result;
-        if (original::is_in_world(bodies[i])) original::remove_body(original::physics_world(), &*result, bodies[i]);
+        if (original::is_in_world(bodies[i])) original::remove_body(zge::physics_world(), &*result, bodies[i]);
     }
-    original::delete_body_owner(look);
+    zge::destroy_body_of(guest::ptr<zge::GraphicObject>(look));
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
         struct Property { uint32_t key, unknown_04[3]; };
         const auto& properties = guest::ref<Array<Property>>(bodies[i] + 0x44);

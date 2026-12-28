@@ -1,6 +1,8 @@
 #include "world/sound_slot.h"
 #include "world/program.h"
 #include "world/character_proxy.h"
+#include "zge/shape_phantom.h"
+#include "zge/physics_world.h"
 #include "world/paths.h"
 #include "world/target.h"
 #include "world/mobile.h"
@@ -242,7 +244,7 @@ void Mobile::stop_sounds(Mobile* m) {
     old::start_sound(m->engine_sound, d->sound(0x8a4), 0, where, velocity_argument(m), 0, 1, 0, 0, 0, 0, 1, 0);
 }
 void Mobile::create_body(Mobile* m) {
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     const Vec* const p = m->call<const Vec*>(Place);
     const Vec here = p ? *p : Vec{};
     constexpr uint32_t kLayer = 5;
@@ -252,7 +254,8 @@ void Mobile::create_body(Mobile* m) {
     const addr shape = old::construct_sphere(memory, radius);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
-    m->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), m, shape, &*at, kLayer);
+    m->phantom = guest::to_guest(guest::ptr<zge::EntityShapePhantom>(old::allocate_counted(zge::EntityShapePhantom::kBytes, zge::original::kPhantoms))
+        ->create(reinterpret_cast<zge::Entity*>(m), guest::ptr<zge::Shape>(shape), reinterpret_cast<const zge::Matrix*>(&*at), kLayer));
     old::remove_user(shape);
     old::add_phantom(world, m->phantom);
     Local<old::ProxyInfo> info;
@@ -269,7 +272,7 @@ void Mobile::create_body(Mobile* m) {
     old::add_proxy_listener(m->proxy, &m->contact_listener);
 }
 void Mobile::remove_body(Mobile* m) {
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     if (m->proxy) {
         old::remove_proxy_listener(m->proxy, &m->contact_listener);
         old::remove_user(m->proxy);
@@ -350,7 +353,7 @@ void Mobile::enable(Mobile* m, uint32_t on) {
     if (m->is_enabled == on) return;
     m->is_enabled = on;
     xmn::zge::hide(guest::ptr<zge::SceneObject>(m->model()), on ? 1 : 0);
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     if (on) old::add_phantom(world, m->phantom);
     else old::remove_phantom(world, m->phantom);
 }
@@ -589,7 +592,7 @@ void Mobile::move(Mobile* m, float dt) {
     Local<old::StepInfo> info;
     info->dt = dt;
     info->per_second = 1 / x87(dt);
-    old::step_proxy(m->proxy, &*info, &old::gravity_of(guest::to_guest(old::physics_world())));
+    old::step_proxy(m->proxy, &*info, &old::gravity_of(guest::to_guest(zge::physics_world())));
 }
 int Mobile::set_velocity(Mobile* m, const Vec* velocity) {
     Vec& v = m->velocity;
@@ -607,7 +610,7 @@ x87 Mobile::apply_drag(Mobile* m, float) {
 }
 void Mobile::fall(Mobile* m, float) {
     if (!m->falls) return;
-    const Vec& g = old::gravity_of(guest::to_guest(old::physics_world()));
+    const Vec& g = old::gravity_of(guest::to_guest(zge::physics_world()));
     add_push(m, g.x, g.y, g.z);
 }
 void Mobile::drift(Mobile* m, float dt) {

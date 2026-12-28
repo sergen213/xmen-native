@@ -1,6 +1,7 @@
 #include "sounds/stream_voices.h"
 #include "world/sound_slot.h"
 #include "world/spline_camera.h"
+#include "zge/physics_world.h"
 #include "zge/paths.h"
 #include "world/level_things.h"
 #include "world/trigger.h"
@@ -8,6 +9,7 @@
 #include "world/ai_entity.h"
 #include "world/ai_task.h"
 #include "world/original.h"
+#include "zge/shape_phantom.h"
 #include "zge/entity.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -90,9 +92,10 @@ void create_box(Trigger* t, addr body, addr shape, zge::GraphicObject* object) {
     }
     const addr box_shape = old::construct_box(old::allocate_counted(0x20, 0x24), &*half, old::skin_of_boxes());
     at->right.x = at->up.y = at->forward.z = 1;
-    t->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), t, box_shape, &*at, old::collision_filter(body));
+    t->phantom = guest::to_guest(guest::ptr<zge::EntityShapePhantom>(old::allocate_counted(zge::EntityShapePhantom::kBytes, zge::original::kPhantoms))
+        ->create(reinterpret_cast<zge::Entity*>(t), guest::ptr<zge::Shape>(box_shape), reinterpret_cast<const zge::Matrix*>(&*at), old::collision_filter(body)));
     old::add_phantom_listener(t->phantom, &t->contact_listener);
-    old::delete_body_owner(guest::to_guest(object));
+    zge::destroy_body_of(object);
 }
 void create_callback(Trigger* t, addr body, addr shape) {
     const auto counted = [](uint32_t bytes, addr table) {
@@ -277,7 +280,7 @@ bool tells_exit(const Trigger* t) { return t->leave_order == Trigger::Each || (t
 void Trigger::switch_to(Trigger* t, uint32_t on) {
     if (!t->phantom && !t->body) return;
     if ((on != 0) == t->is_enabled()) return;
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     if (on) {
         t->inside.count = t->leaving.count = 0;
         t->was_switched = 1;

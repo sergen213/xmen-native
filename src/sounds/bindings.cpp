@@ -4,6 +4,7 @@
 
 namespace xmn::sounds {
 namespace {
+void closest_point(Place* p, const Zone* z) { z->closest(p); }
 using port::function;
 void construct_zone(Zone* z, const zge::Vector* size, const zge::Matrix* axes, uint32_t kind) { z->construct(size, axes, kind); }
 constexpr port::Binding kBanksAndBuses[] = {
@@ -46,7 +47,10 @@ constexpr port::Binding kVoicesOfCues[] = {
     function<&start_voices>(0x463c40, "sounds::start_voices"),
     function<&end_voices>(0x463cd0, "sounds::end_voices"),
     function<&forget_movement>(0x463cf0, "sounds::forget_movement"),
+    port::registers<&update_one_voice, port::At::None, port::At::Edi>(0x463d20, "sounds::update_one_voice"),
     function<&update_voices>(0x463ee0, "sounds::update_voices"),
+    port::registers<&limit_to_box, port::At::None, port::At::Eax, port::At::Edx, port::At::Stack>(0x468ab0, "sounds::limit_to_box"),
+    port::registers<&closest_point, port::At::None, port::At::Eax, port::At::Esi>(0x468bd0, "sounds::Zone::closest"),
     function<&stop_all_voices>(0x464540, "sounds::stop_all_voices"),
     function<&play_tone>(0x464610, "sounds::play_tone"),
     function<&play_cue>(0x464620, "sounds::play_cue"),

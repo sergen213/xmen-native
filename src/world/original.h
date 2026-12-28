@@ -145,8 +145,6 @@ inline constexpr auto nearest_team = method<Team*(TeamManager*, AIEntity*, float
 
 // ---- physics
 inline constexpr addr kRayHitsTable = 0x7bba50, kNoRayHitsTable = 0x7bba20;
-inline constexpr auto physics_world = plain<void*()>(0x41d7e0);
-inline constexpr auto entity_of_ground = plain<void*(addr body)>(0x41e4f0);
 // Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
 inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
 inline constexpr auto target_speed_factor = plain<float(AIEntity*)>(0x52c0b0);
@@ -304,7 +302,6 @@ inline constexpr auto destruct_speech_sound = method<void(addr)>(0x60ae30);
 inline constexpr auto stop_sound_slot = method<void(addr)>(0x60a3c0);
 inline constexpr auto create_speech = plain<addr(AIEntity*)>(0x60b6f0);
 inline constexpr auto delete_speech = plain<void(addr)>(0x60b4b0);
-inline constexpr auto collision_groups = plain<addr()>(0x41d840);
 inline constexpr auto count_bones = plain<uint32_t(addr skeleton)>(0x45b170);
 inline constexpr auto for_each_bone = plain<void(addr skeleton, addr visit, void* context)>(0x45b930);
 inline constexpr auto play_pose = plain<uint32_t(addr model, addr pose, void* animation, float)>(0x417bf0);
@@ -336,7 +333,6 @@ inline constexpr auto bone_of_shape = method<int32_t(addr shape)>(0x4604a0);
 inline constexpr auto bone_with_number = plain<addr(addr model, int32_t number)>(0x458890);
 inline constexpr auto matrix_of_bone = plain<Matrix*(addr model, addr bone, Matrix* to, int)>(0x4589c0);
 inline constexpr addr kBodyOwnerPlace = 0x85cee0;
-inline constexpr auto delete_body_owner = plain<void(addr object)>(0x41e420);
 // the ragdoll
 inline constexpr auto construct_ragdoll = method<addr(addr memory, addr model, uint32_t filter)>(0x4690b0);
 inline constexpr auto body_of_bone = method<addr(void* ragdoll, addr bone)>(0x46b4f0);
@@ -348,7 +344,6 @@ inline constexpr auto construct_entity_phantom = method<addr(addr memory, AIEnti
 inline constexpr auto construct_proxy_info = method<void(void*)>(0x4fcb00);
 inline constexpr auto construct_ground_state = method<addr(addr)>(0x52b570);
 inline constexpr auto construct_air_state = method<addr(addr)>(0x52b3b0);
-inline constexpr auto set_air_speed = method<void(addr, float)>(0x41e410);
 inline float gravity_of_enemies() { return guest::ref<float>(0x8cc310); } // setting Debug.AI.Default.Gravity
 // what turns the head and the spine; settings Debug.AI.headHAngleCap and so on
 struct LookLimits { float yaw, pitch, speed; };
@@ -379,9 +374,7 @@ inline constexpr auto ragdoll_body_number = method<int(void* ragdoll, addr body)
 inline constexpr auto ragdoll_bone_of = method<addr(void* ragdoll, addr body)>(0x46b550);
 inline constexpr auto name_of_bone = plain<uint32_t(addr skeleton, addr bone)>(0x45b770);
 inline constexpr auto play_collision_sound = method<void(addr slot, addr sound, uint32_t, uint32_t, uint32_t, int, int)>(0x607b90);
-inline constexpr auto is_inside_world = plain<int(const void* place)>(0x41d7f0);
 inline constexpr auto body_of_figure = plain<addr(addr model)>(0x457580);
-inline constexpr auto owner_behind_body = plain<addr(addr body)>(0x41e530); // of an entity that acts for another one
 inline constexpr auto is_mere_area = plain<uint32_t(const BodyPlace*)>(0x5cd620); // a phantom that stops nobody
 inline constexpr auto construct_entity_base = method<void(void*)>(0x411fc0);
 inline constexpr auto update_scene_figure = plain<void(addr model)>(0x40c7f0);
@@ -555,8 +548,6 @@ inline constexpr auto open_menu_page = plain<void(uint32_t)>(0x4d9460);
 inline constexpr auto tell_controller_is_missing = plain<void(int)>(0x4d9850);
 inline constexpr auto update_shadows_of_nightcrawler = plain<void(float dt)>(0x5a3340);
 inline constexpr auto move_projectiles = plain<void(float dt)>(0x4db020);
-inline constexpr auto stop_physics = plain<void()>(0x41d450);
-inline constexpr auto go_on_with_physics = plain<void()>(0x41d440);
 inline constexpr auto text_is_complete = method<uint8_t(addr display)>(0x617270);
 inline constexpr auto update_unknown_440320 = plain<void(float dt)>(0x440320);
 inline constexpr auto step_front_end = plain<void(float slow, float dt)>(0x4ce8c0);
@@ -817,7 +808,6 @@ inline constexpr auto scale_figure = plain<void(addr model, const Vec*)>(0x40d43
 struct MobileBehaviorKind { uint32_t name; addr create; };
 inline const MobileBehaviorKind (&mobile_behavior_kinds())[3] { return guest::ref<MobileBehaviorKind[3]>(0x8259b4); }
 inline uint8_t& mobile_warned() { return guest::ref<uint8_t>(0x8ca968); }
-inline constexpr auto construct_simple_phantom = method<addr(addr memory, void* entity, addr shape, const Matrix* place, uint32_t filter)>(0x463550);
 // ---- spawners
 inline constexpr addr kSpawnerTable = 0x7b987c, kSpawnerWatcherTable = 0x7b986c, kEnemySpawnerTable = 0x7b749c, kEnemySpawnerWatcherTable = 0x7b7490, kMobileSpawnerTable = 0x7b8e84,
     kMobileSpawnerWatcherTable = 0x7b8e78, kAddSpawnPoint = 0x507160;
@@ -976,7 +966,6 @@ inline constexpr auto reset_emitter = plain<void(void* body, uint32_t)>(0x441540
 inline constexpr auto delete_particles = plain<void(addr, uint32_t)>(0x440de0);
 inline constexpr auto forget_component = method<void(addr registry, void*)>(0x41dc40);
 inline constexpr auto leave_hub = method<void(addr hub, void*)>(0x43a550);
-inline constexpr auto forget_entity = method<void(addr registry, void*, uint32_t)>(0x41e080);
 // ---- sets of sounds
 inline constexpr addr kNoSoundsTable = 0x7ac244, kFadingSoundsTable = 0x7ac334, kPlacedSoundsTable = 0x7b8e08, kNoCriesTable = 0x7b8e00, kNoCollisionSoundsTable = 0x7ba8e4, kAISoundsTables[] = {0x7baa38, 0x7baa30, 0x7baa40},
     kMobileCriesTable = 0x7b8e10, kMobileSetTable = 0x7b8e18, kProjectileSetTable = 0x7ba8ec, kProjectileReaderTable = 0x7ba8f4;
@@ -1078,8 +1067,6 @@ inline constexpr auto set_upgrade_costs = method<void(void* score, const int32_t
 inline constexpr auto set_radar_radius = plain<void(float, float second)>(0x61cb70);
 inline constexpr auto stop_quitting = plain<void()>(0x41fbf0), allow_quitting = plain<void()>(0x41fc00);
 inline constexpr auto give_geometries = plain<void()>(0x4487f0);
-inline constexpr auto create_physics = plain<int(addr choose_collisions)>(0x41d5a0);
-inline constexpr auto destroy_physics = plain<void()>(0x41d770);
 inline constexpr addr kChooseCollisions = 0x4d3800, kFoundDeathPlane = 0x4d4320, kTellComponentOfLevel = 0x41e320;
 inline addr& level_animations() { return guest::ref<addr>(0x8c1830); }
 inline constexpr auto start_draw_heap = plain<void()>(0x4252a0), end_draw_heap = plain<void()>(0x425310);
@@ -1103,8 +1090,6 @@ inline constexpr auto create_common_table = plain<int(void* table, uint32_t)>(0x
 inline void* effect_table() { return guest::ptr(0x8d073c); }
 inline uint32_t& shows_nothing_yet() { return guest::ref<uint32_t>(0x82fbf0); }
 inline uint32_t& next_level_mode() { return guest::ref<uint32_t>(0x823188); }
-inline constexpr auto start_physics = plain<int()>(0x41d270);
-inline constexpr auto end_physics = plain<void()>(0x41d3f0);
 inline constexpr auto start_level_objects = plain<int()>(0x4355c0), end_level_objects = plain<int()>(0x435630);
 inline constexpr auto prepare_camera = method<void(addr camera, uint32_t, uint32_t)>(0x5c1cd0);
 inline constexpr auto start_presentation = plain<void()>(0x5b2300), make_presentation = plain<void()>(0x5b2310), end_presentation = plain<void()>(0x5b2360);

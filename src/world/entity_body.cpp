@@ -1,5 +1,6 @@
 // The bodies of an enemy: the capsule that walks through the physics world ("proxy"), one for each bone, and the ragdoll.
 #include "zge/bodies.h"
+#include "zge/physics_world.h"
 #include "world/character_proxy.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
@@ -60,7 +61,7 @@ void create_bone_bodies(AIEntity* e) {
         const int32_t bone = original::bone_of_shape(shape);
         original::set_body_property(body, 2, uint32_t(bone), uint32_t(bone >> 31));
         original::mark_property_padding(body);
-        original::add_body(original::physics_world(), body, 1);
+        original::add_body(zge::physics_world(), body, 1);
     }
     e->flags_50c |= AIEntity::HasBoneBodies;
 }
@@ -217,7 +218,7 @@ void create_proxy(AIEntity* e) {
     original::remove_user(ground);
     const addr air = original::construct_air_state(original::allocate_counted(0x10, kBodies));
     original::set_state_gain(air, 1);
-    original::set_air_speed(air, 1);
+    zge::set_data(guest::ptr<zge::ShapeUser>(air), std::bit_cast<uint32_t>(1.0f)); // its speed in the air
     original::set_character_state(states, air, InAir);
     original::remove_user(air);
     const addr jump = original::construct_jump_state(original::allocate_counted(0xc, kBodies));
@@ -339,7 +340,7 @@ void update_physics(AIEntity* e, float dt) {
     if (!e->physics_proxy) return;
     const Vec& velocity = *original::velocity_of_proxy(e->physics_proxy);
     e->moves_by.x = velocity.x, e->moves_by.y = velocity.y, e->moves_by.z = velocity.z;
-    const auto& lowest = original::end_of_world(guest::to_guest(original::physics_world()));
+    const auto& lowest = original::end_of_world(guest::to_guest(zge::physics_world()));
     if (lowest.y - x87(0.5f) <= original::place_of_body(e->physics_proxy)->y) return e->despawn(0); // y points down: it fell out of the world
     CharacterProxy::find_ground(guest::ptr<CharacterProxy>(e->physics_proxy), &e->ground, &e->ground_part, &original::middle_offset(), 0.800000012f);
 }

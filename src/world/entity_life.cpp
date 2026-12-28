@@ -1,6 +1,7 @@
 #include "world/program.h"
 #include "zge/animation_player.h"
 #include "world/target.h"
+#include "zge/physics_world.h"
 #include "world/navigation.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
@@ -174,7 +175,7 @@ void update_physics_orders(AIEntity* e, float dt) {
         if (bodies.count) {
             Local<Vec> place;
             *place = original::middle_of_body(bodies.items.get()[0]);
-            if (!original::is_inside_world(&*place)) e->flags_50c &= ~AIEntity::Ragdoll;
+            if (!zge::is_inside_world(reinterpret_cast<const zge::Vector*>(&*place))) e->flags_50c &= ~AIEntity::Ragdoll;
         }
     }
     if (e->flags_50c & AIEntity::Thrown) {

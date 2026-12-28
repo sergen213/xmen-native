@@ -55,4 +55,8 @@ int add_task(TaskRunner* runner, Task task, TaskData* data) {
     ++runner->next_count;
     return 1;
 }
+void end_event(Event* e) {
+    constexpr addr kBrainEventTable = 0x7babe0;
+    e->table = kBrainEventTable;
+}
 } // namespace xmn::world

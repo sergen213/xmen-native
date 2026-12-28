@@ -23,7 +23,7 @@ export XMN XMN_PORT=$mode XMN_GAME_DIR=${XMN_GAME_DIR:-$root/.local/game/X-Men}
 [[ ! -e $out ]] || { echo "$out exists already" >&2; exit 2; }
 mkdir -p "$out"
 # "SAME" looks alike when only some functions ran, so a limited run says so at the start and at the end.
-limit=$(for v in XMN_PORT_ONLY XMN_PORT_SKIP; do [[ -z ${!v-} ]] || echo "LIMITED: $v names $(tr ',' '\n' <<< "${!v}" | grep -c .) functions; this is no proof of the whole"; done)
+limit=$(for v in XMN_PORT_ONLY XMN_PORT_SKIP; do [[ -z ${!v-} ]] || echo "LIMITED: $v names $(if [[ ${!v} == @* ]]; then cat "${!v#@}"; else tr ',' '\n' <<< "${!v}"; fi | grep -c .) functions; this is no proof of the whole"; done)
 [[ $mode == original || -z $limit ]] || echo "$limit" >&2
 slot=(); ! command -v cpu-slot > /dev/null || slot=(cpu-slot)
 play() { # name start finish previous

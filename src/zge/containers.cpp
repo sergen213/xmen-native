@@ -112,11 +112,6 @@ void make_room(PointerArray* a) {
     }
     a->capacity = uint16_t(a->capacity * 2);
 }
-int32_t index_of(const PointerArray* a, const void* item) {
-    const auto* const items = a->items.get();
-    for (int32_t i = 0; i < a->count; ++i) if (items[i].get() == item) return i;
-    return -1;
-}
 void* take_out(PointerArray* a, int32_t index) {
     auto* const items = a->items.get();
     void* const item = items[index].get();
@@ -191,6 +186,11 @@ void insert_sorted(PointerArray* a, void* item, KeyOf key_of) {
     ++a->count;
 }
 void* at(const PointerArray* a, int32_t index) { return index < a->count ? a->items.get()[index].get() : nullptr; }
+int32_t index_of(const PointerArray* a, const void* item) {
+    const auto* const items = a->items.get();
+    for (int32_t i = 0; i < a->count; ++i) if (items[i].get() == item) return i;
+    return -1;
+}
 void* first_of(PointerArray* a) {
     if (!a->count) { a->current = -1; return nullptr; }
     a->current = 0;

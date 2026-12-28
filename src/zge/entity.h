@@ -117,7 +117,11 @@ struct Emitter {
     float shown;                                        // +98: 0 to 1, less where it begins and ends to be seen
     uint32_t unknown_9c;
     AnyPtr extra;                                       // +a0
+    uint32_t unknown_a4[3];
+    uint32_t model, model_part;                         // +b0: name of the model it is to sit on, 0: none; and number of the part
+    uint32_t unknown_b8[2];
 };
+static_assert(sizeof(Emitter) == 0xc0);
 struct Light {
     enum Kind : uint32_t { Everywhere = 0, Everywhere1 = 1, Limited = 2, Spot = 3, Spot4 = 4, LimitedWithExtra = 5 };
     enum Flag : uint16_t { On = 1, ThrownAway = 2, Changed = 4, NotInSectors = 8, unknown_10 = 0x10, Negative = 0x20 };
@@ -215,4 +219,9 @@ uint32_t entity_type();
 Zone* zone_at(const Vector*);                           // 0: outside of all
 void move_emitter(Emitter*, const Matrix*);
 SceneObject* create_emitter_object(Emitter*, uint32_t listed); // listed: can be found by the name of the emitter
+struct ModelLoaded { Ptr<SceneObject> object; uint32_t name; }; // a model that has just come, as the original hands it over. object 0: found by its name
+// Gives the emitter an object, on its model if it names one. With `only`: only if that is its model. Always 1.
+int attach_emitter_to_model(Emitter*, const ModelLoaded* only);
+void attach_emitters();                                  // all of them, after a level has been read
+void attach_emitters_of_model(SceneObject*, uint32_t name);
 } // namespace xmn::zge

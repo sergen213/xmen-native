@@ -1,6 +1,7 @@
 // Does one entity see another one? The answers of the tests stay in the sight manager.
 #include "zge/math.h"
 #include "world/aiming.h"
+#include "zge/physics_world.h"
 #include "world/navigation.h"
 #include "world/ai_task.h"
 #include "world/rays.h"
@@ -28,7 +29,7 @@ CastRay::~CastRay() { RayHits::destruct(&*hits_); }
 void CastRay::cast() {
     hits_->count = 0;
     hits_->until = 1;
-    original::cast_ray(original::physics_world(), &*ray_, &*hits_);
+    original::cast_ray(zge::physics_world(), &*ray_, &*hits_);
 
 }
 
@@ -98,7 +99,7 @@ int place_on_floor(const Vec* node, Vec* place, addr start_node) {
     int found = 0;
     const Vec start{ray.from.x, bottom, ray.from.z, 0};
     for (const RayHit& h : hits) {
-        if (original::entity_of_ground(h.body)) continue;
+        if (zge::entity_behind(guest::ptr<void>(h.body))) continue;
         const x87 across = 0;
         const x87 rise = (ray.to.y - x87(start.y)) * h.part;
         const Vec at{float(across * h.part + start.x), float(rise + x87(start.y)), float(across * h.part + start.z), 0};

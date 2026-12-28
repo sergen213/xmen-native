@@ -6,6 +6,7 @@
 #include "zge/graphic_object.h"
 #include "world/sound_slot.h"
 #include "heroes/nightcrawler.h"
+#include "zge/physics_world.h"
 #include "port/frame.h"
 #include "heroes/mission.h"
 #include "heroes/targets.h"
@@ -453,7 +454,7 @@ void Nightcrawler::update(float seconds) {
     }
     obey(frame, seconds);
     static const float kStands = 1.1920929e-07f;
-    if (zge::absolute(float(original::speed_of_time())) <= kStands || !original::switch_4aaf3a8()) {
+    if (zge::absolute(float(original::speed_of_time())) <= kStands || !zge::physics_runs()) {
         frame.next_call(1);
         port::virtual_call<void>(this, 80, seconds);
     }
