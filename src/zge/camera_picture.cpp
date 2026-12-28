@@ -9,6 +9,7 @@
 #include "zge/scene_view.h"
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
+#include <array>
 #include <bit>
 
 namespace xmn::zge {
@@ -249,7 +250,7 @@ int release_camera_pictures(Camera* c) {
         c->shadow_depth = {};
     }
     picture(c->shadow_picture);
-    picture(c->unknown_738);
+    picture(c->unfilled_picture);
     return 1;
 }
 
@@ -280,17 +281,99 @@ void create_bloom_pictures(Camera* c) {
     make(c->picture_widths[1], c->picture_heights[1], &c->smaller_picture);
 }
 
-void create_shadow_pictures(Camera* c) {
+namespace {
+// The small picture with its depth that shadows are drawn into.
+void create_shadow_target(Camera* c) {
     constexpr uint32_t kRenderTarget = 1, kColours = 21, kDepthAndStencil = 75, kSize = 0x100;
-    if (c->kind != Camera::World) return;
-    create_screen_pictures(c);
-    create_bloom_pictures(c);
     if (c->shadow_depth) return;
     c->shadow_width = c->shadow_height = kSize;
     start_render_buffers();
     create_picture(c->shadow_width, c->shadow_height, 1, kRenderTarget, kColours, 0, &c->shadow_picture);
     start_render_buffers();
     create_depth(c->shadow_width, c->shadow_height, kDepthAndStencil, 0, 0, 1, &c->shadow_depth);
+}
+} // namespace
+
+void create_shadow_pictures(Camera* c) {
+    if (c->kind != Camera::World) return;
+    create_screen_pictures(c);
+    create_bloom_pictures(c);
+    create_shadow_target(c);
+}
+
+void shrink_into_shadow_picture() {
+    constexpr uint8_t kGlowBits = 0xa0;                  // of kPictureNeeds: something glows
+    constexpr uint32_t kRenderTarget = 1, kColours = 21, kClamp = 3, kPoint = 1, kDisable = 1, kModulate = 4, kTexture = 2, kDiffuse = 0, kCullNone = 1;
+    Camera* const c = ptr<Camera>(ref<addr>(original::kDrawnCamera));
+    uint32_t wanted = (ref<uint8_t>(original::kPictureNeeds) & kGlowBits) != 0;
+    for (const auto& section : c->unknown_58c) wanted |= section.used;
+    if (!wanted) return;
+
+    const addr depth = device::depth_target();
+    const device::Size size = device::size_of_surface(depth);
+    Ptr<RenderPicture>& full = c->unfilled_picture;
+    if (!full || full->width != size.width || full->height != size.height) {
+        if (full) {
+            start_render_buffers();
+            release_picture(full.get());
+        }
+        start_render_buffers();
+        create_picture(size.width, size.height, 1, kRenderTarget, kColours, 0, &full);
+    }
+    create_shadow_target(c);
+    const addr from = full->picture, into = c->shadow_picture->picture;
+
+    const addr small = device::surface_of(into);
+    const addr screen = device::target(), screen_depth = device::depth_target();
+    device::set_target(small);
+    device::set_depth_target(c->shadow_depth->picture);
+    device::set_state(device::ColourWrite, 15);
+    device::set_state(device::ZEnable, 0);
+    device::set_state(device::ZWrite, 0);
+    device::set_state(device::AlphaBlend, 0);
+    device::set_state(device::AlphaTest, 0);
+    device::set_state(device::StencilEnable, 0);
+    device::set_state(device::CullMode, kCullNone);
+    const auto use_picture = [](uint32_t n, addr picture) {
+        if (device::texture(n) != picture || ref<uint8_t>(original::kAlwaysSet)) device::set_texture(n, picture);
+    };
+    use_picture(0, from);
+    for (uint32_t n = 1; n < 4; ++n) use_picture(n, 0);
+    shader_state()->use_texture_scale(0, 1);
+    device::set_sampler(0, device::AddressU, kClamp);
+    device::set_sampler(0, device::AddressV, kClamp);
+    device::set_stage(0, device::ColourOperation, kModulate);
+    device::set_stage(0, device::ColourArgument1, kTexture);
+    device::set_stage(0, device::ColourArgument2, kDiffuse);
+    device::set_stage(0, device::AlphaOperation, kModulate);
+    device::set_stage(0, device::AlphaArgument1, kTexture);
+    device::set_stage(0, device::AlphaArgument2, kDiffuse);
+    device::set_sampler(0, device::MinifyFilter, kPoint);
+    device::set_sampler(0, device::MagnifyFilter, kPoint);
+    device::set_sampler(0, device::MipFilter, kPoint);
+    for (uint32_t n = 1; n < 4; ++n) {
+        device::set_stage(n, device::ColourOperation, kDisable);
+        device::set_stage(n, device::AlphaOperation, kDisable);
+    }
+    device::set_state(device::DepthBias, 0);
+
+    struct Corner { float x, y, z, w; uint32_t colour; float u, v; };
+    const port::Temporary<std::array<Corner, 4>> corners;
+    const float right = float(x87(c->shadow_width) - 0.5f), bottom = float(x87(c->shadow_height) - 0.5f);
+    *corners = {{{-0.5f, bottom, 0.1f, 1, ~0u, 0, 1}, {-0.5f, -0.5f, 0.1f, 1, ~0u, 0, 0}, {right, bottom, 0.1f, 1, ~0u, 1, 1}, {right, -0.5f, 0.1f, 1, ~0u, 1, 0}}};
+    ref<Ptr<MaterialKind>>(ref<addr>(original::kinds::Alpha))->draw(nullptr, 0, 0);
+    device::draw(device::Strip, 2, corners->data(), sizeof(Corner));
+    // The original leaves out the rest when a word of its frame that it never sets ([esp+0x20] at 0x4ab273) is negative. In the game it
+    // is not, or all that follows would be drawn into the small picture; here it is always done.
+    device::set_target(screen);
+    device::set_depth_target(screen_depth);
+    device::release(small);
+    device::release(screen);
+    device::release(screen_depth);
+    use_picture(0, 0);
+    device::set_state(device::ZEnable, 1);
+    device::set_state(device::ZWrite, 1);
+    device::release(depth);
 }
 
 void copy_picture_for_effects() {

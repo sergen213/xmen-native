@@ -124,6 +124,7 @@ constexpr port::Binding kCameras[] = {
     registers<&create_screen_pictures, At::None, At::Eax>(0x4ad1c0, "zge::create_screen_pictures"),
     registers<&create_bloom_pictures, At::None, At::Edi>(0x4ab340, "zge::create_bloom_pictures"),
     function<&copy_picture_for_effects>(0x4ab400, "zge::copy_picture_for_effects"),
+    function<&shrink_into_shadow_picture>(0x4aab50, "zge::shrink_into_shadow_picture"),
     registers<&create_shadow_sides, At::None, At::Edi>(0x4ab730, "zge::create_shadow_sides"),
     registers<&draw_shadow_volume, At::None, At::Eax, At::Ecx, At::Stack>(0x4ab770, "zge::draw_shadow_volume"),
     function<&create_shadow_shader>(0x4ac050, "zge::create_shadow_shader"),

@@ -149,11 +149,19 @@ guest::addr surface_of(guest::addr picture) {
     call_object(picture, kGetSurfaceLevel, 0u, &*surface);
     return *surface;
 }
+namespace {
+struct Description { uint32_t format, type, usage, pool, samples, quality; Size size; }; // D3DSURFACE_DESC
+} // namespace
 Size size_of(guest::addr picture) {
     constexpr uint32_t kGetLevelDesc = 17;
-    struct Description { uint32_t format, type, usage, pool, samples, quality; Size size; };
     const port::Temporary<Description> d;
     call_object(picture, kGetLevelDesc, 0u, &*d);
+    return d->size;
+}
+Size size_of_surface(guest::addr surface) {
+    constexpr uint32_t kGetDesc = 12;                   // of IDirect3DSurface9
+    const port::Temporary<Description> d;
+    call_object(surface, kGetDesc, &*d);
     return d->size;
 }
 void set_scissor(const Rectangle& r) {
