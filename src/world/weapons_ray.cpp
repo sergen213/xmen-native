@@ -1,4 +1,6 @@
 #include "world/sound_files.h"
+#include "world/ai_task.h"
+#include "zge/physics_world.h"
 #include "world/sound_program.h"
 #include "world/setters.h"
 #include "world/anim_object.h"
@@ -51,7 +53,7 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
                 event->other = {guest::to_guest(entity)};
                 runner_event(w->owner->tasks.get(), w->owner.get(), &*event);
                 found->material = port::virtual_call<uint32_t>(entity, 5);
-                original::destruct_event(&*event);
+                end_event(reinterpret_cast<Event*>(&*event));
             } else found->material = port::virtual_call<uint32_t>(entity, 5);
             return true;
         } else if (tells && entity) continue;
@@ -341,7 +343,7 @@ void attach_ray_weapon(RayWeapon* w, AIEntity* owner) {
     w->owner = w->entity = to_ptr(owner);
     w->figure = original::find_child(owner->model(), w->bone_name);
     if (!w->figure) w->bone = original::find_bone(original::skeleton_of(owner->model()), w->bone_name);
-    w->world = guest::to_guest(original::physics_world());
+    w->world = guest::to_guest(zge::physics_world());
     const auto make = [](addr* effect, const char* name) { original::hold_effect(effect, effect_named(name)); };
     if (!w->end) {
         make(&w->end, w->end_name);

@@ -43,7 +43,7 @@ struct EmitterReading {                                  // what the chunks of a
     AnyPtr material;
     Ptr<Buffer> values;
     EmitterSettings settings;
-    uint32_t unknown_198, name, kind, unknown_1a4, unknown_1a8;
+    uint32_t unknown_198, name, kind, model, model_part;
     float place[3];
     Quaternion turn;
     uint32_t unknown_1c8[8];

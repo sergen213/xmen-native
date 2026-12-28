@@ -31,7 +31,7 @@ template <class S> consteval port::Original<S> physics_function(addr at) { retur
 // ---- memory ----
 inline PhysicsMemory* physics_memory() { return guest::ref<Ptr<PhysicsMemory>>(0x9b1660).get(); }
 inline constexpr addr kMemoryTable = 0x7f0bdc, kCountedTable = 0x7aeaf8, kMapperTable = 0x7f0b58;
-enum MemoryKind : uint32_t { kArrays = 0x14, kShapes = 0x24, kJoints = 0x29, kBodies = 0x2a };
+enum MemoryKind : uint32_t { kArrays = 0x14, kErrorReporters = 0x15, kShapes = 0x24, kJoints = 0x29, kBodies = 0x2a, kWorlds = 0x2c, kPhantoms = 0x2e };
 inline addr allocate_physics(uint32_t bytes, uint32_t kind) { return guest::to_guest(take_block(bytes, kind)); }
 inline void release_physics(addr memory, uint32_t bytes, uint32_t kind) { free_block(guest::ptr(memory), bytes, kind); }
 inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
@@ -42,6 +42,22 @@ inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
 template <class T> void append(PhysicsArray<Ptr<T>>& a, T* v) { a.add({guest::to_guest(v)}); }
 inline void add_user(void* o) { auto* const u = static_cast<ShapeUser*>(o); if (u->bytes) ++u->users; }
 inline void remove_user(void* o) { auto* const u = static_cast<ShapeUser*>(o); if (u->bytes && !--u->users) port::virtual_call<void>(o, 0, 1u); }
+// ---- the library and its world ----
+inline constexpr auto start_library = physics_function<void(PhysicsMemory*, addr report, addr context)>(0x6d3a90);
+inline constexpr auto quit_library = physics_function<void()>(0x6d3b30);
+inline constexpr auto construct_pointer_map = physics<void(void* map)>(0x6d2ba0);
+inline constexpr auto construct_group_filter = physics<addr(void* memory)>(0x6d6330);
+inline constexpr auto construct_world_info = physics<void(void* info)>(0x6fc810);
+inline constexpr auto construct_world = physics<void*(void* memory, const void* info, uint32_t version)>(0x6f6df0);
+inline constexpr auto register_agents = physics_function<void(addr dispatcher)>(0x6d8df0);
+inline constexpr auto step_world = physics<void(void* world, float seconds)>(0x6f5e80);
+// ---- what of the game is still original around a step ----
+inline constexpr auto create_step_listeners = physics_function<uint32_t()>(0x495890);
+inline constexpr auto tell_before_step = physics_function<void(float seconds)>(0x495960);
+inline constexpr auto move_objects_to_bodies = physics_function<void()>(0x495a30);
+// ---- phantoms ----
+inline constexpr auto construct_shape_phantom = physics<void(void*, Shape*, const Matrix*, uint32_t filter)>(0x6fa350);
+inline constexpr auto destruct_shape_phantom = physics<void(void*)>(0x6fa390);
 // ---- shapes ----
 enum class ShapeType : uint32_t { Sphere = 4, Cylinder = 5, Triangle = 6, Box = 7, Capsule = 8, Points = 9, List = 12, Shifted = 14, Placed = 15, Mesh = 16, Tree = 24 };
 inline ShapeType type_of(Shape* s) { return ShapeType(port::virtual_call<uint32_t>(s, 2)); }
@@ -76,7 +92,6 @@ inline constexpr auto place_ragdoll_joint = physics<void(void*, const Vector* at
 inline constexpr auto set_joint_friction = physics<void(void*, float)>(0x6cddb0);
 inline void set_cone(void* joint, float lowest, float highest) { port::OriginalAt<void(void*, float, float), port::At::None, port::At::Esi>{0x4bfe30}(joint, lowest, highest); }
 // ---- bodies ----
-inline void* physics_world() { return guest::ptr(guest::ref<addr>(0x4aaf3a0)); }
 inline Vector& nothing_moves() { return guest::ref<Vector>(0x9b1710); }
 inline constexpr auto start_body_info = physics<void(BodyInfo*)>(0x6fbc30);
 inline constexpr auto make_body = physics<RigidBody*(addr memory, const BodyInfo*)>(0x6fae20);
@@ -88,7 +103,7 @@ inline constexpr auto take_body = physics<void(void* world, uint32_t* result, Ri
 inline constexpr auto set_body_transform = physics<void(RigidBody*, const Matrix*)>(0x6fae00);
 inline constexpr auto put_to_sleep = physics<void(RigidBody*)>(0x6f4f00);
 inline constexpr auto wake = physics<void(RigidBody*)>(0x6f4ed0);
-struct BodyProperty { uint32_t key, unknown_04; AnyPtr value; uint32_t unknown_0c; };
+struct BodyProperty { uint32_t key, unknown_04; AnyPtr value; uint32_t value_second; }; // the value is 8 bytes
 struct RigidBodyFields {
     uint32_t unknown_00[2];
     AnyPtr world;                                        // 0: not in it

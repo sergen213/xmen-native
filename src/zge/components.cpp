@@ -380,6 +380,11 @@ void ComponentRegistry::end(Component* c) {
     l->component = ptr_to(c);
     push_back(&ended, l);
 }
+void ComponentRegistry::cancel_end(Component* c, ComponentLink* l) {
+    if (!l && !(l = link_of(ended, c))) return;
+    zge::remove(&ended, l);
+    give_back(ended_pool.get(), l);
+}
 void ComponentRegistry::collect() {
     while (auto* const l = static_cast<ComponentLink*>(ended.first.get())) {
         Component* const c = l->component.get();
@@ -387,8 +392,7 @@ void ComponentRegistry::collect() {
         forget(c);
         hub.remove(c);
         m->destroy(c);
-        zge::remove(&ended, l);
-        give_back(ended_pool.get(), l);
+        cancel_end(c, l);
     }
 }
 void ComponentRegistry::end_made() {

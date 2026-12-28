@@ -3,6 +3,7 @@
 #include "zge/entity.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/physics_world.h"
 #include "zge/shape_file.h"
 
 namespace xmn::zge {
@@ -22,10 +23,56 @@ BodyDescription* description_of(const GraphicObject* o) {
 }
 SingleBody* link_of(void* collidable) {
     auto* const b = static_cast<char*>(collidable) + static_cast<const int32_t*>(collidable)[4];
-    BodyLink* const l = port::Original<BodyLink*(void*)>{"xmen", 0x41e450, port::Convention::Cdecl}(b);
+    BodyLink* const l = owner_of_body(reinterpret_cast<RigidBody*>(b));
     return l && !l->is_ragdoll() ? static_cast<SingleBody*>(l) : nullptr;
 }
 } // namespace
+
+PropertyValue* property_of(RigidBody* b, PropertyValue* to, uint32_t key) {
+    const auto& all = fields(b).properties;
+    for (int32_t i = 0; i < all.count; ++i) if (all.items.get()[i].key == key) {
+        const BodyProperty& p = all.items.get()[i];
+        *to = {p.value, p.value_second};
+        return to;
+    }
+    *to = {};
+    return to;
+}
+BodyLink* owner_of_body(RigidBody* b) {
+    const auto& all = fields(b).properties;
+    for (int32_t i = 0; i < all.count; ++i) if (all.items.get()[i].key == kOwner) {
+        PropertyValue value;
+        return static_cast<BodyLink*>(property_of(b, &value, kOwner)->first.get());
+    }
+    return nullptr;
+}
+RigidBody* body_of_collidable(void* collidable) {
+    constexpr uint8_t kBody = 1;                         // hkpWorldObject::BroadPhaseType
+    auto* const c = static_cast<char*>(collidable);
+    return guest::ref<uint8_t>(guest::to_guest(c) + 0x18) == kBody ? reinterpret_cast<RigidBody*>(c + guest::ref<int32_t>(guest::to_guest(c) + 0x10)) : nullptr;
+}
+GraphicObject* object_behind_body(RigidBody* b) {
+    BodyLink* const l = owner_of_body(b);
+    return l ? port::virtual_call<GraphicObject*>(l, BodyLink::Object) : nullptr;
+}
+GraphicObject* object_behind(void* collidable) {
+    RigidBody* const b = body_of_collidable(collidable);
+    return b ? object_behind_body(b) : nullptr;
+}
+Entity* entity_behind(void* collidable) {
+    const GraphicObject* const o = object_behind(collidable);
+    return o ? o->entity.get() : nullptr;
+}
+Entity* entity_behind_body(RigidBody* b) {
+    const GraphicObject* const o = object_behind_body(b);
+    return o ? o->entity.get() : nullptr;
+}
+void destroy_body_of(GraphicObject* o) {
+    if (!o) return;
+    if (BodyLink* const l = o->body.get()) port::virtual_call<void>(l, BodyLink::Destroy, 1u);
+    o->body = {};
+}
+void set_data(ShapeUser* of, uint32_t data) { of->data = data; }
 
 void set_body_place(RigidBody* b, const Matrix* place) {
     void* const world = fields(b).world.get();
@@ -43,7 +90,7 @@ void SingleBody::set_place(const Matrix* m) {
 }
 SingleBody* SingleBody::create(GraphicObject* o, RigidBody* b, const Matrix* m) {
     object = ptr_to(o);
-    unknown_04 = unknown_08 = 1;
+    unknown_04 = leads = 1;
     table = kSingleBodyTable;
     o->body = ptr_to(static_cast<BodyLink*>(this));
     set_place(m);

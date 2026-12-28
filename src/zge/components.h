@@ -99,6 +99,7 @@ struct ComponentRegistry {
     Component* make(uint32_t class_name, const char* name, const ComponentSource*, uint32_t number = 0); // number -1: a new one. 0 if the class is unknown
     void make_for_level();
     void end(Component*);                               // at the next collect()
+    void cancel_end(Component*, ComponentLink* = nullptr); // does not end after all. The link: where it waits, if that is known
     void end_made();
     void end_all();
     void collect();

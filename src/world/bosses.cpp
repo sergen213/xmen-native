@@ -1,4 +1,5 @@
 #include "world/level_things.h"
+#include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
@@ -280,7 +281,7 @@ void quake(QuakeAttack* q, const Vec* place) {
         box->high[i] = radius + middle;
     }
     near->room = known->room = kForeignMemory;
-    original::find_in_box(guest::to_guest(original::physics_world()), &*box, &*near);
+    original::find_in_box(guest::to_guest(zge::physics_world()), &*box, &*near);
     Local<Vec> there;                                      // of the one before if somebody has no place
     const uint32_t count = near->count;
     for (uint32_t i = 0; i < count; ++i) {

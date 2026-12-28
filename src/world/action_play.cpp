@@ -1,5 +1,6 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
 #include "world/level_things.h"
+#include "world/ai_task.h"
 #include "world/entity_life.h"
 #include "world/actions.h"
 #include "world/definitions.h"
@@ -20,7 +21,7 @@ void send_event(AIEntity* entity, addr table) {
     Local<Event> e;
     e->table = table;
     runner_event(entity->tasks.get(), entity, &*e);
-    original::destruct_event(&*e);
+    end_event(reinterpret_cast<Event*>(&*e));
 }
 // Visual effect that has a name.
 struct Effect {

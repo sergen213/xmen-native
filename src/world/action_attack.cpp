@@ -1,5 +1,6 @@
 // Tasks that hit: with a weapon that shoots, and with the hands.
 #include "world/anim_object.h"
+#include "world/ai_task.h"
 #include "world/actions.h"
 #include "world/weapons.h"
 #include "world/entity.h"
@@ -244,7 +245,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
         Local<Event> e;
         e->table = original::kExchangeDoneEvent;
         runner_event(entity->tasks.get(), entity, &*e);
-        original::destruct_event(&*e);
+        end_event(reinterpret_cast<Event*>(&*e));
         return 1;
     }
     if (self->over) return 1;

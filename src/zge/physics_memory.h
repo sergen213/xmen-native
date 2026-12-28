@@ -4,6 +4,8 @@
 #include <new>
 
 namespace xmn::zge {
+struct Pool;
+struct PointerArray;
 struct PhysicsMemory {                                   // as far as every kind of it has the same fields
     uint32_t table, unknown_04[3], unknown_10, unknown_14, users, unknown_1c;
     addr next, unknown_24, first, end;                   // 20: the pile
@@ -12,6 +14,24 @@ struct PhysicsMemory {                                   // as far as every kind
     void set_pile(addr start, uint32_t bytes);
 };
 static_assert(offsetof(PhysicsMemory, next) == 0x20 && sizeof(PhysicsMemory) == 0x4c);
+// The kind the game makes: pieces up to 8 KB come from pools of 24 sizes, larger ones from the heap of the engine.
+struct FreeListMemory {                                  // zhkFreeListMemory
+    static constexpr int32_t kSizes = 24;
+    PhysicsMemory head;
+    uint32_t unknown_4c;
+    Ptr<PointerArray> large;                             // +50: what came from the heap
+    Ptr<Pool> pools[kSizes];                             // +54, made at the first use
+    static int32_t size_index(int32_t bytes);            // -1: too large for a pool
+    static int32_t size_of_index(uint32_t index);        // -1: no such size
+    void* allocate(int32_t bytes, uint32_t use);         // the kind of use counts for nothing here
+    void release(void*);
+    // The same pair under the names of the library; it goes through the table of the object.
+    void* allocate_chunk(int32_t bytes, uint32_t use);
+    void release_chunk(void*, int32_t bytes, uint32_t use);
+    void destruct();
+    FreeListMemory* destroy(uint32_t free);
+};
+static_assert(offsetof(FreeListMemory, large) == 0x50 && sizeof(FreeListMemory) == 0xb4);
 void* take_block(uint32_t bytes, uint32_t kind);
 void free_block(void*, uint32_t bytes, uint32_t kind);
 // Give back in the opposite order.

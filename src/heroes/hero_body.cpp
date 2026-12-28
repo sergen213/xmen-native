@@ -1,4 +1,5 @@
 #include "zge/director.h"
+#include "zge/physics_world.h"
 #include "zge/libraries.h"
 #include "heroes/tracers.h"
 #include "heroes/hero_body.h"
@@ -278,7 +279,7 @@ void create(Hero* h) {
     void* const root_motion = zge::operator_new(0x90);
     h->root_motion = guest::to_guest(root_motion);
     if (root_motion) for (const uint32_t offset : {0x40u, 0x44u, 0x60u}) guest::ref<uint32_t>(h->root_motion + offset) = 0;
-    guest::ref<uint32_t>(object + 0xd60) = ++guest::ref<uint32_t>(collision_groups() + 0x18);
+    guest::ref<uint32_t>(object + 0xd60) = ++guest::ref<uint32_t>(zge::collision_filter() + 0x18);
     port::virtual_call<void>(h, 67);
     port::virtual_call<void>(h, 85);
     listen_to_capsule(guest::ptr<Capsule>(guest::to_guest(h->body.get())), object + 0x40);

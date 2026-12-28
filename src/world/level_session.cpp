@@ -1,5 +1,6 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
 #include "zge/director.h"
+#include "zge/physics_world.h"
 #include "zge/fast_paths.h"
 #include "zge/paths.h"
 #include "zge/libraries.h"
@@ -68,7 +69,7 @@ int begin_level() {
     old::create_common_table(old::effect_table(), 0x1e);
     old::shows_nothing_yet() = 1;
     zge::set_random_state(0xdeadbeef);
-    old::start_physics();
+    zge::start_physics();
     start_level_objects();
     const addr camera = old::camera();
     old::asks_for_menu() = 0;
@@ -230,7 +231,7 @@ void end_level() {
     old::destroy_projectiles();
     if (shows_bar) LoadingScreen::show(old::loading_screen(), 1, 0);
     old::destroy_target_register();
-    old::end_physics();
+    zge::end_physics();
     old::set_next_front_end(game->skips_movies ? 2 : 0x12);
     old::release_memory(game);
     old::set_game_objects(0);

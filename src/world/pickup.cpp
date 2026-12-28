@@ -1,7 +1,9 @@
 // What the player collects: technology of the Sentinels and files about Weapon X.
 #include "world/aiming.h"
+#include "zge/physics_world.h"
 #include "world/level_things.h"
 #include "world/original.h"
+#include "zge/shape_phantom.h"
 #include "zge/entity.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -35,7 +37,7 @@ void show(Pickup* p, uint32_t name) {
 void end(addr& effect) { if (effect) old::release_object(effect), effect = 0; }
 void leave_world(Pickup* p) {
     if (!is_there(p)) return;
-    old::remove_phantom(guest::to_guest(old::physics_world()), p->phantom);
+    old::remove_phantom(guest::to_guest(zge::physics_world()), p->phantom);
     if (!p->taken_effect) Pickup::show_disabled(p);
 }
 uint32_t starts_enabled(Pickup* p) { return zge::has_property(properties(p), 1, 0); }
@@ -96,9 +98,10 @@ void Pickup::create_body(Pickup* p) {
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
     at->position = place->position;
-    p->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), p, p->shape, &*at, old::collision_filter(body));
+    p->phantom = guest::to_guest(guest::ptr<zge::EntityShapePhantom>(old::allocate_counted(zge::EntityShapePhantom::kBytes, zge::original::kPhantoms))
+        ->create(reinterpret_cast<zge::Entity*>(p), guest::ptr<zge::Shape>(p->shape), reinterpret_cast<const zge::Matrix*>(&*at), old::collision_filter(body)));
     old::add_phantom_listener(p->phantom, &p->contact_listener);
-    old::delete_body_owner(object);
+    zge::destroy_body_of(guest::ptr<zge::GraphicObject>(object));
     old::show_instance(object, 0, 1);
 }
 void Pickup::end_effect(Pickup* p) { end(p->effect); }
@@ -123,7 +126,7 @@ void Pickup::enable(Pickup* p, uint32_t on, uint32_t at_once) {
     if (!at_once || !p->phantom) return;
     if (!on) return leave_world(p);
     if (is_there(p)) return;
-    old::add_phantom(guest::to_guest(old::physics_world()), p->phantom);
+    old::add_phantom(guest::to_guest(zge::physics_world()), p->phantom);
     show_enabled(p);
 }
 void Pickup::take(Pickup* p) {

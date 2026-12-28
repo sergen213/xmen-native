@@ -461,7 +461,7 @@ void GameCamera::update_fades(float seconds) {
         for (int32_t k = 0; k < count; ++k) {
             Collidable* const what = caster->found.data.get()[k].what.get();
             auto* const e = guest::ptr<Entity>(entity_of(what));
-            const addr object = e ? model_of(e) : user_data_of(what);
+            const addr object = e ? model_of(e) : object_behind(what);
             if (!object || object == shape) continue;
             if (FadedObject* const f = entry_of(object)) stay_hidden(f);
             else if (can_fade(object)) add(object, fade_out_time, fade_in_time, fade_in_delay, least_alpha);

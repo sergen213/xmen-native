@@ -1,4 +1,5 @@
 #include "zge/director.h"
+#include "zge/physics_world.h"
 #include "zge/libraries.h"
 #include "world/attack_files.h"
 #include "world/spawner.h"
@@ -165,7 +166,7 @@ void Spawner::set_up(Spawner* s) {
         const addr instance = guest::to_guest(object);
         old::show_instance(instance, 0, 1);
         old::prepare_instance(instance, 0, 1);
-        old::delete_body_owner(instance);
+        zge::destroy_body_of(guest::ptr<zge::GraphicObject>(instance));
     }
     if (s->enabled) s->call<void>(Start);
 }

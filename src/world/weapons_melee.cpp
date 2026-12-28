@@ -1,4 +1,6 @@
 #include "world/anim_object.h"
+#include "world/ai_task.h"
+#include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/weapons_melee.h"
 #include "world/task_runner.h"
@@ -76,7 +78,7 @@ template <class W> void make_phantom(W* w, AIEntity* owner, const Vec& from, con
     guest::ref<uint16_t>(memory + 4) = 0x130;
     w->phantom = original::construct_phantom(memory, shape, &*at, owner->collision_group << 16 | 0xe);
     original::add_phantom_listener(w->phantom, &w->listener);
-    w->world = guest::to_guest(original::physics_world());
+    w->world = guest::to_guest(zge::physics_world());
     original::add_phantom(w->world, w->phantom);
     w->in_world = 1;
     drop_reference(shape);
@@ -120,7 +122,7 @@ template <class W> void hit_what_it_touches(W* w, const Vec& place) {
         event->place[2] = place.z;
         runner_event(w->owner->tasks.get(), w->owner.get(), &*event);
         w->last_hit = guest::to_guest(entity);
-        original::destruct_event(&*event);
+        end_event(reinterpret_cast<Event*>(&*event));
     }
     if (!(touched->room & kForeignMemory)) original::release_physics(touched->pairs.value, (touched->room & 0x3fffffff) * sizeof(TouchedBodies::Pair));
 }
@@ -226,7 +228,7 @@ void attach_melee(MeleeWeapon* w, AIEntity* owner) {
 }
 void leave_world(MeleeWeapon* w) {
     if (!w->phantom || !w->in_world) return;
-    original::remove_phantom(guest::to_guest(original::physics_world()), w->phantom);
+    original::remove_phantom(guest::to_guest(zge::physics_world()), w->phantom);
     w->in_world = 0;
 }
 void detach_melee(MeleeWeapon* w) {
@@ -288,7 +290,7 @@ void attach_phantom_melee(PhantomMeleeWeapon* w, AIEntity* owner) {
 }
 void leave_world(PhantomMeleeWeapon* w) {
     if (!w->phantom || !w->attached || !w->in_world) return;
-    original::remove_phantom(guest::to_guest(original::physics_world()), w->phantom);
+    original::remove_phantom(guest::to_guest(zge::physics_world()), w->phantom);
     w->in_world = 0;
     switch_sound(&w->sound, w->sounds.get(), w->owner.get(), 0);
 }

@@ -393,7 +393,7 @@ const char* path_of_animation_bank(uint32_t name) {
 int finish_picture_set(PictureSet*) {
     original::finish_level_grid();
     ref<uint32_t>(original::kPicturesReady) = 1;
-    original::prepare_materials();
+    attach_emitters();
     visit_kind({original::kAttachIfThere}, 7, nullptr);
     return 1;
 }
@@ -423,7 +423,7 @@ SceneObject* load_model(uint32_t flags, uint32_t name, File* memory) {
     const addr instance = ref<addr>(guest::to_guest(object) + 0x38);
     const addr part = ref<uint8_t>(instance + 8) & 4 ? ref<addr>(instance + 0x64) : ref<addr>(ref<addr>(instance + 0x48));
     const addr data = ref<addr>(part + 0xc);
-    original::bind_model_physics(guest::to_guest(object), ref<addr>(data + 0x54));
+    attach_emitters_of_model(object, ref<addr>(data + 0x54));
     const port::Temporary<ModelContext> context;
     *context = {guest::to_guest(object), ref<addr>(data + 0x54)};
     visit_kind({original::kAttachIfThere}, 7, &*context);
