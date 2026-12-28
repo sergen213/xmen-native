@@ -262,7 +262,6 @@ inline void forget_shaders() { cdecl_int(0x45e020); }
 inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
 inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
 inline void bind_model_physics(addr object, addr description) { port::OriginalAt<void(addr, addr), port::At::None, port::At::Eax, port::At::Ecx>{0x463500}(object, description); }
-inline void release_loaded_of_kind_2(void* record) { port::Original<void(void*)>{"xmen", 0x432cc0, port::Convention::Cdecl}(record); }
 // ---- the loading picture (loading_picture.cpp) ----
 inline constexpr addr kPictureThread = 0x49cdd4c, kPictureThreadRuns = 0x49cdd50, kPictureUnknown = 0x49cdd68, kPictureSeconds = 0x49cdd6c, kPictureTexture = 0x49cdd70, kPictureGone = 0x49cf1ac;
 inline constexpr addr kDeviceSemaphore = 0x4aaf464, kTexturesLost = 0x8e0400, kPictureStreamSet = 0x4ab6b14, kPictureStreamOwner = 0x8a6f64, kBackWidth = 0x838578, kBackHeight = 0x83857c;
@@ -271,6 +270,9 @@ inline constexpr addr kPictureFolder = 0x49cf2a4, kTexturesMade = 0x4aaf60c, kTe
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitForObject = 0x7aa10c, kSleepImport = 0x7aa130, kCloseHandle = 0x7aa114, kDebugOutput = 0x7aa12c;
 inline constexpr addr kCreateThread = 0x7aa0f0, kCreateSemaphore = 0x7aa0f4, kCurrentProcess = 0x7aa0fc, kDuplicateHandle = 0x7aa100, kCurrentThread = 0x7aa104;
 inline int create_texture_from_file(addr device, const char* path, addr* texture) { return port::Original<int(addr, const char*, addr*)>{"xmen", 0x66fd35, port::Convention::Stdcall}(device, path, texture); }
+// ---- the navigation graph (navigation_graph.cpp) ----
+inline constexpr addr kNavPointPool = 0x49ce184, kNavPoints = 0x49ce188, kNavLinks = 0x49ce18c, kNavSecondLinks = 0x49ce190, kNavLinkCount = 0x49ce198, kNavSecondLinkCount = 0x49ce19a;
+inline constexpr addr kNavSearchUnknown = 0x49ce1b4, kNavFirstHeap = 0x49ce1c0, kNavFirstWords = 0x49ce1d0, kNavSecondWords = 0x49ce1d4, kNavSecondHeap = 0x49ce1d8, kNavThirdWords = 0x49ce1e8;
 // ---- effect orders and holders ----
 inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
 inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }
@@ -321,7 +323,6 @@ using port::At;
 using port::Convention;
 template <class R, class... A> R cdecl_call(addr at, A... args) { return port::Original<R(A...)>{"xmen", at, Convention::Cdecl}(args...); }
 inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
-inline int can_be_seen(GraphicObject* o) { return port::Original<int(GraphicObject*)>{"xmen", 0x42f320}(o); }
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }

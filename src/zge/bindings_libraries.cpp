@@ -42,6 +42,7 @@ constexpr port::Binding kSets[] = {
     function<&load_model_by_name>(0x432c00, "zge::load_model_by_name"),
     function<&figure_from_memory>(0x432c20, "zge::figure_from_memory"),
     registers<&destroy_loaded_model, At::Eax, At::Eax>(0x432c60, "zge::destroy_loaded_model"),
+    function<&destroy_loaded_animations>(0x432cc0, "zge::destroy_loaded_animations"),
     function<&make_camera_object>(0x432e70, "zge::make_camera_object"),
     function<&destroy_loaded<LoadedObject::CameraObject>>(0x432ed0, "zge::destroy_camera_object"),
     registers<&destroy_loaded<LoadedObject::Unknown3>, At::Eax, At::Edi>(0x432f30, "zge::destroy_loaded_3"),

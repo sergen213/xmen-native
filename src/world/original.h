@@ -223,7 +223,6 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
 static_assert(offsetof(EffectOrder, owner) == 0x88 && sizeof(EffectOrder) == 0xa0);
 namespace original {
 inline Ptr<LevelObjects>& level_objects_memory() { return guest::ref<Ptr<LevelObjects>>(0x49ce17c); }
-inline uint8_t register_level_object_readers() { return port::Original<uint8_t()>{"xmen", 0x4361d0, port::Convention::Cdecl}(); }
 inline void release_npsp_value(void* v) { port::OriginalAt<void(void*), port::At::None, port::At::Edi>{0x460030}(v); }
 inline void release_npit_value(addr v) { port::Original<void(addr)>{"xmen", 0x4b78c0, port::Convention::Stdcall}(v); }
 inline constexpr addr kEffectOrderTable = 0x7bb1a4;
@@ -558,7 +557,6 @@ inline uint32_t frame_target() { return guest::ref<uint32_t>(0x8c1728); }
 inline void* score() { return guest::ptr(0x8dde6c); }
 inline constexpr auto update_target_register = plain<void()>(0x5e2e30);
 inline constexpr auto draw_frame = plain<void(uint32_t view, int, int, uint32_t target)>(0x437ed0);
-inline constexpr auto finish_frame = plain<void(int)>(0x4361c0);
 inline constexpr auto update_overlay = method<void(void*, float dt)>(0x619f90);
 inline constexpr auto director_speed = plain<float()>(0x43e020);
 inline constexpr auto set_director_speed = plain<void(float)>(0x43e010);

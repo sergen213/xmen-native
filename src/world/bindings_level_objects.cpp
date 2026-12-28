@@ -9,6 +9,9 @@ constexpr port::Binding kLevelObjects[] = {
     port::function<&level_objects>(0x4355b0, "world::level_objects"),
     port::function<&start_level_objects>(0x4355c0, "world::start_level_objects"),
     port::function<&end_level_objects>(0x435630, "world::end_level_objects"),
+    port::function<&finish_level_objects_frame>(0x4361c0, "world::finish_level_objects_frame"),
+    port::function<&register_level_object_readers>(0x4361d0, "world::register_level_object_readers"),
+    port::registers<&open_next_node_groups, port::At::None, port::At::Eax>(0x436220, "world::open_next_node_groups"),
 };
 } // namespace
 

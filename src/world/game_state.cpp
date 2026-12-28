@@ -5,6 +5,7 @@
 #include "world/pads.h"
 #include "world/player.h"
 #include "world/game_state.h"
+#include "world/level_objects.h"
 #include "world/destructible.h"
 #include "world/entity_life.h"
 #include "world/level.h"
@@ -47,7 +48,7 @@ int step_game(float dt) {
     const int result = old::plain<int(float)>(g->state->step)(dt);
     if (old::front_end_runs()) return result;
     old::draw_frame(old::frame_view(), 0, 0, old::frame_target());
-    old::finish_frame(0);
+    finish_level_objects_frame(0);
     old::update_overlay(old::overlay(), dt);
     if (old::asks_for_menu()) {
         open_wanted_menu();

@@ -1,4 +1,5 @@
 #include "zge/node_looks.h"
+#include "zge/graphic_object.h"
 #include "zge/math.h"
 #include "zge/original.h"
 
@@ -9,7 +10,7 @@ struct NodeView {                                       // one for each view, at
     uint32_t unknown_00[4];
     addr mesh;                                          // +10, of the chosen level
     addr material;                                      // +14
-    uint32_t detail;                                    // +18: upper 4 bits the level
+    uint32_t detail;                                    // +18: upper 4 bits the level, bit 27: drawn, below it the frame it was drawn in
     uint32_t unknown_1c;
 };
 static_assert(sizeof(NodeView) == 0x20);
@@ -54,4 +55,25 @@ int64_t node_sort_depth(addr node, float distance, float range) {
     return whole_towards_zero(x87(part) * kDepths);
 }
 void set_sort_bias_scale(float scale) { ref<float>(original::kSortBiasScale) = scale; }
+
+int is_node_unseen(GraphicObject* o) {
+    const int32_t views = ref<int32_t>(original::kWorldCameras);
+    const uint32_t frame = ref<uint32_t>(ref<addr>(original::kLevelGrid) + 0x58);
+    addr node = guest::to_guest(o);
+    if (GraphicObject* const top = topmost(o); top != o && (ref<uint8_t>(guest::to_guest(top)) & 0x40)) node = guest::to_guest(top); // one look for the whole tree
+    const auto* const look = guest::ptr<const NodeView>(node + 0x130);
+    for (int32_t i = 0; i < views; ++i)
+        if ((look[i].detail & 0x7ffffff) == frame && (look[i].detail & 0x8000000)) return 0;
+    return 1;
+}
+int gather_unseen(GraphicObject* o, int* all) {
+    *all &= is_node_unseen(o);
+    return 1;
+}
+int is_unseen(GraphicObject* o) {
+    const port::Temporary<int> all;
+    *all = 1;
+    visit_tree(o, {0x42f300}, &*all);                    // gather_unseen()
+    return *all;
+}
 } // namespace xmn::zge

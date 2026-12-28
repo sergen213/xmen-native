@@ -1,5 +1,6 @@
 #include "zge/animation_player.h"
 #include "zge/model.h"
+#include "zge/node_looks.h"
 #include "zge/original.h"
 #include "zge/random.h"
 #include "zge/text.h"
@@ -72,7 +73,7 @@ int play(SceneObject* o, uint32_t pose, Animation* animation, float blend, uint3
     AnimatedObject* a = find_animated(o);
     if ((ref<uint8_t>(original::kNeverBlend) & PlayWhenSeen) && !(flags & PlayAlways)) flags |= PlayWhenSeen;
     if (flags & PlayWhenSeen) {
-        if (GraphicObject* const part = seen_part(o); part && original::can_be_seen(part)) {
+        if (GraphicObject* const part = seen_part(o); part && is_unseen(part)) {
             stop_animations(o);
             a = nullptr;
         }
@@ -174,7 +175,7 @@ int update(AnimatedObject* a, float seconds) {
     if (a->still) return 1;
     SceneObject* const o = a->object();
     if (!a->always) {
-        if (GraphicObject* const part = seen_part(o); part && original::can_be_seen(part)) {
+        if (GraphicObject* const part = seen_part(o); part && is_unseen(part)) {
             float sum = 0;                              // new animations still show their first picture
             for (const AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) sum = l->time + sum;
             if (!(1e-5f > __builtin_fabsf(sum))) return 1;

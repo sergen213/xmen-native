@@ -257,7 +257,7 @@ void release_loaded(uint32_t all) {
                 forget_loaded(r, uint32_t(int32_t(int8_t(r->kind))), r->object, 1);
             }
             break;
-        case LoadedObject::Unknown2: original::release_loaded_of_kind_2(r); break;
+        case LoadedObject::Animations: destroy_loaded_animations(r); break;
         case LoadedObject::Unknown3: destroy_loaded<LoadedObject::Unknown3>(object); break;
         case LoadedObject::CameraObject: destroy_loaded<LoadedObject::CameraObject>(object); break;
         case LoadedObject::Unknown6: destroy_loaded<LoadedObject::Unknown6>(object); break;
@@ -265,6 +265,19 @@ void release_loaded(uint32_t all) {
         default: break;
         }
     }
+}
+int destroy_loaded_animations(LoadedObject* r) {
+    if (!r) return 0;
+    for (AnimationLink* l = guest::ptr<AnimationLink>(r->object); l;) {
+        AnimationLink* const next = l->next.get();
+        destroy(l->animation.get());
+        engine_heap().release(l);
+        l = next;
+    }
+    const addr first = r->object;                        // the record of this chain goes, which need not be r
+    if (LoadedObject* const found = first_loaded([first](const LoadedObject& of) { return of.kind == LoadedObject::Animations && of.object == first; }))
+        give_back(loaded_pool().get(), found);
+    return 1;
 }
 int destroy_loaded_model(SceneObject* o) {
     if (ref<addr>(guest::to_guest(o) + 0x38)) forget_loaded(nullptr, LoadedObject::ModelObject, guest::to_guest(o), 0);

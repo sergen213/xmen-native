@@ -18,7 +18,7 @@ static_assert(sizeof(LibraryEntry) == 0xa8 && offsetof(LibraryEntry, kind) == 0x
 struct EntrySearch { uint32_t kind, hash, index; Ptr<LibraryEntry> found; }; // hash 0: the entry number `index` of this kind
 
 struct LoadedObject {                                   // an object made from a library
-    enum Kind : uint8_t { ModelObject = 1, Unknown2 = 2, Unknown3 = 3, CameraObject = 4, Unknown5 = 5, Unknown6 = 6, Unknown7 = 7 };
+    enum Kind : uint8_t { ModelObject = 1, Animations = 2, Unknown3 = 3, CameraObject = 4, Unknown5 = 5, Unknown6 = 6, Unknown7 = 7 };
     enum Flag : uint16_t { WithPictureSet = 1 };        // goes when its picture set closes, else with the libraries
     Ptr<LibraryEntry> entry;
     uint32_t name;
@@ -27,6 +27,13 @@ struct LoadedObject {                                   // an object made from a
     addr object;                                        // the scene object; of a copy its model
 };
 static_assert(sizeof(LoadedObject) == 0x10);
+
+struct Animation;
+struct AnimationLink {                                  // of a LoadedObject of kind Animations
+    uint32_t unknown_00;
+    Ptr<Animation> animation;
+    Ptr<AnimationLink> next;
+};
 
 struct PictureSet {                                     // the scene files that a level or menu has open; there is one
     uint32_t count, loaded;
@@ -74,6 +81,7 @@ SceneObject* load_model(uint32_t flags, uint32_t name, File* memory); // from th
 SceneObject* load_model_by_name(uint32_t flags, const char* name);
 SceneObject* figure_from_memory(uint32_t flags, uint32_t name, const void* memory, uint32_t bytes);
 
+int destroy_loaded_animations(LoadedObject*);           // kind Animations: its object is a chain of AnimationLink; 0 without a record
 int destroy_loaded_model(SceneObject*);                 // always 1, like the next three
 SceneObject* make_camera_object(uint32_t flags);        // 1: it is not remembered
 template <uint8_t Kind> int destroy_loaded(SceneObject*);
