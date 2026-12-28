@@ -14,7 +14,7 @@ inline constexpr addr kSetLastError = 0x7aa024, kMessageBox = 0x7aa334, kSetPict
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitFor = 0x7aa10c, kCreateMutex = 0x7aa11c, kLastError = 0x7aa120, kDebugText = 0x7aa12c, kSleep = 0x7aa130, kCounterFrequency = 0x7aa0e0,
     kCounter = 0x7aa13c, kFindFile = 0x7aa02c, kEndFind = 0x7aa028;
 inline constexpr addr kPostQuitMessage = 0x7aa330;
-inline constexpr OriginalText kFolderFunction{0x7d3bf8}, kInstanceName{0x7d3814}, kNoDevices{0x7d37c4};
+inline constexpr OriginalText kNameOfNoSave{0x7d3c54}, kFolderFunction{0x7d3bf8}, kInstanceName{0x7d3814}, kNoDevices{0x7d37c4};
 inline constexpr auto create_direct3d = port::Original<addr(uint32_t version)>{"xmen", 0x66949b, port::Convention::Stdcall};
 inline constexpr auto create_sound = port::Original<int32_t(addr device, addr* sound, addr)>{"xmen", 0x66797b, port::Convention::Stdcall};
 inline constexpr auto c_exit = plain<void(int32_t)>(0x775ae6);

@@ -63,7 +63,7 @@ template <class... Texts> void join(char* to, const char* first, Texts... more) 
 // The name of a save as the files have it; "_data" if it has none.
 void name_of_save(const char16_t* name, WideName* to) {
     if (original::c_wide_length(name)) original::c_wide_copy(to->data(), name);
-    else original::c_widen(to->data(), "_data", 6);
+    else original::c_widen(to->data(), static_cast<const char*>(original::kNameOfNoSave), 6); // "_data"
 }
 void folder_of_saves(Path* to) {
     to->front() = 0;
