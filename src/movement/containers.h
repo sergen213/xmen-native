@@ -1,5 +1,5 @@
 #pragma once
-// Containers that the game shares with the physics: growing arrays and two maps with open addressing.
+// Containers that the game shares with the physics: two maps with open addressing, and which layers touch.
 #include "movement/world.h"
 
 namespace xmn::movement {
@@ -33,16 +33,6 @@ struct ObjectMap {
     bool* has(bool* result, int32_t i) const;      // also asked of a NameMap
     void resize(int32_t room);
 };
-// The memory of the physics, as far as every kind of it has the same fields.
-struct Memory {
-    uint32_t table, unknown_04[3], unknown_10, unknown_14, users, unknown_1c;
-    addr pile, unknown_24, pile_start, pile_end;   // 20: room for single function calls
-    uint32_t unknown_30[7];
-    Memory* construct();
-    void set_pile(addr start, uint32_t bytes);
-};
-static_assert(offsetof(Memory, pile) == 0x20 && sizeof(Memory) == 0x4c);
-
 // Which layers of the world touch each other. A thing says: layer (5 bits), its part of the group, the part that it ignores (5 bits each),
 // group (16 bits).
 struct LayerFilter {

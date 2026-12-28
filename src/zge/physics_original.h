@@ -1,21 +1,14 @@
 #pragma once
 // All that this module takes from Havok: its functions, its memory and the fields of its objects. src/physics will take the place of this header.
-#include "zge/containers.h"
 #include "zge/math.h"
-#include <array>
-#include <new>
+#include "zge/physics_memory.h"
+#include "zge/rotations.h"
 
 namespace xmn::zge {
 struct Shape;                                            // hkShape
 struct RigidBody;                                        // hkRigidBody
+struct Skeleton;
 struct ShapeUser { addr table; uint16_t bytes, users; uint32_t data; }; // how shapes, bodies and joints begin. bytes 0: nobody counts the users
-template <class T> struct PhysicsArray {
-    Ptr<T> items;
-    int32_t count;
-    uint32_t room;                                       // the top bit: the memory is not its own
-    static constexpr uint32_t kForeign = 0x80000000, kRoom = 0x3fffffff;
-    uint32_t size() const { return room & kRoom; }
-};
 enum class Motion : uint8_t { Dynamic = 1, Sphere, StableSphere, Box, StableBox, Keyframed, Fixed, ThinBox };
 struct BodyInfo {                                        // hkRigidBodyCinfo
     uint32_t layer;
@@ -32,58 +25,21 @@ struct BodyInfo {                                        // hkRigidBodyCinfo
 };
 static_assert(sizeof(BodyInfo) == 0xc0);
 
-// A local variable on a boundary of 16 bytes that the library may read and write.
-template <class T> class AlignedTemporary {
-    struct alignas(4) Room { char bytes[sizeof(T) + 16]; };
-    port::Temporary<Room> room_;
-    T* object_ = ::new (guest::ptr((guest::to_guest(&*room_) + 15) & ~15u)) T{};
-public:
-    T& operator*() const { return *object_; }
-    T* operator->() const { return object_; }
-};
-
 namespace original {
 template <class S> consteval port::Original<S> physics(addr at) { return {"xmen", at, port::Convention::Thiscall}; }
 template <class S> consteval port::Original<S> physics_function(addr at) { return {"xmen", at, port::Convention::Cdecl}; }
 // ---- memory ----
-struct PhysicsMemory { uint32_t unknown_00[8]; addr next; uint32_t unknown_24; addr first, end; }; // the part that serves as a stack
 inline PhysicsMemory* physics_memory() { return guest::ref<Ptr<PhysicsMemory>>(0x9b1660).get(); }
+inline constexpr addr kMemoryTable = 0x7f0bdc, kCountedTable = 0x7aeaf8, kMapperTable = 0x7f0b58;
 enum MemoryKind : uint32_t { kArrays = 0x14, kShapes = 0x24, kJoints = 0x29, kBodies = 0x2a };
-inline addr allocate_physics(uint32_t bytes, uint32_t kind) { return port::virtual_call<addr>(physics_memory(), 4, bytes, kind); }
-inline void release_physics(addr memory, uint32_t bytes, uint32_t kind) { port::virtual_call<void>(physics_memory(), 5, memory, bytes, kind); }
-template <class T> void release_items(PhysicsArray<T>& a) {
-    if (int32_t(a.room) >= 0) release_physics(a.items.value, a.size() * sizeof(T), kArrays);
-}
+inline addr allocate_physics(uint32_t bytes, uint32_t kind) { return guest::to_guest(take_block(bytes, kind)); }
+inline void release_physics(addr memory, uint32_t bytes, uint32_t kind) { free_block(guest::ptr(memory), bytes, kind); }
 inline addr allocate_counted(uint32_t bytes, uint32_t kind) {
     const addr memory = allocate_physics(bytes, kind);
     guest::ref<uint16_t>(memory + 4) = uint16_t(bytes);
     return memory;
 }
-class WorkMemory {                                       // lives until the end of the block
-    addr memory_;
-public:
-    explicit WorkMemory(uint32_t bytes) {
-        PhysicsMemory* const m = physics_memory();
-        const uint32_t whole = (bytes + 16) & ~15u;
-        if (m->next + whole > m->end) memory_ = port::virtual_call<addr>(m, 12, whole);
-        else { memory_ = m->next; m->next += whole; }
-    }
-    ~WorkMemory() {
-        PhysicsMemory* const m = physics_memory();
-        m->next = memory_;
-        if (!m->first || memory_ == m->first) port::virtual_call<void>(m, 13, memory_);
-    }
-    WorkMemory(const WorkMemory&) = delete;
-    WorkMemory& operator=(const WorkMemory&) = delete;
-    addr at() const { return memory_; }
-    template <class T> T* as() const { return guest::ptr<T>(memory_); }
-};
-inline constexpr auto grow_array = physics_function<void(void* array, uint32_t bytes)>(0x6d2430);
-inline constexpr auto reserve_array = physics_function<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
-template <class T> void append(PhysicsArray<Ptr<T>>& a, T* v) {
-    if (a.count == int32_t(a.size())) grow_array(&a, 4);
-    a.items.get()[a.count++].value = guest::to_guest(v);
-}
+template <class T> void append(PhysicsArray<Ptr<T>>& a, T* v) { a.add({guest::to_guest(v)}); }
 inline void add_user(void* o) { auto* const u = static_cast<ShapeUser*>(o); if (u->bytes) ++u->users; }
 inline void remove_user(void* o) { auto* const u = static_cast<ShapeUser*>(o); if (u->bytes && !--u->users) port::virtual_call<void>(o, 0, 1u); }
 // ---- shapes ----
@@ -132,9 +88,6 @@ inline constexpr auto take_body = physics<void(void* world, uint32_t* result, Ri
 inline constexpr auto set_body_transform = physics<void(RigidBody*, const Matrix*)>(0x6fae00);
 inline constexpr auto put_to_sleep = physics<void(RigidBody*)>(0x6f4f00);
 inline constexpr auto wake = physics<void(RigidBody*)>(0x6f4ed0);
-inline constexpr auto quaternion_of_transform = physics<void(Quaternion*, const Matrix*)>(0x70c4d0);
-inline constexpr auto multiply_transforms = physics<void(Matrix* to, const Matrix*, const Matrix*)>(0x70ce60);
-inline constexpr auto pull_body = physics_function<void(const Vector* place, const Quaternion*, float per_second, RigidBody*)>(0x716850);
 struct BodyProperty { uint32_t key, unknown_04; AnyPtr value; uint32_t unknown_0c; };
 struct RigidBodyFields {
     uint32_t unknown_00[2];
@@ -155,40 +108,16 @@ inline void set_owner(RigidBody* b, const void* link) {
     port::garbage(&all.items.get()[all.count - 1].unknown_04, 4); // what was on the stack of the library
 }
 inline void* motion_of(RigidBody* b) { return fields(b).motion.get(); }
+inline const Vector& motion_vector(RigidBody* b, uint32_t offset) { return guest::ref<Vector>(fields(b).motion.value + offset); }
+inline const Vector& centre_of(RigidBody* b) { return motion_vector(b, 0x60); } // of its mass
+inline const Vector& centre_within(RigidBody* b) { return motion_vector(b, 0x90); }
+inline const Quaternion& turn_of(RigidBody* b) { return guest::ref<Quaternion>(fields(b).motion.value + 0x80); }
 inline const Matrix& transform_of(RigidBody* b) { return guest::ref<Matrix>(fields(b).motion.value + 0x10); }
 inline bool is_fixed(RigidBody* b) { return port::virtual_call<uint32_t>(motion_of(b), 2) == uint32_t(Motion::Fixed); }
 inline void set_speed(RigidBody* b, const Vector* v) { wake(b); port::virtual_call<void>(motion_of(b), 21, v); }
 inline void set_spin(RigidBody* b, const Vector* v) { wake(b); port::virtual_call<void>(motion_of(b), 22, v); }
 inline constexpr auto take_joint = physics<void(void* world, uint32_t* result, void* joint)>(0x6f63f0);
 // ---- ragdolls: a skeleton for the bodies beside the one of the model, and what carries poses from one to the other ----
-struct BonePlace { Vector place; Quaternion turn; Vector scale; }; // hkQsTransform
-struct SkeletonBone { Ptr<const char> name; uint32_t not_root; };
-struct Skeleton {                                        // hkaSkeleton
-    Ptr<int16_t> parents;                                // -1: none
-    int32_t parent_count;
-    Ptr<Ptr<SkeletonBone>> bones;
-    int32_t count;
-    Ptr<BonePlace> rest;                                 // the pose in which it was made
-    int32_t rest_count;
-};
-struct SimpleBonePair { int16_t from, to; uint32_t unknown_04[15]; };
-struct SkeletonPairs {                                   // hkaSkeletonMapperData
-    Ptr<Skeleton> from, to;
-    PhysicsArray<SimpleBonePair> single;
-    PhysicsArray<std::array<uint32_t, 28>> chains;
-    PhysicsArray<uint16_t> unpaired;
-    uint8_t keep_unpaired, unknown_2d[3];
-};
-static_assert(sizeof(SkeletonPairs) == 0x30);
-struct PairSearch {                                      // hkaSkeletonMapperUtils::Params
-    Ptr<Skeleton> from, to;
-    addr compare;
-    PhysicsArray<std::array<uint32_t, 2>> pairs, unknown_18, unknown_24;
-    uint8_t keep_unpaired, unknown_31[3];
-};
-static_assert(sizeof(PairSearch) == 0x34);
-struct Mapper { addr table; uint16_t bytes, users; SkeletonPairs pairs; }; // hkaSkeletonMapper
-static_assert(sizeof(Mapper) == 0x38);
 struct RagdollBodies {                                   // hkaRagdollInstance
     addr table;
     uint16_t bytes, users;
@@ -206,7 +135,6 @@ enum RagdollKind : uint32_t { kRagdolls = 0xd, kSkeletons = 0x37 };
 using MakeRagdoll = PhysicsArray<Ptr<RigidBody>>;
 inline constexpr auto sort_ragdoll = physics_function<int(MakeRagdoll* bodies, PhysicsArray<AnyPtr>* joints)>(0x7184e0);
 inline constexpr auto skeleton_of_ragdoll = physics_function<Skeleton*(MakeRagdoll* bodies, PhysicsArray<AnyPtr>* joints)>(0x7178e0);
-inline constexpr auto set_rest_from_bodies = physics_function<void(Skeleton*, uint32_t)>(0x6d1df0);
 inline constexpr auto delete_skeleton = physics_function<void(Skeleton*)>(0x717ac0);
 inline constexpr auto make_ragdoll_bodies = physics<RagdollBodies*(addr memory, MakeRagdoll* bodies, PhysicsArray<AnyPtr>* joints, Skeleton*)>(0x7189a0);
 inline constexpr auto make_pull = physics<RagdollPull*(addr memory, RagdollBodies*)>(0x718640);
@@ -218,13 +146,6 @@ inline constexpr auto ragdoll_pose = physics<void(RagdollBodies*, BonePlace* pos
 inline constexpr auto put_ragdoll = physics<void(RagdollBodies*, void* world, uint32_t fix)>(0x718890);
 inline constexpr auto take_ragdoll = physics<void(RagdollBodies*)>(0x718920);
 inline constexpr addr kNoPlace = 0x85c6b0;               // a BonePlace that changes nothing
-inline constexpr auto find_pairs = physics_function<void(PairSearch*, SkeletonPairs* there, SkeletonPairs* back)>(0x6cf760);
-inline constexpr auto make_mapper = physics<Mapper*(addr memory, const SkeletonPairs*)>(0x6d1ca0);
-inline constexpr auto map_pose = physics_function<void(Mapper*, const BonePlace* from, const BonePlace* rest, BonePlace* to)>(0x6d1570);
-inline constexpr auto find_pair = physics_function<const SimpleBonePair*(int32_t from, const SkeletonPairs*)>(0x6cf660);
-inline constexpr auto place_bones = physics_function<void(int32_t count, const int16_t* parents, const BonePlace* in_parent, BonePlace* to)>(0x6d1eb0);
-inline constexpr auto place_within_parents = physics_function<void(int32_t count, const BonePlace* root, const BonePlace* from, BonePlace* to)>(0x6d1db0);
-inline constexpr auto bone_place = physics<void(BonePlace*, const Matrix*)>(0x70d4f0);
 inline constexpr auto make_joint = physics<void*(addr memory, RigidBody*, RigidBody*, void* limits, uint32_t)>(0x6fd370);
 enum class JointType : uint32_t { LimitedHinge = 2, Ragdoll = 7 };
 inline JointType type_of_joint(void* limits) { return JointType(port::virtual_call<uint32_t>(limits, 3)); }

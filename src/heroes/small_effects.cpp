@@ -17,9 +17,9 @@ void remove_fade(int32_t* i) {                     // the last one takes its pla
 }
 PictureRequest* request_defined_picture(PictureRequest* r, const void* definition, uint32_t* holder) {
     request_picture(r, guest::ref<uint32_t>(guest::to_guest(definition) + 0xc), 0);
-    r->unknown_8c = guest::to_guest(definition);
+    r->definition = guest::to_guest(definition);
     r->holder = keep(holder);
-    r->unknown_20.key = 0;
+    r->entry.key = 0;
     return r;
 }
 bool show_footprint(const Vector* place, uint32_t ground, uint32_t who) {

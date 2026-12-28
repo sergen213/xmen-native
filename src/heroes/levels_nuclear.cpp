@@ -139,7 +139,7 @@ void NuclearA::update_pyro() {
         if (!pyro) return;
     }
     if (!pyro_prepared) {
-        pyro->unknown_4c0 = 0;
+        pyro->on_radar = 0;
         pyro_prepared = 1;
     }
     static const float kStep = 0.2f, kNothing = 1e-5f;
@@ -326,7 +326,7 @@ void NuclearB::prepare() {
     // Pipes take damage only from the cold and from what is thrown at them.
     port::Temporary<DamageRule> cold, thrown, rest;
     original::make_damage_rule(&*cold, 1, 5, ReactorTuning::pipe_freezing, -1, -1);
-    cold->unknown_05 = 1;
+    cold->output = 1;
     original::make_damage_rule(&*thrown, 1, 6, ReactorTuning::pipe_projectiles, 2, 1);
     original::make_damage_rule(&*rest, 0, -1, 0.0f, -1, -1);
     for (uint32_t i = 0; i < kPipes; ++i) {
@@ -428,8 +428,8 @@ void NuclearB::show_frozen(Destructible* pipe) {
     if (!definition) return;
     Director* const scene = new_director(definition);
     scene->model = pipe->model();
-    scene->unknown_3c = 0;
-    if (pipe->unknown_4bc) scene->attach(pipe->unknown_4bc);
+    scene->is_kept = 0;
+    if (pipe->whole_effect) scene->attach(pipe->whole_effect);
     scene->start();
 }
 void NuclearB::update_pipes() {
@@ -453,23 +453,23 @@ void NuclearB::update_pipes() {
         play("Room2_HalfTubesBroken"_id);
         half_said = 1;
     }
-    if (!unknown_88) {
+    if (!door_was_whole) {
         Health& door = heat_door->health;
         const float now = float(door.current());
-        if (door.maximum() <= now) unknown_88 = 1;
+        if (door.maximum() <= now) door_was_whole = 1;
     }
 }
 bool NuclearB::pipes_room(const Notice& n) {
     switch (n.event) {
     case Event::Enter:
         provide({"NucB_RoomTwoWarningB", "NucB_RoomTwoFreezeHint", "NucB_RoomTwoFrozenHint", "NucB_RoomTwoFail", "NucB_RoomTwoSuccess", "NucB_RoomTwoSpawnRaptor"});
-        door_warned = door_lost = unknown_88 = first_said = half_said = raptor_timer = frozen_hint = freeze_hint = 0;
+        door_warned = door_lost = door_was_whole = first_said = half_said = raptor_timer = frozen_hint = freeze_hint = 0;
         for (Pipe& p : pipes) p.frozen = 0;
         freeze_hint = call_later(30, "NucB_RoomTwoFreezeHint"_id);
         call("NucB_RoomTwoSpawnRaptor"_id);
         return true;
     case Event::Update: update_pipes(); return true;
-    case Event::Reset: door_warned = door_lost = unknown_88 = raptor_timer = frozen_hint = freeze_hint = 0; return true;
+    case Event::Reset: door_warned = door_lost = door_was_whole = raptor_timer = frozen_hint = freeze_hint = 0; return true;
     case Event::Leave:
         withdraw({"NucB_RoomTwoWarningB", "NucB_RoomTwoFreezeHint", "NucB_RoomTwoFrozenHint", "NucB_RoomTwoFail", "NucB_RoomTwoSuccess", "NucB_RoomTwoSpawnRaptor"});
         clock.cancel_if_set(raptor_timer);
@@ -660,7 +660,7 @@ void NuclearD::tank_destroyed() {
         radiation_level = uint32_t(level);
         constexpr uint32_t kWarnings[] = {"RadiationLevelWarning1"_id, "RadiationLevelWarning2"_id, "RadiationLevelWarning3"_id, "RadiationLevelWarning4"_id,
             "RadiationLevelWarning5"_id, "RadiationLevelWarning6"_id, "RadiationLevelWarning7"_id, "RadiationLevelWarning8"_id, "RadiationLevelWarning9"_id};
-        if (!*original::unknown_8c17f8 && uint32_t(level) - 1 < std::size(kWarnings)) play(kWarnings[level - 1]);
+        if (!*original::scene_runs && uint32_t(level) - 1 < std::size(kWarnings)) play(kWarnings[level - 1]);
     }
     if (tanks_lost >= SerpentTuning::tanks_to_lose) {
         lost = 1;
@@ -686,7 +686,7 @@ void NuclearD::put_bird(Entity* bird) {
 }
 void NuclearD::forget_progress() {
     pyro = {};
-    lost = won = serpent_dead = ambient_music = combat_music = unknown_a4 = tanks_lost = 0;
+    lost = won = serpent_dead = ambient_music = combat_music = cleared_a4 = tanks_lost = 0;
     radiation = 0;
     radiation_level = stage = flocks = 0;
     first = 1;
@@ -753,8 +753,8 @@ bool NuclearD::always(const Notice& n) {
         if (!pyro) {
             pyro = keep(group_slot(require_group("AIGroup_Pyro"_id), 0));
             if (pyro) {
-                pyro->unknown_4c0 = 0;
-                pyro->unknown_4d0->unknown_354 = 0;
+                pyro->on_radar = 0;
+                pyro->definition->shows_health = 0;
             }
         }
         return true;

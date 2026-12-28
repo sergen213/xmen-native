@@ -4,7 +4,7 @@
 
 namespace xmn::heroes {
 struct HeroFade {                                  // particles that nothing shows any more
-    uint32_t unknown_00;
+    uint32_t set_only_00;
     Ptr<ParticleEffect> bursts;
     HeroFade* create();
 };

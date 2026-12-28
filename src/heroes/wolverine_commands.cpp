@@ -31,18 +31,18 @@ WolverineCommands* WolverineCommands::construct_for(Player* p) {
     construct(p);
     listener = kWolverineListenerTable;
     table = kWolverineCommandsTable;
-    unknown_750 = 1;
+    set_only_750 = 1;
     last_stance = claws = wish_count = 0;
     can_block = 1;
-    dodges = impaled = unknown_8f0 = unknown_8f4 = unknown_8f8 = reaction = 0;
+    dodges = impaled = set_only_8f0 = pushed_a_camera = held_scene = reaction = 0;
     attacker = {};
     attack = {};
-    unknown_9dc = unknown_9dd = unknown_9de = 0;
+    set_only_9dc = falls_next = falls_other_way = 0;
     until_claws = 0;
-    std::memset(unknown_a20, 0, sizeof unknown_a20);
+    std::memset(set_only_a20, 0, sizeof set_only_a20);
     for (uint32_t i = 0; i < std::size(upgrades); ++i) upgrades[i] = guest::ref<int32_t>(find_statistic(kUpgradeNames[i]));
     heartbeat = {};
-    healing = unknown_a94 = unknown_8d0 = 0;
+    healing = set_only_a94 = cleared_after_run_8d0 = 0;
     for (uint32_t i = 1; i < kWolverineButtons; ++i) states[i].pressed = states[i].held = states[i].released = 0, states[i].seconds = 0;
     arm_layer = 0;
     arm_state = 2;
@@ -89,7 +89,7 @@ void WolverineCommands::reset_listener() {
     if (watched) remove_entity_listener(watched.get(), guest::to_guest(&listener));
     watched = {};
     hide_healing(health_panel->get());
-    unknown_9e0 = 0;
+    is_falling_down = 0;
 }
 
 // ---- what he can do -----------------------------------------------------------------------------------------------------------------------
@@ -97,7 +97,7 @@ uint32_t WolverineCommands::stands() { return at(mover.get(), 0x298) || at(mover
 bool WolverineCommands::has_upgrade(int32_t which) { return which == -1 || (which >= 0 && which < int32_t(std::size(upgrades)) && upgrades[which] > 0); }
 uint32_t WolverineCommands::stands_still() { return current == Moving && action == Stands; }
 uint32_t WolverineCommands::is_dodging() { return current == Defending && action == Dodges; }
-uint32_t WolverineCommands::unknown_595040() { return current == Moving && action == 0x66; }
+uint32_t WolverineCommands::is_in_action_66() { return current == Moving && action == 0x66; }
 uint32_t WolverineCommands::is_free() { return current == Defending && action != Counters && action != HoldsVictim && action != HitsVictim; }
 uint32_t WolverineCommands::is_out_of_reach(const Fighter* f) { return f && current == Defending && at(hero.get(), 0x4f0) == guest::to_guest(f); }
 uint32_t WolverineCommands::hits_ten_times() {
@@ -159,7 +159,7 @@ uint32_t WolverineCommands::walking_action() {
     case Walks:
         if (length < kLittle) return since[1] < float(stands_after) ? StopsRunning : Stands;
         return length > x87(runs) + kLittle ? uint32_t(Runs) : uint32_t(action);
-    case Unknown2: return action;
+    case Jogs: return action;
     case Runs:
         if (length < kLittle) return StopsRunning;
         return length < x87(runs) - kLittle ? uint32_t(Walks) : uint32_t(action);
@@ -216,7 +216,7 @@ uint32_t WolverineCommands::begins(uint32_t what) {
     return 0;
 }
 uint32_t WolverineCommands::wakes(uint32_t changes) {
-    if (!unknown_8dc || (is_none(move_stick[0]) && is_none(move_stick[1]))) return 0;
+    if (!is_asleep || (is_none(move_stick[0]) && is_none(move_stick[1]))) return 0;
     if (changes) {
         set_mover_state(hero.get(), 2);
         change(0, Moving, Walks);
@@ -426,7 +426,7 @@ void WolverineCommands::show(uint32_t scene) {
     if (!definition) return;
     Director* const d = new_free_director(definition);
     d->model = hero->model();
-    d->unknown_3c = 0;
+    d->is_kept = 0;
     d->start();
 }
 void WolverineCommands::change_controls(uint32_t on, uint32_t was_on) {
@@ -473,7 +473,7 @@ void WolverineCommands::end_healing() {
 // ---- animation -----------------------------------------------------------------------------------------------------------------------------------
 void WolverineCommands::play(uint32_t animation, float blend, uint32_t mode) { port::virtual_call<void>(hero.get(), 27, animation, blend, mode, 0u, 0u, kMainLayer, 0u); }
 uint32_t WolverineCommands::start_with_way(uint32_t animation, float blend, uint32_t mode) {
-    port::virtual_call<void>(hero.get(), 27, animation, blend, mode, kUnknown4cbb80, at(hero.get(), 0xcd0), kMainLayer, 0u);
+    port::virtual_call<void>(hero.get(), 27, animation, blend, mode, kMoveByAnimation, at(hero.get(), 0xcd0), kMainLayer, 0u);
     start_root_motion(hero.get(), guest::ptr<const uint32_t>(animation), at(hero.get(), 0xcd0));
     return 1;
 }
@@ -495,7 +495,7 @@ uint32_t WolverineCommands::animation_of_action() {
     }
     case StopsRunning: return choose(!claws && !hero->in_fury, 0xcbe260c, 0x5c65124);
     case Crouches:
-        if (running_kind >= Unknown2 && running_kind <= Runs) return choose(claws, 0x5ac4fbe, 0xe8a6efe);
+        if (running_kind >= Jogs && running_kind <= Runs) return choose(claws, 0x5ac4fbe, 0xe8a6efe);
         return choose(claws, 0x17fe4ba, "air.fall_01"_id);
     case LandsFromDive: return find_animation_by_hash(wish.kind == Heavy ? 0xf8fb754 : wish.kind == Area ? 0xd90b524 : 0x4905fe4);
     case Lands: {

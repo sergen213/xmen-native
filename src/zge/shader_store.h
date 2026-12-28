@@ -35,4 +35,5 @@ void append(const ShaderPiece*);
 int store_shader(ShaderState*, uint32_t matrices, uint32_t traits); // compiles the text; always 1
 addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, uint32_t length); // 0 if it has mistakes
 addr compile_pixel_shader(const char* text);
+void create_blend_shader();                                // two times two textures, each with a colour, added up
 } // namespace xmn::zge

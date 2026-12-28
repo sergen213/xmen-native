@@ -11,13 +11,13 @@ namespace xmn::heroes {
 struct SoundGroup {
     uint32_t table;
     Voice sounds[5];                               // 4
-    float unknown_2c, unknown_30;                  // only with a longer set
+    float longer_2c, unknown_30;                  // only with a longer set
 };
 struct SoundSet { uint32_t table; SoundGroup group; };
-static_assert(offsetof(SoundGroup, unknown_2c) == 0x2c);
+static_assert(offsetof(SoundGroup, longer_2c) == 0x2c);
 
 // A sound that is running.
-struct PlayingSlot { uint32_t unknown_00, unknown_04; };
+struct PlayingSlot { uint32_t unknown_00, playing_state; };
 struct PlayingGroup {
     PlayingSlot unknown_00[2];
     uint8_t flags, unknown_11[3];
@@ -44,7 +44,7 @@ void destroy_wolverine_playing(port::addr), destroy_nightcrawler_playing(port::a
 void update_wolverine_sounds(port::addr playing, port::addr sounds, float seconds, const Vector* place, uint32_t velocity);
 void update_flight_sound(port::addr playing, port::addr sounds, uint8_t flies, const Vector* place, uint32_t velocity);
 
-uint8_t* load_attack_sounds(Who, uint32_t unknown_1);
+uint8_t* load_attack_sounds(Who, uint32_t name);
 uint32_t read_character(uint32_t scope, uint32_t node, uint32_t target, uint32_t reader);
 
 // ---- life
@@ -86,7 +86,7 @@ void make_ray_phantom(Iceman*);
 void forget_pose(Iceman*);
 void switch_trail(Iceman*, uint32_t on);
 void request_teleport_picture(Nightcrawler*);
-port::addr make_caster(port::addr caster, const Vector* low, const Vector* high, uint32_t unknown_1d0, uint32_t filter);
+port::addr make_caster(port::addr caster, const Vector* low, const Vector* high, uint32_t value_1d0, uint32_t filter);
 void make_shape(Hero*, port::addr* phantom, port::addr* shape, Vector* offset, float* radius);
 void make_shape_of_nightcrawler(Hero*, port::addr* phantom, port::addr* shape, Vector* offset, float* radius);
 void end_wolverine_camera(port::addr behaviour);

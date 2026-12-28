@@ -97,7 +97,7 @@ void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
 namespace {
 constexpr guest::addr kOwnDevice = 0x8e0378;
 template <class... A> auto call_object(guest::addr object, uint32_t method, A... args) { return port::Original<int32_t(guest::addr, A...)>::call(ref<guest::addr>(ref<guest::addr>(object) + method * 4), port::Convention::Stdcall, object, args...); }
-enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
+enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, LockLevel = 19, UnlockLevel = 20, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
 } // namespace
 int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateVertexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateIndexBuffer, bytes, usage, format, pool, buffer, 0u); }
@@ -118,6 +118,12 @@ void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags) 
 }
 void* lock(guest::addr buffer, uint32_t bytes) { return lock(buffer, 0, bytes); }
 void unlock(guest::addr buffer) { call_object(buffer, Unlock); }
+Rows lock_level(guest::addr t, uint32_t level) {
+    const port::Temporary<Rows> rows;
+    call_object(t, LockLevel, level, &*rows, 0u, 0u);
+    return *rows;
+}
+void unlock_level(guest::addr t, uint32_t level) { call_object(t, UnlockLevel, level); }
 uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
 

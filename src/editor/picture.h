@@ -1,16 +1,11 @@
 #pragma once
-// Pictures of the user: reading PNG and TGA, resizing, block compression, writing PNG files.
-#include "formats/image.h"
-
-#include <filesystem>
+// Pictures of the user: resizing and block compression; reading and writing files is in src/formats.
+#include "formats/picture_file.h"
 
 namespace xmn::editor {
 using formats::Image;
 
-formats::Result<Image> read_png(formats::Bytes);
-formats::Result<Image> read_targa(formats::Bytes); // true colour or grey, plain or run-length encoded
-formats::Result<Image> read_picture(const std::filesystem::path&);
-std::string save_png(const Image&, const std::filesystem::path&); // empty, or the error
+using formats::read_picture, formats::read_png, formats::read_targa, formats::save_png;
 
 Image half_size(const Image&);                                    // weighted by alpha; a side of 1 stays
 Image resized(const Image&, std::uint32_t width, std::uint32_t height);

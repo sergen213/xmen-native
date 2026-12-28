@@ -120,7 +120,7 @@ void WolverineCamera::choose_place(float seconds, Vector* to, Matrix*, int16_t*)
         else put(&direction, {0, 0, -1, 0});
         speed = turning = tilting = tilt = wanted_tilt = 0;
         set_gimbal();
-        unknown_70 = unknown_c0 = {};
+        set_only_70 = set_only_c0 = {};
         flags &= ~uint32_t(Starts);
         return;
     }

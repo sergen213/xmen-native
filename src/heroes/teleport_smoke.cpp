@@ -57,7 +57,7 @@ Director* start_scene_named(uint32_t name, Hero* at) {
     if (!definition) return nullptr;
     Director* const made = new_free_director(definition);
     if (at) made->model = at->model();
-    made->unknown_3c = 0;
+    made->is_kept = 0;
     made->start();
     return made;
 }
@@ -84,7 +84,7 @@ TeleportSmoke* TeleportSmoke::create() {
     time = 0;
     particles = bursts = {};
     distortion = material = 0;
-    unknown_14 = 1;
+    set_only_14 = 1;
     hero = {};
     particles = make_array_of<ParticleEffect>(std::size(kParticles));
     for (uint32_t i = 0; i < std::size(kParticles); ++i) particles.get()[i].load_definition(zge::name_hash(0, kParticles[i]), nullptr, 1);

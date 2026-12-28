@@ -92,7 +92,7 @@ void Iceman::plough(float seconds) {
         make_hit_place(hit);
         at(hit, 0x20) = guest::to_guest(p.other.get());
         set(&hit->place, p.place);
-        set(&hit->unknown_30, p.normal);
+        set(&hit->normal, p.normal);
         frame.next_call(0);
         const x87 weight = port::virtual_call<x87>(this, 22);
         hit->direction.x = float(weight * m.velocity.x);
@@ -102,9 +102,9 @@ void Iceman::plough(float seconds) {
         frame.next_call(0);
         make_attack_info(attack);
         frame.next_call(2);
-        attack->unknown_4c = type_of_text(0, reinterpret_cast<const char*>(guest::ptr<uint8_t>(kPlowText)));
+        attack->attack_name = type_of_text(0, reinterpret_cast<const char*>(guest::ptr<uint8_t>(kPlowText)));
         set(&attack->place, hit->place);
-        set(&attack->normal, hit->unknown_30);
+        set(&attack->normal, hit->normal);
         attack->reaction = "HeavyFinish"_id;
         auto* const blow = frame.local<Damage>(0xdc);
         frame.next_call(3);
@@ -148,7 +148,7 @@ void Iceman::find_walls(float) {
     const Vector lifted = scaled(down, kUp);
     const Vector start = sum(lifted, m.place), ahead = scaled(m.axes.row[2], kAhead), tip = sum(ahead, start);
     Ray* const ray = frame.local<Ray>(0xd0);
-    ray->unknown_20[0] = 0;
+    ray->filters[0] = 0;
     ray->filter = 4;
     ray->from = start;
     auto* const box = frame.local<zge::Box>(0x80);
@@ -283,8 +283,8 @@ void Iceman::throw_hail(float) {
     };
     if (auto* const target = port::virtual_call<Targetable*>(targets, 23)) aim_at(target);
 
-    if (!unknown_1544) return;
-    unknown_1544 = 0;
+    if (!was_hit_by_type_2) return;
+    was_hit_by_type_2 = 0;
     at(this, 0x1548) = 1;
     const StackMatrix world;
     compose(world.get(), aim, m.axes);

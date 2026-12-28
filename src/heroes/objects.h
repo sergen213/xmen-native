@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <cstring>
 
+// Fields called set_only_<offset>, cleared_<offset> and value_<offset>: the rewritten code writes or copies them and does not read them; who does in
+// the rest of the original program is not known yet.
 namespace xmn::heroes {
 using port::Ptr;
 consteval uint32_t operator""_id(const char* text, size_t) { return zge::name_hash(0, text); }
@@ -21,7 +23,7 @@ using zge::x87;
 struct Director {                                  // a running scene
     uint32_t table;
     uint8_t unknown_04[0x38];
-    uint32_t unknown_3c;
+    uint32_t is_kept;
     uint8_t unknown_40[0x54];
     uint32_t model;                                // 94: where it happens
     uint8_t unknown_98[0x28];
@@ -29,12 +31,12 @@ struct Director {                                  // a running scene
     void start() { port::virtual_call<void>(this, 3, 0u); }
     void attach(uint32_t to) { port::virtual_call<void>(this, 19, to); }
 };
-static_assert(offsetof(Director, unknown_3c) == 0x3c && offsetof(Director, model) == 0x94 && sizeof(Director) == 0xc0);
+static_assert(offsetof(Director, is_kept) == 0x3c && offsetof(Director, model) == 0x94 && sizeof(Director) == 0xc0);
 struct Clock;                                      // calls directors and functions later
 
 // How much of one kind of damage counts.
 struct DamageRule {
-    uint8_t unknown_00[5], unknown_05, unknown_06[2];
+    uint8_t unknown_00[5], output, unknown_06[2];
     float factor;
 };
 static_assert(sizeof(DamageRule) == 0xc);
@@ -51,7 +53,7 @@ struct HealthState {
     uint32_t table;
     uint8_t unknown_04[8];
     int32_t phase;                                 // c: of a boss
-    void set(float value, uint32_t unknown_2 = 0) { port::virtual_call<void>(this, 3, value, unknown_2); }
+    void set(float value, uint32_t pool = 0) { port::virtual_call<void>(this, 3, value, pool); }
     void clear_rules() { port::virtual_call<void>(this, 7); }
 };
 
@@ -107,10 +109,10 @@ struct Fighter : Entity {
     uint8_t unknown_7c[0xa4 - 0x7c];
     uint32_t damage_filter;                        // a4: start of an object
     uint8_t unknown_a8[0x4c0 - 0xa8];
-    uint8_t unknown_4c0;                           // Pyro: 0 as long as the mission controls him
+    uint8_t on_radar;                           // Pyro: 0 as long as the mission controls him
     uint8_t unknown_4c1[0xf];
-    struct Unknown4d0 { uint8_t unknown_00[0x24]; uint32_t name; uint8_t unknown_28[0x32c]; uint32_t unknown_354; };
-    Ptr<Unknown4d0> unknown_4d0;
+    struct EnemyDefinition { uint8_t unknown_00[0x24]; uint32_t name; uint8_t unknown_28[0x32c]; uint32_t shows_health; };
+    Ptr<EnemyDefinition> definition;
     uint8_t unknown_4d4[0x10];
     Ptr<uint32_t> actions;                         // 4e4
     Ptr<Behaviour> behaviour;                      // 4e8
@@ -181,17 +183,17 @@ static_assert(sizeof(Marker) == 0x14);
 // An attack, as whoever is hit gets it.
 struct AttackInfo {
     Ptr<const char> impact_sound, death_sound;     // endings of names
-    uint32_t unknown_08, unknown_0c, unknown_10, unknown_14, unknown_18;
+    uint32_t unknown_08, set_only_0c, set_only_10, unknown_14, set_only_18;
     uint8_t unknown_1c[4];
     uint32_t unavoidable;                          // 20
     uint8_t unknown_24[4];
-    uint32_t unknown_28, unknown_2c;
-    float unknown_30;
+    uint32_t set_only_28, set_only_2c;
+    float set_only_30;
     uint32_t unknown_34, unknown_38;
     uint8_t unknown_3c[4];
-    uint32_t unknown_40;
+    uint32_t set_only_40;
     uint32_t missed;                               // 44: Wolverine was out of reach
-    uint32_t reaction, unknown_4c;                 // 48: how the victim moves; name
+    uint32_t reaction, attack_name;                 // 48: how the victim moves; name
     Vector place, normal;                          // 50
     float severe;                                  // 70: part of the damage that heals slowly
     uint8_t unknown_74[0xc];
@@ -200,13 +202,13 @@ struct HitPlace {
     Vector place, direction;
     Ptr<struct Collidable> what;                   // 20
     uint8_t unknown_24[0xc];
-    Vector unknown_30;                             // counts instead of `direction` as long as the victim has none in this step; of projectiles: the normal
+    Vector normal;                             // counts instead of `direction` as long as the victim has none in this step; of projectiles: the normal
     uint32_t material;                             // 40: number of the material at the place
     uint8_t unknown_44[0xc];
 };
 struct Damage {
     struct Source { uint8_t unknown_00[0x10]; uint32_t kind; };
-    float amount, unknown_04;                      // the second one: seconds of bleeding
+    float amount, bleeding_seconds;                      // the second one: seconds of bleeding
     uint32_t unknown_08, unknown_0c, kind;                     // 10
     Ptr<Hero> attacker;
     Ptr<Source> source;
@@ -231,10 +233,10 @@ struct Destructible : Entity {
     uint8_t unknown_b4[0x10];
     uint32_t flags;                                // c4
     uint8_t unknown_c8[0x4bc - 0xc8];
-    uint32_t unknown_4bc;
+    uint32_t whole_effect;
     bool destroyed() const { return flags >> 31; }
 };
-static_assert(offsetof(Destructible, health) == 0xb0 && offsetof(Destructible, unknown_4bc) == 0x4bc);
+static_assert(offsetof(Destructible, health) == 0xb0 && offsetof(Destructible, whole_effect) == 0x4bc);
 
 struct Trigger : Entity {
     static constexpr Kind kind = Kind::Trigger;
@@ -254,9 +256,9 @@ struct SpawnManager : Entity {
 struct AnimatedObject : Entity {
     static constexpr Kind kind = Kind::Animated;
     uint8_t unknown_10[0x2c];
-    uint32_t unknown_3c;
+    uint32_t own_sound;
 };
-static_assert(offsetof(Button, usable) == 0xa0 && offsetof(SpawnManager, running) == 0x34 && offsetof(AnimatedObject, unknown_3c) == 0x3c);
+static_assert(offsetof(Button, usable) == 0xa0 && offsetof(SpawnManager, running) == 0x34 && offsetof(AnimatedObject, own_sound) == 0x3c);
 
 struct Group : Entity {
     static constexpr Kind kind = Kind::Group;
@@ -274,11 +276,11 @@ template <class T> T* as(Entity* e) { return static_cast<T*>(cast_entity(e, T::k
 Fighter* fighter_with(Health*);                    // nullptr when it belongs to something else
 void hurt_protected(Fighter*, float amount, uint32_t kind); // although nothing else can hurt him now
 uint32_t find_animation(const char* name);
-Relay* new_relay(const char* name, uint32_t function, uint32_t calls, uint32_t unknown_5, uint32_t enabled);
+Relay* new_relay(const char* name, uint32_t function, uint32_t calls, uint32_t data, uint32_t enabled);
 bool read_position(Entity*, Vector* to);           // three numbers, or none
 // Complains when there is none or when it is something else, and returns it in any case.
-Entity* require_entity(uint32_t name, Kind, uint32_t unknown_2 = 0);
-template <Kind K> Entity* require(uint32_t name, uint32_t unknown_2) { return require_entity(name, K, unknown_2); }
+Entity* require_entity(uint32_t name, Kind, uint32_t type = 0);
+template <Kind K> Entity* require(uint32_t name, uint32_t type) { return require_entity(name, K, type); }
 inline Destructible* require_target(uint32_t name) { return static_cast<Destructible*>(require_entity(name, Kind::Target)); }
 Group* require_group(uint32_t name);               // complains when there is none
 Director* new_free_director(const void* definition); // the same for scenes without parts

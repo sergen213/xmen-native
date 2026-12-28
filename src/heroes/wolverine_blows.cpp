@@ -19,13 +19,13 @@ void copy_axes(Matrix* to, const Mover* m) { *to = m->axes; }
 // The blow for the comparisons with the bodies of the enemies, a part of the hero.
 struct RunningBlow {
     float damage;                                  // 4e0 of the hero
-    uint32_t unknown_04;
+    uint32_t is_heavy;
     uint8_t unknown_08[0x10];
-    uint32_t unknown_18, animation, unknown_20, unknown_24, unknown_28, unknown_2c;
+    uint32_t value_4f8, animation, reaction, value_504, throws, throw_behaviour;
     uint8_t shakes, unknown_31[3];
-    uint32_t unknown_34;
-    float unknown_38;
-    uint32_t only_victim, unknown_40, unknown_44, unknown_48, unknown_4c, unknown_50;
+    uint32_t lying_victim;
+    float reach;
+    uint32_t only_victim, value_520, value_524, counts_one_more, value_52c, shakes_at_walls;
 };
 RunningBlow& blow_of(Hero* h) { return at<RunningBlow>(h, 0x4e0); }
 }
@@ -48,7 +48,7 @@ uint32_t WolverineCommands::strike(float seconds) {
         case Quick: blow = hero->in_fury ? FirstFuryBlow : 0; break;
         case Heavy:
             if (hero->in_fury) {
-                change(0, Unknown6);
+                change(0, LeavingFury);
                 return 0;
             }
             blow = 5;
@@ -64,7 +64,7 @@ uint32_t WolverineCommands::strike(float seconds) {
         constexpr Tuning<uint8_t> lunges{0x8c61ac};
         constexpr Tuning<float> lunge_distance{0x8c61b8};
         continues = 0;
-        hero->unknown_f68 = 1;
+        hero->strikes_now = 1;
         at(hero.get(), 0xf64) = 0;
         const uint32_t victim = guest::to_guest(align(kAlignDistance, 1, 1, !kAlignsByDistance));
         if (last_victim != victim && victim && blow >= 0xc && blow <= 0x11) blow = FirstFuryBlow;
@@ -74,7 +74,7 @@ uint32_t WolverineCommands::strike(float seconds) {
             if (read_stick(direction.get())) face_at(hero.get(), direction.get());
         }
         if (lunges && wish.kind == Lunge) {
-            unknown_8b8 = guest::to_guest(align(lunge_distance, 1, 1, !kAlignsByDistance));
+            looked_at = guest::to_guest(align(lunge_distance, 1, 1, !kAlignsByDistance));
             change(1, Lunges);
             return 0;
         }
@@ -148,11 +148,11 @@ void WolverineCommands::begin_strike() {
     set_mover_state(hero.get(), 0x1e);
     wish.has_direction = 0;
     wish_count = strikes = interrupted = 0;
-    unknown_8dc = unknown_8f4 = unknown_815 = in_strike = unknown_816 = 0;
-    unknown_9dc = 1;
-    in_slow_time = last_victim = blocks = unknown_8b8 = 0;
+    is_asleep = pushed_a_camera = follows_animation = in_strike = set_only_816 = 0;
+    set_only_9dc = 1;
+    in_slow_time = last_victim = blocks = looked_at = 0;
     if (stance() == Calm) last_stance = WithClaws;
-    hero->unknown_4dc.get()[4] = 1;
+    hero->blow_state.get()[4] = 1;
     at<float>(mover.get(), 0x59c) = turning;
 }
 // Starts the animation, warns the enemies, and says what the claws do when they touch somebody.
@@ -180,38 +180,38 @@ void WolverineCommands::strike_now() {
     set_animation_speed(hero->model(), kUsualBlowSpeed);
     RunningBlow& r = blow_of(hero.get());
     r.animation = b.animation;
-    r.unknown_20 = b.unknown_08;
-    r.unknown_24 = b.unknown_0c;
+    r.reaction = b.reaction;
+    r.value_504 = b.value_0c;
     const x87 whole = hero->value_of_upgrade(1);
-    r.unknown_44 = 0;
-    r.unknown_40 = 0;
+    r.value_524 = 0;
+    r.value_520 = 0;
     r.damage = float(whole * damage);
-    r.unknown_4c = b.unknown_18;
-    r.unknown_48 = b.unknown_38 != 0;
-    r.unknown_04 = b.unknown_24;
-    r.unknown_28 = b.unknown_28;
-    r.unknown_2c = b.unknown_2c;
+    r.value_52c = b.value_18;
+    r.counts_one_more = b.counts_one_more != 0;
+    r.is_heavy = b.is_heavy;
+    r.throws = b.throws;
+    r.throw_behaviour = b.throw_behaviour;
     r.shakes = 1;
-    r.unknown_18 = r.unknown_34 = r.unknown_50 = 0;
-    r.unknown_38 = 99999;
+    r.value_4f8 = r.lying_victim = r.shakes_at_walls = 0;
+    r.reach = 99999;
     last_wish = wish.kind;
     wish.kind = None;
     in_strike = 1;
     set_time_speed(1);
     change(1, Strikes);
     at(hero.get(), 0xf48) = 0;
-    at<float>(unknown_8ddb54->get(), 0x3c) = 5;
+    at<float>(overlay->get(), 0x3c) = 5;
 }
 uint32_t WolverineCommands::choose_next_blow() {
     constexpr uint32_t kTenHits = 0x46381, kMostHits = 5, kSimple = 4, kQuickBlows = 2, kHeavyBlows = 3;
     interrupted = 0;
-    if (unknown_8f4) {
+    if (pushed_a_camera) {
         hero->player->view->pop();
-        unknown_8f4 = 0;
+        pushed_a_camera = 0;
     }
-    if (unknown_815) {
-        unknown_815 = 0;
-        unknown_5db3d0(hero.get());
+    if (follows_animation) {
+        follows_animation = 0;
+        follow_animation_place(hero.get());
     }
     take_wish(&wish);
     if (!kSnappyTurn && wish.has_direction) face_at(hero.get(), &wish.direction);
@@ -222,9 +222,9 @@ uint32_t WolverineCommands::choose_next_blow() {
     blocks = 0;
     if (last_wish != wish.kind) same_wishes = same_wishes_that_hit = 0;
     else ++same_wishes;
-    if (hero->unknown_10b0) {
+    if (hero->swing_hits) {
         if (same_wishes) ++same_wishes_that_hit;
-        if (running_blow().name == kTenHits && hero->unknown_10b0 >= kMostHits) count_victim(kUnknown8dde6c);
+        if (running_blow().name == kTenHits && hero->swing_hits >= kMostHits) count_victim(kVictimsOfTenHits);
     } else if (hero->in_fury && wish.kind == Quick) {
         // Nothing hit: the two first blows take turns.
         if (blow == 0xa || (blow >= 0xc && blow <= 0xe)) next = OtherFuryBlow;
@@ -233,7 +233,7 @@ uint32_t WolverineCommands::choose_next_blow() {
     blow = next;
     if (next == NoBlow || wish.kind == None) return stands_again();
     if (next == QuitsFury) {
-        change(0, Unknown6);
+        change(0, LeavingFury);
         return 0;
     }
     if (next == RandomFury || next == OtherRandomFury) blow = int32_t(next_of_shuffled(next == OtherRandomFury));
@@ -274,20 +274,20 @@ void WolverineCommands::leave_attack(uint32_t level, const Doing* next) {
     constexpr float kUsualTurning = 12;
     if (!level) {
         if (!(next->at[0] == Moving && next->at[1] == Jumps) && next->at[0] != Defending) set_mover_state(hero.get(), 2);
-        hero->unknown_4dc.get()[4] = 0;
+        hero->blow_state.get()[4] = 0;
         set_animation_speed(hero->model(), 1);
         set_time_speed(1);
         forget_unknown_90(hero.get());
         RunningBlow& r = blow_of(hero.get());
         r.only_victim = 0;
-        r.unknown_44 = 0;
-        if (unknown_8f4) {
+        r.value_524 = 0;
+        if (pushed_a_camera) {
             hero->player->view->pop();
-            unknown_8f4 = 0;
+            pushed_a_camera = 0;
         }
         at<float>(mover.get(), 0x59c) = kUsualTurning;
         port::virtual_call<void>(hero.get(), 47);
-        hero->unknown_f68 = 0;
+        hero->strikes_now = 0;
         at(hero.get(), 0xf64) = 0;
         show(0xc828156);
     }
@@ -305,9 +305,9 @@ void WolverineCommands::leave_attack(uint32_t level, const Doing* next) {
 void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amount) {
     constexpr uint32_t kCounterAttack = 3;
     const StackObject<AttackInfo> info;
-    info->unknown_40 = 1;
+    info->set_only_40 = 1;
     info->reaction = how;
-    info->unknown_4c = animation;
+    info->attack_name = animation;
     const StackObject<Damage> damage;
     damage->amount = amount;
     damage->kind = kCounterAttack;
@@ -376,7 +376,7 @@ uint32_t WolverineCommands::begin_block() {
     return 0;
 }
 uint32_t WolverineCommands::stop_blocking() {
-    hero->unknown_4dc.get()[4] = 0;
+    hero->blow_state.get()[4] = 0;
     set_mover_state(hero.get(), 2);
     return stands_again();
 }
@@ -410,7 +410,7 @@ uint32_t WolverineCommands::wait_for_dodge() {
     const uint32_t animation = find_animation_by_hash(name);
     set_mover_state(hero.get(), 3);
     start_with_way(animation, kShort, 0);
-    unknown_8dc = 0;
+    is_asleep = 0;
     change(1, Dodges);
     return 0;
 }

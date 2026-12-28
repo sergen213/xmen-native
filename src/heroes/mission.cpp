@@ -78,9 +78,9 @@ uint32_t find_animation(const char* name) {
     with_text(name, [&](const char* text) { found = original::animation(text); });
     return found;
 }
-Relay* new_relay(const char* name, uint32_t function, uint32_t calls, uint32_t unknown_5, uint32_t enabled) {
+Relay* new_relay(const char* name, uint32_t function, uint32_t calls, uint32_t data, uint32_t enabled) {
     Relay* made = nullptr;
-    with_text(name, [&](const char* text) { made = original::make_relay(text, function, "execute"_id, calls, unknown_5, enabled); });
+    with_text(name, [&](const char* text) { made = original::make_relay(text, function, "execute"_id, calls, data, enabled); });
     return made;
 }
 void Marker::attach(uint32_t name) {
@@ -113,8 +113,8 @@ bool read_position(Entity* e, Vector* to) {
     to->z = p->z;
     return true;
 }
-Entity* require_entity(uint32_t name, Kind kind, uint32_t unknown_2) {
-    Entity* const e = original::find_entity(name, unknown_2);
+Entity* require_entity(uint32_t name, Kind kind, uint32_t type) {
+    Entity* const e = original::find_entity(name, type);
     if (!cast_entity(e, kind)) with_text("couldn't find entity with hash 0x%08x", [&](const char* text) { original::complain(original::format(text, name, 0), 0); });
     return e;
 }

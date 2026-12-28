@@ -1,8 +1,6 @@
 #include "movement/bindings.h"
 #include "movement/containers.h"
-#include "movement/poses.h"
 #include "movement/proxy.h"
-#include "movement/rotations.h"
 #include "movement/states.h"
 #include "zge/bind.h"
 
@@ -13,48 +11,6 @@ using port::method;
 using zge::pick;
 using zge::plain;
 
-constexpr port::Binding kRotations[] = {
-    method<&normalize>(0x4f4ee0, "movement::normalize"),
-    method<pick<void(Quaternion*, const Quaternion*, const Quaternion*)>(&multiply)>(0x4f4f60, "movement::multiply_turns"),
-    method<&axis_of>(0x4f5010, "movement::axis_of"),
-    method<&turn_around>(0x70c490, "movement::turn_around"),
-    method<&turn_of>(0x70c4d0, "movement::turn_of"),
-    method<&turn_between>(0x70c5f0, "movement::turn_between"),
-    method<&is_turn>(0x70c750, "movement::is_turn"),
-    method<&is_finite>(0x70c7d0, "movement::is_finite"),
-    method<pick<void(Vector*, const Matrix*, const Vector*)>(&place)>(0x70c810, "movement::place"),
-    method<&place_back>(0x70c880, "movement::place_back"),
-    method<pick<void(Vector*, const BonePlace*, const Vector*)>(&place)>(0x70c8f0, "movement::place_with_bone"),
-    method<&rotate_back>(0x70ca70, "movement::rotate_back"),
-    method<&rotate>(0x70cad0, "movement::rotate"),
-    method<&set_turn>(0x70cb30, "movement::set_turn"),
-    method<&copy_to>(0x70cc10, "movement::copy_to"),
-    method<&copy_from>(0x70cc80, "movement::copy_from"),
-    method<&same>(0x70ccf0, "movement::same"),
-    method<&invert>(0x70cde0, "movement::invert"),
-    method<pick<void(Matrix*, const Matrix*, const Matrix*)>(&multiply)>(0x70ce60, "movement::multiply"),
-    method<&multiply_back>(0x70cf10, "movement::multiply_back"),
-    method<plain<&BonePlace::set>>(0x70cff0, "movement::BonePlace::set"),
-    method<plain<&BonePlace::get>>(0x70d030, "movement::BonePlace::get"),
-    method<plain<&BonePlace::same>>(0x70d060, "movement::BonePlace::same"),
-    method<plain<&BonePlace::split>>(0x70d300, "movement::BonePlace::split"),
-    method<plain<&BonePlace::invert>>(0x70d380, "movement::BonePlace::invert"),
-    method<plain<&BonePlace::split_any>>(0x70d4f0, "movement::BonePlace::split_any"),
-    method<plain<&BonePlace::multiply>>(0x70d520, "movement::BonePlace::multiply"),
-    method<plain<&BonePlace::multiply_back>>(0x70d680, "movement::BonePlace::multiply_back"),
-    function<&quick_arc_tangent>(0x70d6b0, "movement::quick_arc_tangent"),
-    method<&difference>(0x70d750, "movement::difference"),
-    function<&set_time>(0x70d820, "movement::set_time"),
-    function<&move_centre>(0x70d840, "movement::move_centre"),
-    method<&transpose>(0x70e940, "movement::transpose"),
-    method<&set_transposed>(0x70e970, "movement::set_transposed"),
-    method<&set_scaled>(0x70e9c0, "movement::set_scaled"),
-    method<&same_axes>(0x70ea40, "movement::same_axes"),
-    method<&invert_axes>(0x70ec60, "movement::invert_axes"),
-    method<&add_axes>(0x70ede0, "movement::add_axes"),
-    method<&multiply_axes>(0x70eed0, "movement::multiply_axes"),
-    function<&split>(0x70f0f0, "movement::split"),
-};
 constexpr port::Binding kProxy[] = {
     method<plain<&Proxy::make_surface>>(0x70f850, "movement::Proxy::make_surface"),
     method<plain<&Proxy::move_planes>>(0x70f720, "movement::Proxy::move_planes"),
@@ -89,7 +45,6 @@ constexpr port::Binding kStates[] = {
     method<plain<&Context::change>>(0x7165d0, "movement::Context::change"),
     method<plain<&Context::update>>(0x716620, "movement::Context::update"),
     method<plain<&Context::destroy>>(0x716670, "movement::Context::destroy"),
-    function<&pull_body>(0x716850, "movement::pull_body"),
     method<plain<&JumpingState::construct>>(0x716be0, "movement::JumpingState::construct"),
     method<&set_number>(0x716c00, "movement::set_number"),
     method<plain<&InAirState::construct>>(0x716c10, "movement::InAirState::construct"),
@@ -100,30 +55,7 @@ constexpr port::Binding kStates[] = {
     method<plain<&States::destroy>>(0x716f20, "movement::States::destroy"),
     method<plain<&OnGroundState::construct>>(0x716f50, "movement::OnGroundState::construct"),
 };
-constexpr port::Binding kPoses[] = {
-    method<plain<&SkeletonPairs::free>>(0x468ff0, "movement::SkeletonPairs::free"),
-    function<&find_pair>(0x6cf660, "movement::find_pair"),
-    method<plain<&ChainPair::set>>(0x6cf6a0, "movement::ChainPair::set"),
-    function<&find_pairs>(0x6cf760, "movement::find_pairs"),
-    method<plain<&Mapper::destroy>>(0x6d1140, "movement::Mapper::destroy"),
-    method<plain<&SkeletonPairs::set>>(0x6d11a0, "movement::SkeletonPairs::set"),
-    function<&map_pose>(0x6d1570, "movement::map_pose"),
-    method<plain<&Mapper::construct>>(0x6d1ca0, "movement::Mapper::construct"),
-    function<&leave_parents>(0x6d1cf0, "movement::leave_parents"),
-    function<&enter_parents>(0x6d1d50, "movement::enter_parents"),
-    function<&enter_all>(0x6d1db0, "movement::enter_all"),
-    function<&fix_places>(0x6d1df0, "movement::fix_places"),
-    function<&find_bone>(0x6d1e30, "movement::find_bone"),
-    function<&leave_parents_at_origin>(0x6d1e80, "movement::leave_parents_at_origin"),
-    function<&enter_parents_at_origin>(0x6d1eb0, "movement::enter_parents_at_origin"),
-    function<&keep_places>(0x6d1fb0, "movement::keep_places"),
-    function<&find_chain>(0x6d2150, "movement::find_chain"),
-};
 constexpr port::Binding kContainers[] = {
-    method<plain<&Memory::set_pile>>(0x6d2210, "movement::Memory::set_pile"),
-    method<plain<&Memory::construct>>(0x6d2280, "movement::Memory::construct"),
-    function<&reserve_array>(0x6d23c0, "movement::reserve_array"),
-    function<&grow_array>(0x6d2430, "movement::grow_array"),
     method<plain<&NameMap::first>>(0x6d2760, "movement::NameMap::first"),
     method<plain<&NameMap::value>>(0x6d2780, "movement::NameMap::value"),
     method<plain<&NameMap::set>>(0x6d27a0, "movement::NameMap::set"),
@@ -150,5 +82,5 @@ constexpr port::Binding kContainers[] = {
     method<plain<&LayerFilter::construct>>(0x6d6330, "movement::LayerFilter::construct"),
 };
 }
-std::vector<std::span<const port::Binding>> bindings() { return {kRotations, kProxy, kStates, kPoses, kContainers}; }
+std::vector<std::span<const port::Binding>> bindings() { return {kProxy, kStates, kContainers}; }
 } // namespace xmn::movement

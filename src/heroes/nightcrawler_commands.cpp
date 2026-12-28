@@ -13,7 +13,7 @@ constexpr uint32_t kMainLayer = 0xcc2d324;
 const float kZero = 0, kOne = 1, kHalf = 0.5f, kNothing = 9.99999975e-06f, kLessThanNothing = -9.99999975e-06f, kThousandth = 0.00100000005f;
 struct Teleport {
     static constexpr Tuning<uint8_t> shows{0x8c78a0};
-    static constexpr Tuning<float> fuzzy{0x8c78ac}, before_button{0x8c78c4}, after_button{0x8c78dc}, target_radius{0x8c7a74}, air_radius{0x8c7a8c}, unknown_8df0{0x8c8df0}, short_distance{0x8cc448}, forgets_attack{0x8c7c48};
+    static constexpr Tuning<float> fuzzy{0x8c78ac}, before_button{0x8c78c4}, after_button{0x8c78dc}, target_radius{0x8c7a74}, air_radius{0x8c7a8c}, hearing_distance{0x8c8df0}, short_distance{0x8cc448}, forgets_attack{0x8c7c48};
     static constexpr Tuning<int32_t> relocation_delay{0x8c7798}, relocation_chain{0x8c77b0};
     static constexpr Tuning<uint32_t> button{0x8c7834}, lock_button{0x8c7864}, shadow_button{0x8c787c};
     static constexpr Tuning<uint8_t> invincible{0x8d7680};
@@ -48,7 +48,7 @@ NightcrawlerCommands* NightcrawlerCommands::construct_for(Nightcrawler* n) {
     return this;
 }
 void NightcrawlerCommands::reset_times() {
-    since_attacked = unknown_7a8 = since_teleport = since_relocation = relocations = 0;
+    since_attacked = since_hit_ended = since_teleport = since_relocation = relocations = 0;
     climbing_flags = 0;
 }
 AttackList& NightcrawlerCommands::attacks() { return *reinterpret_cast<AttackList*>(hero->vault_targets.get()); }
@@ -62,7 +62,7 @@ uint32_t lock_button_mask() { return mask_of_setting(Teleport::lock_button); }
 uint32_t NightcrawlerCommands::is_just_pressed(uint32_t button) { return is_just_down(mask_of(button), pad); }
 bool NightcrawlerCommands::locks() { return is_held_down(lock_button_mask(), pad); }
 bool NightcrawlerCommands::aims_at_enemy(uint32_t slot) {
-    return dynamic_cast_(slot == 13 ? attacks().slot<void*>(13, 0u) : attacks().slot<void*>(19), 0, kTargetableType, kUnknownTargetType2, 0) != nullptr;
+    return dynamic_cast_(slot == 13 ? attacks().slot<void*>(13, 0u) : attacks().slot<void*>(19), 0, kTargetableType, kGrabTargetType, 0) != nullptr;
 }
 // The stick in the directions of the camera; upright: ahead means up. False when the stick is in the middle.
 uint32_t wanted_direction(Vector* to, Hero* h, uint32_t upright) {
@@ -213,21 +213,21 @@ uint32_t NightcrawlerCommands::begins_teleport() {
 }
 uint32_t NightcrawlerCommands::begins_vault() {
     if (!is_just_pressed(UsesTarget) || !near_target) return 1;
-    TargetChoice& near = *hero->unknown_f7c;
-    unknown_4cc010(hero->mover.get(), near.slot<uint32_t>(17, 0u), 1);
+    TargetChoice& near = *hero->near_choice;
+    face_entity(hero->mover.get(), near.slot<uint32_t>(17, 0u), 1);
     near.slot(22, near.slot<uint32_t>(17, 0u));
-    change(0, Moving, Unknown12);
+    change(0, Moving, UsesObject);
     return 0;
 }
 void NightcrawlerCommands::call_scream(uint32_t with) {
     constexpr uint32_t kPlays = 9;
-    if (!is_just_pressed(Unknown0f) || *unknown_8bd9fc != kPlays) return;
+    if (!is_just_pressed(Lightning) || *level_number != kPlays) return;
     if (StormLightning* const l = storm_lightning->get()) l->strike(hero.get(), with, 0);
 }
 // The camera goes behind him with a button of the cross that nothing else uses.
 uint32_t NightcrawlerCommands::reset_view() {
     constexpr uint32_t kLeft = 0x100, kRight = 0x200, kLeftToo = 0x400, kRightToo = 0x800;
-    const uint32_t button = mask_of(Unknown7);
+    const uint32_t button = mask_of(ResetView);
     const bool taken = button == mask_of_setting(Teleport::button);
     bool wants;
     if (taken ? button == kRight : button == kLeft) wants = is_just_down(kLeft, pad) || is_just_down(kLeftToo, pad);
@@ -239,12 +239,12 @@ uint32_t NightcrawlerCommands::reset_view() {
 }
 
 // ---- states --------------------------------------------------------------------------------------------------------------------------
-uint32_t NightcrawlerCommands::keeps_usual_constraints() { return !((current == Moving ? action == Vaults : current == Attacking && action == Unknown0b) && phase <= 1); }
+uint32_t NightcrawlerCommands::keeps_usual_constraints() { return !((current == Moving ? action == Vaults : current == Attacking && action == AirBlow) && phase <= 1); }
 uint32_t NightcrawlerCommands::can_look_for_targets() {
     switch (current) {
     case Moving: return !(action == Vaults && phase == 2);
     case Teleporting: return !(action >= 6 && action <= 9);
-    case Attacking: return !((action == 0 && phase >= 1 && phase <= 3) || (action == Unknown0b && phase >= 2 && phase <= 3));
+    case Attacking: return !((action == 0 && phase >= 1 && phase <= 3) || (action == AirBlow && phase >= 2 && phase <= 3));
     default: return 1;
     }
 }
@@ -258,7 +258,7 @@ void NightcrawlerCommands::falls_or_stands() {
 }
 uint32_t is_landing(const uint8_t* support) { return at(support, 0x24) && at<float>(support, 0x34) < -0.5f; }
 uint32_t tell_teleported(Hero* h, void* entity) {
-    if (Fighter* const f = fighter_of(entity)) unknown_524920(f, h);
+    if (Fighter* const f = fighter_of(entity)) hears_arrival(f, h);
     return 1;
 }
 // The hits of the last step are in the mover. A light one only costs health.
@@ -269,7 +269,7 @@ uint32_t NightcrawlerCommands::was_hit() {
     uint8_t& hits = at<uint8_t>(m, 0x301);
     if (!hits) return 0;
     hits = 0;
-    if (at<uint8_t>(m, 0x300) != kLight || at(m, 0x338) == "Knockdown"_id || action == Unknown12) return 1;
+    if (at<uint8_t>(m, 0x300) != kLight || at(m, 0x338) == "Knockdown"_id || action == UsesObject) return 1;
     hero->take_health(at<float>(m, 0x330));
     return 0;
 }
@@ -323,8 +323,8 @@ void look_for(TargetChoice* choice, Nightcrawler* n, const Vector* direction, ui
     choice->look(q.get());
 }
 }
-void look_for_targets(Nightcrawler* n, const Vector* direction, uint32_t message, float reach) { look_for(n->unknown_f7c.get(), n, direction, message, reach, float(x87(reach) * reach), 0); }
-void look_for_vault(Nightcrawler* n, const Vector* direction) { look_for(n->unknown_f80.get(), n, direction, 0, 1.5f, 2.25f, 2); }
+void look_for_targets(Nightcrawler* n, const Vector* direction, uint32_t message, float reach) { look_for(n->near_choice.get(), n, direction, message, reach, float(x87(reach) * reach), 0); }
+void look_for_vault(Nightcrawler* n, const Vector* direction) { look_for(n->vault_choice.get(), n, direction, 0, 1.5f, 2.25f, 2); }
 uint32_t NightcrawlerCommands::search_targets(float) {
     attacks().search(nullptr);
     return 1;
@@ -334,16 +334,16 @@ void NightcrawlerCommands::each_step_of(float seconds) {
     const auto count = [&](float* t) {
         if (*t < most) *t = float(x87(seconds) + *t);
     };
-    count(&unknown_7a8);
+    count(&since_hit_ended);
     count(&since_teleport);
     count(&since_relocation);
     attacks().turn(seconds);
     if ((current == Moving && action == IsHit) || (current == Attacking && action >= IsHitInFight && action <= IsKnockedDown)) count(&since_attacked);
-    else if (!(unknown_7a8 < float(Teleport::forgets_attack))) since_attacked = 0;
+    else if (!(since_hit_ended < float(Teleport::forgets_attack))) since_attacked = 0;
     if (relocations > kZero && x87(int32_t(Teleport::relocation_chain)) * kThousandth < since_relocation) relocations = 0;
     port::virtual_call<void>(this, 34, seconds);
     look_for_targets(hero.get(), nullptr, 0, Teleport::target_radius);
-    near_target = guest::to_guest(dynamic_cast_(hero->unknown_f7c->slot<void*>(17, 0u), 0, kEntityType, kUnknownTargetType1, 0));
+    near_target = guest::to_guest(dynamic_cast_(hero->near_choice->slot<void*>(17, 0u), 0, kEntityType, kButtonType, 0));
 }
 
 // ---- the end of a command ---------------------------------------------------------------------------------------------------------------
@@ -359,19 +359,19 @@ void use_shadow(NightcrawlerCommands* c) {
 void NightcrawlerCommands::leave_attack(uint32_t level, const Doing* next) {
     const uint8_t command = next->at[0], then = next->at[1];
     if (level <= 1 && current == Attacking) {
-        if (action == Unknown8) {
-            if (phase <= 1 && !(command == Attacking && then == Unknown8))
-                if (Fighter* const f = fighter_of(hero->unknown_f80->slot<void*>(17, 0u))) share_bodies(hero.get(), f, 1);
+        if (action == VaultsEnemy) {
+            if (phase <= 1 && !(command == Attacking && then == VaultsEnemy))
+                if (Fighter* const f = fighter_of(hero->vault_choice->slot<void*>(17, 0u))) share_bodies(hero.get(), f, 1);
         } else if (action == IsHitInFight || action == IsKnockedDown) {
             if (action == IsKnockedDown) {
                 set_animation_speed(hero->model(), 1);
                 at<float>(hero->mover.get(), 0xb8) = 1;
             }
-            unknown_7a8 = 0;
+            since_hit_ended = 0;
         }
     }
-    if (action != Unknown0b || level > 2) return;
-    if ((command == Teleporting && (then == 4 || then == 5)) || (command == Attacking && then == Unknown0b)) return;
+    if (action != AirBlow || level > 2) return;
+    if ((command == Teleporting && (then == 4 || then == 5)) || (command == Attacking && then == AirBlow)) return;
     recover_from_command(this);
 }
 void NightcrawlerCommands::leave_climbing(uint32_t level, const Doing* next) {
@@ -400,16 +400,16 @@ void NightcrawlerCommands::leave_moving(uint32_t level, const Doing* next) {
         break;
     }
     case IsHit:
-        if (level <= 1) unknown_7a8 = 0;
+        if (level <= 1) since_hit_ended = 0;
         break;
     case 15:
         if (level <= 1)
-            if (Entity* const e = hero->unknown_f7c->slot<Entity*>(21)) e->receive(kReleased, 0);
+            if (Entity* const e = hero->near_choice->slot<Entity*>(21)) e->receive(kReleased, 0);
         break;
-    case Unknown12:
+    case UsesObject:
         if (level > 1) break;
         at(hero.get(), 0xc4) |= 8;
-        hero->unknown_f7c->slot(20);
+        hero->near_choice->slot(20);
         break;
     case 20:
         if (level <= 1) use_shadow(this);
@@ -437,8 +437,8 @@ void NightcrawlerCommands::begin_teleport() {
     const StackObject<Vector> direction;
     if (!wanted_direction(direction.get(), hero.get(), 0)) look_ahead(direction.get());
     look_for_targets(hero.get(), direction.get(), 0, Teleport::target_radius);
-    for (uint32_t i = 0; void* const e = hero->unknown_f7c->slot<void*>(17, i); ++i)
-        if (Fighter* const f = fighter_of(e)) unknown_5248a0(f, hero.get());
+    for (uint32_t i = 0; void* const e = hero->near_choice->slot<void*>(17, i); ++i)
+        if (Fighter* const f = fighter_of(e)) hears_teleport(f, hero.get());
 }
 void NightcrawlerCommands::end_teleport() {
     GameCamera* const v = view();
@@ -451,15 +451,15 @@ void NightcrawlerCommands::end_teleport() {
     at<float>(v, 0x11c) = 1;
     if (Teleport::shows && hero->shadow_flags & Nightcrawler::Vanished) hero->appear();
     set_speed_of_game(climbing.x);
-    if (float(Teleport::unknown_8df0) > float(Teleport::short_distance)) unknown_517a60(senses(), hero.get());
+    if (float(Teleport::hearing_distance) > float(Teleport::short_distance)) announce_loss(senses(), hero.get());
     const StackObject<Vector> direction;
     if (!wanted_direction(direction.get(), hero.get(), 0)) look_ahead(direction.get());
     look_for_targets(hero.get(), direction.get(), 0, Teleport::target_radius);
     for_all_who_see(senses(), hero.get(), kTellTeleported);
     at(hero->target.get(), 0xe8) &= ~1u;
     hero->stop_tail();
-    hero->stop_unknown_fa8();
-    hero->tail_state = hero->unknown_f60 = 1;
+    hero->stop_coat();
+    hero->tail_state = hero->coat_state = 1;
 }
 void NightcrawlerCommands::leave_teleport(uint32_t level, const Doing* next) {
     Mover* const m = hero->mover.get();
@@ -561,7 +561,7 @@ uint32_t NightcrawlerCommands::teleport(Vector* direction, uint32_t kind, uint32
         frame.next_call(5);
         fighter = fighter_of(entity);
     } else target->read_place(there);
-    if (kind != Unknown6 && fighter) {
+    if (kind != Beyond && fighter) {
         frame.next_call(2);
         if (!port::virtual_call<uint32_t>(fighter, 29, 0u, 0u)) return 0;
     }
@@ -602,7 +602,7 @@ uint32_t NightcrawlerCommands::teleport(Vector* direction, uint32_t kind, uint32
     case Middle: height = float(x87(radius) + 0.899999976f); break;
     case Above: height = float(x87(radius) + 1.49000001f); lift = 1; break;
     case FarAbove: height = float(x87(radius) + 1.57000005f); lift = 1.39999998f; break;
-    case Unknown6: height = 0; break;
+    case Beyond: height = 0; break;
     default: height = float(x87(radius) + 0.5f); lift = 0.800000012f; break;
     }
     frame.next_call(0);
@@ -612,8 +612,8 @@ uint32_t NightcrawlerCommands::teleport(Vector* direction, uint32_t kind, uint32
     *before = place_of_phantom(phantom);
     const Vector offset = capsule->offset;
     Way* const to = frame.local<Way>(0xb0);
-    to->unknown_10[0] = kLower;
-    to->unknown_10[1] = 1.1920929e-07f;
+    to->most_overlap = kLower;
+    to->start_distance = 1.1920929e-07f;
     Vector* const tries = frame.local<Vector>(0x160);
     scale(&tries[0], way, x87(kind == Behind ? 1.0f : -1.0f) / length);
     uint32_t next = 1;
@@ -637,7 +637,7 @@ uint32_t NightcrawlerCommands::teleport(Vector* direction, uint32_t kind, uint32
         const Vector near{float(x87(radius) * d.x + there->x), float(x87(radius) * d.y + there->y), float(x87(there->z) + float(x87(radius) * d.z)), 0};
         *from = {near.x + offset.x, near.y + offset.y, near.z + offset.z, 0 + offset.w};
         hit->begin(NearestHit::kWall);
-        ray->unknown_20[0] = 0;
+        ray->filters[0] = 0;
         ray->filter = 0xf;
         Vector* const eyes = frame.local<Vector>(0xf0);
         frame.next_call(1);
@@ -720,10 +720,10 @@ uint32_t NightcrawlerCommands::fly_to_place(float) {
             advance(2);
         } else if (flies && has_arrived(m)) {
             if (action <= Middle) return arrives(Moving, Vaults, action != Shoulder);
-            return arrives(Attacking, Unknown0b, action == FarAbove);
+            return arrives(Attacking, AirBlow, action == FarAbove);
         }
         break;
-    case Unknown6:
+    case Beyond:
         if (first) {
             starts();
             change(2, 1);
@@ -743,7 +743,7 @@ uint32_t NightcrawlerCommands::fly_to_place(float) {
             if (wants_punch(direction.get())) change(2, 2);
             if (!has_arrived(m)) break;
             hero->set_used(Power::RelocatingAttack, 1);
-            return phase == 2 || phase == 3 ? arrives(Attacking, Unknown0b, phase) : arrives(Attacking, 0, 1);
+            return phase == 2 || phase == 3 ? arrives(Attacking, AirBlow, phase) : arrives(Attacking, 0, 1);
         }
         break;
     default: break;
@@ -755,24 +755,24 @@ uint32_t NightcrawlerCommands::begins_blow(float reach, uint32_t command, uint32
     const StackObject<Vector> direction;
     const uint32_t punches = wants_punch(direction.get()), kicks = wants_kick(direction.get());
     if (!punches && !kicks) return 1;
-    TargetChoice& near = *hero->unknown_f7c;
+    TargetChoice& near = *hero->near_choice;
     look_for_targets(hero.get(), direction.get(), 0, reach);
     uint32_t target = port::virtual_call<uint32_t>(hero.get(), 51);
     if (!target) target = near.slot<uint32_t>(17, 0u);
     else if (!near.slot<uint32_t>(18, target)) target = 0;
-    if (target) unknown_4cc010(hero->mover.get(), target, 1);
+    if (target) face_entity(hero->mover.get(), target, 1);
     else face_direction(hero.get(), direction.get(), 0);
     change(0, command, then, !punches);
     return 0;
 }
 uint32_t NightcrawlerCommands::begins_ground_blow() { return begins_blow(Teleport::target_radius, Moving, Vaults); }
-uint32_t NightcrawlerCommands::begins_air_blow() { return begins_blow(Teleport::air_radius, Attacking, Unknown0b); }
+uint32_t NightcrawlerCommands::begins_air_blow() { return begins_blow(Teleport::air_radius, Attacking, AirBlow); }
 uint32_t NightcrawlerCommands::begins_teleport_blow(uint32_t punch, float punch_distance, uint32_t kick, float kick_distance) {
     const StackObject<Vector> direction;
     Vector* const d = direction.get();
     if (locks_and_punches(d) && teleport_beyond(d, punch, punch_distance)) return 0;
     if (locks_and_kicks(d) && teleport_beyond(d, kick, kick_distance)) return 0;
-    if (wants_to_hit(d) && teleport_beyond(d, Unknown6, 0)) return 0;
+    if (wants_to_hit(d) && teleport_beyond(d, Beyond, 0)) return 0;
     return !(wants_relocation(d) && teleport(d, Behind, 0));
 }
 uint32_t NightcrawlerCommands::begins_teleport_blow_on_ground() { return begins_teleport_blow(Shoulder, 1.39999998f, Middle, 0.899999976f); }

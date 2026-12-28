@@ -37,24 +37,24 @@ template <class F, class G> void for_each_modifier(CameraBehaviour* b, F&& visit
 }
 struct MotionBlur {                                // settings of the effect on the screen
     uint32_t bytes, camera;
-    uint8_t strength, unknown_09, unknown_0a[2];
+    uint8_t strength, unknown_09, spare_0a[2];
     uint32_t color;
-    float unknown_10, unknown_14, unknown_18, unknown_1c;
-    uint8_t unknown_20, unknown_21[3];
-    uint32_t unknown_24;
-    float unknown_28, unknown_2c, unknown_30, unknown_34;
+    float set_only_10, set_only_14, unknown_18, unknown_1c;
+    uint8_t unknown_20, spare_21[3];
+    uint32_t set_only_24;
+    float set_only_28, set_only_2c, unknown_30, unknown_34;
 };
 static_assert(sizeof(MotionBlur) == 0x38);
 void describe_blur(MotionBlur* b, GameCamera* c) {
     b->bytes = sizeof *b;
     b->camera = skeleton(c->model());
     b->strength = c->blur_strength;
-    port::garbage(b->unknown_0a, sizeof b->unknown_0a);
+    port::garbage(b->spare_0a, sizeof b->spare_0a);
     b->color = 0xffffff;
-    b->unknown_10 = b->unknown_14 = 1;
-    port::garbage(b->unknown_21, sizeof b->unknown_21);
-    b->unknown_24 = 0x80808080;
-    b->unknown_28 = b->unknown_2c = 1;
+    b->set_only_10 = b->set_only_14 = 1;
+    port::garbage(b->spare_21, sizeof b->spare_21);
+    b->set_only_24 = 0x80808080;
+    b->set_only_28 = b->set_only_2c = 1;
 }
 }
 
@@ -226,7 +226,7 @@ GameCamera* GameCamera::construct(Entity* follows_) {
     table = kGameCameraTable;
     for (CameraTarget& t : targets) t.clear();
     behaviour_count = 0;
-    unknown_100 = {};
+    owned_object = {};
     blur = 0;
     farthest = 0;
     flags &= ~uint32_t(Blurs | Fades);
@@ -234,10 +234,10 @@ GameCamera* GameCamera::construct(Entity* follows_) {
     target_count = 0;
     std::fill(std::begin(behaviours), std::end(behaviours), Ptr<CameraBehaviour>{});
     depth_of_field = 0;
-    unknown_10c = 1;
-    unknown_110 = 500;
-    unknown_114 = 0;
-    unknown_118 = 0xffffffff;
+    depth_part = 1;
+    depth_number_70 = 500;
+    depth_number_74 = 0;
+    depth_color = 0xffffffff;
     since_teleport = 0;
     set_model(reinterpret_cast<Hero*>(this), make_camera_object(1));
     restart_poses(scene_object_of(this));
@@ -253,9 +253,9 @@ void GameCamera::destroy_camera() {
     table = kGameCameraTable;
     stop();
     zge::destroy(faded());
-    if (void* const o = unknown_100.get()) {
+    if (void* const o = owned_object.get()) {
         port::virtual_call<void>(o, 0, 1u);
-        unknown_100 = {};
+        owned_object = {};
     }
     if (scene_object) {
         const uint32_t o = scene_object_of(this);
@@ -298,9 +298,9 @@ void GameCamera::start() {
     const uint32_t c = skeleton(model());
     const StackObject<Colors> colors;
     *colors = {0x18707070, 0x80000000, 0x80202020};
-    uint32_t mode = unknown_mode(c);
-    float far = 1000, fog_near = 170, fog_far = 250, unknown_7c = 1;
-    uint8_t unknown_2e0 = 1;
+    uint32_t mode = level_mode(c);
+    float far = 1000, fog_near = 170, fog_far = 250, level_number = 1;
+    uint8_t level_flag = 1;
     if (const Vector* const globals = find_place("Globals"_id, 0, 0)) {
         const uint32_t p = guest::ref<uint32_t>(guest::to_guest(globals) + 0x38);
         color_property(p, kColors, 4, &colors->background);
@@ -310,32 +310,32 @@ void GameCamera::start() {
         fog_near = float(number_property(p, kNumbers, 0x10));
         fog_far = float(number_property(p, kNumbers, 0x14));
         far = float(number_property(p, kNumbers, 0x18));
-        unknown_7c = float(number_property(p, kNumbers, 0x7c));
-        unknown_2e0 = has_property(p, kBits, 0x2e0);
+        level_number = float(number_property(p, kNumbers, 0x7c));
+        level_flag = has_property(p, kBits, 0x2e0);
         reinterpret_cast<uint8_t*>(&colors->fog)[3] = uint8_t(whole(number_property(p, kNumbers, 0xc)));
         if (depth_of_field) {
             remove_screen_effect(depth_of_field);
             depth_of_field = 0;
         }
         const x87 depth = number_property(p, kNumbers, 0x6c);
-        unknown_10c = float(depth);
-        unknown_10c = depth < kOne ? depth > kZero ? float(depth) : 0 : 1;
-        unknown_110 = float(number_property(p, kNumbers, 0x70));
-        unknown_114 = float(number_property(p, kNumbers, 0x74));
-        color_property(p, kColors, 0x78, &unknown_118);
+        depth_part = float(depth);
+        depth_part = depth < kOne ? depth > kZero ? float(depth) : 0 : 1;
+        depth_number_70 = float(number_property(p, kNumbers, 0x70));
+        depth_number_74 = float(number_property(p, kNumbers, 0x74));
+        color_property(p, kColors, 0x78, &depth_color);
         if (has_property(p, kBits, 0x2e1)) start_depth_of_field(this);
     }
     if (mode > 2) mode = 1;
-    set_unknown_5c(c, &colors->background);
+    set_background_color(c, &colors->background);
     set_fog_color(c, &colors->fog);
     set_far(c, far);
     set_fog_near(c, fog_near);
     set_fog_far(c, fog_far);
-    set_unknown_6c(c, unknown_2e0);
-    set_unknown_color(c, &colors->other);
-    set_unknown_mode(c, mode);
+    set_level_flag(c, level_flag);
+    set_level_color(c, &colors->other);
+    set_level_mode(c, mode);
     *far_clip = far;
-    set_unknown_7c(unknown_7c);
+    set_level_number(level_number);
     keep_fog(c);
     if (!caster) caster = {allocate_named(0x1e0, 0x701, kCasterText)};
     if (caster) caster = keep(construct_camera_caster(caster.get(), 0, 6));
@@ -360,7 +360,7 @@ void GameCamera::stop() {
     }
 }
 uint32_t GameCamera::receive_message(uint32_t message, addr arguments) {
-    constexpr uint32_t kEndGame = 0x27c0cb4, kPassOn = 0x8e0c244, kUnknown = 0x8e0c245;
+    constexpr uint32_t kEndGame = 0x27c0cb4, kPassOn = 0x8e0c244, kAnswersOne = 0x8e0c245;
     switch (message) {
     case kEndGame:
         set_camera_of_screens(model());
@@ -378,7 +378,7 @@ uint32_t GameCamera::receive_message(uint32_t message, addr arguments) {
         if (to) to->receive(id, guest::to_guest(passed.get()));
         return 1;
     }
-    case kUnknown: return 1;
+    case kAnswersOne: return 1;
     default: return 0;
     }
 }
@@ -444,7 +444,7 @@ void GameCamera::update_fades(float seconds) {
         ray->from = ray->to = {unset, unset, unset, 0};
         if (const Vector* const p = position()) put(&ray->from, *p);
         if (const Vector* const p = to->position()) put(&ray->to, *p);
-        ray->unknown_20[0] = 1;
+        ray->filters[0] = 1;
         ray->filter = 6;
         if (!caster->done) {
             caster->prepare(&ray->from, &ray->to);
@@ -532,11 +532,11 @@ void GameCamera::update(float seconds) {
     }
     b->update(seconds, &found->place, axes.get(), angle);
     const auto is_top = [&] { return behaviour_count && top() == b; };
-    if ((!*unknown_8c17f8 || *film_ends) && is_top()) for_each_modifier(b, [&](CameraModifier* m) { m->change(this, b, seconds, &found->place, axes.get(), angle); }, is_top);
+    if ((!*scene_runs || *film_ends) && is_top()) for_each_modifier(b, [&](CameraModifier* m) { m->change(this, b, seconds, &found->place, axes.get(), angle); }, is_top);
     set_position(&found->place);
     set_orientation(axes.get());
     if (!keeps_angle() && uint16_t(angle_of_camera(skeleton(model()))) != uint16_t(found->angle)) set_angle(model(), int32_t(found->angle));
-    if (!*unknown_8c17f8) update_fades(seconds);
+    if (!*scene_runs) update_fades(seconds);
     if (since_teleport != 0) {
         const x87 left = x87(since_teleport) - seconds;
         since_teleport = left > kZero ? float(left) : 0;

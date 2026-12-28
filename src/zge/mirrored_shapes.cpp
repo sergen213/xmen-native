@@ -56,8 +56,8 @@ Shape* mirrored_placed(const Shape* s, uint32_t in_tree, addr memory) {
     place = as<PlacedShape>(s).matrix;
     mirror.row[0].x = -1.0f;
     mirror.row[1].y = mirror.row[2].z = 1.0f;
-    multiply_transforms(&half, &place, &mirror);
-    multiply_transforms(&place, &mirror, &half);
+    rotations::multiply(&half, &place, &mirror);
+    rotations::multiply(&place, &mirror, &half);
     Shape* const inner = in_tree ? as<PlacedShape>(s).inner.get() : mirrored_in_x(as<PlacedShape>(s).inner.get(), 0, 0);
     Shape* const made = in_tree ? of_class(make_placed(memory, inner, &place), kMirroredPlaced) : make_placed(allocate_counted(0x60, kShapes), inner, &place);
     remove_user(inner);

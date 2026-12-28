@@ -81,11 +81,11 @@ struct ChoiceQuery {
     float most_height, angle_weight;
     Ptr<Nightcrawler> hero;
     uint32_t message;                              // 40: for everybody that has a score; 0: none
-    uint8_t unknown_44[0xc];
+    uint8_t spare_44[0xc];
     void forget_padding() const {                  // the original never sets it
         port::garbage(&place.w, 4);
         port::garbage(&direction.w, 4);
-        port::garbage(unknown_44, sizeof unknown_44);
+        port::garbage(spare_44, sizeof spare_44);
     }
 };
 static_assert(sizeof(ChoiceQuery) == 0x50);
@@ -180,10 +180,10 @@ struct TeleportList : TargetList {
     Ptr<Edge> chosen;
     uint8_t unknown_24[0xc];
     EdgeQuery query;                               // 30
-    uint32_t unknown_b0;
+    uint32_t set_only_b0;
     uint8_t unknown_b4[0xc];
     Vector chosen_place, wanted;                   // c0: he looks there
-    float unknown_e0;                              // see choose()
+    float unset_height;                              // see choose()
     Ptr<uint8_t> tree;                             // of all edges of the level
     uint32_t locked;                               // e8: bit 0
     TeleportList* construct_for(Nightcrawler*);
