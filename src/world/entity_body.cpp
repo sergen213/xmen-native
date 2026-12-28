@@ -30,7 +30,7 @@ zge::Angles body_angles(const AIDefinition* d) {
 
 // ---- bones
 uint32_t bone_body_count(AIEntity* e) {                    // only with functions of ours: comparisons ask, too
-    const zge::GraphicObject* const look = static_cast<zge::Entity*>(static_cast<void*>(e))->object();
+    const zge::GraphicObject* const look = reinterpret_cast<zge::Entity*>(e)->object();
     if (!look) return 0;
     const addr detail = guest::to_guest(zge::detail_of(guest::ptr<const zge::Geometry>(at<addr>(guest::to_guest(look), 0xc)), 0));
     return at<uint32_t>(at<addr>(detail, 0xc), 8);

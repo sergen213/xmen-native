@@ -61,7 +61,7 @@ MeshData* new_data(uint32_t bytes) {
     return d;
 }
 MeshData* copy_data(const MeshData* from) {
-    auto* const d = static_cast<MeshData*>(from->bytes ? engine_heap().allocate(16, from->bytes) : nullptr);
+    auto* const d = static_cast<MeshData*>(engine_heap().allocate(16, from->bytes)); // never 0: the header counts
     std::memcpy(static_cast<void*>(d), from, from->bytes);
     d->users = 1;
     d->kind = 8;
@@ -81,8 +81,9 @@ void prepare(Detail* d) {
             if (!m->kind && !m->drawable) m->drawable = guest::to_guest(create_drawable(m));
 }
 MeshUse* copy_use(const MeshUse* from, uint32_t flags) {
-    auto* const u = static_cast<MeshUse*>(take(mesh_uses()));
-    if (u) { std::memset(static_cast<void*>(u), 0, sizeof(MeshUse)); u->users = 1; }
+    auto* const u = static_cast<MeshUse*>(take(mesh_uses())); // without memory the original fails, too
+    std::memset(static_cast<void*>(u), 0, sizeof(MeshUse));
+    u->users = 1;
     u->distance = from->distance;
     Mesh* const shared = ptr<Mesh>(from->mesh);
     Mesh* const m = flags & OwnMeshes ? copy(shared, flags) : shared;
@@ -230,7 +231,7 @@ void copy_part(const Mesh* from, Mesh* to, uint32_t part, uint32_t flags) {
         walk(all, [a](void* item) {
             const uint32_t bytes = ref<uint32_t>(guest::to_guest(item) + 0x10);
             void* const pivot = bytes ? engine_heap().allocate(16, bytes) : nullptr;
-            std::memcpy(pivot, item, bytes);
+            if (bytes) std::memcpy(pivot, item, bytes);
             append(a, pivot);
         });
         made = guest::to_guest(a);
@@ -437,8 +438,9 @@ int release(Detail* d) {
     return 1;
 }
 Detail* copy(const Detail* from, uint32_t flags) {
-    auto* const d = static_cast<Detail*>(take(details()));
-    if (d) { std::memset(static_cast<void*>(d), 0, sizeof(Detail)); d->users = 1; }
+    auto* const d = static_cast<Detail*>(take(details()));  // without memory the original fails, too
+    std::memset(static_cast<void*>(d), 0, sizeof(Detail));
+    d->users = 1;
     d->kind_and_count = from->kind_and_count & 15;
     d->levels = from->levels;
     for (uint32_t i = 0; i < from->count(); ++i) {

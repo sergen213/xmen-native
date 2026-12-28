@@ -8,7 +8,6 @@ namespace xmn::movement {
 namespace {
 using port::function;
 using port::method;
-using zge::pick;
 using zge::plain;
 
 constexpr port::Binding kProxy[] = {

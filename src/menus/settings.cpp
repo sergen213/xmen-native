@@ -1,3 +1,4 @@
+#include "menus/program.h"
 #include "menus/original_input.h"
 #include "zge/text.h"
 #include <algorithm>
@@ -30,7 +31,7 @@ bool split_path(const char* path, char* folder, uint32_t folder_room, char* name
     const size_t length = std::strlen(last);
     if (!length || name_room <= length) return false;
     folder[0] = 0;
-    if (const auto n = size_t(slash - path); slash && folder_room > n) {
+    if (const size_t n = slash ? size_t(slash - path) : 0; slash && folder_room > n) {
         std::strncpy(folder, path, n);
         folder[n] = 0;
     }
@@ -102,7 +103,7 @@ TextFile* TextFile::read(const char* path, const char* key) {
     char* const t = text.get();
     t[bytes] = 0;
     original::c_close(file);
-    original::decode(t, key, uint32_t(bytes));
+    program::decode(t, key, uint32_t(bytes));
     int32_t most = 1;
     for (char& c : std::span(t, size_t(bytes))) {
         most += c == '\n';

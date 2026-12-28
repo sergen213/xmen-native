@@ -459,7 +459,8 @@ bool MpegVideo::Decoder::read_block(Bits& bits, int which, bool intra) {
         bool negative;
         if (found == kEscape) {
             zeros = int(bits.take(6));
-            amount = std::int8_t(bits.take(8));
+            amount = int(bits.take(8));
+            if (amount > 127) amount -= 256;                  // a signed byte
             if (amount == 0) amount = int(bits.take(8));
             else if (amount == -128) amount = int(bits.take(8)) - 256;
             negative = amount < 0;

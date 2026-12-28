@@ -267,8 +267,9 @@ void draw_with(const Material* m, uint32_t part, uint32_t kind, uint32_t vertice
 }
 int use_and_draw(Material* m, uint32_t part, uint32_t kind, uint32_t vertices, uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint32_t plain) {
     static const float kPart = 2.36504427e-10f, kWhole = 255;       // nearly 1 / 255^4
+    if (!m) return 1;                                               // nothing to draw with: the original reads through address 0
     float alpha = float(unsigned_number(uint32_t(a * b) * uint32_t(c) * d) * kPart);
-    if (m) alpha *= float(m->alpha) * kByte;
+    alpha *= float(m->alpha) * kByte;
     use_material(part, m, kind, vertices, uint32_t(int32_t(float(x87(alpha) * kWhole))));
     draw_with(m, part, kind, vertices, plain);
     return 1;

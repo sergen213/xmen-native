@@ -15,7 +15,6 @@ using port::function;
 using port::function_std;
 using port::method;
 using port::registers;
-using zge::pick;
 using zge::plain;
 
 // ---- displays during play. Small functions that missions, scripts and heroes call.
@@ -254,6 +253,7 @@ std::vector<std::span<const port::Binding>> bindings() {
     for (const auto table : bindings_of_keys()) all.push_back(table);
     for (const auto table : bindings_of_fonts()) all.push_back(table);
     for (const auto table : bindings_of_program()) all.push_back(table);
+    for (const auto table : bindings_of_save_library()) all.push_back(table);
     return all;
 }
 } // namespace xmn::menus

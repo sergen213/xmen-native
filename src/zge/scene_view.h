@@ -7,11 +7,13 @@
 namespace xmn::zge {
 struct ViewOptions {
     float detail_scale = 1;                             // factor on the distance that chooses the level of detail
+    // Without it the view volume is as wide as the original has it, which equals the picture only at 4:3.
+    bool culling_fits_picture = false;
 };
 ViewOptions& view_options();
 
-// Of a ball against the planes of the view. kBehindSecondPlane comes with kOutsideView.
-inline constexpr uint32_t kInsideView = 0, kOutsideView = 1, kAcrossView = 8, kBehindSecondPlane = 0x10;
+// Of a ball against the planes of the view. kBeyondFarPlane comes with kOutsideView.
+inline constexpr uint32_t kInsideView = 0, kOutsideView = 1, kAcrossView = 8, kBeyondFarPlane = 0x10;
 uint32_t sphere_in_view(const Camera*, const Vector* sphere); // w: the radius
 
 // The first level of detail that reaches further than this; -1: none does. beyond: by how much it does.

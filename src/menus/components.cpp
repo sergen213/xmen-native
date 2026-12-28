@@ -97,7 +97,7 @@ void Component::draw(const zge::Vector* at) {
         if (!(s->flags & Listed) || !c->visible.value) continue;
         const port::Temporary<zge::Vector> place;
         place_child(c, &*place, at);
-        if (std::strncmp(s->text_of_name.get(), "CONTROLLER", 11) == 0) { // the page for keys takes over
+        if (std::strcmp(s->text_of_name.get(), "CONTROLLER") == 0) { // the page for keys takes over
             if (!original::page_of_keys()) {
                 input::end_settings();
                 original::page_of_keys() = input::key_page_of_hero();
@@ -123,11 +123,13 @@ void Component::place_child(const Component* child, zge::Vector* to, const zge::
         case Alignment::Start: x = at->x; break;
         case Alignment::Middle: x = at->x - width * 0.5f; break;
         case Alignment::End: x = at->x - width; break;
+        default: break;
     }
     switch (alignment.bits & 0xf0) {
         case Alignment::Start: y = at->y; break;
         case Alignment::Middle << 4: y = at->y - height * 0.5f; break;
         case Alignment::End << 4: y = at->y - height; break;
+        default: break;
     }
     const zge::Vector& from = child->position.value;
     const auto place = [&](float px, float py) { to->x = px, to->y = py, to->z = from.z + 0.0f; };

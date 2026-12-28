@@ -29,13 +29,16 @@ uint32_t read_stream(SoundStream* s, int16_t* to, uint32_t room) {
     const port::Temporary<std::array<uint8_t, kPart>> code;
     const port::Temporary<uint32_t> got;
     uint32_t written = 0;
-    for (uint32_t wanted = room / kGrows; const uint32_t part = std::min({wanted, s->bytes - s->position, kPart});) {
+    for (uint32_t wanted = room / kGrows;;) {
+        const uint32_t part = std::min({wanted, s->bytes - s->position, kPart});
+        if (!part) break;
         port::Original<int32_t(addr, void*, uint32_t, uint32_t*, uint32_t)>::call(guest::ref<addr>(original::kReadFile), port::Convention::Stdcall, s->file, code->data(), part, &*got, 0u);
         s->position += part;
         wanted -= part;
         if (s->channels == kStereo) decode_stereo(to, code->data(), *got, s->code.samples, s->code.indices);
         else decode_mono(to, code->data(), *got * 2, s->code.samples, s->code.indices);
-        to += *got * kGrows / sizeof *to;
+        const size_t samples = *got * kGrows / sizeof *to;
+        to += samples;
         written += *got * kGrows;
     }
     return written;

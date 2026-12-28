@@ -4,6 +4,7 @@
 #include "menus/input.h"
 #include "menus/key_page.h"
 #include "menus/original.h"
+#include "menus/save_library.h"
 #include "menus/saves.h"
 #include "menus/sidecar_behavior.h"
 #include "menus/sidecar_text.h"
@@ -74,20 +75,9 @@ inline Card& card() { return guest::ref<Card>(0x8dc8c8); }
 inline char* card_text() { return guest::ptr<char>(0x8dcc18); }
 inline constexpr OriginalText kIconFile{0x7d0414}, kCardMemory{0x7d0428}, kSaveName{0x7fb770}, kProgressText{0x7fb6e4}, kGameName{0x7d0340}, kNewLine{0x7d0350}, kYesOrNo{0x7d03a0}, kContinue{0x7fb5a8},
     kAskSaving{0x7d03c8}, kAskCancelling{0x7d03e4}, kAskDeleting{0x7d0384}, kAskLoading{0x7d0354}, kCardRemoved{0x7d0370}, kEuropeFile{0x7d0408}, kFrenchFile{0x7d03fc};
-struct CardFunctions { addr at[22]; };                      // "ZSaveApi_RegisterFileType": what the library asks this program
-inline constexpr CardFunctions kCardFunctions{{0, 0, 0x60d730, 0x60d740, 0x60d750, 0x60d780, 0x60d790, 0x60d7a0, 0x594ff0, 0x60de40, 0x60d5d0, 0x60d5e0, 0x60d5f0, 0x564780, 0x60d7f0, 0, 0x60d920, 0x60d960,
+// "ZSaveApi_RegisterFileType": what the library asks this program, by save_library::Slot
+inline constexpr save_library::Functions kCardFunctions{{0, 0, 0x60d730, 0x60d740, 0x60d750, 0x60d780, 0x60d790, 0x60d7a0, 0x594ff0, 0x60de40, 0x60d5d0, 0x60d5e0, 0x60d5f0, 0x564780, 0x60d7f0, 0, 0x60d920, 0x60d960,
     0x60d990, 0x564780, 0x60da10, 0x564780}};
-inline constexpr auto register_card = plain<uint32_t(const CardFunctions*)>(0x47e860);
-inline constexpr auto start_card_library = plain<void()>(0x47eaf0), stop_card_library = plain<void()>(0x47e900), destroy_card_library = plain<void()>(0x47ec00);
-inline constexpr auto card_library_runs = plain<uint32_t()>(0x47ebf0);
-inline constexpr auto choose_card_file = plain<void(int32_t)>(0x47ea90);
-inline constexpr auto choose_no_card_file = plain<void()>(0x47eac0);
-struct CardMessages { uint32_t room, next; struct { uint32_t kind; int32_t value; uint32_t unset[2]; } all[20]; }; // for the library
-inline CardMessages& card_messages() { return *guest::ref<Ptr<CardMessages>>(0x4bdf15c); }
-inline constexpr auto find_card = plain<void(uint32_t card, uint32_t)>(0x47ee30), write_card = plain<void(uint32_t card, uint32_t)>(0x47ee80), format_card = plain<void(uint32_t card, uint32_t)>(0x47efa0);
-inline constexpr auto delete_card_file = plain<void(uint32_t card, uint32_t, uint32_t is_last)>(0x47eed0), read_card = plain<void(uint32_t card, uint32_t, uint32_t)>(0x47ef40);
-inline constexpr auto watch_card = plain<void(Saves*, addr put_in, addr taken_out)>(0x47f1e0);
-inline constexpr auto set_card_is_busy = plain<void(uint32_t)>(0x47fc10);
 // for watch_card and the card
 inline constexpr addr kCardPutIn = 0x614d10, kCardTakenOut = 0x614d50, kSaved = 0x615240, kLoaded = 0x6157d0, kFound = 0x615960, kDeleted = 0x6159c0;
 

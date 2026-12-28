@@ -70,7 +70,8 @@ struct Age {
 };
 const Mesh* mesh_at(const Geometry* g, float away) {     // away: from the camera, negative in front of it
     const auto* const details = ptr<const PointerArray>(g->details);
-    const auto* const d = details->count ? static_cast<const Detail*>(details->items.get()[0].get()) : nullptr;
+    if (!details->count) return nullptr;                  // no detail level: the original reads through address 0
+    const auto* const d = static_cast<const Detail*>(details->items.get()[0].get());
     for (uint32_t i = d->levels >> 4; i < (d->levels & 0xfu); ++i) if (d->uses[i]->distance - away > 0) return ptr<const Mesh>(d->uses[i]->mesh);
     return nullptr;
 }

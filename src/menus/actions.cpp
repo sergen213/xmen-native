@@ -160,6 +160,7 @@ int InterpolateInstance::advance(float seconds) {
             if (done > end) is_backwards = 1, done = end - (done - end);
             if (0 > done) done = 0 - done, is_backwards = 0;
             break;
+        default: break;
     }
     ratio = a.ratio.value = done / end;
     a.on_update.run_now(caller.get(), 1);

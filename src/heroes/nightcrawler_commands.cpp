@@ -585,7 +585,7 @@ uint32_t NightcrawlerCommands::teleport(Vector* direction, uint32_t kind, uint32
             radius = float((x87(box->high.x) - box->low.x) * kHalf);
         }
     }
-    float height = radius, lift = 0;
+    float height, lift = 0;
     Vector way{float(x87(there->x) - m.place.x), 0, float(x87(there->z) - m.place.z), 0};
     float length = float(zge::square_root(x87(way.x) * way.x + x87(way.z) * way.z));
     if (is_none(length)) {

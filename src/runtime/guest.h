@@ -68,7 +68,7 @@ template <class T> T take(const uint32_t*& a) {
     else { T v{}; std::memcpy(&v, a, sizeof(T)); a += slots<T>; return v; }
 }
 template <class R> void give(Regs& r, R v) {
-    if constexpr (std::is_pointer_v<R>) r.eax = to_guest(v);
+    if constexpr (std::is_pointer_v<R>) r.eax = to_guest(static_cast<const void*>(v));
     else if constexpr (sizeof(R) == 8) { const uint64_t w = uint64_t(v); r.eax = uint32_t(w); r.edx = uint32_t(w >> 32); }
     else r.eax = uint32_t(v);
 }

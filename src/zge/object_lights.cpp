@@ -5,7 +5,6 @@
 #include <cmath>
 
 namespace xmn::zge {
-using guest::ptr;
 using guest::ref;
 namespace {
 constexpr addr kDirection = 0x4a91280;                  // the direction from one light, computed last

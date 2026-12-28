@@ -103,6 +103,7 @@ int read_material_numbers(ChunkReader* r, GeometryReading* g) { // TMT2: which o
     const uint32_t bytes = r->level->child_bytes;
     auto* const numbers = static_cast<uint16_t*>(bytes ? engine_heap().allocate_high(16, bytes) : nullptr);
     r->read_all(numbers);
+    if (!numbers) return 1;                              // an empty chunk: the original reads in front of address 0
     uint32_t count = bytes / 2;
     if (numbers[count - 1] == 0xffff) --count;           // to fill up four bytes
     MaterialSet* const s = create_material_set(count);
@@ -273,6 +274,7 @@ int read_bone_names_of_mesh(ChunkReader* r, GeometryReading* g) { // TGBP
     const uint32_t bytes = r->level->child_bytes;
     auto* const file = static_cast<uint8_t*>(bytes ? engine_heap().allocate_high(16, bytes) : nullptr);
     r->read_all(file);
+    if (!file) return 1;                                   // an empty chunk: the original reads through address 0
     Mesh* const m = g->mesh.get();
     uint16_t count;
     std::memcpy(&count, file, 2);

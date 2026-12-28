@@ -1,6 +1,7 @@
 #include "menus/front_end.h"
 #include "menus/original_input.h"
 #include "menus/saves.h"
+#include "menus/save_workers.h"
 #include "world/game_state.h"
 #include "zge/files.h"
 #include "zge/memory.h"
@@ -266,7 +267,7 @@ void Saves::tell_later(const char* name, int32_t value) {
     front_end->set_later(name, value);
     if (!watches_card) return;
     card_is_in = 0;
-    original::watch_card(this, original::kCardPutIn, original::kCardTakenOut);
+    save_library::watch_card(guest::to_guest(this), original::kCardPutIn, original::kCardTakenOut);
 }
 void Saves::start_empty(uint8_t tells) {
     SavedGames& all = *saved_games();
@@ -404,7 +405,7 @@ void Saves::changed(const char* name, int32_t value) {
         text(path(names::kProfileName, uint32_t(chosen + 1)), profile()->name, original::kNoText);
         show(this, saved_games(), chosen);
         set(name, 0);
-        original::set_card_is_busy(1);
+        save_library::set_card_is_busy(1);
     } else if (is(name, names::kCurrentProfile)) saved_games()->chosen = value - 1;
     else if (value != 1) return;
     else if (is(name, names::kSaving)) {

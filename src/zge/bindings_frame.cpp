@@ -1,7 +1,9 @@
 // Texts of the game, tuning, calls in every frame, cameras.
 #include "zge/bind.h"
 #include "zge/bindings.h"
+#include "zge/bloom.h"
 #include "zge/camera.h"
+#include "zge/shadow.h"
 #include "zge/frame.h"
 #include "zge/original.h"
 #include "zge/scene.h"
@@ -114,6 +116,22 @@ uint32_t zone_of_camera(const Camera* c) { return c->zone.value; }
 struct Solid { uint32_t unknown_00[28]; Vector corners[8]; };
 Box* bounds_of(Box* to, const Solid* s) { bounds(to, s->corners); return to; } // the caller goes on with the register
 constexpr port::Binding kCameras[] = {
+    registers<&build_view_volume, At::None, At::Esi>(0x45bb00, "zge::build_view_volume"),
+    registers<&perspective, At::None, At::Eax, At::Stack, At::Stack, At::Xmm0, At::Xmm2>(0x45cb90, "zge::perspective"),
+    registers<&init_camera_views, At::Eax, At::Esi>(0x45ce30, "zge::init_camera_views"),
+    registers<&release_camera_pictures, At::Eax, At::Esi>(0x45d130, "zge::release_camera_pictures"),
+    registers<&create_shadow_pictures, At::None, At::Eax>(0x45d240, "zge::create_shadow_pictures"),
+    registers<&create_screen_pictures, At::None, At::Eax>(0x4ad1c0, "zge::create_screen_pictures"),
+    registers<&create_bloom_pictures, At::None, At::Edi>(0x4ab340, "zge::create_bloom_pictures"),
+    function<&copy_picture_for_effects>(0x4ab400, "zge::copy_picture_for_effects"),
+    function<&shrink_into_shadow_picture>(0x4aab50, "zge::shrink_into_shadow_picture"),
+    registers<&create_shadow_sides, At::None, At::Edi>(0x4ab730, "zge::create_shadow_sides"),
+    registers<&draw_shadow_volume, At::None, At::Eax, At::Ecx, At::Stack>(0x4ab770, "zge::draw_shadow_volume"),
+    function<&create_shadow_shader>(0x4ac050, "zge::create_shadow_shader"),
+    registers<&clip_to_volume, At::Eax, At::Eax, At::Ecx, At::Stack>(0x45b9a0, "zge::clip_to_volume"),
+    function<&create_blur_vertex_shader>(0x4a8a60, "zge::create_blur_vertex_shader"),
+    function<&forget_sections_of_world_cameras>(0x45cd90, "zge::forget_sections_of_world_cameras"),
+    registers<&begin_camera_picture, At::Eax, At::Ebx>(0x45d2d0, "zge::begin_camera_picture"),
     function<&release_camera>(0x40e010, "zge::release_camera"),
     function<&camera_place>(0x40e410, "zge::camera_place"),
     only_new_callers(registers<&place_camera, At::None, At::Eax, At::Esi, At::Stack>(0x40e050, "zge::place_camera")),
