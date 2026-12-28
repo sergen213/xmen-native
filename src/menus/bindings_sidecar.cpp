@@ -1,6 +1,7 @@
 #include "menus/bindings.h"
 #include "menus/front_end.h"
 #include "menus/original_sidecar.h"
+#include "menus/save_library.h"
 #include "menus/sidecar_behavior.h"
 #include "menus/sidecar_library.h"
 #include "menus/sidecar_text.h"
@@ -94,7 +95,7 @@ void card_library_is_done(int32_t result) { card().library_is_done(result); }
 void say_as_it_is(const char* t) { card().say_as_it_is(t); }
 void say(const char* t) { card().say(t); }
 void ask(const char* choices, uint32_t passed_on) { card().ask(choices, passed_on); }
-void choose_first_card_file() { old::choose_card_file(0); }
+void choose_first_card_file() { save_library::answer(0); }
 void choose(int32_t c) { card().choose(c); }
 void set_brightness(int32_t percent) { zge::set_picture(float(x87(percent) * 0.02f), 1, 1); }
 void update_card() { card().update(); }
