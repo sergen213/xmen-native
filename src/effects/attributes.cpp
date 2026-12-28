@@ -1,4 +1,6 @@
 // Readers of single attributes of effects.
+#include "zge/material.h"
+#include "effects/containers.h"
 #include "effects/definitions.h"
 #include "effects/original.h"
 #include "zge/string.h"
@@ -61,8 +63,8 @@ uint32_t read_material(zge::XmlDocument* xml, const char* key, addr usual, addr*
     std::snprintf(path->data(), path->size(), "assets/levels/Common/Textures/%s.zmp", t.text());
     const addr texture = old::find_texture(path->data());
     if (!texture && usual == kMustExist) return kNotFound;
-    const addr material = old::create_material();
-    old::add_texture(material, texture);
+    const addr material = guest::to_guest(xmn::zge::create_material());
+    xmn::zge::add_texture(guest::ptr<zge::Material>(material), guest::ptr<zge::Texture>(texture));
     constexpr struct { int state, value; } kStates[] = {{8, 1}, {0, 1}, {6, 2}, {5, 0}, {4, 1}};
     for (const auto& s : kStates) old::set_material_state(material, 0, s.state, s.value);
     *to = material;
@@ -81,7 +83,7 @@ uint32_t read_group(zge::XmlDocument* xml, const char* key, addr usual, addr* to
     *to = usual;
     const AttributeText t(xml, key);
     if (!t) return kMissing;
-    void* const memory = old::allocate_definition(sizeof(heroes::NamedDefinitions), old::kElementLine, old::kGroupListText);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(heroes::NamedDefinitions), old::kElementLine, old::kGroupListText);
     *to = memory ? guest::to_guest(static_cast<heroes::NamedDefinitions*>(memory)->create(t.text())) : 0;
     return kRead;
 }
@@ -89,7 +91,7 @@ uint32_t read_material_list(zge::XmlDocument* xml, const char* key, addr usual, 
     *to = usual;
     const AttributeText t(xml, key);
     if (!t) return kMissing;
-    *to = guest::to_guest(old::allocate_definition(1, old::kElementLine, old::kMaterialListText)); // the class is empty: nobody ever wrote it
+    *to = guest::to_guest(xmn::effects::allocate_definition_memory(1, old::kElementLine, old::kMaterialListText)); // the class is empty: nobody ever wrote it
     return kRead;
 }
 } // namespace xmn::effects

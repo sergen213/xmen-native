@@ -1,3 +1,4 @@
+#include "effects/containers.h"
 #include "effects/definitions.h"
 #include "effects/original.h"
 #include "heroes/character_effects.h"
@@ -8,7 +9,7 @@ namespace xmn::effects {
 namespace old = original;
 namespace {
 template <class T> T* begin(T* d, uint32_t name, addr table) {
-    old::create_definition(d, name);
+    xmn::effects::Definition::construct(d, name);
     d->table = table;
     return d;
 }
@@ -49,7 +50,7 @@ MovedNumber* MovedNumber::construct(MovedNumber* m, const FunctionDefinition* f,
     return m;
 }
 MovedNumber* MovedNumber::make(const FunctionDefinition* f, const char* key, const char* type) {
-    auto* const m = static_cast<MovedNumber*>(old::allocate_definition(sizeof(MovedNumber), old::kBindingLine, old::kBindingText));
+    auto* const m = static_cast<MovedNumber*>(xmn::effects::allocate_definition_memory(sizeof(MovedNumber), old::kBindingLine, old::kBindingText));
     const uint32_t name = zge::name_hash(0, key);
     return construct(m, f, name, zge::name_hash(0, type));
 }
@@ -117,13 +118,13 @@ void GroupDefinition::destruct(GroupDefinition* d) {
     d->table = old::kGroupTable;
     if (d->parts) {
         d->parts->destroy();
-        old::free_definition(d->parts.get());
+        xmn::effects::release_definition_memory(d->parts.get());
     }
-    old::end_definition(d);
+    xmn::effects::Definition::destruct(d);
 }
 GroupDefinition* GroupDefinition::release(GroupDefinition* d, uint32_t how) {
     destruct(d);
-    if (how & 1) old::free_definition(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 Part* GroupDefinition::make_part(GroupDefinition* d, EffectOfElement* e, uint32_t a) {
@@ -137,7 +138,7 @@ TargetDefinition* TargetDefinition::construct(TargetDefinition* d, uint32_t name
     return d;
 }
 Part* TargetDefinition::make_part(TargetDefinition* d, EffectOfElement* e, uint32_t) {
-    void* const memory = old::allocate_part(sizeof(TargetPart), old::kPartLine, old::kTargetText);
+    void* const memory = xmn::effects::allocate_part_memory(sizeof(TargetPart), old::kPartLine, old::kTargetText);
     return memory ? construct_part<TargetPart>(memory, e, d, old::kTargetPart) : nullptr;
 }
 
@@ -155,8 +156,8 @@ BeamDefinition* BeamDefinition::construct(BeamDefinition* d, uint32_t name) {
 BeamDefinition* BeamDefinition::release(BeamDefinition* d, uint32_t how) {
     d->table = old::kBeamTable;
     if (d->texture) old::release_material(d->texture);
-    old::end_definition(d);
-    if (how & 1) old::free_definition(d);
+    xmn::effects::Definition::destruct(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 ScorchMarkDefinition* ScorchMarkDefinition::construct(ScorchMarkDefinition* d, uint32_t name) {
@@ -166,14 +167,14 @@ ScorchMarkDefinition* ScorchMarkDefinition::construct(ScorchMarkDefinition* d, u
 ScorchMarkDefinition* ScorchMarkDefinition::release(ScorchMarkDefinition* d, uint32_t how) {
     d->table = old::kScorchMarkTable;
     if (d->texture) old::release_material(d->texture);
-    old::end_definition(d);
-    if (how & 1) old::free_definition(d);
+    xmn::effects::Definition::destruct(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 
 // ---- sounds ------------------------------------------------------------------------------------------------------------------------
 SoundDefinition* SoundDefinition::construct(SoundDefinition* d, uint32_t name) {
-    old::create_definition(d, name);
+    xmn::effects::Definition::construct(d, name);
     d->set_table = old::kSoundSetBaseTable;
     for (world::NamedSound& s : d->sounds) world::NamedSound::construct(&s, 0);
     d->table = old::kSoundTable;
@@ -184,11 +185,11 @@ void SoundDefinition::destruct(SoundDefinition* d) {
     d->table = old::kSoundTable;
     d->set_table = old::kSoundSetBaseTable;
     for (uint32_t i = kSounds; i--;) world::NamedSound::destruct(&d->sounds[i]);
-    old::end_definition(d);
+    xmn::effects::Definition::destruct(d);
 }
 SoundDefinition* SoundDefinition::release(SoundDefinition* d, uint32_t how) {
     destruct(d);
-    if (how & 1) old::free_definition(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 
@@ -221,11 +222,11 @@ void LightningDefinition::destruct(LightningDefinition* d) {
         zge::operator_delete(s->entries.get());
         zge::operator_delete(s);
     }
-    old::end_definition(d);
+    xmn::effects::Definition::destruct(d);
 }
 LightningDefinition* LightningDefinition::release(LightningDefinition* d, uint32_t how) {
     destruct(d);
-    if (how & 1) old::free_definition(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 void LightningDefinition::make_vertices(LightningDefinition* d) {

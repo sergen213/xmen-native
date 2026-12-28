@@ -1,3 +1,5 @@
+#include "effects/containers.h"
+#include "effects/definitions.h"
 #include "effects/bindings.h"
 #include "effects/effect.h"
 #include "effects/lines.h"
@@ -18,8 +20,8 @@ template <class E, addr kPool> EffectElement* make_element(Definition* d, Making
 }
 template <addr kTable> Definition* release_definition(Definition* d, uint32_t how) {
     d->table = kTable;
-    original::end_definition(d);
-    if (how & 1) original::free_definition(d);
+    xmn::effects::Definition::destruct(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 template <class F, addr kPool> F* make_function(heroes::EffectFunctionDefinition* d, uint32_t a, uint32_t b) {
@@ -28,7 +30,7 @@ template <class F, addr kPool> F* make_function(heroes::EffectFunctionDefinition
 template <addr kTable> FunctionDefinition* release_function(FunctionDefinition* f, uint32_t how) {
     f->table = kTable;
     FunctionDefinition::destruct(f);
-    if (how & 1) original::free_definition(f);
+    if (how & 1) xmn::effects::release_definition_memory(f);
     return f;
 }
 void add_readers() {                                       // for the files of scenes

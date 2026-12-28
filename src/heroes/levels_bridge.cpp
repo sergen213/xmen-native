@@ -1,4 +1,6 @@
 // Nightcrawler on the bridge. A: he makes the bombs of the Multiple Man harmless while Storm holds the bridge. B: the fight against him.
+#include "world/level_things.h"
+#include "zge/director.h"
 #include "heroes/levels.h"
 #include "heroes/original.h"
 #include <span>
@@ -100,10 +102,10 @@ void Bomb::destroy() {
     stop(timer);
     stop(half_timer);
     for (Scene& s : scenes) {
-        original::end_director(s.scene.get());
+        xmn::zge::delete_director(reinterpret_cast<zge::Director*>(s.scene.get()));
         s.scene = {};
     }
-    original::end_director(main_scene.get());
+    xmn::zge::delete_director(reinterpret_cast<zge::Director*>(main_scene.get()));
     main_scene = {};
     table = original::kButtonListenerTable;
 }
@@ -163,7 +165,7 @@ void BridgeA::start_wave(const Ptr<Bomb>* first, uint32_t count, uint32_t) {
         Bomb* const b = first[i].get();
         original::listen_to_button(this, b->button->name);
         stop(b->timer);
-        b->timer = original::after(the_clock(), BridgeTuning::wave_delay, kTimeUp, "execute"_id, guest::to_guest(b));
+        b->timer = xmn::world::Clocks::add(reinterpret_cast<world::Clocks*>(the_clock()), BridgeTuning::wave_delay, kTimeUp, "execute"_id, guest::to_guest(b));
     }
     if (progress().activated[state]) return;
     progress().activated[state] = 1;
@@ -277,7 +279,7 @@ bool BridgeA::always(const Notice& n) {
         if (progress().taunt_timer) cancel(progress().taunt_timer);
         withdraw({"BridgeADLL_TimeUp", "BridgeADLL_HalfTime", "SpawnFirstWave", "TauntVO", "DoneWithCutscene", "BridgeADLL_HUDTimeUp", "BridgeADLL_SetLastActiveSpawn",
             "CallFirstIGCFunc", "CallSecondIGCFunc", "ConditionallyEnable"});
-        if (progress().explosions_scene) original::end_director(progress().explosions_scene.get());
+        if (progress().explosions_scene) xmn::zge::delete_director(reinterpret_cast<zge::Director*>(progress().explosions_scene.get()));
         progress().hero = {};
         progress().explosions_scene = {};
         return true;
@@ -455,13 +457,13 @@ void prepare_bombs(uint32_t again) {
         if (again && b.timer) cancel(b.timer);
         b.timer = 0;
         b.state = PlacedBomb::Gone;
-        if (again && b.scenes[0]) original::end_director(b.scenes[0].get());
+        if (again && b.scenes[0]) xmn::zge::delete_director(reinterpret_cast<zge::Director*>(b.scenes[0].get()));
         b.scenes[0] = keep(new_director(definition));
         b.scenes[0]->model = b.object->model();
         b.scenes[0]->is_kept = 1;
         b.scenes[0]->start();
         for (auto& scene : std::span(b.scenes).subspan(1)) {
-            if (again && scene) original::end_director(scene.get());
+            if (again && scene) xmn::zge::delete_director(reinterpret_cast<zge::Director*>(scene.get()));
             scene = {};
         }
     }
@@ -594,7 +596,7 @@ void BridgeB::bomb_placed(int32_t in) {
     } else call_later(1, "DisplayBombHint"_id);
     b.state = PlacedBomb::Active;
     const float fuse = FightTuning::fuse[in];
-    b.timer = original::after(the_clock(), float(x87(fuse) - float(FightTuning::almost[in])), "TimeUp"_id, "execute"_id, p.place);
+    b.timer = xmn::world::Clocks::add(reinterpret_cast<world::Clocks*>(the_clock()), float(x87(fuse) - float(FightTuning::almost[in])), "TimeUp"_id, "execute"_id, p.place);
     b.button->receive("Enable"_id);
     b.trigger->receive("Enable"_id);
     p.shown_timer = count_down(fuse, 0);
@@ -604,7 +606,7 @@ void BridgeB::time_up(int32_t in, uint32_t place) {
     auto& p = fight();
     PlacedBomb& b = p.bombs[place];
     if (b.state == PlacedBomb::Active) {
-        b.timer = original::after(the_clock(), FightTuning::almost[in], "TimeUp"_id, "execute"_id, place);
+        b.timer = xmn::world::Clocks::add(reinterpret_cast<world::Clocks*>(the_clock()), FightTuning::almost[in], "TimeUp"_id, "execute"_id, place);
         b.state = PlacedBomb::Almost;
         b.show_state();
     } else if (b.state == PlacedBomb::Almost) {

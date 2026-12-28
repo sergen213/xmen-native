@@ -1,3 +1,6 @@
+#include "world/level_things.h"
+#include "zge/director.h"
+#include "world/mission.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include <limits>
@@ -5,38 +8,38 @@
 
 namespace xmn::heroes {
 void Mission::provide(std::initializer_list<const char*> names) {
-    for (const char* const n : names) with_text(n, [&](const char* text) { original::provide_function(this, text, "execute"_id); });
+    for (const char* const n : names) with_text(n, [&](const char* text) { xmn::world::Mission::provide(reinterpret_cast<world::Mission*>(this), text, "execute"_id); });
 }
 void Mission::withdraw(std::initializer_list<const char*> names) {
-    for (const char* const n : names) with_text(n, [&](const char* text) { original::withdraw_function(this, text); });
+    for (const char* const n : names) with_text(n, [&](const char* text) { xmn::world::Mission::withdraw(reinterpret_cast<world::Mission*>(this), text); });
 }
-void Mission::listen_to_group(uint32_t group) { original::listen_to_group(this, group); }
-void Mission::ignore_group(uint32_t group) { original::ignore_group(this, group); }
-void Mission::listen_to_spawn(uint32_t spawn) { original::listen_to_spawn(this, spawn); }
-void Mission::ignore_spawn(uint32_t spawn) { original::ignore_spawn(this, spawn); }
-void Mission::listen_to_damage(uint32_t object) { original::listen_to_damage(this, object); }
-void Mission::listen_to_damage_of(uint32_t entity) { original::listen_to_damage_of(this, entity); }
-void Mission::ignore_damage(uint32_t object) { original::ignore_damage(this, object); }
+void Mission::listen_to_group(uint32_t group) { xmn::world::Mission::listen_to_group(reinterpret_cast<world::Mission*>(this), group); }
+void Mission::ignore_group(uint32_t group) { xmn::world::Mission::ignore_group(reinterpret_cast<world::Mission*>(this), group); }
+void Mission::listen_to_spawn(uint32_t spawn) { xmn::world::Mission::listen_to_spawn(reinterpret_cast<world::Mission*>(this), spawn); }
+void Mission::ignore_spawn(uint32_t spawn) { xmn::world::Mission::ignore_spawn(reinterpret_cast<world::Mission*>(this), spawn); }
+void Mission::listen_to_damage(uint32_t object) { xmn::world::Mission::listen_to_damage(reinterpret_cast<world::Mission*>(this), object); }
+void Mission::listen_to_damage_of(uint32_t entity) { xmn::world::Mission::listen_to_damage_of(reinterpret_cast<world::Mission*>(this), guest::ptr<void>(entity)); }
+void Mission::ignore_damage(uint32_t object) { xmn::world::Mission::ignore_damage(reinterpret_cast<world::Mission*>(this), object); }
 
 void play(uint32_t director) { original::play_director(director, 1, 0); }
 Ptr<Director> play_and_keep(uint32_t director) { return keep(original::play_director(director, 0, 0)); }
 void end(Ptr<Director>& kept) {
     if (!kept) return;
-    original::end_director(kept.get());
+    xmn::zge::delete_director(reinterpret_cast<zge::Director*>(kept.get()));
     kept = {};
 }
-uint32_t play_later(float seconds, uint32_t director) { return original::play_later(seconds, director, 0); }
-void call(uint32_t function) { original::call(function, 0); }
-uint32_t call_later(float seconds, uint32_t function, uint32_t argument) { return original::call_later(seconds, function, argument, 0); }
-uint32_t count_down(float seconds, uint32_t function) { return original::call_later(seconds, function, 0, 1); }
+uint32_t play_later(float seconds, uint32_t director) { return xmn::world::play_director_later(seconds, director, 0); }
+void call(uint32_t function) { xmn::world::execute(function, 0); }
+uint32_t call_later(float seconds, uint32_t function, uint32_t argument) { return xmn::world::execute_later(seconds, function, argument, 0); }
+uint32_t count_down(float seconds, uint32_t function) { return xmn::world::execute_later(seconds, function, 0, 1); }
 Clock* the_clock() { return original::clock(); }
-void ClockPointer::cancel(uint32_t timer) const { original::cancel(clock.get(), timer); }
+void ClockPointer::cancel(uint32_t timer) const { xmn::world::Clocks::stop(reinterpret_cast<world::Clocks*>(clock.get()), timer); }
 void ClockPointer::cancel_if_set(uint32_t& timer) const {
     if (!timer) return;
     cancel(timer);
     timer = 0;
 }
-void cancel(uint32_t timer) { original::cancel(the_clock(), timer); }
+void cancel(uint32_t timer) { xmn::world::Clocks::stop(reinterpret_cast<world::Clocks*>(the_clock()), timer); }
 void cancel_if_set(uint32_t& timer) {
     if (!timer) return;
     cancel(timer);
