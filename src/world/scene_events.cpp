@@ -1,8 +1,17 @@
 #include "world/scene_events.h"
 #include "world/cut_scene.h"
+#include "world/director_events.h"
 #include "world/event_attributes.h"
 #include "world/level_things.h"
 #include "world/objectives.h"
+#include "world/original_director_events.h"
+#include "zge/director.h"
+#include "zge/emitter.h"
+#include "zge/entity.h"
+#include "zge/geometry.h"
+#include "zge/graphic_object.h"
+#include "zge/light.h"
+#include "zge/scene.h"
 #include "zge/text.h"
 #include <algorithm>
 #include <bit>
@@ -283,17 +292,58 @@ void SendMessageEvent::fire(SendMessageEvent* e, addr scene) {
 static void switch_sound_of(SceneEvent* e, addr scene, uint32_t on) {
     if (const addr entity = old::object_of_scene(scene, e, 0)) port::virtual_call<void>(guest::ptr(entity), 8, on ? zge::name_hash(0, "ActivateSound") : zge::name_hash(0, "DeactivateSound"), 0);
 }
+constexpr uint32_t kEffectObject = 8;                  // a kind of scene object: an effect stands there, with its Effect at +0x70
+// ---- the engine's events "SetEmit" and "SetVisible" (zccDirectorSetEmitEvent, zccDirectorSetVisibleEvent) ----
+SetEmitEvent* SetEmitEvent::construct(SetEmitEvent* e, addr track, float frame, uint32_t name, uint32_t on) {
+    e->prepare(track, frame, name, kEngineTable);
+    e->on = on;
+    return e;
+}
+int set_emitters_of(zge::SceneObject* o, uint32_t on) {
+    zge::visit_children(o, {old::kSetEmittersOf}, guest::ptr(on));
+    if (o->kind() == zge::SceneObject::Emitter) {
+        auto* const emitter = static_cast<zge::Emitter*>(o->target.get());
+        zge::show_kind(static_cast<zge::EmitterKind*>(emitter->settings.get()), on);
+        if (on == 1) emitter->flags |= 2;
+    }
+    return 1;
+}
+void SetEmitEvent::set_emitters(SetEmitEvent* e, zge::Director* d) {
+    if (zge::SceneObject* const object = object_of(e, d)) set_emitters_of(object, e->on);
+}
+SetVisibleEvent* SetVisibleEvent::construct(SetVisibleEvent* e, addr track, float frame, uint32_t name, uint32_t on, uint32_t part) {
+    e->prepare(track, frame, name, kEngineTable);
+    e->on = on, e->part = part;
+    return e;
+}
+int hide_part(zge::GraphicObject* o, SetVisibleEvent* e) {
+    if (!o->geometry || o->geometry->part_name != e->part) return 1;
+    zge::visit_tree(o, {old::kSetVisible}, guest::ptr(e->on));
+    return 0;
+}
+void SetVisibleEvent::set_visibility(SetVisibleEvent* e, zge::Director* d) {
+    zge::SceneObject* const object = object_of(e, d);
+    if (!object) return;
+    if (object->kind() == zge::SceneObject::Light) {
+        zge::Light* const light = zge::light_of(object);
+        light->flags = static_cast<uint16_t>((light->flags & ~zge::Light::On) | (e->on & 1));
+    } else if (object->kind() == kEffectObject) {
+        if (const addr effect = guest::ref<addr>(guest::to_guest(object) + 0x70)) old::turn_effect(effect, static_cast<int>(e->on));
+    } else if (!e->part) zge::hide(object, e->on);          // sic: the state goes to what hides
+    else if (object->kind() == zge::SceneObject::Model)
+        zge::visit_tree(static_cast<zge::ModelInstance*>(object->target.get())->root(), {old::kHidePart}, e);
+}
 SetEmitEvent* SetEmitEvent::read(addr track, zge::XmlDocument* xml) {
     const uint32_t name = name_in(xml, "event");
     const float frame = number_in(xml, "frame");
     const uint32_t on = flag_in(xml, "state", 0);
     SetEmitEvent* const e = new_event<SetEmitEvent>();
-    old::construct_emit_event(e, track, frame, name, on);
+    construct(e, track, frame, name, on);
     e->table = kTable;
     return e;
 }
 void SetEmitEvent::fire(SetEmitEvent* e, addr scene) {
-    old::fire_emit_event(e, scene);
+    set_emitters(e, guest::ptr<zge::Director>(scene));
     switch_sound_of(e, scene, e->on);
 }
 SetVisibleEvent* SetVisibleEvent::read(addr track, zge::XmlDocument* xml) {
@@ -301,12 +351,12 @@ SetVisibleEvent* SetVisibleEvent::read(addr track, zge::XmlDocument* xml) {
     const float frame = number_in(xml, "frame");
     const uint32_t on = flag_in(xml, "state", 0), part = name_in(xml, "part");
     SetVisibleEvent* const e = new_event<SetVisibleEvent>();
-    old::construct_visible_event(e, track, frame, name, on, part);
+    construct(e, track, frame, name, on, part);
     e->table = kTable;
     return e;
 }
 void SetVisibleEvent::fire(SetVisibleEvent* e, addr scene) {
-    old::fire_visible_event(e, scene);
+    set_visibility(e, guest::ptr<zge::Director>(scene));
     if (const addr entity = old::object_of_scene(scene, e, 0); entity && !old::scene_runs())
         port::virtual_call<void>(guest::ptr(entity), 8, e->on ? zge::name_hash(0, "ActivateSound") : zge::name_hash(0, "DeactivateSound"), 0);
 }

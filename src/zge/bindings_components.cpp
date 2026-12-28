@@ -91,6 +91,7 @@ constexpr port::Binding kRegistry[] = {
     method<plain<&ComponentRegistry::make_for_level>>(0x41e130, "zge::ComponentRegistry.make_for_level"),
     method<plain<&ComponentRegistry::end_made>>(0x41e290, "zge::ComponentRegistry.end_made"),
     method<plain<&ComponentRegistry::end_all>>(0x41e300, "zge::ComponentRegistry.end_all"),
+    method<plain<&ComponentRegistry::cancel_end>>(0x41e080, "zge::ComponentRegistry.cancel_end"),
     function<&tell>(0x41e320, "zge::tell_component"),
 };
 } // namespace

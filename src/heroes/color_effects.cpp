@@ -1,17 +1,19 @@
 #include "heroes/color_effects.h"
 #include "heroes/original.h"
+#include "zge/camera.h"
+#include "zge/renderer.h"
 
 namespace xmn::heroes {
 using namespace original;
 namespace {
-uint32_t camera() { return skeleton(the_camera()->model()); }
+zge::Camera* camera() { return guest::ptr<zge::Camera>(skeleton(the_camera()->model())); }
 // What `f` does counts for the part of the picture that the effect has chosen.
 template <class F> void with_choice(const ColorEffect* e, F&& f) {
-    choose_drawing_section(camera(), e->drawing_section);
-    set_section_flag(camera(), e->section_flag);
+    zge::set_section(camera(), e->drawing_section);
+    zge::set_clears_depth(camera(), e->clears_depth);
     f();
-    choose_drawing_section(camera(), 0);
-    set_section_flag(camera(), 0);
+    zge::set_section(camera(), 0);
+    zge::set_clears_depth(camera(), 0);
 }
 template <class T> void append(PhysicsArray<Ptr<T>>* to, T* what) {
     if (uint32_t(to->count) == to->most()) grow_array(to, sizeof(Ptr<T>));
@@ -21,7 +23,7 @@ template <class T> void append(PhysicsArray<Ptr<T>>* to, T* what) {
 ColorEffect* ColorEffect::create() {
     table = kColorEffectTable;
     kind = Once;
-    runs = section_flag = drawing_section = 0;
+    runs = clears_depth = drawing_section = 0;
     name = next = usual_next = effect = 0;
     set = last_set = {};
     seconds = usual_seconds = time = blend_seconds = usual_blend_seconds = varies = 0;
@@ -105,7 +107,7 @@ void add_color_effect(const ColorEffectDefinition* d) {
     e->create();
     e->name = d->name;
     e->drawing_section = d->drawing_section;
-    e->section_flag = d->section_flag & 1;
+    e->clears_depth = d->clears_depth & 1;
     e->next = d->next;
     e->kind = ColorEffect::Kind(d->kind);
     e->seconds = d->seconds;

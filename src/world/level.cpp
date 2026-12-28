@@ -1,4 +1,5 @@
 #include "zge/cloth.h"
+#include "zge/physics_world.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
 #include "world/enemies.h"
@@ -357,7 +358,7 @@ void Level::open(Level* l) {
     show_loading_step();
     old::give_geometries();
     create_proxy_listener();
-    old::create_physics(old::kChooseCollisions);
+    zge::create_physics_world(old::kChooseCollisions);
     show_loading_step();
     {
         Local<Path> path;
@@ -452,7 +453,7 @@ void Level::close(Level* l) {
     zge::close_picture_set(guest::ptr<zge::PictureSet>(l->textures[0]));
     for (addr& t : l->textures) t = 0;
     zge::forget_cloth_descriptions();
-    old::destroy_physics();
+    zge::destroy_physics_world();
     destroy_definitions();
     if (old::hero_kind() == kNightcrawler) old::end_grab_targets();
     old::close_animation_libraries();

@@ -5,6 +5,7 @@
 #include "menus/sidecar_behavior.h"
 #include "world/base.h"
 #include "zge/random.h"
+#include "zge/shapes.h"
 #include "zge/text.h"
 #include <algorithm>
 #include <cmath>
@@ -284,7 +285,7 @@ void RenderContext::draw_quad(const Area& a, const float (*places)[2], addr mate
         m[3][0] += p.x;
         m[3][1] += p.y;
     }
-    original::draw_quads(0x2000002, &room->shape, 1, reinterpret_cast<const zge::Matrix*>(&room->to_pixels));
+    zge::draw_quads(reinterpret_cast<const zge::Matrix*>(&room->to_pixels), zge::WithoutDepth | zge::Blended, reinterpret_cast<zge::QuadShape*>(&room->shape), 1);
 }
 void RenderContext::fill(float left, float top, float right, float bottom) {
     static constexpr float kPlaces[4][2] = {{1, 0}, {0, 0}, {0, 1}, {1, 1}};

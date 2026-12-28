@@ -3,12 +3,10 @@
 #include <cstring>
 
 namespace xmn::sounds {
-namespace {
-void limit_to_box(float* v, const zge::Vector& size) {     // outside it becomes the nearest side
+void limit_to_box(float* to, const float* v, const zge::Vector* size) {
     constexpr float kNearZero = 9.99999975e-06f;
-    const float half[] = {size.x, size.y, size.z};
-    for (uint32_t i = 0; i < 3; ++i) if (!(half[i] > std::fabs(v[i]))) v[i] = float(v[i] > kNearZero ? 1 : -kNearZero > v[i] ? -1 : 0) * half[i];
-}
+    const float half[] = {size->x, size->y, size->z};
+    for (uint32_t i = 0; i < 3; ++i) to[i] = half[i] > std::fabs(v[i]) ? v[i] : float(v[i] > kNearZero ? 1 : -kNearZero > v[i] ? -1 : 0) * half[i];
 }
 void Zone::construct(const zge::Vector* size_, const zge::Matrix* axes_, uint32_t kind_) {
     constexpr float kSame = 0.0199999996f;                 // smaller parts of an axis do not count
@@ -68,13 +66,13 @@ void Zone::closest(Place* p) const {
         const float x = p->x - c.x, y = p->y - c.y, z = p->z - c.z;
         const auto& [r, u, f, w] = axes.row;
         float v[3] = {r.z * z + r.y * y + r.x * x, u.z * z + u.y * y + u.x * x, f.z * z + f.y * y + f.x * x};
-        limit_to_box(v, size);
+        limit_to_box(v, v, &size);
         *p = {f.x * v[2] + u.x * v[1] + r.x * v[0] + c.x, f.y * v[2] + u.y * v[1] + r.y * v[0] + c.y, f.z * v[2] + u.z * v[1] + r.z * v[0] + c.z};
         return;
     }
     case UprightBox: {
         float v[3] = {p->x - c.x, p->y - c.y, p->z - c.z};
-        limit_to_box(v, size);
+        limit_to_box(v, v, &size);
         *p = {c.x + v[0], v[1] + c.y, v[2] + c.z};
         return;
     }

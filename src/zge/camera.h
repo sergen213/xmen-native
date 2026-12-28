@@ -15,12 +15,22 @@ struct ViewVolume {                                     // what a camera sees
     Vector corners[8];                                  // of the near face, then of the far one: (-x, -y), (x, -y), (x, y), (-x, y)
 };
 static_assert(sizeof(ViewVolume) == 0xf0);
-struct Mirror {                                         // an entry of the chunk "SDRD" that a camera sees the level in; only what it reads
-    uint32_t unknown_00[8];
+struct GraphicObject;
+struct Mirror {                                         // one of 32, made by the chunk "SDRD", that a camera can see the level in
+    uint32_t unknown_00;
+    uint32_t name;                                      // of the object it sits on, 0: none
+    uint8_t group, rate, countdown, unknown_0b;         // countdown: 1 it is due; low four bits of rate: where it starts again
+    uint32_t unknown_0c;
+    uint32_t flags;                                     // bits 0 to 4: its number, 6: passed on to who is visited, 7: taken
+    uint32_t unknown_14[3];
     Vector place;                                       // +20
-    uint32_t unknown_30[4];
+    Vector offset;                                      // from the object
     Quaternion turn;                                    // +40, of the plane, which faces -y without it
+    uint32_t unknown_50[12];
+    Ptr<GraphicObject> object;                          // +80, found at the first visit
+    uint32_t unknown_84[3];
 };
+static_assert(sizeof(Mirror) == 0x90);
 struct Camera {
     enum Kind : uint32_t { World = 0, Target = 1, Main = 2 };
     enum Flag : uint32_t { Draws = 1, WithPictures = 4, Moved = 0x80, NewLens = 0x100, NewFog = 0x200 };
@@ -72,7 +82,7 @@ struct Camera {
     Ptr<RenderPicture> composed_picture;                // +728, as large as the screen
     Ptr<DepthPicture> shadow_depth;                     // +72c
     // smaller_picture: as large as pictures[1]. unfilled_picture: as large as the depth buffer that draws; shrink_into_shadow_picture()
-    // reads it, and nothing that draws into it was found.
+    // reads it, and nothing that draws into it was found. While draw_shadows() runs, scene_picture holds its mask.
     Ptr<RenderPicture> shadow_picture, smaller_picture, unfilled_picture;
     uint32_t shadow_width, shadow_height;               // +73c
     uint32_t clears_depth[3];                           // +744, by section, while its bloom is set: its objects then wait for the last list
@@ -123,7 +133,7 @@ void create_screen_pictures(Camera*);                   // the two as large as t
 void create_bloom_pictures(Camera*);                    // the four of the bloom, each half as large, and one more of the second size
 void create_shadow_pictures(Camera*);                   // of the camera of the world; the others have none
 void copy_picture_for_effects();                        // of the camera that draws: what is drawn so far, for those who read it back
-void shrink_into_shadow_picture();                      // of the camera that draws: its unfilled picture, small, for what glows
+void shrink_into_shadow_picture();                      // of the camera that draws: its unfilled picture, small, for shadows and what glows
 int forget_sections_of_world_cameras();                 // what comes in the depths of their pictures. Always 1
 int begin_camera_picture(Camera*);                      // hands the device all of it; 0: the device cannot begin
 } // namespace xmn::zge

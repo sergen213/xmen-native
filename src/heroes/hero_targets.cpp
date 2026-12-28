@@ -15,7 +15,7 @@ Entity* entity_at(Collidable* c) { return guest::ptr<Entity>(entity_of(c)); }
 // Whatever has physical properties of its own can say that Iceman flies through it.
 bool stops_iceman(addr body) {
     constexpr uint32_t kStopsIceman = 4;
-    const uint32_t properties = properties_of_group(group_of_body(body));
+    const uint32_t properties = properties_of_group(object_behind(body));
     return !properties || zge::has_property(properties, 1, kStopsIceman);
 }
 Collidable* outermost(Collidable* c) {
@@ -45,7 +45,7 @@ void add_ray_hit(NearestHit* collector, Collidable* c, const RayHit* hit) {
 }
 void find_ledge(void*, LedgeQuery* q) {
     constexpr uint32_t kGrinding = 0xd, kLedge = 5;
-    const uint32_t about = properties_of_shape(user_data_of(q->other.get()));
+    const uint32_t about = properties_of_shape(object_behind(q->other.get()));
     if (!about) return;
     const uint32_t properties = guest::ref<uint32_t>(about + 0x67); // not aligned in the file
     if (!properties) return;

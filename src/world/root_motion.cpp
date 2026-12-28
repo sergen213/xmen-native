@@ -1,3 +1,4 @@
+#include "zge/library_math.h"
 #include "world/root_motion.h"
 #include "world/game_state.h"
 #include "zge/text.h"
@@ -51,7 +52,7 @@ void RootMotion::step(addr model, uint32_t, uint32_t run, float time, RootMotion
         old::sample_turn(r, now(), &*sample);
         if (r->turn_is_there) {
             Local<Vec> before, change, axes;
-            old::conjugate(&*before, &r->turn);
+            xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*before), reinterpret_cast<const zge::Quaternion*>(&r->turn));
             old::multiply_rotations(&*change, &*before, &*sample);
             r->turn = *sample;
             old::rotation_of(&*axes, r->axes.get());
@@ -68,7 +69,7 @@ void RootMotion::step(addr model, uint32_t, uint32_t run, float time, RootMotion
             if (r->turns) {
                 old::sample_turn(r, now(), &*sample);
                 if (r->turn_is_there) {
-                    old::conjugate(&*sample, &*sample);
+                    xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*sample), reinterpret_cast<const zge::Quaternion*>(&*sample));
                     old::rotate_by(&way, &*sample, &way);
                 }
             }
@@ -124,7 +125,7 @@ uint32_t side_of(const Vec* from, const Matrix* axes, const Vec* place, float mo
     if (const x87 length = root(dot_zyx(way, way)); length <= 0) {
         Local<Vec> ones;
         *ones = {1, 1, 1, 1};
-        old::normalized_ones(&*towards, &*ones);
+        xmn::zge::normalize(reinterpret_cast<zge::Vector*>(&*towards), reinterpret_cast<const zge::Vector*>(&*ones));
     } else {
         const x87 factor = 1 / length;
         *towards = {float(factor * way.x), float(factor * way.y), float(factor * way.z), 0};

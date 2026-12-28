@@ -192,6 +192,7 @@ constexpr port::Binding kAttack[] = {
     method<&MeleeAttackAction::event>(0x52fd00, "world::MeleeAttackAction::event"),
     method<&MeleeAttackAction::may_hit>(0x52fb30, "world::MeleeAttackAction::may_hit"),
     method<&MeleeAttackAction::has_hit>(0x52fa70, "world::MeleeAttackAction::has_hit"),
+    method<&end_event>(0x468fe0, "world::end_event"),
 };
 constexpr port::Binding kMoving[] = {
     function<&follow_target>(0x531320, "world::follow_target"),

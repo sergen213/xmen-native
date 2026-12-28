@@ -53,6 +53,7 @@ struct Script : TreeNode {                              // key: hash of the name
     uint32_t unknown_8c;
 };
 static_assert(sizeof(ScriptLibrary) == 0x2c && sizeof(Script) == 0x90);
+Script* find_script_in(const ScriptLibrary*, uint32_t name);   // 0 if the library has none of this name
 struct ScriptTrigger : TreeNode { uint32_t unknown_14, users, unknown_1c; };
 
 struct RunningAction { addr table; Link link; };        // begun by an action, goes on over several frames

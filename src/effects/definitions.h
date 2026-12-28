@@ -24,6 +24,10 @@ struct FunctionDefinition {
     int32_t users;
     uint16_t flags, unknown_2a;                            // 28
     void hold() { ++users; }
+    // The base of all of them: from 0 to 1 once a second, found by name while somebody uses it. The lifetime is left as it was.
+    static FunctionDefinition* construct(FunctionDefinition*, uint32_t name);
+    static void destruct(FunctionDefinition*);
+    static FunctionDefinition* find(uint32_t name);        // 0: none that is in use
 };
 static_assert(sizeof(FunctionDefinition) == 0x2c);
 struct AdsrDefinition : FunctionDefinition { float fades_in, fades_out; };
@@ -36,6 +40,7 @@ static_assert(sizeof(AdsrDefinition) == 0x34 && sizeof(PerlinDefinition) == 0x34
 struct MovedNumber : zge::Link {                           // a number of an element that a function moves
     Ptr<const FunctionDefinition> function;
     uint32_t key, type;                                    // names of the number and of its type
+    static MovedNumber* construct(MovedNumber*, const FunctionDefinition*, uint32_t key, uint32_t type); // its link is left alone
     static MovedNumber* make(const FunctionDefinition*, const char* key, const char* type);
 };
 static_assert(sizeof(MovedNumber) == 0x14);

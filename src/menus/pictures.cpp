@@ -1,5 +1,6 @@
 #include "menus/pictures.h"
 #include "menus/original.h"
+#include "zge/shapes.h"
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
@@ -12,7 +13,9 @@ struct Picture {                                            // on the stack of t
     Vertex vertices[Corners];
     Shape<4> quad;
 };
-void draw(const Picture& p) { original::draw_quads(kBlended, &p.quad, 1, &p.matrix); }
+void draw(const Picture& p) { // the drawing fills in a missing material and the fourth column of the matrix
+    zge::draw_quads(reinterpret_cast<const zge::Matrix*>(&p.matrix), kBlended, reinterpret_cast<zge::QuadShape*>(const_cast<Shape<4>*>(&p.quad)), 1);
+}
 void connect(Picture& p) {
     constexpr Corner kOrder[] = {LowerLeft, LowerRight, UpperRight, UpperLeft};
     for (uint32_t i = 0; i < 4; ++i) p.quad.corners[i] = {guest::to_guest(&p.vertices[kOrder[i]])};
@@ -226,11 +229,11 @@ void PieTimer::draw(const zge::Vector* at) {
     }
     menus::draw(disk);
     if (time.value > 0) {
-        for (int32_t i = 0; i < kQuarters; ++i) if (quarters[i].is_there) original::draw_triangles(&disk.matrix, kBlended, &p->quarters[i], 1);
+        for (int32_t i = 0; i < kQuarters; ++i) if (quarters[i].is_there) zge::draw_triangles(reinterpret_cast<const zge::Matrix*>(&disk.matrix), kBlended, reinterpret_cast<zge::TriangleShape*>(&p->quarters[i]), 1);
         p->hand = at_place(0, -1);
         p->hand.colour = inner_colour.Slot::colour();
         p->line = {filled, {{guest::to_guest(&p->centre)}, {guest::to_guest(&p->hand)}}};
-        original::draw_lines(&disk.matrix, kBlended, &p->line, 1);
+        zge::draw_lines(reinterpret_cast<const zge::Matrix*>(&disk.matrix), kBlended, reinterpret_cast<zge::LineShape*>(&p->line), 1);
     }
     Component::draw(at);
 }

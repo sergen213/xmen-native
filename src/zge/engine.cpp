@@ -64,7 +64,7 @@ int end_engine() {
     if (!ref<uint32_t>(original::kEngineOn)) return 1;
     if (!end_libraries()) return 0;
     ref<uint32_t>(original::kLevelsReady) = 0;
-    if (!original::end_scene_objects() || !original::end_models() || !original::end_menus() || !end_renderer()) return 0;
+    if (!original::end_scene_objects() || !end_dormant_effect() || !original::end_menus() || !end_renderer()) return 0;
     if (ref<uint32_t>(original::kPacksReady)) {
         destroy(ptr<Pool>(ref<addr>(original::kPackPool)));
         ref<uint32_t>(original::kPacksReady) = 0;
@@ -119,7 +119,7 @@ int run_engine(float seconds) {
 }
 void forget_scene() {
     release_spare_particles();
-    original::forget_models();
+    forget_dormant_effect();
     original::forget_named();
 }
 uint32_t loading_picture_shown() { return ref<uint32_t>(original::kEngineFlags) >> 2 & 1; }

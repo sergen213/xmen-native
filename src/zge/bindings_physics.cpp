@@ -2,8 +2,10 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/bodies.h"
+#include "zge/physics_world.h"
 #include "zge/poses.h"
 #include "zge/ragdoll.h"
+#include "zge/shape_phantom.h"
 #include "zge/shape_file.h"
 
 namespace xmn::zge {
@@ -28,6 +30,14 @@ int read_body_set(ChunkReader*, OuterReading*);
 int read_named_body_set(ChunkReader*, void*);
 Vector* place_in_model_at(const ModelPart*, Vector*);
 void delete_bones(Skeleton*);
+namespace {
+uint32_t may_be_ragdoll_of(const SceneObject* o) { return may_be_ragdoll(o); }
+// The original hands the places over as the arrays that hold them.
+void bone_places_of(const Ragdoll* r, const Ptr<BonePlace>* to, uint32_t space) { r->bone_places(to->get(), space); }
+void body_pose_of(const Ragdoll* r, const Ptr<BonePlace>* to) { r->body_pose(to->get()); }
+void model_pose_of(const Ragdoll* r, const Ptr<BonePlace>* to) { r->model_pose(to->get()); }
+void start_pose_of(const Ragdoll* r, const Ptr<ModelPart>* parts, const Matrix* places, const Ptr<BonePlace>* to, BonePlace* root) { r->start_pose(parts, places, to->get(), root); }
+} // namespace
 void add_active(Ragdoll*);
 void remove_active(Ragdoll*);
 PhysicsArray<Ptr<RigidBody>>* ragdoll_bodies(const Ragdoll*);
@@ -112,6 +122,12 @@ constexpr port::Binding kShapeReaders[] = {
 };
 constexpr port::Binding kRagdoll[] = {
     function<&bone_matrix>(0x45b370, "zge::bone_matrix"),
+    function<&collect_bone_name>(0x469060, "zge::collect_bone_name"),
+    registers<&may_be_ragdoll_of, At::Eax, At::Ecx>(0x469350, "zge::may_be_ragdoll"),
+    registers_std<&bone_places_of, At::None, At::Edi>(0x46a4d0, "zge::Ragdoll.bone_places"),
+    registers_std<&start_pose_of, At::None, At::Edi>(0x46a600, "zge::Ragdoll.start_pose"),
+    registers_std<&body_pose_of, At::None, At::Eax>(0x46a870, "zge::Ragdoll.body_pose"),
+    registers_std<&model_pose_of, At::None, At::Eax>(0x46ac50, "zge::Ragdoll.model_pose"),
     method<plain<&Ragdoll::create>>(0x4690b0, "zge::Ragdoll.create"),
     method<plain<&Ragdoll::destroy>>(0x469120, "zge::Ragdoll.destroy"),
     registers<&delete_bones, At::None, At::Esi>(0x469170, "zge::delete_bones"),
@@ -196,12 +212,49 @@ constexpr port::Binding kPoses[] = {
     function<&keep_places>(0x6d1fb0, "zge::keep_places"),
     function<&find_chain>(0x6d2150, "zge::find_chain"),
 };
+constexpr port::Binding kPhysicsWorld[] = {
+    function<&start_physics>(0x41d270, "zge::start_physics"),
+    function<&end_physics>(0x41d3f0, "zge::end_physics"),
+    function<&go_on_with_physics>(0x41d440, "zge::go_on_with_physics"),
+    function<&stop_physics>(0x41d450, "zge::stop_physics"),
+    function<&physics_runs>(0x41d460, "zge::physics_runs"),
+    function<&step_physics>(0x41d470, "zge::step_physics"),
+    function<&create_physics_world>(0x41d5a0, "zge::create_physics_world"),
+    function<&destroy_physics_world>(0x41d770, "zge::destroy_physics_world"),
+    function<&physics_world>(0x41d7e0, "zge::physics_world"),
+    function<&is_inside_world>(0x41d7f0, "zge::is_inside_world"),
+    function<&collision_filter>(0x41d840, "zge::collision_filter"),
+    function<&set_error_reporter>(0x41d850, "zge::set_error_reporter"),
+    function<&copy_to_physics>(0x41d8a0, "zge::copy_to_physics"),
+    method<&flag_of>(0x41d8f0, "zge::flag_of"),
+    function<&memory_of_physics>(0x41d900, "zge::memory_of_physics"),
+    method<&property_of>(0x41e340, "zge::property_of"),
+    function<&body_of_collidable>(0x41e3d0, "zge::body_of_collidable"),
+    method<&set_data>(0x41e410, "zge::set_data"),
+    function<&destroy_body_of>(0x41e420, "zge::destroy_body_of"),
+    function<&owner_of_body>(0x41e450, "zge::owner_of_body"),
+    function<&object_behind>(0x41e490, "zge::object_behind"),
+    function<&object_behind_body>(0x41e4d0, "zge::object_behind_body"),
+    function<&entity_behind>(0x41e4f0, "zge::entity_behind"),
+    function<&entity_behind_body>(0x41e530, "zge::entity_behind_body"),
+    method<&set_flag>(0x41e560, "zge::set_flag"),
+};
 constexpr port::Binding kPhysicsMemory[] = {
     method<plain<&PhysicsMemory::set_pile>>(0x6d2210, "zge::PhysicsMemory::set_pile"),
     method<plain<&PhysicsMemory::construct>>(0x6d2280, "zge::PhysicsMemory::construct"),
     function<&reserve_array>(0x6d23c0, "zge::reserve_array"),
     function<&grow_array>(0x6d2430, "zge::grow_array"),
+    registers<&FreeListMemory::size_index, At::Eax, At::Eax>(0x4635b0, "zge::FreeListMemory::size_index"),
+    registers<&FreeListMemory::size_of_index, At::Eax, At::Eax>(0x4636e0, "zge::FreeListMemory::size_of_index"),
+    method<plain<&FreeListMemory::destroy>>(0x4637f0, "zge::FreeListMemory::destroy"),
+    method<plain<&FreeListMemory::destruct>>(0x463810, "zge::FreeListMemory::destruct"),
+    method<plain<&FreeListMemory::allocate>>(0x4639c0, "zge::FreeListMemory::allocate"),
+    method<plain<&FreeListMemory::release>>(0x463a90, "zge::FreeListMemory::release"),
+    method<plain<&FreeListMemory::allocate_chunk>>(0x463ba0, "zge::FreeListMemory::allocate_chunk"),
+    method<plain<&FreeListMemory::release_chunk>>(0x463bb0, "zge::FreeListMemory::release_chunk"),
+    method<plain<&EntityShapePhantom::create>>(0x463550, "zge::EntityShapePhantom::create"),
+    method<plain<&EntityShapePhantom::destroy>>(0x463580, "zge::EntityShapePhantom::destroy"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> physics_bindings() { return {kRagdoll, kPoses, kRotations, kPhysicsMemory, kSingleBodies, kMatrices, kBodySets, kShapeReaders}; }
+std::vector<std::span<const port::Binding>> physics_bindings() { return {kRagdoll, kPoses, kRotations, kPhysicsMemory, kPhysicsWorld, kSingleBodies, kMatrices, kBodySets, kShapeReaders}; }
 } // namespace xmn::zge

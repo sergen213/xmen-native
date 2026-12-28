@@ -1,3 +1,4 @@
+#include "zge/library_math.h"
 #include "world/geometry.h"
 
 namespace xmn::world {
@@ -6,7 +7,7 @@ x87 normalize(Vec& v, x87 length) {
     if (length <= 0) {
         Local<Vec> to, ones;
         *ones = {1, 1, 1, 1};
-        length = original::normalized_ones(&*to, &*ones);
+        length = xmn::zge::normalize(reinterpret_cast<zge::Vector*>(&*to), reinterpret_cast<const zge::Vector*>(&*ones));
         v.x = to->x, v.y = to->y, v.z = to->z;
         return length;
     }
