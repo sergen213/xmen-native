@@ -42,7 +42,7 @@ struct Mesh {
     addr positions;
     addr parts_5f[3];
     addr drawable;                                       // XBoxMesh
-    addr unknown_6f;
+    addr shadow_volume;                                  // Drawable of its edges, made at the first shadow
 } __attribute__((packed));
 static_assert(sizeof(Mesh) == 0x73);
 struct MeshUse { uint16_t users; float distance; addr mesh; } __attribute__((packed));
@@ -70,7 +70,7 @@ struct Geometry {                                        // TGEO
     float box[8];
     uint32_t id;
     char name[32];
-    uint32_t id_54, id_58, unknown_5c;
+    uint32_t id_54, part_name, unknown_5c;
 } __attribute__((packed));
 static_assert(sizeof(Geometry) == 0x60);
 
@@ -103,4 +103,6 @@ Buffer* read_buffer(ChunkReader*);                       // a name, then one row
 Pool* mesh_uses();
 Pool* meshes();
 Pool* details();
+void start_pictures();                                  // the buffers that all geometry draws through
+void end_pictures();
 } // namespace xmn::zge

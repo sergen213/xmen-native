@@ -7,9 +7,9 @@ namespace xmn::zge {
 struct Matrix;
 struct Vector;
 namespace device {
-enum State : uint32_t { ZEnable = 7, FillMode = 8, ZWrite = 14, AlphaTest = 15, SourceBlend = 19, TargetBlend = 20, CullMode = 22, ZFunction = 23, AlphaReference = 24, AlphaFunction = 25, AlphaBlend = 27, FogEnable = 28, SpecularEnable = 29, StencilEnable = 52, StencilFail, StencilZFail, StencilPass, StencilFunction, StencilReference, StencilMask, ColourWrite = 168, BlendOperation = 171, BlendFactor = 193, DepthBias = 195 };
-enum Compare : uint32_t { Less = 2, Greater = 5, GreaterOrEqual = 7, NotEqual = 6, Always = 8 };
-enum Blend : uint32_t { One = 2, SourceAlpha = 5, InverseSourceAlpha = 6, Factor = 14, InverseFactor = 15 };
+enum State : uint32_t { ZEnable = 7, FillMode = 8, ZWrite = 14, AlphaTest = 15, SourceBlend = 19, TargetBlend = 20, CullMode = 22, ZFunction = 23, AlphaReference = 24, AlphaFunction = 25, AlphaBlend = 27, FogEnable = 28, SpecularEnable = 29, StencilEnable = 52, StencilFail, StencilZFail, StencilPass, StencilFunction, StencilReference, StencilMask, StencilWriteMask, ColourWrite = 168, BlendOperation = 171, BlendFactor = 193, DepthBias = 195 };
+enum Compare : uint32_t { Less = 2, Equal = 3, Greater = 5, GreaterOrEqual = 7, NotEqual = 6, Always = 8 };
+enum Blend : uint32_t { Zero = 1, One = 2, SourceAlpha = 5, InverseSourceAlpha = 6, Factor = 14, InverseFactor = 15 };
 enum Stage : uint32_t { ColourOperation = 1, ColourArgument1, ColourArgument2, AlphaOperation, AlphaArgument1, AlphaArgument2 };
 enum Sampler : uint32_t { AddressU = 1, AddressV, AddressW, MagnifyFilter = 5, MinifyFilter, MipFilter, MipBias };
 enum Target : uint32_t { Colour = 1, Depth = 2, Stencil = 4 };

@@ -1,6 +1,7 @@
 #include "heroes/nav_marker.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
+#include "zge/shapes.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -113,6 +114,6 @@ void NavMarker::draw() {
         put_on_screen(view, &p, &p.place);
     }
     constexpr uint32_t kPlain = 0x2000000;
-    draw_triangles(kPlain, &t, 1, 0);
+    zge::draw_triangles(nullptr, kPlain, reinterpret_cast<zge::TriangleShape*>(&t), 1);
 }
 } // namespace xmn::heroes

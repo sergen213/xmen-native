@@ -1,3 +1,6 @@
+#include "zge/scene_view.h"
+#include "effects/containers.h"
+#include "effects/effect.h"
 #include "effects/parts.h"
 #include "effects/definitions.h"
 #include "effects/original.h"
@@ -7,7 +10,7 @@ namespace xmn::effects {
 namespace old = original;
 namespace {
 template <class T> T* give_back(T* part, uint32_t how, zge::ClassPool& pool) {
-    old::end_part(part);
+    xmn::effects::destruct_part(part);
     if (how & 1) {
         *reinterpret_cast<zge::AnyPtr*>(part) = pool.unused;
         pool.unused = {guest::to_guest(part)};
@@ -19,8 +22,8 @@ constexpr uint32_t kGetMatrix = 12, kPlaceNow = 16, kLetGo = 18, kPlaceGiver = 2
 TransformPart* TransformPart::release(TransformPart* p, uint32_t how) { return give_back(p, how, *old::transform_parts); }
 GroupPart* GroupPart::release(GroupPart* p, uint32_t how) { return give_back(p, how, *old::group_parts); }
 TargetPart* TargetPart::release(TargetPart* p, uint32_t how) {
-    old::end_part(p);
-    if (how & 1) old::free_part(p);
+    xmn::effects::destruct_part(p);
+    if (how & 1) xmn::effects::release_part_memory(p);
     return p;
 }
 
@@ -44,7 +47,7 @@ void TransformPart::look_for_view(TransformPart* p) {
         const heroes::StackObject<Vector> ball;
         p->element->get_place(ball.get());
         ball->w = p->definition->reach;
-        outside = old::compare_with_view(camera, ball.get()) == 1;
+        outside = xmn::zge::sphere_in_view(camera, ball.get()) == 1;
     }
     p->is_out_of_view = outside;
 }

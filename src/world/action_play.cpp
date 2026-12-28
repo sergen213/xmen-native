@@ -1,5 +1,7 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
+#include "zge/scene.h"
 #include "world/level_things.h"
+#include "world/ai_task.h"
 #include "world/entity_life.h"
 #include "world/actions.h"
 #include "world/definitions.h"
@@ -20,7 +22,7 @@ void send_event(AIEntity* entity, addr table) {
     Local<Event> e;
     e->table = table;
     runner_event(entity->tasks.get(), entity, &*e);
-    original::destruct_event(&*e);
+    end_event(reinterpret_cast<Event*>(&*e));
 }
 // Visual effect that has a name.
 struct Effect {
@@ -332,7 +334,7 @@ int SpawnAction::update(SpawnAction* self, AIEntity* entity, float dt) {
         return 0;
     }
     if (!self->shown) {
-        original::set_visible(entity->model(), 1);
+        xmn::zge::hide(guest::ptr<zge::SceneObject>(entity->model()), 1);
         self->shown = 1;
     }
     return count_down(self->time, dt) <= 0;
@@ -514,9 +516,9 @@ void TeleportAction::leave(TeleportAction* self, AIEntity* entity) {
             original::hold_effect(&self->trail, original::effect_of_name(name_hash(name_hash(guest::ref<uint32_t>(trail + 0x10), text::kDot), figure)));
         }
     }
-    if (self->trail) original::pause_effect(self->trail, 0);
+    if (self->trail) original::turn_effect(self->trail, 0);
     self->away = 1;
-    original::set_visible(entity->model(), 0);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(entity->model()), 0);
     original::hide_parts(entity->model());
     entity->show(0);
 }
@@ -524,11 +526,11 @@ void TeleportAction::arrive(TeleportAction* self, AIEntity* entity) {
     if (self->near_target && !occupy_place(entity, &self->to, self->place)) self->data->status = Status::Failed;
     entity->show(1);
     if (self->smoke) original::end_effect(self->smoke);
-    if (self->trail) original::pause_effect(self->trail, 1);
+    if (self->trail) original::turn_effect(self->trail, 1);
     entity->set_nearby_position(&self->to);
     entity->set_position(&self->to);
     face_target(entity, 1);
-    original::set_visible(entity->model(), 1);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(entity->model()), 1);
     original::show_parts(entity->model());
     teleport_sound(entity, name_hash(0, "TeleportEnd"));
 }

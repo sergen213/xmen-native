@@ -1,4 +1,5 @@
 #include "world/destructible.h"
+#include "zge/physics_world.h"
 #include "world/original.h"
 #include "zge/frame.h"
 #include "zge/original.h"
@@ -13,7 +14,7 @@ namespace old = original;
 addr body_of(Dynamic* d) { return guest::to_guest(zge::brain_of(d->entity())); }
 addr object_of(Dynamic* d) { return guest::to_guest(d->entity()->object()); }
 void enter_world(Dynamic* d, addr body) {
-    old::add_body(old::physics_world(), body, 1);
+    old::add_body(zge::physics_world(), body, 1);
     d->state |= Dynamic::InWorld;
 }
 }
@@ -46,7 +47,7 @@ Dynamic* Dynamic::construct(Dynamic* d, const char* name, const void* source) {
 Dynamic* Dynamic::create(const char* name, const void* source) { return construct(guest::ptr<Dynamic>(old::allocate(sizeof(Dynamic))), name, source); }
 void Dynamic::destruct(Dynamic* d) {
     d->table = old::kDynamicTable;
-    old::delete_body_owner(object_of(d));
+    zge::destroy_body_of(d->entity()->object());
     destruct_anim_object(d);
 }
 Dynamic* Dynamic::destroy(Dynamic* d, uint32_t with_memory) {

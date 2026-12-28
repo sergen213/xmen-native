@@ -1,3 +1,7 @@
+#include "world/sound_slot.h"
+#include "zge/bodies.h"
+#include "zge/animation_player.h"
+#include "zge/scene.h"
 #include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/weapons.h"
@@ -75,16 +79,16 @@ int meeting_place(Vec* to, const Vec* from, float speed, const Vec* target, cons
 }
 void construct_sound(SoundSource* s) {
     const addr sound = guest::to_guest(s);
-    original::construct_sound_slot(sound);
-    original::construct_sound_slot(sound + 8);
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(sound));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(sound + 8));
     s->since = -1;
     s->flags &= ~1;
     guest::ref<uint8_t>(sound + 0x10) &= ~1;
 }
 void destruct_sound(SoundSource* s) {
     const addr sound = guest::to_guest(s);
-    original::destruct_sound_slot(sound + 8);
-    original::destruct_sound_slot(sound);
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(sound + 8));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(sound));
 }
 void switch_sound(SoundSource* s, const WeaponSounds* sounds, AIEntity* owner, uint32_t on) {
     if (!sounds->shot) return;
@@ -149,8 +153,8 @@ void attach_gun(ProjectileWeapon* w, AIEntity* owner) {
         w->bone = original::find_bone(w->skeleton, w->bone_name);
         w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
         w->instance = mesh_of_model(guest::ptr<zge::SceneObject>(w->figure));
-        original::set_visible(w->figure, 1);
-        if (w->instance) original::prepare_instance(w->instance, 0, 1);
+        xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), 1);
+        if (w->instance) xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(w->instance), 0, 1);
         original::attach_figure(w->figure, owner->model(), w->bone);
         original::move_figure(w->figure, &original::nowhere());
         Local<Vec> turn;
@@ -175,14 +179,14 @@ void attach_gun(ProjectileWeapon* w, AIEntity* owner) {
 }
 void detach_gun(ProjectileWeapon* w) {
     if (!w->figure) return;
-    original::stop_animations(w->figure);
-    original::destroy_figure(w->figure, 0xffff);
+    xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(w->figure));
+    xmn::zge::destroy_tree(guest::ptr<zge::SceneObject>(w->figure), 0xffff);
     w->figure = 0;
 }
 void show_gun_figure(ProjectileWeapon* w, uint32_t on) {
     if (w->shown == on) return;
     w->shown = on;
-    if (w->figure) original::set_visible(w->figure, on);
+    if (w->figure) xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), on);
     if (w->instance) original::show_instance(w->instance, on, 1);
     if (!on) w->state = ProjectileWeapon::Hidden;
     else if (w->state == ProjectileWeapon::Hidden) w->state = ProjectileWeapon::Ready;

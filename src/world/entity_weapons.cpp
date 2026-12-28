@@ -72,7 +72,7 @@ void change_weapon_effects(AIEntity* entity, uint8_t shown) {
         call<void>(player, 3, 0);
     });
 }
-void light_weapon(AIEntity*, uint32_t on, WeaponSlot* w) { if (w->lights[1]) original::pause_effect(w->lights[1], on); }
+void light_weapon(AIEntity*, uint32_t on, WeaponSlot* w) { if (w->lights[1]) original::turn_effect(w->lights[1], on); }
 void light_weapons(AIEntity* entity, uint32_t on, uint32_t place) {
     Slots{entity}.each([&](WeaponSlot* w) { if (w->is(place)) entity->call<void>(70, on, w); });
 }

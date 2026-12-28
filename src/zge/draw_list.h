@@ -39,6 +39,7 @@ static_assert(sizeof(DrawList) == 0x10);
 void set_draw_heap_size(uint32_t bytes);                // before it starts
 void start_draw_heap();
 void end_draw_heap();
+int start_draw_lists();                                 // the lists that are drawn in every picture; always 1
 int end_draw_lists();                                   // with the heap; always 1
 
 DrawVertices* create_vertices(uint32_t shape, uint32_t unknown_0c, uint32_t count); // 0 without memory

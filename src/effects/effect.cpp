@@ -1,3 +1,5 @@
+#include "zge/scene_view.h"
+#include "effects/containers.h"
 #include "effects/effect.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
@@ -117,8 +119,8 @@ void Effect::destruct() {
         old::effect_heap->release(functions.get());
     }
     if (!--definition->users) port::virtual_call<void>(definition.get(), 0, 1u);
-    old::end_place_giver(&giver);
-    old::end_holder_link(&link);
+    xmn::effects::destruct_place_giver(&giver);
+    xmn::effects::destruct_link(&link);
     table = old::kOrderTable;
     if (holder) {
         port::virtual_call<void>(holder.get(), 0, 1u);
@@ -181,7 +183,7 @@ void Effect::look_for_view(Effect* e) {
     const heroes::StackObject<Vector> ball;
     port::virtual_call<void>(e, 4, ball.get());
     ball->w = e->definition->reach;
-    const uint32_t outside = old::compare_with_view(camera, ball.get());
+    const uint32_t outside = xmn::zge::sphere_in_view(camera, ball.get());
     e->flags = uint16_t((e->flags & ~(ViewIsOld | IsOutOfView)) | (outside == 1 ? IsOutOfView : 0));
 }
 uint32_t EffectGiver::is_in_view(EffectGiver* g) {

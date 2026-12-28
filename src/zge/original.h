@@ -127,6 +127,8 @@ inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
 inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
 inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kDrawBloom = 0x4744b0, kPictureTuning = 0x85d208;
 inline constexpr addr kPictureNeeds = 0x49c5379, kRenderLists = 0x49c5268, kPicturesCopied = 0x4ab6ba0;
+// Shadows: 0x8e02cc is the profile's anti-aliasing mode, 0x8bcc64 the colour the counted places are painted with.
+inline constexpr addr kAntiAliasing = 0x8e02cc, kEarlyRadeon = 0x4aaf4be, kShadowPaint = 0x8bcc64, kShadowBlurPoints = 0x8bcc34;
 inline long double power(long double base, long double by) { // the C library has other last digits
     port::detail::push_x87(base);
     return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
@@ -137,7 +139,7 @@ inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x
 // ---- start of the renderer ----
 inline constexpr addr kRendererState = 0x49c55e0, kScreenState = 0x85cd90, kDesktopWidth = 0x49cf1c8, kDesktopHeight = 0x49cf1cc, kScreenNumbers = 0x85cdb8, kClearColour = 0x49c52c8, kWantedClearColour = 0x4aaf3e0;
 inline constexpr addr kPicture = 0x85cdd8, kPictureOfLevel = 0x85cde4, kPassesOn = 0x85cdd4, kNamesFlag = 0x49ce0dc, kDebugTextOn = 0x4a91290, kDrawing = 0x85cd98, kFrameNumber = 0x85cda4;
-inline constexpr addr kStartParts[] = {0x480270, 0x46c210, 0x45aa10, 0x461a40, 0x44b490, 0x440640, 0x442550}; // shaders, meshes, models, lights, ?, materials, scene
+inline constexpr addr kStartParts[] = {0x480270, 0x46c210, 0x45aa10, 0x461a40, 0x44b490, 0x440640, 0x442550}; // shaders, meshes, models, lights, draw lists, materials, scene
 inline int start_device() { return port::Original<int()>{"xmen", 0x420430, port::Convention::Cdecl}(); }
 inline void set_screen(uint32_t width, uint32_t height, uint32_t a) { port::Original<void(uint32_t, uint32_t, uint32_t)>{"xmen", 0x420920, port::Convention::Cdecl}(width, height, a); }
 inline int end_meshes() { return port::Original<int()>{"xmen", 0x46c2f0, port::Convention::Cdecl}(); }
@@ -155,7 +157,6 @@ inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4
 inline constexpr addr kReadScript = 0x4234a0, kStartScriptFile = 0x4234c0;
 // ---- lists of things to draw ----
 inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawHeapBytes = 0x85cdf0, kDrawHeapName = 0x7fa538, kDrawLists = 0x49cd854, kDrawListsReady = 0x49cd850, kNoTexture = 0x4aaf628, kDrawState = 0x4aaf620, kShaderText = 0x4aa0858, kShaderInstructions = 0x4aaf624, kShaderPieces = 0x4aaf618, kShaderMode = 0x8e03ec, kVertexFormats = 0x85e170, kDeclarations = 0x4aa07f8, kNoShader = 0x4aa8860, kStoredShaders = 0x4ab12e4, kNoMovement = 0x49cf340, kBlack = 0x8ba96c, kScreenSize = 0x85cd9c, kQuadRoom = 0x49c5858;
-inline void use_material(const uint32_t* flags, uint32_t texture) { port::OriginalAt<void(const uint32_t*, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x44b300}(flags, texture, 0); }
 // Shaders and pieces of them that are part of the program: for a pass with its own lights, for the replaced one, for a pass with one shader for all.
 inline constexpr addr kLitShader = 0x4ab6d20, kLitStart = 0x839268, kLitLights[] = {0x83a0a0, 0x83a4b0, 0x83a8b8}, kLitDiffuse = 0x83ad00, kLitNoLight = 0x83acc0, kLitAmbient = 0x83add0, kLitVertexColour = 0x83ad50;
 inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608, kBlendText = 0x7fe100, kBlendShader = 0x4aaf6dc;
@@ -194,7 +195,6 @@ inline void transform_place(void* to, const void* from, const Matrix* m) { port:
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
-inline void draw_shadow_volume_from(Mesh* m, GraphicObject* o, const Vector* from) { port::Original<void(Mesh*, GraphicObject*, const Vector*)>{"xmen", 0x4ac180, port::Convention::Cdecl}(m, o, from); }
 inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
@@ -220,12 +220,18 @@ inline int start_menus() { return port::Original<int()>{"xmen", 0x41f760, port::
 inline int end_menus() { return port::Original<int()>{"xmen", 0x41f7a0, port::Convention::Cdecl}(); }
 inline int start_levels() { return port::Original<int()>{"xmen", 0x4b3750, port::Convention::Cdecl}(); }
 inline int end_scene_objects() { return port::Original<int()>{"xmen", 0x40cb10, port::Convention::Cdecl}(); }
-inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::Convention::Cdecl}(); }
-inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
 inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
 // ---- space of the level ----
 inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kSortBiasScale = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
 inline constexpr addr kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
+// ---- shapes drawn from memory (shapes.cpp): DrawVertex[] that are collected, and the triangles that quads become
+inline constexpr addr kShapeCorners = 0x4a3d3e0, kShapeTriangles = 0x49cf3c8;
+// ---- the part that the PC never starts (renderer.cpp) ----
+inline constexpr addr kDormantFlags = 0x4a477f0, kDormantUpdate = 0x4a477f8, kDormantDraw = 0x4a477fc, kDormantPool = 0x4a48030;
+inline constexpr addr kDormantBlocks[] = {0x4a48014, 0x4a48018}, kDormantMaterials[] = {0x4a4801c, 0x4a48028};
+inline int end_dormant_font() { return port::Original<int()>{"xmen", 0x4b9380, port::Convention::Cdecl}(); } // releases a BitmapFont; 0: there is none
+// ---- the level ----
+inline constexpr addr kLevelColour = 0x4a91294, kLevelMode = 0x4a91298; // that the camera of the game gives for the level
 inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4a912a4;
 inline constexpr addr kEverywhere = 0x4aa9a24, kWithoutEverywhere = 0x85cdd0;   // PointerArray of objects in no sector; set while they are not to be drawn
 inline constexpr addr kChooseDetailMesh = 0x42f0c0;
@@ -240,10 +246,7 @@ inline constexpr addr kNothing = 0x594ff0, kFirstWord = 0x41a480, kByFirstWord =
 inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearchClass = 0x43a2b0, kDeliver = 0x43a2e0, kMakeForObject = 0x41dba0, kEndComponent = 0x41dbe0;
 inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline void put_third_kind_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
-inline int end_sectors() { return port::Original<int()>{"xmen", 0x475ea0, port::Convention::Cdecl}(); }
 // 32 entries that the chunk "SDRD" of a level fills. What they are is not known yet.
-inline int start_sdrd_entries() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
-inline void forget_sdrd_entries() { port::Original<void()>{"xmen", 0x4b01f0, port::Convention::Cdecl}(); }
 inline int visit_graphic_objects(addr visit, void* context) { return port::Original<int(addr, void*)>{"xmen", 0x4430d0, port::Convention::Cdecl}(visit, context); }
 // ---- scene points, chunks "SDPT" and "SDTD" (properties.cpp) ----
 inline constexpr addr kScenePointHeap = 0x49ce0e0, kScenePointHeapMemory = 0x4aaf4a0, kScenePointCall = 0x49ce160, kScenePointUnknown = 0x49ce164;
@@ -260,11 +263,8 @@ inline int end_clumps() { return cdecl_int(0x4b6e60); }
 inline void forget_clumps() { cdecl_int(0x4b6ec0); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
-inline void prepare_materials() { cdecl_int(0x4634d0); }
-inline void forget_shaders() { cdecl_int(0x45e020); }
 inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
 inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
-inline void bind_model_physics(addr object, addr description) { port::OriginalAt<void(addr, addr), port::At::None, port::At::Eax, port::At::Ecx>{0x463500}(object, description); }
 // ---- the loading picture (loading_picture.cpp) ----
 inline constexpr addr kPictureThread = 0x49cdd4c, kPictureThreadRuns = 0x49cdd50, kPictureUnknown = 0x49cdd68, kPictureSeconds = 0x49cdd6c, kPictureTexture = 0x49cdd70, kPictureGone = 0x49cf1ac;
 inline constexpr addr kDeviceSemaphore = 0x4aaf464, kTexturesLost = 0x8e0400, kPictureStreamSet = 0x4ab6b14, kPictureStreamOwner = 0x8a6f64, kBackWidth = 0x838578, kBackHeight = 0x83857c;

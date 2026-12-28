@@ -14,8 +14,6 @@ int start_meshes();
 int end_meshes();
 int start_mesh_uses();
 int end_mesh_uses();
-void start_pictures();
-void end_pictures();
 void copy_part_of(const Mesh*, Mesh*, uint32_t, uint32_t);
 MaterialSet* create_material_set(uint32_t);
 void find_kinds(MaterialSet*);

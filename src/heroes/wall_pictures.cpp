@@ -516,7 +516,7 @@ void add_wall_picture(WallPicture* w) {
         const Collidable* const c = guest::ptr<Collidable>(collidable_of(bodies->found.data.get()[i].what));
         if (c->kind != Collidable::Body || !c->owner_offset) continue;
         const port::addr body = guest::to_guest(c) + c->owner_offset;
-        if (!guest::ref<uint8_t>(body + 0x91) || !group_of_body(body)) continue;
+        if (!guest::ref<uint8_t>(body + 0x91) || !object_behind(body)) continue;
         uint8_t* shape = guest::ptr<uint8_t>(c->shape);
         if (!shape) continue;
         if (const uint32_t k = kind(shape); k != kMoppShape) {

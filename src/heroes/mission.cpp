@@ -1,3 +1,9 @@
+#include "world/health_pools.h"
+#include "world/destructible.h"
+#include "world/sound_slot.h"
+#include "world/level_things.h"
+#include "zge/director.h"
+#include "world/mission.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include <limits>
@@ -5,54 +11,54 @@
 
 namespace xmn::heroes {
 void Mission::provide(std::initializer_list<const char*> names) {
-    for (const char* const n : names) with_text(n, [&](const char* text) { original::provide_function(this, text, "execute"_id); });
+    for (const char* const n : names) with_text(n, [&](const char* text) { xmn::world::Mission::provide(reinterpret_cast<world::Mission*>(this), text, "execute"_id); });
 }
 void Mission::withdraw(std::initializer_list<const char*> names) {
-    for (const char* const n : names) with_text(n, [&](const char* text) { original::withdraw_function(this, text); });
+    for (const char* const n : names) with_text(n, [&](const char* text) { xmn::world::Mission::withdraw(reinterpret_cast<world::Mission*>(this), text); });
 }
-void Mission::listen_to_group(uint32_t group) { original::listen_to_group(this, group); }
-void Mission::ignore_group(uint32_t group) { original::ignore_group(this, group); }
-void Mission::listen_to_spawn(uint32_t spawn) { original::listen_to_spawn(this, spawn); }
-void Mission::ignore_spawn(uint32_t spawn) { original::ignore_spawn(this, spawn); }
-void Mission::listen_to_damage(uint32_t object) { original::listen_to_damage(this, object); }
-void Mission::listen_to_damage_of(uint32_t entity) { original::listen_to_damage_of(this, entity); }
-void Mission::ignore_damage(uint32_t object) { original::ignore_damage(this, object); }
+void Mission::listen_to_group(uint32_t group) { xmn::world::Mission::listen_to_group(reinterpret_cast<world::Mission*>(this), group); }
+void Mission::ignore_group(uint32_t group) { xmn::world::Mission::ignore_group(reinterpret_cast<world::Mission*>(this), group); }
+void Mission::listen_to_spawn(uint32_t spawn) { xmn::world::Mission::listen_to_spawn(reinterpret_cast<world::Mission*>(this), spawn); }
+void Mission::ignore_spawn(uint32_t spawn) { xmn::world::Mission::ignore_spawn(reinterpret_cast<world::Mission*>(this), spawn); }
+void Mission::listen_to_damage(uint32_t object) { xmn::world::Mission::listen_to_damage(reinterpret_cast<world::Mission*>(this), object); }
+void Mission::listen_to_damage_of(uint32_t entity) { xmn::world::Mission::listen_to_damage_of(reinterpret_cast<world::Mission*>(this), guest::ptr<void>(entity)); }
+void Mission::ignore_damage(uint32_t object) { xmn::world::Mission::ignore_damage(reinterpret_cast<world::Mission*>(this), object); }
 
 void play(uint32_t director) { original::play_director(director, 1, 0); }
 Ptr<Director> play_and_keep(uint32_t director) { return keep(original::play_director(director, 0, 0)); }
 void end(Ptr<Director>& kept) {
     if (!kept) return;
-    original::end_director(kept.get());
+    xmn::zge::delete_director(reinterpret_cast<zge::Director*>(kept.get()));
     kept = {};
 }
-uint32_t play_later(float seconds, uint32_t director) { return original::play_later(seconds, director, 0); }
-void call(uint32_t function) { original::call(function, 0); }
-uint32_t call_later(float seconds, uint32_t function, uint32_t argument) { return original::call_later(seconds, function, argument, 0); }
-uint32_t count_down(float seconds, uint32_t function) { return original::call_later(seconds, function, 0, 1); }
+uint32_t play_later(float seconds, uint32_t director) { return xmn::world::play_director_later(seconds, director, 0); }
+void call(uint32_t function) { xmn::world::execute(function, 0); }
+uint32_t call_later(float seconds, uint32_t function, uint32_t argument) { return xmn::world::execute_later(seconds, function, argument, 0); }
+uint32_t count_down(float seconds, uint32_t function) { return xmn::world::execute_later(seconds, function, 0, 1); }
 Clock* the_clock() { return original::clock(); }
-void ClockPointer::cancel(uint32_t timer) const { original::cancel(clock.get(), timer); }
+void ClockPointer::cancel(uint32_t timer) const { xmn::world::Clocks::stop(reinterpret_cast<world::Clocks*>(clock.get()), timer); }
 void ClockPointer::cancel_if_set(uint32_t& timer) const {
     if (!timer) return;
     cancel(timer);
     timer = 0;
 }
-void cancel(uint32_t timer) { original::cancel(the_clock(), timer); }
+void cancel(uint32_t timer) { xmn::world::Clocks::stop(reinterpret_cast<world::Clocks*>(the_clock()), timer); }
 void cancel_if_set(uint32_t& timer) {
     if (!timer) return;
     cancel(timer);
     timer = 0;
 }
-void set_objective(uint32_t change, uint32_t objective) { original::set_objective(change, objective); }
-void show_hint(uint32_t text) { original::show_hint(text, 0); }
-void keep_collected_items() { original::keep_collected_items(); }
-void drop_collected_items() { original::drop_collected_items(); }
+void set_objective(uint32_t change, uint32_t objective) { xmn::world::tell_objectives(change, objective); }
+void show_hint(uint32_t text) { xmn::world::show_objective_text(text, 0); }
+void keep_collected_items() { xmn::world::collect_checkpoint_pickups(); }
+void drop_collected_items() { xmn::world::forget_checkpoint_pickups(); }
 void say(uint32_t group, uint32_t line) {
     if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) f->speak(line);
 }
 void say_nearby(uint32_t group, uint32_t line) {
     if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) original::speak(f, line, nullptr, 0, 30.0f, 0, 0);
 }
-Difficulty difficulty() { return Difficulty(original::difficulty()); }
+Difficulty difficulty() { return Difficulty(xmn::world::difficulty()); }
 
 namespace hud {
 void show_ally(bool on) { original::show_ally(on); }
@@ -100,10 +106,10 @@ void Fighter::order(uint32_t what, uint32_t argument) {
 }
 void hurt_protected(Fighter* f, float amount, uint32_t kind) {
     port::Temporary<Damage> damage;
-    original::make_damage(&*damage, amount, kind, 0);
-    original::let_damage_pass(&f->damage_filter, 0, 0);
+    xmn::world::make_damage(reinterpret_cast<world::Damage*>(&*damage), amount, kind, 0);
+    xmn::world::HealthPools::protect(reinterpret_cast<world::HealthPools*>(&f->damage_filter), 0, 0);
     port::virtual_call<void>(&f->health, 0, &*damage, 0u);
-    original::let_damage_pass(&f->damage_filter, 1, 0);
+    xmn::world::HealthPools::protect(reinterpret_cast<world::HealthPools*>(&f->damage_filter), 1, 0);
 }
 bool read_position(Entity* e, Vector* to) {
     const Vector* const p = e->position();
@@ -140,7 +146,7 @@ Marker* new_marker(uint32_t place, uint32_t objective) {
     return m;
 }
 
-void Voice::load(uint32_t name) { original::load_voice(this, name, 0, 1); }
+void Voice::load(uint32_t name) { xmn::world::NamedSound::set(reinterpret_cast<world::NamedSound*>(this), name, 0, 1); }
 void Voice::play() { original::play_voice(this, 0, 0, 0, 1.0f); }
 
 uint32_t random_below(uint32_t count) { return count ? next_random() % count : 0; }

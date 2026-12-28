@@ -22,14 +22,15 @@
 namespace xmn::world {
 namespace old = original;
 using zge::SceneObject;
-namespace {
-constexpr uint16_t kZoneUnseen = 0x10;                     // flag of zge::Zone that "visibility" clears
-
 // The object of the event's track in this director, or 0.
 SceneObject* object_of(const SceneEvent* e, const zge::Director* d) {
     const auto* const objects = d->objects.get();
     return objects ? objects[guest::ref<zge::ScriptObject>(e->track).index].get() : nullptr;
 }
+
+namespace {
+constexpr uint16_t kZoneUnseen = 0x10;                     // flag of zge::Zone that "visibility" clears
+
 zge::ModelInstance* model_of(const SceneObject* o) { return static_cast<zge::ModelInstance*>(o->target.get()); }
 // The script lasts at least until `end`.
 void last_until(zge::Director* d, float end) {
@@ -358,7 +359,7 @@ int AlphaBlendProcedure::step(AlphaBlendProcedure* p, zge::Director*, float time
     return t != 1 ? 1 : 0;
 }
 int AlphaBlendProcedure::set_opacity_of_part(zge::GraphicObject* g, AlphaBlendProcedure* p) {
-    if (!g->geometry || g->geometry->id_58 != p->part) return 1;
+    if (!g->geometry || g->geometry->part_name != p->part) return 1;
     g->look = (g->look & 0xf00fffff) | uint32_t(p->part_opacity) << 20;
     return 0;
 }
@@ -639,7 +640,7 @@ void CallDirectorEvent::fire(CallDirectorEvent* e, zge::Director* d) {
     const zge::ScriptLibrary* const library = e->library ? zge::find<zge::ScriptLibrary>(guest::ref<zge::Tree>(old::kScriptLibraries), e->library)
                                                         : d->script->library.get();
     if (!library) return;
-    zge::Script* const script = zge::find<zge::Script>(library->scripts, e->script);
+    zge::Script* const script = zge::find_script_in(library, e->script);
     if (!script) return;
     if (auto* const child = port::virtual_call<zge::Director*>(d, zge::Director::CallScript, script, e->track_of_call))
         port::virtual_call<void>(child, zge::Director::Start, 0u);

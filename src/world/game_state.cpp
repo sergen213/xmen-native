@@ -1,4 +1,5 @@
 #include "world/sound_files.h"
+#include "zge/physics_world.h"
 #include "world/navigation.h"
 #include "world/sound_program.h"
 #include "world/engine_hooks.h"
@@ -144,14 +145,14 @@ int begin_halt() {
     if (p.flags & 0x40) p.flags |= 2;
     else p.ignored = p.changed;
     old::speed_before_halt() = old::effect_speed();
-    old::stop_physics();
+    zge::stop_physics();
     set_speeds(0);
     fade_effects(0, 1, -1.0f);
     return 1;
 }
 void end_halt() {
     old::pads()[0].flags |= 0x15;
-    old::go_on_with_physics();
+    zge::go_on_with_physics();
     set_speeds(old::speed_before_halt());
     fade_effects(1, 1, -1.0f);
 }

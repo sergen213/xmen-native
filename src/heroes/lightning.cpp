@@ -373,8 +373,8 @@ void make_electric_arcs() {
         float nearest = 3.40282347e+38f;
         for (int32_t k = 0; k < copy.count; ++k) {
             const RayHits::Hit& h = copy.data.get()[k];
-            const addr body = body_of(h.what.get());
-            void* const owner = body ? owner_of_body(body) : nullptr;
+            const addr body = body_behind(h.what.get());
+            auto* const owner = body ? zge::owner_of_body(guest::ptr<zge::RigidBody>(body)) : nullptr;
             const uint32_t group = owner ? port::virtual_call<uint32_t>(owner, 1) : 0;
             if (!group || entity_of_group(group)) continue;
             const float part = h.hit.distance;

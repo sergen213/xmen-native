@@ -1,4 +1,9 @@
 // Iceman: what happens in every step, the pictures of ice, and the pose in which he flies.
+#include "zge/library_math.h"
+#include "zge/math.h"
+#include "world/sound_slot.h"
+#include "zge/animation.h"
+#include "world/movement.h"
 #include "port/frame.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
@@ -226,7 +231,7 @@ void Iceman::stretch_arms(const Frame& frame) {
     const auto my_model = [&](uint32_t depth) { at(depth); return model(); };
     const auto update_pose = [&] {
         const uint32_t me = my_model(0);
-        at(1), original::mark_changed(me);
+        at(1), xmn::zge::mark_changed(guest::ptr<zge::SceneObject>(me));
         my_model(0);
         at(1), original::refresh_pose(me);
     };
@@ -251,7 +256,7 @@ void Iceman::stretch_arms(const Frame& frame) {
             const x87 part = x87(kOne) / length;
             set(l.direction, x * part, y * part, z * part);
         }
-        at(3), original::turn_between(&l.to_aim, &l.direction, &l.aim.row[2]);
+        at(3), xmn::zge::turn_between(&l.to_aim, &l.direction, &l.aim.row[2]);
         const uint32_t me = my_model(0);
         at(1);
         const uint32_t skeleton = original::skeleton(me);
@@ -262,7 +267,7 @@ void Iceman::stretch_arms(const Frame& frame) {
         at(9), original::bone_matrix(skeleton, clavicle, &l.axes_of_shoulder, 0);
         at(13), original::bone_matrix(skeleton, arm, &l.axes_of_arm, 0);
         at(15), original::turn_of_matrix(&l.out_of_shoulder, &l.axes_of_shoulder);
-        at(17), original::turn_back(&l.out_of_shoulder, &l.out_of_shoulder);
+        at(17), xmn::zge::invert(&l.out_of_shoulder, &l.out_of_shoulder);
         at(2), original::turn_of_matrix(&l.arm, &l.axes_of_arm);
         at(5), original::combine_turns(&l.in_world, &l.to_aim, &l.arm);
         at(8), original::combine_turns(&l.wanted, &l.out_of_shoulder, &l.in_world);
@@ -273,8 +278,8 @@ void Iceman::stretch_arms(const Frame& frame) {
         const uint32_t bone = original::bone_of_layer(layer, kArms[i]);
         at(5);
         const Quaternion* const now = original::turn_of(bone);
-        at(9), original::blend_turns(&l.wanted, now, &l.wanted, strengths[i]);
-        at(11), original::set_turn(bone, &l.wanted);
+        at(9), xmn::zge::turn_part(&l.wanted, now, &l.wanted, strengths[i]);
+        at(11), xmn::zge::set_turn(guest::ptr<zge::BonePose>(bone), &l.wanted);
     }
     update_pose();
 }
@@ -287,7 +292,7 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     stop_animation(this);
     Hero::put(place);
     Hero::turn(axes);
-    original::place_mover(mover.get(), place, axes);
+    xmn::world::Movement::place_at(reinterpret_cast<world::Movement*>(mover.get()), reinterpret_cast<const world::Vec*>(place), reinterpret_cast<const world::Matrix*>(axes));
     original::set_mover_state(this, kStarts);
     if (guest::ref<uint32_t>(guest::to_guest(this) + 0x1280)) {
         original::set_mover_state(this, kOnRails);
@@ -310,7 +315,7 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     shown_speed = 0;
     const Vector* const at = position();
     const port::addr steps = guest::to_guest(this) + 0x80;
-    original::stop_sound(steps + 0x14);
+    xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x14));
     original::update_steps(steps, guest::to_guest(this) + 0x4c, 1, at, 0, 0, 1, steps + 0x14, steps + 0x1c, steps + 0x24, 0, 1, 0);
 }
 uint32_t Iceman::take_damage(Damage* damage, float* taken) {

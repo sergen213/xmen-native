@@ -1,4 +1,5 @@
 // Tasks that fly: up and down, along splines of the level, and in a circle around the target.
+#include "zge/bodies.h"
 #include "world/aiming.h"
 #include "world/navigation.h"
 #include "world/paths.h"
@@ -308,7 +309,7 @@ int FlyOnSplineVRegAction::update(FlyOnSplineVRegAction* self, AIEntity* entity,
     const Vec* const next = &path_place(self->path, self->at);
     if (entity->flags_50c & 0x10000) {                     // moved by hand and not by the physics
         entity->set_position(next);
-        original::update_figure(entity->model(), 1, 1);
+        xmn::zge::bodies_follow(guest::ptr<zge::SceneObject>(entity->model()), 1, 1);
     } else go_along(entity, *here, *next, speed);
     return 0;
 }

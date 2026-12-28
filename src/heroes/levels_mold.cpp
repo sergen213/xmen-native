@@ -1,5 +1,7 @@
 // MMoldNCA: Nightcrawler in the Master Mould. A Sentinel guards the way; then three power nodes have to be destroyed while drones come
 // out of the bays in turn.
+#include "world/mission.h"
+#include "world/sound_slot.h"
 #include "heroes/levels.h"
 #include "heroes/original.h"
 
@@ -64,11 +66,11 @@ void reset_node_rooms() {
 void start_first_wave() { send(kFirstWave, kEnable); }
 
 MMoldNCA* MMoldNCA::construct() {
-    original::construct_mission(this);
+    xmn::world::Mission::construct(reinterpret_cast<world::Mission*>(this));
     *original::mold_nca_mission = keep<Mission>(this);
     table = original::kMMoldNCATable;
     for (Voice* const v : {&sentinel_spawn, &sentinel_half, &sentinel_hurt_again, &first_drone, &first_sentinel_dead}) original::make_voice(v, 0);
-    original::make_slot(guest::to_guest(&slot));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
     return this;
 }
 bool MMoldNCA::on(int32_t in, const Notice& n) {
@@ -167,7 +169,7 @@ bool MMoldNCA::always(const Notice& n) {
 }
 void MMoldNCA::say_in_turn(const Voice& v) {
     constexpr uint32_t kPlaying = 1;
-    if (!(slot.playing_state & kPlaying)) original::play_in_slot(&slot, &v, 0, 0, 0, 0, 1, ~0u);
+    if (!(slot.playing_state & kPlaying)) xmn::world::VoiceSlot::play(reinterpret_cast<world::VoiceSlot*>(&slot), reinterpret_cast<const world::NamedSound*>(&v), 0, 0, 0, 0, 1, ~0u);
 }
 // The report comes after the damage, so the amount is added again to see what he had before.
 void MMoldNCA::sentinel_hurt(Fighter* f, float damage) {

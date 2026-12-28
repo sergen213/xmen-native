@@ -43,9 +43,6 @@ inline constexpr auto set_far = plain<float(uint32_t camera, float)>(0x40edb0), 
 inline constexpr auto set_level_flag = plain<void(uint32_t camera, uint32_t)>(0x40f5e0);
 inline constexpr auto keep_fog = plain<void(uint32_t camera)>(0x40f810);
 // Three settings of the level whose meaning is unknown.
-inline constexpr auto level_mode = plain<uint32_t(uint32_t camera)>(0x476c40);
-inline constexpr auto set_level_color = plain<void(uint32_t camera, const uint32_t*)>(0x476c20);
-inline constexpr auto set_level_mode = plain<void(uint32_t camera, uint32_t)>(0x476c30);
 inline constexpr auto sample_track = plain<uint32_t(float* to, uint32_t track, uint32_t channel, float time)>(0x414ae0);
 inline constexpr auto closest_on_segment = plain<void(Vector* to, const Vector* from, const Vector* until, const Vector* place)>(0x44ca90);
 inline constexpr auto read_place_of = method<uint32_t(void*, Vector* to)>(0x45e380);

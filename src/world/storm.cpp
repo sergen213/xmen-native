@@ -1,4 +1,7 @@
+#include "zge/scene.h"
 #include "world/figures.h"
+#include "zge/physics_world.h"
+#include "zge/shape_phantom.h"
 #include "world/character_proxy.h"
 #include "world/storm.h"
 #include "world/aiming.h"
@@ -279,7 +282,7 @@ void Storm::update(Storm* s, float dt) {
     while (!s->call<int>(s->states[0] ? Update : Start, dt)) {}
 }
 void Storm::create_body(Storm* s) {
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     Vec here;
     copy(here, s->call<const Vec*>(Place));
     Local<Vec> top, bottom;
@@ -288,7 +291,8 @@ void Storm::create_body(Storm* s) {
     const addr shape = old::construct_capsule(old::allocate_counted(0x30, 0x24), &*top, &*bottom, 0.5f);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
-    s->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), s, shape, &*at, 5); // not the one that reports contacts
+    s->phantom = guest::to_guest(guest::ptr<zge::EntityShapePhantom>(old::allocate_counted(zge::EntityShapePhantom::kBytes, zge::original::kPhantoms))
+                                     ->create(reinterpret_cast<zge::Entity*>(s), guest::ptr<zge::Shape>(shape), reinterpret_cast<const zge::Matrix*>(&*at), 5)); // not the one that reports contacts
     old::remove_user(shape);
     old::add_phantom(world, s->phantom);
     Local<old::ProxyInfo> info;
@@ -304,7 +308,7 @@ void Storm::create_body(Storm* s) {
     old::shape_offset_of_proxy(s->proxy) = {offset.x, offset.y, offset.z, 0};
 }
 void Storm::remove_body(Storm* s) {
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     if (s->proxy) {
         old::remove_user(s->proxy);
         s->proxy = 0;
@@ -378,8 +382,8 @@ int StormSpawn::spawn(StormSpawn* spawn) {
     const auto place_in_world = [](addr figure, int on) {
         const addr mesh = mesh_of_model(guest::ptr<zge::SceneObject>(figure));
         if (guest::ref<uint8_t>(mesh) & 8) {
-            old::set_visible(figure, on);
-            old::prepare_instance(mesh, on, 1);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(figure), on);
+            xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(mesh), on, 1);
         }
         return mesh;
     };
@@ -404,7 +408,7 @@ int StormSpawn::spawn(StormSpawn* spawn) {
 }
 int StormSpawn::place_is_free(StormSpawn* spawn) {
     constexpr uint32_t kForeign = 0x80000000, kLayer = 5;
-    void* const world = old::physics_world();
+    void* const world = zge::physics_world();
     struct Box { Vec low, high; };
     struct Pair { addr first, second; };
     struct Pairs { Ptr<Pair> items; int32_t count; uint32_t room; };
@@ -416,7 +420,7 @@ int StormSpawn::place_is_free(StormSpawn* spawn) {
     Local<Pairs> pairs;
     pairs->room = kForeign;
     old::find_in_box(guest::to_guest(world), &*box, &*pairs);
-    void* const groups = guest::ptr(old::collision_groups());
+    void* const groups = guest::ptr(zge::collision_filter());
     int is_free = 1;
     for (int32_t i = 0; i < pairs->count && is_free; ++i) {
         const old::BodyPlace* const p = old::place_of_handle(pairs->items.get()[i].second);

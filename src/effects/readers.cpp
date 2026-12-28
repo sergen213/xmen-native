@@ -1,4 +1,5 @@
 // Readers of whole definitions of effects: elements ("DefineVFX_...") and functions of time ("FuncDef_...").
+#include "effects/containers.h"
 #include "effects/definitions.h"
 #include "effects/original.h"
 #include "world/sound_play.h"
@@ -91,7 +92,7 @@ uint32_t read_placement(Placement* p, XmlDocument* xml) {
     return p->is_given;
 }
 TransformDefinition* TransformDefinition::place_for(const Placement& p, uint32_t name) {
-    auto* const d = static_cast<TransformDefinition*>(old::allocate_definition(sizeof(TransformDefinition), old::kElementLine, old::kTransformText));
+    auto* const d = static_cast<TransformDefinition*>(xmn::effects::allocate_definition_memory(sizeof(TransformDefinition), old::kElementLine, old::kTransformText));
     if (!d) return nullptr;
     construct(d, name)->hold();
     std::ranges::copy(p.offset, d->offset);
@@ -120,7 +121,7 @@ void hang_on(TransformDefinition* on, Definition* d, char* name) {
 }
 template <class D, class Read> uint32_t define(XmlDocument* xml, addr text, Read read, float usual_reach = 1) {
     Name name(xml);
-    void* const memory = old::allocate_definition(sizeof(D), old::kElementLine, text);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(D), old::kElementLine, text);
     if (!memory) return 0;
     D* const d = D::construct(static_cast<D*>(memory), name.hash);
     d->hold();
@@ -148,7 +149,7 @@ constexpr const char* kColors[] = {"Red", "Green", "Blue", "Alpha"};
 }
 uint32_t define_transform(addr, XmlDocument* xml) {
     const Name name(xml);
-    void* const memory = old::allocate_definition(sizeof(TransformDefinition), old::kElementLine, old::kTransformText);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(TransformDefinition), old::kElementLine, old::kTransformText);
     if (!memory) return 0;
     auto* const d = TransformDefinition::construct(static_cast<TransformDefinition*>(memory), name.hash);
     d->hold();
@@ -348,9 +349,9 @@ uint32_t define_scorch_mark(addr, XmlDocument* xml) {
 namespace {
 template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr text, addr table, Read read) {
     const Name name(xml);
-    void* const memory = old::allocate_definition(sizeof(F), old::kFunctionLine, text);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(F), old::kFunctionLine, text);
     if (!memory) return 0;
-    old::create_function(memory, name.hash);
+    FunctionDefinition::construct(static_cast<FunctionDefinition*>(memory), name.hash);
     F& f = *static_cast<F*>(memory);
     f.table = table;
     f.hold();

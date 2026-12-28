@@ -1,4 +1,8 @@
+#include "world/sound_slot.h"
+#include "world/program.h"
 #include "world/character_proxy.h"
+#include "zge/shape_phantom.h"
+#include "zge/physics_world.h"
 #include "world/paths.h"
 #include "world/target.h"
 #include "world/mobile.h"
@@ -83,7 +87,7 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     set_tables(m, true);
     FlyingSound::construct(reinterpret_cast<FlyingSound*>(m->flying_sound));
     std::memset(m->flying_sound + 0x60, 0, 12);            // the sound's place before the first update; the original never sets it
-    for (SoundSlot& s : m->engine_sound) old::construct_sound_slot(guest::to_guest(&s));
+    for (SoundSlot& s : m->engine_sound) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s)));
     m->engine_flags &= ~1u;
     HealthPools::construct(&m->pools, guest::to_guest(&m->damage_interface));
     m->behavior = m->phantom = m->proxy = 0;
@@ -119,13 +123,13 @@ void Mobile::destruct(Mobile* m) {
     delete_directors(m);
     remove_body(m);
     if (m->behavior) port::virtual_call<void>(mind(m), 4, 1), m->behavior = 0;
-    old::set_visible(guest::to_guest(m->entity()->get_scene_object()), 0);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(guest::to_guest(m->entity()->get_scene_object())), 0);
     if (!(m->parts.room & kForeign)) old::release_physics(m->parts.items.value, (m->parts.room & kRoom) * 4);
     old::drop_effect(&m->effect);
     old::drop_effect(&m->death_effect);
     HealthPools::destruct(&m->pools);
-    old::destruct_sound_slot(guest::to_guest(&m->engine_sound[1]));
-    old::destruct_sound_slot(guest::to_guest(&m->engine_sound[0]));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&m->engine_sound[1])));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&m->engine_sound[0])));
     FlyingSound::destruct(reinterpret_cast<FlyingSound*>(m->flying_sound));
     leave_radar(&m->radar_mark);
     m->contact_listener = old::kNoMobileInnerTables[2];
@@ -241,7 +245,7 @@ void Mobile::stop_sounds(Mobile* m) {
     old::start_sound(m->engine_sound, d->sound(0x8a4), 0, where, velocity_argument(m), 0, 1, 0, 0, 0, 0, 1, 0);
 }
 void Mobile::create_body(Mobile* m) {
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     const Vec* const p = m->call<const Vec*>(Place);
     const Vec here = p ? *p : Vec{};
     constexpr uint32_t kLayer = 5;
@@ -251,7 +255,8 @@ void Mobile::create_body(Mobile* m) {
     const addr shape = old::construct_sphere(memory, radius);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
-    m->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), m, shape, &*at, kLayer);
+    m->phantom = guest::to_guest(guest::ptr<zge::EntityShapePhantom>(old::allocate_counted(zge::EntityShapePhantom::kBytes, zge::original::kPhantoms))
+        ->create(reinterpret_cast<zge::Entity*>(m), guest::ptr<zge::Shape>(shape), reinterpret_cast<const zge::Matrix*>(&*at), kLayer));
     old::remove_user(shape);
     old::add_phantom(world, m->phantom);
     Local<old::ProxyInfo> info;
@@ -268,7 +273,7 @@ void Mobile::create_body(Mobile* m) {
     old::add_proxy_listener(m->proxy, &m->contact_listener);
 }
 void Mobile::remove_body(Mobile* m) {
-    const addr world = guest::to_guest(old::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     if (m->proxy) {
         old::remove_proxy_listener(m->proxy, &m->contact_listener);
         old::remove_user(m->proxy);
@@ -348,8 +353,8 @@ void Mobile::set_cruise_speed(Mobile* m, float v) { m->cruise_speed = near_zero(
 void Mobile::enable(Mobile* m, uint32_t on) {
     if (m->is_enabled == on) return;
     m->is_enabled = on;
-    old::set_visible(m->model(), on ? 1 : 0);
-    const addr world = guest::to_guest(old::physics_world());
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(m->model()), on ? 1 : 0);
+    const addr world = guest::to_guest(zge::physics_world());
     if (on) old::add_phantom(world, m->phantom);
     else old::remove_phantom(world, m->phantom);
 }
@@ -563,7 +568,7 @@ int Mobile::step_task(addr inner, float dt) {
         MobileBehavior::next(b, MobileBehavior::OfStep);
         return 1;
     case MobileBehavior::Over:
-        if (!m->definition->respawns) old::leave_update_list(guest::ref<addr>(old::game_registries() + 0xc) + 4, reinterpret_cast<AIEntity*>(m));
+        if (!m->definition->respawns) old::leave_update_list(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 4, reinterpret_cast<AIEntity*>(m));
         return 1;
     default: return 1;
     }
@@ -588,7 +593,7 @@ void Mobile::move(Mobile* m, float dt) {
     Local<old::StepInfo> info;
     info->dt = dt;
     info->per_second = 1 / x87(dt);
-    old::step_proxy(m->proxy, &*info, &old::gravity_of(guest::to_guest(old::physics_world())));
+    old::step_proxy(m->proxy, &*info, &old::gravity_of(guest::to_guest(zge::physics_world())));
 }
 int Mobile::set_velocity(Mobile* m, const Vec* velocity) {
     Vec& v = m->velocity;
@@ -606,7 +611,7 @@ x87 Mobile::apply_drag(Mobile* m, float) {
 }
 void Mobile::fall(Mobile* m, float) {
     if (!m->falls) return;
-    const Vec& g = old::gravity_of(guest::to_guest(old::physics_world()));
+    const Vec& g = old::gravity_of(guest::to_guest(zge::physics_world()));
     add_push(m, g.x, g.y, g.z);
 }
 void Mobile::drift(Mobile* m, float dt) {
