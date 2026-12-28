@@ -2,6 +2,7 @@
 #include "zge/animation_player.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
+#include "zge/windows_files.h"
 #include "zge/chunk_file.h"
 
 namespace xmn::zge {
@@ -33,6 +34,7 @@ int read_library_name(ChunkReader*);
 namespace {
 using port::At;
 using port::function;
+using port::function_std;
 using port::registers;
 
 uint32_t read_whole(ChunkReader* r, void* to) { return r->read_all(to); }
@@ -107,9 +109,30 @@ constexpr port::Binding kLoader[] = {
     function<&read_event_set>(0x416f10, "zge::read_event_set"),
     function<&read_events>(0x416f60, "zge::read_events"),
     function<&start_animations>(0x4172c0, "zge::start_animations"),
+    only_new_callers(function<&release_work_animation>(0x419670, "zge::release_work_animation")),
     registers<pick<Animation*(ChunkReader*)>(&load), At::Eax, At::Eax>(0x419cb0, "zge::load_animation_chunk"),
     function<&is_named>(0x437430, "zge::AnimationName.is_named"),
 };
 } // namespace
-std::vector<std::span<const port::Binding>> file_bindings() { return {kFiles, kLoader}; }
+constexpr port::Binding kWindowsFiles[] = {
+    only_new_callers(registers<&report_found_file, At::None, At::Eax, At::Ebx, At::Ecx, At::Esi, At::Stack>(0x48ed40, "zge::report_found_file")),
+    function<&start_drives>(0x48ee30, "zge::start_drives"),
+    function<&drive_name>(0x48f110, "zge::drive_name"),
+    function<&find_windows_file>(0x48f680, "zge::find_windows_file"),
+    function<&open_windows_file>(0x48f830, "zge::open_windows_file"),
+    function<&close_windows_file>(0x48f8e0, "zge::close_windows_file"),
+    function<&read_windows_file>(0x48f940, "zge::read_windows_file"),
+    function_std<&windows_read_done>(0x48edc0, "zge::windows_read_done"),
+    function<&seek_windows_file>(0x48fbc0, "zge::seek_windows_file"),
+    function<&size_of_windows_file>(0x48fce0, "zge::size_of_windows_file"),
+    registers<&start_windows_files, At::Eax, At::Esi>(0x48fd60, "zge::start_windows_files"),
+    function<&end_windows_files>(0x48fda0, "zge::end_windows_files"),
+    function<&memory_file_name>(0x48fe80, "zge::memory_file_name"),
+    function<&describe_memory_file>(0x48fe90, "zge::describe_memory_file"),
+    function<&open_memory_file>(0x48ff60, "zge::open_memory_file"),
+    function<&close_memory_file>(0x490050, "zge::close_memory_file"),
+    function<&read_memory_file>(0x4900b0, "zge::read_memory_file"),
+    function<&seek_memory_file>(0x4901f0, "zge::seek_memory_file"),
+};
+std::vector<std::span<const port::Binding>> file_bindings() { return {kFiles, kLoader, kWindowsFiles}; }
 } // namespace xmn::zge

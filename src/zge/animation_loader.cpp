@@ -263,6 +263,13 @@ template <class T> void release_tracks(T* t, LoaderPool pool) {
     }
 }
 } // namespace
+void release_work_animation(Animation* a) {
+    release_tracks(a->positions.get(), PositionPool);
+    release_tracks(a->rotations.get(), RotationPool);
+    release_tracks(a->scales.get(), ScalePool);
+    release_tracks(a->channels.get(), ChannelPool);
+    give_to(AnimationPool, a);
+}
 Animation* load(ChunkReader* r) {
     auto& wide = ref<uint32_t>(original::kWideRotations);
     const uint32_t was_wide = wide;
@@ -303,11 +310,7 @@ Animation* load(ChunkReader* r) {
     block.copy_keys(a->positions.get(), kept->positions.get());
     block.copy_keys(a->rotations.get(), kept->rotations.get());
 
-    release_tracks(a->positions.get(), PositionPool);
-    release_tracks(a->rotations.get(), RotationPool);
-    release_tracks(a->scales.get(), ScalePool);
-    release_tracks(a->channels.get(), ChannelPool);
-    give_to(AnimationPool, a);
+    release_work_animation(a);
     ref<Ptr<Animation>>(original::kLoadedAnimation) = ptr_to(kept);
     tell_hooks(kept);
     restore();

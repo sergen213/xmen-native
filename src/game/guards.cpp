@@ -3,20 +3,10 @@
 #include "game/internal.h"
 #include "menus/program.h"
 #include "runtime/sync.h"
-#include <cstring>
 
 namespace xmn::game {
 namespace {
 constexpr uint32_t kFrontEnd = 32;               // in the names at 0x824678
-constexpr size_t kLongestName = 127;              // the function copies into 128 bytes; zge::open refuses longer names itself
-
-void check_name(guest::addr& name) {
-    if (!name || ::strnlen(guest::ptr<char>(name), kLongestName + 1) <= kLongestName) return;
-    log::error(log::Cat::Filesystem, "the game cannot open a file whose name is longer than {} characters: {}", kLongestName, guest::ptr<char>(name));
-    static const guest::addr refused = guest::strdup("?"); // no such file: the game takes its own way out
-    name = refused;
-}
-void open_windows_file(guest::Call& c) { check_name(c.args[2]); } // 0x48f830(file, name, ...)
 
 // After GetFileSize of Data.Dat: edi = its size, eax + 4 = the right one. The original closed the file and then read from it.
 void check_save_size(guest::Call& c) {
@@ -66,10 +56,6 @@ void delete_scene(guest::Call& c) { c.r.eax = 1; }
 } // namespace
 
 void plan_guards(Plan& plan) {
-    plan.before(0x48f830, "8b4424088d542480", "open Windows file", &open_windows_file);
-    // 0x48f940 asks for a completion call even when it waits for the data itself. That call comes with the next picture and then
-    // reports whatever request was made last, too early or twice. A read that waits gets a completion that does nothing.
-    plan.operand(0x48fa16, "68c0ed4800", place_code("c20c00"));
     plan.before(0x47f6e1, "8b1d14a17a00", "size of the saved game", &check_save_size);
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
     menus::program::host_options().before_end = &end_saving;

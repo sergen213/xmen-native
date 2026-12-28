@@ -44,7 +44,7 @@ Screen::Screen(uint32_t width, uint32_t height) {
         if (com_call(device(), CreateTexture, width, height, 1u, 0u, kFormatArgb, kManaged, &*picture, 0u) < 0) log::error(log::Cat::Compat, "films: no texture of {}x{}", width, height);
         ++textures_made();
         t->keeps_edges = t->scale_is_one = 1;
-        zge::release_picture(reinterpret_cast<zge::Texture*>(t));
+        zge::release_card_picture(reinterpret_cast<zge::Texture*>(t));
         t->picture = *picture;
         if (*picture) t->width = uint16_t(width), t->height = uint16_t(height);
         side.texture = guest::to_guest(t);
@@ -57,7 +57,7 @@ Screen::~Screen() {
         if (!--material_users) *static_cast<Thrown*>(take(thrown_things())) = {side.material, Thrown::kMaterial};
         auto* const t = guest::ptr<FilmTexture>(side.texture);
         if (--t->users) continue;
-        zge::release_picture(reinterpret_cast<zge::Texture*>(t));
+        zge::release_card_picture(reinterpret_cast<zge::Texture*>(t));
         t->type = 0;
         give_back(texture_pool(), t);
     }

@@ -20,7 +20,7 @@ struct FileSystem {                                     // cdecl
     Callback<int(File*, uint32_t* to, addr done)> size; // +4c
 };
 struct File {
-    uint32_t unknown_00;
+    uint32_t handle;                                    // of Windows, or the record of a file in memory
     Ptr<FileSystem> system;
     char path[128];
     uint32_t position;
@@ -43,6 +43,7 @@ int number_in_header(const char* path);                 // the third one, less 4
 char* read_line(File*, char* to, uint32_t room);        // with the line feed; 0 at the end
 
 struct FileDone { addr function, context; };
+void set_file_error(const char* text);                  // the text is kept only if somebody wants to know
 int queue_work(uint32_t kind, const FileDone*, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0: not possible, do it at once
 int start_files();                                      // 0 without memory
 int end_files();                                        // always 1

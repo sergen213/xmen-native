@@ -19,7 +19,7 @@ Texture* create_texture(Image*);                        // one with a name of it
 // A new one from 32-bit points in memory (red, green, blue, alpha); compressed: the card keeps it as DXT3.
 Texture* make_plain_texture(const uint32_t* points, uint32_t width, uint32_t height, uint32_t compressed, uint32_t unused);
 int drop_texture(Texture*);                             // one user less; 1 if that was the last and it is gone
-void release_picture(Texture*);                         // takes its Direct3D object off the card and releases it
+void release_card_picture(Texture*);                         // takes its Direct3D object off the card and releases it
 void forget_bound_texture(uint32_t stage);              // bind_texture() sets it again at its next call; kAllStages: all four
 
 // ---- steps of the above ----

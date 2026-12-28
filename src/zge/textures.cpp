@@ -134,14 +134,14 @@ Texture* make_plain_texture(const uint32_t* points, uint32_t width, uint32_t hei
 
 int drop_texture(Texture* t) {
     if (--t->users) return 0;
-    release_picture(t);
+    release_card_picture(t);
     t->type = 0;
     give_back(pool(), t);
     return 1;
 }
 
 // ---- the Direct3D object -----------------------------------------------------------------------------------------------------------------
-void release_picture(Texture* t) {
+void release_card_picture(Texture* t) {
     if (!t->picture) return;
     for (uint32_t stage = 0; stage < 4; ++stage) {
         const addr bound = device::bound_texture(stage);

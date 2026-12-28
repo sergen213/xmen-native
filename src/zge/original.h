@@ -102,8 +102,6 @@ inline void prepare_bank(uint32_t number) { port::Original<void(uint32_t)>{"xmen
 // ---- files ----
 inline constexpr addr kFilesReady = 0x4bdf420, kFinishedPool = 0x4bdf4b0, kWorkPool = 0x4bdf4b4, kWorker = 0x4bdf4ac, kLater = 0x85cbe0, kRunFileWork = 0x405d20, kFileSource = 0x7f90fc;
 inline constexpr addr kFileLogPath = 0x4bdf4c0, kMemoryNodes = 0x4aaf66c, kMemoryFiles = 0x8a6bf0, kCloseFile = 0x406310, kOpenedFiles = 0x4aaf2d8;
-inline int start_windows_files(uint32_t* count) { return port::OriginalAt<int(uint32_t*), port::At::Eax, port::At::Esi>{0x48fd60}(count); }
-inline int end_windows_files() { return port::Original<int()>{"xmen", 0x48fda0, port::Convention::Cdecl}(); }
 inline constexpr addr kEmptyText = 0x7f7c8a;
 // ---- texts ----
 inline constexpr addr kTexts = 0x4aaf2e4, kMissingText = 0x4aaf2e0, kPlatform = 0x8e0340, kPlatformTexts = 0x8e03f4;
@@ -360,5 +358,12 @@ inline constexpr port::Original<void(addr)> free_for_library{"xmen", 0x62e960, p
 // D3DXCreateTextureFromFileInMemoryEx and D3DXCreateCubeTextureFromFileInMemory.
 inline constexpr port::Original<int32_t(addr device, addr file, uint32_t bytes, uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, uint32_t filter, uint32_t mip_filter, uint32_t transparent, uint32_t info, uint32_t palette, addr* texture)> create_texture_from_memory{"xmen", 0x66f873, port::Convention::Stdcall};
 inline constexpr port::Original<int32_t(addr device, addr file, uint32_t bytes, addr* texture)> create_cube_from_memory{"xmen", 0x66fd06, port::Convention::Stdcall};
+
+// ---- the drives of Windows and "rd00:" (windows_files.h) ----
+inline constexpr addr kDriveTables = 0x8a67d0, kDrives = 0x4aa8888, kDrivesReady = 0x4aaf630;
+inline constexpr addr kReadEvent = 0x4aaf654, kIdleEvent = 0x4aaf658, kOtherEvent = 0x4aaf64c;
+inline constexpr addr kOverlapped = 0x4aaf638, kReadingFile = 0x4aaf65c, kReadingUnused = 0x4aaf660, kReadingDone = 0x4aaf664, kReadingBytes = 0x4aaf668;
+inline constexpr addr kReadCount = 0x4abfac0, kReadCountSet = 0x4abfac4, kWindowsReadDone = 0x48edc0, kMemoryName = 0x7f90f4, kMemoryDescription = 0x4aa9248;
+inline constexpr addr kCreateFile = 0x7aa034, kSetFilePointer = 0x7aa038, kGetFileAttributes = 0x7aa060, kGetOverlappedResult = 0x7aa068, kSetEvent = 0x7aa06c, kReadFileEx = 0x7aa074, kCreateEvent = 0x7aa118, kLastError = 0x7aa120;
 
 } // namespace xmn::zge::original
