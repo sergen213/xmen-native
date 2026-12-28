@@ -18,7 +18,7 @@ void switch_sound(Curtain* c, int on) {
     const Vec* const where = voice_place(c, c->voice_bone);
     if (c->sound.sound) old::start_sound(&c->sound, c->sound.sound, on, where, 0, 0, 1, 0, 0, 0, 0, 1, 0);
 }
-addr create_body(ClothPoint* p) {
+addr create_body(zge::ClothPoint* p) {
     constexpr uint32_t kLayer = 10;
     const float radius = p->radius;
     const addr shape = old::construct_sphere(old::allocate_counted(0x10, 0x24), radius);
@@ -45,16 +45,16 @@ Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
     c->moves = c->was_moved = 0;
     c->has_bodies = 1;
     const addr description = guest::ref<addr>(guest::ref<addr>(guest::to_guest(c->entity()->object()) + 0xc) + 0x54);
-    c->figure = to_ptr(old::create_cloth(c->entity()->get_scene_object(), description));
-    if (ClothFigure* const figure = c->figure.get()) {
-        old::prepare_cloth(figure);
-        old::settle_cloth(figure);
-        old::set_cloth_time(figure, 2);
-        ClothPoint* p = figure->points.get();
+    c->figure = to_ptr(zge::create_cloth(c->entity()->get_scene_object(), description));
+    if (zge::Cloth* const figure = c->figure.get()) {
+        zge::prepare_cloth(figure);
+        zge::settle_cloth(figure);
+        zge::set_cloth_iterations(figure, 2);
+        zge::ClothPoint* p = figure->points.get();
         if (p) c->lowest = p->place.y;
         addr owner = 0;                                    // of all bodies
         for (; p; p = p->next.get()) {
-            if (p->is_fixed == 1) {
+            if (p->fixed == 1) {
                 if (p->place.y < c->lowest) c->lowest = p->place.y;
                 continue;
             }
@@ -83,8 +83,8 @@ Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
 Curtain* Curtain::create(const char* name, const void* source) { return construct(guest::ptr<Curtain>(old::allocate(sizeof(Curtain))), name, source); }
 void Curtain::destruct(Curtain* c) {
     set_tables(c);
-    if (ClothFigure* const figure = c->figure.get()) {
-        for (ClothPoint* p = figure->points.get(); p; p = p->next.get()) {
+    if (zge::Cloth* const figure = c->figure.get()) {
+        for (zge::ClothPoint* p = figure->points.get(); p; p = p->next.get()) {
             const addr body = p->body;
             if (!body) continue;
             if (const addr world = guest::ref<addr>(body + 8)) {
@@ -103,7 +103,7 @@ void Curtain::destruct(Curtain* c) {
             p->body = 0;
         }
         old::delete_body_owner(guest::to_guest(c->entity()->object()));
-        old::destroy_cloth(figure);
+        zge::destroy_cloth(figure);
         c->figure = {};
     }
     switch_sound(c, 0);
@@ -120,7 +120,7 @@ void move_points(Curtain* c) {
     constexpr float kMostSpeed = 10;
     float sum = 0;
     int32_t count = 0;
-    for (ClothPoint* p = c->figure->points.get(); p; p = p->next.get()) {
+    for (zge::ClothPoint* p = c->figure->points.get(); p; p = p->next.get()) {
         if (!p->body) continue;
         port::virtual_call<void>(old::motion_of(p->body), 8, p->mass);
         const Vec place = old::place_of_motion(p->body);
@@ -141,8 +141,8 @@ void move_points(Curtain* c) {
     }
     const float average = sum != 0 ? float(sum / x87(count)) : 0.0f;
     if (c->sounds) old::play_moving_sound(&c->sound_time, c->sounds, voice_place(c, c->voice_bone), 0, average, 0);
-    old::simulate_cloth(c->figure.get(), 0.0333333351f, 1, 0);
-    for (ClothPoint* p = c->figure->points.get(); p; p = p->next.get()) {
+    zge::simulate_cloth(c->figure.get(), 0.0333333351f, 1, 0);
+    for (zge::ClothPoint* p = c->figure->points.get(); p; p = p->next.get()) {
         if (!p->body) continue;
         Local<Vec> target, turn;
         *target = {p->place.x, p->place.y, p->place.z, 0};

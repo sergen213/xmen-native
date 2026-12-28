@@ -31,6 +31,7 @@ std::vector<std::span<const port::Binding>> sound_bindings();
 std::vector<std::span<const port::Binding>> effect_order_bindings();
 std::vector<std::span<const port::Binding>> property_bindings();
 std::vector<std::span<const port::Binding>> path_bindings();
+std::vector<std::span<const port::Binding>> cloth_bindings();
 std::vector<std::span<const port::Binding>> library_bindings();
 std::vector<std::span<const port::Binding>> loading_bindings();
 }

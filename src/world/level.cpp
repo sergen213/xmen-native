@@ -1,3 +1,4 @@
+#include "zge/cloth.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
 #include "world/enemies.h"
@@ -450,7 +451,7 @@ void Level::close(Level* l) {
     old::delete_animation_scripts();
     zge::close_picture_set(guest::ptr<zge::PictureSet>(l->textures[0]));
     for (addr& t : l->textures) t = 0;
-    old::forget_material_changes();
+    zge::forget_cloth_descriptions();
     old::destroy_physics();
     destroy_definitions();
     if (old::hero_kind() == kNightcrawler) old::end_grab_targets();

@@ -1,6 +1,7 @@
 #pragma once
 // Nightcrawler: teleporting, hiding in shadows, and his series of blows.
 #include "heroes/hero.h"
+#include "zge/cloth.h"
 
 namespace xmn::heroes {
 struct Nightcrawler;
@@ -133,30 +134,6 @@ struct MeleeCombo {
 };
 static_assert(sizeof(MeleeCombo::Step) == 0x1c && offsetof(MeleeCombo, now) == 0x20 && sizeof(MeleeCombo) == 0x38);
 
-// Hair, tail and clothes: points that hang on bones.
-struct Cloth {
-    struct Point {
-        uint8_t unknown_00[0x10];
-        uint32_t fixed;                            // 1: stays at its bone
-        uint8_t unknown_14[4];
-        float stiffness;                           // 18
-        uint8_t unknown_1c[4];
-        Vector place;                              // 20
-        uint8_t unknown_30[0x10];
-        Vector velocity, force;                    // 40
-        uint8_t unknown_60[0x40];
-        Vector on_bone;                            // a0
-        uint8_t unknown_b0[4];
-        uint32_t bone, skeleton;                   // b4
-        uint8_t unknown_bc[4];
-        Ptr<Point> next;                           // c0
-    };
-    uint8_t unknown_00[8];
-    Ptr<Point> points;
-    enum State : uint32_t { Off, Starts, On };
-};
-static_assert(offsetof(Cloth::Point, velocity) == 0x40 && offsetof(Cloth::Point, on_bone) == 0xa0 && offsetof(Cloth::Point, next) == 0xc0);
-
 struct Nightcrawler : Hero {
     enum Flag : uint32_t { Vanished = 1, Heals = 4, HealingShown = 8, Unknown10 = 0x10, Unknown20 = 0x20, HitSomething = 0x40, CanTeleport = 0x80 };
     enum Mood : int32_t { Seen = 0, Hidden = 1, Unseen = 3 };
@@ -171,7 +148,7 @@ struct Nightcrawler : Hero {
     uint8_t unknown_d94[0xda4 - 0xd94];
     uint8_t sounds[0xe98 - 0xda4], playing[0xf28 - 0xe98]; // da4
     uint8_t unknown_f28, unknown_f29[0x13], unknown_f3c, unknown_f3d[0x1f];
-    uint32_t tail_state, unknown_f60;              // f5c: Cloth::State
+    uint32_t tail_state, unknown_f60;              // f5c: zge::Cloth::State
     Ptr<uint8_t> unknown_f64;
     Ptr<MeleeCombo> combo;                         // f68
     Ptr<uint8_t> unknown_f6c;
@@ -183,9 +160,9 @@ struct Nightcrawler : Hero {
     Ptr<uint8_t> teleport_picture;                 // f88
     Ptr<uint8_t> caster;                           // f8c: rays that find everything on their way
     uint32_t unknown_f90;
-    Ptr<Cloth> tail, clothes[2], unknown_fa0[2], unknown_fa8; // f94
+    Ptr<zge::Cloth> tail, clothes[2], unknown_fa0[2], unknown_fa8; // f94
     float tail_freedom;                            // fac: 0: stiff
-    uint32_t unknown_fb0, unknown_fb4;             // Cloth::State of fa4 and fa0
+    uint32_t unknown_fb0, unknown_fb4;             // zge::Cloth::State of fa4 and fa0
     uint32_t clothes_state[2];                     // fb8: the second one belongs to the first
     uint32_t shadow_flags;                         // fc0
     uint8_t shadows, healing_shadows, unknown_fc6, unknown_fc7;    // how many he stands in
@@ -197,7 +174,7 @@ struct Nightcrawler : Hero {
     // ---- tail and clothes
     void stop_tail(), start_tail(), restart_tail(), stop_unknown_fa8(), restart_unknown_fa8();
     void update_tail(float seconds);
-    void update_clothes(float seconds, Cloth*, uint32_t* state);
+    void update_clothes(float seconds, zge::Cloth*, uint32_t* state);
 
     // ---- teleporting
     void vanish(uint32_t how, uint32_t unknown_1), appear();
