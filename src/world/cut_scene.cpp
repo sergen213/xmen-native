@@ -186,8 +186,7 @@ int begin_cut_scene() {
 void show_cut_scene() {
     CutScene& s = scene();
     s.is_shown = 1;
-    auto* const memory = guest::ptr<AnimatedCamera>(old::allocate(sizeof(AnimatedCamera)));
-    AnimatedCamera* const own = memory ? AnimatedCamera::construct(memory, s.camera, 0x40) : nullptr;
+    AnimatedCamera* const own = AnimatedCamera::construct(guest::ptr<AnimatedCamera>(old::allocate(sizeof(AnimatedCamera))), s.camera, 0x40);
     own->place.x = s.place[0], own->place.y = s.place[1], own->place.z = s.place[2];
     AnimatedCamera::set_axes(own, &s.axes);
     old::use_camera(guest::ptr(s.camera), own, 1);

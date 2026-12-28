@@ -79,6 +79,7 @@ int load_path(ChunkReader* r) {
             p.out = point[0].out;
             continue;
         }
+        // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): no records, no point that reads one; without memory the original fails, too
         const Record& from = record[i];
         p.file_word = from.file_word;
         copy_xyz(p.place, from.place);

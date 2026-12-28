@@ -186,7 +186,7 @@ void end_level() {
     if (shows_bar) begin_loading(0);
     if (old::picture_of_loading()) old::release_file_buffer();
     auto* const game = guest::ptr<Game>(old::game_objects());
-    if (game && game->state) old::plain<void()>(game->state->end)();
+    if (game->state) old::plain<void()>(game->state->end)(); // a loaded level has a game object; the original reads through address 0 below without one
     old::toggle_event_handler(0);
     old::remove_load_hook(old::face_number_hook());
     end_level_objects();

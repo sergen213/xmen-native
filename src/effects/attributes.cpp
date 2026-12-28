@@ -32,7 +32,7 @@ template <class Find> uint32_t read_named(const zge::XmlDocument* xml, const cha
 }
 }
 const FunctionDefinition* find_function(zge::XmlDocument* xml, const char* type, const char* key) {
-    if (std::strcmp(type, "ZFloat") && std::strcmp(type, "Uint8")) return nullptr;
+    if (std::strcmp(type, "ZFloat") != 0 && std::strcmp(type, "Uint8") != 0) return nullptr;
     const AttributeText t(xml, key);
     if (!t) return nullptr;
     const char* text = t.text();

@@ -3,7 +3,6 @@
 #include "zge/shape_file.h"
 
 namespace xmn::zge {
-using guest::ptr;
 using namespace original;
 namespace {
 constexpr addr kMirroredMesh = 0x800310, kMirroredList = 0x800348, kMirroredTree = 0x80037c; // virtual tables

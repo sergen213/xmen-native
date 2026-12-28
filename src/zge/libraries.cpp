@@ -145,7 +145,7 @@ int parse_library(const char* path) {
                 first->next = ptr_to(e);
             } else entries() = ptr_to(e);
             if (!parse_library_entry(e)) break;
-        } else if (std::strcmp(word->text, "END")) {          // the original keeps the file and its data open
+        } else if (std::strcmp(word->text, "END") != 0) {     // the original keeps the file and its data open
             original::close_tokenizer();
             return 0;
         } else {

@@ -934,8 +934,7 @@ void IcemanCommands::update_reticle(float seconds) {
     if (const Vector* const at = port::virtual_call<const Vector*>(v, 13)) put(&eye, *at);
     bool visible = Reticle::visible && current != Dying;
     if (visible) {
-        if ((current == Flies && action == TurnsAround) || (current == Tumbles && !action)) visible = false;
-        else if (back_camera.get()) visible = false;
+        if ((current == Flies && action == TurnsAround) || (current == Tumbles && !action) || back_camera.get()) visible = false;
         else visible = guest::ref<uint32_t>(guest::ref<addr>(guest::to_guest(the_level()) + 8)) == 1;
     }
     x87 up = signed_power(move_stick[1], Reticle::exponent);

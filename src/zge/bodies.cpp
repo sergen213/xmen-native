@@ -6,7 +6,6 @@
 #include "zge/shape_file.h"
 
 namespace xmn::zge {
-using guest::ptr;
 using guest::ref;
 using namespace original;
 namespace {

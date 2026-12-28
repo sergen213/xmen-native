@@ -438,11 +438,12 @@ void Drawable::clear() {
     table = kTable;
     DrawGroup* const all = groups.get();
     if (all) for (uint32_t i = all ? reinterpret_cast<uint32_t*>(all)[-1] : 0; i-- > 0;) all[i].parts.clear();
-    for (uint32_t i = 0; i < group_count; ++i) release<release_vertices>(all[i].unknown_a3c);
+    const uint32_t listed = all ? group_count : 0;          // the two are set and cleared together
+    for (uint32_t i = 0; i < listed; ++i) release<release_vertices>(all[i].unknown_a3c);
     release<release_indices>(indices);
     release<release_vertices>(vertices);
     release<release_vertices>(more_vertices);
-    for (uint32_t i = 0; i < group_count; ++i) {
+    for (uint32_t i = 0; i < listed; ++i) {
         DrawGroup& g = all[i];
         release<release_indices>(g.unknown_a44);
         release<release_vertices>(g.unknown_a40);
@@ -492,7 +493,7 @@ void Drawable::fill(const Mesh* m) {
         set_colour(i, reinterpret_cast<const uint8_t*>(&v));
         if (places) texture_place(m, i, &v); else v = {};
         set_texture_place(i, &v);
-        if (m->bones) set_bones(i, bones_of[i]);
+        if (m->bones && bones_of) set_bones(i, bones_of[i]); // bones without weights: the original reads through address 0 here
     }
     unlock();
     if (form == Reflecting || form == ReflectingSkinned) original::find_tangents(this, m);

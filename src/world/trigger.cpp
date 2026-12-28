@@ -16,7 +16,7 @@ using zge::name_hash;
 namespace {
 namespace old = original;
 enum Kind : int { Bits = 1, Bytes = 2, Numbers = 4, Floats = 5, Texts = 6 }; // of properties
-zge::Entity* engine(Trigger* t) { return static_cast<zge::Entity*>(static_cast<void*>(t)); }
+zge::Entity* engine(Trigger* t) { return reinterpret_cast<zge::Entity*>(t); }
 template <class T> T* cast(void* who, addr type) { return old::cast<T>(who, type); }
 AIEntity* as_enemy(void* who) { return cast<AIEntity>(who, old::kAIEntityType); }
 void* as_hero(void* who) { return cast<void>(who, old::kCharacterType); }
@@ -151,7 +151,7 @@ Trigger* Trigger::construct(Trigger* t, const char* name, const void* source) {
     const addr body = guest::ref<addr>(owner + 0xa0);
     const addr shape = old::shape_of(body);
     Local<Matrix> axes;
-    engine(t)->matrix(static_cast<zge::Matrix*>(static_cast<void*>(&*axes)));
+    engine(t)->matrix(reinterpret_cast<zge::Matrix*>(&*axes));
     axes->position.x = axes->position.y = axes->position.z = 0;
     read_zone(t, shape, &*axes);
     if (t->is_visible && t->is_box) create_box(t, body, shape, object);
@@ -431,7 +431,8 @@ bool door_minds(DoorTrigger* t, void* who, bool leaves) {
     case DoorTrigger::HeroesAndEnemies: {
         AIEntity* const enemy = as_enemy(who);
         if (!enemy && !as_hero(who)) return false;
-        return leaves || has_name(enemy);                  // the name counts only on the way in, and the original would read address 12 for a hero
+        // The name counts only on the way in. A hero has none: the original reads address 12 when the door wants one.
+        return leaves || !name || (enemy && name_of(enemy) == name);
     }
     default: return false;
     }

@@ -46,8 +46,7 @@ void change_language(uint32_t l) {
 void start_menus() {
     load_language();
     original::menu_memory_place() = {guest::to_guest(create_memory(0x100000, nullptr))};
-    auto* const room = static_cast<Application*>(take(sizeof(Application)));
-    Application* const app = room ? room->construct() : nullptr;
+    Application* const app = static_cast<Application*>(take(sizeof(Application)))->construct();
     original::application() = {guest::to_guest(app)};
     original::root_of_menus() = {guest::to_guest(app)};
     app->play_accept = original::kSoundCallbacks[0];

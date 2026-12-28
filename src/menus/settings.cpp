@@ -30,7 +30,7 @@ bool split_path(const char* path, char* folder, uint32_t folder_room, char* name
     const size_t length = std::strlen(last);
     if (!length || name_room <= length) return false;
     folder[0] = 0;
-    if (const auto n = size_t(slash - path); slash && folder_room > n) {
+    if (const size_t n = slash ? size_t(slash - path) : 0; slash && folder_room > n) {
         std::strncpy(folder, path, n);
         folder[n] = 0;
     }
