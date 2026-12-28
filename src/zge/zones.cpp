@@ -11,7 +11,7 @@ using guest::ref;
 namespace {
 constexpr addr kZonesOn = 0x4a912a0, kBoxCorners = 0x85d2e8;
 constexpr uint32_t kMostBoxes = 128;
-struct ZoneRecord { uint32_t name; float low[3], high[3]; uint32_t neighbours, flags; Quaternion turn; };
+struct ZoneRecord { uint32_t name; float low[3], high[3]; uint32_t unseen, flags; Quaternion turn; };
 struct ZoneTables { float boxes[kMostBoxes][6]; };       // zones get their places from the end, see kFirstZone
 Pool* pool() { return ptr<Pool>(ref<addr>(original::kZonePool)); }
 template <class T> T* element(Link* l) { return reinterpret_cast<T*>(static_cast<PoolLink*>(l) + 1); }
@@ -34,7 +34,7 @@ int start_zones() {
 int remove_zones() {
     while (pool() && pool()->used.first) {
         Zone* const z = element<Zone>(pool()->used.first.get());
-        if (z->neighbours) engine_heap().release(z->neighbours.get());
+        if (z->unseen) engine_heap().release(z->unseen.get());
         give_back(pool(), z);
     }
     clear_tables();
@@ -49,7 +49,7 @@ int remove_zones() {
     }
     return 1;
 }
-Zone* create_zone(uint32_t neighbours) {
+Zone* create_zone(uint32_t unseen) {
     auto* const z = static_cast<Zone*>(take(pool()));
     if (!z) return nullptr;
     *z = {};
@@ -58,9 +58,9 @@ Zone* create_zone(uint32_t neighbours) {
         z->box = ptr_to<const float>(ref<ZoneTables>(original::kZoneBoxes).boxes[free]);
         ptr<Ptr<Zone>>(original::kZones)[free] = ptr_to(z);
     }
-    if (neighbours) {
-        z->neighbour_count = uint16_t(neighbours);
-        z->neighbours.value = guest::to_guest(engine_heap().allocate(16, neighbours * 4));
+    if (unseen) {
+        z->unseen_count = uint16_t(unseen);
+        z->unseen.value = guest::to_guest(engine_heap().allocate(16, unseen * 4));
     }
     return z;
 }
@@ -85,9 +85,9 @@ Quaternion* planes_of(const Box* box, const Matrix* place, Quaternion planes[6])
 int read_zone(ChunkReader* r, void*) {
     const port::Temporary<ZoneRecord> f;
     r->read(&*f);
-    Zone* const z = create_zone(f->neighbours);
+    Zone* const z = create_zone(f->unseen);
     z->flags = uint16_t(f->flags);
-    z->neighbour_count = uint16_t(f->neighbours);
+    z->unseen_count = uint16_t(f->unseen);
     z->name = f->name;
     Box box{{f->low[0], f->low[1], f->low[2], 1.0f}, {f->high[0], f->high[1], f->high[2], 1.0f}};
     Matrix& m = z->from_world;
@@ -108,17 +108,17 @@ int read_zone(ChunkReader* r, void*) {
     auto* const to = const_cast<float*>(z->box.get());
     to[0] = box.low.x; to[1] = box.low.y; to[2] = box.low.z;
     to[3] = box.high.x; to[4] = box.high.y; to[5] = box.high.z;
-    for (uint32_t i = 0; i < z->neighbour_count; ++i) r->read(&z->neighbours.get()[i], 4);
+    for (uint32_t i = 0; i < z->unseen_count; ++i) r->read(&z->unseen.get()[i], 4);
     return 1;
 }
-int find_neighbours() {
+int find_unseen_zones() {
     const auto zone_named = [](uint32_t name) -> Zone* {
         for (Link* l = pool()->used.first.get(); l; l = l->next.get()) if (element<Zone>(l)->name == name) return element<Zone>(l);
         return nullptr;
     };
     if (pool()) for (Link* l = pool()->used.first.get(); l; l = l->next.get()) {
         const Zone& z = *element<Zone>(l);
-        for (uint32_t i = z.neighbour_count; i--;) z.neighbours.get()[i] = ptr_to(zone_named(z.neighbours.get()[i].value));
+        for (uint32_t i = z.unseen_count; i--;) z.unseen.get()[i] = ptr_to(zone_named(z.unseen.get()[i].value));
     }
     return 1;
 }

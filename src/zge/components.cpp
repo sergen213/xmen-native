@@ -1,4 +1,5 @@
 #include "zge/components.h"
+#include "zge/properties.h"
 #include "zge/emitter.h"
 #include "zge/memory.h"
 #include "zge/original.h"
@@ -59,6 +60,11 @@ int search_number(ComponentClass* c, NumberSearch* s) {
 int search_class(ComponentClass* c, ComponentSearch* s) {
     s->of = ptr_to(c);
     for_each(c->entries.get(), {original::kSearchEntry}, s);
+    return !s->found;
+}
+// 0 when the class holds the component itself, not only one of its number.
+int search_entry(ComponentEntry* e, ComponentSearch* s) {
+    if (e && e->component) s->found = e->component.value == s->component.value;
     return !s->found;
 }
 int deliver(Component* c, const Delivery* d) {
@@ -144,11 +150,17 @@ std::pair<ComponentClass*, ComponentEntry*> ComponentHub::find_entry(Component* 
     if (ComponentClass* const of = find_class(name)) if (ComponentEntry* const e = entry_in(of)) return {of, e};
     const port::Temporary<ComponentSearch> s;
     s->component = ptr_to(c);
-    ++walks;
-    for_each(classes.get(), {original::kSearchClass}, &*s);
-    walk_ended();
+    search_classes(&*s);
     if (!s->found) return {nullptr, nullptr};
     return {s->of.get(), entry_in(s->of.get())};
+}
+void ComponentHub::search_classes(ComponentSearch* s) {
+    s->of = {};
+    s->found = 0;
+    ++walks;
+    for_each(classes.get(), {original::kSearchClass}, s);
+    walk_ended();
+    if (!s->found) s->component = {}, s->of = {};
 }
 void ComponentHub::drop_if_empty(ComponentClass* of) {
     if (of->entries->count) return;
@@ -177,6 +189,10 @@ void ComponentHub::remove(Component* c) {
 }
 void ComponentHub::walk_ended() {
     if (--walks) return;
+    apply_removals();
+    apply_additions();
+}
+void ComponentHub::apply_removals() {
     while (auto* const r = static_cast<Removal*>(removals.first.get())) {
         ComponentEntry* const e = r->entry.get();
         PointerArray* const entries = r->of->entries.get();
@@ -194,6 +210,8 @@ void ComponentHub::walk_ended() {
         zge::remove(&removals, r);
         give_back(removal_pool.get(), r);
     }
+}
+void ComponentHub::apply_additions() {
     while (auto* const l = static_cast<ComponentLink*>(additions.first.get())) {
         add(l->component.get());
         zge::remove(&additions, l);
@@ -396,7 +414,6 @@ struct ModelWithExtra {
 struct LightWithExtra { uint32_t unknown_00[4], name; uint32_t unknown_14, class_name; };
 namespace {
 struct NameRoom { char text[64]; };
-struct EmitterWithExtra { uint32_t unknown_00[11], name; uint32_t unknown_30, class_name; };
 // The names of a loaded file lie in one block; the upper 8 bits of a name are the number of the file.
 const char* loaded_name(uint32_t name, uint32_t kind) {
     const addr block = ref<addr>(original::kLoadedNames + (name >> 24) * 8 + kind * 4);
@@ -441,16 +458,15 @@ void ComponentRegistry::make_for_level() {
         l = next;
     }
     for (addr l = ref<addr>(original::kLightsWithExtra); l; l = ref<addr>(l)) make_for_light(ptr<LightWithExtra>(l), this);
-    struct Found : Link { Ptr<EmitterWithExtra> emitter; };
     const port::Temporary<List> bodies;
-    original::find_bodies(&*bodies, 0, 0);
+    collect_objects(&*bodies, 0, 0);
     for (Link* l = bodies->first.get(); l; l = l->next.get()) {
-        EmitterWithExtra* const b = static_cast<Found*>(l)->emitter.get();
+        ScenePoint* const b = static_cast<ScenePointItem*>(l)->point.get();
         const uint32_t name_of_class = b->class_name;
         const port::Temporary<NameRoom> name;
-        copy_name(&*name, loaded_name(b->name, 0));
+        copy_name(&*name, loaded_name(b->label, 0));
         remember(make(name_of_class, name->text, SourceOf(&ComponentSource::emitter, b)));
     }
-    original::forget_bodies(&*bodies);
+    forget_objects(&*bodies);
 }
 } // namespace xmn::zge

@@ -434,7 +434,7 @@ void create_dressed(Nightcrawler* n) {
 
 void request_teleport_picture(Nightcrawler* n) {
     void* const room = zge::operator_new(0xc);
-    n->picture_request = keep(room ? make_picture_request(room) : nullptr);
+    n->picture_request = keep(static_cast<uint8_t*>(room));
     make_teleport_smoke();
     const StackObject<PictureRequest> r;
     request_picture(r.get(), "NightcrawlerTeleportIndicator"_id, n->model());

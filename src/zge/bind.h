@@ -14,4 +14,10 @@ template <class T, class R, class... A, R (T::*F)(A...) const> struct Plain<F> {
 template <auto F> inline constexpr auto plain = &detail::Plain<F>::call;                       // plain<&String::destroy>
 template <class Signature> constexpr Signature* pick(Signature* f) { return f; }                // pick<void(List*)>(&clear)
 template <class Signature, class T> constexpr Signature T::* pick(Signature T::* f) { return f; }
+// For a function that only rewritten functions call, and that the original had copied into them or has lost its other callers: the table
+// names it, so that it counts, but it is never compared (see port::Binding::library).
+constexpr port::Binding only_new_callers(port::Binding b) {
+    b.library = true;
+    return b;
+}
 } // namespace xmn::zge

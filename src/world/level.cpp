@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "world/enemies.h"
 #include "world/animation_names.h"
 #include "world/character_proxy.h"
@@ -225,9 +227,9 @@ int found_death_plane(addr, void*) {
 uint32_t hero_of_spawn(uint32_t hero) {
     constexpr uint32_t kByLevel = 9;
     if (hero != kByLevel) return hero;
-    const addr spawn = old::find_level_object(name_hash(0, "SPAWN"), 0x6da4725, 0);
-    if (!spawn || !guest::ref<addr>(spawn + 0x38)) return hero;
-    return old::byte_property(guest::ref<addr>(spawn + 0x38), 2, 0);
+    const zge::ScenePoint* const spawn = zge::find_place(name_hash(0, "SPAWN"), 0x6da4725, 0);
+    if (!spawn || !spawn->values) return hero;
+    return zge::flag_property(spawn->values, 2, 0);
 }
 void choose_collisions(addr filter) {
     struct Pair { uint32_t layers, with; };
@@ -254,10 +256,11 @@ void show_loading_step() { LoadingScreen::show(old::loading_screen(), 0, 0); }
 // A script of a level that is there under a fixed name.
 addr play_script(uint32_t library, uint32_t name, uint32_t value_3c) {
     constexpr uint32_t kBytes = 0xb0;
-    const addr script = old::find_script(library, name);
+    const addr script = guest::to_guest(zge::find_library_script(library, name));
     if (!script) return 0;
     const addr memory = old::effect_memory(kBytes);
-    const addr director = memory ? old::construct_effect(memory, script, 1) : 0;
+    if (!memory) return 0;                                 // the original writes to address 0x3c then
+    const addr director = old::construct_effect(memory, script, 1);
     guest::ref<uint32_t>(director + 0x3c) = value_3c;
     return director;
 }
@@ -272,14 +275,14 @@ bool file_is_there(const char* format, const char* folder, Path* to) {
 void open_pictures(Level* l) {
     LevelNames* const names = old::level_names();
     const addr set = l->textures[0];
-    l->textures[1] = old::add_picture_file(set, text::kCommon);
-    l->textures[2] = old::add_picture_file(set, LevelNames::short_name(names, l->number));
+    l->textures[1] = guest::to_guest(zge::add_picture_file(guest::ptr<zge::PictureSet>(set), text::kCommon));
+    l->textures[2] = guest::to_guest(zge::add_picture_file(guest::ptr<zge::PictureSet>(set), LevelNames::short_name(names, l->number)));
     const char* const folder = LevelNames::folder(names, l->number);
     Local<Path> path;
     const auto add_if_there = [&](const char* file, const char* kind) {
         if (!file_is_there(file, folder, &*path)) return;
         std::snprintf(path->text, sizeof path->text, "%s.%s", kind, LevelNames::short_name(names, l->number));
-        l->textures[3] = old::add_picture_file(set, path->text);
+        l->textures[3] = guest::to_guest(zge::add_picture_file(guest::ptr<zge::PictureSet>(set), path->text));
     };
     add_if_there("%s\\Design.ZIT", "Design");
     add_if_there("%s\\VFX.ZIT", "VFX");
@@ -340,7 +343,7 @@ void Level::open(Level* l) {
     LoaderManager::load(old::loader_manager().get(), old::formatted(text::kLoadsOfLevel, LevelNames::short_name(names, l->number)), 0, 1);
     show_loading_step();
     if (!l->textures[0]) {
-        l->textures[0] = old::create_picture_set();
+        l->textures[0] = guest::to_guest(zge::create_picture_set());
         l->loads_textures = 1;
     }
     show_loading_step();
@@ -381,9 +384,9 @@ void Level::open(Level* l) {
     show_loading_step();
     old::make_projectile_pools();
     show_loading_step();
-    old::finish_picture_set(l->textures[0]);
+    zge::finish_picture_set(guest::ptr<zge::PictureSet>(l->textures[0]));
     if (const addr globals = guest::to_guest(old::level_globals())) {
-        l->death_height = float(-x87(old::float_property(globals, 5, 0x60)));
+        l->death_height = float(-x87(zge::number_property(globals, 5, 0x60)));
         l->has_death_height = 1;
     }
     old::has_death_plane() = 0;
@@ -446,7 +449,7 @@ void Level::close(Level* l) {
     forget_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     if (program != kNoProgram) close_program(uint32_t(program));
     old::delete_animation_scripts();
-    old::close_picture_set(l->textures[0]);
+    zge::close_picture_set(guest::ptr<zge::PictureSet>(l->textures[0]));
     for (addr& t : l->textures) t = 0;
     old::forget_material_changes();
     old::destroy_physics();

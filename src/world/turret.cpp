@@ -14,7 +14,7 @@ constexpr uint32_t kFirstPoint = 0xe25a661, kHead = 0x466769c, kMuzzle = 0x52aff
 constexpr uint32_t kTurningSound = 0x7c, kStartsEnabled = 0x170, kUsesTuning = 0x171;
 enum Number : uint32_t { Speed = 0, PitchSpeed = 4, MostYaw = 8, LeastYaw = 0xc, MostPitch = 0x10, LeastPitch = 0x14, Rate = 0x18, ShootingTime = 0x1c, RestingTime = 0x20, WaitingTime = 0x24 };
 x87 number(const Turret* t, addr properties, Number n) {
-    return t->uses_tuning ? x87(old::turret_number(n / 4)) : x87(old::float_property(properties, 5, n));
+    return t->uses_tuning ? x87(old::turret_number(n / 4)) : x87(zge::number_property(properties, 5, n));
 }
 addr properties(Turret* t) { return guest::to_guest(t->entity()->unknown_11()); }
 int32_t steps(x87 degrees) { return int32_t(float(degrees * kStepsPerDegree)); }
@@ -167,12 +167,12 @@ Turret* Turret::construct(Turret* t, const char* name, const void* source) {
     default: break;
     }
     const addr from = properties(t);
-    t->aims = Aims(old::byte_property(from, 2, 0x2c));
-    t->columns = old::number_property(properties(t), 4, 0x34);
-    t->rows = old::number_property(properties(t), 4, 0x38);
-    t->range = old::float_property(from, 5, 0x28);
-    t->uses_tuning = old::flag_property(from, 1, kUsesTuning);
-    const uint32_t on = old::flag_property(from, 1, kStartsEnabled);
+    t->aims = Aims(zge::flag_property(from, 2, 0x2c));
+    t->columns = zge::whole_property(properties(t), 4, 0x34);
+    t->rows = zge::whole_property(properties(t), 4, 0x38);
+    t->range = zge::number_property(from, 5, 0x28);
+    t->uses_tuning = zge::has_property(from, 1, kUsesTuning);
+    const uint32_t on = zge::has_property(from, 1, kStartsEnabled);
     TargetableDestructible::message(t, on ? name_hash(0, "Enable") : name_hash(0, "Disable"), nullptr);
     enable(t, on);
     t->right_end.x = t->right_end.y = 0;
@@ -234,7 +234,7 @@ int Turret::message(Turret* t, uint32_t name, void* data) {
     case kHeroReturns: {
         TargetableDestructible::message(t, name, data);
         t->time = 0;
-        const uint32_t on = old::flag_property(t->call<addr>(11), 1, kStartsEnabled);
+        const uint32_t on = zge::has_property(t->call<addr>(11), 1, kStartsEnabled);
         TargetableDestructible::message(t, on ? name_hash(0, "Enable") : name_hash(0, "Disable"), nullptr);
         enable(t, on);
         t->state = Waits;
@@ -251,7 +251,7 @@ void Turret::prepare(Turret* t) {
     t->point = old::find_child(t->call<addr>(6), kFirstPoint);
 }
 uint32_t Turret::kind(Turret* t) {
-    if (t->attack_kind == UnknownKind) t->attack_kind = old::byte_property(t->call<addr>(11), 2, 0x2d);
+    if (t->attack_kind == UnknownKind) t->attack_kind = zge::flag_property(t->call<addr>(11), 2, 0x2d);
     return t->attack_kind;
 }
 void Turret::next_point(Turret* t) {

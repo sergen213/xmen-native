@@ -20,11 +20,11 @@ Ptr<Pool>& thrown(uint32_t list) { return ref<Ptr<Pool>>(original::kThrownAway +
 uint32_t& now() { return ref<uint32_t>(original::kThrownAwayNow); }
 void set(addr to, float v) { ref<float>(to) = v; }
 void set_numbers(addr first, float v) { for (uint32_t i = 0; i < 3; ++i) set(first + i * 4, v); }
+} // namespace
 void create_frame_lists() {
     ref<Ptr<Pool>>(original::kFrameCallPool) = ptr_to(create_pool(sizeof(FrameCall), 34, 0, 0, 0));
     for (uint32_t i = 0; i < 11; ++i) *frame_list(i) = {{}, 1};
 }
-} // namespace
 
 void throw_away(void* what, Thrown kind) { *static_cast<ThrownThing*>(take(thrown(now()).get())) = {{guest::to_guest(what)}, kind}; }
 int release_thrown() {

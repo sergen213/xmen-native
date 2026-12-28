@@ -79,7 +79,8 @@ private:
     void rest(), hide_in_shadow(), play_along_wall(uint32_t animation, uint32_t mode);
     // In the air; attacks from there.
     uint32_t fall_down(), leave_wall(), jump(), vault(), reach_wall(), wall_jump(), pole_jump(), swing_jump(), recoil_in_air(), be_knocked_down(), fight_in_air(), blow_in_air(), relocation_blow(float seconds);
-    uint32_t lands_or_stops(bool also_unknown_28c = true), begins_blow_in_air(), ends_step() { return begins_teleport() != 0; }
+    uint32_t lands_or_stops(bool also_unknown_28c = true), begins_blow_in_air();
+    uint32_t ends_step() { return begins_teleport() != 0; }
     void leap(float angle, float speed);
     uint32_t ends_walk(), stands_or_goes_on();
     uint32_t looks_for_blow(BlowQuery*, const Vector* direction);

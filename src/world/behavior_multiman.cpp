@@ -1,5 +1,6 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
 #include "world/setters.h"
+#include "world/navigation.h"
 #include "port/frame.h"
 #include "world/level_things.h"
 #include "world/behaviors.h"
@@ -90,7 +91,7 @@ void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* t
     original::add_scaled(to, &middle->position(), &*aside, distance);
     to->y = to->y - x87(0.0500000007f);
 }
-bool on_mesh(const Vec* place) { return original::find_nav_node(0, place, nullptr, 1) != 0; }
+bool on_mesh(const Vec* place) { return find_nav_node(0, place, nullptr, 1) != 0; }
 
 struct Copies { uint32_t spawner, count; int around, split; uint32_t mask; };
 bool copies_for(AIEntity* self, uint32_t kind, Copies* c) {
@@ -141,7 +142,7 @@ struct CopyFrame {
 void set_three(Vec* to, float x, float y, float z) { to->x = x, to->y = y, to->z = z; }
 void show_trail(AIEntity* self, const CopyFrame& f) {
     static constexpr const char* kName = "MultiManAttack";
-    original::construct_effect_order(f.order, name_hash(0, kName), 0);
+    reinterpret_cast<zge::EffectOrder*>(f.order)->construct(name_hash(0, kName), 0);
     const Vec& own = self->position();
     set_three(&f.order->matrix.position, own.x, own.y, own.z);
     self->rotation(f.start);
@@ -261,7 +262,7 @@ void reabsorb_copies(AIEntity* self) {
 }
 addr effect_like(AIEntity* entity, uint32_t name, const Vec& place) {
     Local<EffectOrder> order;
-    original::construct_effect_order(&*order, name, 0);
+    reinterpret_cast<zge::EffectOrder*>(&*order)->construct(name, 0);
     Local<Vec> turn;
     entity->rotation(&*turn);
     Local<Matrix> matrix;

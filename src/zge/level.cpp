@@ -40,12 +40,7 @@ namespace {
 constexpr addr kDrawnBefore = 0x4aa2d0, kFindZoneOfObject = 0x442390, kSortedCount = 0x4aaf528, kSortedKindsCount = 0x4aaf52c, kSectorsReady = 0x4a91270, kSceneReady = 0x49cf0c0;
 constexpr addr kZonesReady = 0x4a912a0, kLevelFilesReady = 0x49cf0f0, kEverywhereState = 0x4aa9a14, kSeenObjects = 0x4aa9a1c;
 constexpr uint32_t kLinkPlace = 0x19a;                  // in a GraphicObject; the number of its geometry before
-constexpr uint32_t kInLevel = 0x20000000, kInAllSectors = 0x40000000, kSky = 0x10; // GraphicObject::flags
-void* first_of(PointerArray* a) {
-    if (!a->count) { a->current = -1; return nullptr; }
-    a->current = 0;
-    return a->items.get()[0].get();
-}
+constexpr uint32_t kInLevel = 0x20000000, kInAllSectors = 0x40000000; // GraphicObject::flags
 int visit_items(const LevelGrid* g, Ptr<PointerArray> LevelGrid::*list, VisitItem visit, void* context, bool keep_current, uint32_t depth) { // depth: see port::call_at_depth
     void* item = first_of((g->*list).get());
     while (item) {
@@ -64,7 +59,7 @@ int32_t sectors_along(x87 length, x87 size) { // at least one
     const float whole = float(std::ceil(n));
     return int32_t(1 > std::ceil(n) ? 1.0f : whole);
 }
-constexpr addr kDestroySector = 0x476170, kTakeOutOfSector = 0x4427f0, kEverywhere = 0x4aa9a24, kViewPlace = 0x4aa9a28; // kEverywhere: PointerArray of objects
+constexpr addr kDestroySector = 0x476170, kTakeOutOfSector = 0x4427f0, kViewPlace = 0x4aa9a28;
 } // namespace
 void measure(LevelGrid* g) {                            // the number of its sectors
 
@@ -158,7 +153,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     g->sector_pool = {guest::to_guest(create_pool(0x60, 1024, 0, 0, 0))};
     ref<Ptr<LevelGrid>>(original::kLevelGrid) = ptr_to(g);
     create_sectors(g);
-    ref<float>(original::kUnknownOfLevel) = 1;
+    ref<float>(original::kSortBiasScale) = 1;
     for (uint32_t i = 0; i < 3; ++i) ref<float>(original::kPictureOfLevel + i * 4) = 1;
     send_brightness();
     ref<uint32_t>(original::kPassesOn) = 1;
@@ -176,7 +171,7 @@ const Vector* level_box() { return level_grid() ? &level_grid()->low : nullptr; 
 
 int finish_level() {                                    // when its files have been read
     give_geometries();
-    find_neighbours();
+    find_unseen_zones();
     sort_everywhere(nullptr);
     find_zones_of_sectors();
     visit_objects(VisitItem{kFindZoneOfObject}, nullptr);
@@ -241,11 +236,10 @@ int end_level_parts() {
 }
 // The sectors that a box around the view touches.
 int visit_sectors_in_view(VisitItem visit, void* context) {
-    constexpr uint32_t kCorners = 0x320;                 // of the view, in a Camera, behind its planes
     const port::Temporary<std::array<Vector, 8>> corners;
     const port::Temporary<Box> box;
     const port::Temporary<SectorRange> range;
-    std::memcpy(static_cast<void*>(corners->data()), ptr(ref<addr>(original::kDrawnCamera) + kCorners), sizeof *corners);
+    std::memcpy(static_cast<void*>(corners->data()), ptr<Camera>(ref<addr>(original::kDrawnCamera))->corners, sizeof *corners);
     bounds(&*box, corners->data());
     sectors_of(&*range, &*box);
     return visit_sectors_in(&*range, visit, context);
@@ -262,13 +256,13 @@ int drawn_before(const Ptr<GraphicObject>* a, const Ptr<GraphicObject>* b) {
         return dz * dz + dy * dy + dx * dx;
     };
     const float first = distance(x.matrix.row[3]), second = distance(y.matrix.row[3]);
-    if ((x.flags ^ y.flags) & kSky) return x.flags & kSky ? -1 : 1;
+    if ((x.flags ^ y.flags) & GraphicObject::Sky) return x.flags & GraphicObject::Sky ? -1 : 1;
     return first > second ? -1 : first == second ? 0 : 1;
 }
 void sort_everywhere(Camera* c) {                       // 0: seen from the middle of the level
     if (c) c->derived |= 1u << Camera::InWorld;
     ref<addr>(kViewPlace) = c ? guest::to_guest(&c->matrices[Camera::InWorld].row[3]) : 0;
-    auto* const a = ptr<PointerArray>(ref<addr>(kEverywhere));
+    PointerArray* const a = objects_everywhere();
     if (!(a->flags & PointerArray::Unsorted)) return;
     original::c_qsort(a->items.get(), a->count, 4, kDrawnBefore);
     a->flags &= uint16_t(~PointerArray::Unsorted);
@@ -277,14 +271,14 @@ int start_everywhere() {
     fill_bytes(ptr(kEverywhereState), 0, 24);
     ref<uint32_t>(kEverywhereState) = 1;
     ref<addr>(kSeenObjects) = guest::to_guest(create_array(512));
-    ref<addr>(kEverywhere) = guest::to_guest(create_array(256));
+    ref<addr>(original::kEverywhere) = guest::to_guest(create_array(256));
     return 1;
 }
 int end_everywhere() {
     if (!ref<uint32_t>(kEverywhereState)) return 1;
     addr& call = ref<addr>(kEverywhereState + 4);
     if (call) remove_frame_call(ptr<FrameCall>(call));
-    destroy(ptr<PointerArray>(ref<addr>(kEverywhere)));
+    destroy(objects_everywhere());
     destroy(ptr<PointerArray>(ref<addr>(kSeenObjects)));
     call = 0;
     ref<uint32_t>(kEverywhereState) = 0;
@@ -295,10 +289,11 @@ void add_everywhere(GraphicObject* o) {                 // with a number out of 
     static constexpr char kLink[] = "_Link_";
     const char* const link = std::strstr(o->geometry->name, kLink);
     ref<float>(guest::to_guest(o) + kLinkPlace) = link ? float(uint8_t(std::strtol(link + sizeof kLink - 1, nullptr, 10))) * 0.01f : 0.0f;
-    append(ptr<PointerArray>(ref<addr>(kEverywhere)), o);
+    append(objects_everywhere(), o);
 }
+PointerArray* objects_everywhere() { return ptr<PointerArray>(ref<addr>(original::kEverywhere)); }
 void remove_everywhere(GraphicObject* o) {
-    auto* const a = ptr<PointerArray>(ref<addr>(kEverywhere));
+    PointerArray* const a = objects_everywhere();
     int32_t i = 0;
     while (i < a->count && a->items.get()[i].get() != o) ++i;
     remove_at(a, i < a->count ? i : -1);
@@ -351,7 +346,7 @@ void add_to_level(GraphicObject* o) {
     uint32_t& flags = o->flags;
     flags |= kInLevel;
     append(level_grid()->objects.get(), o);
-    if (flags & kSky) level_grid()->sky = guest::to_guest(o);
+    if (flags & GraphicObject::Sky) level_grid()->sky = guest::to_guest(o);
     if (flags & kInAllSectors) add_everywhere(o);
     else put_into_sectors(o, 1);
     if (ref<uint32_t>(original::kNotesObjects)) append(ptr<PointerArray>(ref<addr>(original::kNotedObjects)), ptr(guest::to_guest(o) | 1));

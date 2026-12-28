@@ -19,7 +19,9 @@ void join(String* to, const String& a, const String& b) { // makes a new one
     whole->append(b);
     to->create(*whole);
 }
-void read_value(TuningTable* t, XmlDocument* xml, const String& group) {
+} // namespace
+// One "Variable" of the file: it goes to the variable of that name, or one is made for it.
+void read_tuning_variable(TuningTable* t, XmlDocument* xml, const String& group) {
     const TemporaryString name, whole("");
     xml->attribute(&*name, "Name");
     struct { const char* attribute; float number; } numbers[] = {{"Value", 0}, {"Min", 0}, {"Max", 0}, {"Increment", 0}};
@@ -54,11 +56,10 @@ void read_value(TuningTable* t, XmlDocument* xml, const String& group) {
     v->own_name.create(whole->text.get());
     v->name = {v->own_name.text.value};
 }
-} // namespace
 int read_group(TuningTable* t, XmlDocument* xml, const String* group, uint32_t* error) {
     do {
         const uint32_t tag = xml->hashed_name();
-        if (tag == kValue) read_value(t, xml, *group);
+        if (tag == kValue) read_tuning_variable(t, xml, *group);
         if (tag != kGroup) continue;
         const TemporaryString name, visible;
         xml->attribute(&*name, "Name");

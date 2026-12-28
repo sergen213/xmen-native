@@ -1,4 +1,6 @@
 #include "heroes/camera_tools.h"
+#include "zge/paths.h"
+#include "world/paths.h"
 #include "heroes/iceman_commands.h"
 
 namespace xmn::heroes {
@@ -6,7 +8,7 @@ using namespace original;
 using namespace camera_tools;
 namespace {
 constexpr uint32_t kNumbers = 5;
-x87 number(addr settings, uint32_t at) { return number_property(settings, kNumbers, at); }
+x87 number(addr settings, uint32_t at) { return zge::number_property(settings, kNumbers, at); }
 // Settings of a point, and of the way to it. In the order in which the file has them.
 enum PointNumber : uint32_t { FieldOfView = 0, LeastTilt = 0x4, MostTilt = 0x8, LookFreedom = 0xc, LookSpeed = 0x10, TurnSmoothing = 0x14, TiltSmoothing = 0x18, MostAside = 0x1c, AsideFreedom = 0x20, AsideSmoothing = 0x24 };
 enum PathNumber : uint32_t { Speed = 0, Smoothing = 4, Distance = 0x30 };
@@ -22,13 +24,13 @@ x87 per_length(x87 square) {
 x87 yzx(const Vector& v) { return x87(v.y) * v.y + x87(v.z) * v.z + x87(v.x) * v.x; }
 float limited(float step, float most) { return !(zge::absolute(step) > most) ? step : step < 0 ? -most : most; }
 }
-PathPlace* PathPlace::construct(void* path_, float at) {
+PathPlace* PathPlace::construct(zge::Path* path_, float at) {
     path = {guest::to_guest(path_)};
     point = next = 0;
-    path_settings = settings_of_path(path_);
-    original::find_on_path(path_, at, &index, &part);
-    point = settings_of_point(path_, index);
-    next = settings_of_point(path_, index + 1);
+    path_settings = guest::to_guest(zge::settings_of_path(path_));
+    zge::find_on_path(path_, at, &index, &part);
+    point = guest::to_guest(zge::settings_of_point(path_, index));
+    next = guest::to_guest(zge::settings_of_point(path_, index + 1));
     // A point without a field of view has no settings of its own.
     if (number(point, FieldOfView) == 0) point = path_settings + 8;
     if (number(next, FieldOfView) == 0) next = path_settings + 8;
@@ -38,7 +40,7 @@ uint8_t read_middle(CameraBehaviour*, float, GameCamera* c, Vector* to) {
     c->middle_of_places(to);
     return 1;
 }
-PathCamera* PathCamera::construct_path(GameCamera* c, void* path_, void* look_path_) {
+PathCamera* PathCamera::construct_path(GameCamera* c, zge::Path* path_, zge::Path* look_path_) {
     constexpr uint32_t kBytes = 2, kStaysOnHero = 0x48;
     start_as(c, 0x80);
     table = kPathCameraTable;
@@ -51,7 +53,7 @@ PathCamera* PathCamera::construct_path(GameCamera* c, void* path_, void* look_pa
     look_up = look_aside = set_only_68[0] = set_only_68[1] = 0;
     flags = 0;
     dead_zone = {};
-    if (!flag_property(settings_of_path(path_), kBytes, kStaysOnHero)) dead_zone = keep(DeadZone::make());
+    if (!zge::flag_property(guest::to_guest(zge::settings_of_path(path_)), kBytes, kStaysOnHero)) dead_zone = keep(DeadZone::make());
     *path_listener = add_level_listener(4, kPathListener, this, 0x3f, kPathFile, 0xac);
     return this;
 }
@@ -121,14 +123,14 @@ void PathCamera::find_on_path(float seconds, float* to, Vector* middle) {
     constexpr uint32_t kBytes = 2, kPrecision = 0x49;
     if (!port::virtual_call<bool>(this, 5, seconds, camera.get(), middle)) return;
     damper.follow(seconds, middle, 1);
-    set_path_precision(flag_property(settings_of_path(path.get()), kBytes, kPrecision));
-    *to = float(nearest_on_path(look_path ? look_path.get() : path.get(), middle));
+    set_path_precision(zge::flag_property(guest::to_guest(zge::settings_of_path(path.get())), kBytes, kPrecision));
+    *to = float(nearest_on_path(look_path ? look_path.get() : path.get(), reinterpret_cast<const world::Vec*>(middle)));
     reset_path_precision();
 }
 void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t* angle) {
     static const float kHalf = 0.5f;
-    void* const way = path.get();
-    const addr settings = settings_of_path(way);
+    zge::Path* const way = path.get();
+    const addr settings = guest::to_guest(zge::settings_of_path(way));
     const StackObject<Vector> middle, look;
     const StackObject<float> nearest;
     speed = 1;
@@ -137,16 +139,16 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
     // ---- how far along the path. A closed one goes on where it began, on the shorter side.
     float wanted = *nearest;
     bool goes_round = false;
-    if (flags_of_path(way) & 1 && zge::absolute(float(x87(wanted) - at)) > kHalf) {
+    if (zge::flags_of_path(way) & 1 && zge::absolute(float(x87(wanted) - at)) > kHalf) {
         wanted = wanted < at ? float(x87(wanted) + kOne) : float(x87(wanted) - kOne);
         goes_round = true;
     }
     float smooth = path_smoothing, most = 1;
     if (settings) {
         smooth = float(kOne - number(settings, Smoothing));
-        if (length_of_path(way) > kNothing) {
+        if (zge::length_of_path(way) > kNothing) {
             const float now = speed, fast = float(number(settings, Speed) * now);
-            most = float(fast / length_of_path(way) * seconds);
+            most = float(fast / zge::length_of_path(way) * seconds);
         }
     }
     {
@@ -158,7 +160,7 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
         }
         at = float(next);
     }
-    put(place, *place_on_path(way, at));
+    put(place, *zge::place_on_path(way, at));
 
     // ---- aside from the path
     const StackObject<PathPlace> on_path;
@@ -177,7 +179,7 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
             smooth_aside = 1;
         }
         Vector ahead{0, 0, 1, 0}, across, down{0, 1, 0, 0};
-        put(&ahead, *direction_of_path(way, at));
+        put(&ahead, *zge::direction_of_path(way, at));
         across = cross(down, ahead);
         if (const x87 k = per_length(yzx(across)); k != 0) scale(&across, k);
         else put(&across, right);
@@ -242,7 +244,7 @@ void PathCamera::update_path(float seconds, Vector* place, Matrix* axes, int16_t
         most_tilt = float(between_points(p, MostTilt));
         fastest = float(between_points(p, LookSpeed) * seconds);
     }
-    const Vector& target = *place_on_path(look_path.get(), *nearest);
+    const Vector& target = *zge::place_on_path(look_path.get(), *nearest);
     const Vector to_path{float(float(x87(target.x) + away.x) - x87(place->x)), float(x87(target.y) + away.y - place->y), float(x87(target.z) + away.z - place->z), 0};
     const StackObject<Vector> to_hero, level;
     *to_hero = between(*place, *middle);

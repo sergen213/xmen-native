@@ -39,6 +39,7 @@ struct Heap {
 
     void create(addr from, addr to, const char* text);
     void reset();                                       // forgets all blocks
+    void close();                                       // gives up its memory: nothing can be allocated any more
     void* allocate(uint32_t alignment, uint32_t bytes); // from the smallest piece that is large enough; 0 when full. alignment >= 16, a power of two
     void* allocate_high(uint32_t alignment, uint32_t bytes); // from the end of the memory
     void* resize(void*, uint32_t bytes);                // shrinks in place or moves; 0 bytes release
@@ -113,6 +114,7 @@ struct ClassPool {
         fill_unset(static_cast<char*>(p) + 4, stride - 4);
         return p;
     }
+    void give_back(void* p) { *static_cast<AnyPtr*>(p) = unused; unused = {guest::to_guest(p)}; }
 };
 static_assert(sizeof(ClassPool) == 0x24);
 void release_class_pools();                             // at the end of a level

@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "menus/front_end.h"
 #include "heroes/scenes.h"
 #include "menus/original_sidecar.h"
@@ -25,7 +27,7 @@ constexpr int32_t kConsoleFrontEnd = 32;                    // the level "Fes.Fe
 enum State : uint32_t { Launch = 0, Menu = 1 };
 enum Screen : int32_t { TitleScreen = 2, ThirdScreen = 3, LevelScreen = 0x14 };
 uint32_t hash(const char* text) { return zge::name_hash(0, text); }
-const void* find_scene(uint32_t name) { return original::scene_of_library(hash(original::kFrontEndLibrary), name); }
+const void* find_scene(uint32_t name) { return zge::find_library_script(hash(original::kFrontEndLibrary), name); }
 void start_scene(void* s) { port::virtual_call<void>(s, zge::Director::Start, 0u); }
 void end_scene(zge::Director* s) {
     s->finish();

@@ -16,6 +16,7 @@ int read_pack_places(ChunkReader*, Pack*);
 int read_pack_packed_sizes(ChunkReader*, Pack*);
 int read_pack_texts(ChunkReader*, Pack*);
 int start_packs();
+int read_animation(ChunkReader*);
 int read_bone_names(ChunkReader*);
 int use_wide_rotations(ChunkReader*);
 int read_rotations(ChunkReader*);
@@ -65,6 +66,7 @@ constexpr port::Binding kFiles[] = {
     function<&read_chunk_file>(0x44a340, "zge::read_chunk_file"),
     registers<&read_other_file, At::Eax, At::Eax, At::Stack>(0x44a480, "zge::read_other_file"),
     registers<&read_inner, At::Eax, At::Eax, At::Stack>(0x44a620, "zge::read_inner"),
+    function<&read_inner>(0x4b6ae0, "zge::read_inner_chunk"), // as a handler of a chunk that only holds chunks
     registers<&read_packed, At::Eax, At::Eax, At::Stack>(0x44a760, "zge::read_packed"),
     registers<&add_chunk_handler, At::None, At::Esi, At::Stack>(0x44a970, "zge::add_chunk_handler"),
     registers<&read_header, At::None, At::Eax>(0x44a9c0, "zge::ChunkReader.read_header"),
@@ -93,6 +95,7 @@ constexpr port::Binding kLoader[] = {
     function<&add_from_pack>(0x402900, "zge::add_animation_from_pack"),
     function<&keep_loaded>(0x402a90, "zge::keep_loaded_animation"),
     function<&load_animation>(0x403690, "zge::load_animation"),
+    function<&read_animation>(0x414f30, "zge::read_animation"),
     function<&read_bone_names>(0x415160, "zge::read_bone_names"),
     function<&use_wide_rotations>(0x415340, "zge::use_wide_rotations"),
     function<&read_rotations>(0x415350, "zge::read_rotations"),

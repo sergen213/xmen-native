@@ -18,7 +18,6 @@ struct Particle {
 static_assert(sizeof(Particle) == 0x34);
 Particle* next(const EmitterKind*, const Particle*);     // the younger one; 0 behind the last
 float age_of(const EmitterKind*, const Particle*);       // seconds
-Vector carried(const Matrix&, const Vector&);
 Vector* place_now(const Particle*, const EmitterKind*, Vector* to, Vector* velocity);
 void axes_now(Matrix* to, const Vector* velocity, const EmitterKind*, const Particle*);
 

@@ -1,6 +1,6 @@
 # Maintainer: xmen-native contributors
 pkgname=xmen-native
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Native Linux host for your own copy of X-Men: The Official Game"
 arch=(x86_64)

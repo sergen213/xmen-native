@@ -6,16 +6,6 @@
 
 namespace xmn::zge {
 struct RenderList;
-struct ObjectView {                                      // of a graphic object, for each of the pictures that are prepared, at +130
-    uint32_t unknown_00[2];
-    float distance;                                      // from the camera
-    uint32_t unknown_0c;
-    Ptr<Mesh> mesh;
-    Ptr<MaterialSet> materials;
-    uint32_t unknown_18;
-    uint8_t alpha[3], unknown_1f;
-};
-static_assert(sizeof(ObjectView) == 0x20);
 ObjectView& view_of(GraphicObject*);                     // of the picture that is being drawn
 Material* material_of(const MaterialSet*, const DrawGroup*);
 

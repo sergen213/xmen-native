@@ -1,5 +1,6 @@
 // Does one entity see another one? The answers of the tests stay in the sight manager.
 #include "world/aiming.h"
+#include "world/navigation.h"
 #include "world/ai_task.h"
 #include "world/rays.h"
 #include "world/sights.h"
@@ -65,7 +66,7 @@ public:
 }
 // Puts a place on the floor that is closest to its node of the navigation net.
 int place_on_floor(const Vec* node, Vec* place, addr start_node) {
-    if (!node) node = start_node ? original::nav_node_near(place, guest::ref<uint8_t>(start_node + 0x2c)) : original::nav_node_at(place);
+    if (!node) node = guest::ptr<Vec>(start_node ? nav_node_near(place, guest::ptr<zge::NavPoint>(start_node)->kind) : nearest_nav_node(place));
     const x87 radius = guest::ref<float>(guest::to_guest(node) + 0x28);
     const Vec center = *node;
     const float most = original::floor_search_height();

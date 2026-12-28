@@ -16,7 +16,7 @@ addr properties(Pickup* p) {
 }
 // The level can name an effect of its own.
 uint32_t effect_name(Pickup* p, uint32_t at, const char* technology, const char* dossier) {
-    if (const uint32_t own = old::number_property(properties(p), 4, at)) return own;
+    if (const uint32_t own = zge::whole_property(properties(p), 4, at)) return own;
     return p->kind == Pickup::SentinelTech ? name_hash(0, technology) : p->kind == Pickup::WeaponXDossier ? name_hash(0, dossier) : 0;
 }
 uint32_t bit_of(const Pickup* p) { return 1u << (p->number & 31); }
@@ -38,7 +38,7 @@ void leave_world(Pickup* p) {
     old::remove_phantom(guest::to_guest(old::physics_world()), p->phantom);
     if (!p->taken_effect) Pickup::show_disabled(p);
 }
-uint32_t starts_enabled(Pickup* p) { return old::flag_property(properties(p), 1, 0); }
+uint32_t starts_enabled(Pickup* p) { return zge::has_property(properties(p), 1, 0); }
 }
 Pickup* Pickup::construct(Pickup* p, const char* name, const void* source) {
     old::construct_entity(p, name, source);
@@ -48,14 +48,14 @@ Pickup* Pickup::construct(Pickup* p, const char* name, const void* source) {
     p->shape = p->phantom = p->effect = p->taken_effect = 0;
     p->from_checkpoint = 0;
     const addr from = properties(p);
-    p->kind = old::byte_property(from, 2, 1);
-    p->number = old::byte_property(from, 2, 2);
+    p->kind = zge::flag_property(from, 2, 1);
+    p->number = zge::flag_property(from, 2, 2);
     create_body(p);
     start_effect(p);
     if (p->number && is_taken(p)) {
         p->wanted = 0;
         leave_world(p);
-    } else enable(p, old::flag_property(from, 1, 0), 1);
+    } else enable(p, zge::has_property(from, 1, 0), 1);
     return p;
 }
 Pickup* Pickup::create(const char* name, const void* source) { return construct(guest::ptr<Pickup>(old::allocate(sizeof(Pickup))), name, source); }

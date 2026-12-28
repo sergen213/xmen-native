@@ -96,6 +96,11 @@ inline addr& shadow_memory() { return guest::ref<addr>(0x4aaf51c); }
 inline addr& device_semaphore() { return guest::ref<addr>(0x4aaf464); } // while a thread that loads uses the device, too
 struct Clock { uint8_t is_step, padding[3]; float start; uint32_t run_time; };
 inline Clock& clock() { return guest::ref<Clock>(0x4ab6b44); }
+struct RateMeter { float since; uint32_t count; };       // the time of the first picture or step of those that are counted
+inline RateMeter& step_meter() { return guest::ref<RateMeter>(0x4ab6b50); }
+inline RateMeter& picture_meter() { return guest::ref<RateMeter>(0x4ab6b58); }
+inline float& picture_rate() { return guest::ref<float>(0x85cf44); } // a second; nothing reads it, like the next one
+inline float& step_rate() { return guest::ref<float>(0x85cf48); }
 inline zge::Matrix& first_matrix() { return guest::ref<zge::Matrix>(0x49cf340); }
 inline constexpr auto start_films = plain<int()>(0x4b80f0), end_films = plain<int()>(0x4b81f0), update_films = plain<int()>(0x4b7aa0);
 } // namespace xmn::menus::program::original

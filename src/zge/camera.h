@@ -5,6 +5,7 @@
 
 namespace xmn::zge {
 struct Area { float x, y, width, height; };             // in picture points
+struct Zone;                                            // a room of the level
 struct Camera {
     enum Kind : uint32_t { World = 0, Target = 1, Main = 2 };
     enum Flag : uint32_t { Draws = 1, WithPictures = 4, Moved = 0x80, NewLens = 0x100, NewFog = 0x200 };
@@ -15,8 +16,8 @@ struct Camera {
     uint32_t flags;
     Ptr<SceneObject> object;
     uint32_t target;                                    // of the kind Target
-    AnyPtr zone;                                        // where it was last
-    uint32_t unknown_1c;
+    Ptr<Zone> zone;                                     // where it was last
+    uint32_t drawn_frame;                               // LevelGrid::frame when this camera drew last
     Area area, clipped;                                 // not larger than the screen
     float near, far;
     int16_t angle;                                      // of view; a full turn is 65536
@@ -30,7 +31,11 @@ struct Camera {
     uint32_t kept_fog_color;
     Matrix matrices[4];                                 // by Derived. TurnBack: only the turn of View; Heading: only the turn around y
     uint32_t derived;                                   // bit by Derived: is up to date
-    uint32_t unknown_184[201];
+    uint32_t unknown_184[75];
+    Vector planes[7];                                   // +2b0, of the view: normal and, in w, distance. The sphere test takes 1 to 6
+    Vector corners[8];                                  // +320, of the view
+    Matrix projection;                                  // +3a0
+    uint32_t unknown_3e0[50];
     // What comes in three depths of the picture, near to far. Each kind is drawn by drawing_sections().
     struct { uint32_t used, data[13]; } solid[3];       // +4a8
     struct { uint32_t used, data[4]; } unknown_550[3];
@@ -47,6 +52,7 @@ struct Camera {
     uint32_t unknown_768[6];
 };
 static_assert(sizeof(Camera) == 0x780 && offsetof(Camera, near) == 0x40 && offsetof(Camera, matrices) == 0x80 && offsetof(Camera, derived) == 0x180);
+static_assert(offsetof(Camera, planes) == 0x2b0 && offsetof(Camera, corners) == 0x320 && offsetof(Camera, projection) == 0x3a0 && offsetof(Camera, solid) == 0x4a8);
 
 Camera* create_camera(uint32_t kind, SceneObject*, uint32_t target);
 int release_camera(SceneObject*);                       // when its object goes away. Always 1

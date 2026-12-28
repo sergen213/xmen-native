@@ -96,7 +96,7 @@ void set_cull(const Material* m, uint32_t kind) {
 void allow_all_stencils() { if (!picture_is(StencilInUse)) device::set_state(device::StencilEnable, 0); }
 
 // ---- textures ----
-constexpr uint32_t kTextures = 4, kModulate = 4, kSelectFirst = 2, kDisable = 1, kFromTexture = 2, kCurrent = 1, kClamp = 3;
+constexpr uint32_t kTextures = 4, kModulate = 4, kDisable = 1, kFromTexture = 2, kCurrent = 1, kClamp = 3;
 enum class AlphaBy { Product, Texture };                 // of all layers: multiplied, or as the pixel shader leaves it
 void combine(uint32_t n, AlphaBy alpha) {                // the layer and what the ones before gave; for the first one the colour of the vertex
     const uint32_t other = n ? kCurrent : 0;

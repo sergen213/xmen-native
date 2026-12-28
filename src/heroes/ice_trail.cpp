@@ -1,3 +1,4 @@
+#include "zge/node_looks.h"
 #include "heroes/ice_trail.h"
 #include "heroes/character_effects.h"
 #include "heroes/geometry.h"
@@ -314,7 +315,7 @@ uint32_t IceSled::follow(TrailPlace* places, uint32_t first, uint32_t next, uint
         *before = *frame;
     }
     // The picture on it runs with the flight.
-    uint8_t* const mesh = look_of_node(node);
+    uint8_t* const mesh = guest::ptr<uint8_t>(zge::node_material(node));
     if (count_materials(mesh)) {
         float* const run = run_of_material(first_material(guest::ref<uint32_t>(guest::to_guest(mesh) + 8), 0));
         run[3] = zge::absolute(seconds) < kNothing || zge::absolute(whole_way) < kNothing ? 0 : float(x87(places[(next - 1) % count].way) / seconds / whole_way);

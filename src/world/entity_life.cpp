@@ -1,4 +1,5 @@
 #include "world/target.h"
+#include "world/navigation.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/health_pools.h"
@@ -351,7 +352,7 @@ int occupy_place(AIEntity* e, Vec* to, uint32_t place) {
         ++tries;
         if (++side >= 4) side = 0;
         if (tries >= 4) break;
-        if (!original::find_nav_node(0, to, nullptr, 1) || !has_place(e, to, by_shape, target)) continue;
+        if (!find_nav_node(0, to, nullptr, 1) || !has_place(e, to, by_shape, target)) continue;
         to->w = 0;
         return 1;
     }
