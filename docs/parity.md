@@ -87,3 +87,13 @@ The values are what the original usually finds, sampled in 24 missions and 24 re
 | Iceman's frozen pose, rotation keys | 0 | 0 in 18 of 21 |
 | hero's `flags_504` | 0 | bit 0x10 clear in 71 % |
 | direction of Storm's lightning (on the stack, `heroes::StormLightning::hurt`) | 0, so the lightning takes its spare direction | nearly 0 in 16 of 23, straight down in 5, another in 2 |
+
+Words of the stack that are read before they are set, found by filling the stack of the original alone (`XMN_STACK_FILL`, all missions
+and restarts). Open:
+
+- Havok, two stack words (functions 0x704950 and 0x73c410; missions 08 and 15). Goes away with Jolt.
+- Under `Entity::get_scene_object` (0x4127a0), 36 to 40 bytes below its entry (mission 17, fill 41). The reading instruction is not found.
+- Restart course of mission 18 near step 630,000. Not narrowed.
+
+The blow direction of Nightcrawler's attack (`heroes::NightcrawlerCommands::attack_step`, 0x58e690) is read from the stack of the call
+before (first read at 0x58b3a1); the rewritten function hands it on (`take_blow_direction`).
