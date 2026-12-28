@@ -11,6 +11,8 @@
 #include "world/loading_screen.h"
 #include "world/pads.h"
 #include "world/subtitles.h"
+#include "zge/cloth.h"
+#include "zge/fast_paths.h"
 #include "zge/text.h"
 #include "zge/xml.h"
 
@@ -194,8 +196,8 @@ void start_program(uint32_t count, addr words) {
     old::exchange_default_mode(kUsualMode);
     old::start_directors();
     old::start_scene_effects();
-    old::read_effect_chunks();
-    old::read_material_chunks();
+    zge::register_fast_path_readers();
+    zge::register_cloth_readers();
     start_hero_values();
     old::language_of_program() = old::language();
     old::start_gui();

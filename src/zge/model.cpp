@@ -297,6 +297,7 @@ int read_model(ChunkReader* r, void*) {                   // for an object that 
 
 // ---- pose, place and box -----------------------------------------------------------------------------------------------------------------
 void place_parts(ModelInstance* m) {
+    if (!m->parts) return;                               // a model without bones: the original reads through address 0
     ModelPart* waiting[64];
     ModelPart** last = waiting;
     *last++ = m->parts.get();

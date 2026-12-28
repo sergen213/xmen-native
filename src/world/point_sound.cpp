@@ -22,7 +22,7 @@ PointSound* PointSound::construct(PointSound* s, const char* name, const void* s
     s->flags &= 0xfc;
     s->strength = 1;
     s->nearest = s->farthest = FLT_MAX;
-    zge::Entity* const e = static_cast<zge::Entity*>(static_cast<void*>(s));
+    zge::Entity* const e = reinterpret_cast<zge::Entity*>(s);
     old::name_sound(s->sound, zge::whole_property(guest::to_guest(e->unknown_11()), 4, 0x20), 1, 1);
     old::attach_sound(&s->source, s);
     if (zge::has_property(guest::to_guest(e->unknown_11()), 1, 0x120)) start(s, 0);

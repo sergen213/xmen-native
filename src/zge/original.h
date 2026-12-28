@@ -122,6 +122,7 @@ inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
 // ---- render lists, device ----
 inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
 inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kDrawBloom = 0x4744b0, kPictureTuning = 0x85d208;
+inline constexpr addr kPictureNeeds = 0x49c5379, kRenderLists = 0x49c5268, kPicturesCopied = 0x4ab6ba0;
 inline long double power(long double base, long double by) { // the C library has other last digits
     port::detail::push_x87(base);
     return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
@@ -189,8 +190,7 @@ inline void transform_place(void* to, const void* from, const Matrix* m) { port:
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
-inline void create_shadow_sides(Mesh* m) { port::OriginalAt<void(Mesh*), port::At::None, port::At::Edi>{0x4ab730}(m); }
-inline void draw_shadow_volume(GraphicObject* o, const Vector* direction, Mesh* m) { port::OriginalAt<void(GraphicObject*, const Vector*, Mesh*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x4ab770}(o, direction, m); }
+inline void draw_shadow_volume_from(Mesh* m, GraphicObject* o, const Vector* from) { port::Original<void(Mesh*, GraphicObject*, const Vector*)>{"xmen", 0x4ac180, port::Convention::Cdecl}(m, o, from); }
 inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
@@ -237,7 +237,6 @@ inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearch
 inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline void put_third_kind_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
 inline int end_sectors() { return port::Original<int()>{"xmen", 0x475ea0, port::Convention::Cdecl}(); }
-inline int forget_sections_of_world_cameras() { return port::Original<int()>{"xmen", 0x45cd90, port::Convention::Cdecl}(); }
 // 32 entries that the chunk "SDRD" of a level fills. What they are is not known yet.
 inline int start_sdrd_entries() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
 inline void forget_sdrd_entries() { port::Original<void()>{"xmen", 0x4b01f0, port::Convention::Cdecl}(); }
@@ -251,12 +250,6 @@ inline constexpr addr kReadScenePoint = 0x434af0, kReadSceneData = 0x434ca0, kRe
 inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kOpenPictureSets = 0x49cdf00, kLoadedObjectPool = 0x49cdf04, kLibraryEntryPool = 0x49cdf08;
 inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
 inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
-// The reader of the text files. It holds one file at a time.
-inline int open_tokenizer(const char* file_name) { return port::OriginalAt<int(const char*), port::At::Eax, port::At::Esi>{0x4b5b70}(file_name); }
-inline void close_tokenizer() { port::Original<void()>{"xmen", 0x4b5bc0, port::Convention::Cdecl}(); }
-inline int next_token(char* to, uint32_t room) { return port::Original<int(char*, uint32_t)>{"xmen", 0x4b5bf0, port::Convention::Cdecl}(to, room); }
-inline int next_number(uint32_t* to) { return port::OriginalAt<int(uint32_t*), port::At::Eax, port::At::Esi>{0x4b61e0}(to); }
-inline int expect_token(char* word) { return port::OriginalAt<int(char*), port::At::Eax, port::At::Eax>{0x4b6290}(word); } // raises `word` to capitals
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
 inline int start_clumps() { return cdecl_int(0x4b6d40); }
 inline int end_clumps() { return cdecl_int(0x4b6e60); }
@@ -287,6 +280,14 @@ inline constexpr addr kPathTree = 0x49ce210, kPathSlots = 0x49ce220, kPathPlace 
 inline constexpr addr kLoadPath = 0x439b60, kDeletePath = 0x43a100;                 // reader of the chunk, visitor of the tree
 // the length of a Bezier curve, halved until each half is nearly straight (effects::curve_length, not in this branch)
 inline x87 curve_length(const Vector* four, float precision) { return port::Original<x87(const Vector*, float)>{"xmen", 0x44c0f0, port::Convention::Cdecl}(four, precision); }
+// ---- cloth (cloth*.cpp) ----
+inline constexpr addr kClothPool = 0x49cd8f8, kClothDescription = 0x4aaf44c, kClothReadersRegistered = 0x4aaf450; // kClothDescription: the one that is read
+inline constexpr addr kClothInStep = 0x49cd8f4, kClothSeconds = 0x49cd8f0, kClothPasses = 0x85ce04; // of the step; kClothPasses: 4
+inline constexpr addr kReadClothDescription = 0x42bdd0, kReadClothHeader = 0x42b180, kReadClothPoint = 0x42b240, kReadClothBone = 0x42b5d0, kReadClothConstraint = 0x42b720;
+inline constexpr addr kReadClothHull = 0x42b9d0, kReadClothBlock = 0x42bd60, kReadClothExemptions = 0x42bc70, kDeleteClothDescription = 0x427390;
+// ---- fast paths (fast_paths.cpp) ----
+inline constexpr addr kFastPathsRead = 0x49cd8fc, kFastPathPointsRead = 0x49cd900, kFastPathRoom = 0x49cd904, kFastPaths = 0x49cd908, kFastPathPoints = 0x49cd90c;
+inline constexpr addr kReadFastPathHeader = 0x42cba0, kReadFastPath = 0x42cd00, kReadFastPathValues = 0x42cfb0;
 // ---- effect orders and holders ----
 inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
 inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }
@@ -312,9 +313,15 @@ inline constexpr addr kFrameCallPool = 0x49c5694, kFrameLists = 0x49c55e4;
 inline constexpr addr kCameraPool = 0x49b50fc, kCamerasReady = 0x49b50f8, kMainCamera = 0x49b5104, kCurrentCamera = 0x49b5100, kDrawingCamera = 0x4bdf408, kLookIndex = 0x4bdf404;
 inline constexpr addr kWorldCameras = 0x4bdf400, kScreenWidth = 0x85cd9c, kScreenHeight = 0x85cda0, kLensNumbers = 0x85cda8, kOldClip = 0x49b50e8;
 inline constexpr addr kCameraType = 0x85cc84, kFirstEye = 0x85ccc0, kFirstView = 0x4aaf310, kDestroyCamera = 0x40ed70;
-inline void create_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45ce30}(c); }
-inline void release_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45d130}(c); }
-inline void draw_camera(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Ebx>{0x45d2d0}(c); }
+// ---- what a picture needs of its camera ----
+inline constexpr addr kPictureCamera = 0x49c5304, kDrawnNear = 0x49c5308, kDrawnFar = 0x49c530c; // copies of the camera that is being drawn
+inline constexpr addr kViewProjection = 0x49c5320, kInScene = 0x49c5360, kZeroedEachPicture = 0x4a474ac, kPictureStates = 0x49c537a; // kPictureStates: bit 0: with fog
+inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          // the part of the screen of the picture before
+inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
+inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
+inline constexpr addr kScreenPictureWidth = 0x4ab6ba8, kPictureWidth = 0x838578, kPictureHeight = 0x83857c; // of the screen; the width for which the camera's pictures were made
+inline void plane_from_point_normal(Vector* to, const Vector* point, const Vector* normal) { port::Original<void(Vector*, const Vector*, const Vector*)>{"xmen", 0x66c924, port::Convention::Stdcall}(to, point, normal); }
+inline void reflect_about(Matrix* to, const Vector* plane) { port::Original<void(Matrix*, const Vector*)>{"xmen", 0x66bf1d, port::Convention::Stdcall}(to, plane); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;

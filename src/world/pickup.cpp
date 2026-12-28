@@ -83,7 +83,7 @@ Pickup* Pickup::destroy(Pickup* p, uint32_t with_memory) {
 }
 void Pickup::create_body(Pickup* p) {
     struct Box { Vec low, high; };
-    const addr object = guest::to_guest(static_cast<zge::Entity*>(static_cast<void*>(p))->object());
+    const addr object = guest::to_guest(reinterpret_cast<zge::Entity*>(p)->object());
     const addr owner = old::owner_of_bodies(object);
     old::update_body_owner(owner, 0, 0);
     const addr body = guest::ref<addr>(owner + 0xa0);

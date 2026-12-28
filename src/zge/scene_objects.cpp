@@ -7,6 +7,7 @@
 #include "zge/object_lights.h"
 #include "zge/original.h"
 #include "zge/render_list.h"
+#include "zge/shadow.h"
 #include "zge/xbox_material.h"
 #include <cstring>
 #include <string_view>
@@ -16,7 +17,8 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr addr kMaskFlags = 0x49c537a, kPictureNeeds = 0x49c5379;
+constexpr addr kMaskFlags = 0x49c537a;
+using original::kPictureNeeds;
 constexpr addr kSorted = 0x4a73d70, kSortedCount = 0x4aaf528, kSortedKinds = 0x4a568b0, kSortedKindsCount = 0x4aaf52c, kNeverRead = 0x85d220;
 enum : uint32_t { StencilEnable = 52, StencilFail, StencilDepthFail, StencilPass, StencilFunction, StencilReference, StencilMask, SlopeBias = 175, DepthBias = 195 };
 enum ObjectBits : uint32_t { ShowsSkins = 8, First = 0x4000, WithoutLights = 0x200000 }; // GraphicObject::draw_flags
@@ -104,14 +106,13 @@ int by_material(const SortedGroup* a, const SortedGroup* b) {
     return x < y ? -1 : x != y;
 }
 void sort_groups(GraphicObject* o, uint32_t, uint32_t, uint32_t distance) {
-    constexpr addr kLists = 0x49c5268;
     // the original still has those that no mission of the game uses
     constexpr addr kDrawTwice = 0x471380, kDrawBright = 0x471f00, kDrawMixed = 0x471a10, kDrawWaving = 0x471630, kDrawGlass = 0x472300, kDrawPlain = 0x4728a0;
     constexpr addr kDrawWaving1 = 0x4b9990, kDrawWaving2 = 0x4b9cb0;
-    enum List : uint32_t { Bright = 2, Mixed = 3, Single = 5, Flat = 10, Late = 11, MixedLater = 12, Last = 13 };
+    using enum RenderList::Number;
     constexpr uint32_t kNone = ~0u;
     const auto add = [&](uint32_t list, uint32_t number, uint32_t order, addr draw) {
-        ref<Ptr<RenderList>>(kLists + list * 4)->add(o, number, 0, order, DrawItem{draw}, kNone, kNone);
+        ref<Ptr<RenderList>>(original::kRenderLists + list * 4)->add(o, number, 0, order, DrawItem{draw}, kNone, kNone);
     };
     const uint32_t bits = o->draw_flags;
     const bool first = bits & First, with_transparent = (bits & 0x38000) == 0x18000;
@@ -330,7 +331,7 @@ void draw_shadow_of(GraphicObject* o) {
     if (!(shadow->flags & Mesh::Shadow) || !(o->look & kDrawsShadow)) return;
     const port::Temporary<Vector> direction;
     shadow_direction(&*direction, o);
-    if (!has_part(shadow, Mesh::Part9)) original::create_shadow_sides(shadow);
-    original::draw_shadow_volume(o, &*direction, shadow);
+    if (!has_part(shadow, Mesh::Part9)) create_shadow_sides(shadow);
+    draw_shadow_volume(o, &*direction, shadow);
 }
 } // namespace xmn::zge

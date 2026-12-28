@@ -390,7 +390,8 @@ void Keyboard::draw(const zge::Vector* at) {
     const addr f = font.font();
     if (!f || per_row.value <= 0) return Component::draw(at);
     selected_place.value.x = float(selected.value % per_row.value) * across.value;
-    selected_place.value.y = float(selected.value / per_row.value) * down.value;
+    const int32_t chosen_row = selected.value / per_row.value;
+    selected_place.value.y = float(chosen_row) * down.value;
     selected_place.value.z = at->z;
     char all[256];
     all_letters(all);
@@ -426,6 +427,7 @@ void Keyboard::draw(const zge::Vector* at) {
             case Delete: t = word_for_key(original::kDeleteKey, 0.7f); break;
             case Cancel: t = word_for_key(original::kBackKey, 0.6f); break;
             case Done: t = word_for_key(original::kEndKey, 0.7f); break;
+            default: break;
         }
         draw_text(guest::ptr<Font>(f), &*style, t, nullptr);
         x = across.value + x;
@@ -442,7 +444,8 @@ void Keyboard::take_input(uint32_t held, uint32_t changed) {
     int32_t& s = selected.value;
     const auto moved = [&] {
         selected_place.value.x = float(s % wide) * across.value;
-        selected_place.value.y = float(s / wide) * down.value;
+        const int32_t chosen_row = s / wide;
+        selected_place.value.y = float(chosen_row) * down.value;
         selected_place.value.z = 0;
         on_change.run_now();
         play_move(this);
@@ -506,6 +509,7 @@ void Keyboard::take_input(uint32_t held, uint32_t changed) {
                 on_select.run_now();
                 return play_back(this);
             case Space: room->letter[0] = ' '; break;
+            default: break;
         }
         if (const int32_t n = length()) {
             if (n >= most_letters.value) return play_refused(this);

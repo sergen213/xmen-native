@@ -82,6 +82,12 @@ ScriptObject* create_object(ScriptObject* o, uint32_t name) {
     o->turn = {0, 0, 0, 1};
     return o;
 }
+ScriptObject* destroy_object(ScriptObject* o, uint32_t with_memory) {
+    o->table = original::kScriptObjectTable;
+    if (o->entity) operator_delete(o->entity.get());
+    if (with_memory & 1) put_back(original::kScriptObjectPool, o);
+    return o;
+}
 int delete_object(TreeNode* n) { port::virtual_call<void>(object_of(n), 0, 1u); return 1; }
 int delete_action(TreeNode* n) { port::virtual_call<void>(action_of(n), DirectorAction::Destroy, 1u); return 1; }
 void clear_script(Script* s) {

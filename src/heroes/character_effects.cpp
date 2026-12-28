@@ -207,12 +207,10 @@ bool read_character_event(uint32_t, zge::XmlDocument* xml, uint32_t, uint32_t) {
     const zge::TemporaryString text("");
     read_text(&*text, *xml, "name");
     auto* const e = static_cast<CharacterEvent*>(zge::operator_new(sizeof(CharacterEvent)));
-    if (e) {
-        const uint32_t name = zge::name_hash(0, text->text.get());
-        zge::create(static_cast<zge::HashEntry*>(e));
-        e->key = name;
-        e->picture = e->sound = 0;
-    }
+    const uint32_t name = zge::name_hash(0, text->text.get());
+    zge::create(static_cast<zge::HashEntry*>(e));
+    e->key = name;
+    e->picture = e->sound = 0;
     zge::insert(events_being_read->get(), e);
     read_text(&*text, *xml, "vfx");
     if (text->length) e->picture = zge::name_hash(0, text->text.get());

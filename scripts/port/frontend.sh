@@ -36,6 +36,17 @@ play() { # course saves folder port; saves damaged:NAME are cut off, those of lo
         --output-dir "$to" --state-log "$to/state.log" > "$to/log.txt" 2>&1 < /dev/null && echo 0 > "$to/exit" || echo $? > "$to/exit"
     [[ $trouble != locked ]] || find "$to/data/saves" -type d -exec chmod u+w {} +
 }
+# The first 4 bytes of Data.Dat, and so of the copy Data.Dat.bak, are the console's signature. Its functions are empty on the PC: the original
+# writes what the stack of its worker thread happens to hold (0x47f830) and reads it into a word that it never looks at (0x47f650). The new code
+# writes 0. Exactly these 4 bytes are left out; names, sizes and all other bytes must be equal.
+same_saves() { # two data folders
+    local a=$1 b=$2 f
+    diff -rq -x Data.Dat -x Data.Dat.bak "$a" "$b" || return 1
+    diff <(cd "$a" && find . -name 'Data.Dat*' | sort) <(cd "$b" && find . -name 'Data.Dat*' | sort) || return 1
+    while read -r f; do
+        [[ $(stat -c %s "$a/$f") == $(stat -c %s "$b/$f") ]] && cmp -i 4 "$a/$f" "$b/$f" || { echo "$f differs"; return 1; }
+    done < <(cd "$a" && find . -type f \( -name Data.Dat -o -name Data.Dat.bak \))
+}
 course() { # name saves
     local a=$out/$1/original b=$out/$1/$mode port=$mode what=() n=0
     [[ $mode == pictures ]] && port=native
@@ -44,7 +55,7 @@ course() { # name saves
     [[ $(cat "$a/exit") == 0 && $(cat "$b/exit") == 0 ]] || what+=("exit $(cat "$a/exit") and $(cat "$b/exit")")
     [[ -s $a/state.log ]] || what+=("no steps")
     cmp -s "$a/state.log" "$b/state.log" || what+=("log $(cmp "$a/state.log" "$b/state.log" 2>&1 | grep -oE 'line [0-9]+|EOF.*' || true)")
-    diff -rq "$a/data" "$b/data" > "$b/saves.txt" || what+=("saved games")
+    same_saves "$a/data" "$b/data" > "$b/saves.txt" || what+=("saved games")
     diff -rq "$a/config" "$b/config" > "$b/settings.txt" || what+=("registry")
     grep -qE 'differs in call|raised a fault' "$b/log.txt" && what+=("$(grep -cE 'differs in call|raised a fault' "$b/log.txt") messages")
     if [[ $mode == pictures ]]; then
@@ -66,13 +77,13 @@ exchange() { # name saves: all four pairs of writer and reader end alike
             local to=$out/$1/$writer-$reader
             [[ $(cat "$to/exit") == 0 && -s $to/state.log ]] || what+=("$writer to $reader: exit $(cat "$to/exit")")
             cmp -s "$first/state.log" "$to/state.log" || what+=("$writer to $reader: log")
-            diff -rq "$first/data" "$to/data" > /dev/null || what+=("$writer to $reader: saved games")
+            same_saves "$first/data" "$to/data" > /dev/null || what+=("$writer to $reader: saved games")
             diff -rq "$first/config" "$to/config" > /dev/null || what+=("$writer to $reader: registry")
         done
     done
     # Without a saved game the course must end differently, or nobody would have had to read it.
     play "$1" - without original
-    ! { cmp -s "$out/$1/without/state.log" "$first/state.log" && diff -rq "$out/$1/without/data" "$first/data" > /dev/null; } || what+=("it does not matter whether there is a saved game")
+    ! { cmp -s "$out/$1/without/state.log" "$first/state.log" && same_saves "$out/$1/without/data" "$first/data" > /dev/null; } || what+=("it does not matter whether there is a saved game")
     if ((${#what[@]})); then echo "DIFFERENT $1: ${what[*]}"; else echo "SAME $1: $(wc -l < "$first/state.log") steps for all four pairs"; fi
 }
 while read -r name saves _; do

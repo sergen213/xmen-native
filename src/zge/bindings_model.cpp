@@ -39,7 +39,6 @@ Matrix* bone_matrix_of(SceneObject*, const ModelPart*, Matrix*, uint32_t);
 namespace {
 using port::At;
 using port::function;
-using port::method;
 using port::registers;
 ModelPart* parts(const ModelInstance* m) { return m->parts.get(); }
 ModelPart* parent_of(const ModelInstance*, const ModelPart* p) { return p->parent.get(); }

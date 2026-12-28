@@ -36,6 +36,7 @@ int32_t apply_colour(uint32_t operation, Property* target, Property* with) {
         case NotBelow: return compared([](uint8_t a, uint8_t b) { return a >= b; });
         case Above: return compared([](uint8_t a, uint8_t b) { return a > b; });
         case NotEqual: return !compared([](uint8_t a, uint8_t b) { return a == b; });
+        default: break;
     }
     target->Slot::set_colour(result);
     return 0;
@@ -57,6 +58,7 @@ int32_t apply_vector(uint32_t operation, Property* target, Property* with) {
         case NotBelow: return all(t.x >= w.x, t.y >= w.y, t.z >= w.z);
         case Above: return all(t.x > w.x, t.y > w.y, t.z > w.z);
         case NotEqual: return !all(same(t.x, w.x), same(t.y, w.y), same(t.z, w.z));
+        default: break;
     }
     target->Slot::set_vector(&*result);
     return 0;
@@ -91,6 +93,7 @@ int32_t apply_number(uint32_t operation, Property* target, Property* with) {
         case NotBelow: return t >= w;
         case Above: return t > w;
         case NotEqual: return !(t == w);                    // exactly, unlike Equal
+        default: break;
     }
     target->Slot::set_number(result);
     return 0;
@@ -110,6 +113,7 @@ int32_t apply_whole(uint32_t operation, Property* target, Property* with) {
         case NotBelow: return t >= w;
         case Above: return t > w;
         case NotEqual: return t != w;
+        default: break;
     }
     target->Slot::set(result);
     return 0;

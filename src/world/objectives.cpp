@@ -98,7 +98,7 @@ const char* with_controls(const char* text) {
     uint32_t at = 0;
     for (uint32_t i = 0; i < length; ++i, ++at) {
         if (text[i] != '#') { to[at] = text[i]; continue; }
-        if (std::strncmp(text + i + 1, "BTN", 3)) continue; // the original leaves what stood in this place
+        if (std::strncmp(text + i + 1, "BTN", 3) != 0) continue; // the original leaves what stood in this place
         uint32_t end = i + 1;
         while (text[end] != '}') ++end;
         struct Name { char text[0x100]; };
@@ -318,7 +318,7 @@ void ObjectiveManager::load(ObjectiveManager* m, const char* path) {
 
 // ---- the manager
 ObjectiveManager* ObjectiveManager::construct(ObjectiveManager* m) {
-    static_cast<zge::Entity*>(static_cast<void*>(m))->create(text::kObjectiveManager);
+    reinterpret_cast<zge::Entity*>(m)->create(text::kObjectiveManager);
     m->table = old::kObjectiveManagerTable;
     m->all = m->in_menu = {{}, 0, kEmptyRoom};
     m->texts = {{}, 0, kEmptyRoom};

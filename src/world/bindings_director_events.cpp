@@ -1,6 +1,7 @@
 // The events of directors. Addresses of Xmen.exe.
 #include "world/bindings.h"
 #include "world/director_events.h"
+#include "world/entity_phantom.h"
 #include "world/original_director_events.h"
 #include "world/scene_events.h"
 
@@ -65,6 +66,8 @@ constexpr port::Binding kAnimationSteps[] = {
     function<&AlphaBlendEvent::read>(0x492a10, "world::AlphaBlendEvent::read"),
     method<&AlphaBlendEvent::fire>(0x492b20, "world::AlphaBlendEvent::fire"),
     method<&construct_nothing>(0x492bf0, "world::construct_nothing"),
+    function<&AlphaBlendProcedure::set_opacity_of_part>(0x4bb8c0, "world::AlphaBlendProcedure::set_opacity_of_part"),
+    method<&AlphaBlendProcedure::step>(0x4bb900, "world::AlphaBlendProcedure::step"),
     registers_std<&ImpulseEvent::construct, At::Eax, At::Stack, At::Edx, At::Xmm0, At::Ecx, At::Esi, At::Stack, At::Stack, At::Stack>(0x492c00, "world::ImpulseEvent::construct"),
     method<&destroy_event<ImpulseEvent>>(0x492c80, "world::ImpulseEvent::destroy"),
     function<&ImpulseEvent::read>(0x492ca0, "world::ImpulseEvent::read"),
@@ -97,6 +100,12 @@ constexpr port::Binding kPlacingSteps[] = {
     function<&VisibilityBoxEvent::read>(0x494f10, "world::VisibilityBoxEvent::read"),
     method<&VisibilityBoxEvent::fire>(0x494ff0, "world::VisibilityBoxEvent::fire"),
 };
+constexpr port::Binding kPhysicsHelpers[] = {
+    method<&set_only_x>(0x46b690, "world::set_only_x"),
+    function<&copy_vector>(0x46b6b0, "world::copy_vector"),
+    method<&EntityPhantom::construct>(0x46be40, "world::EntityPhantom::construct"),
+    method<&EntityPhantom::release>(0x46be70, "world::EntityPhantom::release"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> director_event_bindings() { return {kObjectSteps, kAnimationSteps, kPlacingSteps}; }
+std::vector<std::span<const port::Binding>> director_event_bindings() { return {kObjectSteps, kAnimationSteps, kPlacingSteps, kPhysicsHelpers}; }
 } // namespace xmn::world

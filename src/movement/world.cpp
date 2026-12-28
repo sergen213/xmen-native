@@ -6,8 +6,8 @@ using namespace original;
 namespace {
 addr at(const void* object, uint32_t offset) { return guest::to_guest(object) + offset; }
 template <class T> T& field(const void* object, uint32_t offset) { return guest::ref<T>(at(object, offset)); }
-void* motion(const Body* b) { return field<Ptr<void*>>(b, 0x50).get(); }
-struct Property { uint32_t key, unknown_04; Ptr<void*> value; uint32_t unknown_0c; };
+void* motion(const Body* b) { return field<Ptr<uint8_t>>(b, 0x50).get(); }
+struct Property { uint32_t key, unknown_04; Ptr<uint8_t> value; uint32_t unknown_0c; };
 constexpr uint32_t kWalker = 0x1300;               // key of a property
 const Property* walker_property(const void* owner) {
     const auto* const all = field<Ptr<Property>>(owner, 0x44).get();
@@ -31,13 +31,13 @@ void Contacts::sort() { sort_contacts(this); }
 namespace world {
 void cast(Phantom* p, const Vector* from, const Way* way, Contacts* on_way, Contacts* at_start) { port::virtual_call<void>(p, 12, from, way, on_way, at_start); }
 void touch(Phantom* p, float near, float keep, Contacts* to) {
-    float& tolerance = field<float>(field<Ptr<uint8_t*>>(field<Ptr<uint8_t*>>(p, 8).get(), 0x74).get(), 8);
+    float& tolerance = field<float>(field<Ptr<uint8_t>>(field<Ptr<uint8_t>>(p, 8).get(), 0x74).get(), 8);
     const float before = tolerance;
     tolerance = float(x87(near) + keep + before);
     port::virtual_call<void>(p, 13, to);
     tolerance = before;
 }
-const Vector& place(const Phantom* p) { return field<Vector>(field<Ptr<uint8_t*>>(p, 0x1c).get(), 0x30); }
+const Vector& place(const Phantom* p) { return field<Vector>(field<Ptr<uint8_t>>(p, 0x1c).get(), 0x30); }
 void set_place(Phantom* p, const Vector* v, float distance) { set_phantom_place(p, v, distance); }
 bool is_in_world(const Phantom* p) { return field<uint32_t>(p, 8) != 0; }
 
