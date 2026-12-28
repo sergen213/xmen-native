@@ -93,6 +93,7 @@ constexpr port::Binding kClasses[] = {
     function<&create<kDeath, DeathAction>>(0x4d3930, "world::DeathAction::create"),
     method<&construct<kDeath, DeathAction>>(0x534e10, "world::DeathAction::construct"),
     method<&destruct_action>(0x534e00, "world::DeathAction::destruct"),
+    method<&destruct_action>(0x442200, "world::Action::destruct"), // of the class all actions come from
     method<&delete_action<kDeath>>(0x535030, "world::DeathAction::destroy"),
     function<&create<kReload, ReloadAction>>(0x4d3ed0, "world::ReloadAction::create"),
     method<&construct<kReload, ReloadAction>>(0x535db0, "world::ReloadAction::construct"),

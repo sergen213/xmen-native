@@ -17,6 +17,15 @@ using port::method;
 using port::registers;
 using port::registers_std;
 
+// Virtual functions of many classes that the linker has joined, because their code is the same.
+uint32_t zero_for_one(void*, uint32_t) { return 0; }
+uint32_t zero_for_two(void*, uint32_t, uint32_t) { return 0; }
+uint32_t sixth_word(const void* object) { return guest::ref<uint32_t>(guest::to_guest(object) + 0x14); }
+constexpr port::Binding kAnswers[] = {
+    method<&zero_for_two>(0x4421e0, "zge::always_0_for_two"),
+    method<&zero_for_one>(0x4421f0, "zge::always_0_for_one"),
+    method<&sixth_word>(0x4a8990, "zge::sixth_word"),
+};
 constexpr port::Binding kContainers[] = {
     function<pick<void(List*)>(&clear)>(0x403900, "zge::List.clear"),
     function<&push_front>(0x403910, "zge::List.push_front"),
@@ -163,6 +172,6 @@ std::vector<std::span<const port::Binding>> base_bindings() {
     port::watch(0x40bf30, &watch_release);
     port::watch(0x462910, &watch_take);
     port::watch(0x462990, &watch_give_back);
-    return {kContainers, kMemory, kStrings};
+    return {kContainers, kMemory, kStrings, kAnswers};
 }
 } // namespace xmn::zge

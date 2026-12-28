@@ -7,6 +7,7 @@
 #include "zge/original.h"
 #include "zge/particle.h"
 #include "zge/random.h"
+#include "zge/scene_view.h"
 #include <cmath>
 #include <cstring>
 
@@ -17,7 +18,7 @@ struct Birth { Vector place, velocity; Quaternion turn; float width, height; uin
 static_assert(sizeof(Birth) == 0x50 && offsetof(Birth, emitter) == 0x44 && offsetof(Birth, angle) == 0x48);
 struct Ball { float place[3], radius; };
 namespace {
-constexpr addr kFrame = 0x49cf0a4, kSpeed = 0x49cf058, kSeconds = 0x4aaf4b0, kNoHaze = 0x8e03f8, kNowhere = 0x4aaf480, kLargestShift = 0x85cf3c, kView = 0x4bdf408, kLook = 0x4bdf168, kLookIndex = 0x4bdf404, kFromBehind = 0x4aa9a10;
+constexpr addr kFrame = 0x49cf0a4, kSpeed = 0x49cf058, kSeconds = 0x4aaf4b0, kNoHaze = 0x8e03f8, kNowhere = 0x4aaf480, kLargestShift = 0x85cf3c, kView = 0x4bdf408, kFromBehind = 0x4aa9a10;
 constexpr float kDay = 4096, kStep = 1 / 60.0f, kNearlyStep = 1 / 61.0f, kSmall = 0.01f; // kDay: the time of a kind starts again
 constexpr uint32_t kKillAll = 0x2000;                    // EmitterKind::flags
 
@@ -36,11 +37,6 @@ void* born(EmitterKind* k, float time, uint32_t depth) { return Callback<void*(E
 void begin_again(EmitterKind* k, Particle* p) { port::OriginalAt<void(EmitterKind*, Particle*), port::At::None, port::At::Ebx, port::At::Eax>{0x445110}(k, p); }
 void ended(EmitterKind* k, Particle* p, uint32_t depth) { Callback<void(EmitterKind*, Particle*)>{k->end_particle}.at_depth(depth, k, p); }
 } // namespace
-// Everything four wide, as the original has it.
-Vector carried(const Matrix& m, const Vector& v) {
-    const auto one = [&](float Vector::*c) { return (v.x * (m.row[0].*c) + v.y * (m.row[1].*c)) + (v.z * (m.row[2].*c) + m.row[3].*c); };
-    return {one(&Vector::x), one(&Vector::y), one(&Vector::z), one(&Vector::w)};
-}
 Particle* next(const EmitterKind* k, const Particle* p) {
     const addr n = behind(k, guest::to_guest(p));
     return n == k->next ? nullptr : ptr<Particle>(n);
@@ -183,7 +179,7 @@ void begin(EmitterKind* k, Birth* b, float time) {
     first_velocity(k, &b->velocity);
     Emitter* const e = k->emitter.get();
     if (!(k->flags & EmitterKind::Fresh) || !e) return;
-    b->place = carried(e->matrix, b->place);
+    b->place = transform(e->matrix, b->place);
     const Vector v = turned(e->matrix, b->velocity);
     set3(&b->velocity, v.x, v.y, v.z);
     const Vector &now = *place_of(e), &before = e->place_before;
@@ -268,7 +264,7 @@ Particle* start_in_a_row(EmitterKind* k, uint32_t, float) { // each one is a lit
     b->place = {0, 0 - number(k, 0x214) * part, 0, 0};
     b->velocity = {0, 0, 0, 0};
     if (const Emitter* const e = k->emitter.get(); e && k->flags & EmitterKind::Fresh) {
-        b->place = carried(e->matrix, b->place);
+        b->place = transform(e->matrix, b->place);
         const Vector v = turned(e->matrix, b->velocity);
         set3(&b->velocity, v.x, v.y, v.z);
     }
@@ -537,13 +533,10 @@ int draw_emitter(Emitter* e) {
     if (!(e->flags & 1)) return 0;                       // not shown
     if (!(e->flags & 0x20)) {
         if (!e->zone) e->zone = ptr_to(zone_at(&e->place));
-        if (const addr zone = e->zone.value; zone && ref<uint32_t>(view + 0x18)) {
-            const uint32_t i = ref<uint32_t>(kLookIndex);
-            if (ref<uint32_t>(zone + i * 4 + 4) == ref<uint32_t>(kLook + i * 4) || ref<uint8_t>(zone + 0xc) & 0x10) return 0;
-        }
-        if (port::Original<uint32_t(addr, const Vector*)>{"xmen", 0x45c850, port::Convention::Cdecl}(view, &e->place) & 1) return 0;
+        if (e->zone && ref<uint32_t>(view + 0x18) && is_left_out(e->zone.get())) return 0;
+        if (sphere_in_view(ptr<const Camera>(view), &e->place) & kOutsideView) return 0;
         ref<uint32_t>(view + 0x180) |= 1;
-        e->place_in_view = carried(ref<Matrix>(view + 0x80), e->place);
+        e->place_in_view = transform(ref<Matrix>(view + 0x80), e->place);
         const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
         const float shift = f(8) + f(0x8c), most = ref<float>(kLargestShift), z = f(0x78) - (shift > most ? most : shift);
         if (z > 0) return 0;

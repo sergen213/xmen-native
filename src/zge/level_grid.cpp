@@ -44,12 +44,18 @@ bool holds(const float* box, const Box& b) {
 bool holds(const float* box, const Vector& v) { return v.x >= box[0] && box[3] >= v.x && v.y >= box[1] && box[4] >= v.y && v.z >= box[2] && box[5] >= v.z; }
 template <class Inside> bool holds(const Zone* z, const Inside& what) { return holds(z->box.get(), what) && (!(z->flags & Zone::WithPlanes) || is_inside(z->planes, &what)); }
 uint32_t& look_number(uint32_t look) { return ref<uint32_t>(original::kLook + look * 4); }
-void see_from(uint32_t look, const Zone* z) {
+void leave_out_from(uint32_t look, const Zone* z) {
     if (!z) return;
-    for (uint32_t i = z->neighbour_count; i-- > 0;)
-        if (Zone* const n = z->neighbours.get()[i].get()) n->seen[look] = n->flags & Zone::Closed ? 0 : look_number(look);
+    for (uint32_t i = z->unseen_count; i-- > 0;)
+        if (Zone* const n = z->unseen.get()[i].get()) n->left_out[look] = n->flags & Zone::NeverLeftOut ? 0 : look_number(look);
 }
 } // namespace
+
+uint32_t look_index() { return ref<uint32_t>(original::kLookIndex); }
+bool is_left_out(const Zone* z) {
+    const uint32_t look = look_index();
+    return z->left_out[look] == look_number(look) || z->flags & Zone::AlwaysLeftOut;
+}
 
 LevelGrid* level_grid() { return ptr<LevelGrid>(ref<addr>(original::kLevelGrid)); }
 void sectors_of(SectorRange* to, const Box* b) {
@@ -184,23 +190,23 @@ Zone* zone_of(const Box* b, const Zone* usual) {
         found[count++] = z;
     }
     if (!count) return nullptr;
-    const auto is_seen = [](const Zone* z) { return z->seen[0] == look_number(0); };
-    if (count > 1) for (int i = count; i-- > 0;) if (is_seen(found[i]) == is_seen(usual)) return found[i];
+    const auto left_out = [](const Zone* z) { return z->left_out[0] == look_number(0); };
+    if (count > 1) for (int i = count; i-- > 0;) if (left_out(found[i]) == left_out(usual)) return found[i];
     return found[0];
 }
 Zone* look_from(Zone* before, const Vector* place, uint32_t look) {
     if (before && holds(before, *place)) return before;
     ++look_number(look);
     Zone* const z = zone_at(place);
-    see_from(look, z);
+    leave_out_from(look, z);
     return z;
 }
-void open_zone(Zone* z, uint32_t open, const Vector* place) {
+void set_zone_left_out(Zone* z, uint32_t left_out, const Vector* place) {
     if (!z) return;
-    z->flags = uint16_t((z->flags & ~uint32_t(Zone::Closed)) | (open ? 0u : uint32_t(Zone::Closed)));
+    z->flags = uint16_t((z->flags & ~uint32_t(Zone::NeverLeftOut)) | (left_out ? 0u : uint32_t(Zone::NeverLeftOut)));
     for (uint32_t look = 0; look < 2; ++look) {
         ++look_number(look);
-        see_from(look, zone_at(place));
+        leave_out_from(look, zone_at(place));
     }
 }
 } // namespace xmn::zge

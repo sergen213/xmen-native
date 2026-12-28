@@ -48,7 +48,7 @@ static_assert(sizeof(Mesh) == 0x73);
 struct MeshUse { uint16_t users; float distance; addr mesh; } __attribute__((packed));
 struct Detail {
     uint8_t kind_and_count;                              // count: bits 4 to 7
-    uint8_t levels;                                      // the last one in bits 0 to 3, the first in 4 to 7
+    uint8_t levels;                                      // see first() and end()
     uint16_t users;
     uint32_t has_shadow;
     Ptr<Mesh> shadow;
@@ -56,6 +56,9 @@ struct Detail {
     Ptr<Buffer> values;
     Ptr<MeshUse> uses[4];
     uint32_t count() const { return kind_and_count >> 4; }
+    uint32_t kind() const { return kind_and_count & 3; }
+    uint32_t first() const { return levels >> 4; }
+    uint32_t end() const { return levels & 15; }          // behind the last level
 };
 static_assert(sizeof(MeshUse) == 10 && sizeof(Detail) == 0x24);
 struct Geometry {                                        // TGEO

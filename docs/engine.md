@@ -316,7 +316,7 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x449a29 and `menus::program::host_options()` | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
-| 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
+| `zge::view_options()` | distance for the level of detail divided by the draw distance (in `zge::detail_for_distance` and `zge::draw_everywhere`) | setting |
 | `menus::options()` | canvas in the shape of the window; the front end and its mouse in a 4:3 area | `docs/camera-analysis.md` |
 | 0x42fbd1 | start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |

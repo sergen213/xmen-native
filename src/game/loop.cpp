@@ -4,6 +4,7 @@
 #include "menus/program.h"
 #include "win32/host.h"
 #include "zge/material.h"
+#include "zge/scene_view.h"
 #include <chrono>
 #include <thread>
 
@@ -68,7 +69,7 @@ uint32_t draw_picture() {
     const double elapsed = double(now - g_last_picture) / 1e6;
     cells().material_rate = global<float>(0x4bdf174) * material_factor(elapsed);
     g_last_picture = now;
-    cells().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
+    zge::view_options().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
     interface_update();
     const ViewForPicture view(elapsed);
     return guest::call(0x422f30);
