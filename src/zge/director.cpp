@@ -603,6 +603,7 @@ int reset_directors() {
     create(&ref<Tree>(original::kTrackers), original::kKeyLess, 0);
     return 1;
 }
+Script* find_script_in(const ScriptLibrary* library, uint32_t name) { return find<Script>(library->scripts, name); }
 TreeNode* find_library_script(uint32_t library, uint32_t name) {
     if (!library) return nullptr;
     const port::Temporary<uint32_t> key;

@@ -48,7 +48,6 @@ void* material_of_kind(const EmitterKind*);
 Buffer* values_of_kind(const EmitterKind*);
 uint32_t elements_of_kind(const EmitterKind*);
 float lifetime_of_kind(const EmitterKind*);
-void show_kind(EmitterKind*, uint32_t);
 uint32_t kind_is_visible(const EmitterKind*);
 uint32_t kind_is_fresh(const EmitterKind*);
 uint32_t name_of_kind(const EmitterKind*);

@@ -371,7 +371,7 @@ void SelectEvent::fire(SceneInstance* s) {
         sum += probability;
         sum = !(sum < 1) ? 1 : sum <= 0 ? 0 : sum;
     }
-    const uint32_t scene = find_in_library(from, chosen->scene);
+    const uint32_t scene = guest::to_guest(zge::find_script_in(guest::ptr<zge::ScriptLibrary>(from), chosen->scene));
     if (!scene) return;
     if (auto* const made = port::virtual_call<SceneInstance*>(s, 8, scene, 1u)) port::virtual_call<void>(made, 3, 0u);
 }

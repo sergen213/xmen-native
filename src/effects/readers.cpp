@@ -350,7 +350,7 @@ template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr t
     const Name name(xml);
     void* const memory = old::allocate_definition(sizeof(F), old::kFunctionLine, text);
     if (!memory) return 0;
-    old::create_function(memory, name.hash);
+    FunctionDefinition::construct(static_cast<FunctionDefinition*>(memory), name.hash);
     F& f = *static_cast<F*>(memory);
     f.table = table;
     f.hold();

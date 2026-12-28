@@ -133,7 +133,7 @@ bool growing_end(RayWeapon* w, Vec* end) {
 }
 void go_on_with_scorch(RayWeapon* w, const Vec& end) {
     if (!w->scorch) return;
-    if (!effect_runs(w->scorch)) original::pause_effect(w->scorch, 1);
+    if (!effect_runs(w->scorch)) original::turn_effect(w->scorch, 1);
     original::tell_effect(w->scorch, 0xa030981, &w->from);
     set_effect_place(w->scorch, &end);
 }
@@ -143,7 +143,7 @@ void move_sound(FlyingSound* s, addr sound, float dt, const Vec* end) {
     for (const uint32_t at : {0x4c, 0x6c}) port::garbage(guest::ptr(guest::to_guest(s) + at), 4);
 }
 void update_burning(RayWeapon* w, float dt) {
-    if (w->aim_end && effect_runs(w->aim_end)) original::pause_effect(w->aim_end, 0);
+    if (w->aim_end && effect_runs(w->aim_end)) original::turn_effect(w->aim_end, 0);
     const RayProperties* const p = w->properties.get();
     if (p->scanning_sounds) original::end_flying_sound(&w->aim_sound, sound_in(p->scanning_sounds), &w->goal, 0, 0, 1, 0);
     w->find_start();
@@ -184,11 +184,11 @@ void update_aiming(RayWeapon* w, float dt) {
     const RayProperties* const p = w->properties.get();
     AIEntity* const entity = w->entity.get();
     if (port::virtual_call<int>(&entity->damage_interface, 5) || entity->tasks->current == 0x1e) {
-        if (w->aim_end && effect_runs(w->aim_end)) original::pause_effect(w->aim_end, 0);
+        if (w->aim_end && effect_runs(w->aim_end)) original::turn_effect(w->aim_end, 0);
         if (p->scanning_sounds) original::end_flying_sound(&w->aim_sound, sound_in(p->scanning_sounds), &w->goal, 0, 0, 1, 0);
         return;
     }
-    if (w->aim_end && !effect_runs(w->aim_end)) original::pause_effect(w->aim_end, 1);
+    if (w->aim_end && !effect_runs(w->aim_end)) original::turn_effect(w->aim_end, 1);
     w->find_start();
     set_effect_place(w->aim_beam, &w->from);
     original::start_flying_sound(&w->aim_sound, sound_in(p->scanning_sounds), &w->from, 0);
@@ -221,7 +221,7 @@ void update_aiming(RayWeapon* w, float dt) {
         original::start_flying_sound_at(&w->aim_sound, sound_in(p->scanning_sounds), &w->from);
         move_sound(&w->aim_sound, sound_in(p->scanning_sounds), dt, &*end);
     }
-    if (w->scorch && effect_runs(w->scorch)) original::pause_effect(w->scorch, 0);
+    if (w->scorch && effect_runs(w->scorch)) original::turn_effect(w->scorch, 0);
 }
 }
 
@@ -345,25 +345,25 @@ void attach_ray_weapon(RayWeapon* w, AIEntity* owner) {
     const auto make = [](addr* effect, const char* name) { original::hold_effect(effect, effect_named(name)); };
     if (!w->end) {
         make(&w->end, w->end_name);
-        original::pause_effect(w->end, 0);
+        original::turn_effect(w->end, 0);
     }
     if (!w->beam) {
         make(&w->beam, w->beam_name);
         original::end_effect_at(w->beam, w->end);
-        original::pause_effect(w->beam, 0);
+        original::turn_effect(w->beam, 0);
     }
     if (!w->aim_end && w->aim_name[0]) {
         make(&w->aim_end, w->end_name);
-        original::pause_effect(w->aim_end, 0);
+        original::turn_effect(w->aim_end, 0);
     }
     if (!w->aim_beam && w->aim_name[0]) {
         make(&w->aim_beam, w->aim_name);
         original::end_effect_at(w->aim_beam, w->aim_end);
-        original::pause_effect(w->aim_beam, 1);
+        original::turn_effect(w->aim_beam, 1);
     }
     if (!w->scorch && w->scorch_name[0]) {
         make(&w->scorch, w->scorch_name);
-        original::pause_effect(w->scorch, 0);
+        original::turn_effect(w->scorch, 0);
     }
 }
 void detach_ray_weapon(RayWeapon* w) {
@@ -410,8 +410,8 @@ void switch_ray_sounds(RayWeapon* w, uint8_t on) {
     switch_sound_at(&w->sound, sound_in(p->sounds), &w->from, on);
 }
 void run_ray_weapon(RayWeapon* w, int on) {
-    if (w->end) original::pause_effect(w->end, on);
-    if (w->beam) original::pause_effect(w->beam, on);
+    if (w->end) original::turn_effect(w->end, on);
+    if (w->beam) original::turn_effect(w->beam, on);
     if (w->warning) original::end_effect(w->warning);
     switch_ray_sounds(w, on != 0);
 }

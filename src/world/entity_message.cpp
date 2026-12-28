@@ -36,7 +36,7 @@ template <class E> void tell_task(AIEntity* e, addr table, E event) {
 }
 void pause_lights(AIEntity* e, int runs) {
     for (int32_t i = 0; i < e->weapon_count; ++i)
-        if (const addr light = e->weapons.get()[i]->lights[0]) original::pause_effect(light, runs);
+        if (const addr light = e->weapons.get()[i]->lights[0]) original::turn_effect(light, runs);
 }
 struct Limb { uint32_t bone; uint8_t on, unused[3]; };
 template <class F> uint32_t with_limb(AIEntity* e, const Mark* m, F f) {

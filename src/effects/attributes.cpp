@@ -39,7 +39,7 @@ const FunctionDefinition* find_function(zge::XmlDocument* xml, const char* type,
     while (*text == ' ') ++text;
     if (text != t.text() && !*text) return nullptr;
     if (*text == '.' || *text == '-' || (*text >= '0' && *text <= '9')) return nullptr;
-    return static_cast<const FunctionDefinition*>(old::function_of_name(zge::name_hash(0, text)));
+    return FunctionDefinition::find(zge::name_hash(0, text));
 }
 uint32_t read_choice(zge::XmlDocument* xml, const char* key, int32_t usual, int32_t* to) {
     *to = usual;

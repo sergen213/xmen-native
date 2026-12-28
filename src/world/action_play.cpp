@@ -514,7 +514,7 @@ void TeleportAction::leave(TeleportAction* self, AIEntity* entity) {
             original::hold_effect(&self->trail, original::effect_of_name(name_hash(name_hash(guest::ref<uint32_t>(trail + 0x10), text::kDot), figure)));
         }
     }
-    if (self->trail) original::pause_effect(self->trail, 0);
+    if (self->trail) original::turn_effect(self->trail, 0);
     self->away = 1;
     original::set_visible(entity->model(), 0);
     original::hide_parts(entity->model());
@@ -524,7 +524,7 @@ void TeleportAction::arrive(TeleportAction* self, AIEntity* entity) {
     if (self->near_target && !occupy_place(entity, &self->to, self->place)) self->data->status = Status::Failed;
     entity->show(1);
     if (self->smoke) original::end_effect(self->smoke);
-    if (self->trail) original::pause_effect(self->trail, 1);
+    if (self->trail) original::turn_effect(self->trail, 1);
     entity->set_nearby_position(&self->to);
     entity->set_position(&self->to);
     face_target(entity, 1);

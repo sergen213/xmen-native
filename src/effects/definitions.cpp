@@ -20,12 +20,38 @@ template <class T> T* construct_part(void* memory, EffectOfElement* e, const Def
     return p;
 }
 }
+FunctionDefinition* FunctionDefinition::construct(FunctionDefinition* f, uint32_t name) {
+    f->table = old::kFunctionDefinitionTable;
+    f->low = 0;
+    f->high = f->period = 1;
+    f->users = 0;
+    f->flags = 0;
+    f->entry = {};
+    f->entry.key = name;
+    zge::insert(&*old::function_definitions, &f->entry);
+    return f;
+}
+void FunctionDefinition::destruct(FunctionDefinition* f) {
+    f->table = old::kFunctionDefinitionTable;
+    zge::remove(&*old::function_definitions, &f->entry);
+}
+FunctionDefinition* FunctionDefinition::find(uint32_t name) {
+    for (const zge::HashEntry* n = zge::find(&*old::function_definitions, name); n; n = zge::find_next(n)) {
+        auto* const f = guest::ptr<FunctionDefinition>(guest::to_guest(n) - offsetof(FunctionDefinition, entry));
+        if (f->users) return f;
+    }
+    return nullptr;
+}
+MovedNumber* MovedNumber::construct(MovedNumber* m, const FunctionDefinition* f, uint32_t key, uint32_t type) {
+    m->function = {guest::to_guest(f)};
+    m->key = key;
+    m->type = type;
+    return m;
+}
 MovedNumber* MovedNumber::make(const FunctionDefinition* f, const char* key, const char* type) {
     auto* const m = static_cast<MovedNumber*>(old::allocate_definition(sizeof(MovedNumber), old::kBindingLine, old::kBindingText));
-    m->function = {guest::to_guest(f)};
-    m->key = zge::name_hash(0, key);
-    m->type = zge::name_hash(0, type);
-    return m;
+    const uint32_t name = zge::name_hash(0, key);
+    return construct(m, f, name, zge::name_hash(0, type));
 }
 
 // ---- transforms --------------------------------------------------------------------------------------------------------------------

@@ -193,7 +193,7 @@ inline constexpr auto effect_of_name = plain<addr(uint32_t name)>(0x44ea60);
 inline constexpr auto hold_effect = method<void(addr* reference, addr)>(0x44f7b0);
 inline constexpr auto drop_effect = method<void(addr* reference)>(0x44f790);
 inline constexpr auto end_effect = method<void(addr)>(0x44e950);
-inline constexpr auto pause_effect = method<void(addr, int)>(0x44e8d0);
+inline constexpr auto turn_effect = method<void(addr, int)>(0x44e8d0); // on or off
 inline constexpr auto destruct_event = method<void(void*)>(0x468fe0);
 inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50, kActionTable = 0x7ad5e4;
 
@@ -1320,6 +1320,7 @@ inline uint8_t* logged_steps() { return guest::ptr<uint8_t>(0x8c191c); }
 inline constexpr auto write_file = plain<uint32_t(void*, const void*, uint32_t bytes, addr done)>(0x406a40);
 
 // ---- small things
+inline constexpr addr kSetEmittersOf = 0x479160, kHidePart = 0x479310, kSetVisible = 0x42f160; // visitors
 inline constexpr addr kSceneEventTable = 0x7ab2c8, kFunctionTable = 0x7b874c, kGlobalsTable = 0x7b88cc;
 inline Ptr<zge::Pool>& function_memory() { return guest::ref<Ptr<zge::Pool>>(0x8ca954); }
 inline Ptr<Globals>& created_globals() { return guest::ref<Ptr<Globals>>(0x8ca960); }
@@ -1348,9 +1349,6 @@ inline constexpr auto add_color_set = plain<void(const void* set)>(0x5b1f90), ad
 inline constexpr auto start_color_effect = plain<void(uint32_t name)>(0x5b1eb0);
 inline constexpr auto change_color_effect = plain<void(uint32_t name, uint32_t setting, float seconds, uint32_t next)>(0x5b1ef0);
 inline uint32_t& colors_are_locked() { return guest::ref<uint32_t>(0x8d84d0); }
-inline constexpr auto construct_emit_event = method<void(void*, addr track, float frame, uint32_t name, uint32_t on)>(0x4790f0);
-inline constexpr auto construct_visible_event = method<void(void*, addr track, float frame, uint32_t name, uint32_t on, uint32_t part)>(0x4792a0);
-inline constexpr auto fire_emit_event = method<void(void*, addr scene)>(0x479270), fire_visible_event = method<void(void*, addr scene)>(0x479420);
 } // namespace original
 
 namespace text {

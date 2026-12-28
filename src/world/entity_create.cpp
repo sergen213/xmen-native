@@ -93,9 +93,9 @@ void create_lights(WeaponSlot* slot, const WeaponProperties* p, addr figure) {
     }
     original::hold_effect(&slot->lights[0], effect_at(p->ambient_effect, figure));
     original::hold_effect(&slot->lights[1], effect_at(p->charge_effect, figure));
-    if (slot->lights[1]) original::pause_effect(slot->lights[1], 0);
+    if (slot->lights[1]) original::turn_effect(slot->lights[1], 0);
     original::hold_effect(&slot->lights[2], effect_at(p->shot_effect, figure));
-    if (slot->lights[2]) original::pause_effect(slot->lights[1], 0); // the third was probably meant
+    if (slot->lights[2]) original::turn_effect(slot->lights[1], 0); // the third was probably meant
 }
 }
 void create_weapons(AIEntity* e, void* list) {

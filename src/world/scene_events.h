@@ -2,6 +2,12 @@
 // Steps of the scenes that directors play, which the files of the game name: cut scenes, sounds, colours of the picture, messages.
 #include "world/view_fades.h"
 
+namespace xmn::zge {
+struct Director;
+struct GraphicObject;
+struct SceneObject;
+} // namespace xmn::zge
+
 namespace xmn::world {
 template <class Event> Event* destroy_event(Event* e, uint32_t with_memory) {
     e->table = original::kSceneEventTable;
@@ -120,17 +126,24 @@ struct SendMessageEvent : SceneEvent {                     // to the entity of i
     static void fire(SendMessageEvent*, addr scene);
 };
 struct SetEmitEvent : SceneEvent {                         // the event of the engine; here the sound of the entity follows
-    static constexpr addr kPool = 0x8d85ac, kTable = 0x7ce230;
+    static constexpr addr kPool = 0x8d85ac, kTable = 0x7ce230, kEngineTable = 0x7ce220;
     uint32_t on;
+    static SetEmitEvent* construct(SetEmitEvent*, addr track, float frame, uint32_t name, uint32_t on); // as the engine's event
+    static void set_emitters(SetEmitEvent*, zge::Director*); // what the engine's event does
     static SetEmitEvent* read(addr track, zge::XmlDocument*);
     static void fire(SetEmitEvent*, addr scene);
 };
 struct SetVisibleEvent : SceneEvent {
-    static constexpr addr kPool = 0x8d85d0, kTable = 0x7ce264;
-    uint32_t on, part;
+    static constexpr addr kPool = 0x8d85d0, kTable = 0x7ce264, kEngineTable = 0x7ce254;
+    uint32_t on, part;                                     // part: of a model, 0: the whole object
+    static SetVisibleEvent* construct(SetVisibleEvent*, addr track, float frame, uint32_t name, uint32_t on, uint32_t part);
+    static void set_visibility(SetVisibleEvent*, zge::Director*); // what the engine's event does
     static SetVisibleEvent* read(addr track, zge::XmlDocument*);
     static void fire(SetVisibleEvent*, addr scene);
 };
+// The emitters of the object and of its children begin (1) or end to make particles. Always 1.
+int set_emitters_of(zge::SceneObject*, uint32_t on);
+int hide_part(zge::GraphicObject*, SetVisibleEvent*);        // a visit of the model; 0 when the part is found
 static_assert(sizeof(IceShaderEvent) == 0x30 && sizeof(PlayCutSceneEvent) == 0x34 && sizeof(SetSoundEvent) == 0x3c && sizeof(ColorSettingEvent) == 0x34);
 static_assert(sizeof(ColorInstruction) == 0x24 && offsetof(ColorInstruction, pass) == 0x20 && sizeof(StopColorEvent) == 0x34);
 } // namespace xmn::world
