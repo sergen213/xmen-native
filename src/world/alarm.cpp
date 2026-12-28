@@ -1,3 +1,5 @@
+#include "world/movement.h"
+#include "world/sound_events.h"
 #include "zge/graphic_object.h"
 #include "world/level_things.h"
 #include "world/movement_tools.h"
@@ -76,7 +78,7 @@ Sensor* Sensor::construct(Sensor* s, const char* name, const void* source) {
     s->yaw = s->pitch = 0;
     s->is_on = 0;
     s->effect = 0;
-    old::activate_components(s, 0);
+    xmn::world::give_sounds_of_figure(reinterpret_cast<world::Entity*>(s), 0);
     turn_on(s, zge::has_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xa) ? 1 : 0);
     s->swings_back = zge::has_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xb) ? 1 : 0;
     return s;
@@ -137,7 +139,7 @@ int Sensor::look(Sensor* s) {
     void* const hero = old::player_character(0);
     const Vec* here = s->call<const Vec*>(13);
     if (s->sound.sound) update_sound(&s->sound, s->sound.sound, 0, here, 0);
-    if (old::hero_teleports(hero)) return 0;
+    if (xmn::world::is_teleporting(static_cast<world::MovingHero*>(hero))) return 0;
     const Vec* const place = port::virtual_call<const Vec*>(hero, 13); // without places the original reads unset memory
     const Vec there = place ? *place : Vec{};
     here = s->call<const Vec*>(13);

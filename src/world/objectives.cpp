@@ -1,3 +1,6 @@
+#include "world/game_state.h"
+#include "world/level.h"
+#include "world/program.h"
 #include "world/music.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
@@ -418,7 +421,7 @@ int ObjectiveManager::message(ObjectiveManager* m, uint32_t name, void* data) {
         old::cover_screen();
         m->is_dark = 1, m->wanted_dark = 0, m->dark_delay = 2;
         play_director(name_hash(0, "ObjectiveMissionComplete"), 1);
-        play_director(name_hash(0, old::format_text_of_text(text::kMissionReset, old::name_of_level(old::levels(), old::level_kind()))), 1);
+        play_director(name_hash(0, old::format_text_of_text(text::kMissionReset, xmn::world::LevelNames::short_name(xmn::world::names_of_levels(), old::level_kind()))), 1);
         return 1;
     case kEnd: return 1;
     case kIsEnabled: *static_cast<uint32_t*>(data) = 0; return 0;
@@ -521,7 +524,7 @@ void show_next_text(ObjectiveManager* m) {
         old::end_step() = 0;
     } else if (t->stops_game) {
         old::show_message(old::message_display(), t->text, 1, 0, t->done, t->kind, 0);
-        old::enter_game_state(3);
+        xmn::world::enter_state(3);
     } else {
         uint32_t time = t->words * old::time_per_word();
         if (const uint32_t most = old::most_text_time(); most && most < time) time = most;
@@ -586,7 +589,7 @@ void update_play(ObjectiveManager* m) {
     if (!all_done || !count) return;
     m->won = 1;
     m->time_after_end = 0;
-    old::unlock_next_level();
+    xmn::world::give_rewards();
     old::set_mission_won(1);
     show_end(m, "Mission Complete", nullptr, Complete);
 }
@@ -595,7 +598,7 @@ void play_end_directors(uint32_t director, const OriginalText& of_level) {
     fade_speech(0, 0, -1);
     fade_effects(0, 0, -1);
     play_director(director, 1);
-    play_director(name_hash(0, old::format_text_of_text(of_level, old::name_of_level(old::levels(), old::level_kind()))), 1);
+    play_director(name_hash(0, old::format_text_of_text(of_level, xmn::world::LevelNames::short_name(xmn::world::names_of_levels(), old::level_kind()))), 1);
 }
 void update_defeat(ObjectiveManager* m, float dt) {
     constexpr uint32_t kMissionFailed = name_hash(0, "MissionFailed");
@@ -617,7 +620,7 @@ void update_defeat(ObjectiveManager* m, float dt) {
         if (!m->is_dark) ObjectiveManager::fade(m, ObjectiveManager::OutAfterDefeat, old::kNextEndStep);
         break;
     case 3:
-        old::set_speed_of_game(1);
+        xmn::world::set_time_factor(1);
         old::set_mission_won(0);
         old::show_result(1);
         break;
@@ -626,7 +629,7 @@ void update_defeat(ObjectiveManager* m, float dt) {
         case Again:
             send_script_message(kMissionFailed, nullptr);
             tell_all(kMissionFailed);
-            old::enter_game_state(1);
+            xmn::world::enter_state(1);
             old::restart_objectives(m);
             if (!m->fade_effect) ObjectiveManager::fade(m, ObjectiveManager::In, 0);
             break;
@@ -690,7 +693,7 @@ void ObjectiveManager::update(ObjectiveManager* m, float dt) {
     update_fade(m);
     if (m->leaves_play) {
         m->leaves_play = 0;
-        old::enter_game_state(7);
+        xmn::world::enter_state(7);
     }
     show_next_text(m);
     switch (m->status) {

@@ -1,3 +1,6 @@
+#include "zge/camera.h"
+#include "zge/text_table.h"
+#include "zge/renderer.h"
 #include "zge/animation_player.h"
 #include "zge/director.h"
 #include "zge/physics_world.h"
@@ -36,7 +39,7 @@ void FrontEnd::destruct(FrontEnd* f) {
 int FrontEnd::start(FrontEnd* f, uint32_t a, uint32_t b) {
     constexpr uint32_t kThisConsole = 5;
     static constexpr uint8_t kLanguages[] = {0, 0, 1, 4, 3, 2, 5}; // the program's number to the film's
-    old::release_all_thrown();
+    xmn::zge::release_all_thrown();
     old::prepare_film();
     old::create_film(f->film);
     old::open_film(f->film, a, b);
@@ -69,13 +72,13 @@ void FrontEnd::open_level(FrontEnd* f) {
 }
 void FrontEnd::close_level(FrontEnd* f) {
     const addr camera = old::camera();
-    old::set_camera_kind_of(port::virtual_call<addr>(guest::ptr(camera), 6), 0);
+    xmn::zge::set_camera_kind(guest::ptr<zge::SceneObject>(port::virtual_call<addr>(guest::ptr(camera), 6)), 0);
     old::leave_camera(guest::ptr(camera));
     if (f->has_level) {
         old::forget_script_file(name_of_menu_level());
         if (f->animations) xmn::zge::close_library(f->animations);
         f->animations = 0;
-        old::remove_all_animations();
+        xmn::zge::remove_all_animations();
         old::delete_effect_directors();
         zge::stop_physics();
     }
@@ -119,15 +122,15 @@ void FrontEnd::set_camera(FrontEnd* f) {
     port::virtual_call<void>(guest::ptr(camera), 2, &old::zero_place());
     port::virtual_call<void>(guest::ptr(camera), 4, old::kNoTurn);
     old::set_camera_angle(object(), kAngle);
-    old::set_camera_kind_of(shown, 1);
+    xmn::zge::set_camera_kind(guest::ptr<zge::SceneObject>(shown), 1);
     old::set_background_colour(target(), &colours->background);
     old::set_fog_colour(target(), &colours->fog);
-    old::set_far(target(), kFar);
+    xmn::zge::set_far(guest::ptr<zge::Camera>(target()), kFar);
     old::set_fog_near(target(), kFogNear);
     old::set_fog_far(target(), kFogFar);
     old::set_fog_kind(target(), 0);
     old::far_of_camera() = kFar;
-    old::keep_fog(target());
+    xmn::zge::keep_fog(guest::ptr<zge::Camera>(target()));
 }
 
 // ---- variables of the film
@@ -143,15 +146,15 @@ uint32_t FrontEnd::show(FrontEnd* f, void* what) { return port::virtual_call<int
 // ---- dialogs. The film needs a step between two changes.
 void ask_dialog(FrontEnd* f, const char* prompt, const Ptr<const char>* buttons, uint32_t kind) { FrontEnd::ask(f, prompt, buttons, kind); }
 void FrontEnd::ask(FrontEnd* f, const char* prompt, const Ptr<const char>* buttons, uint32_t kind) {
-    old::insert_texts(f->prompt, or_empty(prompt));
-    old::insert_texts(f->button_1, or_empty(buttons ? buttons[0].get() : nullptr));
-    old::insert_texts(f->button_2, or_empty(buttons ? buttons[1].get() : nullptr));
+    xmn::zge::insert_texts(f->prompt, or_empty(prompt));
+    xmn::zge::insert_texts(f->button_1, or_empty(buttons ? buttons[0].get() : nullptr));
+    xmn::zge::insert_texts(f->button_2, or_empty(buttons ? buttons[1].get() : nullptr));
     f->dialog_kind = kind;
     f->closes_dialog = 0;
     f->opens_dialog = 1;
 }
 void FrontEnd::close_dialog(FrontEnd* f, const char* variable, uint32_t value) {
-    old::insert_texts(f->answer, or_empty(variable));
+    xmn::zge::insert_texts(f->answer, or_empty(variable));
     f->answer_value = value;
     f->opens_dialog = 0;
     f->closes_dialog = 1;

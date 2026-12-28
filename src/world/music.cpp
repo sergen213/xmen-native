@@ -1,3 +1,4 @@
+#include "sounds/stream_voices.h"
 #include "world/music.h"
 
 namespace xmn::world {
@@ -171,7 +172,7 @@ void pause_music(uint8_t on) {
     for (zge::Link* l = listed().next.get(); l != &listed(); l = l->next.get()) {
         const Music& m = piece(l);
         if (!(m.flags & Music::Counts) || m.sound.kind() != NamedSound::Stream) continue;
-        if (m.slot.voice != VoiceSlot::kNone) old::set_voice_state(m.slot.voice, on ? Rests : Goes);
+        if (m.slot.voice != VoiceSlot::kNone) xmn::sounds::set_stream_state(m.slot.voice, on ? Rests : Goes);
     }
 }
 bool music_plays() {

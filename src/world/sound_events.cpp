@@ -1,3 +1,4 @@
+#include "sounds/voices.h"
 #include "world/sound_events.h"
 #include "world/anim_object.h"
 #include "world/level_things.h"
@@ -438,7 +439,7 @@ SoundDefaultsEvent* SoundDefaultsEvent::read(addr track, zge::XmlDocument* xml) 
 void SoundDefaultsEvent::fire(SoundDefaultsEvent* e, addr) {
     SoundDefaults& d = old::sound_defaults();
     const auto given = [e](uint32_t bit) { return (e->given >> bit & 1) != 0; };
-    if (given(0)) old::set_doppler_factor(e->doppler);
+    if (given(0)) xmn::sounds::set_doppler_factor(e->doppler);
     if (given(1)) old::set_distance_factor(e->distance);
     if (given(2)) old::set_side_pan(e->pan_side);
     if (given(3)) old::set_front_pan(e->pan_front);

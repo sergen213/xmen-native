@@ -1,3 +1,4 @@
+#include "world/sound_play.h"
 #include "world/sound_slot.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
@@ -34,7 +35,7 @@ int load_marked_sounds(const zge::Animation* animation) {
 void SoundLoop::change(SoundLoop* s, addr sounds, const Vec* place, uint32_t velocity) {
     constexpr uint32_t kEnding = 0x20;                     // of the sounds
     const addr settings = sounds + kEnding;
-    const auto update = [&] { old::update_sound_loop(s, settings, 0, place, velocity, 1, 0, 1, 0, 1); };
+    const auto update = [&] { xmn::world::FadingPlayer::update(reinterpret_cast<world::FadingPlayer*>(s), guest::ptr<const world::FadingSoundSet>(settings), 0, place, guest::ptr<const world::Vec>(velocity), 1, 0, 1, 0, 1); };
     update();
     Local<SoundEnding> ending;
     *ending = guest::ref<SoundEnding>(settings);
