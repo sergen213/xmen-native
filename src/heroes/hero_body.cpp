@@ -1,3 +1,5 @@
+#include "world/anim_object.h"
+#include "world/sound_slot.h"
 #include "zge/animation_player.h"
 #include "zge/scene.h"
 #include "world/figure_cloth.h"
@@ -388,15 +390,15 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kMessage2: port::virtual_call<void>(this, 68); return 1;
     case kStep:
     case kStep2: {
-        original::stop_sound(guest::to_guest(step_voice));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(guest::to_guest(step_voice)));
         const uint32_t surface = port::virtual_call<uint32_t>(this, 5);
         return original::play_step(arguments, position(), 0, surface, 0x84a2884, step_voice);
     }
     case kFootfall: {
-        original::stop_sound(guest::to_guest(step_voice));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(guest::to_guest(step_voice)));
         const port::addr ground = guest::to_guest(mover.get()) + 0x2f0;
         const auto word = [&](uint32_t i) { return guest::ref<uint32_t>(ground + i * 4); };
-        const uint32_t sound = word(1) ? original::sound_of_ground(word(1), word(0)) : original::sound_of_ground(word(3), word(2));
+        const uint32_t sound = word(1) ? xmn::world::material_of_ground(word(1), word(0)) : xmn::world::material_of_ground(word(3), word(2));
         const uint32_t surface = port::virtual_call<uint32_t>(this, 5);
         return original::play_footfall(arguments, position(), 0, surface, sound, step_voice);
     }

@@ -1,4 +1,5 @@
 // Nightcrawler's series of blows.
+#include "zge/math.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
@@ -190,7 +191,7 @@ void MeleeCombo::hurt_fighter(Fighter* victim, const Vector* place, const Vector
     Vector* const towards = const_cast<Vector*>(level.get());
     original::across(towards, original::kUp, &ahead);
     if (!(nearly_same(towards->x, original::origin->x) && nearly_same(towards->y, original::origin->y) && nearly_same(towards->z, original::origin->z))) {
-        if (attack->reaction != "RelocateBack"_id) original::turn_around(towards, towards, -0x8000);
+        if (attack->reaction != "RelocateBack"_id) xmn::zge::rotate_y(towards, towards, -0x8000);
         original::look_along(axes.get(), towards);
         victim->set_orientation(axes.get());
     }

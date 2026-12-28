@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "zge/animation.h"
 #include "world/movement.h"
 #include "zge/model.h"
@@ -218,11 +219,11 @@ void Hero::obey(const Frame& frame, float seconds) {
     frame.inside(1, [&] { advance_animation(seconds); });
     std::memset(static_cast<void*>(&blow), 0, sizeof blow);
     frame.next_call(5);
-    original::step_mover(this, seconds);
+    xmn::world::step_move(reinterpret_cast<world::MovingHero*>(this), seconds);
 }
 void Hero::look(const Frame& frame, uint32_t matrix, float seconds) {
     frame.next_call(8);
-    original::show_move(this, seconds, 1);
+    xmn::world::show_move(reinterpret_cast<world::MovingHero*>(this), seconds, 1);
     frame.next_call(1);
     port::virtual_call<void>(this, 90, seconds);
     frame.inside(1, [&] { refresh_animation(seconds); });
@@ -366,10 +367,10 @@ void remember_direction(Hero* h, const Vector* v) {
 void Hero::restart_steps(bool alive) {
     const Vector* const place = position();
     const port::addr steps = guest::to_guest(this) + 0x80;
-    if (alive) original::stop_sound(steps + 0x14);
+    if (alive) xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x14));
     else {
-        original::stop_sound(steps + 0x1c);
-        original::stop_sound(steps + 0x24);
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x1c));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x24));
     }
     original::update_steps(steps, guest::to_guest(this) + 0x4c, alive, place, 0, 0, 1, steps + 0x14, steps + 0x1c, steps + 0x24, 0, 1, 0);
 }

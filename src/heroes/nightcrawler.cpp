@@ -1,3 +1,9 @@
+#include "world/anim_object.h"
+#include "world/sights.h"
+#include "world/weapons_ray.h"
+#include "zge/animation.h"
+#include "zge/object_lights.h"
+#include "zge/graphic_object.h"
 #include "world/sound_slot.h"
 #include "heroes/nightcrawler.h"
 #include "port/frame.h"
@@ -18,7 +24,7 @@ void set_light(Entity* who, float red, float green, float blue) {
     light->x = red;
     light->y = green;
     light->z = blue;
-    original::set_light(original::model_of(who), &*light);
+    xmn::zge::set_light_colour(guest::ptr<zge::GraphicObject>(original::model_of(who)), &*light);
 }
 void restart_cloth(zge::Cloth* cloth, uint32_t* state) {
     if (!cloth) return;
@@ -70,9 +76,9 @@ void Nightcrawler::restart_coat() {
     zge::Cloth* const cloth = coat.get();
     const port::Temporary<Quaternion> straight;
     original::identity(&*straight);
-    for (zge::ClothBone* bone = cloth->bones.get(); bone; bone = bone->next.get()) original::set_turn(bone->pose.value, &*straight);
+    for (zge::ClothBone* bone = cloth->bones.get(); bone; bone = bone->next.get()) xmn::zge::set_turn(guest::ptr<zge::BonePose>(bone->pose.value), &*straight);
     const uint32_t skeleton = cloth->object.value;
-    original::mark_changed(skeleton);
+    xmn::zge::mark_changed(guest::ptr<zge::SceneObject>(skeleton));
     original::update_places(skeleton);
     for (zge::ClothHull* h = cloth->hulls.get(); h; h = h->next.get())
         for (zge::ClothPlane* plane = h->planes.get(); plane; plane = plane->next.get()) zge::place_cloth_plane(cloth, plane);
@@ -170,12 +176,12 @@ void Nightcrawler::update_clothes(float seconds, zge::Cloth* cloth, uint32_t* st
 void Nightcrawler::vanish(uint32_t how, uint32_t kind) {
     Frame::plain(4).next_call(4);
     heroes::vanish(this, kind, 1, how);
-    original::set_drawing(original::model_of(this), 0);
+    xmn::zge::set_mode_of(guest::ptr<zge::GraphicObject>(original::model_of(this)), 0);
     shadow_flags |= Vanished;
 }
 void Nightcrawler::appear() {
     heroes::appear(this);
-    original::set_drawing(original::model_of(this), 1);
+    xmn::zge::set_mode_of(guest::ptr<zge::GraphicObject>(original::model_of(this)), 1);
     shadow_flags &= ~Vanished;
 }
 void* Nightcrawler::teleport_target() {
@@ -197,11 +203,11 @@ void Nightcrawler::show_teleport_target(float) {
     uint8_t* const picture = teleport_picture.get();
     if (!picture) return;
     if (!ShadowTuning::shows_target || !is_allowed(Power::Teleport) || !target->found) {
-        if (original::is_picture_shown(picture)) original::show_picture(picture, 0);
+        if (xmn::world::effect_runs(guest::to_guest(picture))) original::show_picture(picture, 0);
         return;
     }
     const Vector place = target->place;
-    if (!original::is_picture_shown(picture)) original::show_picture(picture, 1);
+    if (!xmn::world::effect_runs(guest::to_guest(picture))) original::show_picture(picture, 1);
     Vector& at = guest::ref<Vector>(guest::to_guest(picture) + 0x70);
     at.x = place.x;
     at.y = place.y;
@@ -247,7 +253,7 @@ float Nightcrawler::teleport_reserve() {
     return percent > 0 ? float(percent) : 0.0f;
 }
 void Nightcrawler::show_mood() {
-    const int32_t now = hidden() ? Hidden : original::is_seen(original::senses(), this) ? Unseen : Seen;
+    const int32_t now = hidden() ? Hidden : xmn::world::is_seen(reinterpret_cast<world::SightManager*>(original::senses()), this) ? Unseen : Seen;
     if (mood == now) return;
     original::show_mood(now);
     mood = now;
@@ -360,15 +366,15 @@ void Nightcrawler::reset_parts() {
     const port::Temporary<Voice> silence;
     original::make_voice(&*silence, 0);
     xmn::world::NamedSound::set(reinterpret_cast<world::NamedSound*>(&*silence), kSilence, 0, 1);
-    original::set_voice(guest::to_guest(this) + 0x50, &*silence);
-    original::set_voice(guest::to_guest(this) + 0x58, &*silence);
+    xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(guest::to_guest(this) + 0x50), reinterpret_cast<const world::NamedSound*>(&*silence));
+    xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(guest::to_guest(this) + 0x58), reinterpret_cast<const world::NamedSound*>(&*silence));
     tail_state = coat_state = zge::Cloth::Starts;
     set_health(float(health.maximum()));
     original::show_health(1, 100, 0, 0, 0);
     set_light(this, 1, 1, 1);
     original::reset_nightcrawler_commands(controls());
     shadow_flags &= Vanished | 2;
-    original::forget_voice(&*silence);
+    xmn::world::NamedSound::destruct(reinterpret_cast<world::NamedSound*>(&*silence));
 }
 // The animation tells when a fist or foot is out. It whistles then, or when it has met nobody.
 void Nightcrawler::swing(const port::addr* event) {
@@ -510,14 +516,14 @@ void Nightcrawler::update(float seconds) {
     if ((climb_sound_flags & 1u) != slides) {
         const port::addr ground = guest::to_guest(mover.get()) + 0x280;
         frame.next_call(6);
-        original::play_climbing(playing, sounds, slides, place, 0, original::sound_of_ground(guest::ref<uint32_t>(ground + 0x74), guest::ref<uint32_t>(ground + 0x70)));
+        original::play_climbing(playing, sounds, slides, place, 0, xmn::world::material_of_ground(guest::ref<uint32_t>(ground + 0x74), guest::ref<uint32_t>(ground + 0x70)));
     }
     const bool alive = health.current() > 0;
     const port::addr steps = guest::to_guest(this) + 0x80;
-    if (alive) original::stop_sound(steps + 0x14);
+    if (alive) xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x14));
     else {
-        original::stop_sound(steps + 0x1c);
-        original::stop_sound(steps + 0x24);
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x1c));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x24));
     }
     frame.next_call(12);
     original::update_steps(steps, guest::to_guest(this) + 0x4c, alive, position(), 0, 0, 1, steps + 0x14, steps + 0x1c, steps + 0x24, 0, 1, 0);
