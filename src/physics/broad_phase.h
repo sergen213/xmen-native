@@ -3,6 +3,7 @@
 // fixed by the calls alone. What it hands out and in which order: docs/physics.md, "The broad phase".
 #include "physics/physics.h"
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <vector>
 
@@ -36,8 +37,20 @@ public:
     void overlaps(Id, std::vector<Pair>&) const;           // {asked, other}: all that overlap this box now
     void overlaps(const Box&, std::vector<Id>&) const;
 
+    // The boxes along a way from `from` to `to`, of a point or of a box of this half size around it: first those that it begins in, in the order of
+    // their places, then each as the way enters it. Ways are measured from 0 to 1; `met` answers how far along the way still matters, and the walk
+    // ends there. A box along a moving box can be named again.
+    using Met = std::function<float(Id)>;
+    void ray(Vec3 from, Vec3 to, const Met& met) const;
+    void cast(Vec3 from, Vec3 to, Vec3 half_size, const Met& met) const;
+
     BoxGrid::Cell cell(Id) const;
     const BoxGrid& grid() const { return grid_; }
+    // Where a box stands in the list that decides the order of answers, from 1 on. Taking a box out moves others.
+    uint32_t place_of(Id id) const { return node_of_[id]; }
+    Id at_place(uint32_t place) const { return place && place < nodes_.size() ? nodes_[place].id : kNone; }
+    uint32_t count() const { return uint32_t(nodes_.size() - 1); }
+    size_t memory() const;                                 // bytes held
 
 private:
     struct End { uint16_t value, node; };                  // a lower (even value) or upper (odd) end on one axis

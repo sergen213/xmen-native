@@ -1,7 +1,9 @@
 #include "physics/broad_phase.h"
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cassert>
+#include <cmath>
 
 namespace xmn::physics {
 namespace {
@@ -15,6 +17,22 @@ uint16_t steps(float at) {
     return uint16_t(std::bit_cast<uint32_t>(at + 65536.0f) >> 7);
 }
 bool upper_end(uint16_t value) { return value & 1; }
+
+float of(Vec3 v, uint32_t axis) { return axis == 0 ? v.x : axis == 1 ? v.y : v.z; }
+constexpr float kRounding = -1.0f / 256;                   // a step of the grid begins this far in front of its whole number
+constexpr float kFlat = 0x1p-23f;                          // a way along an axis below this share of its place does not move on it
+
+// How far along a way the ends of one axis come.
+struct Along {
+    float per_step = 0, start = -2;                        // as they are, "never" (2) for a way that does not move on this axis
+    float at(uint16_t end) const { return float(end) * per_step - start; }
+};
+// The axis whose next end comes first; of equal ones the later axis.
+uint32_t first_of(const std::array<float, 3>& at) {
+    if (!(at[0] < at[1])) return at[1] < at[2] ? 1 : 2;
+    return at[0] < at[2] ? 0 : 2;
+}
+float nearer(float so_far, float answer) { return so_far < answer ? so_far : answer; }
 
 // A quicksort by value around the middle one: ends of equal value come out in an order that the input alone decides, and pairs follow it.
 template <class End> void sort_ends(std::vector<End>& ends, int32_t from, int32_t to) {
@@ -250,6 +268,148 @@ void BroadPhase::overlaps(Id id, std::vector<Pair>& found) const {
     for (size_t other = 1; other < nodes_.size(); ++other)
         if (other != n && overlap(node, nodes_[other])) found.push_back({id, nodes_[other].id});
 }
+size_t BroadPhase::memory() const {
+    size_t bytes = sizeof *this + nodes_.capacity() * sizeof(Node) + node_of_.capacity() * sizeof(uint16_t) + free_.capacity() * sizeof(Id);
+    for (const std::vector<End>& axis : axes_) bytes += axis.capacity() * sizeof(End);
+    return bytes;
+}
+
+// A box is met as long as the way is inside its range on all three axes: one bit for each. The ways of all three axes are walked together, end after
+// end. The world's node holds the first and the last end of each axis; there an axis is done.
+void BroadPhase::ray(Vec3 from, Vec3 to, const Met& met) const {
+    std::vector<uint8_t> inside(nodes_.size());
+    std::array<uint32_t, 3> next{};
+    for (uint32_t k = 0; k < 3; ++k) {
+        const std::vector<End>& axis = axes_[k];
+        const uint16_t start = steps((of(from, k) + of(grid_.lower, k)) * of(grid_.scale, k));
+        uint32_t i = 1;
+        for (; axis[i].value <= start; ++i) inside[axis[i].node] ^= uint8_t(1u << k);
+        next[k] = i;
+    }
+    float most = 1;
+    for (size_t n = 1; n < nodes_.size(); ++n)
+        if (inside[n] == 7) most = nearer(most, met(nodes_[n].id));
+    std::array<Along, 3> along;
+    std::array<int32_t, 3> step{1, 1, 1};
+    std::array<float, 3> at{};
+    for (uint32_t k = 0; k < 3; ++k) {
+        const float lower = of(grid_.lower, k), scale = of(grid_.scale, k);
+        const float begins = (lower + of(from, k)) * scale, way = (of(to, k) - of(from, k)) * scale;
+        if (!(std::abs(way) < begins * kFlat || std::abs(way) < (of(to, k) + lower) * scale * kFlat)) {
+            if (way < 0) step[k] = -1, --next[k];
+            const float per_step = 1.0f / way;
+            along[k] = {per_step, (begins - kRounding) * per_step};
+        }
+        at[k] = along[k].at(axes_[k][next[k]].value);
+    }
+    inside[0] = 8;
+    for (uint32_t k = first_of(at); !(at[k] > most); k = first_of(at)) {
+        for (;;) {                                         // ends of equal value together
+            const End e = axes_[k][next[k]];
+            uint8_t& bits = inside[e.node];
+            bits ^= uint8_t(1u << k);
+            if (bits >= 7) {
+                if (e.node == 0) {
+                    at[k] = 2;
+                    break;
+                }
+                most = nearer(most, met(nodes_[e.node].id));
+            }
+            next[k] = uint32_t(int32_t(next[k]) + step[k]);
+            const uint16_t value = axes_[k][next[k]].value;
+            if (value != e.value) {
+                at[k] = along[k].at(value);
+                break;
+            }
+        }
+    }
+}
+
+// The same with two points on each axis: the front of the box, which enters others, and its back, which leaves them.
+void BroadPhase::cast(Vec3 from, Vec3 to, Vec3 half_size, const Met& met) const {
+    std::vector<uint8_t> inside(nodes_.size());
+    std::array<uint32_t, 3> back{}, front{};
+    for (uint32_t k = 0; k < 3; ++k) {
+        const std::vector<End>& axis = axes_[k];
+        const float lower = of(grid_.lower, k), scale = of(grid_.scale, k);
+        const uint16_t least = steps((of(from, k) - of(half_size, k) + lower) * scale), most_end = steps((of(half_size, k) + of(from, k) + lower) * scale);
+        uint32_t i = 1;
+        for (; axis[i].value <= least; ++i) inside[axis[i].node] ^= uint8_t(1u << k);
+        back[k] = i;
+        for (; axis[i].value <= most_end; ++i)
+            if (!upper_end(axis[i].value)) inside[axis[i].node] ^= uint8_t(1u << k);
+        front[k] = i;
+    }
+    float most = 1;
+    for (size_t n = 1; n < nodes_.size(); ++n)
+        if (inside[n] == 7) most = nearer(most, met(nodes_[n].id));
+    std::array<Along, 3> behind, ahead;
+    std::array<int32_t, 3> step{1, 1, 1};
+    std::array<uint8_t, 3> backwards{};
+    std::array<float, 3> at_back{}, at_front{};
+    for (uint32_t k = 0; k < 3; ++k) {
+        const float lower = of(grid_.lower, k), scale = of(grid_.scale, k), way = (of(to, k) - of(from, k)) * scale;
+        float trails = of(from, k) - of(half_size, k), leads = of(half_size, k) + of(from, k);
+        if (way <= 0) {
+            step[k] = -1, backwards[k] = 1;
+            std::swap(back[k], front[k]);
+            std::swap(trails, leads);
+            --back[k], --front[k];
+        }
+        if (!(std::abs(way) < (lower + trails) * scale * kFlat || std::abs(way) < (of(to, k) + lower) * scale * kFlat)) {
+            const float per_step = 1.0f / way;
+            behind[k] = {per_step, ((lower + trails) * scale - kRounding) * per_step};
+            ahead[k] = {per_step, ((leads + lower) * scale - kRounding) * per_step};
+        }
+        at_back[k] = behind[k].at(axes_[k][back[k]].value);
+        at_front[k] = ahead[k].at(axes_[k][front[k]].value);
+    }
+    inside[0] = 8;
+    uint32_t b = first_of(at_back), f = first_of(at_front);
+    for (;;) {
+        if (!(at_front[f] < at_back[b])) {                 // the back leaves boxes; at the same place first
+            if (most < at_back[b]) return;
+            for (;;) {
+                const End e = axes_[b][back[b]];
+                uint8_t& bits = inside[e.node];
+                bits ^= uint8_t((uint8_t(upper_end(e.value)) ^ backwards[b]) << b);
+                if (bits > 8) {
+                    at_back[b] = 2;
+                    break;
+                }
+                back[b] = uint32_t(int32_t(back[b]) + step[b]);
+                const uint16_t value = axes_[b][back[b]].value;
+                if (value != e.value) {
+                    at_back[b] = behind[b].at(value);
+                    break;
+                }
+            }
+            b = first_of(at_back);
+            continue;
+        }
+        if (most < at_front[f]) return;
+        for (;;) {                                         // the front enters boxes. An end of the other kind names a box that it is in once more
+            const End e = axes_[f][front[f]];
+            uint8_t& bits = inside[e.node];
+            bits ^= uint8_t((uint8_t(upper_end(e.value)) ^ backwards[f] ^ 1) << f);
+            if (bits > 6) {
+                if (e.node == 0) {
+                    at_front[f] = 2;
+                    break;
+                }
+                most = nearer(most, met(nodes_[e.node].id));
+            }
+            front[f] = uint32_t(int32_t(front[f]) + step[f]);
+            const uint16_t value = axes_[f][front[f]].value;
+            if (value != e.value) {
+                at_front[f] = ahead[f].at(value);
+                break;
+            }
+        }
+        f = first_of(at_front);
+    }
+}
+
 void BroadPhase::overlaps(const Box& box, std::vector<Id>& found) const {
     const BoxGrid::Cell c = grid_.cell(box);
     for (size_t n = 1; n < nodes_.size(); ++n) {

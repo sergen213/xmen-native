@@ -1,5 +1,6 @@
 #include "havok/bindings.h"
 #include "core/log.h"
+#include "havok/areas.h"
 #include "havok/boxes.h"
 #include "havok/compare.h"
 #include "havok/objects.h"
@@ -279,6 +280,7 @@ void collect_touched(guest::Call& c) {                     // hkWorld::getPenetr
 void step(guest::Call& c) {                                // hkWorld::stepDeltaTime(seconds)
     const addr world = c.r.ecx;
     const float seconds = std::bit_cast<float>(c.args[0]);
+    if (g_boxes) count_step();
     if (g_compare || g_bodies) take_step(world);
     port::run_original(c);                                 // with g_bodies still for areas, contact events and sleep
     if (g_compare || g_bodies) finish_step(world, seconds, g_bodies);
@@ -287,9 +289,10 @@ void step(guest::Call& c) {                                // hkWorld::stepDelta
 constexpr port::Binding method(addr at, const char* name, guest::Handler run, uint8_t arguments) {
     return {"xmen", at, name, run, port::Convention::Thiscall, port::Result::None, arguments, port::At::None, false};
 }
+constexpr port::Binding kStep{"xmen", 0x6f5e80, "havok::step", &step, port::Convention::Thiscall, port::Result::Dword, 1, port::At::Eax, false};
 constexpr port::Binding kTable[] = {
     method(0x6f5f20, "havok::cast_ray", &cast_ray, 2),
-    {"xmen", 0x6f5e80, "havok::step", &step, port::Convention::Thiscall, port::Result::Dword, 1, port::At::Eax, false},
+    kStep,
     method(0x6f6620, "havok::cast_in_world", &cast_in_world, 4),
     method(0x6f9d80, "havok::place_and_cast", &place_and_cast<4>, 4),
     method(0x6fd8f0, "havok::place_and_cast_caching", &place_and_cast<8>, 4),
@@ -302,11 +305,17 @@ constexpr port::Binding kTable[] = {
 void install() {
     const char* const v = std::getenv("XMN_PHYSICS");
     const std::string_view wish = v ? v : "";
-    if (wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes") return;
+    if (wish != "areas" && wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes") return;
     g_boxes = wish == "compare" || wish == "boxes";
-    if (g_boxes) port::install(box_bindings(), port::Mode::Native);
+    // Comparing, Havok's broad phase stays and ours stands beside it; else ours takes its place.
+    port::install(g_boxes ? box_bindings() : area_bindings(), port::Mode::Native);
     if (wish == "boxes") {
+        port::install(std::span(&kStep, 1), port::Mode::Native);
         log::info(log::Cat::App, "Havok answers, and our broad phase gets the same calls");
+        return;
+    }
+    if (wish == "areas") {
+        log::info(log::Cat::App, "our broad phase answers for Havok's; everything else is Havok's");
         return;
     }
     g_compare = wish == "compare", g_bodies = wish == "bodies";
