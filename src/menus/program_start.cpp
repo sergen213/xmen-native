@@ -151,6 +151,11 @@ int split_arguments(char (*to)[128], uint32_t* count, char* text) {
     for (char* part = strtok_r(text, kBetween, &rest); part; part = strtok_r(nullptr, kBetween, &rest)) std::strcpy(to[(*count)++], part);
     return 1;
 }
+// The original also names the kinds of the console's devices here, which the devices of a PC do not need.
+int start_input() {
+    input::start_devices();
+    return 1;
+}
 int start_engine(const char*, uint32_t width, uint32_t height, uint32_t of_host) {
     original::first_matrix() = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
     world::install_memory_hooks();
@@ -164,7 +169,7 @@ int start_engine(const char*, uint32_t width, uint32_t height, uint32_t of_host)
     uint32_t count = 0;
     split_arguments(arguments->data(), &count, line);
     for (uint32_t i = 0; i < kArguments; ++i) (*list)[i] = zge::ptr_to<const char>((*arguments)[i]);
-    input::start_devices();
+    start_input();
     const auto give_up = [] {
         release_device();
         return 0;

@@ -1,6 +1,7 @@
 #pragma once
 // The tasks of enemies. Each class has start, update (1: finished), end and event; those it does not name are the empty ones of the base.
 #include "world/task_runner.h"
+#include "world/navigation.h"
 
 namespace xmn::world {
 struct AdvanceAction : Action {
@@ -207,13 +208,6 @@ struct WalkAction : Action {
     static int end(WalkAction*, AIEntity*);
 };
 WalkAction* construct_walk(WalkAction*, const Vec* to, uint32_t animation, float speed, addr nav_node);
-struct Way {                                               // search over the navigation mesh, done in small parts by the engine
-    addr from, to;
-    addr nodes;                                            // list of node addresses
-    uint32_t capacity;
-    addr cost, estimate;                                   // functions
-    int32_t count;                                         // -1: there is none, -2: not finished
-};
 struct MoveToPointAction : Action {
     enum : uint32_t { Starts = 1, Turns = 2, Walks = 3, Arrived = 4, NoWay = 5 };
     uint32_t state;

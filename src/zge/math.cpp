@@ -23,6 +23,11 @@ template <float Vector::*A, float Vector::*B, int kRows> void turn_rows(Matrix* 
 Vector cross(const Vector& a, const Vector& b) { return {a.y * b.z - b.y * a.z, b.x * a.z - b.z * a.x, b.y * a.x - b.x * a.y, 0}; }
 } // namespace
 
+int64_t whole_towards_zero(x87 v) { return _mm_cvttss_si32(_mm_set_ss(float(v))); }
+x87 float_absolute(float v) { return absolute(v); }
+x87 float_sine(float v) { return sine(v); }
+x87 float_cosine(float v) { return cosine(v); }
+
 Turn turn(int16_t angle) {
     const float radians = float(x87(angle) * kRadians);
     const float c = float(cosine(radians)), s = float(sine(radians));

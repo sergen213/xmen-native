@@ -2,6 +2,7 @@
 // Directors: small scripts that move objects, effects and animations of the scene over time. Files "AnimScripts" define them, a library for
 // each file; the game starts instances of them.
 #include "zge/containers.h"
+#include "zge/effect_order.h"
 #include "zge/math.h"
 #include "zge/xml.h"
 
@@ -41,6 +42,7 @@ struct ScriptObject {                                   // something that the ac
 static_assert(sizeof(ScriptObject) == 0x9c && offsetof(ScriptObject, place) == 0x40 && offsetof(ScriptObject, entity) == 0x80 && offsetof(ScriptObject, source) == 0x98);
 
 struct ScriptLibrary : TreeNode { Tree scripts, triggers; }; // key: hash of the file name
+TreeNode* find_library_script(uint32_t library, uint32_t name); // a script of a loaded library; 0 without
 struct Script : TreeNode {                              // key: hash of the name
     int32_t users;
     char name[64];
@@ -114,11 +116,11 @@ struct Effect {
     uint8_t unknown_90, changed;
     uint8_t unknown_92[2];
     uint32_t unknown_94[3];
-    addr containers;                                    // +a0
-    uint32_t unknown_a4[32];
+    Held held;                                          // +a0: it hangs on a holder
+    uint32_t unknown_ac[30];
     Ptr<Ptr<Effect>> holder;                            // +124; whoever points here
 };
-static_assert(offsetof(Effect, changed) == 0x91 && offsetof(Effect, containers) == 0xa0 && offsetof(Effect, holder) == 0x124);
+static_assert(offsetof(Effect, changed) == 0x91 && offsetof(Effect, held) == 0xa0 && offsetof(Effect, holder) == 0x124);
 SceneObject* create_effect_object(EffectObject*, Effect*); // its part
 EffectObject* destroy_effect_object(EffectObject*, uint32_t with_memory);
 

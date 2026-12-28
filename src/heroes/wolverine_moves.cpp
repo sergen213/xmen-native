@@ -8,7 +8,7 @@ using namespace original;
 namespace {
 using port::addr;
 const float kZero = 0, kNothing = 9.99999975e-06f, kAlmost = 0.0500000007f, kBlend = 0.150000006f, kShort = 0.0500000007f;
-constexpr uint32_t kFallStage = 2, kStandStage = 3, kLongAnimation = 0;
+constexpr uint32_t kFallStage = 2, kStandStage = 3;
 constexpr float kFar = 12;
 template <class T = uint32_t> T& at(const void* object, uint32_t offset) { return guest::ref<T>(guest::to_guest(object) + offset); }
 bool is_none(float v) { return zge::absolute(v) < kNothing; }

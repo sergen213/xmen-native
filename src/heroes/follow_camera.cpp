@@ -19,8 +19,8 @@ void approach(float* now, float wanted, float step) {
 bool lets_camera_through(uint32_t data_of_object) {
     const addr definition = guest::ref<addr>(data_of_object + 0xc);
     const uint32_t properties = definition ? guest::ref<uint32_t>(definition + 7) : 0;
-    const uint32_t p = properties ? property(properties, 0) : 0;
-    return p && (has_property(p, kBits, kLetsCameraThrough) || has_property(p, kBits, kFades));
+    const uint32_t p = properties ? zge::property(properties, 0) : 0;
+    return p && (zge::has_property(p, kBits, kLetsCameraThrough) || zge::has_property(p, kBits, kFades));
 }
 struct SphereWay { Way way; Contacts contacts; };
 // The tolerances of the way stay 0: the original (0x5c5900, 0x5c64c0) sets both to the smallest float and clears the whole way after that.

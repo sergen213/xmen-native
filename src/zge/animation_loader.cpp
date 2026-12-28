@@ -40,6 +40,11 @@ constexpr float kTicks = 128, kFine = 1024, kTurns = 32768;
 template <class T> T* add_track(Ptr<T>& list, T* track) { track->next = list; list = ptr_to(track); return track; }
 } // namespace
 
+int read_animation(ChunkReader* r) {
+    ref<uint32_t>(original::kEventSet) = 0;
+    load(r);
+    return 1;
+}
 int read_bone_names(ChunkReader* r) {
     auto* const b = static_cast<BoneNames*>(engine_heap().allocate_high(16, sizeof(BoneNames)));
     *b = {0, {}, loaded().bones};
@@ -214,6 +219,7 @@ template <class T> void sort_by_bone(T* first) {        // the contents move, th
         }
     }
 }
+} // namespace
 // Memory for the length of a level, if the game has set some aside.
 void* level_memory(uint32_t bytes) {
     auto& largest = ref<uint32_t>(original::kLargestAnimation);
@@ -227,6 +233,7 @@ void* level_memory(uint32_t bytes) {
     left -= whole;
     return p;
 }
+namespace {
 struct Block {                                          // the copy that is being filled
     char* at;
     template <class T> void copy_tracks(const T* from, Ptr<T>& to) {

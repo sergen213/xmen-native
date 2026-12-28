@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "world/attack_files.h"
 #include "world/spawner.h"
 #include "world/aiming.h"
@@ -23,7 +25,7 @@ namespace old = original;
 enum Kind : int { Bytes = 2, Bits = 1, Numbers = 4, Floats = 5 }; // of properties
 addr properties(Spawner* s) { return s->call<addr>(Spawner::Properties); }
 addr properties(const zge::SceneObject* point) { return old::properties_of_object(point); }
-uint32_t bit(addr from, uint32_t number) { return old::flag_property(from, Bits, number) ? 1 : 0; }
+uint32_t bit(addr from, uint32_t number) { return zge::has_property(from, Bits, number) ? 1 : 0; }
 addr new_effect(uint32_t name) {
     const addr definition = name ? old::find_effect(name) : 0;
     if (!definition) return 0;
@@ -54,13 +56,13 @@ int add_spawn_point(zge::SceneObject* object, void* spawner) {
     return 1;
 }
 int Spawner::may_use(Spawner* s, const Point* p) {
-    if (!p->enabled || p->uses >= old::number_property(properties(p->object.get()), Numbers, 4)) return 0;
+    if (!p->enabled || p->uses >= zge::whole_property(properties(p->object.get()), Numbers, 4)) return 0;
     return s->checks_room ? s->call<int>(HasRoom, p->object) : 1;
 }
 zge::SceneObject* Spawner::choose_point(Spawner* s) {
     enum : uint8_t { InTurn, Random };
     if (!s->point_count) return nullptr;
-    switch (old::byte_property(properties(s), Bytes, 0x40)) {
+    switch (zge::flag_property(properties(s), Bytes, 0x40)) {
     case InTurn: return s->call<zge::SceneObject*>(NextPoint);
     case Random: return s->call<zge::SceneObject*>(RandomPoint);
     default: return nullptr;
@@ -107,10 +109,10 @@ void switch_point(Spawner* s, uint32_t name, uint32_t on) {
 void Spawner::enable_point(Spawner* s, uint32_t name) { switch_point(s, name, 1); }
 void Spawner::disable_point(Spawner* s, uint32_t name) { switch_point(s, name, 0); }
 void Spawner::show_point(Spawner*, zge::SceneObject* point) {
-    if (const addr effect = new_effect(old::number_property(properties(point), Numbers, 8))) start_effect_on(effect, guest::to_guest(point));
+    if (const addr effect = new_effect(zge::whole_property(properties(point), Numbers, 8))) start_effect_on(effect, guest::to_guest(point));
 }
 void Spawner::show(Spawner* s) {
-    if (const addr effect = new_effect(old::number_property(properties(s), Numbers, 0x44))) start_effect_on(effect, s->call<addr>(6));
+    if (const addr effect = new_effect(zge::whole_property(properties(s), Numbers, 0x44))) start_effect_on(effect, s->call<addr>(6));
 }
 
 // ---- creation and end
@@ -127,14 +129,14 @@ Spawner* Spawner::construct(Spawner* s, const char* name, const void* source) {
     s->member_room = 0x80000000;
     s->last_point = ~0u;
     const addr from = guest::to_guest(s->entity()->unknown_11());
-    s->total = old::number_property(from, Numbers, 0x28);
-    s->at_start = old::number_property(from, Numbers, 0x2c);
+    s->total = zge::whole_property(from, Numbers, 0x28);
+    s->at_start = zge::whole_property(from, Numbers, 0x2c);
     s->enabled = bit(from, 0);
     s->has_no_limit = bit(from, 2);
-    s->least = old::number_property(from, Numbers, 0x30);
-    s->most = old::number_property(from, Numbers, 0x34);
-    s->interval = old::float_property(from, Floats, 0x3c);
-    s->at_once = old::number_property(from, Numbers, 0x38);
+    s->least = zge::whole_property(from, Numbers, 0x30);
+    s->most = zge::whole_property(from, Numbers, 0x34);
+    s->interval = zge::number_property(from, Floats, 0x3c);
+    s->at_once = zge::whole_property(from, Numbers, 0x38);
     s->starts_again = bit(from, 1);
     s->listener_count = 0;
     s->name[0] = 0;
@@ -180,7 +182,7 @@ int Spawner::spawn(Spawner* s) {
     if (!s->enabled) return Disabled;
     const uint32_t living = s->call<uint32_t>(LivingOfAll);
     if (living >= s->call<uint32_t>(MostOfAll)) return TooMany;
-    if (!s->figure) s->figure = {old::figure_named(1, s->call<uint32_t>(Figure))};
+    if (!s->figure) s->figure = {zge::find_loaded_model(1, s->call<uint32_t>(Figure))};
     return s->call<int>(Create, s->call<uint32_t>(ClassName));
 }
 void Spawner::spawn_at(Spawner* s, const Vec* place, const Vec* rotation) {
@@ -216,8 +218,8 @@ int Spawner::prepare(Spawner* s, SpawnOrder* o) {
     }
     // A value of the point comes first. With neither a point nor a value of the spawner the order keeps what the memory had.
     const auto choose = [&](uint32_t& to, uint32_t at_point, uint32_t at_spawner) {
-        if (o->point) to = old::number_property(properties(o->point.get()), Numbers, at_point);
-        if (!to) to = old::number_property(o->properties, Numbers, at_spawner);
+        if (o->point) to = zge::whole_property(properties(o->point.get()), Numbers, at_point);
+        if (!to) to = zge::whole_property(o->properties, Numbers, at_spawner);
     };
     choose(o->path, 0xc, 0x48);
     choose(o->target, 0x10, 0x4c);
@@ -277,8 +279,8 @@ void Spawner::reset(Spawner* s) {
     s->enabled = bit(from, 0);
     s->since = 0;
     s->spawned = 0;
-    s->most = old::number_property(from, Numbers, 0x34);
-    s->total = old::number_property(from, Numbers, 0x28);
+    s->most = zge::whole_property(from, Numbers, 0x34);
+    s->total = zge::whole_property(from, Numbers, 0x28);
     s->last_point = ~0u;
     for (uint32_t i = 0; i < s->point_count; ++i) {
         Point& p = s->points[i];
@@ -377,7 +379,7 @@ FigureLoader* destroy(FigureLoader* f, addr table, uint32_t with_memory) {
 }
 // Starts to read the figure of a new spawner unless it is there.
 void read_figure(Spawner* s, uint32_t name, addr table) {
-    if (!s->figure) s->figure = {old::figure_named(1, name)};
+    if (!s->figure) s->figure = {zge::find_loaded_model(1, name)};
     if (s->figure) return;
     FigureLoader* const f = FigureLoader::construct(guest::ptr<FigureLoader>(old::allocate(sizeof(FigureLoader))), s, name, 0);
     f->table = table;
@@ -412,10 +414,10 @@ void delete_loader(FigureLoader* f) { port::virtual_call<void>(f, 0, 1); }
 // The effects of a character, from character.xml beside its animations; read once.
 addr effects_of(uint32_t name) {
     if (zge::HashEntry* const known = zge::find(&old::characters(), name)) return guest::to_guest(known);
-    if (!old::find_animation_bank(0, 0, name, 0, 0)) return 0;
+    if (!zge::find_entry(nullptr, 0, name, 0, 0)) return 0;
     port::Temporary<Folder> folder;
     port::Temporary<File> path;
-    std::snprintf(folder->text, sizeof folder->text, "%s", old::path_of_animation_bank(name));
+    std::snprintf(folder->text, sizeof folder->text, "%s", zge::path_of_animation_bank(name));
     char* const end = std::strrchr(folder->text, '\\');
     *(end ? end : folder->text) = 0;
     std::snprintf(path->text, sizeof path->text, "%s\\character.xml", folder->text);
@@ -431,7 +433,7 @@ void figure_was_read(Ptr<FigureLoader>* done) {
     if (f->is_cancelled) f->is_reading = 0;
     else {
         Spawner* const s = f->spawner.get();
-        if (!s->figure) s->figure = {old::figure_from_memory(0, f->name, f->memory.value, f->size)};
+        if (!s->figure) s->figure = {guest::to_guest(zge::figure_from_memory(0, f->name, f->memory.get(), f->size))};
         zge::engine_heap().release(guest::ptr(f->memory.value));
         f->memory = {};
         f->is_reading = 0;
@@ -455,7 +457,7 @@ Spawner* new_spawner(const char* name, void* source, addr table, addr watcher, a
 }
 struct SpawnerSource { uint32_t unknown_00; addr object; uint32_t unknown_08[3]; addr definition; };
 struct Name { char text[0x40]; };
-void read_name(const SpawnerSource& source, char* to) { old::text_property(old::properties_of_graphic(source.object), 6, 4, to); }
+void read_name(const SpawnerSource& source, char* to) { zge::text_property(old::properties_of_graphic(source.object), 6, 4, to); }
 }
 // ---- enemies
 void start_enemy_spawners() {
@@ -488,7 +490,7 @@ Spawner* delete_enemy_spawner(Spawner* s, uint32_t with_memory) {
 void set_up_enemies(Spawner* s) {
     constexpr uint32_t kNewSpawner = 0x17b87b2;
     Spawner::set_up(s);
-    const uint32_t group = old::number_property(properties(s), Numbers, 0x24);
+    const uint32_t group = zge::whole_property(properties(s), Numbers, 0x24);
     if (!group) return;
     if (const addr g = old::find_named(old::named_objects(), group)) port::virtual_call<int>(guest::ptr(g), 8, kNewSpawner, s);
 }
@@ -511,17 +513,17 @@ int create_enemy(Spawner* s, uint32_t class_name) {
     const AIDefinition* const d = kind_of(s);
     port::Temporary<EntitySource> source;
     source->scene_object[0] = old::skeleton_of(order->model);
-    source->spawner = old::number_property(from, Numbers, 0x24);
+    source->spawner = zge::whole_property(from, Numbers, 0x24);
     source->path = order->path;
     source->definition = to_ptr(const_cast<AIDefinition*>(d));
-    source->team = old::byte_property(from, Bytes, 0x55);
+    source->team = zge::flag_property(from, Bytes, 0x55);
     source->target = order->target;
     source->way = order->way;
     source->order_flag_1 = order->flags & 1;
     source->spawner_itself = guest::to_guest(s);
-    source->setting_5c = old::number_property(from, Numbers, 0x5c);
+    source->setting_5c = zge::whole_property(from, Numbers, 0x5c);
     AIEntity* const e = guest::ptr<AIEntity>(old::make_component(old::registry_of_game(), d->voice, order->name, &*source, 0));
-    const uint32_t sight = old::byte_property(from, Bytes, 0x54), animation = old::number_property(from, Numbers, 0x58);
+    const uint32_t sight = zge::flag_property(from, Bytes, 0x54), animation = zge::whole_property(from, Numbers, 0x58);
     if (!d->spawns_quietly || animation) {
         PlayTask* const task = new_task<PlayTask>();
         std::memset(&task->animation, 0, offsetof(PlayTask, place) - offsetof(PlayTask, animation));
@@ -555,8 +557,8 @@ int load_enemy(Spawner* s) {
         for (int32_t k = 0; k < motions.count; ++k) {
             Motion& m = *motions.items.get()[k];
             if (m.is_loaded) continue;
-            old::load_animation(old::animation_banks(), m.name);
-            std::snprintf(path->text, sizeof path->text, "%s", old::path_of_animation_bank(m.name));
+            zge::load_animations(zge::picture_set(), m.name);
+            std::snprintf(path->text, sizeof path->text, "%s", zge::path_of_animation_bank(m.name));
             char* const end = std::strrchr(path->text, '\\');
             *(end ? end : path->text) = 0;
             std::snprintf(file->text, sizeof file->text, "%s\\DIRECTOR.XML", path->text);
@@ -564,7 +566,7 @@ int load_enemy(Spawner* s) {
             zge::exists(file->text, &*size);
             if (*size) {
                 zge::load_scripts(file->text, library(), nullptr, 0);
-                if (const addr director = old::find_script(library(), m.name)) {
+                if (const addr director = guest::to_guest(zge::find_library_script(library(), m.name))) {
                     const addr memory = old::effect_memory(0xb0);
                     const addr effect = memory ? old::construct_effect(memory, director, 1) : 0;
                     guest::ref<uint32_t>(effect + 0x3c) = 0;

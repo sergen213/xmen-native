@@ -1,3 +1,6 @@
+#include "zge/director.h"
+#include "zge/paths.h"
+#include "zge/libraries.h"
 #include "heroes/scenes.h"
 #include "heroes/original_scenes.h"
 #include "zge/memory.h"
@@ -275,7 +278,7 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
             if (const uint32_t first = part ? first_part(part, 0) : 0)
                 if (const addr about = parts_of_mesh(first); about && at<uint8_t>(about, 0x4e) & 0x10) at(drawn, 0) |= 0x80;
             made = model_of_mesh(drawn, 0);
-        } else if (const uint32_t file = find_model_file(1, name)) {
+        } else if (const uint32_t file = zge::find_loaded_model(1, name)) {
             made = copy_model(file, 3);
             const addr about = mesh_of_model(made);
             room->extras.material = about;
@@ -290,7 +293,7 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
                 properties = properties_of_figure(bones);
                 make_figure_with(bones, skin_of_figure(bones));
             }
-        if (properties && !kind) kind = kind_of_properties(properties);
+        if (properties && !kind) kind = zge::kind_of_properties(properties);
     }
     if (!made) return 0;
     const Count count;
@@ -318,7 +321,7 @@ uint8_t* SceneInstance::make_picture(uint32_t name, uint32_t, uint32_t place_, u
     const Frame frame = Frame::aligned(0xc0, 32);
     auto* const r = frame.local<PictureRequest>(0x20);
     frame.next_call(2);
-    request_scene_picture(r, place_, 0);
+    reinterpret_cast<zge::EffectOrder*>(r)->construct(place_, 0);
     at<uint8_t>(guest::to_guest(r), 0x90) |= 0x20;
     at(guest::to_guest(r), 0x28) = name;
     frame.next_call(1);
@@ -383,8 +386,8 @@ void ShakeEvent::fire(SceneInstance*) {
 void SplineEvent::fire(SceneInstance*) {
     void* const camera = the_camera();
     if (!place) {
-        place = find_spline(place_name);
-        if (place) target = find_spline(target_name);
+        place = guest::to_guest(zge::find_path(place_name));
+        if (place) target = guest::to_guest(zge::find_path(target_name));
     }
     switch_splines(camera, place, target);
 }

@@ -25,6 +25,15 @@ x87 rounded(int64_t v) {
     return x87(v & ~kSign) - x87(v & kSign);
 }
 float milliseconds_since(int64_t counter, float start) { return float(rounded(counter) * kPerSecond / rounded(original::engine().frequency) - start); }
+void measure_rate(float now, uint32_t every, original::RateMeter& meter, float& rate) {
+    if (meter.count > every) {
+        const float milliseconds = float((x87(now) - meter.since) / x87(meter.count));
+        if (milliseconds != 0) rate = 1000.0f / milliseconds;
+        meter.since = now;
+        meter.count = 0;
+    }
+    ++meter.count;
+}
 Pass choose_pass(float* now) {
     original::EngineState& e = original::engine();
     *now = milliseconds_since(e.counter, original::clock().start);
@@ -60,6 +69,8 @@ void hold_pointer() {
 }
 } // namespace
 
+void measure_picture_rate(float now) { measure_rate(now, 30, original::picture_meter(), original::picture_rate()); }
+void measure_step_rate(float now) { measure_rate(now, 60, original::step_meter(), original::step_rate()); }
 int run_pass() {
     original::EngineState& e = original::engine();
     original::Clock& clock = original::clock();
@@ -79,8 +90,13 @@ int run_pass() {
         clock.run_time = e.booked;
         return 1;
     }
-    if (clock.is_step) make_step();
-    else if (e.draws) draw_picture();
+    if (clock.is_step) {
+        measure_step_rate(now);
+        make_step();
+    } else if (e.draws) {
+        measure_picture_rate(now);
+        draw_picture();
+    }
     clock.run_time += uint32_t(kStepTime * 10);
     return 1;
 }

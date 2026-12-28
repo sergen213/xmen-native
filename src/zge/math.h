@@ -25,6 +25,12 @@ inline x87 unsigned_number(uint32_t v) {
 // fild, fist: to the nearest whole number, halves to the even one
 inline int32_t nearest(x87 v) { int32_t n; asm volatile("fistpl %0" : "=m"(n) : "t"(v) : "st"); return n; }
 
+// Small functions of the original that take their number from a caller's float.
+int64_t whole_towards_zero(x87 v);                      // of v as a float; too large or no number: -2^31
+x87 float_absolute(float v);
+x87 float_sine(float v);
+x87 float_cosine(float v);
+
 inline float square_root_sse(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 inline float reciprocal_estimate(float v) { return _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(v))); }      // rcpss, 12 bits
 inline float inverse_root_estimate(float v) { return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(v))); }  // rsqrtss, 12 bits
@@ -58,6 +64,11 @@ void make_orthogonal(Matrix* to, const Matrix* from);    // keeps the direction 
 void mirror_x_axis(Matrix* to, const Matrix* from);      // `to` may be the same
 Matrix* invert_rigid(Matrix* to, const Matrix* from);    // of a rotation and a place
 void multiply(Matrix* to, const Matrix&, const Matrix& by); // without the fourth columns; `to` may be the first one
+// The place v by the matrix, all four numbers, in the order of the original's sums.
+inline Vector transform(const Matrix& m, const Vector& v) {
+    const auto one = [&](float Vector::*c) { return (m.row[0].*c * v.x + m.row[1].*c * v.y) + (m.row[2].*c * v.z + m.row[3].*c); };
+    return {one(&Vector::x), one(&Vector::y), one(&Vector::z), one(&Vector::w)};
+}
 void box_around(Box* to, const Matrix*, const Box*);    // axis-parallel box around the transformed one
 void random_vector(Vector* to);                         // each number between -1 and 1
 Quaternion quaternion_of(const Matrix&);

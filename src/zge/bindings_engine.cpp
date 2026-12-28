@@ -18,6 +18,7 @@ int place_object(GraphicObject*, void*);
 const uint32_t* play_command(const uint32_t*, uint32_t to_the_end);
 const uint32_t* play_loaded_command(const uint32_t*, uint32_t to_the_end);
 const uint32_t* loop_command(const uint32_t*);
+void draw(const DrawVertices*, uint32_t texture, const Matrix* place);
 namespace {
 using port::At;
 using port::function;
@@ -82,6 +83,7 @@ constexpr port::Binding kDrawing[] = {
     function<pick<void(DrawVertices*)>(&destroy)>(0x425400, "zge::DrawVertices.destroy"),
     function<&set_vertices_number>(0x425410, "zge::set_vertices_number"),
     function<&set_vertex_colour>(0x425420, "zge::set_vertex_colour"),
+    only_new_callers(registers<pick<void(const DrawVertices*, uint32_t, const Matrix*)>(&draw), At::None, At::Edx, At::Esi, At::Eax>(0x4251a0, "zge::draw_vertices")),
     function<&create_draw_list>(0x425450, "zge::create_draw_list"),
     function<pick<void(DrawList*)>(&destroy)>(0x425510, "zge::DrawList.destroy"),
     function<&begin>(0x425550, "zge::DrawList.begin"),

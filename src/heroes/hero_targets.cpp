@@ -16,7 +16,7 @@ Entity* entity_at(Collidable* c) { return guest::ptr<Entity>(entity_of(c)); }
 bool stops_iceman(addr body) {
     constexpr uint32_t kStopsIceman = 4;
     const uint32_t properties = properties_of_group(group_of_body(body));
-    return !properties || has_property(properties, 1, kStopsIceman);
+    return !properties || zge::has_property(properties, 1, kStopsIceman);
 }
 Collidable* outermost(Collidable* c) {
     while (Collidable* const parent = c->parent.get()) c = parent;
@@ -50,7 +50,7 @@ void find_ledge(void*, LedgeQuery* q) {
     const uint32_t properties = guest::ref<uint32_t>(about + 0x67); // not aligned in the file
     if (!properties) return;
     for (uint32_t i = 0; i < guest::ref<uint16_t>(properties + 0xe); ++i)
-        if (flag_property(property(properties, i), 2, kGrinding) == kLedge) {
+        if (zge::flag_property(zge::property(properties, i), 2, kGrinding) == kLedge) {
             q->found = 1;
             return;
         }

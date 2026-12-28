@@ -51,6 +51,11 @@ struct Definition {
     zge::List moved;                                       // 28: MovedNumber
     void hold() { ++users; }
     void let_go() { if (!--users) port::virtual_call<void>(this, 0, 1u); }
+    static Definition* construct(Definition*, uint32_t name);
+    static void destruct(Definition*);
+    static Definition* find(uint32_t name);                // nullptr: none that is in use
+    static void note_whether_endless(Definition*);
+    static Part* make_plain_part(Definition*, EffectOfElement*, uint32_t);
 };
 static_assert(sizeof(Definition) == 0x34 && offsetof(Definition, reach) == 0x18);
 struct Placement;
