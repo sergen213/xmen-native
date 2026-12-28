@@ -86,3 +86,4 @@ The values are what the original usually finds, sampled in 24 missions and 24 re
 | `heroes::IceBeam::last_ice` | 0 | 0 or junk; both mean "far away" |
 | Iceman's frozen pose, rotation keys | 0 | 0 in 18 of 21 |
 | hero's `flags_504` | 0 | bit 0x10 clear in 71 % |
+| direction of Storm's lightning (on the stack, `heroes::StormLightning::hurt`) | 0, so the lightning takes its spare direction | nearly 0 in 16 of 23, straight down in 5, another in 2 |

@@ -37,6 +37,8 @@ void plan_leftovers(Plan& plan) {
     add_before(plan, 0x4d537e, "c7003cdc7a00c3", set("80", 0x08, 1) + set("80", 0x04, 0), true);
     // world::Mobile: the place of the flying sound = 0 (eax: the new memory).
     add_before(plan, 0x4fe4a1, "8b4c24088b542404", set("80", 0xf0, 0) + set("80", 0xf4, 0) + set("80", 0xf8, 0));
+    // The direction of Storm's lightning = 0 (on the stack, in front of its first use; the bytes are two x87 instructions).
+    add_before(plan, 0x5a697f, "d9442424d84c2424", "c744241c00000000" "c744242000000000" "c744242400000000");
     // heroes::IceBeam::last_ice = 0 (ecx).
     add_before(plan, 0x59ef41, "8bf1894610", set("81", 0x60, 0) + set("81", 0x64, 0) + set("81", 0x68, 0));
     // The heroes' flags_504 = 0 (ecx).
