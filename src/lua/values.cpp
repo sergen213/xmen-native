@@ -81,7 +81,7 @@ const char* push_formatted_list(State* l, const char* format, const uint32_t* ar
     }
     push_text(format, l);
     const int32_t last = int32_t(l->top.value - l->base.value) / int32_t(sizeof(Value)) - 1;
-    original::concatenate(l, parts + 1, last);
+    concat(l, parts + 1, last);
     l->top.value -= uint32_t(count) * uint32_t(sizeof(Value));
     return l->top.get()[-1].string()->text();
 }

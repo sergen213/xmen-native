@@ -79,6 +79,7 @@ struct ScreenModes {
     int32_t room, count, step;                              // it grows by so many
     Ptr<ScreenMode> all;
     const ScreenMode* mode(int32_t) const;                  // an empty one if it does not exist
+    int32_t push(const ScreenMode&);                        // its place; -1: there is no list
 };
 
 struct Saves : Listener {                                   // "CZgeSidecarLoadSave"

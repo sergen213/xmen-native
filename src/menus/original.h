@@ -103,17 +103,11 @@ inline bool disk_is_on() { return guest::ref<uint8_t>(0x8ddfdc) != 0; }
 inline constexpr auto leave_radar = method<void(RadarMark*)>(0x4f4610);
 inline constexpr auto always_draws_elements = plain<bool()>(0x4d73b0);
 inline constexpr auto set_material_state = plain<void(addr material, uint32_t stage, uint32_t state, uint32_t value)>(0x46c7a0);
-inline constexpr auto set_viewport_of_camera = plain<void(const float* area)>(0x47fc20); // 0: the whole one
 template <class... A> void call_device(uint32_t method, A... args) { // Direct3D 9, without what the renderer remembers of its state
     const addr device = guest::ref<addr>(0x49cf1a8);
     port::Original<int(addr, A...)>::call(guest::ref<addr>(guest::ref<addr>(device) + method * 4), port::Convention::Stdcall, device, args...);
 }
 // ---- pictures
-inline constexpr auto create_image = plain<addr()>(0x47fe70);
-inline constexpr auto read_image = plain<int(addr image, const void* data, uint32_t format)>(0x47fed0);
-inline constexpr auto release_image = plain<int(addr)>(0x47feb0);
-inline constexpr auto create_texture = plain<addr(addr image)>(0x480450);
-inline constexpr auto release_texture = plain<int(addr)>(0x480350);
 inline constexpr auto create_material = plain<addr()>(0x46c330);
 inline constexpr auto release_material = plain<int(addr)>(0x46c410);
 inline constexpr auto add_texture = plain<void(addr material, addr texture)>(0x46c720);
@@ -198,11 +192,6 @@ inline addr& material_of_page(addr font, uint32_t page) { return guest::ref<addr
 inline const char* file_of_font(addr font) { return guest::ptr<const char>(page_of_font(font, 0) + 4); }
 inline uint16_t& users_of_material(addr material) { return guest::ref<uint16_t>(material + 6); }
 inline constexpr auto set_state_of_material = port::OriginalAt<void(uint32_t value, uint32_t state, addr material, uint32_t stage), port::At::None, port::At::Eax, port::At::Edx, port::At::Ecx>{0x46ce30};
-struct ImageHeader { uint32_t flags, width, height, row_bytes; addr pixels; uint32_t bytes; uint8_t bits, unknown_19; uint16_t colours; addr palette; };
-inline constexpr OriginalText kNameAndNumber{0x7fa9d8}, kProcedural{0x85db00};
-inline uint32_t& white_materials() { return guest::ref<uint32_t>(0x4aaf5fc); }
-inline constexpr auto make_texture = port::OriginalAt<addr(addr name, addr image), port::At::Eax, port::At::Eax>{0x480390};
-inline zge::Pool* pool_of_images() { return guest::ref<Ptr<zge::Pool>>(0x4a9ce88).get(); }
 // ---- drawing ----
 // ---- frame ----
 inline constexpr addr kKeyLess = 0x4043d0;                  // order of a tree
@@ -219,9 +208,13 @@ inline uint8_t& sniffer_may_work() { return guest::ref<uint8_t>(0x4aaf3b4); }
 inline uint32_t& page_of_keys() { return guest::ref<uint32_t>(0x8e0308); }
 inline constexpr auto lines_of_page = plain<int32_t()>(0x61f9c0);
 inline constexpr auto page_accepts = plain<void()>(0x61fc10), page_goes_back = plain<void()>(0x61fd60);
-struct PageOfMouse { int32_t line, only_cleared, unknown_354[3], wheel, steps_across; };
+struct PageOfMouse {
+    int32_t line, line_under_mouse;                         // the chosen line, from 1; 0: under no line
+    int32_t unknown_354, place_under_mouse, pips_under_mouse; // of a line: left and right choices, or the slider
+    int32_t lines_to_turn, steps_across;                    // presses that are still to be given
+};
 inline PageOfMouse& page_of_mouse() { return guest::ref<PageOfMouse>(0x8e034c); }
-static_assert(offsetof(PageOfMouse, wheel) == 0x14);
+static_assert(offsetof(PageOfMouse, lines_to_turn) == 0x14);
 inline int32_t window_width() { return guest::ref<int32_t>(0x838578); }
 inline int32_t window_height() { return guest::ref<int32_t>(0x83857c); }
 inline uint8_t& prompt_is_drawn() { return guest::ref<uint8_t>(0x8e0400); }

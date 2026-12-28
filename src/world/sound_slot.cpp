@@ -402,6 +402,25 @@ void update_speeches(float dt) {
     }
 }
 VoiceSlot* create_speech(uint32_t speaker) { return &Speech::of(speaker, 3.4028234663852886e38f)->slot; }
+VoiceSlot* Speech::speak(uint32_t speaker, uint32_t name, const Vec* where, const Vec* velocity, float lasts, uint32_t choice, VoiceSlot* slot) {
+    Speech* const s = slot ? reinterpret_cast<Speech*>(reinterpret_cast<uint8_t*>(slot) - offsetof(Speech, slot)) : of(speaker, lasts);
+    if (s) {
+        say(s, name, where, velocity, choice);
+        return &s->slot;
+    }
+    // All 256 are taken: it is said by one on the stack, which is ended at once. The original leaves that one in the list of the free ones when it
+    // returns, so that a later speech would be written into its dead stack; ours takes it out again.
+    Local<Speech> lone;
+    VoiceSlot::construct(&lone->slot);
+    append(old::free_speeches(), lone->link);
+    VoiceSlot::construct(&lone->slot);
+    begin(&*lone, speaker, 3.4028234663852886e38f);
+    say(&*lone, name, where, velocity, choice);
+    end(&*lone);
+    leave(lone->link);
+    VoiceSlot::destruct(&lone->slot);
+    return nullptr;
+}
 void delete_speech(VoiceSlot* slot) { if (slot) Speech::end(guest::ptr<Speech>(guest::to_guest(slot) - offsetof(Speech, slot))); }
 void start_noting_variants() { old::notes_variants() = 1; }
 void end_noting_variants() { old::notes_variants() = 0; }

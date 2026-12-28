@@ -1,6 +1,7 @@
 #include "zge/level.h"
 #include "zge/renderer.h"
 #include "zge/material.h"
+#include "zge/textures.h"
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/draw_list.h"
@@ -101,7 +102,7 @@ int end_renderer() {
         destroy(ptr<Pool>(ref<addr>(original::kModelsReady + 8)));
         ref<uint32_t>(original::kModelsReady + 4) &= ~1u;
     }
-    if (!original::end_meshes() || !original::end_shaders()) return 0;
+    if (!original::end_meshes() || !end_textures()) return 0;
     ref<uint32_t>(original::kNamesFlag) = 0;
     for (uint32_t i = 0; i < 2; ++i) {
         destroy(thrown(i).get());

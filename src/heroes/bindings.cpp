@@ -1023,6 +1023,7 @@ constexpr port::Binding kIcemanCommands[] = {
     method<zge::plain<&IcemanCommands::vibrate>>(0x583af0, "heroes::IcemanCommands::vibrate"),
     method<zge::plain<&IcemanCommands::fall>>(0x583820, "heroes::IcemanCommands::fall"),
     method<zge::plain<&IcemanCommands::die>>(0x583cc0, "heroes::IcemanCommands::die"),
+    function<&damage_cry_line>(0x606cb0, "heroes::damage_cry_line"),
     method<zge::plain<&IcemanCommands::fly>>(0x587340, "heroes::IcemanCommands::fly"),
     method<zge::plain<&IcemanCommands::fly_normally>>(0x587ca0, "heroes::IcemanCommands::fly_normally"),
     method<zge::plain<&IcemanCommands::turn_around>>(0x584360, "heroes::IcemanCommands::turn_around"),

@@ -29,7 +29,7 @@ uint32_t place_of_task(uint32_t task) {
 }
 bool plays(const Ptr<VoiceSlot>& v) { return v && v->flags & VoiceSlot::Plays; }
 VoiceSlot* speak(TaskSpeaker* s, uint32_t sound, const Vec* where, const Vec* velocity, uint32_t choice, VoiceSlot* speech) {
-    return guest::ptr<VoiceSlot>(old::speak_at(s, sound, where, velocity, kNoEnd, choice, guest::to_guest(speech)));
+    return Speech::speak(guest::to_guest(s), sound, where, velocity, kNoEnd, choice, speech);
 }
 
 // ---- the readers of all tasks, open while a list is read

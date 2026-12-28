@@ -11,6 +11,8 @@
 #include "zge/renderer.h"
 #include "zge/text.h"
 #include "zge/text_table.h"
+#include <array>
+#include <bit>
 #include <cmath>
 
 namespace xmn::menus {
@@ -24,6 +26,10 @@ using zge::plain;
 using zge::ptr_to;
 
 // ---- the same functions in the form that callers of the original expect
+// The mode is on the stack, 32 bytes; a parameter takes at most 8 of them.
+int32_t push_screen_mode(ScreenModes* to, uint64_t a, uint64_t b, uint64_t c, uint64_t d) {
+    return to->push(std::bit_cast<ScreenMode>(std::array<uint64_t, 4>{a, b, c, d}));
+}
 int has_font(const TextLayout* t) { return t->has_font(); }
 void clear_glyphs(List<PlacedGlyph>* l) { clear(l); }
 void clear_all_lines(List<Line>* l) { while (Line* const i = l->first.get()) remove(l, i); }
@@ -535,6 +541,7 @@ constexpr port::Binding kFrontEnd[] = {
     function<&card_taken_out>(0x614d50, "sidecar::card_taken_out"),
     function<&show_profile>(0x614da0, "sidecar::show_profile"),
     method<plain<&ScreenModes::mode>>(0x6151f0, "sidecar::ScreenModes::mode"),
+    method<&push_screen_mode>(0x61f3a0, "sidecar::ScreenModes::push"),
     function<&saved>(0x615240, "sidecar::saved"),
     method<plain<&Saves::save>>(0x615290, "sidecar::Saves::save"),
     function<&show_resolutions>(0x6152e0, "sidecar::show_resolutions"),

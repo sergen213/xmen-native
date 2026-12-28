@@ -103,8 +103,7 @@ void draw_sector(Sector* s, const Zone* from, const Matrix* view, uint32_t previ
             original::choose_detail_mesh(o, uint8_t(level));
         }
         if (const DrawFilter* const f = o->filter.get(); f && !f->allows.at_depth(locals.depth(12), o, &level, f->context)) continue;
-        port::call_at_depth(locals.depth(12));
-        original::put_into_lists(o, level, outside);
+        put_into_lists(o, level, outside);
     }
 }
 
@@ -116,7 +115,6 @@ int draw_sector_in_view(Sector* s, const SectorPass* pass) {
 
 // ---- what is in no sector ------------------------------------------------------------------------------------------------
 void draw_everywhere() {
-    const port::AlignedFrame locals(16, 0x10);
     Camera* const camera = drawing_camera();
     camera->derived |= 1u << Camera::InWorld;
     camera->derived |= 1u << Camera::View;
@@ -145,8 +143,7 @@ void draw_everywhere() {
         } else if (view_of(o).drawn & kLevelBits) {
             choose_for_tree(o, 0);
         }
-        port::call_at_depth(locals.depth(12));
-        original::put_into_lists(o, 0, 0);
+        put_into_lists(o, 0, 0);
     }
 }
 

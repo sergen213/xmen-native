@@ -120,7 +120,7 @@ MaterialVisibilityEvent* MaterialVisibilityEvent::read(addr track, zge::XmlDocum
 void MaterialVisibilityEvent::fire(MaterialVisibilityEvent* e, zge::Director* d) {
     SceneObject* const object = object_of(e, d);
     if (!object) return;
-    const zge::GraphicObject* const g = model_of(object)->root();
+    zge::GraphicObject* const g = model_of(object)->root();
     const zge::Detail* const detail = shown_detail(g);
     if (!detail) return;
     if (zge::Material* const m = material_in(g, detail->uses[0].get(), e->material)) // the look bit 0x10: drawn into the mask
@@ -144,7 +144,7 @@ void SwapTextureEvent::fire(SwapTextureEvent* e, zge::Director* d) {
     if (!object || !e->new_texture) return;
     zge::Texture* const texture = zge::find_texture(e->new_texture);
     if (!texture) return;
-    const zge::GraphicObject* const g = model_of(object)->root();
+    zge::GraphicObject* const g = model_of(object)->root();
     const zge::Detail* const detail = shown_detail(g);
     if (!detail) return;
     const Ptr<zge::MeshUse>* const uses = detail->uses;
@@ -350,10 +350,10 @@ int AlphaBlendProcedure::step(AlphaBlendProcedure* p, zge::Director*, float time
     if (0 > t) t = 0;
     else if (t > 1) t = 1;
     if (!p->part) {
-        if (const zge::GraphicObject* const g = model_of(object)->root()) {
+        if (zge::GraphicObject* const g = model_of(object)->root()) {
             static const float kOne = 1.0f, kMost = 255.0f;
             const int32_t opacity = int32_t(float(((zge::x87(kOne) - t) * p->from + zge::x87(t) * p->to) * kMost));
-            old::set_opacity(guest::to_guest(g), opacity);
+            zge::set_opacity(g, uint32_t(opacity));
         }
     } else zge::visit_tree(model_of(object)->root(), {old::kSetOpacityOfPart}, p);
     return t != 1 ? 1 : 0;

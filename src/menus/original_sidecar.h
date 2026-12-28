@@ -186,10 +186,6 @@ inline int32_t& loaded_textures() { return guest::ref<int32_t>(0x8dd018); }
 inline int32_t& freed_textures() { return guest::ref<int32_t>(0x8dd01c); }
 inline uint32_t screen_pixels_across() { return guest::ref<uint32_t>(0x85cd9c); }
 inline uint32_t screen_pixels_down() { return guest::ref<uint32_t>(0x85cda0); }
-inline constexpr auto make_plain_texture = plain<addr(addr pixels, uint32_t width, uint32_t height, uint32_t, uint32_t)>(0x481810);
-inline constexpr auto new_texture = plain<addr()>(0x480320);
-inline constexpr auto prepare_texture = plain<void(addr texture, uint32_t width, uint32_t height, uint32_t bits, uint32_t name_hash, uint32_t, const char* name, uint32_t)>(0x480070);
-inline constexpr auto fill_texture = plain<void(addr texture, addr image)>(0x4804e0);
 
 // ---- behaviors
 inline constexpr addr kNoBehaviorTable = 0x7d0198;

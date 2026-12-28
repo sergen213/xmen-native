@@ -3,6 +3,7 @@
 #include "menus/components.h"
 #include "menus/original.h"
 #include "menus/pictures.h"
+#include "zge/textures.h"
 #include "zge/animation.h"
 #include "zge/memory.h"
 #include <algorithm>
@@ -70,25 +71,24 @@ void apply_states(const uint32_t* states, addr material) {
 }
 addr make_white_material() {
     constexpr uint32_t kSide = 8, kBytes = kSide * kSide;
-    struct Pixels { std::array<uint32_t, 8> pixels; std::array<char, 32> name; std::array<uint8_t, kBytes> white; };
+    struct Pixels { std::array<uint32_t, 8> pixels; std::array<uint8_t, kBytes> white; };
     const port::Temporary<Pixels> made;
     const addr material = original::create_material();
-    const addr image = original::create_image();
-    auto& i = guest::ref<original::ImageHeader>(image);
-    i.width = i.height = kSide;
-    i.row_bytes = 4;
-    i.bytes = 32;
-    i.pixels = guest::to_guest(&made->pixels);
-    i.bits = 4;
-    i.colours = 16;
-    i.palette = guest::to_guest(&made->white);
+    zge::Image* const image = zge::create_image();
+    image->width = image->height = kSide;
+    image->row_bytes = 4;
+    image->bytes = 32;
+    image->pixels = guest::to_guest(&made->pixels);
+    image->bits = 4;
+    image->colours = 16;
+    image->palette = {guest::to_guest(&made->white)};
     made->white.fill(0xff);
-    original::print_name_and_number(made->name.data(), original::kNameAndNumber, original::kProcedural, original::white_materials()++);
-    const addr texture = original::make_texture(guest::to_guest(made->name.data()), image);
-    i.pixels = i.palette = 0;
-    zge::give_back(original::pool_of_images(), guest::ptr(image));
-    original::add_texture(material, texture);
-    original::release_texture(texture);
+    zge::Texture* const texture = zge::create_texture(image);
+    image->pixels = 0;
+    image->palette = {};
+    zge::release_image(image);
+    original::add_texture(material, guest::to_guest(texture));
+    zge::drop_texture(texture);
     return material;
 }
 
@@ -209,12 +209,12 @@ void read_library_image(const Ptr<Library>* of) {
     if (compare_texts("zmp", l->extension) == 0) format = 3;
     if (compare_texts("bmp", l->extension) == 0) format = 1;
     if (compare_texts("tga", l->extension) == 0) format = 2;
-    const addr image = original::create_image();
-    original::read_image(image, l->data.get(), format);
-    const addr texture = original::create_texture(image);
-    original::add_texture(item->object, texture);
-    original::release_texture(texture);
-    original::release_image(image);
+    zge::Image* const image = zge::create_image();
+    zge::read_image(image, l->data.get(), format);
+    zge::Texture* const texture = zge::create_texture(image);
+    original::add_texture(item->object, guest::to_guest(texture));
+    zge::drop_texture(texture);
+    zge::release_image(image);
     const uint32_t states = 0x111;
     item->set_states(&states);
     if (Action* const a = l->when_done.get()) play(a, l->caller.get());
@@ -240,7 +240,7 @@ public:
 } // namespace
 int texture_loaded(addr texture, const uint32_t* material) {
     original::add_texture(material[0], texture);
-    if (material[1]) original::release_texture(texture);
+    if (material[1]) zge::drop_texture(guest::ptr<zge::Texture>(texture));
     return 1;
 }
 int read_library_header(zge::ChunkReader* r, Library* l) {  // and all chunks behind it

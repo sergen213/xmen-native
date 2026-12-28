@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 
 using namespace xmn::physics;
@@ -107,6 +108,95 @@ TEST(BroadPhase, PairsThatBeginAndEndAddUpToTheOverlapsOfNow) {
         for (const auto& p : mine) EXPECT_TRUE(kept.contains(p));
     }
 }
+// Where along the way from `from` to `to`, 0 to 1, a point first is inside a box grown by `grow` on every side; above 1: never.
+float enters(const Box& box, Vec3 from, Vec3 to, Vec3 grow) {
+    float first = 0, last = 1;
+    const auto axis = [&](float least, float most, float a, float b) {
+        if (a == b) {
+            if (a < least || a > most) last = -1;
+            return;
+        }
+        const float x = (least - a) / (b - a), y = (most - a) / (b - a);
+        first = std::max(first, std::min(x, y)), last = std::min(last, std::max(x, y));
+    };
+    axis(box.least.x - grow.x, box.most.x + grow.x, from.x, to.x);
+    axis(box.least.y - grow.y, box.most.y + grow.y, from.y, to.y);
+    axis(box.least.z - grow.z, box.most.z + grow.z, from.z, to.z);
+    return first <= last ? first : 2;
+}
+
+TEST(BroadPhase, WalksMeetEveryBoxOnTheWayAsTheyEnterItAndNoneBeyondWhatStillMatters) {
+    BroadPhase phase(BoxGrid::around({{-50, -50, -50}, {50, 50, 50}}));
+    Boxes random;
+    std::vector<Box> boxes;
+    std::vector<Id> ids;
+    std::vector<Pair> begin;
+    for (int i = 0; i < 300; ++i) {
+        const Vec3 at{random.next(80) - 40, random.next(80) - 40, random.next(80) - 40};
+        boxes.push_back({at, {at.x + 1 + random.next(12), at.y + 1 + random.next(12), at.z + 1 + random.next(12)}});
+        ids.push_back(phase.add(boxes.back(), begin));
+    }
+    constexpr float kStep = 100.0f / 65532, kNear = 4 * kStep;
+    for (int round = 0; round < 200; ++round) {
+        const auto point = [&] { return Vec3{random.next(90) - 45, random.next(90) - 45, random.next(90) - 45}; };
+        const Vec3 from = point();
+        Vec3 to = point();
+        if (round % 5 == 0) to.y = from.y;                 // ways that stay on an axis
+        const float half = round % 2 ? 0 : random.next(3);
+        const float until = round % 3 ? 1 : random.next(1);
+        std::vector<Id> met;                               // in the order of the walk
+        const auto walk = [&](Id id) {
+            met.push_back(id);
+            return until;
+        };
+        if (half == 0) phase.ray(from, to, walk);
+        else phase.cast(from, to, {half, half, half}, walk);
+        // The order is that of the boxes as the grid holds them: an end stands 1/256 of a step in front of its whole number.
+        const auto held = [&](Id id) {
+            const BoxGrid& g = phase.grid();
+            const auto c = phase.cell(id);
+            const auto at = [](uint16_t end, float lower, float scale) { return (float(end) - 1.0f / 256) / scale - lower; };
+            return Box{{at(c.least[0], g.lower.x, g.scale.x), at(c.least[1], g.lower.y, g.scale.y), at(c.least[2], g.lower.z, g.scale.z)},
+                {at(c.most[0], g.lower.x, g.scale.x), at(c.most[1], g.lower.y, g.scale.y), at(c.most[2], g.lower.z, g.scale.z)}};
+        };
+        constexpr float kSlack = 1e-4f;
+        float latest = 0;
+        std::set<Id> named;
+        for (const Id id : met) {
+            if (!named.insert(id).second) continue;        // a box along a moving box can be named again
+            const float at = enters(held(id), from, to, {half + kStep, half + kStep, half + kStep});
+            // The limit is known once something has answered: the first box may be anywhere on the way.
+            ASSERT_LE(at, (named.size() == 1 ? 1 : until) + kSlack) << "round " << round << ": a box that the way does not reach";
+            const float exact = enters(held(id), from, to, {half, half, half});
+            if (exact > 1) continue;                       // only grazed
+            ASSERT_GE(exact + kSlack, latest) << "round " << round << ": not in the order of entry";
+            latest = std::max(latest, exact);
+        }
+        for (size_t i = 0; i < boxes.size(); ++i) {        // clearly inside before the way stops mattering
+            if (enters(boxes[i], from, to, {half - kNear, half - kNear, half - kNear}) > until - kSlack) continue;
+            ASSERT_TRUE(named.contains(ids[i])) << "round " << round << ": a box on the way is missed";
+        }
+    }
+}
+// Places decide the order of answers, and the program reads them in the handles: they stay 1 to the number of boxes, whatever is taken out.
+TEST(BroadPhase, PlacesStayWithoutGapsWhenBoxesAreTakenOut) {
+    BroadPhase phase(BoxGrid::around({{-50, -50, -50}, {50, 50, 50}}));
+    Boxes random;
+    std::vector<Pair> pairs;
+    std::vector<Id> living;
+    for (int i = 0; i < 40; ++i) living.push_back(phase.add(random.box(), pairs));
+    const Id last = living.back();
+    phase.remove(living[3], pairs);
+    EXPECT_EQ(phase.place_of(last), 4u);                   // the last one takes the gap
+    living.erase(living.begin() + 3);
+    const std::vector<Id> gone{living[0], living[20], living[37]};
+    phase.remove(gone, pairs);
+    for (const Id id : gone) std::erase(living, id);
+    ASSERT_EQ(phase.count(), living.size());
+    for (const Id id : living) EXPECT_EQ(phase.at_place(phase.place_of(id)), id);
+    for (uint32_t place = 1; place <= phase.count(); ++place) EXPECT_TRUE(std::ranges::contains(living, phase.at_place(place)));
+}
+
 // Every corner is rounded outwards to a grid of 65,532 steps: boxes that only touch are a pair, boxes two steps apart are not.
 TEST(BroadPhase, TouchingBoxesArePairedAndBoxesTwoStepsApartAreNot) {
     constexpr float kStep = 655.32f / 65532;               // 1 cm

@@ -378,19 +378,11 @@ void set_mouse_speed() {
 // ---- start and end ----------------------------------------------------------------------------------------------------------------------
 namespace {
 void add(sidecar::ScreenModes* to, const char* name) {
-    if (!to->all) return;
-    if (to->count == to->room) {
-        to->room += to->step;
-        auto* const more = static_cast<sidecar::ScreenMode*>(zge::original::c_malloc(uint32_t(to->room) * sizeof(sidecar::ScreenMode)));
-        std::copy_n(to->all.get(), to->count, more);
-        zge::original::c_free(to->all.get());
-        to->all = zge::ptr_to(more);
-    }
-    sidecar::ScreenMode& m = to->all.get()[to->count++];
-    m = {};
+    sidecar::ScreenMode m{};
     const size_t length = name ? std::min(std::strlen(name), sizeof m.name - 1) : 0;
     std::copy_n(name, length, m.name);
-    port::garbage(m.name + length + 1, uint32_t(sizeof m.name - length - 1)); // 0x61f420 copies the text to its stack and then all 32 bytes from there
+    const int32_t at = to->push(m);
+    if (at >= 0) port::garbage(to->all.get()[at].name + length + 1, uint32_t(sizeof m.name - length - 1)); // 0x61f420 copies the text to its stack and then all 32 bytes from there
 }
 } // namespace
 void prepare_settings() {

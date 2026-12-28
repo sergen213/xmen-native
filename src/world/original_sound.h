@@ -188,7 +188,6 @@ inline constexpr auto hub_listen = method<void(addr hub, void* entity)>(0x43a6c0
 inline constexpr addr kAnimObjectType = 0x825460, kSoundPartType = 0x825438, kSoundSetOfEntityType = 0x8231b8, kSoundPlayerType = 0x825418, kTurretType = 0x828894, kCurtainType = 0x825804;
 inline constexpr auto play_trigger_sound = method<void(void* trigger, const void* sound)>(0x50a4d0);
 inline constexpr auto switch_trigger_sound = method<void(void* trigger, uint32_t on)>(0x50a640);
-inline constexpr auto speak_at = plain<addr(void* entity, uint32_t sound, const Vec* where, const Vec* velocity, float lasts, uint32_t, uint32_t)>(0x60b850);
 inline constexpr auto keep_voice_after_scene = plain<void(uint32_t voice, uint32_t on)>(0x468790);
 inline constexpr auto change_source = method<void(void* source, const void* sound, uint32_t)>(0x60b210);
 inline SoundDefaults& sound_defaults() { return guest::ref<SoundDefaults>(0x82fe78); }

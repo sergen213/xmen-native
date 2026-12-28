@@ -1,16 +1,18 @@
 # Physics
 
 Jolt Physics 5.6.0 takes the place of Havok (decision 4 in [architecture-decisions.md](architecture-decisions.md)). `src/physics/physics.h`
-is the only door to it. **State: the game runs on the original Havok code. As a test, Jolt can answer rays and shapes on their way.**
+is the only door to it. **State: unless asked otherwise, the game runs on the original Havok code. As a test, our own broad phase can take the place of
+Havok's, and Jolt can answer rays and shapes on their way.**
 
 `src/havok` connects the two while original code is left: it keeps a second copy of Havok's world in Jolt and answers in Havok's format.
 
 | `XMN_PHYSICS=` | |
 |---|---|
 | not set | Havok only; every recorded course stays as it is |
+| `areas` | Our broad phase (`src/physics/broad_phase.h`) takes the place of Havok's; everything else is Havok's. Recorded courses hold |
+| `jolt` | Our broad phase, and Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies, the lists of areas and joints stay with Havok |
 | `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for areas, contact events and sleep |
 | `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. |
-| `jolt` | Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies, areas and joints stay with Havok |
 | `boxes` | Havok answers, and our broad phase (`src/physics/broad_phase.h`) gets the same calls; `compare` does this too. See "The broad phase" below |
 
 ## Playing with Jolt's answers
@@ -25,6 +27,18 @@ in the physics, and a win proves only that the mission can be won.
 On the course of the lost missions Havok was asked the same questions (`XMN_PHYSICS=jolt` with `XMN_PHYSICS_REPORT`). It names the same walls: in missions 1
 and 10, where the autopilot stays at one place, no body stops it that Havok would let pass. In mission 9 the
 camera grazes the edge of a pillar for a while; Jolt calls that a hit, Havok does not (241 times). In mission 1 the two courses stay within millimetres for 1,800 steps of fighting.
+
+The same on 28 December 2026, with our broad phase. Lost: the mission failed. Stuck: the script gave up.
+
+| Missions 1 to 24 | Won | Lost | Stuck |
+|---|---:|---|---|
+| Havok | 24 | | |
+| `areas` | 24 | | |
+| `jolt` | 16 | 6: missions 7, 9, 11, 15, 17, 19 | 2: missions 1, 4 |
+| `bodies` | 14 | 6: missions 7, 9, 11, 16, 18, 20 | 4: missions 1, 5, 6, 15 |
+
+With `jolt` and with `bodies`, a run with our broad phase and one with Havok's went the same way step by step in all 24 missions (before the merge of
+that day; after it ours repeated its own runs step by step).
 
 ## Questions of the game, answered by both
 `compare`, missions 1, 3, 4, 6, 12 and 24. "Start points" are the surfaces around a character when it begins to move.
@@ -166,14 +180,14 @@ runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e
 | Shapes, convex points | 24 | own small objects; `src/physics` builds them already (`shapes.cpp` reads Havok's) |
 | Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
 | World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
-| Areas | 11 | our own broad phase (below), own lists, and the triggers that casts tell |
+| Areas | 11 | broad phase done (below); own lists and the triggers that casts tell are left |
 | Questions to the world | 4 | done: Jolt answers all four |
 | Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
 | Filter, collectors, rotations | 14 | small |
 | Arrays, maps, memory, files | 22 | our own containers; physics files are read by `shape_file.cpp` |
 
 Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
-2. Areas in Jolt, strict check as for casts. 3. Own shape and body objects, then the step with contact events and sleep.
+2. The lists of areas, on our broad phase. 3. Own shape and body objects, then the step with contact events and sleep.
 4. The twin and `src/havok` go away.
 
 ### Areas and lists of phantoms (read on 27 December 2026, nothing written yet)
@@ -229,14 +243,31 @@ Slot 0 destroys it. The other slots are never called in missions 1 to 24.
   carry a corner, cut to the box of a ball around the centre, and then stretched back along the way of the centre in this step. Phantoms and bodies that the
   game places are updated at once, one at a time (0x6f5b90); while the world is locked, this is queued.
 
-Ours is `physics::BroadPhase` (`src/physics/broad_phase.h`): the same grid, a sweep and prune with the same order, plain data, no addresses in any order. A
-box that is added or removed alone costs a look at every other one; a move costs as many steps as it passes ends. With 3,000 boxes of which 300 move, a
-step of moves takes about 0.04 ms.
+- **Rays and moving boxes** (slots +0x38 and +0x44) first name the boxes that the way begins in, in the order of their places. Then the ends on all three
+  axes are walked together from the start, the nearest next; of equal ones the later axis. A box is named when the way is inside its range on all three.
+  The collector answers how far along the way still matters. Along a moving box the back leaves before the front enters at the same distance, and a box
+  that the way is in is named again when the front passes its far end.
 
-**Against Havok's**, 28 December 2026: `XMN_PHYSICS=boxes`, missions 1 to 24 with their recorded course (all 24 equal to it, step by step). Every call
-was compared: the pairs that begin and end, in their order; after a move also the box on the grid.
+Ours is `physics::BroadPhase` (`src/physics/broad_phase.h`): the same grid, a sweep and prune with the same order, and the same walks; plain data, no
+addresses in any order. A box that is added or removed alone costs a look at every other one; a move costs as many steps as it passes ends. With 3,000
+boxes of which 300 move, a step of moves takes about 0.04 ms.
 
-| Call | Calls | Boxes | Pairs | Other pairs or another order |
+**Ours answers** (`src/havok/areas.cpp`): the factory that the world calls (0x75b680) gives an object of ours with the same table. Slots 0, 2 to 6, 10,
+11, 14 and 17 are written; the others end the program with their number. The number in a handle is kept as Havok keeps it.
+
+The object also takes from Havok's heap what Havok's broad phase took (the object of 0x80 bytes and four arrays, grown in the same sizes at the same
+moments) and keeps nothing in them. Without that 8 of the 24 recorded courses parted after thousands of steps, first in the game's random numbers,
+with all pairs equal: something in the program finds its way by what lies where in that heap (*what, was not looked into*; with a Havok broad phase run
+beside ours only for its memory, the two missions tried held, with the stack behind it zeroed as well). Goes away with Havok's heap.
+
+**Proof**, 28 December 2026, missions 1 to 24:
+
+- `areas`: all 24 equal to their recorded course step by step, and all 24 of the course with restarts (`XMN_COURSE=restart`). Rays and casts were Havok's,
+  over our walks.
+- `XMN_PHYSICS=boxes` (Havok answers, ours gets the same calls), all 24 equal to their course: every call below the same pairs in the same order; a
+  walk the same boxes in the same order.
+
+| Call | Calls | Boxes | Pairs or boxes named | Others, or another order |
 |---|---:|---:|---:|---:|
 | Add one | 125,487 | 125,487 | 705,386 | 0 |
 | Add many | 734 | 9,706 | 63,627 | 0 |
@@ -245,9 +276,20 @@ was compared: the pairs that begin and end, in their order; after a move also th
 | Move | 7,796,749 | 8,530,583 | 1,574,241 | 0 |
 | What touches this box | 94,630 | 94,630 | 11,235,370 | 0 |
 | Ask again | 72,314 | 72,314 | 165,248 | 0 |
+| Ray | 248,926 | 248,926 | 1,608,863 | 0 |
+| Box on its way | 100,397 | 100,397 | 753,491 | 0 |
 
 Grids: 120, boxes on the grid: 8,665,776, none differs. At most 1,424 boxes in one broad phase.
 
-**Lists of phantoms**: 1,739,739 comparisons with 4,367,350 entries, all the same entries in the same order. This proves that Havok's lists follow from our
+**Lists of phantoms**: 1,763,698 comparisons with 4,413,330 entries, all the same entries in the same order. This proves that Havok's lists follow from our
 pairs; it does not prove the rules by which a phantom takes somebody in, which were read from Havok's list: of the new pairs that did not get in, the
 filter kept out 400,342, having no shape 60,428, the class or a listener 68,425. A list is compared after the call that changes it, and now and then all.
+
+**Time**, in the same run (302,364 steps of the world, software rendering, a loaded machine): per step Havok's 38 microseconds, ours 23; of these rays
+and boxes on their way, without what their collectors do, 8.6 and 6.3. Havok's has a crossing into the program and back in it for each call, about 4
+microseconds of the 38 (*estimate*). The heaviest mission, 12, has 168 against 100. Asking again is the one call where ours is slower.
+
+**Memory**: most that one broad phase held: Havok's 82 KB, ours 103 KB of its own, besides the blocks in Havok's heap (above).
+
+**What no longer runs** (`XMN_COVERAGE` over the functions of Havok, missions 1 to 24): 24 functions, 22,018 bytes, all of `hk3AxisSweep` and its
+helpers. 913 functions of Havok are entered without, 889 with `areas`; none is new.

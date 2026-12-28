@@ -1,5 +1,6 @@
 #include "effects/lines.h"
 #include "effects/original.h"
+#include "zge/library_math.h"
 #include <cmath>
 #include <cstring>
 
@@ -173,7 +174,7 @@ uint32_t project(const zge::Camera* camera, const Vector* seen, Vector* to) {
     }
     const port::Temporary<Vector> v;
     const_cast<Vector*>(seen)->w = 1;
-    old::transform_by(&*v, seen, old::projection(camera));
+    zge::library::transform(&*v, seen, old::projection(camera));
     const float k = 1 / v->w;
     *to = {0 - k * v->x, 0 - k * v->y, v->z, 0};
     return 1;
