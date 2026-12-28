@@ -41,4 +41,6 @@ GraphicObject* find_any_object(uint32_t name);           // also one outside of 
 uint32_t show(GraphicObject*, uint32_t visible, uint32_t with_children); // what it was
 void set_detail(GraphicObject*, uint8_t);                // which of the levels of detail it shows
 void mirror_x(Matrix* to, const Matrix* from);           // the x of every row; `to` may be the same
+void set_mode_of(GraphicObject*, uint32_t mode);         // 0: not drawn at all
+void set_kind_15_to(GraphicObject*, uint32_t layer);     // the render layer, in bits 15 to 17 of draw_flags; 3 sets more
 } // namespace xmn::zge

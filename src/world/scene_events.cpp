@@ -1,5 +1,6 @@
 #include "world/scene_events.h"
 #include "world/cut_scene.h"
+#include "world/event_attributes.h"
 #include "world/level_things.h"
 #include "world/objectives.h"
 #include "zge/text.h"
@@ -10,17 +11,6 @@ namespace xmn::world {
 namespace {
 namespace old = original;
 template <class Event> Event* new_event() { return static_cast<Event*>(take(guest::ref<Pool>(Event::kPool))); }
-// The functions that read hand the address on to the C library of the game.
-template <class T, auto Read, class... More> T value_in(zge::XmlDocument* xml, const char* key, T usual, More... more) {
-    port::Temporary<T> v;
-    Read(xml, key, usual, &*v, more...);
-    return *v;
-}
-uint32_t name_in(zge::XmlDocument* xml, const char* key) { return value_in<uint32_t, zge::read_name>(xml, key, 0, nullptr); }
-float number_in(zge::XmlDocument* xml, const char* key, float usual = 0) { return value_in<float, zge::read_range>(xml, key, usual, nullptr); }
-uint32_t flag_in(zge::XmlDocument* xml, const char* key, int32_t usual) { return uint32_t(value_in<int32_t, zge::read_flag>(xml, key, usual)); }
-int32_t whole_in(zge::XmlDocument* xml, const char* key, int32_t usual) { return value_in<int32_t, zge::read_number>(xml, key, usual); }
-uint8_t byte_in(zge::XmlDocument* xml, const char* key, uint8_t usual) { return value_in<uint8_t, zge::read_byte>(xml, key, usual); }
 bool cut_scenes_are_off() { return guest::ref<uint32_t>(guest::ref<addr>(old::game_objects() + 8)) == 7; }
 }
 void SceneEvent::prepare(addr of, float at, uint32_t event, addr its_table) {
