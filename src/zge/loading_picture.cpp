@@ -1,4 +1,5 @@
 #include "zge/loading_picture.h"
+#include "zge/picture_textures.h"
 #include "zge/device.h"
 #include "zge/files.h"
 #include "zge/math.h"
@@ -154,7 +155,7 @@ int show_loading_picture(const char* file, uint32_t width, uint32_t height, uint
     } else {
         const port::Temporary<Path> path;
         std::snprintf(path->text, sizeof path->text, "%s%s", ptr<const char>(original::kPictureFolder), file);
-        original::create_texture_from_file(ref<addr>(original::kDevice), path->text, &picture());
+        make_picture_texture_from_file(ref<addr>(original::kDevice), path->text, PictureUse::Whole, &picture());
     }
     seconds() = 0;
     ref<uint32_t>(original::kPictureUnknown) = 0;

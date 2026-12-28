@@ -52,6 +52,8 @@ void use_indices(guest::addr buffer);
 int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer);
 int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer);
 int32_t create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture);
+// The same on a device that the caller names, as the functions of the library of Direct3D do.
+int32_t create_texture_on(guest::addr device, uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture);
 int32_t create_depth(uint32_t width, uint32_t height, uint32_t format, uint32_t samples, uint32_t quality, uint32_t discard, guest::addr* surface);
 int32_t copy_simple_mesh(guest::addr mesh, guest::addr* to);
 void* lock(guest::addr buffer, uint32_t bytes = 0);     // from its start; 0: all

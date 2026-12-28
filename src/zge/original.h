@@ -264,7 +264,6 @@ inline constexpr addr kPictureFolder = 0x49cf2a4, kTexturesMade = 0x4aaf60c, kTe
 // functions of Windows, by the places of their addresses
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitForObject = 0x7aa10c, kSleepImport = 0x7aa130, kCloseHandle = 0x7aa114, kDebugOutput = 0x7aa12c;
 inline constexpr addr kCreateThread = 0x7aa0f0, kCreateSemaphore = 0x7aa0f4, kCurrentProcess = 0x7aa0fc, kDuplicateHandle = 0x7aa100, kCurrentThread = 0x7aa104;
-inline int create_texture_from_file(addr device, const char* path, addr* texture) { return port::Original<int(addr, const char*, addr*)>{"xmen", 0x66fd35, port::Convention::Stdcall}(device, path, texture); }
 // ---- the navigation graph (navigation_graph.cpp) ----
 inline constexpr addr kNavPointPool = 0x49ce184, kNavPoints = 0x49ce188, kNavLinks = 0x49ce18c, kNavSecondLinks = 0x49ce190, kNavLinkCount = 0x49ce198, kNavSecondLinkCount = 0x49ce19a;
 inline constexpr addr kNavigationStarted = 0x49ce180, kNavUnused = 0x49ce194;       // the latter is only set to 0

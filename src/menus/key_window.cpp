@@ -1,4 +1,5 @@
 #include "menus/library.h"
+#include "zge/picture_textures.h"
 #include "menus/original_key_page.h"
 #include "menus/sidecar_draw.h"
 #include "menus/start.h"
@@ -141,7 +142,7 @@ Button* Button::construct(Window* w, uint32_t kind_, const char* picture_) { // 
     Item::construct(w, kind_);
     table = original::kButtonTable;
     colour = kWhite, alignment = 4;
-    original::load_picture(w->device, picture_, nullptr, &picture);
+    zge::make_picture_texture_from_file(w->device, picture_, zge::PictureUse::AsStored, &picture);
     is_under_mouse = is_pressed = stays_pressed = 0;
     device::create_vertex_buffer(4 * sizeof(Vertex), kFormat, &corners);
     device::create_vertex_buffer(4 * sizeof(Vertex), kFormat, &corners_of_light);
@@ -225,8 +226,8 @@ constexpr float kThird = 1 / 3.0f, kTwoThirds = 2 / 3.0f;
 ScrollBar* ScrollBar::construct(Window* w, uint32_t kind_, const char* picture_) {
     Item::construct(w, kind_);
     table = original::kScrollBarTable;
-    const port::Temporary<original::PictureInfo> info;
-    original::load_picture(w->device, picture_, &*info, &picture);
+    const port::Temporary<zge::PictureInfo> info;
+    zge::make_picture_texture_from_file(w->device, picture_, zge::PictureUse::AsStored, &picture, &*info);
     picture_height = info->height / 3, picture_width = info->width / 4;
     arrow = int32_t(picture_height);
     position = 0, part = 0.1f, step = 0.1f, page = 0.3f, held_at = 0;
