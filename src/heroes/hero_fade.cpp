@@ -1,3 +1,4 @@
+#include "zge/graphic_object.h"
 #include "heroes/hero_fade.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
@@ -29,7 +30,7 @@ void destroy_hero_fade() {
 }
 void fade_model(uint32_t model, float opacity) {
     static const float kAll = 255, kBrightness = 8;
-    set_model_opacity(model, opacity < kNone ? 0u : opacity > kOne ? 0xffu : uint8_t(int64_t(x87(opacity) * kAll)));
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(model), opacity < kNone ? 0u : opacity > kOne ? 0xffu : uint8_t(int64_t(x87(opacity) * kAll)));
     if (opacity < kNone) opacity = 0;
     const x87 more = (kOne - x87(opacity)) * kBrightness;
     const StackObject<Vector> light;
@@ -118,7 +119,7 @@ uint32_t ScreenPicture::show(const Vector* place, float distance, uint32_t opaci
     update_node(guest::ptr<uint8_t>(node));
     show_node(node, 1, 1);
     set_node_kind(node, 1);
-    set_model_opacity(node, opacity);
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(node), opacity);
     return 1;
 }
 uint32_t ScreenPicture::show_from_camera(const Vector* place, uint32_t opacity) {

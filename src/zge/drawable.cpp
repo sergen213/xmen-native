@@ -229,19 +229,50 @@ uint32_t stride_of(uint32_t form) { return ref<uint32_t>(kStrides + form * 4); }
 
 // ---- std::vector -------------------------------------------------------------------------------------------------------------------------
 void SkinParts::add(const SkinPart& p) {
-    const uint32_t n = count(), room = first ? uint32_t(end.get() - first.get()) : 0;
-    if (n == room) {
-        const uint32_t more = std::max(room + room / 2, n + 1);
-        auto* const to = static_cast<SkinPart*>(original::c_malloc(more * uint32_t(sizeof(SkinPart))));
-        if (n) std::memcpy(to, first.get(), n * sizeof(SkinPart));
-        if (first) original::c_free(first.get());
-        first = ptr_to(to);
-        last = ptr_to(to + n);
-        end = ptr_to(to + more);
+    if (first && count() < uint32_t(end.get() - first.get())) {
+        construct_copies(last.get(), 1, &p);
+        last = ptr_to(last.get() + 1);
+    } else {
+        Ptr<SkinPart> at;
+        insert(this, &at, last.get(), &p);
     }
-    *last = p;
-    port::garbage(last->unknown_a0, sizeof last->unknown_a0); // never set, and it comes from the stack
-    last = ptr_to(last.get() + 1);
+    port::garbage(last.get()[-1].unknown_a0, sizeof p.unknown_a0); // never set, and it comes from the stack
+}
+void SkinParts::construct_copies(SkinPart* first, uint32_t n, const SkinPart* value) { std::fill_n(first, n, *value); }
+SkinPart* SkinParts::fill(SkinParts*, SkinPart* first, uint32_t n, const SkinPart* value) {
+    construct_copies(first, n, value);
+    return first + n;
+}
+void SkinParts::insert_copies(SkinParts* v, SkinPart* where, uint32_t n, const SkinPart* value) {
+    const SkinPart copy = *value;                        // it may be one of the list's own
+    const uint32_t size = v->count(), room = v->first ? uint32_t(v->end.get() - v->first.get()) : 0;
+    if (!n) return;
+    SkinPart* const first = v->first.get();
+    SkinPart* const last = v->last.get();
+    if (room < size + n) {
+        const uint32_t more = std::max(room + room / 2, size + n);
+        auto* const to = static_cast<SkinPart*>(original::c_malloc(more * uint32_t(sizeof(SkinPart))));
+        std::copy(where, last, fill(v, std::copy(first, where, to), n, &copy));
+        if (first) original::c_free(first);
+        v->end = ptr_to(to + more);
+        v->last = ptr_to(to + size + n);
+        v->first = ptr_to(to);
+    } else if (const uint32_t behind = uint32_t(last - where); behind < n) {
+        std::copy(where, last, where + n);
+        fill(v, last, n - behind, &copy);
+        v->last = ptr_to(last + n);
+        std::fill(where, last, copy);
+    } else {
+        v->last = ptr_to(std::copy(last - n, last, last));
+        std::copy_backward(where, last - n, last);
+        std::fill_n(where, n, copy);
+    }
+}
+Ptr<SkinPart>* SkinParts::insert(SkinParts* v, Ptr<SkinPart>* result, SkinPart* where, const SkinPart* value) {
+    const uint32_t at = v->count() ? uint32_t(where - v->first.get()) : 0;
+    insert_copies(v, where, 1, value);
+    *result = ptr_to(v->first.get() + at);
+    return result;
 }
 void SkinParts::clear() {
     if (first) original::c_free(first.get());

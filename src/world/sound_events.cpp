@@ -369,7 +369,7 @@ int SpeakEvent::accept(SpeakEvent* e, void* entity) {
     constexpr float kLongest = 30;
     void* const anim = old::cast<void>(entity, old::kAnimObjectType);
     const auto* const place = anim ? voice_place_of(anim, word(anim, 0x64)) : static_cast<const Vec*>(place_of(entity));
-    const auto* const slot = guest::ptr<const VoiceSlot>(old::speak_at(entity, e->sound, place, nullptr, kLongest, 0, 0));
+    const VoiceSlot* const slot = Speech::speak(guest::to_guest(entity), e->sound, place, nullptr, kLongest, 0, nullptr);
     if (slot && slot->kind == NamedSound::Stream && e->goes_on & 1) old::keep_voice_after_scene(slot->voice, 1);
     return 1;
 }

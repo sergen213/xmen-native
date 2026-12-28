@@ -34,7 +34,6 @@ constexpr port::Binding kTextures[] = {
     registers<&make_card_picture, At::Eax, At::Ecx, At::Eax, At::Stack>(0x480ac0, "zge::make_card_picture"),
     registers<&fill_surface, At::None, At::Eax, At::Stack>(0x480c00, "zge::fill_surface"),
     registers<&upload_image, At::Eax, At::Esi, At::Ebx>(0x4810e0, "zge::upload_image"),
-    function<&read_dds_texture>(0x481280, "zge::read_dds_texture"),
     function<&read_xbox_texture>(0x4813e0, "zge::read_xbox_texture"),
     function<&make_plain_texture>(0x481810, "zge::make_plain_texture"),
 };

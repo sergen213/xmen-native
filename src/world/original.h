@@ -174,7 +174,6 @@ inline constexpr auto part_finished = plain<int(addr model, uint32_t part)>(0x40
 inline constexpr auto set_visible = plain<void(addr model, int)>(0x40d580);
 inline constexpr auto hide_parts = plain<void(addr model)>(0x402810);
 inline constexpr auto show_parts = plain<void(addr model)>(0x402840);
-inline constexpr auto set_opacity = plain<void(addr look, int)>(0x411f40);
 inline constexpr auto look_of = method<addr(AIEntity*)>(0x4128d0);
 inline constexpr auto name_of_figure = plain<const char*(addr model)>(0x40d5d0);
 inline constexpr auto find_effect = plain<addr(uint32_t name)>(0x40bcf0);

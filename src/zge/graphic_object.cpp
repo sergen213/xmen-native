@@ -450,6 +450,7 @@ void set_kind_15_to(GraphicObject* o, uint32_t kind) {
     uint32_t& v = o->draw_flags;
     v = kind == 3 ? (v & 0xfffdffff) | 0x18080 : (v & ~0x38000u) | (kind << 15 & 0x38000);
 }
+void set_opacity(GraphicObject* o, uint32_t opacity) { o->look = (o->look & 0xf00fffff) | uint32_t(uint8_t(opacity)) << 20; }
 void mirror_x(Matrix* to, const Matrix* from) {           // the x of every row
     if (to != from) *to = *from;
     for (int i = 0; i < 3; ++i) to->row[i].x = to->row[i].x * -1.0f;

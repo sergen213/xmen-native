@@ -1,3 +1,4 @@
+#include "zge/graphic_object.h"
 #include "heroes/effects.h"
 #include "zge/physics_world.h"
 #include "heroes/hero_parts.h"
@@ -282,7 +283,7 @@ void IceBoulder::place_at(Matrix* at, const Vector* scale_) {
     update_node_figure(model(), 0, 0);
     show_node(model_of(this), 1, 1);
     state |= Appears | Arms;
-    set_model_opacity(model_of(this), 0xff);
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(model_of(this)), 0xff);
 }
 void disarm_ice_boulders() {
     const port::Frame frame = port::Frame::plain(8);

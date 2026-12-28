@@ -58,7 +58,7 @@ void Iceman::hide_target_pictures() {
 }
 x87 signed_power(float base, float exponent) {
     static const volatile float kMinus = -1;       // a real multiplication: it rounds, a change of the sign would not
-    const x87 power = original::power(float(zge::absolute(base)), exponent);
+    const x87 power = zge::power_of(float(zge::absolute(base)), exponent);
     return base < 0 ? power * kMinus : power;
 }
 

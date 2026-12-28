@@ -1,6 +1,7 @@
 #include "sounds/banks.h"
 #include "sounds/channels.h"
 #include <cstring>
+#include <limits>
 
 namespace xmn::sounds {
 using namespace original;
@@ -147,6 +148,9 @@ void prepare(Bus* b) {
 void create(BusData* data) {
     Bus* const b = static_cast<Bus*>(zge::engine_heap().allocate(16, sizeof(Bus)));
     prepare(b);
+    // The original reads the level before the first update sets it and finds a stale pointer there: nearly silent, but not the
+    // 0 that means inaudible.
+    b->level = std::numeric_limits<float>::min();
     connect(b, data);
 }
 }

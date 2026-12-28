@@ -1,3 +1,4 @@
+#include "zge/graphic_object.h"
 #include "zge/node_looks.h"
 #include "heroes/ice_trail.h"
 #include "heroes/character_effects.h"
@@ -51,7 +52,7 @@ void IcePiece::create(uint32_t geometry, uint32_t index_, IceTrail* trail_) {
     trail = keep(trail_);
 }
 bool IcePiece::apply_opacity() {
-    set_model_opacity(model_of(body.get()), whole(opacity));
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(model_of(body.get())), whole(opacity));
     if (opacity > 0) return true;
     state = Rests;
     shown = lives = 0;
@@ -94,7 +95,7 @@ void IcePiece::vanish(float) {
     state = Vanishes;
     has_anchor = solid = 0;
     opacity = kFull;
-    set_model_opacity(model, uint32_t(kFull));
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(model), uint32_t(kFull));
     for (uint32_t i = 0; i < std::size(scale); ++i) scale_now[i] = scale[i];
 }
 void IcePiece::fade_anchor() {
@@ -237,7 +238,7 @@ bool IceSled::appear() {
     set_only_14 = set_only_18 = follows_now = waits = melts = 0;
     opacity = int32_t(kFull);
     hide_model(model, 0);
-    set_model_opacity(node, uint32_t(kFull));
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(node), uint32_t(kFull));
     return true;
 }
 bool IceSled::hide(uint32_t hidden) {
@@ -262,7 +263,7 @@ uint32_t IceSled::follow(TrailPlace* places, uint32_t first, uint32_t next, uint
     }
     if (melts) {
         opacity = std::max(opacity + int32_t(whole(x87(seconds) / float(kMelts) * kMinusFull)), 0);
-        set_model_opacity(node, uint8_t(opacity));
+        zge::set_opacity(guest::ptr<zge::GraphicObject>(node), uint8_t(opacity));
         if (!opacity) hide_node(node);
     }
     refresh_pose(model);

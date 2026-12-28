@@ -1,5 +1,6 @@
 // The graphics card: making the device, what it can do, and a new size of the picture.
 #include "menus/original_program.h"
+#include "zge/picture_textures.h"
 #include "zge/render_buffers.h"
 #include <algorithm>
 #include <bit>
@@ -176,7 +177,7 @@ void resize() {
 // ---- small things -----------------------------------------------------------------------------------------------------------------------
 void load_pointer_pictures() {
     constexpr const char* kFiles[] = {"IGUI\\cursor_default.png", "IGUI\\cursor_rollover.png", "IGUI\\cursor_hit.png"};
-    for (uint32_t i = original::kPointerPictures; i--;) keys::original::load_picture(original::device(), kFiles[i], nullptr, original::pictures_of_pointer() + i);
+    for (uint32_t i = original::kPointerPictures; i--;) zge::make_picture_texture_from_file(original::device(), kFiles[i], zge::PictureUse::AsStored, original::pictures_of_pointer() + i);
 }
 void release_pointer_pictures() {
     for (uint32_t i = 0; i < original::kPointerPictures; ++i)

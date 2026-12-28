@@ -122,3 +122,48 @@ TEST(Runtime, WaitMultipleAndAutoReset) {
     EXPECT_EQ(wait_objects(only, false, 0), kWaitTimeout); // consumed
     EXPECT_TRUE(handles().close(a)); EXPECT_FALSE(handles().close(a)); handles().close(b);
 }
+
+namespace {
+uint64_t g_levels[2];                                      // of the outer and the middle call
+addr g_middle, g_end, g_two;
+uint32_t g_results[3];
+bool g_restored = true;
+void end_level(uint32_t which) { end_host_level(g_levels[which]); }
+// Guest code calls this; it calls guest code that calls end_level().
+uint32_t middle(uint32_t which) {
+    g_levels[1] = host_level();
+    const uint32_t r = call(g_end, {which});               // 0 when the call was ended
+    g_restored = g_restored && host_level() == g_levels[1];
+    return r + 1000;
+}
+uint32_t outer() {
+    g_levels[0] = host_level();
+    g_results[0] = call(g_middle, {1});                    // ends the call inside middle: it goes on
+    g_results[1] = call(g_middle, {0});                    // ends the call of middle itself
+    g_results[2] = call(g_two, {});                        // and calls work afterwards
+    g_restored = g_restored && host_level() == g_levels[0];
+    return 7;
+}
+uint32_t two() { return 2; }
+} // namespace
+
+TEST(Runtime, EndingACallFromAnyDepth) {
+    init_memory();
+    const addr end_thunk = stdcall_thunk<end_level>("end_level");
+    g_end = alloc_code(32);
+    g_middle = stdcall_thunk<middle>("middle");
+    g_two = stdcall_thunk<two>("two");
+    // push ebx; mov ebx,1; push dword [esp+8]; mov eax,end_level; call eax; ud2
+    std::vector<uint8_t> deepest{0x53, 0xbb, 1, 0, 0, 0, 0xff, 0x74, 0x24, 8, 0xb8};
+    put(deepest, end_thunk);
+    deepest.insert(deepest.end(), {0xff, 0xd0, 0x0f, 0x0b});
+    std::copy(deepest.begin(), deepest.end(), ptr<uint8_t>(g_end));
+    std::vector<uint8_t> c{0xb8};                          // mov eax,outer; call eax; ret 4
+    put(c, stdcall_thunk<outer>("outer"));
+    c.insert(c.end(), {0xff, 0xd0, 0xc2, 4, 0});
+    EXPECT_EQ(run(c), 7u);
+    EXPECT_EQ(g_results[0], 1000u);
+    EXPECT_EQ(g_results[1], 0u);
+    EXPECT_EQ(g_results[2], 2u);
+    EXPECT_TRUE(g_restored);
+}

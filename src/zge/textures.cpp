@@ -18,7 +18,6 @@ Pool* pool() { return guest::ptr<Pool>(ref<addr>(original::kTexturePool)); }
 constexpr uint32_t four_letters(const char (&s)[5]) { return chunk_id(s); }
 constexpr uint32_t kArgb = 0x15, kDxt1 = four_letters("DXT1"), kDxt2 = four_letters("DXT2"), kDxt3 = four_letters("DXT3"), kDxt4 = four_letters("DXT4"), kDxt5 = four_letters("DXT5");
 constexpr uint32_t kPalettised = 0x29;                  // D3DFMT_P8
-constexpr uint32_t kDefaultFilter = 3, kMipLevelsOfFile = 5;
 
 bool compressed_format(uint32_t format) { return format == kDxt1 || format == kDxt3 || format == kDxt5; }
 // The next power of two; 0 and what is above the largest one stay.
@@ -322,30 +321,6 @@ int read_texture_header(ChunkReader* reader, port::Ptr<Texture>* texture) {
     }
     prepare_texture(t, header->width, header->height, header->bits, header->name, header->kind, header->text, header->unknown_17);
     ++ref<uint32_t>(original::kTexturesRead);
-    return 1;
-}
-
-int read_dds_texture(ChunkReader* reader, port::Ptr<Texture>* texture) {
-    Texture* const t = texture->get();
-    const uint32_t bytes = reader->level->child_bytes;
-    if (t->kind != Texture::Flat && t->kind != Texture::Cube) return 1;
-    Heap& heap = engine_heap();
-    void* const data = bytes ? heap.allocate_high(16, bytes) : nullptr;
-    reader->read_all(data);
-    const addr file = guest::to_guest(data) + 4;        // behind a word of flags
-    take_material_flag(t, ref<uint32_t>(guest::to_guest(data)));
-    const addr device = ref<addr>(original::kDevice);
-    const int32_t result = t->kind == Texture::Cube
-        ? original::create_cube_from_memory(device, file, bytes - 4, &t->picture)
-        : original::create_texture_from_memory(device, file, bytes - 4, ~0u, ~0u, kMipLevelsOfFile, 0, 0, 1, kDefaultFilter, kDefaultFilter, 0, 0, 0, &t->picture);
-    if (result < 0) return 1;                           // the block stays taken
-    heap.release(data);
-    const auto description = device::describe_level(t->picture, 0);
-    const uint32_t levels = device::level_count(t->picture);
-    t->height = uint16_t(description.height);
-    t->width = uint16_t(description.width);
-    t->bits = 0;
-    t->levels = uint8_t(levels & 0xf);
     return 1;
 }
 

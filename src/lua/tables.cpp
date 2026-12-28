@@ -1,4 +1,5 @@
 // ltable.c. The order of the entries, which pairs() shows, follows from the sizes, the hashes and, for objects, their addresses.
+#include "lua/errors.h"
 #include "lua/lua.h"
 #include "lua/original.h"
 #include <cstring>
@@ -81,8 +82,8 @@ Value* table_slot(State* l, Table* t, const Value* key) {
     Value* found = find_in_table(t, key);
     t->flags = 0;
     if (found != nil_value()) return found;
-    if (key->is_nil()) original::run_error(l, original::kIndexIsNil);
-    else if (key->type == kNumber && key->number != key->number) original::run_error(l, original::kIndexIsNan);
+    if (key->is_nil()) run_error(l, original::kIndexIsNil);
+    else if (key->type == kNumber && key->number != key->number) run_error(l, original::kIndexIsNan);
     return new_key(l, t, key);
 }
 
@@ -151,7 +152,7 @@ void set_array_size(Table* t, int32_t size, State* l) {
 
 void set_node_count(Table* t, State* l, int32_t log_size) {
     const int32_t size = int32_t(1u << (log_size & 31));
-    if (log_size > kMaxBits) original::run_error(l, original::kTableOverflow);
+    if (log_size > kMaxBits) run_error(l, original::kTableOverflow);
     if (log_size == 0) t->nodes = ptr_to(&l->global->empty_node);
     else {
         t->nodes = ptr_to(new_array<Node>(l, uint32_t(size)));
@@ -253,18 +254,12 @@ void free_table(State* l, Table* t) {
     free_block(l, t, sizeof(Table));
 }
 
-bool has_place(const Value* key, Table* t) {
-    if (key->is_nil()) return true;
-    const int32_t k = array_index(key);
-    return (k >= 0 && k <= t->array_size) || find_in_table(t, key) != nil_value();
-}
-
 int32_t entry_index(const Value* key, Table* t, State* l) {
     if (key->is_nil()) return -1;                          // before the first
     const int32_t k = array_index(key);
     if (k >= 0 && k <= t->array_size) return k - 1;
     const Value* v = find_in_table(t, key);
-    if (v == nil_value()) original::run_error(l, original::kInvalidNextKey);
+    if (v == nil_value()) run_error(l, original::kInvalidNextKey);
     // The number of the node; the program divides the distance of the values as an unsigned number.
     const uint32_t distance = guest::to_guest(v) - (t->nodes.value + uint32_t(offsetof(Node, value)));
     return int32_t(distance / uint32_t(sizeof(Node))) + t->array_size;

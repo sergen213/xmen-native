@@ -43,7 +43,7 @@ CurveFunction* CurveFunction::create(EffectFunctionDefinition* d, uint32_t a, ui
     static const float kNone = 0;
     start(this, kCurveTable, d, a, b);
     exponent = kNone > d->parts[0] ? kNone : d->parts[0];
-    const x87 end = power(source->seconds, exponent);
+    const x87 end = zge::power_of(source->seconds, exponent);
     factor = end > kNearlyNone ? float((x87(source->high) - source->low) / end) : 0;
     return this;
 }
@@ -51,7 +51,7 @@ uint32_t CurveFunction::update(float seconds) {
     if (is_over(seconds)) return 0;
     if (number && source->seconds > kNearlyNone) {
         if (round_time > source->seconds) round_time = 0;
-        write(float(power(round_time, exponent) * factor + source->low));
+        write(float(zge::power_of(round_time, exponent) * factor + source->low));
     }
     return 1;
 }

@@ -21,13 +21,13 @@ void step(ScriptProperty& script, int32_t direction) {
         if (direction < 0) page.line = page.line > 1 ? page.line - 1 : lines;
         else page.line = page.line < lines ? page.line + 1 : 1;
     };
-    if (page.wheel) {
-        while (page.wheel * direction > 0 && (page.line >= 1 || page.line <= lines)) {
+    if (page.lines_to_turn) {
+        while (page.lines_to_turn * direction > 0 && (page.line >= 1 || page.line <= lines)) {
             script.run_now();
-            page.wheel -= direction;
+            page.lines_to_turn -= direction;
             move_line();
         }
-        page.only_cleared = 0;
+        page.line_under_mouse = 0;
     } else {
         script.run_now();
         move_line();

@@ -53,6 +53,7 @@ Thread* current();
 void install_signal_handlers();
 void setup_altstack(Thread*);
 void init_seh();                                                 // seh.cpp
+void fill_stack_before_call(const Thread&, addr esp);            // stack_fill.cpp; esp: of the call about to be made
 bool dispatch_fault(Thread*, int sig, const siginfo_t*, ucontext_t*); // redirects the guest to its exception handlers
 void report_unhandled(uint32_t code, addr where);
 

@@ -143,8 +143,8 @@ void set_view(Camera* c) {
     const port::Temporary<Matrix> reflection, mirrored;
     *point = {mirror->place.x, mirror->place.y, mirror->place.z, 0};
     *normal = transform(rotation, {0, -1, 0, 0});
-    original::plane_from_point_normal(&*plane, &*point, &*normal);
-    original::reflect_about(&*reflection, &*plane);
+    library::plane_from_point_normal(&*plane, &*point, &*normal);
+    library::reflect(&*reflection, &*plane);
     library::transform_point(&*at, &*at, &*reflection);
     library::transform_point(&*eye, &*eye, &*reflection);
     library::transform_direction(&*up, &*up, &*reflection);

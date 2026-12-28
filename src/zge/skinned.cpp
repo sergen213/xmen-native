@@ -1,5 +1,6 @@
 // Meshes that follow bones, as their shadows are drawn, and how a drawable puts its triangles on the screen.
 #include "zge/drawable.h"
+#include "zge/library_math.h"
 #include "zge/material.h"
 #include "zge/math.h"
 #include "zge/original.h"
@@ -41,24 +42,6 @@ void set_bone(int32_t constant, const Matrix* m) {       // three rows, as the s
 void use(const Drawable* d) { device::use_vertices(d->vertices->buffer, stride_of(d->form)); }
 int32_t next_constant() { return std::exchange(ref<int32_t>(kNextConstant), ref<int32_t>(kNextConstant) + 3); }
 bool has_room(uint32_t for_bones) { return ref<uint32_t>(kNextConstant) + for_bones * 3 < kConstants; }
-
-// Vertices of a strip without indices, put in between.
-void insert_two(Drawable* d, uint32_t at, const EdgeVertex* two) {
-    Ptr<RenderBuffer> fresh;
-    start_render_buffers();
-    create_vertices((d->vertex_count + 2) * uint32_t(sizeof(EdgeVertex)), 0, 0, 0, &fresh);
-    auto* const to = static_cast<EdgeVertex*>(device::lock(fresh->buffer));
-    const auto* const from = ptr<const EdgeVertex>(d->vertex_memory);
-    std::memcpy(to, from, at * sizeof *to);
-    std::memcpy(to + at, two, 2 * sizeof *to);
-    std::memcpy(to + at + 2, from + at, (d->vertex_count - at) * sizeof *to);
-    device::unlock(d->vertices->buffer);
-    start_render_buffers();
-    release_vertices(d->vertices.get());
-    d->vertices = fresh;
-    d->vertex_count += 2;
-    d->vertex_memory = guest::to_guest(to);
-}
 
 // The matrix that takes a vertex of the mesh along with its bone.
 void follow(Matrix* to, const PartPose* poses, const Pivot* p, bool other_order) {
@@ -118,10 +101,10 @@ void Drawable::skin(const DrawGroup* g) {
         for (uint32_t k = 0; k < 4 && (!k || v->weights[k]); ++k) {
             const Matrix* const m = bone_of_constant(v->bones[k], const_cast<DrawGroup*>(g));
             const float weight = float(v->weights[k]) / 255.0f;
-            original::transform_place(k ? static_cast<void*>(&*part) : to->place, v->place, m);
+            library::transform_point(k ? &*part : reinterpret_cast<Vector*>(to->place), reinterpret_cast<const Vector*>(v->place), m); // three numbers each
             if (!k) {
                 for (float& f : to->place) f *= weight;
-                original::transform_normal(to->normal, v->normal, m); // the first bone alone turns it
+                library::transform_direction(reinterpret_cast<Vector*>(to->normal), reinterpret_cast<const Vector*>(v->normal), m); // the first bone alone turns it
             } else {
                 to->place[0] += part->x * weight;
                 to->place[1] += part->y * weight;
@@ -208,6 +191,23 @@ void Drawable::draw_skinned(DrawGroup* g) {
 }
 
 // ---- shadows -----------------------------------------------------------------------------------------------------------------------------
+// Vertices of a strip without indices, put in between. The new buffer stays locked.
+void insert_two(Drawable* d, uint32_t at, const EdgeVertex* two) {
+    Ptr<RenderBuffer> fresh;
+    start_render_buffers();
+    create_vertices((d->vertex_count + 2) * uint32_t(sizeof(EdgeVertex)), 0, 0, 0, &fresh);
+    auto* const to = static_cast<EdgeVertex*>(device::lock(fresh->buffer));
+    const auto* const from = ptr<const EdgeVertex>(d->vertex_memory);
+    std::memcpy(to, from, at * sizeof *to);
+    std::memcpy(to + at, two, 2 * sizeof *to);
+    std::memcpy(to + at + 2, from + at, (d->vertex_count - at) * sizeof *to);
+    device::unlock(d->vertices->buffer);
+    start_render_buffers();
+    release_vertices(d->vertices.get());
+    d->vertices = fresh;
+    d->vertex_count += 2;
+    d->vertex_memory = guest::to_guest(to);
+}
 void Drawable::split_shadow() {
     constexpr int32_t kFirstConstant = 11;
     EdgeVertex last[3];                                  // as they were, before their bones got new numbers
@@ -294,7 +294,7 @@ void draw_skinned_mesh(GraphicObject* o) {
     start_mask();
     const port::Temporary<ShaderKey> key;
     *key = {0, kSkinnedKey | (d->form & 0x3f) << 9};
-    original::use_matrix_of(o, &o->world);
+    use_matrix_of(o, &o->world);
     add_lights_to_key(o, &*key);
     const bool own_bones = !part_of(mesh, Mesh::Bones);
     if (own_bones) follow_all(d, mesh, o, false);
@@ -330,7 +330,7 @@ void draw_sled(GraphicObject* o) {
     if (d) {
         const port::Temporary<ShaderKey> key;
         *key = {0, kSkinnedKey | (d->form & 0x3f) << 9};
-        original::use_matrix_of(o, &o->world);
+        use_matrix_of(o, &o->world);
         add_lights_to_key(o, &*key);
         const auto each_group = [&](const auto& what) {
             for (uint32_t i = 0; i < d->group_count; ++i) {

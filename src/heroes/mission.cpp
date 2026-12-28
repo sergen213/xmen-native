@@ -4,6 +4,7 @@
 #include "world/level_things.h"
 #include "zge/director.h"
 #include "world/mission.h"
+#include "world/sound_slot.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include <limits>
@@ -56,7 +57,7 @@ void say(uint32_t group, uint32_t line) {
     if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) f->speak(line);
 }
 void say_nearby(uint32_t group, uint32_t line) {
-    if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) original::speak(f, line, nullptr, 0, 30.0f, 0, 0);
+    if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) world::Speech::speak(guest::to_guest(f), line, nullptr, nullptr, 30.0f, 0, nullptr);
 }
 Difficulty difficulty() { return Difficulty(xmn::world::difficulty()); }
 
@@ -96,7 +97,9 @@ void Marker::attach(uint32_t name) {
     objective = keep(o);
 }
 void Fighter::speak(uint32_t line) {
-    if (!health.dead()) original::speak(this, line, original::bone_place(this, mouth), 0, std::numeric_limits<float>::max(), 0, voice);
+    if (health.dead()) return;
+    const auto* const at = reinterpret_cast<const world::Vec*>(original::bone_place(this, mouth));
+    world::Speech::speak(guest::to_guest(this), line, at, nullptr, std::numeric_limits<float>::max(), 0, voice ? guest::ptr<world::VoiceSlot>(voice) : nullptr);
 }
 void Fighter::order(uint32_t what, uint32_t argument) {
     struct Order { uint32_t behaviour, argument; };

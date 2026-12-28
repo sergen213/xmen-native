@@ -112,7 +112,7 @@ auto teleport 37 -4.8 -3.9 within 2.5 steps 900
 auto teleport 30.8 -11.9 -1.2 within 2.5 steps 900
 auto teleport 27.2 -11.9 -15.4 within 2 steps 900
 auto teleport 24 -13 -19.3 within 0.8 steps 900
-auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+auto teleport 10.5 -8.9 -30.9 within 8 steps 900
 wait_steps 15
 auto teleport 10.5 -8.9 -30.9 within 1.5 steps 400
 auto teleport -7 -11.8 -30.8 within 2.5 steps 900
@@ -157,7 +157,7 @@ auto teleport 30.1 -11.5 3.6 within 1.5 steps 900
 auto teleport 30.8 -11.9 -1.2 within 1.5 steps 900
 auto teleport 27.2 -11.9 -15.4 within 1.5 steps 900
 auto teleport 24 -13 -19.3 within 0.8 steps 900
-auto teleport 10.5 -8.9 -30.9 within 2.5 steps 900
+auto teleport 10.5 -8.9 -30.9 within 8 steps 900
 wait_steps 15
 auto teleport 10.5 -8.9 -30.9 within 1.5 steps 400
 auto teleport -7 -11.8 -30.8 within 2.5 steps 900

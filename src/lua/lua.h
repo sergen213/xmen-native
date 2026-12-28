@@ -33,7 +33,6 @@ Value* find_in_table(Table*, const Value* key);                                 
 Value* table_slot(State*, Table*, const Value* key);                              // luaH_set
 Value* number_slot(State*, Table*, int32_t key);                                  // luaH_setnum
 int32_t entry_index(const Value* key, Table*, State*);                            // luaH_index
-bool has_place(const Value* key, Table*);                                         // next() may go on from this key
 int32_t next_entry(State*, Table*, Value* key);                                   // luaH_next
 void resize_table(Table*, int32_t array_size, State*, int32_t log_size);          // luaH_resize
 Value* new_key(State*, Table*, const Value* key);                                 // newkey
@@ -80,6 +79,33 @@ void free_parts(State*);                                                        
 void free_thread(State*, State* thread);                                          // luaE_freethread
 void call_finalizers_protected(State*, void* unused);                             // callalluserdataGC
 void close_state(State*);                                                         // lua_close
+
+// ---- calls (ldo.c); errors.h has the protected call and the errors
+struct Parse {                                             // SParser, on the program's stack while a chunk is loaded
+    addr input;                                            // ZIO
+    Buffer buffer;
+    int32_t binary;
+};
+static_assert(sizeof(Parse) == 16);
+void adjust_varargs(State*, addr base, int32_t fixed);
+Value* precall(State*, Value* function);                                          // luaD_precall: nullptr for a function of the language
+void postcall(State*, int32_t wanted, Value* first_result);                       // luaD_poscall
+void call(State*, Value* function, int32_t wanted);                               // luaD_call
+int32_t protected_call(State*, addr function, void* data, int32_t old_top, int32_t handler); // luaD_pcall; places as offsets
+void restore_stack_limit(State*);
+void set_error_object(int32_t status, Value* old_top, State*);                    // seterrorobj
+void parse_chunk(State*, void* parse);                                            // f_parser
+int32_t protected_parser(State*, addr input, int32_t binary);                     // luaD_protectedparser
+
+// ---- virtual machine (lvm.c)
+const Value* get_index(State*, const Value* object, Value* key, int32_t loop);    // luaV_gettable
+const Value* index_table(State*, const Value* table, Value* key, int32_t loop);   // luaV_index: __index
+void set_index(State*, const Value* object, Value* key, const Value* value);      // luaV_settable
+int32_t less_than(State*, const Value*, const Value*);                            // luaV_lessthan
+int32_t less_equal(const Value*, const Value*, State*);                           // luaV_lessequal: the operands come in registers
+int32_t equal_values(State*, const Value*, const Value*);                         // luaV_equalval: of equal types
+void concat(State*, int32_t total, int32_t last);                                 // luaV_concat
+Value* execute(State*);                                                           // luaV_execute
 
 // ---- collector (lgc.c)
 struct Collection {                                        // GCState

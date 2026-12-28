@@ -3,7 +3,7 @@ wait_state play
 wait_steps 6
 state
 auto fortitude 52
-auto play until won steps 25000
+auto play block 1 until won steps 25000
 state
 # Three mutation points: strength and fury; next-mission spends the third on fury.
 wait_state menu

@@ -74,7 +74,9 @@ struct DespawnAction : Action {
 struct IdleAction : Action {
     float time;
     uint32_t limited, faces_target;
-    void prepare() {}
+    // The original sets neither and nearly always finds a limit that has run out, left by the last owner: the action ends at its
+    // first update, whatever duration the data gives.
+    void prepare() { limited = 1; time = 0; }
     static int start(IdleAction*, AIEntity*, PlayTask*);
     static int update(IdleAction*, AIEntity*, float dt);
 };
