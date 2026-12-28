@@ -113,7 +113,7 @@ FastPathPlace* find_fast_path_place(const Vec* place, LevelObjects* objects, Fas
         }
     }
     result->path = work->best.path;
-    result->list.data = {guest::to_guest(result->list_room)};
+    result->list.items = {guest::to_guest(result->list_room)};
     result->list.count = 0;
     result->list.room = 0x80000004;                        // borrowed, four numbers
     result->point = work->best.point;
