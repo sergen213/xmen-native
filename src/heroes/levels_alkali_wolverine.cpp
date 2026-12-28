@@ -196,9 +196,9 @@ bool AlkWOB::called(const Notice& n) {
     case "funcInitializeVariables"_id:
         s.ready = 0;
         w.dead_waves = w.destroyed = w.switched_off = 0;
-        w.destroyed_in_time = w.unknown_90 = 0;
+        w.destroyed_in_time = w.cleared_90 = 0;
         w.room_a_open = w.room_b_open = 0;
-        w.first_wave_dead = w.unknown_a4 = w.started = w.taunt_waiting = 0;
+        w.first_wave_dead = w.cleared_a4 = w.started = w.taunt_waiting = 0;
         s.transformers_on = 1;
         s.next_hint_quick = 1;
         s.on_again_after = 26;
@@ -301,7 +301,7 @@ void begin_first_block(bool from_checkpoint) {
 }
 void begin_second_block() {
     auto& w = woc();
-    w.unknown_0c = w.in_block_b = w.unknown_04 = w.in_corridor_b = 0;
+    w.cleared_0c = w.in_block_b = w.cleared_04 = w.in_corridor_b = 0;
     woc_ready() = 0;
     w.block_two_waves_dead = w.block_two_waves_dead_too = w.cell_three_dead = w.cell_four_dead = w.members_dead = 0;
     w.reinforced = w.block_b_reported = w.first_block_waves = w.second_block_waves = w.control_room_dead = 0;
@@ -495,7 +495,7 @@ Fighter* deathstrike() {
 }
 void AlkWOD::forget_progress() {
     auto& w = wod();
-    w.spawned = w.unknown_08 = w.storm_help_said = 0;
+    w.spawned = w.cleared_08 = w.storm_help_said = 0;
     w.help_since = w.clock = w.help_after = 0;
     w.flying = 0;
     wod_settings().hint_wanted = 1;

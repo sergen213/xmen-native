@@ -248,6 +248,8 @@ inline Data movie() {
     audio.u8(3).u8(18).u8(4).u8(2);
     big(audio, 48000, 4);
     big(audio, 96000, 4);
+    big(audio, 500, 2);
+    audio.u8(4).u8(0);
     packet(out, 0xc0, audio);
     Builder last;
     stamp(last, 270000);

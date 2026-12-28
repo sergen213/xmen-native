@@ -151,7 +151,7 @@ inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawH
 inline void use_material(const uint32_t* flags, uint32_t texture) { port::OriginalAt<void(const uint32_t*, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x44b300}(flags, texture, 0); }
 // Shaders and pieces of them that are part of the program: for a pass with its own lights, for the replaced one, for a pass with one shader for all.
 inline constexpr addr kLitShader = 0x4ab6d20, kLitStart = 0x839268, kLitLights[] = {0x83a0a0, 0x83a4b0, 0x83a8b8}, kLitDiffuse = 0x83ad00, kLitNoLight = 0x83acc0, kLitAmbient = 0x83add0, kLitVertexColour = 0x83ad50;
-inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608;
+inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608, kBlendText = 0x7fe100, kBlendShader = 0x4aaf6dc;
 // ---- materials ----
 namespace piece {                                          // where the pointer to the ShaderPiece with this name is, without "ShaderFragment_"
 inline constexpr addr pre_0 = 0x8a83d4, postlight_copy = 0x8a8514, postlight_diffuse = 0x8a8568, postlight_particle = 0x8a85a4, mtl_UVXForm = 0x8ab6d8;

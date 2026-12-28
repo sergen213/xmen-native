@@ -2,7 +2,7 @@
 #include "heroes/scenes.h"
 
 namespace xmn::heroes {
-ActionEvent* construct_advance_event(ActionEvent* e, const SceneTrack* t, float frame, uint32_t name, uint32_t animation, uint32_t unknown);
+ActionEvent* construct_advance_event(ActionEvent* e, const SceneTrack* t, float frame, uint32_t name, uint32_t animation, uint32_t argument);
 ActionEvent* construct_idle_event(ActionEvent* e, const SceneTrack* t, float frame, float seconds, uint32_t animation);
 ActionEvent* make_advance_event(const SceneTrack* t, uint32_t node);
 ActionEvent* make_idle_event(const SceneTrack* t, uint32_t node);

@@ -49,7 +49,7 @@ SpriteStrip* SpriteStrip::create(uint32_t most_, Kind kind_, uint8_t flags, uint
     source = {0, 1, 0, 1, 1};
     columns = int32_t(std::max(columns_, 1u));
     rows = int32_t(std::max(rows_, 1u));
-    unknown_48 = unknown_60 = unknown_6c[0] = unknown_6c[1] = 0;
+    set_only_48 = set_only_60 = set_only_6c[0] = set_only_6c[1] = 0;
     lengths = sums = {};
     starts = {};
     most = count = std::min(most_, kMost);

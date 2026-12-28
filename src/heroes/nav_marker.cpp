@@ -101,7 +101,7 @@ void NavMarker::draw() {
     move(eye);
     static constexpr Vector kShape[kCorners] = {{0, 0, 0, 0}, {0.25f, -1, 0, 0}, {-0.25f, -1, 0, 0}};
     MarkerTriangle& t = *marker_triangle;
-    t.unknown_00 = 0;
+    t.set_only_00 = 0;
     for (uint32_t i = 0; i < kCorners; ++i) {
         ScreenPoint& p = (*marker_corners)[i];
         t.corners[i] = {guest::to_guest(&p)};

@@ -319,7 +319,7 @@ bool MMoldWOA::on(int32_t in, const Notice& n) {
     case Event::Update: return true;
     case Event::Call:
         if (n.name != "funcJasonTaunt"_id) return false;
-        demon_settings().unknown_04 = 0;
+        demon_settings().cleared_04 = 0;
         return true;
     case Event::Reset:
         play("Reset_Level"_id);

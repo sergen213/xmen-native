@@ -20,7 +20,7 @@ const Property* walker_property(const void* owner) {
 void Contacts::begin() {
     table = kContactsTable;
     farthest = kFarthest;
-    found = {{at(this, offsetof(Contacts, own))}, 0, kOwnRoom | Array<Contact>::kBorrowed};
+    found = {{at(this, offsetof(Contacts, own))}, 0, kOwnRoom | Array<Contact>::kForeign};
 }
 void Contacts::clear() {
     found.count = 0;
@@ -46,8 +46,6 @@ bool is_fixed(const Body* b) { return port::virtual_call<uint32_t>(motion(b), 2)
 bool is_keyframed(const Body* b) { return port::virtual_call<uint32_t>(motion(b), 2) == 6; }
 const Vector& centre_before(const Body* b) { return field<Vector>(motion(b), 0x50); }
 const Vector& centre(const Body* b) { return field<Vector>(motion(b), 0x60); }
-const Quaternion& turn(const Body* b) { return field<Quaternion>(motion(b), 0x80); }
-const Vector& own_centre(const Body* b) { return field<Vector>(motion(b), 0x90); }
 const Vector& turned_in_step(const Body* b) { return field<Vector>(motion(b), 0xa0); }
 x87 steps_per_second(const Body* b) { return centre(b).w; }
 void speed_at(const Body* b, const Vector* where, Vector* to) {
@@ -58,8 +56,6 @@ void speed_at(const Body* b, const Vector* where, Vector* to) {
 float inverse_mass(const Body* b) { return field<float>(motion(b), 0xc0); }
 void read_inverse_inertia(const Body* b, Matrix* to) { port::virtual_call<void>(motion(b), 15, to); }
 void wake(Body* b) { wake_body(b); }
-void set_linear_speed(Body* b, const Vector* v) { port::virtual_call<void>(motion(b), 21, v); }
-void set_angular_speed(Body* b, const Vector* v) { port::virtual_call<void>(motion(b), 22, v); }
 void push(Body* b, const Vector* impulse, const Vector* where) { port::virtual_call<void>(motion(b), 24, impulse, where); }
 
 void listen(Body* b, void* listener) { add_body_listener(b, listener); }

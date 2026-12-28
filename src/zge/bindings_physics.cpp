@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/bodies.h"
+#include "zge/poses.h"
 #include "zge/ragdoll.h"
 #include "zge/shape_file.h"
 
@@ -26,7 +27,7 @@ READER(read_tree) READER(read_tree_code) READER(read_hinge) READER(read_ragdoll_
 int read_body_set(ChunkReader*, OuterReading*);
 int read_named_body_set(ChunkReader*, void*);
 Vector* place_in_model_at(const ModelPart*, Vector*);
-void delete_bones(original::Skeleton*);
+void delete_bones(Skeleton*);
 void add_active(Ragdoll*);
 void remove_active(Ragdoll*);
 PhysicsArray<Ptr<RigidBody>>* ragdoll_bodies(const Ragdoll*);
@@ -42,6 +43,7 @@ BodyDescription* copy_description_to(BodyDescription* to, const BodyDescription*
 
 constexpr port::Binding kSingleBodies[] = {
     method<&object_of_link>(0x456a80, "zhkSingleBodyInterface:1"),
+    function<&pull_body>(0x716850, "zge::pull_body"),
     function<&create_bodies>(0x456a90, "zge::create_bodies"),
     method<plain<&SingleBody::create>>(0x456ad0, "zge::SingleBody.create"),
     method<plain<&SingleBody::destroy>>(0x456b30, "zge::SingleBody.destroy"),
@@ -133,6 +135,73 @@ constexpr port::Binding kRagdoll[] = {
     registers<&add_active, At::None, At::Edi>(0x495990, "zge::add_active_ragdoll"),
     registers<&remove_active, At::None, At::Ebx>(0x4959e0, "zge::remove_active_ragdoll"),
 };
+constexpr port::Binding kRotations[] = {
+    method<&rotations::normalize>(0x4f4ee0, "zge::rotations::normalize"),
+    method<pick<void(Quaternion*, const Quaternion*, const Quaternion*)>(&rotations::multiply)>(0x4f4f60, "zge::rotations::multiply_turns"),
+    method<&rotations::axis_of>(0x4f5010, "zge::rotations::axis_of"),
+    method<&rotations::turn_around>(0x70c490, "zge::rotations::turn_around"),
+    method<&rotations::turn_of>(0x70c4d0, "zge::rotations::turn_of"),
+    method<&rotations::turn_between>(0x70c5f0, "zge::rotations::turn_between"),
+    method<&rotations::is_turn>(0x70c750, "zge::rotations::is_turn"),
+    method<&rotations::is_finite>(0x70c7d0, "zge::rotations::is_finite"),
+    method<pick<void(Vector*, const Matrix*, const Vector*)>(&rotations::place)>(0x70c810, "zge::rotations::place"),
+    method<&rotations::place_back>(0x70c880, "zge::rotations::place_back"),
+    method<pick<void(Vector*, const BonePlace*, const Vector*)>(&rotations::place)>(0x70c8f0, "zge::rotations::place_with_bone"),
+    method<&rotations::rotate_back>(0x70ca70, "zge::rotations::rotate_back"),
+    method<&rotations::rotate>(0x70cad0, "zge::rotations::rotate"),
+    method<&rotations::set_turn>(0x70cb30, "zge::rotations::set_turn"),
+    method<&rotations::copy_to>(0x70cc10, "zge::rotations::copy_to"),
+    method<&rotations::copy_from>(0x70cc80, "zge::rotations::copy_from"),
+    method<&rotations::same>(0x70ccf0, "zge::rotations::same"),
+    method<&rotations::invert>(0x70cde0, "zge::rotations::invert"),
+    method<pick<void(Matrix*, const Matrix*, const Matrix*)>(&rotations::multiply)>(0x70ce60, "zge::rotations::multiply"),
+    method<&rotations::multiply_back>(0x70cf10, "zge::rotations::multiply_back"),
+    method<plain<&BonePlace::set>>(0x70cff0, "zge::rotations::BonePlace::set"),
+    method<plain<&BonePlace::get>>(0x70d030, "zge::rotations::BonePlace::get"),
+    method<plain<&BonePlace::same>>(0x70d060, "zge::rotations::BonePlace::same"),
+    method<plain<&BonePlace::split>>(0x70d300, "zge::rotations::BonePlace::split"),
+    method<plain<&BonePlace::invert>>(0x70d380, "zge::rotations::BonePlace::invert"),
+    method<plain<&BonePlace::split_any>>(0x70d4f0, "zge::rotations::BonePlace::split_any"),
+    method<plain<&BonePlace::multiply>>(0x70d520, "zge::rotations::BonePlace::multiply"),
+    method<plain<&BonePlace::multiply_back>>(0x70d680, "zge::rotations::BonePlace::multiply_back"),
+    function<&rotations::quick_arc_tangent>(0x70d6b0, "zge::rotations::quick_arc_tangent"),
+    method<&rotations::difference>(0x70d750, "zge::rotations::difference"),
+    function<&rotations::set_time>(0x70d820, "zge::rotations::set_time"),
+    function<&rotations::move_centre>(0x70d840, "zge::rotations::move_centre"),
+    method<&rotations::transpose>(0x70e940, "zge::rotations::transpose"),
+    method<&rotations::set_transposed>(0x70e970, "zge::rotations::set_transposed"),
+    method<&rotations::set_scaled>(0x70e9c0, "zge::rotations::set_scaled"),
+    method<&rotations::same_axes>(0x70ea40, "zge::rotations::same_axes"),
+    method<&rotations::invert_axes>(0x70ec60, "zge::rotations::invert_axes"),
+    method<&rotations::add_axes>(0x70ede0, "zge::rotations::add_axes"),
+    method<&rotations::multiply_axes>(0x70eed0, "zge::rotations::multiply_axes"),
+    function<&rotations::split>(0x70f0f0, "zge::rotations::split"),
+};
+constexpr port::Binding kPoses[] = {
+    method<plain<&SkeletonPairs::free>>(0x468ff0, "zge::SkeletonPairs::free"),
+    function<&find_pair>(0x6cf660, "zge::find_pair"),
+    method<plain<&ChainPair::set>>(0x6cf6a0, "zge::ChainPair::set"),
+    function<&find_pairs>(0x6cf760, "zge::find_pairs"),
+    method<plain<&Mapper::destroy>>(0x6d1140, "zge::Mapper::destroy"),
+    method<plain<&SkeletonPairs::set>>(0x6d11a0, "zge::SkeletonPairs::set"),
+    function<&map_pose>(0x6d1570, "zge::map_pose"),
+    method<plain<&Mapper::construct>>(0x6d1ca0, "zge::Mapper::construct"),
+    function<&leave_parents>(0x6d1cf0, "zge::leave_parents"),
+    function<&enter_parents>(0x6d1d50, "zge::enter_parents"),
+    function<&enter_all>(0x6d1db0, "zge::enter_all"),
+    function<&fix_places>(0x6d1df0, "zge::fix_places"),
+    function<&find_bone>(0x6d1e30, "zge::find_bone"),
+    function<&leave_parents_at_origin>(0x6d1e80, "zge::leave_parents_at_origin"),
+    function<&enter_parents_at_origin>(0x6d1eb0, "zge::enter_parents_at_origin"),
+    function<&keep_places>(0x6d1fb0, "zge::keep_places"),
+    function<&find_chain>(0x6d2150, "zge::find_chain"),
+};
+constexpr port::Binding kPhysicsMemory[] = {
+    method<plain<&PhysicsMemory::set_pile>>(0x6d2210, "zge::PhysicsMemory::set_pile"),
+    method<plain<&PhysicsMemory::construct>>(0x6d2280, "zge::PhysicsMemory::construct"),
+    function<&reserve_array>(0x6d23c0, "zge::reserve_array"),
+    function<&grow_array>(0x6d2430, "zge::grow_array"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> physics_bindings() { return {kRagdoll, kSingleBodies, kMatrices, kBodySets, kShapeReaders}; }
+std::vector<std::span<const port::Binding>> physics_bindings() { return {kRagdoll, kPoses, kRotations, kPhysicsMemory, kSingleBodies, kMatrices, kBodySets, kShapeReaders}; }
 } // namespace xmn::zge

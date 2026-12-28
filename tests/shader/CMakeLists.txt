@@ -3,7 +3,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(XMN_TEST_EGL IMPORTED_TARGET egl)
 find_package(glslang CONFIG QUIET)
 if(XMN_TEST_EGL_FOUND AND glslang_FOUND)
-    add_executable(xmn_shader_tests asm.cpp harness.cpp test_bytecode.cpp test_vertex.cpp test_pixel.cpp test_fixed.cpp test_game.cpp)
+    add_executable(xmn_shader_tests asm.cpp harness.cpp test_assemble.cpp test_bytecode.cpp test_vertex.cpp test_pixel.cpp test_fixed.cpp test_game.cpp)
     target_link_libraries(xmn_shader_tests PRIVATE xmn_shader PkgConfig::XMN_TEST_EGL glslang::glslang
         glslang::glslang-default-resource-limits GTest::gtest_main)
     # One process: starting the software renderer costs more than the tests.

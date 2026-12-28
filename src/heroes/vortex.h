@@ -28,8 +28,8 @@ struct Vortex {
     uint32_t unknown_1c;
     Vector centre;                                 // 20
     float radius, half_height, seconds, width;     // 30: the wind is in a ring as thick as `width`
-    float unknown_40, unknown_44, speed, unknown_4c;
-    Vortex* construct(const Vector* centre_, float radius_, float half_height_, float seconds_, float width_, float unknown_40_, float unknown_44_, float speed_);
+    float set_only_40, set_only_44, speed, unknown_4c;
+    Vortex* construct(const Vector* centre_, float radius_, float half_height_, float seconds_, float width_, float set_only_40_, float set_only_44_, float speed_);
     Vortex* release(uint32_t how);
     void update(float seconds_), catch_things(float seconds_), carry(float seconds_);
     void add(const Victim*), turn_into_wind(const Victim*);

@@ -38,7 +38,7 @@ void NightcrawlerCommands::play_along_wall(uint32_t number, uint32_t mode) {
     const Vector &up = guest::ref<Vector>(kUp), &n = at<Vector>(m, 0x500);
     const Vector along{float(x87(up.z) * n.y - x87(up.y) * n.z), float(x87(up.x) * n.z - x87(up.z) * n.x), float(x87(up.y) * n.x - x87(up.x) * n.y), 0};
     const bool mirrored = dot(along, ahead(m)) > kNothing;
-    port::virtual_call<void>(hero.get(), 27, numbered_animation(number), 0.0f, mode, mirrored ? kUnknown4df9a0 : 0u, mirrored ? at(hero.get(), 0xcfc) : 0u, kMainLayer, 0u);
+    port::virtual_call<void>(hero.get(), 27, numbered_animation(number), 0.0f, mode, mirrored ? kMirrorPose : 0u, mirrored ? at(hero.get(), 0xcfc) : 0u, kMainLayer, 0u);
 }
 void NightcrawlerCommands::rest() {
     hero->start_tail();
@@ -222,7 +222,7 @@ uint32_t NightcrawlerCommands::hang(uint32_t result) {
     }
     put_at_wall(hero.get(), since[0] == 0);
     face_wall(hero.get());
-    if (action == HangsInShadow && hero->shadow_flags & Nightcrawler::Unknown10) {
+    if (action == HangsInShadow && hero->shadow_flags & Nightcrawler::WasHurt) {
         change(1, Hangs, 2);
         result = 0;
         if (!begins_vault() || !begins_teleport_blow_on_ground() || !begins_teleport() || !reset_view()) return 0;
@@ -292,7 +292,7 @@ uint32_t NightcrawlerCommands::sit_in_corner() {
     const auto swings = [&](uint32_t from, bool shakes) {
         if (!animation_finished(hero->model())) return 1u;
         change(1, Swings, from);
-        if (shakes) unknown_4ec6b0(hero.get());
+        if (shakes) turn_back_to_front(hero.get());
         return 0u;
     };
     const auto goes_on = [&] {
@@ -318,7 +318,7 @@ uint32_t NightcrawlerCommands::sit_in_corner() {
     case 6: return swings(1, true);
     default: return 1;
     }
-    if (action == SitsInShadow && hero->shadow_flags & Nightcrawler::Unknown10) {
+    if (action == SitsInShadow && hero->shadow_flags & Nightcrawler::WasHurt) {
         change(1, SitsInCorner, 2);
         return 0;
     }
@@ -400,7 +400,7 @@ uint32_t NightcrawlerCommands::swing() {
         return 0;
     case kTurns:
         if (!animation_finished(hero->model())) return usual();
-        unknown_4ec6b0(hero.get());
+        turn_back_to_front(hero.get());
         change(2, kStarts);
         return 0;
     case kLetsGo: {
@@ -435,8 +435,8 @@ uint32_t NightcrawlerCommands::use_pole(uint32_t result) {
 uint32_t NightcrawlerCommands::climb_pole(uint32_t result) {
     static const float kStill = 0.00100000005f, kLeast = 0.100000001f, kNear = 4, kFar = 100, kRadians = 9.58738019e-05f;
     Mover* const m = hero->mover.get();
-    const auto ends_sliding = [&] { hero->shadow_flags &= ~uint32_t(Nightcrawler::Unknown20); };
-    if (action == HoldsPoleInShadow && hero->shadow_flags & Nightcrawler::Unknown10) {
+    const auto ends_sliding = [&] { hero->shadow_flags &= ~uint32_t(Nightcrawler::SlidesDownPole); };
+    if (action == HoldsPoleInShadow && hero->shadow_flags & Nightcrawler::WasHurt) {
         ends_sliding();
         change(1, HoldsPole);
         result = 0;
@@ -506,7 +506,7 @@ uint32_t NightcrawlerCommands::climb_pole(uint32_t result) {
         set_animation_speed(hero->model(), speed < kFull ? speed > kLeast ? float(speed) : kLeast : kFull);
     } else if (action != SlidesDown) {
         play(0x65, 0.1f, 0);
-        hero->shadow_flags |= Nightcrawler::Unknown20;
+        hero->shadow_flags |= Nightcrawler::SlidesDownPole;
         set_animation_speed(hero->model(), 1);
         change(1, SlidesDown);
     }

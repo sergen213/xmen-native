@@ -12,7 +12,7 @@ struct StormLightning {
     Vector place;                                  // 10
     Ptr<Entity> target, storm;                     // 20
     uint32_t has_target;
-    float since_bolt, unknown_30, unknown_34;
+    float since_bolt, set_only_30, bolt_time;
     float charge;                                  // 38
     uint8_t unknown_3c[0x14];
     uint32_t is_ordered;                           // 50: at a certain target, by a mission
@@ -37,9 +37,9 @@ struct ElectricArc {                               // between two nodes of the l
     uint8_t flags, unknown_11[3];
     Ptr<uint8_t> sounds;                           // 14
     Ptr<uint8_t> node;                             // 18: when it moves
-    uint32_t unknown_1c;
+    uint32_t set_only_1c;
     Vector from, to;                               // 20
-    float unknown_40;
+    float set_only_40;
     uint32_t index;
     uint8_t unknown_48[8];
     Vector middle;                                 // 50; the fourth number is the length

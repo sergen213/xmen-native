@@ -37,7 +37,7 @@ void meet_ice_wall(uint8_t* phantom, Collidable* c) {
 void add_ray_hit(NearestHit* collector, Collidable* c, const RayHit* hit) {
     if (!(hit->distance < collector->hit.distance)) return;
     Collidable* const whole = outermost(c);
-    if (whole->kind != Collidable::Body || !whole->owner() || !unknown_92_of(whole->owner())) return;
+    if (whole->kind != Collidable::Body || !whole->owner() || !tells_touch(whole->owner())) return;
     if (cast(entity_at(whole), type_of(Kind::Destructible)) || !stops_iceman(whole->owner())) return;
     collector->hit = *hit;
     collector->what = guest::to_guest(whole);
@@ -212,7 +212,7 @@ void update_nightcrawler_look(Nightcrawler* n, float seconds) {
     frame.next_call(2);
     set_phantom_place(guest::ptr<uint8_t>(at(n, 0xf90)), place, 0);
     frame.next_call(3);
-    unknown_4cc4a0(n, seconds, 1);
+    show_move(n, seconds, 1);
     frame.next_call(1);
     port::virtual_call<void>(n, 90, seconds);
     frame.inside(1, [&] { n->refresh_animation(seconds); });
@@ -256,7 +256,7 @@ void Nightcrawler::take_health(float amount) {
     const float part = health.maximum() == 0 ? 0 : float(amount / health.maximum());
     cry(sounds, part, position(), 0);
     restart_steps(health.current() > 0);
-    shadow_flags |= Unknown10;
+    shadow_flags |= WasHurt;
 }
 const Matrix* frame_of_grab(GrabTarget* g) { return frame_of_node(g->node); }
 } // namespace xmn::heroes

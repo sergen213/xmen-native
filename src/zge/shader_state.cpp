@@ -1,46 +1,14 @@
 #include "zge/shader_state.h"
 #include "zge/device.h"
+#include "zge/library_math.h"
 #include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/scene.h"
 #include <cstring>
-#include <emmintrin.h>
 
 namespace xmn::zge {
 using guest::ref;
 namespace {
-// Functions of the Direct3D library that is part of the program. The choice between its versions depends on the processor; since SSE2 it is always the same.
-constexpr port::Convention kStdcall = port::Convention::Stdcall;
-void invert(Matrix* to, const Matrix* m) { port::Original<void(Matrix*, float*, const Matrix*)>{"xmen", 0x66ab84, kStdcall}(to, nullptr, m); }
-void normalize_library(Vector* to, const Vector* v) { port::Original<void(Vector*, const Vector*)>{"xmen", 0x66a0f5, kStdcall}(to, v); }
-void turn_library(Vector* to, const Vector* v, const Matrix* m) { port::Original<void(Vector*, const Vector*, const Matrix*)>{"xmen", 0x669e90, kStdcall}(to, v, m); }
-void transform_library(Vector* to, const Vector* v, const Matrix* m) { port::Original<void(Vector*, const Vector*, const Matrix*)>{"xmen", 0x669d7d, kStdcall}(to, v, m); }
-
-// Like the library: the order of the additions differs from row to row.
-void multiply_all(Matrix* to, const Matrix& a, const Matrix& b) {
-    const __m128 b0 = _mm_loadu_ps(&b.row[0].x), b1 = _mm_loadu_ps(&b.row[1].x), b2 = _mm_loadu_ps(&b.row[2].x), b3 = _mm_loadu_ps(&b.row[3].x);
-    Matrix m;
-    for (uint32_t i = 0; i < 4; ++i) {
-        const Vector& r = a.row[i];
-        const __m128 x = _mm_mul_ps(_mm_set1_ps(r.x), b0), y = _mm_mul_ps(_mm_set1_ps(r.y), b1), z = _mm_mul_ps(_mm_set1_ps(r.z), b2), w = _mm_mul_ps(_mm_set1_ps(r.w), b3);
-        const bool in_pairs = i == 0 || i == 3;
-        _mm_storeu_ps(&m.row[i].x, in_pairs ? _mm_add_ps(_mm_add_ps(x, y), _mm_add_ps(z, w)) : _mm_add_ps(_mm_add_ps(_mm_add_ps(x, y), z), w));
-    }
-    *to = m;
-}
-Matrix columns(const Matrix& m) {
-    __m128 r[] = {_mm_loadu_ps(&m.row[0].x), _mm_loadu_ps(&m.row[1].x), _mm_loadu_ps(&m.row[2].x), _mm_loadu_ps(&m.row[3].x)};
-    _MM_TRANSPOSE4_PS(r[0], r[1], r[2], r[3]);
-    Matrix t;
-    // The library moved these through the x87 registers, which mark a NaN as noticed. The fourth column of some matrices is garbage.
-    const __m128 noticed = _mm_castsi128_ps(_mm_set1_epi32(0x400000));
-    const __m128i through[] = {_mm_setr_epi32(0, -1, 0, 0), _mm_setr_epi32(-1, 0, 0, 0), _mm_setr_epi32(-1, -1, 0, 0), _mm_setr_epi32(-1, -1, -1, 0)};
-    for (uint32_t i = 0; i < 4; ++i) {
-        const __m128 nan = _mm_and_ps(_mm_cmpunord_ps(r[i], r[i]), _mm_castsi128_ps(through[i]));
-        _mm_storeu_ps(&t.row[i].x, _mm_or_ps(r[i], _mm_and_ps(nan, noticed)));
-    }
-    return t;
-}
 constexpr Matrix kNoMovement{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
 void make_movement(Matrix* m) {
     m->row[0].w = m->row[1].w = m->row[2].w = 0;
@@ -51,7 +19,7 @@ void invert_turn(Matrix* to, const Matrix& from) {
     const TemporaryMatrix turn;
     *turn = from;
     (*turn).row[3].x = (*turn).row[3].y = (*turn).row[3].z = 0;
-    invert(to, &*turn);
+    library::invert(to, nullptr, &*turn);
     to->row[3].x = 0.0f - from.row[3].x;
     to->row[3].y = 0.0f - from.row[3].y;
     to->row[3].z = 0.0f - from.row[3].z;
@@ -99,7 +67,7 @@ void ShaderState::send_first_constants() {
     const port::Temporary<Vector> from, direction;
     for (uint32_t i = 0; i < 3; ++i) {
         *from = kDirections[i];
-        normalize_library(&*direction, &*from);
+        library::normalize(&*direction, &*from);
         constexpr Vector kColour{0.3f, 0.3f, 0.3f, 1};
         set_far_light(i, &*direction, &kColour);
     }
@@ -114,10 +82,10 @@ Matrix* ShaderState::matrix(uint32_t which) {
         stale &= ~bit(which);
         switch (which) {
         case InverseWorld: invert_turn(&matrices[InverseWorld], matrices[World]); break;
-        case InverseWorldColumns: matrices[InverseWorldColumns] = columns(*matrix(InverseWorld)); break;
-        case WorldToScreen: multiply_all(&matrices[WorldToScreen], *matrix(WorldView), matrices[Projection]); break;
-        case WorldView: multiply_all(&matrices[WorldView], matrices[World], matrices[View]); break;
-        case ViewToScreen: multiply_all(&matrices[ViewToScreen], matrices[View], matrices[Projection]); break;
+        case InverseWorldColumns: matrices[InverseWorldColumns] = library::transposed(*matrix(InverseWorld)); break;
+        case WorldToScreen: library::multiply(&matrices[WorldToScreen], *matrix(WorldView), matrices[Projection]); break;
+        case WorldView: library::multiply(&matrices[WorldView], matrices[World], matrices[View]); break;
+        case ViewToScreen: library::multiply(&matrices[ViewToScreen], matrices[View], matrices[Projection]); break;
         case InverseWorldView: invert_turn(&matrices[InverseWorldView], *matrix(WorldView)); break;
         case Sphere: matrices[Sphere] = {{{-0.5f, 0, 0, 0}, {0, -0.5f, 0, 0}, {0, 0, 1, 0}, {0.499f, 0.499f, 0, 1}}}; break;
         default: break;
@@ -165,17 +133,17 @@ void ShaderState::set_world(Matrix* m) {
     else m = &ref<Matrix>(original::kNoMovement);
     stale |= bits(InverseWorld, InverseWorldColumns, WorldView, InverseWorldView);
     unsent |= bits(World, InverseWorld, InverseWorldColumns, WorldView, InverseWorldView);
-    multiply_all(&matrices[WorldToScreen], *m, *matrix(ViewToScreen));
+    library::multiply(&matrices[WorldToScreen], *m, *matrix(ViewToScreen));
     matrices[World] = *m;
     device::set_transform(256, m);
-    const Matrix sent = columns(matrices[WorldToScreen]);
+    const Matrix sent = library::transposed(matrices[WorldToScreen]);
     set_constants(ToScreen, sent.row, 4);
 }
 void ShaderState::send_matrices(uint32_t needed) {
     needed &= unsent;
     if (!needed) return;
     const auto send = [this](uint32_t which, uint32_t first) {
-        const Matrix sent = columns(*matrix(which));
+        const Matrix sent = library::transposed(*matrix(which));
         set_constants(int32_t(first), sent.row, 4);
     };
     for (uint32_t which = 0; which < kMatrices; ++which) {
@@ -202,7 +170,7 @@ void ShaderState::set_far_light(uint32_t n, const Vector* direction, const Vecto
     const port::Temporary<Vector> turned, from;
     turned->w = port::undefined_number();
     *from = *direction;
-    turn_library(&*turned, &*from, matrix(InverseWorld));
+    library::transform_direction(&*turned, &*from, matrix(InverseWorld));
     set_constant(Lights + n * 4, *turned);
     set_constant(Lights + n * 4 + 1, *colour);
     light_colours[n] = *colour;
@@ -224,7 +192,7 @@ Vector seen_from_object(ShaderState* s, const Light* l, float w) {
     *from = {back.x + l->place.x, back.y + l->place.y, back.z + l->place.z, back.w + w};
     *to = {l->place.x, l->place.y, l->place.z, w};
     (*turn).row[3] = {0, 0, 0, 1};
-    transform_library(&*to, &*from, &*turn);
+    library::transform_point(&*to, &*from, &*turn);
     return *to;
 }
 } // namespace
@@ -245,7 +213,7 @@ void ShaderState::set_spot_light(const Vector* tint, uint32_t n, const Light* l)
     const Vector numbers{0.05f, 9.99999975e-06f / l->radius, 1.49999996e-05f / (l->radius * l->radius), inner_part(l->inner_angle())};
     const port::Temporary<Vector> direction, turned;
     *direction = l->direction;
-    turn_library(&*turned, &*direction, matrix(InverseWorld));
+    library::transform_direction(&*turned, &*direction, matrix(InverseWorld));
     turned->w = inner_part(l->outer_angle());
     set_constant(Lights + n * 4, *turned);
     set_constant(Lights + n * 4 + 1, colour);

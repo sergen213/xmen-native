@@ -106,7 +106,7 @@ IcemanCommands* IcemanCommands::construct_for(Player* p, Iceman* i) {
     reticle_yaw = reticle_pitch = 0;
     beam.construct_for(i);
     victims = {{}, 0, PhysicsArray<uint32_t>::kBorrowed};
-    recovers = unknown_ac0 = slow_steps = 0;
+    recovers = told_by_message = slow_steps = 0;
     recovery_speed = stall_time = 0;
     since_block = 1e8f;
     return this;
@@ -144,7 +144,7 @@ uint32_t run_show_aim(IcemanCommands* c) {
     return 1;
 }
 uint32_t IcemanCommands::receive(uint32_t message, uint32_t argument) {
-    constexpr uint32_t kForget = 0x4a014e5, kKnown = 0x17b87a9, kUnknown = 0x17e1f50, kCanFinish = 0x844e5a5, kRecovers = 0x7e1e764;
+    constexpr uint32_t kForget = 0x4a014e5, kKnown = 0x17b87a9, kMessage17e1f50 = 0x17e1f50, kCanFinish = 0x844e5a5, kRecovers = 0x7e1e764;
     const auto index = [&] {
         for (int32_t i = 0; i < victims.count; ++i)
             if (victims.data.get()[i] == argument) return i;
@@ -152,7 +152,7 @@ uint32_t IcemanCommands::receive(uint32_t message, uint32_t argument) {
     };
     switch (message) {
     case kKnown: return 1;
-    case kUnknown: unknown_ac0 = 1; return 1;
+    case kMessage17e1f50: told_by_message = 1; return 1;
     case kRecovers: recovers = 1; return 1;
     case kForget:
         if (const int32_t i = argument ? index() : -1; i >= 0) {
@@ -198,7 +198,7 @@ void IcemanCommands::play_whole(uint32_t name, float blend) {
 uint32_t IcemanCommands::play_with_way(uint32_t name) {
     const uint32_t animation = find_animation_by_hash(name);
     const uint32_t way = guest::ref<uint32_t>(guest::to_guest(hero.get()) + 0xcd0);
-    port::virtual_call<void>(hero.get(), 27, animation, 0u, 0u, kUnknown4cbb80, way, kMainLayer, 0u);
+    port::virtual_call<void>(hero.get(), 27, animation, 0u, 0u, kMoveByAnimation, way, kMainLayer, 0u);
     start_root_motion(hero.get(), guest::ptr<const uint32_t>(animation), way);
     hero->reset_weights();
     return animation;
@@ -303,7 +303,7 @@ void IcemanCommands::begin_flying(uint32_t level, const Doing*) {
     remove_camera(&turn_camera);
     end_hit_camera();
     Flying& f = flying();
-    f.unknown_64 = f.unknown_94 = f.unknown_a8 = 0;
+    f.part_of_speed = f.yaw_rate = f.measured_yaw = 0;
     slow_steps = 0;
     stall_time = 0;
 }
@@ -317,7 +317,7 @@ void IcemanCommands::end_flying(uint32_t level, const Doing*) {
     switch (action) {
     case Normal: no_direction(); break;
     case TurnsAround:
-        flying().unknown_6c = 0;
+        flying().shown_pitch = 0;
         flying().across = 0;
         end_turn_camera(2);
         wants_turn = 0;
@@ -336,9 +336,9 @@ void IcemanCommands::end_flying(uint32_t level, const Doing*) {
         hero->set_shield(0);
         since_block = 0;
         break;
-    case Unknown6:
-        unknown_5d0500(hero.get());
-        put(&body().velocity, unknown_aa0);
+    case FinishesVictim:
+        end_finishing_scene(hero.get());
+        put(&body().velocity, velocity_before);
         body().speed = length(body().velocity);
         break;
     case Stalls: stall_time = 0; break;
@@ -379,7 +379,7 @@ uint32_t IcemanCommands::fly(float seconds) {
     constexpr int32_t kMostSlowSteps = 3;
     IcemanMover& m = body();
     const auto falls = [&] { change(0, Tumbles); return 0u; };
-    if ((action < Stumbles || action > Unknown6) && hero->touches) {
+    if ((action < Stumbles || action > FinishesVictim) && hero->touches) {
         const bool blocks = action == Blocks;
         const auto too_fast = [&](float limit) { return hero->stability() * limit <= hero->speed_at_wall && hero->touches_hard && !blocks; };
         if (too_fast(Reaction::knockdown_speed)) {
@@ -401,7 +401,7 @@ uint32_t IcemanCommands::fly(float seconds) {
             for (float* const f : {&m.velocity.x, &m.velocity.y, &m.velocity.z}) *f = float(x87(part) * *f);
         }
     }
-    if (action != Unknown6) {
+    if (action != FinishesVictim) {
         const float least = float(Flight::least_speed) < float(Flight::brake_speed) ? Flight::least_speed : Flight::brake_speed;
         const x87 half = x87(least) * kHalf;
         if ((half > kSlow ? half : x87(kSlow)) > m.speed) ++slow_steps;
@@ -460,7 +460,7 @@ uint32_t IcemanCommands::fly_normally(float) {
     const auto begin = [&](uint32_t what) { change(1, what); return 0u; };
     if (wants_beam && victims.count > 0 && nearest_victim(this) > kZero && !healthy(hero.get())) {
         wants_beam = 0;
-        return begin(Unknown6);
+        return begin(FinishesVictim);
     }
     if (!looks_back && wants_beam) {
         wants_beam = 0;

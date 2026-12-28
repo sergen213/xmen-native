@@ -133,7 +133,7 @@ template <class T, void (*Copy)(T*, const T*), void (*Drop)(T*)> void add(Physic
         a.count = old.count;
         for (int32_t i = 0; i < old.count; ++i) Drop(&old.items.get()[i]);
         PhysicsArray<T> gone = old;
-        release_items(gone);
+        gone.free();
     }
     T* const to = &a.items.get()[a.count++];
     start(to);
@@ -147,8 +147,8 @@ void empty(BodySet* s) {
     s->bodies.count = 0;
     for (int32_t i = 0; i < s->joints.count; ++i) drop_joint(&s->joints.items.get()[i]);
     s->joints.count = 0;
-    release_items(s->joints);
-    release_items(s->bodies);
+    s->joints.free();
+    s->bodies.free();
 }
 BodyDescription* description_at(const BodySet* s, uint32_t index) { return &s->bodies.items.get()[index]; }
 uint32_t description_count(const BodySet* s) { return s->bodies.count; }
@@ -227,7 +227,7 @@ int read_body_set(ChunkReader* r, OuterReading* outer) {  // for the geometry th
     Detail* const d = outer->detail.get();
     d->collision = c.set.value;
     if (c.mesh) { d->has_shadow = 1; d->shadow.value = c.mesh.value; }
-    release_items(room->shapes.list);
+    room->shapes.list.free();
     return 1;
 }
 struct GeometryNode { Ptr<GeometryNode> next; uint32_t unknown_04[3]; uint16_t users; uint8_t unknown_12[0x52]; uint32_t name; };
@@ -252,7 +252,7 @@ int read_named_body_set(ChunkReader* r, void*) {          // for one that is the
     struct NamedGeometry { uint8_t unknown_00[3]; addr parts; } __attribute__((packed));
     const auto& parts = ref<PointerArray>(static_cast<NamedGeometry*>(found)->parts);
     static_cast<Detail*>(parts.items.get()[0].get())->collision = c.set.value;
-    release_items(room->shapes.list);
+    room->shapes.list.free();
     return 1;
 }
 int read_set_name(ChunkReader* r, Reading* c) {
@@ -341,7 +341,7 @@ int read_shape_list(ChunkReader* r, Reading* c) {
     for (int32_t i = 0; i < inside.count; ++i) remove_user(inside.items.get()[i].get());
     c->shapes = outside;
     append(*outside, list);
-    release_items(inside);
+    inside.free();
     return 1;
 }
 int read_mesh_geometry(ChunkReader* r, Reading* c) { read_inside(r, c->geometry.get()); return 1; } // the mesh itself, as for the renderer

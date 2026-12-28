@@ -167,7 +167,7 @@ bool MMoldNCA::always(const Notice& n) {
 }
 void MMoldNCA::say_in_turn(const Voice& v) {
     constexpr uint32_t kPlaying = 1;
-    if (!(slot.unknown_04 & kPlaying)) original::play_in_slot(&slot, &v, 0, 0, 0, 0, 1, ~0u);
+    if (!(slot.playing_state & kPlaying)) original::play_in_slot(&slot, &v, 0, 0, 0, 0, 1, ~0u);
 }
 // The report comes after the damage, so the amount is added again to see what he had before.
 void MMoldNCA::sentinel_hurt(Fighter* f, float damage) {

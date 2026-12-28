@@ -15,7 +15,7 @@ constexpr port::Binding kText[] = {
 } // namespace
 std::vector<std::span<const port::Binding>> bindings() {
     std::vector<std::span<const port::Binding>> all{kText};
-    for (const auto& tables : {base_bindings(), entity_bindings(), start_bindings(), xml_bindings(), animation_bindings(), file_bindings(), frame_bindings(), component_bindings(), director_bindings(), light_bindings(), engine_bindings(), physics_bindings(), zone_bindings(), model_bindings(), object_bindings(), geometry_bindings(), emitter_bindings(), material_bindings(), shader_bindings(), xbox_material_bindings(), drawable_bindings(), scene_bindings(), sound_bindings()}) all.insert(all.end(), tables.begin(), tables.end());
+    for (const auto& tables : {base_bindings(), entity_bindings(), start_bindings(), xml_bindings(), animation_bindings(), file_bindings(), frame_bindings(), component_bindings(), director_bindings(), light_bindings(), engine_bindings(), physics_bindings(), zone_bindings(), model_bindings(), object_bindings(), geometry_bindings(), emitter_bindings(), material_bindings(), shader_bindings(), xbox_material_bindings(), library_bindings(), drawable_bindings(), scene_bindings(), sound_bindings()}) all.insert(all.end(), tables.begin(), tables.end());
     return all;
 }
 } // namespace xmn::zge
