@@ -151,7 +151,7 @@ int FrontEnd::update(float seconds) {
 void enter_front_end() {
     zge::release_all_thrown();
     auto* const f = static_cast<FrontEnd*>(original::allocate(sizeof(FrontEnd), kZone, original::kNew));
-    if (f) f->construct();
+    f->construct();
     f->starts_fresh = take_fresh_start();
     f->has_scenes = original::start_values().has_scenes;
     original::set_level(f);
@@ -225,8 +225,10 @@ void FrontEnd::run_script(uint32_t name, uint32_t tells, uint32_t is_over) {
     if (tells) {
         script = zge::ptr_to(static_cast<Script*>(original::scripts().take())->construct(scene, this));
         running = script->director();
-    } else if (void* const made = original::new_scene(sizeof(heroes::SceneInstance)))
+    } else {
+        void* const made = original::new_scene(sizeof(heroes::SceneInstance));
         running = reinterpret_cast<zge::Director*>(static_cast<heroes::SceneInstance*>(made)->construct_base(scene, 1));
+    }
     start_scene(running);
     if (is_over) end_scene(running);
 }

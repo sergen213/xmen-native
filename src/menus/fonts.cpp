@@ -212,8 +212,9 @@ int32_t measure_text(const Font* f, const TextStyle* style, const char* t, TextB
         box->left = s.x;
         box->right = box->right * s.scale[0] + s.x;
         break;
-    case TextStyle::Centred: {
-        const auto half = float(int32_t(box->right * s.scale[0]) / 2);
+        case TextStyle::Centred: {
+            const int32_t whole_half = int32_t(box->right * s.scale[0]) / 2;
+            const auto half = float(whole_half);
         box->left = s.x - half;
         box->right = half + s.x;
         break;
@@ -371,7 +372,10 @@ void draw_lines_of_text(const char* text, Font* f, TextStyle* style, float width
     TextStyle s = *style;
     const float unit = application()->pixels_per_unit[0], space = unit * f->space(), tracking = s.tracking * kHundredth;
     const bool is_free = 0 > height, is_monospaced = (style->flags & TextStyle::Monospaced) != 0;
-    char *start = copy, *line = copy, *gap = nullptr, *t = copy; // gap: where the line can be broken
+    // gap: where the line can be broken. Before the first word that is at a blank: the original has no place there and writes through
+    // address 0 when a text begins with blanks that do not fit in its box.
+    char *start = copy, *line = copy, *gap = copy, *t = copy;
+    bool has_word = false;
     int32_t count = 0;
     float used = 0;
     // One more line ends. What does not fit in the height is cut off at `end`.
@@ -398,6 +402,7 @@ void draw_lines_of_text(const char* text, Font* f, TextStyle* style, float width
         }
         if (*t == '\t' || *t == ' ') {
             used = (is_monospaced ? float(f->height) * tracking : (tracking + 1) * space) + used;
+            if (!has_word) gap = t;
             if (used > width) {
                 *t = '\r';
                 count_line(t);
@@ -436,6 +441,7 @@ void draw_lines_of_text(const char* text, Font* f, TextStyle* style, float width
             used = width;                                   // the next word starts a new line
         }
         gap = t;
+        has_word = true;
     }
     if (lines) *lines = count;
     if (draws) {
