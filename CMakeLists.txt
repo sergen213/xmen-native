@@ -46,6 +46,10 @@ if(NOT XMN_BUILD_LAUNCHER)
     list(REMOVE_ITEM modules launcher)
 endif()
 
+# GCC 14 stops with an internal error in this pass (change_address_1) at calls into 32-bit code; GCC 16 does not. It is an optimisation only.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 15)
+    add_compile_options(-fno-peephole2)
+endif()
 add_compile_options(-Wall -Wextra)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     # The tables of known files and of shader texts take Clang more steps at compile time than it allows by default.
