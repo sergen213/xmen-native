@@ -1,4 +1,6 @@
 // lstate.c, and the stacks of ldo.c. The order of the allocations is behaviour: objects are hashed by their addresses.
+#include "lua/debug.h"
+#include "lua/errors.h"
 #include "lua/lua.h"
 #include "lua/original.h"
 
@@ -63,7 +65,7 @@ void create_stack(State* thread, State* allocator) {
 
 void open_parts(State* l, void*) {
     Global* g = static_cast<Global*>(reallocate(nullptr, nullptr, 0, sizeof(Global)));
-    if (!g) return original::throw_status(l, 4);           // LUA_ERRMEM; does not come back
+    if (!g) throw_status(l, kMemoryError);
     l->global = ptr_to(g);
     g->main_thread = ptr_to(l);
     g->threshold = 0;                                      // marks a state that is not finished
@@ -95,7 +97,7 @@ void open_parts(State* l, void*) {
     set_new_table(g->registry, 4, 4);
     resize_string_table(l, 32);                            // MINSTRTABSIZE
     create_tag_method_names(l);
-    original::create_reserved_words(l);
+    create_reserved_words(l);
     new_string(l, "not enough memory")->marked |= kFixed;
     g->threshold = 4 * g->bytes;
 }
@@ -125,7 +127,7 @@ State* new_state() {
     l->globals.set_nil();
     l->global = {};
     static constexpr addr kOpenParts = 0x7201a0;
-    if (original::run_protected(l, kOpenParts, nullptr) != 0) {
+    if (run_protected(l, kOpenParts, nullptr) != kOk) {
         free_parts(l);
         return nullptr;
     }
@@ -167,7 +169,7 @@ void close_state(State* l) {
         l->top = l->ci->base;
         l->base = l->top;
         l->c_calls = 0;
-    } while (original::run_protected(l, kCallFinalizers, nullptr) != 0);
+    } while (run_protected(l, kCallFinalizers, nullptr) != kOk);
     free_parts(l);
 }
 }
