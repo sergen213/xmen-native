@@ -130,7 +130,7 @@ int draw_frame() {
     set_area(c, screen());
     auto& drawing = ref<Ptr<Camera>>(original::kDrawingCamera);
     drawing = ptr_to(c);
-    ref<uint32_t>(original::kNotCurrentCamera) = c != ref<Ptr<Camera>>(original::kCurrentCamera).get();
+    ref<uint32_t>(original::kLookIndex) = c != ref<Ptr<Camera>>(original::kCurrentCamera).get();
     original::draw_camera(c);
     for (const uint32_t list : {FrameList::Drawn, FrameList::BeforeOverlay, FrameList::Overlay}) run_frame_list(list);
     if (main.get() != drawing.get()) original::draw_overlay(); // one of the calls has switched to another camera

@@ -1,9 +1,11 @@
 // The main loop: one step or one picture per pass (0x449840), and what depends on the number of pictures.
 #include "core/log.h"
+#include "films/films.h"
 #include "game/internal.h"
 #include "menus/program.h"
 #include "win32/host.h"
 #include "zge/material.h"
+#include "zge/scene_view.h"
 #include <chrono>
 #include <thread>
 
@@ -23,8 +25,7 @@ constexpr guest::addr kDecide = 0x449a00, kLeave = 0x449aa5;
 // Films are decoded once per pass, and the loading threads share the device with this one.
 bool may_wait() {
     if (global<uint32_t>(0x4aaf464) || global<uint32_t>(at::state) == 4) return false;
-    const guest::addr films = global<guest::addr>(0x4aadd48) ? global<guest::addr>(0x4aadd4c) : 0;
-    return !films || !global<guest::addr>(films);
+    return !films::is_playing();
 }
 
 void begin_step() {
@@ -68,7 +69,7 @@ uint32_t draw_picture() {
     const double elapsed = double(now - g_last_picture) / 1e6;
     cells().material_rate = global<float>(0x4bdf174) * material_factor(elapsed);
     g_last_picture = now;
-    cells().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
+    zge::view_options().detail_scale = float(1 / std::max(options().draw_distance, 1.0));
     interface_update();
     const ViewForPicture view(elapsed);
     return guest::call(0x422f30);

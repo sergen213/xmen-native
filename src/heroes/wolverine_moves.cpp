@@ -8,7 +8,7 @@ using namespace original;
 namespace {
 using port::addr;
 const float kZero = 0, kNothing = 9.99999975e-06f, kAlmost = 0.0500000007f, kBlend = 0.150000006f, kShort = 0.0500000007f;
-constexpr uint32_t kFallStage = 2, kStandStage = 3, kLongAnimation = 0;
+constexpr uint32_t kFallStage = 2, kStandStage = 3;
 constexpr float kFar = 12;
 template <class T = uint32_t> T& at(const void* object, uint32_t offset) { return guest::ref<T>(guest::to_guest(object) + offset); }
 bool is_none(float v) { return zge::absolute(v) < kNothing; }
@@ -21,17 +21,17 @@ float& turning_speed(Mover* m) { return at<float>(m, 0x59c); }
 void WolverineCommands::stop_stick() { at<Vector>(mover.get(), 0x30) = {}; }
 void WolverineCommands::stop() { hero->mover->velocity = {}; }
 void WolverineCommands::take_objects(float seconds) {
-    constexpr uint32_t kUnknownState = 5;
-    if (!button(Unknown15).pressed || *unknown_8bd9fc != kUnknownState) return;
+    constexpr uint32_t kLevelWithStorm = 5;
+    if (!button(Lightning).pressed || *level_number != kLevelWithStorm) return;
     if (StormLightning* const l = storm_lightning->get()) l->strike(hero.get(), std::bit_cast<uint32_t>(seconds), 0);
 }
-void WolverineCommands::jump_off() { unknown_4cc0d0(mover.get(), guest::ref<uint32_t>(kUnknown4cc0d0Values + index_of_hero(hero.get()) * 24 + 8)); }
+void WolverineCommands::jump_off() { limit_speed(mover.get(), guest::ref<uint32_t>(kJumpOffSpeeds + index_of_hero(hero.get()) * 24 + 8)); }
 
 // ---- each step -----------------------------------------------------------------------------------------------------------------------------
 void WolverineCommands::each_step_of(float seconds) {
     constexpr Tuning<uint8_t> given[] = {{0x8c617c}, {0x8c6188}, {0x8c6194}, {0x8c61a0}};
-    if (unknown_9dd) {
-        unknown_9dd = 0;
+    if (falls_next) {
+        falls_next = 0;
         change(0, Thrown, FallsDown);
     }
     update_arms(seconds);
@@ -62,11 +62,11 @@ uint32_t WolverineCommands::move(float seconds) {
     case StopsRunning: return stop_running(seconds);
     case IsHit: return be_hit(seconds);
     case FallsAsleep: return fall_asleep(seconds);
-    case TakesLying: return unknown_5969a0(this, seconds);
+    case TakesLying: return update_taking_lying(this, seconds);
     case LandsFromBlow: return land_from_blow(seconds);
     case BecomesFurious: return become_furious(seconds);
     case Crouches: return crouch(seconds);
-    case IsBored: return unknown_599080(this, seconds);
+    case IsBored: return update_boredom(this, seconds);
     case DivesAtEnemy: return dive_at_enemy(seconds);
     case LandsFromDive: return land_from_dive(seconds);
     case Lands: return land(seconds);
@@ -78,11 +78,11 @@ uint32_t WolverineCommands::fly(float seconds) {
     take_objects(seconds);
     switch (current) {
     case Moving: return action == Jumps ? jump(seconds) : 1;
-    case Falling: return unknown_595190(this, seconds);
+    case Falling: return update_fall(this, seconds);
     case Thrown:
-        if (action == Unknown0e) return unknown_596f30(this, seconds);
+        if (action == IsThrown) return update_thrown(this, seconds);
         if (action == FallsDown) return fall_down(seconds);
-        if (action == Unknown32 && !phase) {
+        if (action == Floats && !phase) {
             set_mover_state(hero.get(), 0x1c);
             restart(1);
         }
@@ -263,7 +263,7 @@ uint32_t WolverineCommands::fall_asleep(float) {
     if (phase > 1) return 1;
     if (!phase) {
         set_mover_state(hero.get(), kStandStage);
-        if (unknown_8b8) hero->look_at(guest::ptr<Entity>(unknown_8b8), 1);
+        if (looked_at) hero->look_at(guest::ptr<Entity>(looked_at), 1);
         start(0x2a234f4, kBlend, 0);
         switch_reactions(hero.get(), 0);
         interrupted = 0;
@@ -281,7 +281,7 @@ uint32_t WolverineCommands::fall_down(float seconds) {
     Mover* const m = mover.get();
     if (phase > 2) return 1;
     if (!phase) {
-        unknown_9e0 = 1;
+        is_falling_down = 1;
         start(0x3e53694, kBlend, 0);
         set_claws(1, 0);
         since_moved = 0;
@@ -400,8 +400,8 @@ uint32_t WolverineCommands::land_from_dive(float) {
         start_with_way(animation_of_action(), kShort, 0);
         stop_stick();
         set_mover_state(hero.get(), kStandStage);
-        unknown_8dc = 0;
-        hero->unknown_f6c = 0;
+        is_asleep = 0;
+        hero->may_recoil = 0;
         return restart(1);
     }
     if (wakes(1)) return 0;
@@ -411,7 +411,7 @@ uint32_t WolverineCommands::land_from_dive(float) {
 }
 // Out of the air down at an enemy, with one of three blows.
 uint32_t WolverineCommands::dive_at_enemy(float) {
-    struct DiveBlow { uint32_t next_wish, animation, unknown_08, unknown_0c, unknown_10; };
+    struct DiveBlow { uint32_t next_wish, animation, reaction, value_0c, value_10; };
     constexpr Tuning<float> damages[] = {{0x8c5c30}, {0x8c5c48}, {0x8c5c60}};
     constexpr Tuning<uint8_t> dives{0x8c5c78}, tracks{0x8c5ce4};
     constexpr uint8_t kPlaces[] = {0, 5, 9};
@@ -433,17 +433,17 @@ uint32_t WolverineCommands::dive_at_enemy(float) {
     wish.kind = b.next_wish;
     const float usual = damages[kind];
     const float damage = float(hero->value_of_upgrade(1) * usual);
-    hero->unknown_4fc = b.animation;
-    hero->unknown_500 = b.unknown_08;
-    at(hero.get(), 0x504) = b.unknown_0c;
-    at(hero.get(), 0x52c) = b.unknown_10;
+    hero->blow_name = b.animation;
+    hero->blow_reaction = b.reaction;
+    at(hero.get(), 0x504) = b.value_0c;
+    at(hero.get(), 0x52c) = b.value_10;
     hero->throws = hero->throw_behaviour = 0;
     hero->blow_damage = damage;
     at(hero.get(), 0x530) = 1;
     play(find_animation_by_hash(b.animation), kBlend, 0);
     if (dives) dive(uint8_t(tracks));
-    at<float>(unknown_8ddb54->get(), 0x3c) = 5;
-    hero->unknown_f6c = 0;
+    at<float>(overlay->get(), 0x3c) = 5;
+    hero->may_recoil = 0;
     return restart(1);
 }
 
@@ -455,27 +455,27 @@ void WolverineCommands::leave_thrown(uint32_t level, const Doing*) {
         set_mover_state(hero.get(), kFallStage);
         stands_again();
     };
-    if (current == Thrown && action == Unknown0e && level <= 1) gets_up();
+    if (current == Thrown && action == IsThrown && level <= 1) gets_up();
     if (current == Thrown && action == FallsDown && level <= 1) {
-        unknown_9e0 = 0;
+        is_falling_down = 0;
         gets_up();
     }
 }
 void WolverineCommands::leave_moving(uint32_t level, const Doing* next) {
     if (level == 1 && next->at[0] == Moving && next->at[1] == Jumps) dodges = 0;
     const auto leaves = [&](uint32_t what) { return !current && action == what && level <= 1; };
-    if (!current && (action == Walks || action == Unknown2 || action == Runs || action == StopsRunning || action == Unknown7) && level <= 1) {
+    if (!current && (action == Walks || action == Jogs || action == Runs || action == StopsRunning || action == Action7) && level <= 1) {
         set_animation_speed(hero->model(), 1);
-        unknown_8d4 = 0;
-        unknown_8d0 = 0;
+        cleared_after_run_8d4 = 0;
+        cleared_after_run_8d0 = 0;
     }
-    if (leaves(Unknown0f)) {
+    if (leaves(IsCaught)) {
         turning_speed(mover.get()) = kFar;
         set_mover_state(hero.get(), kFallStage);
         switch_reactions(hero.get(), 1);
-        if (unknown_8f8) {
-            end_director(guest::ptr<Director>(unknown_8f8));
-            unknown_8f8 = 0;
+        if (held_scene) {
+            end_director(guest::ptr<Director>(held_scene));
+            held_scene = 0;
         }
         if (impaled) {
             if (void* const f = dynamic_cast_(guest::ptr<void>(impaled), 0, kFighterBaseType, type_of(Kind::Fighter), 0)) release_objects(hero.get(), f);
@@ -483,7 +483,7 @@ void WolverineCommands::leave_moving(uint32_t level, const Doing* next) {
         }
     }
     if (leaves(FallsAsleep)) switch_reactions(hero.get(), 1);
-    if (leaves(Unknown11)) switch_reactions(hero.get(), 1);
+    if (leaves(Action11)) switch_reactions(hero.get(), 1);
     if (leaves(TakesLying) && lying) {
         port::virtual_call<void>(&at<uint8_t>(lying.get(), 0x4b0), 3);
         lying = {};
@@ -492,10 +492,10 @@ void WolverineCommands::leave_moving(uint32_t level, const Doing* next) {
         switch_reactions(hero.get(), 1);
         hero->set_fury(1);
     }
-    if (leaves(DivesAtEnemy)) hero->unknown_f6c = 1;
+    if (leaves(DivesAtEnemy)) hero->may_recoil = 1;
     if (leaves(LandsFromDive)) {
         end_blow(hero.get());
-        hero->unknown_f6c = 1;
+        hero->may_recoil = 1;
     }
     if (leaves(Stands) && healing) end_healing();
 }

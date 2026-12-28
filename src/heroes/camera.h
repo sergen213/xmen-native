@@ -73,11 +73,11 @@ struct GameCamera : Entity {
     uint8_t behaviour_count;                       // f4
     uint8_t faded_objects[8];                      // f5: a HashTable
     uint8_t unknown_fd[3];
-    Ptr<uint32_t> unknown_100;
+    Ptr<uint32_t> owned_object;
     uint8_t blur_strength, unknown_105[3];
     uint32_t depth_of_field;                       // 108: effect on the screen
-    float unknown_10c, unknown_110, unknown_114;   // for it, from the settings of the level
-    uint32_t unknown_118;
+    float depth_part, depth_number_70, depth_number_74;   // for it, from the settings of the level
+    uint32_t depth_color;
     float since_teleport;                          // 11c: seconds that are left
     uint32_t blur;                                 // effect on the screen
     float farthest;                                // 124: from the first target to the middle of both; 0: does not matter
@@ -115,7 +115,7 @@ struct GameCamera : Entity {
     void read_upright(Matrix* to);                 // the axes without looking up or down
     uint32_t receive_message(uint32_t message, port::addr arguments);
 };
-static_assert(offsetof(GameCamera, target_count) == 0xd0 && offsetof(GameCamera, behaviour_count) == 0xf4 && offsetof(GameCamera, unknown_100) == 0x100 && offsetof(GameCamera, caster) == 0x128);
+static_assert(offsetof(GameCamera, target_count) == 0xd0 && offsetof(GameCamera, behaviour_count) == 0xf4 && offsetof(GameCamera, owned_object) == 0x100 && offsetof(GameCamera, caster) == 0x128);
 
 Caster* construct_camera_caster(Caster*, uint32_t margin, uint32_t filter);
 void destroy_camera_caster(Caster*);
@@ -124,8 +124,8 @@ void set_angle_from_track(uint32_t object, uint32_t, uint32_t channel, uint32_t 
 // Follows a place a little late, from one step to the next.
 struct Damper {
     uint8_t runs, unknown_01[0xf];
-    Vector place, unknown_20;                      // 10
-    float least, rate, unknown_38;                 // 30: not nearer than this
+    Vector place, set_only_20;                      // 10
+    float least, rate, set_only_38;                 // 30: not nearer than this
     enum State : uint32_t { None, Teleported, ComesBack };
     uint32_t state;
     float state_left, teleported_time, back_rate, back_time;
@@ -136,14 +136,14 @@ struct Damper {
 static_assert(sizeof(Damper) == 0x50);
 // Small movements within it leave the camera where it is. Its update is still the original; no level of the game switches it on.
 struct DeadZone {
-    float unknown_00, unknown_04;
+    float set_only_00, set_only_04;
     uint8_t unknown_08[8];
     Vector place;                                  // 10
-    uint8_t unknown_20[0x20], runs, unknown_41, unknown_42[6], unknown_48, unknown_49[3];
-    float unknown_4c;
-    Vector unknown_50, unknown_60;
+    uint8_t unknown_20[0x20], runs, set_only_41, unknown_42[6], set_only_48, unknown_49[3];
+    float set_only_4c;
+    Vector set_only_50, set_only_60;
     static DeadZone* make();                       // nullptr without memory
-    DeadZone* construct(float unknown_00_, float unknown_04_);
+    DeadZone* construct(float set_only_00_, float set_only_04_);
     void reset();
 };
 static_assert(sizeof(DeadZone) == 0x70);
@@ -151,15 +151,15 @@ static_assert(sizeof(DeadZone) == 0x70);
 // Behind the hero, turned by the player.
 struct FollowCamera : CameraBehaviour {
     enum Flag : uint32_t { LooksElsewhere = 1, JumpsAtStart = 4, IsKept = 8, WaitsForLock = 0x10 };
-    enum Preset : uint32_t { Height, Distance, Angle, TurnSpeed, Unknown34 = 8, OtherHeight = 9, OtherDistance = 10 };
+    enum Preset : uint32_t { Height, Distance, Angle, TurnSpeed, SetOnly34 = 8, OtherHeight = 9, OtherDistance = 10 };
     uint32_t flags, from_preset;                   // 18: bits of Preset
-    float own_height, own_distance, own_angle, pitch, turn_speed, unknown_34, unknown_38;
+    float own_height, own_distance, own_angle, pitch, turn_speed, set_only_34, unknown_38;
     float farther, part_of_other;                  // 3c: metres; how much of the other height and distance of the preset counts
-    float unknown_44, unknown_48[2];
+    float set_only_44, unknown_48[2];
     Vector place;                                  // 50
     Matrix axes;
     Vector velocity, middle, wanted_middle;        // a0
-    float unknown_d0, radius, tilt, unknown_dc;
+    float set_only_d0, radius, tilt, unknown_dc;
     Vector kept_place, unknown_f0;                 // e0
     Matrix kept_axes;                              // 100
     Ptr<DeadZone> dead_zone;                       // 140
@@ -192,8 +192,8 @@ protected:
 static_assert(offsetof(FollowCamera, place) == 0x50 && offsetof(FollowCamera, velocity) == 0xa0 && offsetof(FollowCamera, dead_zone) == 0x140 && offsetof(FollowCamera, damper) == 0x150 && offsetof(FollowCamera, phantom) == 0x1c0 && sizeof(FollowCamera) == 0x1d0);
 // The hero and the one whom he has chosen are both in the picture.
 struct TargetCamera : FollowCamera {
-    uint32_t unknown_1d0[4], unknown_1e0;
-    float unknown_1e4;                             // 30
+    uint32_t unknown_1d0[4], set_only_1e0;
+    float set_only_1e4;                             // 30
     uint32_t unknown_1e8[6];
     TargetCamera* construct_target(GameCamera*);
     TargetCamera* release_target(uint32_t how);
@@ -201,7 +201,7 @@ struct TargetCamera : FollowCamera {
     void jump_there();
     void choose_place_for_both(float, Vector*, Matrix*, int16_t*), turn_to_target(float, Vector*, Matrix*, int16_t*), look_at_both(float, Vector*, Matrix*, int16_t*);
 };
-static_assert(offsetof(TargetCamera, unknown_1e4) == 0x1e4 && sizeof(TargetCamera) == 0x200);
+static_assert(offsetof(TargetCamera, set_only_1e4) == 0x1e4 && sizeof(TargetCamera) == 0x200);
 void update_in_steps(CameraBehaviour*, float, Vector*, Matrix*, int16_t*); // its virtual functions 6 to 9
 
 // The cameras of a flight: a place around Iceman and one that it looks at.
@@ -245,8 +245,8 @@ struct PathCamera : CameraBehaviour {
     uint32_t unknown_24[3];
     Vector right;                                  // 30: across the path
     float aside, unknown_44[3];                    // 40
-    float tilt, turn, unknown_58[2];               // 50: degrees, away from the direction to the second path
-    float look_up, look_aside, unknown_68[2];      // 60: degrees; what the player adds with the stick
+    float tilt, turn, set_only_58[2];               // 50: degrees, away from the direction to the second path
+    float look_up, look_aside, set_only_68[2];      // 60: degrees; what the player adds with the stick
     float speed, unknown_74[3];                    // 70
     Damper damper;                                 // 80
     Ptr<DeadZone> dead_zone;                       // d0
@@ -290,10 +290,10 @@ struct WolverineCamera : CameraBehaviour {
     Ptr<Hero> hero;                                // 18
     Ptr<PhysicsObject> phantom;
     Vector place, goal, look_at, target, wanted_target; // 20
-    Vector unknown_70, direction;                  // 70: direction: from there to the place
+    Vector set_only_70, direction;                  // 70: direction: from there to the place
     float length, speed;                           // 90: of the spring
     float turning, tilting, tilt, wanted_tilt, unknown_a8[2];
-    Vector gimbal, unknown_c0;                     // b0
+    Vector gimbal, set_only_c0;                     // b0
     uint32_t flags;                                // d0
     WolverineCamera* construct_for(GameCamera*, Hero*);
     x87 number(Number n) { return port::virtual_call<x87>(this, n); }

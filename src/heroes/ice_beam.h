@@ -27,7 +27,7 @@ struct IceBeam {
     void show(uint32_t on);
     void update(float seconds);
     void show_hit(uint32_t which, const Vector* place); // nullptr: ends
-    void leave_ice(const Vector* place, const Vector* unknown_1, const Vector* direction);
+    void leave_ice(const Vector* place, const Vector* normal, const Vector* direction);
     uint32_t is_way_free(const Vector* from, const Vector* to, Entity* target);
 };
 static_assert(offsetof(IceBeam, sphere) == 0x20 && offsetof(IceBeam, hit_shown) == 0x3c && offsetof(IceBeam, last_ice) == 0x60 && offsetof(IceBeam, victims) == 0x70);

@@ -326,7 +326,7 @@ void IceBeam::update(float seconds) {
         contacts->begin();
         contacts->table = kBeamContactsTable;
         Way* const way = &locals->way;
-        way->unknown_10[0] = way->unknown_10[1] = kTolerance;
+        way->most_overlap = way->start_distance = kTolerance;
         Vector *const start = &locals->start, *const start_of_ray = &locals->start_of_ray, *const place = &locals->place;
         put(start, *from);
         float done = 0;
@@ -373,7 +373,7 @@ void IceBeam::update(float seconds) {
                     *hit = {};
                     put(&hit->place, *place);
                     at(hit, 0x20) = guest::to_guest(p.other.get());
-                    put(&hit->unknown_30, p.normal);
+                    put(&hit->normal, p.normal);
                     hit->material = ~0u;
                     Damage* const damage = &locals->damage;
                     const float strength = float(hero->beam_factor() * float(BeamTuning::damage) * seconds);
@@ -383,7 +383,7 @@ void IceBeam::update(float seconds) {
                     AttackInfo* const attack = &locals->attack;
                     frame.next_call(0);
                     make_attack_info(attack);
-                    attack->unknown_4c = "iceman.icebeam"_id;
+                    attack->attack_name = "iceman.icebeam"_id;
                     put(&attack->place, *place);
                     put(&attack->normal, p.normal);
                     damage->attack = {guest::to_guest(attack)};

@@ -11,7 +11,7 @@ namespace xmn::heroes {
 using namespace original;
 namespace {
 using port::addr;
-constexpr uint32_t kMainLayer = 0xcc2d324, kInAir = 1; // the usual animation of falling
+constexpr uint32_t kInAir = 1; // the usual animation of falling
 constexpr uint8_t kToOnePlace = 0x32, kLands = 0xb;
 const float kNothing = 9.99999975e-06f, kLessThanNothing = -9.99999975e-06f, kShort = 0.200000003f, kPerDegree = 182.044449f, kSlow = 0.100000001f;
 constexpr Tuning<float> kSpringBlend{0x8c8250}, kFlightBlend{0x8c8268}, kHighJumpTime{0x8c7b10}, kVaultDamage{0x8c7bb8}, kTapSide{0x8c7984}, kTapUp{0x8c799c}, kWallAngle{0x8c7924}, kWallSide{0x8c7954}, kWallUp{0x8c796c},
@@ -105,8 +105,8 @@ uint32_t NightcrawlerCommands::attack(float seconds) {
     case JumpsFromWall: return reacts_to_hit() ? wall_jump() : 0;
     case JumpsFromSwing: return reacts_to_hit() ? swing_jump() : 0;
     case JumpsFromPole: return reacts_to_hit() ? pole_jump() : 0;
-    case Unknown8: return reacts_to_hit() ? vault() : 0;
-    case Unknown0b:
+    case VaultsEnemy: return reacts_to_hit() ? vault() : 0;
+    case AirBlow:
         if (!reacts_to_hit()) return 0;
         return phase <= 1 ? blow_in_air() : phase <= 3 ? relocation_blow(seconds) : 1;
     case IsHitInFight: return recoil_in_air();
@@ -127,7 +127,7 @@ uint32_t NightcrawlerCommands::fall_down() {
     if (phase == 1 && !finds_wall(hero.get())) advance(2);
     if (phase == 2 && !begins_climbing()) return 0;
     if (since[1] > 0 && lands_or_stops()) return 0;
-    const bool after_blow = before.at[0] == Attacking && before.at[1] == Unknown0b;
+    const bool after_blow = before.at[0] == Attacking && before.at[1] == AirBlow;
     if (!after_blow && begins_blow_in_air()) return 0;
     return ends_step();
 }
@@ -140,7 +140,7 @@ uint32_t NightcrawlerCommands::leave_wall() {
         hero->start_tail();
         set_mover_state(hero.get(), 0x1f);
         play(0x46, 0.1f, 1);
-        if (const uint32_t target = port::virtual_call<uint32_t>(hero.get(), 51)) unknown_4cc010(hero->mover.get(), target, 1);
+        if (const uint32_t target = port::virtual_call<uint32_t>(hero.get(), 51)) face_entity(hero->mover.get(), target, 1);
         advance(3);
     }
     if (parts[0] < 2 && !finds_wall(hero.get())) advance(3);
@@ -148,11 +148,11 @@ uint32_t NightcrawlerCommands::leave_wall() {
     if (since[1] > 0 && lands_or_stops()) return 0;
     const StackObject<Vector> direction;
     if (phase != 3 && keep_direction(wants_punch(direction.get()), direction.get())) {
-        change(1, Unknown0b, kPunches + 1u);
+        change(1, AirBlow, kPunches + 1u);
         return 0;
     }
     if (phase == 1 && keep_direction(wants_kick(direction.get()), direction.get())) {
-        change(1, Unknown0b, kKicks + 1u);
+        change(1, AirBlow, kKicks + 1u);
         return 0;
     }
     if (wants_relocation(direction.get()) && teleport(direction.get(), Beside, 0)) return 0;
@@ -183,7 +183,7 @@ uint32_t NightcrawlerCommands::jump() {
         advance(2);
     }
     if (finds_vault()) {
-        change(1, Unknown8);
+        change(1, VaultsEnemy);
         return 0;
     }
     if (begins_blow_in_air()) result = 0;          // and yet it goes on
@@ -266,7 +266,7 @@ uint32_t NightcrawlerCommands::wall_jump() {
             change(0, Climbing, RunsOnWall, 1);
             return 0;
         }
-        if (unknown_58b580(this)) {
+        if (stick_points_off_wall(this)) {
             change(0, Climbing, JumpsOffWall);
             return 0;
         }
@@ -325,7 +325,7 @@ uint32_t NightcrawlerCommands::swing_jump() {
 uint32_t NightcrawlerCommands::vault() {
     constexpr uint32_t kReaction = 0x5a6a14;       // name
     Mover* const m = hero->mover.get();
-    const auto victim_now = [&] { return hero->unknown_f80->slot<Entity*>(17, 0u); };
+    const auto victim_now = [&] { return hero->vault_choice->slot<Entity*>(17, 0u); };
     if (phase > 2) return 1;
     if (!phase) {
         Entity* const victim = victim_now();
@@ -348,7 +348,7 @@ uint32_t NightcrawlerCommands::vault() {
         const StackObject<AttackInfo> attack;
         make_attack_info(attack.get());
         damage->attack = {guest::to_guest(attack.get())};
-        attack->unknown_4c = behind ? 0x03d5722bu : "nightcrawler.vault.front"_id;
+        attack->attack_name = behind ? 0x03d5722bu : "nightcrawler.vault.front"_id;
         attack->reaction = kReaction;
         port::virtual_call<void>(&at<uint8_t>(victim, 0x70), 0, damage.get(), 0u);
         hero->stop_tail();
@@ -369,7 +369,7 @@ uint32_t NightcrawlerCommands::vault() {
     } else {
         if (!reacts_to_hit()) return 0;
         if (finds_vault()) {
-            change(1, Unknown8);
+            change(1, VaultsEnemy);
             return 0;
         }
         if (!(since[1] < kShort) && !begins_climbing()) return 0;
@@ -429,7 +429,7 @@ uint32_t NightcrawlerCommands::be_knocked_down() {
             const StackObject<Vector> direction;
             put(direction.get(), {-from.x, 0, -from.z, 0});
             original::face(m, direction.get());
-        } else if (at(m, 0x334)) unknown_4cc010(m, at(m, 0x334), 1);
+        } else if (at(m, 0x334)) face_entity(m, at(m, 0x334), 1);
         hero->take_health(at<float>(m, 0x330));
         set_mover_state(hero.get(), 0x1f);
         play(0x4f, 0.1f, 0, true);
@@ -465,7 +465,7 @@ uint32_t NightcrawlerCommands::be_knocked_down() {
             if (begins_climbing()) falls_or_stands();
             return 0;
         }
-        if (unknown_4eb3a0(hero.get(), 1.70000005f)) {
+        if (may_step(hero.get(), 1.70000005f)) {
             change(0, 2);
             return 0;
         }
@@ -481,7 +481,7 @@ uint32_t NightcrawlerCommands::be_knocked_down() {
 uint32_t NightcrawlerCommands::blow_in_air() {
     Mover* const m = hero->mover.get();
     MeleeCombo& combo = *hero->combo;
-    TargetChoice& near = *hero->unknown_f7c;
+    TargetChoice& near = *hero->near_choice;
     if (parts[0] > 3) return 1;
     const StackObject<BlowQuery> query;            // the choice of targets still asks it later
     const StackObject<Vector> direction;
@@ -492,7 +492,7 @@ uint32_t NightcrawlerCommands::blow_in_air() {
         make_blow_query(query.get());
         query->hero = keep<Hero>(hero.get());
         query->one = 1;
-        query->what = combo.unknown_08_of_step();
+        query->what = combo.choice_of_step();
         look_for_targets(hero.get(), nullptr, guest::to_guest(query.get()), kJumpReach);
     };
     // 0: the one that he had already cannot be reached any more.
@@ -508,7 +508,7 @@ uint32_t NightcrawlerCommands::blow_in_air() {
         port::garbage(combo.wanted_10, sizeof combo.wanted_10); // he does not say a direction
         combo.go_on(&*series, wanted, nullptr);
         looks();
-        if (const uint32_t target = chooses()) unknown_4cc010(m, target, 1);
+        if (const uint32_t target = chooses()) face_entity(m, target, 1);
         advance(3);
     }
     if (parts[0] < 2) {
@@ -518,7 +518,7 @@ uint32_t NightcrawlerCommands::blow_in_air() {
         return 1;
     }
     if (parts[0] == 2 && !combo.step && stands(m)) {
-        hero->forget_unknown_534();
+        hero->forget_limbs();
         play(phase ? 0x7c : 0x78, 0.1f, 0, true);
         advance(3);
     }
@@ -539,7 +539,7 @@ uint32_t NightcrawlerCommands::blow_in_air() {
             if (*series == MeleeCombo::AirPunch && teleport(d, Above, 0)) return 0;
             if (*series == MeleeCombo::AirKick && teleport(d, FarAbove, 0)) return 0;
         }
-        if (target) unknown_4cc010(m, target, 1);
+        if (target) face_entity(m, target, 1);
         else face_direction(hero.get(), d, 0);
         combo.go_on(&*series, wanted, nullptr);
         looks();
@@ -552,7 +552,7 @@ uint32_t NightcrawlerCommands::blow_in_air() {
         return 0;
     }
     look_for_targets(hero.get(), nullptr, 0, kJumpReach);
-    if (const uint32_t target = chooses()) unknown_4cc010(m, target, 1);
+    if (const uint32_t target = chooses()) face_entity(m, target, 1);
     return 1;
 }
 // After he has appeared next to an enemy. Phase 2: punches, 3: kicks. `climbing` keeps the height of the last step and the lowest one.
@@ -591,11 +591,11 @@ uint32_t NightcrawlerCommands::relocation_blow(float seconds) {
             speed(hero->mover.get()) = velocity->y;
         }
         combo.go_on(&*series, reinterpret_cast<uint32_t*>(query.get()), nullptr);
-        if (const uint32_t target = port::virtual_call<uint32_t>(hero.get(), 51)) unknown_4cc010(hero->mover.get(), target, 1);
+        if (const uint32_t target = port::virtual_call<uint32_t>(hero.get(), 51)) face_entity(hero->mover.get(), target, 1);
         make_blow_query(query.get());
         query->hero = keep<Hero>(hero.get());
         query->one = 1;
-        query->what = combo.unknown_08_of_step();
+        query->what = combo.choice_of_step();
         *d = g_direction_before;
         look_for_targets(hero.get(), d, guest::to_guest(query.get()), kGroundReach);
         advance(3);

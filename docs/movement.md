@@ -31,7 +31,7 @@ He goes straight until he reaches a plane. Up to four planes can stop him at onc
 - `move_planes` adds three products in one order for the first of each four contacts and in another for the rest. The last digits depend on it.
 - `remove_listener` with an unknown listener writes in front of the list, as the original does.
 
-## Poses of ragdolls (`poses.cpp`)
+## Poses of ragdolls (`src/zge/poses.cpp`)
 The model has more bones than the ragdoll has bodies. `find_pairs` connects both skeletons once, by names. A bone without a partner that lies
 between two bones with partners belongs to a chain; the others are unpaired. `map_pose` then works from the root:
 

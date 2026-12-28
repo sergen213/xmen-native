@@ -6,11 +6,11 @@
 
 namespace xmn::zge {
 struct Zone {                                           // a room of the level
-    enum Flag : uint16_t { Closed = 2, WithPlanes = 8 }; // Closed: nothing is seen through it
+    enum Flag : uint16_t { NeverLeftOut = 2, WithPlanes = 8, AlwaysLeftOut = 0x10 };
     uint32_t name;                                      // hash
-    uint32_t seen[2];                                   // the numbers of the last looks into it, see kLook
-    uint16_t flags, neighbour_count;
-    Ptr<Ptr<Zone>> neighbours;
+    uint32_t left_out[2];                               // by look_index(): the number of the last look that left it out, see is_left_out()
+    uint16_t flags, unseen_count;
+    Ptr<Ptr<Zone>> unseen;                              // the zones that are left out while the camera is in this one
     Ptr<const float> box;                               // low x, y, z, high x, y, z
     uint32_t unknown_18[2];
     Quaternion planes[6];                               // the inside is where x * a + y * b + z * c + w is not below 0
@@ -22,8 +22,10 @@ struct Sector : Box {
     Vector middle;                                      // w: half of the diagonal
     Ptr<PointerArray> objects, lights, unknown_38;      // made at the first use
     Ptr<Zone> zone;
+    uint32_t drawn[2];                                  // by look_index(): LevelGrid::frame when its third list was drawn last
+    uint32_t unknown_48[6];
 };
-static_assert(sizeof(Sector) == 0x40);
+static_assert(sizeof(Sector) == 0x60); // offsetof is not for a struct with a base: middle, three lists and zone end at +40
 struct LevelGrid {
     Vector size, inverse;                               // of a sector
     Vector low, high;
@@ -53,8 +55,10 @@ void put_into_sectors(GraphicObject*, uint32_t add, const SectorRange*);
 void put_into_sectors(GraphicObject*, uint32_t add);    // but not the marks that only the game needs, and nothing that fills the level
 
 Zone* zone_of(const Box*, const Zone* usual);           // that holds the whole box; usual: it, or one that is seen as it is
-Zone* look_from(Zone* before, const Vector* place, uint32_t look); // marks the zones that are seen from there; the zone of the place
-void open_zone(Zone*, uint32_t open, const Vector* place);
+Zone* look_from(Zone* before, const Vector* place, uint32_t look); // marks the zones that are left out from there; the zone of the place
+void set_zone_left_out(Zone*, uint32_t left_out, const Vector* place); // 0: it stays in every picture
+uint32_t look_index();                                  // of the picture that is being drawn: 0 of the current camera, 1 of another
+bool is_left_out(const Zone*);                          // of that picture
 int is_inside(const Quaternion* planes, const Vector*);
 int is_inside(const Quaternion* planes, const Box*);
 } // namespace xmn::zge

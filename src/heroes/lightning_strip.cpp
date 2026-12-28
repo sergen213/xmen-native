@@ -20,7 +20,7 @@ void free_lightning_strip(LightningStrip* s) {
     *reinterpret_cast<zge::AnyPtr*>(s) = lightning_strips->unused;
     lightning_strips->unused = {guest::to_guest(s)};
 }
-LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint32_t unknown_3, uint32_t unknown_4, uint32_t repeats, uint32_t unknown_6, uint32_t unknown_7, float spread_, uint32_t unknown_9) {
+LightningStrip* LightningStrip::create(uint16_t count_, uint32_t texture, uint32_t columns, uint32_t rows, uint32_t repeats, uint32_t passes, uint32_t turns, float spread_, uint32_t vertex_pool) {
     struct Size { Ptr<zge::ClassPool> pool; uint32_t most; };
     constexpr uint32_t kSizes = 3;
     count = count_;
@@ -37,7 +37,7 @@ LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint
     zge::fill_bytes(steps.get(), 0, count * (sizeof(Step) + sizeof(StripPoint)));
     spread = spread_;
     choose_steps();
-    if (SpriteStrip* const s = new_sprite_strip()) strip = keep(s->create(count, SpriteStrip::Tiled, 2, unknown_6, unknown_7, unknown_3, unknown_4, 1, unknown_2, 1, guest::ptr<VertexPool>(unknown_9)));
+    if (SpriteStrip* const s = new_sprite_strip()) strip = keep(s->create(count, SpriteStrip::Tiled, 2, passes, turns, columns, rows, 1, texture, 1, guest::ptr<VertexPool>(vertex_pool)));
     const StackObject<SpriteSource> source;        // the original sets nothing but the repeats
     source->repeats = repeats;
     strip->set_source(source.get(), points.get(), count, 0, 0);
@@ -45,7 +45,7 @@ LightningStrip* LightningStrip::create(uint16_t count_, uint32_t unknown_2, uint
     strip->choose_pictures();
     width = 0.0299999993f;
     from = to = {};
-    wide_now = high_now = length = unknown_ac = 0;
+    wide_now = high_now = length = set_only_ac = 0;
     wide = high = 1;
     faded_ends = 0;
     flags = 0;

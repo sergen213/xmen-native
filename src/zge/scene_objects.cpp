@@ -2,6 +2,7 @@
 #include "zge/scene_objects.h"
 #include "zge/camera.h"
 #include "zge/graphic_object.h"
+#include "zge/level_grid.h"
 #include "zge/material.h"
 #include "zge/object_lights.h"
 #include "zge/original.h"
@@ -15,7 +16,7 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr addr kView = 0x4bdf404, kMaskFlags = 0x49c537a, kPictureNeeds = 0x49c5379;
+constexpr addr kMaskFlags = 0x49c537a, kPictureNeeds = 0x49c5379;
 constexpr addr kSorted = 0x4a73d70, kSortedCount = 0x4aaf528, kSortedKinds = 0x4a568b0, kSortedKindsCount = 0x4aaf52c, kNeverRead = 0x85d220;
 enum : uint32_t { StencilEnable = 52, StencilFail, StencilDepthFail, StencilPass, StencilFunction, StencilReference, StencilMask, SlopeBias = 175, DepthBias = 195 };
 enum ObjectBits : uint32_t { ShowsSkins = 8, First = 0x4000, WithoutLights = 0x200000 }; // GraphicObject::draw_flags
@@ -65,7 +66,7 @@ template <class Wanted, class Alpha, class Draw> void draw_groups(GraphicObject*
 }
 } // namespace
 
-ObjectView& view_of(GraphicObject* o) { return ref<ObjectView>(guest::to_guest(o) + 0x130 + ref<uint32_t>(kView) * uint32_t(sizeof(ObjectView))); }
+ObjectView& view_of(GraphicObject* o) { return o->views[look_index()]; }
 Material* material_of(const MaterialSet* set, const DrawGroup* g) { return ref<Ptr<Material>>(guest::to_guest(set) + sizeof(MaterialSet) + g->material * 4).get(); }
 
 void start_mask() {
@@ -249,7 +250,7 @@ void draw_waving_object(GraphicObject* o) {
     const ObjectView& view = view_of(o);
     const Mesh* const mesh = view.mesh.get();
     Drawable* const d = ptr<Drawable>(mesh->drawable);
-    const float distance = view.distance;
+    const float distance = view.place.z;
     if (std::string_view(o->text) == "AnimObj_heatHaze") { // it is white, whatever its file says
         d->lock();
         for (uint32_t i = 0; i < mesh->vertices; ++i) std::memset(ptr<uint8_t>(d->vertex_memory) + d->stride * i + 0x18, 0xff, 3);

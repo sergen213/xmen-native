@@ -49,8 +49,8 @@ PathCamera* PathCamera::construct_path(GameCamera* c, zge::Path* path_, zge::Pat
     at = aside = 0;
     damper.start();
     put(&right, {1, 0, 0, 0});
-    tilt = turn = unknown_58[0] = unknown_58[1] = 0;
-    look_up = look_aside = unknown_68[0] = unknown_68[1] = 0;
+    tilt = turn = set_only_58[0] = set_only_58[1] = 0;
+    look_up = look_aside = set_only_68[0] = set_only_68[1] = 0;
     flags = 0;
     dead_zone = {};
     if (!zge::flag_property(guest::to_guest(zge::settings_of_path(path_)), kBytes, kStaysOnHero)) dead_zone = keep(DeadZone::make());
@@ -79,7 +79,7 @@ void PathCamera::begin_path() {
     Hero* const h = camera->hero();
     if (!h) return;
     Commands& c = *h->commands;
-    c.flags |= Commands::Unknown10;
+    c.flags |= Commands::KeepsStickMeaning;
     c.camera_angle = int16_t(whole(zge::arc_tangent(c.move_stick[1], c.move_stick[0]) * kPerRadian));
 }
 uint8_t PathCamera::read_wanted_middle(float seconds, GameCamera* c, Vector* to) {

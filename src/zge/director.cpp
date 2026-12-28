@@ -103,10 +103,6 @@ Jitter jitter(const ScriptObject& o) {
 Vector sum(const Vector& a, const Vector& b) { return {a.x + b.x, a.y + b.y, a.z + b.z, 0}; }
 constexpr Matrix kIdentity = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
 constexpr Quaternion kNoTurn = {0, 0, 0, 1};
-Vector transform(const Matrix& m, const Vector& v) {
-    const auto one = [&](float Vector::*c) { return (m.row[0].*c * v.x + m.row[1].*c * v.y) + (m.row[2].*c * v.z + m.row[3].*c); };
-    return {one(&Vector::x), one(&Vector::y), one(&Vector::z), one(&Vector::w)};
-}
 SceneObject* relative_of(const Director* d, const ScriptObject& o) { return d->objects.get()[o.relative->index].get(); }
 ModelPart* part_of(SceneObject* o, uint32_t name) {     // name 0: the first one. 0: not a model, or no such part
     if (o->kind() != SceneObject::Model) return nullptr;

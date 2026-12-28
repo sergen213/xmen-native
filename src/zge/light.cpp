@@ -52,7 +52,7 @@ int start_lights() {
     ref<Ptr<Pool>>(original::kLightPool) = ptr_to(create_pool(sizeof(Light), 8, 0, 0, 0));
     first_light() = last_light() = {};
     ref<uint32_t>(original::kLightCount) = 0;
-    add_chunk_handler(chunk_id("ZLIT"), original::kReadSpotLight);
+    add_chunk_handler(chunk_id("ZLIT"), original::kReadInnerChunk);
     add_chunk_handler(chunk_id("LITH"), original::kNothing);
     add_chunk_handler(chunk_id("LITO"), original::kReadLight);
     ref<uint32_t>(original::kUnknownLight) = 0;

@@ -191,6 +191,7 @@ QWidget* make_display_page(Context& context) {
 
     auto* comfort = new Card(P::tr("Comfort"));
     comfort->add_row(P::tr("Subtitles"), {}, bind_choice<Subtitles>(context, &Settings::subtitles, {{P::tr("As set in the game"), Subtitles::Game}, {P::tr("Always on"), Subtitles::On}, {P::tr("Always off"), Subtitles::Off}}));
+    comfort->add_row(P::tr("Films in the language of the game"), P::tr("French, Spanish and Italian voices are in the films, but the original always plays the English ones."), bind_toggle(context, &Settings::localized_films));
     comfort->add_row(P::tr("Camera shake"), {}, bind_slider(context, &Settings::screen_shake, 0, 100, 10));
     comfort->add_row(P::tr("Reduce flashing"), P::tr("Softens sudden changes of brightness. It cannot remove every flash."), bind_toggle(context, &Settings::reduced_flashing));
     page->body->addWidget(comfort);

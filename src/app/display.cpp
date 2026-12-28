@@ -236,7 +236,7 @@ bool Display::shortcut(const SDL_Event& e) {
         const bool full = SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN;
         if (!SDL_SetWindowFullscreen(window_, !full)) log::warn(log::Cat::App, "{}", SDL_GetError());
     } else if (key == SDL_SCANCODE_F10) renderer_->toggle_overlay();
-    else if (key == SDL_SCANCODE_F12) screenshot();
+    else if (key == SDL_SCANCODE_F12 || key == SDL_SCANCODE_PRINTSCREEN) screenshot(); // the game has a function of its own behind Print Screen
     else return false;
     shortcut_key_ = key;
     return true;

@@ -21,7 +21,7 @@ static_assert(sizeof(ParticleEffect) == 0x10);
 struct WallPicture {                               // a flat picture on a wall
     uint8_t turned, unknown_01[3];                 // at random
     float seconds, fades_in, fades_out, size, scatter; // seconds: 0 is for ever; scatter: 0 to 1
-    uint32_t material, unknown_1c;
+    uint32_t material, taken_over;
     Vector place, direction;                       // 20
     uint8_t color[4], unknown_44[0xc];             // 40
 };
@@ -44,7 +44,7 @@ struct IceBoulder : Destructible {                 // xmenDestructible... of the
     uint8_t unknown_4c0[0x524 - 0x4c0];
     uint32_t listener_argument;                    // 524
     uint32_t state;                                // low bits: Fixed, Appears, Arms; above them what it shall become
-    uint32_t unknown_52c;
+    uint32_t set_only_52c;
     Vector scale;                                  // 530
     enum State : uint32_t { Still = 3, Appears = 4, Arms = 8, Request = 0x10 };
     IceBoulder* construct_boulder(uint32_t name, uint32_t);

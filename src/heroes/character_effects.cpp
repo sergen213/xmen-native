@@ -42,10 +42,10 @@ CharacterEffects* effects_of(const Hero* f) { return guest::ref<Ptr<CharacterEff
 PictureRequest* PictureRequest::begin() {
     table = kPictureRequestTable;
     place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
-    unknown_80 = name = unknown_8c = 0;
+    always_0_at_80 = name = definition = 0;
     holder = {};
-    zge::create(&unknown_20);
-    unknown_20.key = 0;
+    zge::create(&entry);
+    entry.key = 0;
     flags = Usual;
     return this;
 }
@@ -53,7 +53,7 @@ PictureRequest* request_picture(PictureRequest* r, uint32_t name, uint32_t model
     r->table = kPictureRequestTable;
     r->place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
     r->name = name;
-    r->unknown_8c = 0;
+    r->definition = 0;
     r->holder = {};
     if (uint32_t* const holder = model ? take_holder() : nullptr) {
         make_holder(holder, model, 0, 0);
@@ -61,8 +61,8 @@ PictureRequest* request_picture(PictureRequest* r, uint32_t name, uint32_t model
         holder[7] = model;
         r->holder = keep(holder);
     }
-    r->unknown_80 = 0;
-    zge::create(&r->unknown_20);
+    r->always_0_at_80 = 0;
+    zge::create(&r->entry);
     r->flags = Usual;
     return r;
 }
@@ -104,13 +104,13 @@ CharacterEffects* CharacterEffects::create(uint32_t name, const char* file) {
     add_library(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get(), scope, kNoText);
     if (const void* const scene = zge::find_library_script(scope, "CharacterFX"_id)) {
         Director* const made = new_free_director(scene);
-        made->unknown_3c = 0;
+        made->is_kept = 0;
         made->start();
     }
     zge::insert(&*character_effects, this);
-    unknown_20 = 0;
+    set_only_20 = 0;
     *events_being_read = {};
-    unknown_2c = 0;
+    playing = 0;
     return this;
 }
 void CharacterEffects::destroy() {

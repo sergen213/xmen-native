@@ -180,7 +180,7 @@ void TeleportList::choose() {
     const StackObject<NearestHit> hit;
     hit->begin(NearestHit::kWall);
     const StackObject<Ray> ray;
-    ray->unknown_20[0] = 0;
+    ray->filters[0] = 0;
     ray->filter = 0xf;
     ray->from = {mine.x, float(x87(mine.y) - float(eye_height)), mine.z, 0};
     ray->to = {best->place.x, best->place.y, best->place.z, 0};
@@ -189,15 +189,15 @@ void TeleportList::choose() {
     chosen = keep(best);
     set(&chosen_place, best->place);
     // Meant to be the square of a distance to him; but of his place only the height is set, the other two are what lay on the stack.
-    unknown_e0 = port::undefined_number();
-    port::garbage(&unknown_e0, 4);
+    unset_height = port::undefined_number();
+    port::garbage(&unset_height, 4);
 }
 TeleportList* TeleportList::construct_for(Nightcrawler* n) {
     construct(kTeleportListTable);
     locked &= ~1u;
     hero = keep(n);
     chosen = {};
-    unknown_b0 = 0;
+    set_only_b0 = 0;
     guest::ref<uint32_t>(kEdgeListener) = add_level_listener(1, kLevelChanged, this, 0x3f, kTeleportFile, 0x3f);
     void* const room = zge::operator_new(0x124);
     tree = keep(room ? construct_tree(room) : nullptr);

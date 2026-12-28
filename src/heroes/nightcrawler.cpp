@@ -39,7 +39,7 @@ bool NightcrawlerCommands::hangs_hidden() {
     return current == Climbing && (action == 0xf || action == 0x10 || action == 0x16);
 }
 uint32_t NightcrawlerCommands::teleports() { return current == Moving && action == 0xc && phase == 2; }
-uint32_t NightcrawlerCommands::unknown_64() { return current == Moving ? action == 0xe : current == Attacking && (action == 0xc || action == 0xd); }
+uint32_t NightcrawlerCommands::is_being_hit() { return current == Moving ? action == 0xe : current == Attacking && (action == 0xc || action == 0xd); }
 uint32_t NightcrawlerCommands::recoils(uint32_t, uint32_t) {
     if (!(since_attacked < ShadowTuning::attack_pause) || current == kDying) return 0;
     if (current == Attacking && action == 0xb && phase <= 1) return hero->combo->step < 2;
@@ -61,24 +61,24 @@ void Nightcrawler::start_tail() {
     tail_state = zge::Cloth::Starts;
 }
 void Nightcrawler::restart_tail() { restart_cloth(tail.get(), &tail_state); }
-void Nightcrawler::stop_unknown_fa8() {
-    if (unknown_fa8 && unknown_f60) unknown_f60 = zge::Cloth::Off;
+void Nightcrawler::stop_coat() {
+    if (coat && coat_state) coat_state = zge::Cloth::Off;
 }
-void Nightcrawler::restart_unknown_fa8() {
-    if (!unknown_fa8 || unknown_f60 != zge::Cloth::Starts) return;
-    zge::Cloth* const coat = unknown_fa8.get();
+void Nightcrawler::restart_coat() {
+    if (!coat || coat_state != zge::Cloth::Starts) return;
+    zge::Cloth* const cloth = coat.get();
     const port::Temporary<Quaternion> straight;
     original::identity(&*straight);
-    for (zge::ClothBone* bone = coat->bones.get(); bone; bone = bone->next.get()) original::set_turn(bone->pose.value, &*straight);
-    const uint32_t skeleton = coat->object.value;
+    for (zge::ClothBone* bone = cloth->bones.get(); bone; bone = bone->next.get()) original::set_turn(bone->pose.value, &*straight);
+    const uint32_t skeleton = cloth->object.value;
     original::mark_changed(skeleton);
     original::update_places(skeleton);
-    for (zge::ClothHull* h = coat->hulls.get(); h; h = h->next.get())
-        for (zge::ClothPlane* plane = h->planes.get(); plane; plane = plane->next.get()) zge::place_cloth_plane(coat, plane);
-    unknown_f60 = zge::Cloth::Starts;
+    for (zge::ClothHull* h = cloth->hulls.get(); h; h = h->next.get())
+        for (zge::ClothPlane* plane = h->planes.get(); plane; plane = plane->next.get()) zge::place_cloth_plane(cloth, plane);
+    coat_state = zge::Cloth::Starts;
     original::update_places(skeleton);
-    zge::settle_cloth(unknown_fa8.get());
-    unknown_f60 = zge::Cloth::On;
+    zge::settle_cloth(coat.get());
+    coat_state = zge::Cloth::On;
 }
 // Every point is pulled to its bone. Afterwards the tail moves only as far as `tail_freedom` allows.
 void Nightcrawler::update_tail(float seconds) {
@@ -166,9 +166,9 @@ void Nightcrawler::update_clothes(float seconds, zge::Cloth* cloth, uint32_t* st
 }
 
 // ---- teleporting ---------------------------------------------------------------------------------------------------------------
-void Nightcrawler::vanish(uint32_t how, uint32_t unknown_1) {
+void Nightcrawler::vanish(uint32_t how, uint32_t kind) {
     Frame::plain(4).next_call(4);
-    heroes::vanish(this, unknown_1, 1, how);
+    heroes::vanish(this, kind, 1, how);
     original::set_drawing(original::model_of(this), 0);
     shadow_flags |= Vanished;
 }
@@ -183,9 +183,9 @@ void* Nightcrawler::teleport_target() {
     return chosen ? guest::ref<Ptr<uint8_t>>(chosen + 0xc).get() : nullptr;
 }
 void Nightcrawler::end_teleport_picture() {
-    if (unknown_f64) {
-        zge::operator_delete(unknown_f64.get());
-        unknown_f64 = {};
+    if (picture_request) {
+        zge::operator_delete(picture_request.get());
+        picture_request = {};
     }
     destroy_teleport_smoke();
     if (!teleport_picture) return;
@@ -213,7 +213,7 @@ void Nightcrawler::play_scene(uint32_t name) {
     const void* const definition = original::find_director(name);
     if (!definition) return;
     Director* const d = new_free_director(definition);
-    d->unknown_3c = 0;
+    d->is_kept = 0;
     d->model = model();
     d->start();
 }
@@ -252,13 +252,13 @@ void Nightcrawler::show_mood() {
     mood = now;
 }
 void Nightcrawler::show_hint(bool can_teleport) {
-    constexpr uint32_t kUnknown2 = 2, kHide = 0xb;
+    constexpr uint32_t kButtonHint = 2, kHide = 0xb;
     port::Temporary<uint32_t> shown;
     const bool any = original::shown_hint(hint_panel(), &*shown);
     const NightcrawlerCommands* const c = controls();
     if (c->current == 0 && c->action == 0x12) return;
     uint32_t hint = 0;
-    if (unknown_fc6 && c->near_target) hint = kUnknown2;
+    if (hint_zones && c->near_target) hint = kButtonHint;
     else if (mood == Seen && can_teleport) {
         const float now = float(health.current());
         if (now / health.maximum() < kHalf) hint = kHide;
@@ -273,7 +273,7 @@ void Nightcrawler::reset_attacks() {
 }
 void Nightcrawler::award(Fighter* victim, float damage) {
     uint32_t points = points_of_class(rank_of(damage));
-    if (victim->health.current() <= 0) points += points_of(victim->unknown_4d0->name);
+    if (victim->health.current() <= 0) points += points_of(victim->definition->name);
     original::add_points(original::kScore, points);
 }
 void Nightcrawler::set_punch_radius(float radius) { punch_shape->radius = radius; }
@@ -307,7 +307,7 @@ uint32_t Nightcrawler::take_damage(const Damage* damage) {
         const auto none = [](float a, float b) { return zge::absolute(float(x87(a) - b)) < kNothing; };
         const Vector& o = *original::origin;
         const bool first = none(blow.direction.x, o.x) && none(blow.direction.y, o.y) && none(blow.direction.z, o.z);
-        add(blow.direction, first ? hit->unknown_30 : hit->direction);
+        add(blow.direction, first ? hit->normal : hit->direction);
     } else if (const Vector* const at = position()) add(blow.place, *at);
     blow.attacker = guest::to_guest(damage->attacker.get());
     blow.kind = uint8_t(damage->kind);
@@ -321,22 +321,22 @@ void Nightcrawler::make_commands() {
     void* const room = zge::operator_new(0x7c0);
     commands = keep(room ? original::make_nightcrawler_commands(room, this) : nullptr);
 }
-void Nightcrawler::pair_bones() { unknown_cfc = original::pair_bones(model(), original::kHairBones); }
-uint32_t Nightcrawler::unknown_66() {
+void Nightcrawler::pair_bones() { bone_pairs = original::pair_bones(model(), original::kHairBones); }
+uint32_t Nightcrawler::is_striking() {
     const NightcrawlerCommands* const c = controls();
     return c->current == 0 ? c->action == 0xc : c->current == NightcrawlerCommands::Attacking && c->action == 0xb;
 }
-uint32_t Nightcrawler::unknown_58() {
-    constexpr uint32_t kUnknownState = 0xf;
-    if (mover->state != kUnknownState) return 0;
+uint32_t Nightcrawler::body_he_climbs() {
+    constexpr uint32_t kVerticalPole = 0xf;
+    if (mover->state != kVerticalPole) return 0;
     const uint32_t object = guest::ref<uint32_t>(guest::to_guest(mover.get()) + 0x460);
     if (!object) return 0;
-    const port::addr found = original::unknown_457550(object);
+    const port::addr found = original::body_of_node(object);
     return found ? guest::ref<uint32_t>(found + 0x14) : 0;
 }
-uint32_t Nightcrawler::play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t unknown_4, uint32_t unknown_5, uint32_t layer, float skip) {
-    if (!Hero::play_animation(animation, blend, mode | 4, unknown_4, unknown_5, layer, skip)) return 0;
-    if (unknown_5 == unknown_cd0) original::start_root_motion(this, animation, unknown_5);
+uint32_t Nightcrawler::play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t stepped, uint32_t context, uint32_t layer, float skip) {
+    if (!Hero::play_animation(animation, blend, mode | 4, stepped, context, layer, skip)) return 0;
+    if (context == root_motion) original::start_root_motion(this, animation, context);
     return 1;
 }
 
@@ -348,8 +348,8 @@ void Nightcrawler::create_parts() {
     };
     target = keep(make(0xf0, [&](void* r) { return reinterpret_cast<Target*>(static_cast<TeleportList*>(r)->construct_for(this)); }));
     vault_targets = keep(make(0xa0, [&](void* r) { return reinterpret_cast<List*>(static_cast<AttackList*>(r)->construct_for(this)); }));
-    unknown_f80 = keep(make(0x70, [&](void* r) { return static_cast<TargetChoice*>(r)->construct(); }));
-    unknown_f7c = keep(make(0x80, [&](void* r) { return static_cast<TargetChoice*>(r)->construct_for(this); }));
+    vault_choice = keep(make(0x70, [&](void* r) { return static_cast<TargetChoice*>(r)->construct(); }));
+    near_choice = keep(make(0x80, [&](void* r) { return static_cast<TargetChoice*>(r)->construct_for(this); }));
     target_pictures = keep(make(0x14, [&](void* r) { return static_cast<TargetPictures*>(r)->construct(this); }));
     Frame::aligned(0x30).inside(0, [] { make_edges(); }); // the frame of receive_message
     make_grab_targets();
@@ -361,7 +361,7 @@ void Nightcrawler::reset_parts() {
     original::load_voice(&*silence, kSilence, 0, 1);
     original::set_voice(guest::to_guest(this) + 0x50, &*silence);
     original::set_voice(guest::to_guest(this) + 0x58, &*silence);
-    tail_state = unknown_f60 = zge::Cloth::Starts;
+    tail_state = coat_state = zge::Cloth::Starts;
     set_health(float(health.maximum()));
     original::show_health(1, 100, 0, 0, 0);
     set_light(this, 1, 1, 1);
@@ -372,12 +372,12 @@ void Nightcrawler::reset_parts() {
 // The animation tells when a fist or foot is out. It whistles then, or when it has met nobody.
 void Nightcrawler::swing(const port::addr* event) {
     if (!event) {
-        if (!(unknown_538 & 1)) {
-            unknown_538 |= 0x3f;
+        if (!(swinging_limbs & 1)) {
+            swinging_limbs |= 0x3f;
             shadow_flags &= ~HitSomething;
             return;
         }
-        unknown_538 = 0;
+        swinging_limbs = 0;
         if (shadow_flags & HitSomething) return;
         const StackVector still{Vector{}};
         play_sound(combo->now, position(), still.get(), 0, 0, nullptr, 2);
@@ -386,23 +386,23 @@ void Nightcrawler::swing(const port::addr* event) {
     const uint32_t number = *original::field(event[1], 0x54674, 0);
     const uint32_t limb = limb_of_event(number);
     if (!is_start_event(number)) {
-        unknown_538 &= ~(1u << (limb & 31));
+        swinging_limbs &= ~(1u << (limb & 31));
         return;
     }
-    unknown_538 |= 1u << (limb & 31);
+    swinging_limbs |= 1u << (limb & 31);
     original::play_voice(guest::ptr<Voice>(guest::to_guest(sounds) + 0x14), guest::to_guest(position()), 0, 0, 1);
 }
 uint32_t Nightcrawler::receive_message(uint32_t message, const port::addr* arguments) {
-    constexpr uint32_t kCreate = 1, kUnknownNo = 0x17b87a9, kIsTeleportingTo = 0x17b87ad, kUnknownYes = 0x17b87c4, kLeavesHealingShadow = 0x4a014e5, kEntersHealingShadow = 0x844e5a5;
+    constexpr uint32_t kCreate = 1, kAnswersNo = 0x17b87a9, kIsTeleportingTo = 0x17b87ad, kAnswersYes = 0x17b87c4, kLeavesHealingShadow = 0x4a014e5, kEntersHealingShadow = 0x844e5a5;
     constexpr uint32_t kSwing = 0x55e4cfb, kReset = 0x8fc405b, kInterrupt = 0xf10e67f;
     switch (message) {
     case kCreate: create_parts(); [[fallthrough]];
     case kReset: reset_parts(); return 1;
-    case kUnknownNo: return 0;
+    case kAnswersNo: return 0;
     case kIsTeleportingTo:                         // without an argument: to anybody
         if (arguments ? guest::to_guest(teleport_target()) == guest::to_guest(arguments) : controls()->teleports() != 0) return 1;
         break;
-    case kUnknownYes: return 1;
+    case kAnswersYes: return 1;
     case "IGC_Enable"_id:
     case "IGC_disable"_id:
         if (shadow_flags & Vanished) appear();
@@ -426,7 +426,7 @@ uint32_t Nightcrawler::receive_message(uint32_t message, const port::addr* argum
 // ---- every step ------------------------------------------------------------------------------------------------------------------
 void Nightcrawler::update(float seconds) {
     const Frame frame = Frame::aligned(0x40);
-    shadow_flags &= ~(Heals | Unknown10);
+    shadow_flags &= ~(Heals | WasHurt);
     NightcrawlerCommands* const c = controls();
     const auto aim = [&](const Vector& at) {
         target->direction.x = at.x;
@@ -446,7 +446,7 @@ void Nightcrawler::update(float seconds) {
     }
     obey(frame, seconds);
     static const float kStands = 1.1920929e-07f;
-    if (zge::absolute(float(original::speed_of_time())) <= kStands || !original::unknown_41d460()) {
+    if (zge::absolute(float(original::speed_of_time())) <= kStands || !original::switch_4aaf3a8()) {
         frame.next_call(1);
         port::virtual_call<void>(this, 80, seconds);
     }
@@ -459,7 +459,7 @@ void Nightcrawler::update(float seconds) {
     const bool heals = shadow_flags & Heals;
     if (heals && !(shadow_flags & HealingShown)) original::show_healing(original::hero_panel());
     else if (!heals && shadow_flags & HealingShown) original::hide_healing(original::hero_panel());
-    unknown_f28 = uint8_t((unknown_f28 & ~1) | heals);
+    heal_sound_flags = uint8_t((heal_sound_flags & ~1) | heals);
 
     const float reserve = teleport_reserve();
     frame.next_call(5);
@@ -476,25 +476,25 @@ void Nightcrawler::update(float seconds) {
     frame.inside(1, [&] { update_tail(seconds); });
     frame.inside(3, [&] { update_clothes(seconds, clothes[0].get(), &clothes_state[1]); });
     frame.inside(3, [&] { update_clothes(seconds, clothes[1].get(), &clothes_state[0]); });
-    if (zge::Cloth* const cloth = unknown_fa0[1].get()) {
-        if (unknown_fb0 == zge::Cloth::Starts) {
-            if (cloth == unknown_fa0[0].get()) frame.inside(0, [&] { restart_cloth(cloth, &unknown_fb4); });
-            else frame.inside(0, [&] { restart_cloth(cloth, &unknown_fb0); });
+    if (zge::Cloth* const cloth = trouser_legs[1].get()) {
+        if (left_leg_state == zge::Cloth::Starts) {
+            if (cloth == trouser_legs[0].get()) frame.inside(0, [&] { restart_cloth(cloth, &right_leg_state); });
+            else frame.inside(0, [&] { restart_cloth(cloth, &left_leg_state); });
         }
-        if (unknown_fb0 == zge::Cloth::On) {
+        if (left_leg_state == zge::Cloth::On) {
             zge::simulate_cloth(cloth, seconds, 0, 0);
         }
     }
-    if (zge::Cloth* const cloth = unknown_fa0[0].get()) {
-        if (unknown_fb4 == zge::Cloth::Starts) frame.inside(0, [&] { restart_cloth(cloth, &unknown_fb4); });
-        if (unknown_fb4 == zge::Cloth::On) {
+    if (zge::Cloth* const cloth = trouser_legs[0].get()) {
+        if (right_leg_state == zge::Cloth::Starts) frame.inside(0, [&] { restart_cloth(cloth, &right_leg_state); });
+        if (right_leg_state == zge::Cloth::On) {
             zge::simulate_cloth(cloth, seconds, 0, 0);
         }
     }
-    if (unknown_fa8) {
-        if (unknown_f60 == zge::Cloth::Starts) restart_unknown_fa8();
-        if (unknown_f60 == zge::Cloth::On) {
-            zge::simulate_cloth(unknown_fa8.get(), seconds, 0, 0);
+    if (coat) {
+        if (coat_state == zge::Cloth::Starts) restart_coat();
+        if (coat_state == zge::Cloth::On) {
+            zge::simulate_cloth(coat.get(), seconds, 0, 0);
         }
     }
 
@@ -505,11 +505,11 @@ void Nightcrawler::update(float seconds) {
 
     // ---- sounds
     const Vector* const place = position();
-    const uint32_t unknown_20 = shadow_flags & Unknown20 ? 1 : 0;
-    if ((unknown_f3c & 1u) != unknown_20) {
+    const uint32_t slides = shadow_flags & SlidesDownPole ? 1 : 0;
+    if ((climb_sound_flags & 1u) != slides) {
         const port::addr ground = guest::to_guest(mover.get()) + 0x280;
         frame.next_call(6);
-        original::play_climbing(playing, sounds, unknown_20, place, 0, original::sound_of_ground(guest::ref<uint32_t>(ground + 0x74), guest::ref<uint32_t>(ground + 0x70)));
+        original::play_climbing(playing, sounds, slides, place, 0, original::sound_of_ground(guest::ref<uint32_t>(ground + 0x74), guest::ref<uint32_t>(ground + 0x70)));
     }
     const bool alive = health.current() > 0;
     const port::addr steps = guest::to_guest(this) + 0x80;

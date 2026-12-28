@@ -17,7 +17,7 @@ struct Iceman : Hero {
         uint32_t shown, unknown_04[3];
         Vector direction, place;
     };
-    struct WeightPlace { uint32_t layer, unknown_04; Ptr<Weight> weight; float speed; };
+    struct WeightPlace { uint32_t layer, order; Ptr<Weight> weight; float speed; };
     struct Flight { Ptr<uint8_t> picture; uint32_t sine[3], strength; };   // one of the two waves of water beside him
     enum Straightened : uint32_t { NoArm, LeftArm, RightArm };
     uint8_t unknown_d94[0x114c - 0xd94];
@@ -38,7 +38,7 @@ struct Iceman : Hero {
     uint32_t straightened;                         // 13ac
     float arms[2];                                 // 13b0: how far each arm is stretched towards the aim
     struct FrozenPose { Ptr<uint32_t> animation; } frozen; // 13b8
-    uint8_t unknown_13bc[0x28];
+    uint8_t frozen_pose[0x28];
     Ptr<uint8_t> pose_tracks;                      // 13e4
     uint32_t pose_track_count;
     uint8_t unknown_13ec[0x10];
@@ -54,13 +54,13 @@ struct Iceman : Hero {
     uint8_t unknown_1434[0xc];
     Aim aims[4];                                   // 1440
     Ptr<Director> scene_1500;
-    uint32_t unknown_1504;
+    uint32_t kept_flight_speed;
     uint32_t touches, touched;                     // 1508: a wall; now, in the last step
     uint32_t touches_hard;                         // something that cannot give way
     uint8_t unknown_1514[0xc];
-    Vector wall, unknown_1530;                     // 1520: its direction
+    Vector wall, velocity_at_wall;                     // 1520: its direction
     float speed_at_wall;                           // 1540: towards it
-    uint32_t unknown_1544;
+    uint32_t was_hit_by_type_2;
     uint8_t unknown_1548[0x60];
     float last_damage;                             // 15a8
     uint8_t unknown_15ac[4];
@@ -73,7 +73,7 @@ struct Iceman : Hero {
     void reset_weights();
     uint32_t read_aim(uint32_t which, Vector* place, Vector* direction);
     void play_flight();
-    void unknown_75();
+    void hide_target_pictures();
     void end_effects();
     void show_effects(uint32_t on);
     void update_effects(float seconds);
@@ -99,7 +99,7 @@ struct Iceman : Hero {
     void heal(float seconds);
 };
 static_assert(offsetof(Iceman, own_commands) == 0x1284 && offsetof(Iceman, trail) == 0x12bc && offsetof(Iceman, trail_frame) == 0x12e0 && offsetof(Iceman, weight_places) == 0x1334 && offsetof(Iceman, pose_tracks) == 0x13e4 && offsetof(Iceman, since_hurt) == 0x1414 && offsetof(Iceman, weights) == 0x1394);
-static_assert(offsetof(Iceman, aims) == 0x1440 && offsetof(Iceman, scene_1500) == 0x1500 && offsetof(Iceman, unknown_1544) == 0x1544 && offsetof(Iceman, wall) == 0x1520 && offsetof(Iceman, last_damage) == 0x15a8 && offsetof(Iceman, speed_clock) == 0x15c0);
+static_assert(offsetof(Iceman, aims) == 0x1440 && offsetof(Iceman, scene_1500) == 0x1500 && offsetof(Iceman, was_hit_by_type_2) == 0x1544 && offsetof(Iceman, wall) == 0x1520 && offsetof(Iceman, last_damage) == 0x15a8 && offsetof(Iceman, speed_clock) == 0x15c0);
 
 x87 signed_power(float base, float exponent);      // with the sign of the base
 } // namespace xmn::heroes

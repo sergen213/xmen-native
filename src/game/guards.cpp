@@ -74,6 +74,9 @@ void plan_guards(Plan& plan) {
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
     menus::program::host_options().before_end = &end_saving;
     plan.call(0x62429e, 0x449ec0, "end of the game", &end_engine, 0); // for the original
+    // A light of an effect is entered into its sectors again when it has moved. The original also compares a fourth number of its place, which nobody sets.
+    plan.patch(0x5bb9a3, "7466", "eb66");
+    plan.patch(0x5bb9d9, "89562c", "909090");
     // DeleteFileA("Data.Dat") before the new one is written: without it the host replaces the file in one step, and a complete one exists always.
     plan.patch(0x47f5a4, "52ff1558a07a00", "90909090909090");
     plan.before(0x4d5d7d, "a300da8b00", "character of the level", &check_character);

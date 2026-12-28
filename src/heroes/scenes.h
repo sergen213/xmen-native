@@ -23,7 +23,7 @@ struct SceneInstance {
     Ptr<Ptr<const SceneTrack>> tracks;             // 28: one for each object, or none
     uint8_t unknown_2c[0xc];
     uint32_t object_count;                         // 38
-    uint32_t unknown_3c, unknown_40;
+    uint32_t is_kept, stays_open;
     uint8_t unknown_44[0x4c];
     uint32_t listener_table;                       // 90: tells others that it ends
     uint32_t place;                                // model
@@ -46,7 +46,7 @@ struct SceneInstance {
     Entity* object_of(const struct SceneEvent*, uint32_t name);
     void start_track(const SceneTrack*);
     uint32_t find_object(uint32_t name, uint32_t, const uint8_t* flags, uint32_t only_existing);
-    uint32_t find_object_by_reference(uint32_t name, uint16_t* unknown_1, uint16_t* unknown_2, uint32_t only_existing);
+    uint32_t find_object_by_reference(uint32_t name, uint16_t* groups, uint16_t* flags, uint32_t only_existing);
     uint32_t make_object(const uint32_t* from, uint32_t name, uint32_t flags, port::addr text);
     uint8_t* make_picture(uint32_t name, uint32_t, uint32_t place_, uint32_t, uint32_t);
     void release_object(uint32_t node, uint32_t, uint32_t owns);

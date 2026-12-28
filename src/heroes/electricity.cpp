@@ -88,9 +88,9 @@ void start_effects() {
     start_electricity();
     make_storm_lightning();
     make_electric_arcs();
-    unknown_475500();
-    unknown_4cb480();
-    unknown_4cb4e0();
+    end_second_screen_effect();
+    reset_view_angle();
+    reset_view_fade();
     make_hero_fade();
     make_blur();
     clear_unknown_5b5a10();
@@ -116,9 +116,9 @@ void end_effects() {
     destroy_electric_arcs();
     forget_beams();
     remove_color_effects();
-    unknown_475500();
-    unknown_4cb470();
-    unknown_4cb4d0();
+    end_second_screen_effect();
+    stop_view_angle();
+    stop_view_fade();
     destroy_hero_fade();
     remove_picture_fades();
     remove_samurai_teleports();
@@ -142,8 +142,8 @@ void update_effects(float seconds) {
     update_beams(seconds);
     update_picture_fades(seconds);
     update_color_effects(float(seconds_of_step()));
-    unknown_4cb550(seconds);
-    unknown_4cb780(seconds);
+    update_view_angle(seconds);
+    update_view_fade(seconds);
     update_hero_fade(seconds);
     update_samurai_teleports(seconds);
     update_blur(float(seconds_of_step()));

@@ -87,7 +87,7 @@ Hero* construct(Hero* h, Who who, Player* player, uint32_t name) {
     h->commands = {};
     h->health_now = 0;
     make_damage_filter(guest::to_guest(h) + 0xdc, &h->health);
-    h->unknown_4dc = {};
+    h->blow_state = {};
     h->blow_damage = 0;
     h->blow_is_heavy = 0;
     clear(h, {0x4fc, 0x508, 0x514, 0x51c, 0x520, 0x524, 0x528, 0x52c, 0x530});
@@ -96,7 +96,7 @@ Hero* construct(Hero* h, Who who, Player* player, uint32_t name) {
     at(h, 0xd08) = kOwnsNothing;
     make_slot(guest::to_guest(h) + 0xd78);
     h->used = 0;
-    h->unknown_d88 = 0;
+    h->passes_phantoms = 0;
     h->start_place = "PlayerOne"_id;
     h->allowed = ~0u;
     return h;
@@ -116,10 +116,10 @@ void destroy(Hero* h) {
         zge::operator_delete(m);
     }
     h->mover = {};
-    zge::operator_delete(guest::ptr<void>(h->unknown_cd0));
+    zge::operator_delete(guest::ptr<void>(h->root_motion));
     remove_from_scene(scene_objects(), h);
-    if (uint32_t* const strike = h->unknown_4dc.get()) port::virtual_call<void>(strike, 0, 1u);
-    free_block(h->unknown_cfc);
+    if (uint32_t* const strike = h->blow_state.get()) port::virtual_call<void>(strike, 0, 1u);
+    free_block(h->bone_pairs);
     if (uint8_t* const t = h->transitions.get()) port::virtual_call<void>(t, 0, 1u);
     uint32_t* const shadow = make_shadow(0);
     shadow[1] = shadow[2] = 0;
@@ -229,18 +229,18 @@ void reset_wolverine(Wolverine* w) {
     w->bleeding = Wolverine::Healed;
     w->in_combat = 0;
     w->next_look = w->healing_rate = 0;
-    w->unknown_10b0 = 0;
+    w->swing_hits = 0;
     w->since_hit = 0;
     w->light_hits = 0;
     clear(w, {0xf64});
-    w->unknown_f68 = 0;
+    w->strikes_now = 0;
     w->allow(Power::HealCooldown, false);
     w->blocked_hits = 0;
     w->hits_on_same = w->last_victim = 0;
     w->since_damage = 0;
     w->mood = Wolverine::Calm;
     w->update_mood(1);
-    w->unknown_f6c = 1;
+    w->may_recoil = 1;
     at<uint8_t>(w, 0xea8) &= ~1;
     c->reset_listener();
 }
@@ -291,14 +291,14 @@ void destroy_nightcrawler(Nightcrawler* n) {
     at(n, 0xda0) = kSoundReaderTable;
     destroy(n);
 }
-addr make_caster(addr caster, const Vector* low, const Vector* high, uint32_t unknown_1d0, uint32_t filter) {
+addr make_caster(addr caster, const Vector* low, const Vector* high, uint32_t value_1d0, uint32_t filter) {
     make_ray_hits(guest::ptr<void>(caster));
     const StackObject<zge::Box> box;
     *box = {*low, *high};
     PhysicsObject* const phantom = make_box_phantom(physics_object(0xa0, 0x2e), box.get(), filter);
     guest::ref<uint32_t>(caster + 0x1a0) = guest::to_guest(phantom);
     enter_world(phantom);
-    guest::ref<uint32_t>(caster + 0x1d0) = unknown_1d0;
+    guest::ref<uint32_t>(caster + 0x1d0) = value_1d0;
     guest::ref<uint8_t>(caster + 0x1d4) = 1;
     guest::ref<uint32_t>(caster + 0x1a4) = 0;
     return caster;
@@ -419,16 +419,16 @@ void create_dressed(Nightcrawler* n) {
     }
     make_sleeve(n, "PMFigure_RightSleeve", "RightHand", &n->clothes_state[1], &n->clothes[0]);
     make_sleeve(n, "PMFigure_LeftSleeve", "LeftHand", &n->clothes_state[0], &n->clothes[1]);
-    make_clothes(n, "PMFigure_LeftPant", &n->unknown_fb0, &n->unknown_fa0[1], 0);
-    make_clothes(n, "PMFigure_RightPant", &n->unknown_fb4, &n->unknown_fa0[0], 0);
-    make_clothes(n, "PMFigure_Coat", &n->unknown_f60, &n->unknown_fa8, 10);
+    make_clothes(n, "PMFigure_LeftPant", &n->left_leg_state, &n->trouser_legs[1], 0);
+    make_clothes(n, "PMFigure_RightPant", &n->right_leg_state, &n->trouser_legs[0], 0);
+    make_clothes(n, "PMFigure_Coat", &n->coat_state, &n->coat, 10);
     set_model_turn(n->model(), turn.get());
     n->tail_freedom = 0.65f;
 }
 
 void request_teleport_picture(Nightcrawler* n) {
     void* const room = zge::operator_new(0xc);
-    n->unknown_f64 = keep(room ? make_unknown_f64(room) : nullptr);
+    n->picture_request = keep(static_cast<uint8_t*>(room));
     make_teleport_smoke();
     const StackObject<PictureRequest> r;
     request_picture(r.get(), "NightcrawlerTeleportIndicator"_id, n->model());
@@ -454,7 +454,7 @@ Iceman* construct_iceman(Iceman* i, Player* player) {
     at<float>(i, 0x1504) = usual_flight_speed;
     std::memset(static_cast<void*>(i->weight_places), 0, sizeof i->weight_places);
     std::memset(i->weights, 0, sizeof i->weights);
-    i->wall = i->unknown_1530 = i->last_velocity = {};
+    i->wall = i->velocity_at_wall = i->last_velocity = {};
     at<Matrix>(i, 0x1560) = kStraight;
     std::memset(static_cast<void*>(i->aims), 0, sizeof i->aims);
     return i;
@@ -519,7 +519,7 @@ void switch_trail(Iceman* i, uint32_t on) {
 // the pose of the moment: for every bone a turn and a place with two points in time.
 namespace {
 struct PoseTrack { uint32_t kind, bone; addr turns, next; };
-struct PlaceTrack { uint32_t unknown_00, kind, bone; addr places, next; };
+struct PlaceTrack { uint32_t set_only_00, kind, bone; addr places, next; };
 template <class T> T* resize(Iceman* i, uint32_t offset, int32_t count) {
     auto& a = at<PhysicsArray<T>>(i, offset);
     const int32_t room = int32_t(a.room & 0x3fffffff);
@@ -537,12 +537,12 @@ void make_layers(Iceman* i) {
         Iceman::WeightPlace& w = i->weight_places[k];
         if (kLayers[k]) with_text(kLayers[k], [&](const char* text) { w.layer = type_of_text(0, text); });
         else w.layer = kStraightLayer;
-        w.unknown_04 = 0;
+        w.order = 0;
         w.speed = 5;
     }
     for (auto& w : i->weight_places) {
         w.weight = keep(add_weighted_layer(i->model(), w.layer));
-        set_layer_order(i->model(), w.layer, w.unknown_04);
+        set_layer_order(i->model(), w.layer, w.order);
     }
     for (uint32_t k = 0; k < 6; ++k) i->weights[k] = i->weight_places[k].weight->value = 0;
     i->weights[0] = i->weight_places[0].weight->value = 1;
@@ -552,8 +552,8 @@ void make_layers(Iceman* i) {
     resize<PlaceTrack>(i, 0x13f0, bones);
     resize<Key>(i, 0x13fc, bones * 2);
     resize<Key>(i, 0x1408, bones * 2);
-    std::memset(i->unknown_13bc, 0, sizeof i->unknown_13bc);
-    at(i, 0x13b8) = guest::to_guest(i->unknown_13bc);
+    std::memset(i->frozen_pose, 0, sizeof i->frozen_pose);
+    at(i, 0x13b8) = guest::to_guest(i->frozen_pose);
     at<float>(i, 0x13c0) = 1;                       // its length
     at(i, 0x13c8) = at(i, 0x13e4);
     at(i, 0x13cc) = at(i, 0x13f0);
@@ -568,7 +568,7 @@ void make_layers(Iceman* i) {
         PlaceTrack& p = guest::ptr<PlaceTrack>(at(i, 0x13f0))[k];
         p.bone = name_of_bone(i->model(), k);
         p.kind = 2;
-        p.unknown_00 = 1;
+        p.set_only_00 = 1;
         p.places = at(i, 0x1408) + k * 2 * sizeof(Key);
         guest::ref<uint16_t>(p.places + 8) = 0x400;
         if (last) continue;

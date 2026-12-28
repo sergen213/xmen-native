@@ -87,7 +87,7 @@ template <class T> T* mark_for(uint32_t material, T* marks, int32_t count) {
 }
 void start_mark(const void* definition, Entity* victim, const Vector* place, const Vector* normal) {
     Director* const made = new_free_director(definition);
-    made->unknown_3c = 0;
+    made->is_kept = 0;
     if (victim) made->model = victim->model();
     const StackMatrix axes;
     const StackObject<Quaternion> turn;
@@ -215,8 +215,8 @@ void IceBoulder::set_listener(uint32_t function, uint32_t argument) {
     *ice_boulder_listener = function;
     listener_argument = argument;
 }
-IceBoulder* IceBoulder::construct_boulder(uint32_t name_, uint32_t unknown) {
-    construct_destructible(this, name_, unknown);
+IceBoulder* IceBoulder::construct_boulder(uint32_t name_, uint32_t source) {
+    construct_destructible(this, name_, source);
     table = kIceBoulderTable;
     health.table = kIceBoulderHealthTable;
     if (!*ice_boulders_made) {
@@ -232,7 +232,7 @@ IceBoulder* IceBoulder::construct_boulder(uint32_t name_, uint32_t unknown) {
     }
     listener_argument = 0;
     state = Still;
-    unknown_52c = 0;
+    set_only_52c = 0;
     if (kind_of_motion(body_of_entity(this)) != kFixedMotion) set_motion(body_of_entity(this), kFixedMotion, 1, 0);
     hide();
     return this;
@@ -240,7 +240,7 @@ IceBoulder* IceBoulder::construct_boulder(uint32_t name_, uint32_t unknown) {
 void IceBoulder::destroy_boulder() {
     table = kIceBoulderTable;
     health.table = kIceBoulderHealthTable;
-    std::memset(&unknown_4bc, 0, 0x28);
+    std::memset(&whole_effect, 0, 0x28);
     if (*ice_boulders_made == 1) {
         *ice_boulders_made = 0;
         for (auto& set : particles()) {
@@ -255,15 +255,15 @@ IceBoulder* IceBoulder::release_boulder(uint8_t frees) {
     if (frees & 1) zge::operator_delete(this);
     return this;
 }
-IceBoulder* new_ice_boulder(uint32_t name, uint32_t unknown) {
+IceBoulder* new_ice_boulder(uint32_t name, uint32_t source) {
     auto* const made = static_cast<IceBoulder*>(zge::operator_new(sizeof(IceBoulder)));
-    return made ? made->construct_boulder(name, unknown) : nullptr;
+    return made ? made->construct_boulder(name, source) : nullptr;
 }
 uint32_t IceBoulder::receive_message(uint32_t message, uint32_t argument) {
     constexpr uint32_t kReset = 2, kIgnored = 0x7282044;
     if (message == kIgnored) return 1;
     if (message != kReset) return destructible_message(this, message, argument);
-    std::memset(&unknown_4bc, 0, 0x28);
+    std::memset(&whole_effect, 0, 0x28);
     return 1;
 }
 void IceBoulder::place_at(Matrix* at, const Vector* scale_) {

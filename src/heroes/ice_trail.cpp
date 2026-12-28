@@ -180,7 +180,7 @@ void break_piece(IcePiece* p) {
         if (is_out_of_view(guest::ptr<void>(camera), sphere.get()) != 1)
             if (const void* const scene = find_director("IceTrail_Frag"_id)) {
                 Director* const made = new_free_director(scene);
-                made->unknown_3c = 0;
+                made->is_kept = 0;
                 made->model = p->body->model();
                 made->start();
             }
@@ -215,8 +215,8 @@ void IceSled::create() {
     static const float kSpacing = 0.75f;
     bone_count = model = node = 0;
     spacing = kSpacing;
-    unknown_10 = 0;
-    unknown_14 = unknown_18 = unknown_1c = waits = melts = 0;
+    set_only_10 = 0;
+    set_only_14 = set_only_18 = follows_now = waits = melts = 0;
     wait = 0;
     opacity = int32_t(kFull);
 }
@@ -226,15 +226,15 @@ void IceSled::forget() {
         bones = {};
     }
     bone_count = model = 0;
-    unknown_10 = 0;
-    unknown_14 = unknown_18 = unknown_1c = waits = 0;
+    set_only_10 = 0;
+    set_only_14 = set_only_18 = follows_now = waits = 0;
     wait = 0;
 }
 bool IceSled::appear() {
     if (!model) return false;
     last_place = -1;
-    wait = unknown_10 = 0;
-    unknown_14 = unknown_18 = unknown_1c = waits = melts = 0;
+    wait = set_only_10 = 0;
+    set_only_14 = set_only_18 = follows_now = waits = melts = 0;
     opacity = int32_t(kFull);
     hide_model(model, 0);
     set_model_opacity(node, uint32_t(kFull));
@@ -255,7 +255,7 @@ uint32_t IceSled::follow(TrailPlace* places, uint32_t first, uint32_t next, uint
         if (!(left > 0)) {
             wait = 0;
             waits = 0;
-            unknown_1c = 1;
+            follows_now = 1;
             hide_model(model, 1);
             show_node(node, 1, 1);
         }
@@ -323,7 +323,7 @@ uint32_t IceSled::follow(TrailPlace* places, uint32_t first, uint32_t next, uint
     }
     mark_changed(model);
     refresh_pose(model);
-    unknown_1c = 0;
+    follows_now = 0;
     return 1;
 }
 
@@ -345,7 +345,7 @@ bool IceTrail::load() {
     static const float kLead = 2;
     just_began = 1;
     sled = {};
-    unknown_c8 = unknown_cc = 0;
+    set_only_c8 = end_node = 0;
     lead = kLead;
     if (pieces || anchors) clear();
     auto* const s = static_cast<IceSled*>(zge::operator_new(sizeof(IceSled)));
@@ -398,7 +398,7 @@ bool IceTrail::load() {
         }
     }
     places.value = allocate(kPlaces * sizeof(TrailPlace));
-    unknown_d8 = 0;
+    set_only_d8 = 0;
     uint32_t geometries[kGeometries];
     for (uint32_t i = 0; i < kGeometries; ++i) {
         frame.next_call(2 + i);
@@ -503,7 +503,7 @@ void IceTrail::show(uint32_t on_) {
         if (IcePiece& p = pieces.get()[i]; p.shown) show_node(model_of(p.body.get()), on_, 1);
     for (uint8_t* const p : {cold.get(), cold_target.get(), joint.get()})
         if (p) show_picture(p, on_);
-    if (unknown_cc) show_node(unknown_cc, on_, 1);
+    if (end_node) show_node(end_node, on_, 1);
 }
 bool IceTrail::is_held(uint32_t index, bool backwards) const {
     for (int32_t i = int32_t(index);;) {

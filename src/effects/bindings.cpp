@@ -1,4 +1,6 @@
 #include "effects/bindings.h"
+#include "effects/effect.h"
+#include "effects/lines.h"
 #include "effects/events.h"
 #include "effects/original.h"
 #include "zge/memory.h"
@@ -117,6 +119,123 @@ constexpr port::Binding kDefinitions[] = {
     method<&GroupDefinition::make_part>(0x5eda00, "effects::GroupDefinition::make_part"),
     method<&TargetDefinition::make_part>(0x5ecdd0, "effects::TargetDefinition::make_part"),
 };
+void* take_container(uint32_t) { return original::containers->take(); }
+void* take_group_part() { return original::group_parts->take(); }
+void put_group_part(GroupPart* p) { original::give_back(p, *original::group_parts); }
+template <uint32_t Slot> uint32_t ask_giver(PlaceGiver* g, addr a, addr b) { return port::virtual_call<uint32_t>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot, a, b); }
+template <uint32_t Slot> uint32_t ask_giver(PlaceGiver* g, addr a) { return port::virtual_call<uint32_t>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot, a); }
+template <uint32_t Slot> uint32_t ask_giver(PlaceGiver* g) { return port::virtual_call<uint32_t>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot); }
+uint32_t is_giver_on(PlaceGiver* g) { return is_part_on(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))); }
+Effect* construct_effect(Effect* e, Order* o) { return e->construct(o); }
+void destruct_effect(Effect* e) { e->destruct(); }
+void start_effect(Effect* e) { e->start(); }
+void add_function(Effect* e, FunctionInstance* f) { e->add_function(f); }
+void hold_definition(Definition* d) { d->hold(); }
+void let_go_of_definition(Definition* d) { d->let_go(); }
+constexpr port::Binding kEffects[] = {
+    port::registers_std<&construct_effect, port::At::Eax, port::At::Esi, port::At::Stack>(0x44e030, "effects::Effect::construct"),
+    method<&Effect::release>(0x44e1f0, "effects::Effect::release"),
+    method<&destruct_effect>(0x44e220, "effects::Effect::destruct"),
+    port::registers<&start_effect, port::At::None, port::At::Eax>(0x44e3a0, "effects::Effect::start"),
+    port::registers<&add_function, port::At::None, port::At::Eax, port::At::Edi>(0x44e4a0, "effects::Effect::add_function"),
+    method<&Effect::function_named>(0x44e530, "effects::Effect::function_named"),
+    method<&Effect::advance>(0x44e570, "effects::Effect::advance"),
+    method<&Effect::look_for_view>(0x44e6a0, "effects::Effect::look_for_view"),
+    method<&Effect::add_target>(0x44e750, "effects::Effect::add_target"),
+    method<&Effect::set_tag>(0x44e7f0, "effects::Effect::set_tag"),
+    method<&Effect::clear_mask>(0x44e890, "effects::Effect::clear_mask"),
+    method<&Effect::turn_on>(0x44e8b0, "effects::Effect::turn_on"),
+    method<&Effect::turn>(0x44e8d0, "effects::Effect::turn"),
+    method<&Effect::stop>(0x44e950, "effects::Effect::stop"),
+    method<&Effect::restart>(0x44ea10, "effects::Effect::restart"),
+    method<&Effect::set_vector>(0x44ebb0, "effects::Effect::set_vector"),
+    method<&Effect::get_matrix>(0x44d7d0, "effects::Effect::get_matrix"),
+    method<&Effect::matrix>(0x44d890, "effects::Effect::matrix"),
+    method<&Effect::get_place>(0x44dcf0, "effects::Effect::get_place"),
+    method<&Effect::where>(0x44dd40, "effects::Effect::where"),
+    method<&EffectGiver::is_in_view>(0x44d7a0, "effects::EffectGiver::is_in_view"),
+    method<&EffectGiver::get_matrix>(0x44d720, "effects::EffectGiver::get_matrix"),
+    method<&EffectGiver::get_place>(0x44d740, "effects::EffectGiver::get_place"),
+    method<&EffectGiver::matrix>(0x44d760, "effects::EffectGiver::matrix"),
+    method<&EffectGiver::where>(0x44d780, "effects::EffectGiver::where"),
+    method<&EffectGiver::model>(0x44d700, "effects::EffectGiver::model"),
+    method<&EffectGiver::let_go>(0x44e9e0, "effects::EffectGiver::let_go"),
+    function<&find_effect>(0x44ea60, "effects::find_effect"),
+    function<&mask_of>(0x44f6f0, "effects::mask_of"),
+    method<&forget_reference>(0x44f790, "effects::forget_reference"),
+    method<&set_reference>(0x44f7b0, "effects::set_reference"),
+    function<&draw_effect>(0x44dfa0, "effects::draw_effect"),
+    function<&tell_effect_that_holder_is_gone>(0x44dff0, "effects::tell_effect_that_holder_is_gone"),
+    function<&take_container>(0x44ddf0, "effects::take_container"),
+    method<&VectorValue::release>(0x44d510, "effects::VectorValue::release"),
+    method<&VectorsModifier::release>(0x44d560, "effects::VectorsModifier::release"),
+    method<&TargetsModifier::release>(0x44d590, "effects::TargetsModifier::release"),
+    method<&TargetsModifier::update>(0x44f690, "effects::TargetsModifier::update"),
+    method<&NumberModifier::release_tag>(0x44d5c0, "effects::NumberModifier::release_tag"),
+    method<&NumberModifier::release_mask>(0x44d5e0, "effects::NumberModifier::release_mask"),
+    method<&FunctionInstance::construct>(0x476ad0, "effects::FunctionInstance::construct"),
+    method<&FunctionInstance::destruct>(0x476bb0, "effects::FunctionInstance::destruct"),
+    method<&FunctionInstance::step>(0x476a60, "effects::FunctionInstance::step"),
+    method<&FunctionInstance::write>(0x476be0, "effects::FunctionInstance::write"),
+    method<&Definition::construct>(0x45e190, "effects::Definition::construct"),
+    method<&Definition::destruct>(0x45e220, "effects::Definition::destruct"),
+    method<&hold_definition>(0x45e2c0, "effects::Definition::hold"),
+    method<&let_go_of_definition>(0x45e2d0, "effects::Definition::let_go"),
+    function<&Definition::find>(0x45e2e0, "effects::Definition::find"),
+    method<&Definition::note_whether_endless>(0x45e150, "effects::Definition::note_whether_endless"),
+    method<&Definition::make_plain_part>(0x45e340, "effects::Definition::make_plain_part"),
+};
+constexpr port::Binding kTree[] = {
+    method<&visit_children>(0x44d3d0, "effects::visit_children"),
+    method<&construct_part>(0x44efc0, "effects::construct_part"),
+    method<&release_part>(0x44f020, "effects::release_part"),
+    method<&destruct_part>(0x44f070, "effects::destruct_part"),
+    method<&modifier_of_part>(0x44f0a0, "effects::modifier_of_part"),
+    method<static_cast<void (*)(Part*)>(&effects::make_element)>(0x44f100, "effects::make_element"),
+    method<&update_part>(0x44f160, "effects::update_part"),
+    method<&collect_from_children>(0x44d6b0, "effects::collect_from_children"),
+    method<&join_part>(0x44d6d0, "effects::join_part"),
+    method<&let_go_of_part>(0x44f470, "effects::let_go_of_part"),
+    method<&is_part_on>(0x44f540, "effects::is_part_on"),
+    method<&part_is_done>(0x44f510, "effects::part_is_done"),
+    method<static_cast<uint32_t (*)(PlaceGiver*)>(&ask_giver<1>)>(0x44d610, "effects::ask_giver_is_in_view"),
+    method<static_cast<uint32_t (*)(PlaceGiver*, addr, addr)>(&ask_giver<2>)>(0x44d640, "effects::ask_giver_get_matrix"),
+    method<static_cast<uint32_t (*)(PlaceGiver*, addr, addr)>(&ask_giver<3>)>(0x44d650, "effects::ask_giver_get_place"),
+    method<static_cast<uint32_t (*)(PlaceGiver*, addr)>(&ask_giver<4>)>(0x44d660, "effects::ask_giver_matrix"),
+    method<static_cast<uint32_t (*)(PlaceGiver*, addr)>(&ask_giver<5>)>(0x44d670, "effects::ask_giver_where"),
+    method<static_cast<uint32_t (*)(PlaceGiver*)>(&ask_giver<11>)>(0x44d690, "effects::ask_giver_model"),
+    method<&is_giver_on>(0x44d620, "effects::is_giver_on"),
+    function<&take_group_part>(0x44dd70, "effects::take_group_part"),
+    function<&put_group_part>(0x44dda0, "effects::put_group_part"),
+};
+constexpr port::Binding kVisitors[] = {
+    function<&visitors::update>(0x44de50, "effects::visitors::update"),
+    function<&visitors::draw>(0x44de70, "effects::visitors::draw"),
+    function<&visitors::drop_pictures>(0x44dea0, "effects::visitors::drop_pictures"),
+    function<&visitors::stop>(0x44deb0, "effects::visitors::stop"),
+    function<&visitors::restart>(0x44def0, "effects::visitors::restart"),
+    function<&visitors::let_go>(0x44df10, "effects::visitors::let_go"),
+    function<&visitors::finish>(0x44df30, "effects::visitors::finish"),
+    function<&visitors::begin>(0x44df50, "effects::visitors::begin"),
+    function<&visitors::ask>(0x44df70, "effects::visitors::ask"),
+    function<&visitors::collect>(0x44df80, "effects::visitors::collect"),
+};
+constexpr port::Binding kLines[] = {
+    function<&curve_length>(0x44c0f0, "effects::curve_length"),
+    port::registers<&nearest_on_curve, port::At::Xmm0, port::At::Eax, port::At::Edx, port::At::Esi, port::At::Ebx>(0x44c430, "effects::nearest_on_curve"),
+    function<&height_above>(0x44c7c0, "effects::height_above"),
+    function<&construct_plane>(0x44c7e0, "effects::construct_plane"),
+    function<&look_at>(0x44c830, "effects::look_at"),
+    function<&closest_on_segment>(0x44ca90, "effects::closest_on_segment"),
+    function<&closest_between>(0x44cc00, "effects::closest_between"),
+    function<&set_path_precision>(0x44cdd0, "effects::set_path_precision"),
+    function<&reset_path_precision>(0x44cde0, "effects::reset_path_precision"),
+    function<&widen>(0x475a00, "effects::widen"),
+    function<&box_around>(0x475a30, "effects::box_around"),
+    function<&project>(0x45dd80, "effects::project"),
+    function<&put_on_screen>(0x45de30, "effects::put_on_screen"),
+    method<&read_place_of>(0x45e380, "effects::read_place_of"),
+};
 constexpr port::Binding kReaders[] = {
     function<&find_function>(0x5ee0d0, "effects::find_function"),
     function<&read_choice>(0x5ee230, "effects::read_choice"),
@@ -142,5 +261,5 @@ constexpr port::Binding kReaders[] = {
     function<&define_scorch_mark>(0x5fd920, "effects::define_scorch_mark"),
 };
 }
-std::vector<std::span<const port::Binding>> bindings() { return {kParts, kFunctions, kDefinitions, kReaders}; }
+std::vector<std::span<const port::Binding>> bindings() { return {kParts, kFunctions, kDefinitions, kReaders, kEffects, kTree, kVisitors, kLines}; }
 } // namespace xmn::effects

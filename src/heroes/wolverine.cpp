@@ -25,7 +25,7 @@ void show_free(uint32_t name, Entity* at) {
     if (!definition) return;
     Director* const d = new_free_director(definition);
     d->model = at->model();
-    d->unknown_3c = 0;
+    d->is_kept = 0;
     d->start();
 }
 }
@@ -193,7 +193,7 @@ void Wolverine::look_for_enemies(float seconds) {
         uint8_t* const eyes = original::senses();
         for (uint32_t i = 0; int32_t(i) < int32_t(count) && !near; ++i) {
             Fighter* const f = original::enemy(enemies, i);
-            if (level == kLastDeathstrike && f->unknown_4d0->name == "LdyDeathSam"_id && original::samurai_e->on_platform) continue;
+            if (level == kLastDeathstrike && f->definition->name == "LdyDeathSam"_id && original::samurai_e->on_platform) continue;
             const float most = FightTuning::combat_distance;
             const bool close = original::distance_between(eyes, this, f) < most;
             near = !f->health.dead() && close;
@@ -285,5 +285,5 @@ void Wolverine::renew_hit_spheres() {
     release_hit_spheres();
     make_hit_spheres(this);
 }
-bool Wolverine::unknown_64() { return (controls()->action == 0xe || controls()->action == 0x10) && controls()->current == 0; }
+bool Wolverine::is_being_hit() { return (controls()->action == 0xe || controls()->action == 0x10) && controls()->current == 0; }
 } // namespace xmn::heroes

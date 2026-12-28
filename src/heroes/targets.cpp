@@ -326,7 +326,7 @@ namespace {
 constexpr uint32_t kGrabPlace = 0x4c65754;
 bool is_grab_place(const uint32_t* node) { return (*node & 0x1f) == 7 && name_of_node(node) == kGrabPlace; }
 bool hovers(Fighter* f) {
-    const uint32_t name = f->unknown_4d0->name;
+    const uint32_t name = f->definition->name;
     return name == "HovSent"_id || name == "HovSentD"_id;
 }
 }
