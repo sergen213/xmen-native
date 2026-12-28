@@ -1,3 +1,4 @@
+#include "sounds/voices.h"
 #include "world/sound_ears.h"
 #include "world/geometry.h"
 #include "zge/camera.h"
@@ -60,7 +61,7 @@ void update_all_ears(float dt) {
             old::pause_all_voices();
             old::ears_fade_effects() = !effects_fade();
             if (old::ears_fade_effects()) fade_effects(0, 1, -1);
-            old::doppler_before_jump() = old::doppler_factor();
+            old::doppler_before_jump() = xmn::sounds::doppler_factor();
             phase = Silent;
         }
     }

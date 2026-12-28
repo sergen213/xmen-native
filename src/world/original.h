@@ -1181,7 +1181,7 @@ inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, add
 inline constexpr addr kUpdateEffectPictures = 0x4cdde0, kCoreFile = 0x7abb20;
 inline constexpr auto update_effect_pictures = plain<void(float)>(0x420010);
 inline constexpr auto exchange_default_mode = plain<uint32_t(uint32_t)>(0x42d880);
-inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0), start_players = plain<void()>(0x4012a0), start_design_readers = plain<void()>(0x4256f0);
+inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0);
 inline constexpr auto start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
 inline constexpr auto load_tuning = method<int(void* table, const char* path, uint32_t*)>(0x426d60);
 inline void* tuning_of_program() { return guest::ptr(0x8bddb0); }
@@ -1211,8 +1211,6 @@ inline constexpr addr kCommandOptions = 0x7ab070;
 inline constexpr auto read_command_line = method<void(CommandLine*, uint32_t count, addr words)>(0x5c0c30);
 inline constexpr auto step_camera = method<void(addr camera, float dt)>(0x5c27c0);
 inline constexpr auto update_console = plain<void(float dt)>(0x61bc20);
-inline constexpr auto loading_picture_shown = plain<int()>(0x424dd0);
-inline constexpr auto set_loading_picture_shown = plain<void(uint32_t)>(0x424de0);
 inline constexpr auto create_menu = plain<int()>(0x613290);
 inline constexpr auto step_menu = plain<int(float)>(0x612590);
 inline constexpr auto end_menu = plain<void()>(0x612730);
@@ -1238,7 +1236,6 @@ inline HeroFade& hero_fade() { return guest::ref<HeroFade>(0x8bd848); }
 struct Collected { uint8_t unknown_00[4], first, second, unknown_06[2], is_new; }; // in this mission
 inline Collected* collected() { return plain<Collected*()>(0x611bf0)(); }
 inline constexpr auto turn_model = plain<void(addr, const Matrix*)>(0x40d520);
-inline constexpr auto set_object_matrix = plain<void(addr object, const Matrix*)>(0x42e860);
 inline constexpr auto scene_object_of = plain<addr(addr object, uint32_t makes)>(0x458500);
 inline constexpr auto throw_projectile = plain<void*(uint32_t kind, const Vec* from, const Vec* rotation, int, AIEntity* owner, void* target, uint32_t damage, int)>(0x4db090);
 inline constexpr auto find_effect_of_level = plain<addr(uint32_t name)>(0x40bcf0);
@@ -1253,9 +1250,6 @@ inline constexpr auto update_model = plain<void(addr model)>(0x4589d0);
 
 // ---- the way that an animation walks
 inline constexpr auto find_tracks = plain<void(addr animation, void* to, uint32_t bone)>(0x41b700);
-inline constexpr auto sample_turn = plain<void(void* tracks, float time, Vec* to)>(0x41b780);
-inline constexpr auto sample_place = plain<void(void* tracks, float time, Vec* to)>(0x41b7c0);
-inline constexpr auto last_run = plain<uint32_t(addr model)>(0x403370);
 
 // ---- the menus of a film in the program's own format; its names come from the film
 inline constexpr auto close_pictures_of_menu = plain<void()>(0x60d600), update_film = plain<void()>(0x60db80), prepare_film = plain<void()>(0x60dfc0);
@@ -1269,18 +1263,14 @@ inline constexpr auto open_film = method<void(void*, uint32_t, uint32_t)>(0x6113
 inline constexpr auto step_film = method<void(void*, float)>(0x611910);
 inline constexpr auto widen = plain<uint32_t(void* to, const char* from)>(0x611180);
 inline constexpr auto compare_text = plain<int(const char*, const char*)>(0x6d3c50);
-inline constexpr auto insert_texts = plain<void(char* to, const char* from)>(0x407350);
 inline constexpr auto forget_physics_of_menu = plain<void()>(0x41d450);
-inline constexpr auto set_camera_kind_of = plain<void(addr camera, uint32_t)>(0x40e8f0);
 inline constexpr auto prepare_menu_camera = method<void(addr camera, uint32_t)>(0x5c1bd0);
 struct Colour { uint8_t red, green, blue, alpha; };
 inline constexpr auto set_background_colour = plain<void(addr target, const Colour*)>(0x40f560);
 inline constexpr auto set_fog_colour = plain<void(addr target, const Colour*)>(0x40f580);
-inline constexpr auto set_far = plain<float(addr target, float)>(0x40edb0);
 inline constexpr auto set_fog_near = plain<float(addr target, float)>(0x40f5a0);
 inline constexpr auto set_fog_far = plain<float(addr target, float)>(0x40f5c0);
 inline constexpr auto set_fog_kind = plain<void(addr target, uint32_t)>(0x40f5e0);
-inline constexpr auto keep_fog = plain<void(addr target)>(0x40f810);
 inline float& far_of_camera() { return guest::ref<float>(0x8d632c); }
 inline const Vec& zero_place() { return guest::ref<Vec>(0x4aaf480); }
 inline constexpr addr kNoTurn = 0x85ce80, kFrontEndTable = 0x7b5c20, kEmptyFrontEndTable = 0x7b5c08;
@@ -1302,10 +1292,8 @@ inline constexpr addr kSetEmittersOf = 0x479160, kHidePart = 0x479310, kSetVisib
 inline constexpr addr kSceneEventTable = 0x7ab2c8, kFunctionTable = 0x7b874c, kGlobalsTable = 0x7b88cc;
 inline Ptr<zge::Pool>& function_memory() { return guest::ref<Ptr<zge::Pool>>(0x8ca954); }
 inline Ptr<Globals>& created_globals() { return guest::ref<Ptr<Globals>>(0x8ca960); }
-inline constexpr auto update_sound_loop = method<void(void*, addr settings, float, const Vec* place, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x608460);
 inline constexpr auto parts_of_model = plain<addr(addr model)>(0x45b750);
 inline constexpr auto move_emitter = plain<void(addr emitter, const Matrix*)>(0x4416f0);
-inline constexpr auto set_turn_of_bone = plain<void(void* bone, const Vec*)>(0x41a4e0), set_place_of_bone = plain<void(void* bone, const Vec*)>(0x41a520);
 inline constexpr auto remove_camera_behavior = method<void(addr camera, void* behavior)>(0x5c1410), add_camera_behavior = method<void(addr camera, void* behavior)>(0x5c1330);
 inline constexpr auto construct_spline_camera = method<void*(void*, addr camera, addr path, addr look_path)>(0x5c9510);
 inline constexpr addr kCameraBehaviorType = 0x822470, kSplineCameraType = 0x825854;

@@ -143,8 +143,8 @@ int step_first_picture(float dt) {
     const x87 now = dt + x87(time);
     time = now;
     if (!(now > kSeconds)) return 1;
-    if (old::loading_picture_shown()) {
-        old::set_loading_picture_shown(0);
+    if (xmn::zge::loading_picture_shown()) {
+        xmn::zge::set_loading_picture_shown(0);
         zge::end_loading_picture();
     }
     if (old::level_kind()) {
@@ -231,7 +231,7 @@ void start_program(uint32_t count, addr words) {
     const addr camera = old::allocate(0x130);
     old::camera_place() = camera ? old::construct_camera(camera, nullptr) : 0;
     xmn::zge::start_animation_scripts();
-    old::start_players();
+    xmn::zge::start_players();
     for (const old::ActionClass& c : old::kActionClasses) old::add_action_class(c.name, c.create);
     for (const old::ActionClass& c : old::kReplacedActionClasses) {
         old::remove_action_class(c.name);
@@ -243,7 +243,7 @@ void start_program(uint32_t count, addr words) {
     Local<old::CommandLine> line;
     *line = {old::kCommandOptions, 0x1a};
     old::read_command_line(&*line, count, words);
-    old::start_design_readers();
+    xmn::zge::start_design_readers();
     change_mode(Mode::FirstPicture);
 }
 void end_program() {

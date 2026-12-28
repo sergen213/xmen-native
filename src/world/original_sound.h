@@ -7,26 +7,7 @@
 namespace xmn::world { struct SoundDefaults; struct TaskName; }
 namespace xmn::world::original {
 // ---- the library as a whole
-inline constexpr auto open_sound_library = plain<int(void* settings)>(0x47a000);
-inline constexpr auto start_mixer = plain<int()>(0x47b380);
-inline constexpr auto start_voices = plain<int()>(0x463c40);
-inline constexpr auto start_banks = plain<void()>(0x47cc20);
-inline constexpr auto end_banks = plain<void()>(0x47ccb0);
-inline constexpr auto end_voices = plain<void()>(0x463cd0);
-inline constexpr auto end_mixer = plain<void()>(0x47b3c0);
-inline constexpr auto close_sound_library = plain<void()>(0x47a320);
-inline constexpr auto reset_sound_library = plain<void()>(0x47a4c0);
-inline constexpr auto set_voice_memory = plain<void(addr take, addr give)>(0x466a80);
-inline constexpr auto forget_voice_memory = plain<void()>(0x466bd0);
-inline constexpr auto stop_all_voices = plain<void(int)>(0x464540);
-inline constexpr auto update_buses = plain<void(float dt)>(0x479db0);
-inline constexpr auto update_voices = plain<void(float dt)>(0x463ee0);
-inline constexpr auto update_cues = plain<void(float dt)>(0x466bf0);
-inline constexpr auto update_banks = plain<void()>(0x47cd20);
-inline constexpr auto update_mixer = plain<void()>(0x47b3f0);
-inline constexpr auto update_sound_library = plain<void()>(0x47a400);
 inline constexpr auto sound_is_active = plain<uint8_t()>(0x465850);
-inline constexpr auto doppler_factor = plain<x87()>(0x4653f0);
 
 // ---- buses
 struct Bus { float level; uint32_t unknown_04[4]; float fade_from, fade_to, fade_seconds, fade_time; };
@@ -34,7 +15,6 @@ static_assert(offsetof(Bus, fade_from) == 0x14);
 inline constexpr auto master_bus = plain<addr()>(0x479c30);
 inline constexpr auto find_bus = plain<Bus*(uint32_t name, addr within)>(0x479be0);
 inline constexpr auto level_during_fade = plain<x87(const float* fade)>(0x479c40);
-inline constexpr auto connect_buses = plain<void()>(0x479650);
 inline constexpr auto forget_buses = plain<void()>(0x4799f0);
 inline constexpr auto strength_of_buses = plain<x87(Ptr<Bus>* buses, uint32_t count)>(0x5ffb70);
 
