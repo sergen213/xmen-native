@@ -36,6 +36,7 @@ constexpr port::Binding kObjects[] = {
     function<&sort_groups>(0x472ab0, "zge::sort_groups"),
     function<&draw_sorted_kinds>(0x4730b0, "zge::draw_sorted_kinds"),
     function<&draw_sorted_groups>(0x4733c0, "zge::draw_sorted_groups"),
+    function<&start_mask>(0x621d30, "zge::start_mask"),
     function<&add_lights_to_key>(0x475610, "zge::add_lights_to_key"),
     function<&add_material_to_key>(0x475720, "zge::add_material_to_key"),
 };
