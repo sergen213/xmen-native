@@ -205,8 +205,7 @@ void forget_classes(addr registry, addr tasks) {
     }
 }
 void create_objective_manager() {
-    auto* const memory = guest::ptr<ObjectiveManager>(old::allocate(0x90));
-    ObjectiveManager* const m = memory ? ObjectiveManager::construct(memory) : nullptr;
+    ObjectiveManager* const m = ObjectiveManager::construct(guest::ptr<ObjectiveManager>(old::allocate(0x90)));
     old::objective_manager_place() = guest::to_guest(m);
     m->time = 0;
     m->status = name_hash(0, "ACTIVE");

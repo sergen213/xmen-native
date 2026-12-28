@@ -6,7 +6,6 @@
 #include <cfloat>
 
 namespace xmn::world {
-using zge::name_hash;
 namespace {
 namespace old = original;
 constexpr uint32_t kOwner = 1;                             // property of the bodies: they belong to the curtain

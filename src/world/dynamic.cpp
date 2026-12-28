@@ -75,8 +75,12 @@ const char* Dynamic::kind_name(Dynamic* d) {
         text = old::name_of_figure(d->model());
         if (text && !*text) text = nullptr;
     }
-    if (const char* const line = std::strchr(text, '_'); line && line[1]) text = line + 1;
     char* const name = old::name_of_kind();
+    if (!text) {                                           // neither an object nor a figure: the original reads through address 0
+        *name = 0;
+        return name;
+    }
+    if (const char* const line = std::strchr(text, '_'); line && line[1]) text = line + 1;
     std::strncpy(name, text, kRoom);
     name[kRoom] = 0;
     for (uint32_t end = uint32_t(std::strlen(name)); end > 1 && name[end - 1] >= '0' && name[end - 1] <= '9'; --end) name[end - 1] = 0;
