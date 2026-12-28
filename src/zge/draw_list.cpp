@@ -51,6 +51,7 @@ void prepare(uint32_t texture, const Matrix* place) {
     *flags = {0, 0x8800};
     original::use_material(&flags->first, texture ? texture : ref<uint32_t>(original::kNoTexture));
 }
+} // namespace
 void draw(const DrawVertices* v, uint32_t texture, const Matrix* place) {
     switch (v->shape) {
     case DrawVertices::Triangles:
@@ -65,7 +66,6 @@ void draw(const DrawVertices* v, uint32_t texture, const Matrix* place) {
     default: break;
     }
 }
-} // namespace
 
 // ---- heap ------------------------------------------------------------------------------------------------------------------
 void set_draw_heap_size(uint32_t bytes) { ref<uint32_t>(original::kDrawHeapBytes) = bytes; }
@@ -78,12 +78,7 @@ void start_draw_heap() {
 }
 void end_draw_heap() {
     if (!heap_memory()) return;
-    Heap& h = heap();
-    h.memory = h.memory_end = h.size = 0;
-    start_free(&h.space, &h, 0, 0);
-    h.self = ptr_to(&h);
-    h.first = ptr_to(&h.end);
-    h.blocks = 0;
+    heap().close();
     engine_heap().release(heap_memory().get());
     heap_memory() = {};
 }

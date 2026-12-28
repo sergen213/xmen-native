@@ -41,6 +41,9 @@ void destroy(PointerArray*);
 void append(PointerArray*, void* item);
 void insert_sorted(PointerArray*, void* item, KeyOf);
 void* at(const PointerArray*, int32_t index);           // 0 behind the end
+// Walking an array with its own `current`, so that what is done with an item may change the array. 0: at the end, or an empty place.
+void* first_of(PointerArray*);
+void* next_of(PointerArray*);
 void* last(PointerArray*);
 void* remove_at(PointerArray*, int32_t index);          // the last element takes the place
 void* remove(PointerArray*, void* item);                // the same

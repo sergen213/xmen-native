@@ -100,6 +100,10 @@ TEST(FilmVideo, survives_damage) { // the value of this test comes from the sani
     for (int round = 0; round < 3000; ++round) {
         Data data = video();
         for (unsigned i = 0; i <= random() % 4; ++i) data[random() % data.size()] = static_cast<std::uint8_t>(random());
+        if (round % 2) { // another size, often of a single block
+            const auto width = 1 + random() % 40, height = 1 + random() % 40;
+            data[4] = std::uint8_t(width >> 4), data[5] = std::uint8_t(width << 4), data[6] = std::uint8_t(height);
+        }
         MpegVideo v;
         v.feed(data);
         v.finish();

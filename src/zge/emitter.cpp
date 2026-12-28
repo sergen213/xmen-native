@@ -52,11 +52,7 @@ int32_t index_of_size(uint32_t bytes) {
 }
 PointerArray* spare(int32_t i) { return ref<Ptr<PointerArray>>(kSpare + uint32_t(i) * 8).get(); }
 PointerArray* lent(int32_t i) { return ref<Ptr<PointerArray>>(kSpare + 4 + uint32_t(i) * 8).get(); }
-template <class T> T* first_of(PointerArray* a) {        // which becomes the current one
-    if (!a->count) { a->current = -1; return nullptr; }
-    a->current = 0;
-    return static_cast<T*>(a->items.get()[0].get());
-}
+template <class T> T* first_of(PointerArray* a) { return static_cast<T*>(zge::first_of(a)); } // which becomes the current one
 template <class T, class F> T* find_by(addr list, uint32_t name, addr found, F fits) {
     ref<uint32_t>(kWanted) = name;
     int32_t& index = ref<int32_t>(kIndex);

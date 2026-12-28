@@ -1,10 +1,12 @@
 #include "world/sound_files.h"
+#include "world/navigation.h"
 #include "world/sound_program.h"
 #include "world/engine_hooks.h"
 #include "world/program.h"
 #include "world/pads.h"
 #include "world/player.h"
 #include "world/game_state.h"
+#include "world/level_objects.h"
 #include "world/destructible.h"
 #include "world/entity_life.h"
 #include "world/level.h"
@@ -46,8 +48,8 @@ int step_game(float dt) {
     port::call_at_depth(24);
     const int result = old::plain<int(float)>(g->state->step)(dt);
     if (old::front_end_runs()) return result;
-    old::draw_frame(old::frame_view(), 0, 0, old::frame_target());
-    old::finish_frame(0);
+    run_way_searches(old::way_search_budget(), nullptr, 0, old::way_search_lowest_priority());
+    finish_level_objects_frame(0);
     old::update_overlay(old::overlay(), dt);
     if (old::asks_for_menu()) {
         open_wanted_menu();
@@ -301,7 +303,7 @@ namespace {
 addr unaligned(addr at) { return guest::ref<addr>(at); }
 addr properties_of_shape(addr shape) {
     const addr all = unaligned(guest::ref<addr>(shape + 0xc) + 7);
-    return all ? old::properties_at(all, 0) : 0;
+    return all ? zge::property(all, 0) : 0;
 }
 }
 addr geometry_of(addr object) {
@@ -313,29 +315,29 @@ int surface_of_part(addr object, uint32_t part, uint32_t* to) {
     *to = 0;
     const addr properties = object ? old::properties_of_part(object, part) : 0;
     if (!properties) return 0;
-    *to = old::byte_property(properties, 2, 0);
+    *to = zge::flag_property(properties, 2, 0);
     return 1;
 }
 addr corner_properties(addr object, uint32_t corner) {
     const addr g = geometry_of(object);
     const addr all = g ? unaligned(g + 0x67) : 0;
-    return all ? old::properties_numbered(all, corner) : 0;
+    return all ? zge::properties_numbered(all, corner) : 0;
 }
 addr face_properties(addr object, uint32_t face) {
     if (!object || face == 0xffffffff) return 0;
     const addr g = geometry_of(object);
     const addr all = g ? unaligned(g + 0x5f) : 0;
-    return all ? old::properties_numbered(all, face) : 0;
+    return all ? zge::properties_numbered(all, face) : 0;
 }
 addr first_properties(addr shape) { return properties_of_shape(shape); }
 uint32_t shape_has_flag(addr shape) {
     const addr p = properties_of_shape(shape);
-    return p ? old::flag_property(p, 1, 8) : 0;
+    return p ? zge::has_property(p, 1, 8) : 0;
 }
 uint32_t can_be_climbed(addr object) {
-    if (const addr named = guest::ref<addr>(object + 0x180); named && old::name_of_properties(named) == name_hash(0, "Floor")) return 0;
+    if (const addr named = guest::ref<addr>(object + 0x180); named && zge::kind_of_properties(named) == name_hash(0, "Floor")) return 0;
     const addr p = properties_of_shape(object);
-    return p ? old::flag_property(p, 1, 0) : 1;
+    return p ? zge::has_property(p, 1, 0) : 1;
 }
 int visit_shadows(addr geometry, addr visitor, uint32_t context) {
     for (int32_t i = old::detail_count(geometry); i; ) if (!old::plain<int(addr, uint32_t)>(visitor)(old::shadow_of_detail(old::detail_of(geometry, --i)), context)) return 0;
@@ -346,13 +348,13 @@ int number_faces(addr mesh, uint32_t) {
     if (!mesh || !old::mesh_has_part(mesh, 1)) return 1;
     const addr faces = unaligned(mesh + 0x5f), corners = unaligned(mesh + 0x67);
     const uint32_t count = guest::ref<uint16_t>(mesh + 0x44);
-    const auto note = [](addr properties, uint32_t at, uint32_t value) { if (properties) old::set_number_property(properties, 4, at, value); };
+    const auto note = [](addr properties, uint32_t at, uint32_t value) { if (properties) zge::set_number_property(properties, 4, at, value); };
     if (faces || corners)
         for (uint32_t i = 0; i < count; ++i) {
-            if (corners) for (uint32_t c = 0; c < 3; ++c) note(old::properties_numbered(corners, old::corner_of_face(mesh, i, c)), FaceOfCorner, i);
-            if (faces) note(old::properties_numbered(faces, i), NumberOfFace, i);
+            if (corners) for (uint32_t c = 0; c < 3; ++c) note(zge::properties_numbered(corners, old::corner_of_face(mesh, i, c)), FaceOfCorner, i);
+            if (faces) note(zge::properties_numbered(faces, i), NumberOfFace, i);
         }
-    if (const addr all = unaligned(mesh + 0x67)) for (uint32_t i = 0; i < count * 3; ++i) note(old::properties_numbered(all, i), OwnNumber, i);
+    if (const addr all = unaligned(mesh + 0x67)) for (uint32_t i = 0; i < count * 3; ++i) note(zge::properties_numbered(all, i), OwnNumber, i);
     return 1;
 }
 int number_faces_of_geometry(addr geometry) {

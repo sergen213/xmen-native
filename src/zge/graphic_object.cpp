@@ -7,6 +7,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/renderer.h"
+#include "zge/scene_view.h"
 #include "zge/text.h"
 #include <cstring>
 #include <utility>
@@ -226,8 +227,7 @@ int delete_object(GraphicObject* o) {
     release(geometry_of(o));
     if (void* const extra = o->values.get()) release(static_cast<Buffer*>(extra));
     if (o->small_part) { give_back(pool(kSmallParts), ptr(o->small_part)); o->small_part = 0; }
-    addr& memory = ref<addr>(guest::to_guest(o) + 0x170);
-    if (memory) { engine_heap().release(ptr(memory)); memory = 0; }
+    if (o->filter) { engine_heap().release(o->filter.get()); o->filter = {}; }
     if (o->links) { give_back(pool(kLinks), o->links.get()); o->links = {}; }
     if (o->lights) operator_delete(o->lights.get());
     o->lights = {};
@@ -353,9 +353,9 @@ void update_moved_objects() {
     moved()->current = -1;
 }
 int update_moved(void*) { update_moved_objects(); return 1; }
-void* bring_up_to_date_for_camera(GraphicObject* o) {
+uint32_t bring_up_to_date_for_camera(GraphicObject* o) {
     bring_up_to_date(o);
-    return port::Original<void*(void*, const Vector*)>{"xmen", 0x45c850, port::Convention::Cdecl}(ptr(ref<addr>(original::kDrawingCamera)), &o->middle);
+    return sphere_in_view(ptr<const Camera>(ref<addr>(original::kDrawingCamera)), &o->middle);
 }
 
 // ---- boxes and places in the level -------------------------------------------------------------------------------------------------------

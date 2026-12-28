@@ -1,4 +1,5 @@
 #include "world/ai_entity.h"
+#include "world/navigation.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -26,7 +27,7 @@ addr has_room(AIEntity* entity, float degrees, float distance, addr start_node) 
     end.z = start.z + x87(step->z);
     end.y = start.y + x87(step->y) - 1;
     start.y = start.y - x87(1);
-    const addr found = original::find_nav_node(start_node, &end, nullptr, 4);
+    const addr found = find_nav_node(start_node, &end, nullptr, 4);
     if (!found) original::last_free_place() = end;
     return found;
 }
@@ -123,7 +124,7 @@ int step_is_free(AIEntity* entity, float dt) {
     if (near_zero(float(x87(step.y) * step.y + x87(step.z) * step.z + x87(step.x) * step.x))) return 1;
     Local<Vec> place;
     *place = sum(entity->position(), step);
-    return original::can_stand(&*place);
+    return can_stand(&*place);
 }
 void spread_out(addr nav_node, Vec& place, addr start_node) {
     place_on_floor(guest::ptr<Vec>(nav_node), &place, start_node);

@@ -191,6 +191,15 @@ void insert_sorted(PointerArray* a, void* item, KeyOf key_of) {
     ++a->count;
 }
 void* at(const PointerArray* a, int32_t index) { return index < a->count ? a->items.get()[index].get() : nullptr; }
+void* first_of(PointerArray* a) {
+    if (!a->count) { a->current = -1; return nullptr; }
+    a->current = 0;
+    return a->items.get()[0].get();
+}
+void* next_of(PointerArray* a) {
+    if (a->current < 0 || ++a->current >= a->count) { a->current = -1; return nullptr; }
+    return a->items.get()[a->current].get();
+}
 void* last(PointerArray* a) {
     a->current = a->count - 1;
     return a->count ? a->items.get()[a->current].get() : nullptr;

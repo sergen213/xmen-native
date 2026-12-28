@@ -20,6 +20,9 @@ void remove_geometry(const void*);
 void add_to_level(GraphicObject*);
 void remove_from_level(GraphicObject*);
 void add_everywhere(GraphicObject*);                    // it is drawn wherever the view is
+PointerArray* objects_everywhere();                     // those
+struct Camera;
+void sort_everywhere(Camera*);                          // the sky first, then from far to near; 0: seen from the middle of the level
 void remove_everywhere(GraphicObject*);
 
 // ---- tasks that the game registers by name ----

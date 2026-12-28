@@ -688,6 +688,6 @@ void VisibilityBoxEvent::fire(VisibilityBoxEvent* e, zge::Director* d) {
     camera->derived |= 1u << zge::Camera::InWorld;
     if (!zone) return;
     zone->flags = uint16_t((zone->flags & ~uint32_t(kZoneUnseen)) | (e->visible ? 0u : uint32_t(kZoneUnseen)));
-    zge::open_zone(zone, e->open, &camera->matrices[zge::Camera::InWorld].row[3]);
+    zge::set_zone_left_out(zone, e->open, &camera->matrices[zge::Camera::InWorld].row[3]);
 }
 } // namespace xmn::world

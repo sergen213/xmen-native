@@ -22,7 +22,7 @@ Target* Target::construct(Target* t, const char* name, const void* source) {
     HealthPools::construct(&t->pools, guest::to_guest(&t->damage_interface));
     t->middle_bone = 0;
     const addr from = guest::to_guest(t->entity()->unknown_11());
-    t->is_enabled = from ? old::flag_property(from, 1, 0xa) : 1;
+    t->is_enabled = from ? zge::has_property(from, 1, 0xa) : 1;
     t->call<const Vec*>(Place);
     find_middle_bone(t);
     middle_place(reinterpret_cast<AIEntity*>(t), &t->last_middle);
@@ -44,7 +44,7 @@ int Target::is_visible(Target* t) {
 }
 void Target::find_middle_bone(Target* t) {
     const addr from = t->call<addr>(Properties);
-    const uint32_t name = from ? old::number_property(from, 4, 4) : name_hash(0, "torso");
+    const uint32_t name = from ? zge::whole_property(from, 4, 4) : name_hash(0, "torso");
     const addr skeleton = old::skeleton_of(t->model());
     if (name && skeleton) t->middle_bone = old::find_bone(skeleton, name);
 }

@@ -1,4 +1,8 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "zge/director.h"
+#include "zge/paths.h"
+#include "zge/libraries.h"
+#include "world/level_objects.h"
 #include "world/functions.h"
 #include "world/enemies.h"
 #include "world/behavior_tree.h"
@@ -64,7 +68,7 @@ int begin_level() {
     old::shows_nothing_yet() = 1;
     zge::set_random_state(0xdeadbeef);
     old::start_physics();
-    old::start_level_objects();
+    start_level_objects();
     const addr camera = old::camera();
     old::asks_for_menu() = 0;
     old::next_level_mode() = 1;
@@ -185,7 +189,7 @@ void end_level() {
     if (game && game->state) old::plain<void()>(game->state->end)();
     old::toggle_event_handler(0);
     old::remove_load_hook(old::face_number_hook());
-    old::end_level_objects();
+    end_level_objects();
     step();
     const addr camera = old::camera();
     old::part_camera(camera);
@@ -200,7 +204,7 @@ void end_level() {
     destroy_ai_places();
     shared_target_list();
     destroy_shared_targets();
-    old::forget_object_names();
+    zge::forget_paths();
     old::forget_effect_places();
     step();
     if (Level* const level = guest::ptr<Level>(game->level)) {

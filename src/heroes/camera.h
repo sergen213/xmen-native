@@ -2,6 +2,7 @@
 // The camera of the game. It follows one or two objects, and a stack of behaviours decides from where; the one on top moves it. Things that
 // change what a behaviour has found, like shaking, belong to a behaviour.
 #include "heroes/hero.h"
+#include "zge/paths.h"
 #include "zge/containers.h"
 
 namespace xmn::heroes {
@@ -230,16 +231,16 @@ void choose_place_behind(FlightCamera*, float);
 // Along a path of the level. Where it is on it follows the hero; it looks at him or along a second path. The points of both paths give the
 // field of view, and how much of everything it does and how fast.
 struct PathPlace {                                 // between two points of a path
-    Ptr<void*> path;
+    Ptr<zge::Path> path;
     port::addr point, next;                        // 4: their settings
     port::addr path_settings;                      // c
     uint32_t index;
     float part;                                    // 14
-    PathPlace* construct(void* path_, float at);
+    PathPlace* construct(zge::Path* path_, float at);
 };
 struct PathCamera : CameraBehaviour {
     enum Flag : uint32_t { IgnoresStick = 1, AtOnce = 2 };
-    Ptr<void*> path, look_path;                    // 18
+    Ptr<zge::Path> path, look_path;                // 18
     float at;                                      // 20: 0 to 1
     uint32_t unknown_24[3];
     Vector right;                                  // 30: across the path
@@ -250,7 +251,7 @@ struct PathCamera : CameraBehaviour {
     Damper damper;                                 // 80
     Ptr<DeadZone> dead_zone;                       // d0
     uint32_t flags;
-    PathCamera* construct_path(GameCamera*, void* path_, void* look_path_);
+    PathCamera* construct_path(GameCamera*, zge::Path* path_, zge::Path* look_path_);
     PathCamera* release_path(uint32_t how);
     void begin_path(), end_path();
     void add_stick(float, Vector*, Matrix* axes, int16_t* angle);

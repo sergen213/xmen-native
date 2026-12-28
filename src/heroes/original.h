@@ -1,6 +1,8 @@
 #pragma once
 // Functions and data of the original that are not rewritten yet.
 #include "heroes/levels.h"
+#include "zge/effect_order.h"
+#include "zge/properties.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
 #include "heroes/nightcrawler.h"
@@ -256,8 +258,6 @@ inline constexpr auto refresh_layers = plain<void(uint32_t)>(0x41b650);
 
 // What heroes see and touch
 inline constexpr auto properties_of_group = plain<uint32_t(uint32_t)>(0x4dc6c0), properties_of_shape = plain<uint32_t(uint32_t)>(0x4dc4e0);
-inline constexpr auto has_property = plain<bool(uint32_t, uint32_t, uint32_t)>(0x434990);
-inline constexpr auto property = plain<uint32_t(uint32_t, uint32_t)>(0x434910);
 inline constexpr auto set_held = method<void(Entity*, uint32_t)>(0x524f80);
 inline constexpr addr kTargetRegister = 0x82ee88, kTargetListTable = 0x7cd59c, kEnemyListTable = 0x7cd2ec, kIcemanListTable = 0x7cd414, kTeleportListTable = 0x7cd12c, kEdgeTable = 0x7cd104;
 inline constexpr addr kLockingListTable = 0x7cd4dc, kLockingListTable17 = 0x7cd544, kPlainListTable = 0x7cc9c4;
@@ -316,14 +316,12 @@ inline constexpr auto after_move = plain<void(Hero*, Capsule*)>(0x4cc7e0);
 // A new hero
 struct HeroFiles { addr name; addr transitions; addr sounds; uint32_t loaded, used; };
 inline constexpr auto load_transitions = method<uint8_t*(void*, addr)>(0x4cabe0);
-inline constexpr auto load_model = plain<uint32_t(uint32_t, uint32_t)>(0x432c00);
 inline constexpr auto load_file = plain<uint32_t(addr)>(0x401580);
 inline constexpr auto set_model = method<void(Hero*, uint32_t)>(0x412760);
 inline constexpr auto change_model = method<void(Hero*, uint32_t)>(0x4122f0);
 inline constexpr auto mesh_of_model = plain<uint32_t(uint32_t)>(0x4dfb20);
 inline constexpr auto set_name = method<void(Hero*, const char*)>(0x4122d0);
 inline constexpr auto make_mover = method<Mover*(void*, Hero*)>(0x4cca10);
-inline constexpr auto find_place = plain<const Vector*(uint32_t, uint32_t, uint32_t)>(0x435070);
 inline constexpr auto nearest_place = plain<Entity*(const Vector*, uint32_t)>(0x4da7d0);
 inline constexpr auto add_to_scene = method<void(uint8_t*, Hero*)>(0x43a440);
 inline constexpr auto collision_groups = plain<addr()>(0x41d840);
@@ -347,9 +345,6 @@ inline constexpr auto shoot_beam = plain<void(const void*)>(0x5a97d0);
 inline constexpr auto hide_model = plain<void(uint32_t, uint32_t)>(0x40d580);
 inline constexpr auto freeze_figure = plain<void(uint32_t, uint32_t)>(0x4202e0);
 inline constexpr auto time_of = plain<void(uint32_t, uint32_t*)>(0x402020);
-inline constexpr auto whole_property = plain<int32_t(uint32_t, uint32_t, uint32_t)>(0x4349e0);
-inline constexpr auto flag_property = plain<uint8_t(uint32_t, uint32_t, uint32_t)>(0x4349d0);
-inline constexpr auto number_property = plain<zge::x87(uint32_t, uint32_t, uint32_t)>(0x434a00);
 
 // Wolverine
 inline constexpr addr kLimbs = 0x82eac0;               // names of bones: hands, feet, head, pelvis
@@ -684,12 +679,9 @@ inline constexpr auto make_holder = method<void(uint32_t*, uint32_t model, uint3
 inline constexpr auto set_scope_library = plain<void(uint32_t)>(0x409fa0);
 inline constexpr auto read_effects_file = method<void(uint32_t, const char*, uint32_t, uint32_t)>(0x4d6d60);
 inline constexpr auto add_library = method<void(uint8_t*, uint32_t, addr)>(0x4d45b0);
-inline constexpr auto scene_of_library = plain<const void*(uint32_t library, uint32_t name)>(0x4313d0);
 inline constexpr auto sounds_of_attack = plain<uint32_t(uint32_t name, uint32_t library)>(0x6014c0);
 inline constexpr auto sounds_of_surface = method<const void*(uint32_t, uint32_t surface, uint32_t otherwise)>(0x601480);
 inline constexpr auto stand_on = plain<void(Matrix*, const Vector* up)>(0x4e00d0);
-inline constexpr auto animation_banks = plain<uint32_t()>(0x432540);
-inline constexpr auto load_animations = plain<uint32_t(uint32_t banks, uint32_t name)>(0x432820);
 // Strips
 inline constexpr addr kStripPools = 0x82da00, kDrawStretched = 0x5b4790, kDrawTiled = 0x5b47b0, kSpriteStripSource = 0x7c5f1c, kSpriteStripText = 0x7c5f54;
 inline constexpr Global<zge::ClassPool> sprite_strips{0x8d5a08};
@@ -733,7 +725,6 @@ inline constexpr auto find_skeleton = plain<uint32_t(uint32_t name, uint32_t)>(0
 inline constexpr auto find_camera = plain<uint32_t(uint32_t)>(0x40f5f0), select_geometry = plain<uint32_t(uint32_t name)>(0x4500a0);
 inline constexpr auto bone_names = plain<void(uint32_t skeleton, uint32_t*)>(0x45b7c0);
 inline constexpr auto set_bone_place = plain<void(uint32_t, const Vector*)>(0x41a520);
-inline constexpr auto look_of_node = plain<uint8_t*(uint32_t)>(0x42f340);
 inline constexpr auto count_materials = plain<uint32_t(uint8_t*)>(0x46cbf0);
 inline constexpr auto first_material = plain<uint32_t(uint32_t, uint32_t)>(0x43df30);
 inline constexpr auto run_of_material = plain<float*(uint32_t)>(0x43df50);
@@ -801,7 +792,6 @@ inline constexpr auto set_draw_phase = plain<void(uint32_t, uint32_t)>(0x42f210)
 inline constexpr auto to_physics = plain<void(Vector*, const Vector*)>(0x41d8a0);
 inline constexpr auto rotation_to_physics = plain<void(Vector*, const Quaternion*)>(0x46b6b0);
 inline constexpr auto place_body = method<void(addr, const Vector*, const Vector*)>(0x6fadd0);
-inline constexpr auto make_object_holder = method<void*(void*, void*, addr, void*)>(0x43b0e0);
 inline constexpr auto find_object_of_level = plain<addr(uint32_t scene, uint32_t name, uint32_t*, uint32_t*, uint32_t)>(0x5e5660);
 inline constexpr auto round_down = plain<x87(double)>(0x775a0a);
 inline constexpr auto get_particle_place = plain<void(uint32_t, Vector*)>(0x443480);
@@ -836,8 +826,6 @@ inline constexpr Global<PhysicsArray<uint32_t>> cleared_with_tracers{0x82da68};
 inline constexpr auto draw_strips = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b450);
 inline constexpr auto allocate_block = plain<void*(uint32_t)>(0x4096e0);
 inline constexpr auto free_block_of = plain<void(void*, uint32_t)>(0x405ca0);
-inline constexpr auto color_property = plain<void(uint32_t, uint32_t, uint32_t, void*)>(0x434a20);
-inline constexpr auto text_property = plain<void(uint32_t, uint32_t, uint32_t, char*)>(0x434a70);
 inline constexpr auto find_child = plain<uint32_t(uint32_t, uint32_t)>(0x40db80);
 inline constexpr auto name_entity = method<void(void*, const char*)>(0x412020);
 inline constexpr auto create_entity_from = method<void(void*, const char*, const void*)>(0x412070);

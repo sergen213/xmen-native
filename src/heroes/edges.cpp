@@ -272,15 +272,15 @@ uint32_t collect_edges(uint8_t* node, TeleportList* list) {
     }
     for (uint32_t i = 0; i < guest::ref<uint16_t>(marks + 0xe); ++i) {
         frame.next_call(2);
-        const uint32_t mark = property(marks, i);
+        const uint32_t mark = zge::property(marks, i);
         frame.next_call(5);
-        const uint32_t line = whole_property(mark, 4, 4);
+        const uint32_t line = zge::whole_property(mark, 4, 4);
         const auto marked = [&](uint32_t with) {
             frame.next_call(3);
-            return has_property(mark, 1, with);
+            return zge::has_property(mark, 1, with);
         };
         frame.next_call(3);
-        if (!mark || (flag_property(mark, 2, kEdge) != kLedge && !marked(kEdge1) && !marked(kEdge2))) continue;
+        if (!mark || (zge::flag_property(mark, 2, kEdge) != kLedge && !marked(kEdge1) && !marked(kEdge2))) continue;
         addr* const ends = frame.local<addr>(0x18);
         frame.next_call(3);
         find_line(mesh, line, ends);

@@ -16,8 +16,22 @@ struct Detail;
 struct ObjectLights;
 struct PartPose;
 struct BonePose;
+struct Mesh;
+struct MaterialSet;
+struct ObjectView {                                      // of a graphic object, for each of the pictures that are prepared
+    Vector place;                                        // in the space of the camera; z: how far in front of it
+    Ptr<Mesh> mesh;                                      // of the level of detail below
+    Ptr<MaterialSet> materials;
+    uint32_t drawn;                                      // bits 0 to 26: LevelGrid::frame when it was seen last, 28 to 31: the level of detail
+    uint8_t alpha[3], unknown_1f;                        // [2]: fades it out near the distance where the last level of detail ends
+};
+static_assert(sizeof(ObjectView) == 0x20);
+struct DrawFilter {                                      // asked before an object goes into the lists of the picture
+    Callback<int(GraphicObject*, int32_t* level, addr context)> allows; // 0: not this time; may change the level of detail
+    addr context;
+};
 struct GraphicObject {
-    enum Flag : uint32_t { InWorld = 2, WithoutBody = 8 };
+    enum Flag : uint32_t { Shown = 1, InWorld = 2, WithoutBody = 8, Sky = 0x10, OnlyInView = 0x40 }; // Sky: follows the camera
     uint32_t flags;
     uint32_t draw_flags;                                // see graphic_object.cpp and scene_objects.cpp
     addr zone;                                          // where it stands; its name while a level is read
@@ -32,7 +46,9 @@ struct GraphicObject {
     Vector middle;                                      // +c0; w: the diagonal
     float origin[3];                                    // +d0: how far the first bone is from where it stands without a pose
     uint32_t unknown_dc[13];
-    char text[100];                                     // +110: the name
+    char text[32];                                      // +110: the name
+    ObjectView views[2];                                // +130, by look_index()
+    Ptr<DrawFilter> filter;                             // +170, 0: none
     Ptr<PartPose> bones;                                // +174, of the model with the flag Single
     float fade;                                         // factor on how solid it is
     uint32_t section;                                   // of the picture, near to far
@@ -43,7 +59,7 @@ struct GraphicObject {
     Ptr<BodyLink> body;                                 // +190
     Ptr<GraphicLinks> links;
 };
-static_assert(sizeof(GraphicObject) == 0x198);
+static_assert(sizeof(GraphicObject) == 0x198 && offsetof(GraphicObject, views) == 0x130 && offsetof(GraphicObject, bones) == 0x174);
 struct PartPose { Matrix in_parent, matrix; };          // matrix: in the world, or within the object when the model is a single one
 struct ModelPart {                                      // a bone
     Ptr<GraphicObject> object;

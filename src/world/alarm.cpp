@@ -12,7 +12,7 @@ namespace {
 namespace old = original;
 void tell_sensors(uint32_t message) { old::send_to_class(old::named_objects(), name_hash(0, "Sensor"), message, nullptr); }
 void play_of_level(uint32_t at) {                          // effects of the "Globals" of the level
-    const uint32_t name = old::number_property(port::virtual_call<addr>(old::globals_of_level(), 11), 4, at);
+    const uint32_t name = zge::whole_property(port::virtual_call<addr>(old::globals_of_level(), 11), 4, at);
     if (name) start_effect_on(name, 1, 0);
 }
 constexpr uint32_t kEnable = name_hash(0, "Enable"), kDisable = name_hash(0, "Disable");
@@ -65,7 +65,7 @@ int Alarm::message(Alarm*, uint32_t name, void*) {
 
 // ---- sensors
 namespace {
-float setting(Sensor* s, uint32_t at) { return old::float_property(s->call<addr>(11), 5, at); }
+float setting(Sensor* s, uint32_t at) { return zge::number_property(s->call<addr>(11), 5, at); }
 }
 Sensor* Sensor::construct(Sensor* s, const char* name, const void* source) {
     construct_anim_object(s, name, source);
@@ -77,8 +77,8 @@ Sensor* Sensor::construct(Sensor* s, const char* name, const void* source) {
     s->is_on = 0;
     s->effect = 0;
     old::activate_components(s, 0);
-    turn_on(s, old::flag_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xa) ? 1 : 0);
-    s->swings_back = old::flag_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xb) ? 1 : 0;
+    turn_on(s, zge::has_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xa) ? 1 : 0);
+    s->swings_back = zge::has_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xb) ? 1 : 0;
     return s;
 }
 Sensor* Sensor::create(const char* name, const void* source) { return construct(guest::ptr<Sensor>(old::allocate(sizeof(Sensor))), name, source); }
@@ -106,7 +106,7 @@ void Sensor::swing(Sensor* s, float dt) {
     zge::turn_axes_x(&*axes, &*axes, steps(pitch));
     zge::turn_axes_y(&*axes, &*axes, steps(yaw));
     zge::set_matrix(s->entity()->object(), &*axes);
-    if (old::flag_property(s->call<addr>(11), 1, 0xc)) return;
+    if (zge::has_property(s->call<addr>(11), 1, 0xc)) return;
     s->yaw = yaw + x87(s->yaw);
     s->pitch = pitch + x87(s->pitch);
     if (yaw == 0 && pitch == 0) s->swings_back = !s->swings_back;
@@ -118,12 +118,12 @@ void Sensor::turn_on(Sensor* s, uint32_t on) {
     if (s->sound.sound) old::start_sound(&s->sound, s->sound.sound, on != 0, here, 0, 1, 1, 0, 0, 0, 0, 1, 0);
     if (!on) {
         if (s->effect) old::release_object(s->effect), s->effect = 0;
-        const uint32_t name = old::number_property(s->call<addr>(11), 4, 0x30);
+        const uint32_t name = zge::whole_property(s->call<addr>(11), 4, 0x30);
         if (name) start_effect_on(name, 1, s->model());
         return;
     }
     if (!s->effect) {
-        const addr definition = old::find_effect(old::number_property(s->call<addr>(11), 4, 0x2c));
+        const addr definition = old::find_effect(zge::whole_property(s->call<addr>(11), 4, 0x2c));
         if (!definition) return;
         const addr memory = old::effect_memory(0xb0);
         s->effect = memory ? old::construct_effect(memory, definition, 1) : 0;
