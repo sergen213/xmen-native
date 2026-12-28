@@ -4,20 +4,20 @@
 
 | Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 1122 | 229 | 94.1 % | 137 |
-| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 1387 | 335 | 88.4 % | 250 |
-| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2301 | 427 | 99.2 % | 104 |
+| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 1132 | 232 | 95.3 % | 137 |
+| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 1414 | 340 | 89.9 % | 263 |
+| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2301 | 427 | 99.2 % | 103 |
 | Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 1638 | 421 | 100.0 % | 111 |
-| Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 1159 | 232 | 97.8 % | 331 |
+| Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 1180 | 236 | 99.9 % | 333 |
 | Library for films (CRI) | 1727 | 201 | 215 | 14 | 0 | 0 | 0.0 % | 0 |
-| Direct3D helpers (D3DX) | 1301 | 346 | 297 | 74 | 11 | 2 | 2.5 % | 1 |
+| Direct3D helpers (D3DX) | 1304 | 346 | 297 | 74 | 25 | 3 | 2.5 % | 8 |
 | Havok | 1369 | 297 | 768 | 181 | 120 | 34 | 18.8 % | 6 |
 | Scripts of menus: Lua bindings (Sidecar) | 90 | 17 | 74 | 13 | 0 | 0 | 0.0 % | 0 |
-| Lua | 372 | 56 | 178 | 25 | 70 | 8 | 31.8 % | 5 |
+| Lua | 372 | 56 | 178 | 25 | 188 | 27 | 99.8 % | 28 |
 | Packages and elements of menus (Sidecar) | 436 | 49 | 255 | 35 | 0 | 0 | 0.0 % | 0 |
 | Havok, second part | 332 | 225 | 201 | 140 | 2 | 1 | 1.3 % | 0 |
 | Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
-| **Together** | 20866 | 3481 | 13545 | 2267 | 11865 | 1831 | 77.6 % | 945 |
+| **Together** | 20869 | 3481 | 13545 | 2267 | 12055 | 1863 | 79.0 % | 989 |
 
 Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
 code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
