@@ -1,3 +1,4 @@
+#include "world/movement.h"
 #include "world/sound_events.h"
 #include "zge/graphic_object.h"
 #include "world/level_things.h"
@@ -138,7 +139,7 @@ int Sensor::look(Sensor* s) {
     void* const hero = old::player_character(0);
     const Vec* here = s->call<const Vec*>(13);
     if (s->sound.sound) update_sound(&s->sound, s->sound.sound, 0, here, 0);
-    if (old::hero_teleports(hero)) return 0;
+    if (xmn::world::is_teleporting(static_cast<world::MovingHero*>(hero))) return 0;
     const Vec* const place = port::virtual_call<const Vec*>(hero, 13); // without places the original reads unset memory
     const Vec there = place ? *place : Vec{};
     here = s->call<const Vec*>(13);

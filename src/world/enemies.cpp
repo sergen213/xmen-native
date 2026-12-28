@@ -1,3 +1,4 @@
+#include "zge/frame.h"
 #include "world/enemies.h"
 #include "world/ai_entity.h"
 #include "world/entity_life.h"
@@ -42,7 +43,7 @@ void end_enemy_updates() {
         list = {};
     }
     if (addr& call = old::enemy_update_call()) {
-        old::remove_frame_call(call);
+        xmn::zge::remove_frame_call(guest::ptr<zge::FrameCall>(call));
         call = 0;
     }
 }

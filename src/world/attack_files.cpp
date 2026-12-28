@@ -37,7 +37,7 @@ public:
     void sound(const char* name, void* to) const {
         zge::TemporaryString text;
         xml_->attribute(&*text, name);
-        old::name_sound_by_text(to, text->text.get(), 0, 1);
+        xmn::world::NamedSound::set_by_text(static_cast<world::NamedSound*>(to), text->text.get(), 0, 1);
     }
     void choice(const char* name, uint32_t& to, std::initializer_list<std::pair<const char*, uint32_t>> all) const {
         with(name, [&](const char* t) {

@@ -1,3 +1,4 @@
+#include "world/sound_play.h"
 #include "world/destructible.h"
 #include "world/original.h"
 #include "zge/bodies.h"
@@ -139,7 +140,7 @@ void move_points(Curtain* c) {
         ++count;
     }
     const float average = sum != 0 ? float(sum / x87(count)) : 0.0f;
-    if (c->sounds) old::play_moving_sound(&c->sound_time, c->sounds, voice_place(c, c->voice_bone), 0, average, 0);
+    if (c->sounds) xmn::world::play_collision(&c->sound_time, guest::ptr<const world::CollisionSounds>(c->sounds), voice_place(c, c->voice_bone), 0, average, 0);
     zge::simulate_cloth(c->figure.get(), 0.0333333351f, 1, 0);
     for (zge::ClothPoint* p = c->figure->points.get(); p; p = p->next.get()) {
         if (!p->body) continue;

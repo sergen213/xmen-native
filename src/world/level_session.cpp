@@ -1,4 +1,6 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "zge/renderer.h"
+#include "zge/animation.h"
 #include "world/program.h"
 #include "zge/director.h"
 #include "zge/fast_paths.h"
@@ -82,7 +84,7 @@ int begin_level() {
     if (!game) {
         game = guest::ptr<Game>(old::allocate_named(sizeof(Game), kGameKind, text::kGameName));
         *game = {};
-        old::set_game_objects(guest::to_guest(game));
+        xmn::world::set_objects_of_mode(guest::to_guest(game));
     }
     show_loading_step();
     auto* const memory = guest::ptr<Level>(old::allocate(sizeof(Level)));
@@ -120,8 +122,8 @@ int begin_level() {
     show_loading_step();
     LoaderManager::load(old::loader_manager().get(), text::kCommonLoads, 0, 1);
     show_loading_step();
-    old::toggle_event_handler(0);
-    old::toggle_event_handler(old::kPassEventOn);
+    xmn::zge::toggle_event_handler(0);
+    xmn::zge::toggle_event_handler(old::kPassEventOn);
     old::add_load_hook(old::face_number_hook());
     show_loading_step();
     Level::open(level);
@@ -171,7 +173,7 @@ int begin_level() {
     for (uint32_t i = 1; i < 4; ++i) old::set_pad_of_gui(old::screen(), i, nullptr);
     for (uint32_t i = 0; i < 33; ++i) {                    // INFERENCE: so that nothing pressed in the menu counts
         update_pads(kPadStep);
-        old::release_all_thrown();
+        xmn::zge::release_all_thrown();
     }
     old::page_is_shown(old::game_page().gui) = 1;
     LoadingScreen::end(old::loading_screen());
@@ -189,7 +191,7 @@ void end_level() {
     if (old::picture_of_loading()) old::release_file_buffer();
     auto* const game = guest::ptr<Game>(xmn::world::objects_of_mode());
     if (game->state) old::plain<void()>(game->state->end)(); // a loaded level has a game object; the original reads through address 0 below without one
-    old::toggle_event_handler(0);
+    xmn::zge::toggle_event_handler(0);
     old::remove_load_hook(old::face_number_hook());
     end_level_objects();
     step();
@@ -234,7 +236,7 @@ void end_level() {
     old::end_physics();
     old::set_next_front_end(game->skips_movies ? 2 : 0x12);
     old::release_memory(game);
-    old::set_game_objects(0);
+    xmn::world::set_objects_of_mode(0);
     old::hero_kind() = HeroOfLevel;
     destruct_registry();
     destroy_behavior_library();

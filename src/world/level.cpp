@@ -1,3 +1,5 @@
+#include "zge/animation_script.h"
+#include "zge/draw_list.h"
 #include "zge/animation_player.h"
 #include "world/program.h"
 #include "zge/cloth.h"
@@ -368,7 +370,7 @@ void Level::open(Level* l) {
     show_loading_step();
     load_scripts(l);
     show_loading_step();
-    old::start_draw_heap();
+    xmn::zge::start_draw_heap();
     old::wake_skeletons();
     start_enemy_updates();
     register_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
@@ -407,7 +409,7 @@ void Level::open(Level* l) {
     if (program != kNoProgram) start_program(uint32_t(program));
     else provide_level_functions();
     show_loading_step();
-    old::run_start_scripts();
+    xmn::zge::run_start_scripts();
     for (LevelScripts& s : l->scripts)
         if (const addr director = play_script(s.name, name_hash(0, "OnLevelLoaded"), 1)) {
             s.director = director;
@@ -424,12 +426,12 @@ void Level::close(Level* l) {
     constexpr uint32_t kNightcrawler = 2, kEnds = 2;       // a hero; a message
     LevelNames* const names = old::level_names();
     zge::ComponentRegistry* const registry = registry_of(l);
-    old::end_draw_heap();
+    xmn::zge::end_draw_heap();
     stop_vibrating();
     if (const addr director = play_script(l->scripts[0].name, name_hash(0, "OnLevelShutdown"), 0)) begin_script(director, 1);
     end_member(old::proxy_listener());
     end_member(old::objective_manager_place());
-    old::remove_all_animations();
+    xmn::zge::remove_all_animations();
     registry->hub.send(kEnds, nullptr);
     forget_numbered_animations();
     delete_directors(l);
@@ -450,16 +452,16 @@ void Level::close(Level* l) {
     end_enemy_updates();
     forget_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     if (program != kNoProgram) close_program(uint32_t(program));
-    old::delete_animation_scripts();
+    xmn::zge::delete_animation_scripts();
     zge::close_picture_set(guest::ptr<zge::PictureSet>(l->textures[0]));
     for (addr& t : l->textures) t = 0;
     zge::forget_cloth_descriptions();
     old::destroy_physics();
     destroy_definitions();
     if (old::hero_kind() == kNightcrawler) old::end_grab_targets();
-    old::close_animation_libraries();
+    xmn::zge::close_libraries();
     old::end_score_display();
-    old::reset_directors();
+    xmn::zge::reset_directors();
     old::destroy_task_list(l->tasks);
     registry->destroy();
 }

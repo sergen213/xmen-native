@@ -19,20 +19,20 @@ PointSound* PointSound::construct(PointSound* s, const char* name, const void* s
     old::construct_entity(s, name, source);
     s->table = old::kPointSoundTable;
     xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(s->sound)), 0);
-    old::construct_attached_sound(&s->source);
+    xmn::world::AttachedSource::construct(reinterpret_cast<world::AttachedSource*>(&s->source));
     s->flags &= 0xfc;
     s->strength = 1;
     s->nearest = s->farthest = FLT_MAX;
     zge::Entity* const e = reinterpret_cast<zge::Entity*>(s);
     old::name_sound(s->sound, zge::whole_property(guest::to_guest(e->unknown_11()), 4, 0x20), 1, 1);
-    old::attach_sound(&s->source, s);
+    xmn::world::AttachedSource::attach(reinterpret_cast<world::AttachedSource*>(&s->source), reinterpret_cast<world::Entity*>(s));
     if (zge::has_property(guest::to_guest(e->unknown_11()), 1, 0x120)) start(s, 0);
     return s;
 }
 PointSound* PointSound::create(const char* name, const void* source) { return construct(guest::ptr<PointSound>(old::allocate(sizeof(PointSound))), name, source); }
 PointSound* PointSound::destroy(PointSound* s, uint32_t with_memory) {
     s->table = old::kPointSoundTable;
-    old::destruct_attached_sound(&s->source);
+    xmn::world::AttachedSource::destruct(reinterpret_cast<world::AttachedSource*>(&s->source));
     xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(s->sound)));
     s->table = old::kGameEntityTable;
     old::destruct_entity(s);
@@ -61,7 +61,7 @@ int PointSound::message(PointSound* s, uint32_t name, void*) {
             } else if (s->source.slot.flags & 1) old::stop_point_sound(s);
         }
     if (!s->source.to) old::move_speech(guest::to_guest(&s->source.slot), where, 0, 0);
-    if (s->source.slot.flags & 1) old::set_slot_volume(guest::to_guest(&s->source.slot), s->strength);
+    if (s->source.slot.flags & 1) xmn::world::VoiceSlot::set_volume(guest::ptr<world::VoiceSlot>(guest::to_guest(&s->source.slot)), s->strength);
     return 1;
 }
 

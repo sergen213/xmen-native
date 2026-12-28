@@ -1,3 +1,4 @@
+#include "zge/chunk_file.h"
 #include "world/loading_screen.h"
 #include "world/pads.h"
 #include "zge/text.h"
@@ -47,7 +48,7 @@ LoadingScreen* LoadingScreen::construct(LoadingScreen* s) {
 }
 void LoadingScreen::destruct(LoadingScreen* s) { old::destruct_gui_root(s); }
 int LoadingScreen::end(LoadingScreen* s) {
-    old::set_progress(0, 0, 0);
+    xmn::zge::set_progress(0, 0, 0);
     if (s->gui) {
         port::virtual_call<void>(guest::ptr(s->gui), 0, 1);
         old::destruct_gui_root(s);
@@ -164,7 +165,7 @@ int LoadingScreen::begin(LoadingScreen* s, const char* file, const char*, uint32
     }
     show(text::kBarBottomVisible, 1);
     show(text::kBarTopVisible, 1);
-    old::set_progress(old::kShowLoading, guest::to_guest(s), 0);
+    xmn::zge::set_progress(old::kShowLoading, guest::ptr<void>(guest::to_guest(s)), 0);
     return 1;
 }
 void show_loading(addr, uint32_t, uint32_t, LoadingScreen* s) { LoadingScreen::show(s, 0, 1); }

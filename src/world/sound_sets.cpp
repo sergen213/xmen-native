@@ -1,3 +1,4 @@
+#include "world/sound_play.h"
 #include "world/sound_slot.h"
 #include "world/sound_sets.h"
 #include "world/original.h"
@@ -19,7 +20,7 @@ void construct_five(SoundSet* s) {
     for (SoundName* const sound : sounds_of(s)) construct(*sound);
 }
 void construct_cries(Cries* c, const char* name, const char* kind, addr table) {
-    old::construct_cries(c, name, kind);
+    xmn::world::construct_cries(c, name, kind);
     c->table = table;
 }
 void destruct_cries(Cries* c) {
@@ -161,7 +162,7 @@ uint8_t AISoundSet::read(AISoundSet* s, Xml xml, const char* prefix) {
 void AISoundSet::inherit(AISoundSet* s, const AISoundSet* from) {
     SoundSet::inherit(s, from);
     CollisionSounds::inherit(&s->collisions, &from->collisions);
-    old::inherit_cries(&s->cries, &from->cries);
+    xmn::world::inherit_cries(&s->cries, &from->cries);
 }
 
 MobileSoundSet* MobileSoundSet::construct(MobileSoundSet* s, const char* name, const char* kind) {

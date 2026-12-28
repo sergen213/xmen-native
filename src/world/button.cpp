@@ -1,3 +1,5 @@
+#include "zge/emitter.h"
+#include "world/sound_events.h"
 #include "world/sound_slot.h"
 #include "world/button.h"
 #include "world/level_things.h"
@@ -145,7 +147,7 @@ enum : uint8_t { Runs = 1 };                               // of the body
 void Emitter::start_sounds(Emitter* e) {
     if (!e->sound.sound) return;
     const Vec* const where = port::virtual_call<const Vec*>(e, 13);
-    for (AttachedSound& s : e->sources) old::attach_sound(&s, e);
+    for (AttachedSound& s : e->sources) xmn::world::AttachedSource::attach(reinterpret_cast<world::AttachedSource*>(&s), reinterpret_cast<world::Entity*>(e));
     start_attached(&e->sources[0], sound_at(e, 4), where, 0, 0, 0, 0);
     start_attached(&e->sources[1], sound_at(e, 0xc), where, 0, 0, 0, 0);
     old::play_sound(sound_at(e, 0x14), where, 0, 0, 1);
@@ -169,7 +171,7 @@ Emitter* Emitter::construct(Emitter* e, const char* name, zge::Emitter* body) {
     e->sound.flags &= 0xfe;
     e->sound.sound = 0;
     e->table = old::kEmitterTable;
-    for (AttachedSound& s : e->sources) old::construct_attached_sound(&s);
+    for (AttachedSound& s : e->sources) xmn::world::AttachedSource::construct(reinterpret_cast<world::AttachedSource*>(&s));
     e->entity()->set_name(name);
     e->entity()->set_emitter(body);
     e->entity()->get_scene_object()->type = {old::kEmitterSceneType};
@@ -186,8 +188,8 @@ Emitter* Emitter::create(const char* name, const zge::EntitySource* source) {
 Emitter* Emitter::destroy(Emitter* e, uint32_t with_memory) {
     e->table = old::kEmitterTable;
     stop_sounds(e);
-    old::destruct_attached_sound(&e->sources[1]);
-    old::destruct_attached_sound(&e->sources[0]);
+    xmn::world::AttachedSource::destruct(reinterpret_cast<world::AttachedSource*>(&e->sources[1]));
+    xmn::world::AttachedSource::destruct(reinterpret_cast<world::AttachedSource*>(&e->sources[0]));
     xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&e->sound.second)));
     xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&e->sound.first)));
     e->table = old::kGameEntityTable;
@@ -196,7 +198,7 @@ Emitter* Emitter::destroy(Emitter* e, uint32_t with_memory) {
     return e;
 }
 int Emitter::activate(Emitter* e) {
-    old::find_sounds_of(e, 0);
+    xmn::world::give_sounds_of_emitter(reinterpret_cast<world::Entity*>(e), 0);
     if (!(e->sound.flags & 1)) start_sounds(e);
     return 1;
 }
@@ -215,7 +217,7 @@ int Emitter::message(Emitter* e, uint32_t name, uint32_t value) {
         return 1;
     case name_hash(0, "STOP"):
         body()->flags &= uint8_t(~Runs);
-        old::delete_particles(body()->settings.value, 0);
+        xmn::zge::show_kind(guest::ptr<zge::EmitterKind>(body()->settings.value), 0);
         return 1;
     case kSetState:
         if (value == 1 || value == 3) body()->flags |= Runs;

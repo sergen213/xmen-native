@@ -1,3 +1,4 @@
+#include "zge/renderer.h"
 #include "zge/animation_player.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
@@ -35,7 +36,7 @@ void FrontEnd::destruct(FrontEnd* f) {
 int FrontEnd::start(FrontEnd* f, uint32_t a, uint32_t b) {
     constexpr uint32_t kThisConsole = 5;
     static constexpr uint8_t kLanguages[] = {0, 0, 1, 4, 3, 2, 5}; // the program's number to the film's
-    old::release_all_thrown();
+    xmn::zge::release_all_thrown();
     old::prepare_film();
     old::create_film(f->film);
     old::open_film(f->film, a, b);
@@ -74,7 +75,7 @@ void FrontEnd::close_level(FrontEnd* f) {
         old::forget_script_file(name_of_menu_level());
         if (f->animations) xmn::zge::close_library(f->animations);
         f->animations = 0;
-        old::remove_all_animations();
+        xmn::zge::remove_all_animations();
         old::delete_effect_directors();
         old::forget_physics_of_menu();
     }

@@ -169,7 +169,7 @@ void SetSoundEvent::fire(SetSoundEvent* e, addr scene) {
     if (e->volume != kSameVolume) guest::ref<float>(sound + 0x50) = e->volume * x87(kVolumes);
     if (!e->source) return;
     const addr source = guest::to_guest(find_thing(e->source));
-    if (source && source != object) old::attach_sound(guest::ptr(sound + 0x30), guest::ptr(source));
+    if (source && source != object) xmn::world::AttachedSource::attach(static_cast<world::AttachedSource*>(guest::ptr(sound + 0x30)), static_cast<world::Entity*>(guest::ptr(source)));
 }
 
 // ---- colours

@@ -110,7 +110,7 @@ uint8_t BusScope::read(BusScope* s, zge::XmlDocument* xml, void*, void*) {
     xml->attribute(&*name, "name");
     if (name->length) s->names.get()[(*s->count)++] = zge::name_hash(0, name->text.get());
     xml->attribute(&*sound, "auditionSound");
-    if (sound->length) old::name_sound_by_text(guest::ptr(s->audition), sound->text.get(), 0, 1);
+    if (sound->length) xmn::world::NamedSound::set_by_text(static_cast<world::NamedSound*>(guest::ptr(s->audition)), sound->text.get(), 0, 1);
     return 1;
 }
 
@@ -299,10 +299,10 @@ void update_sounds(float dt) {
     }
     if (old::sound_time() >= old::audition_time()) {
         if (!audition_plays()) old::play_in_slot(old::kAuditionSlot, old::kAuditionSound, nullptr, 0, 0, 0, 1, -1);
-        old::set_slot_volume(old::kAuditionSlot, old::audition_volume());
+        xmn::world::VoiceSlot::set_volume(guest::ptr<world::VoiceSlot>(old::kAuditionSlot), old::audition_volume());
         old::audition_time() = kNever;
     }
-    if (audition_plays()) old::set_slot_volume(old::kAuditionSlot, old::audition_volume());
+    if (audition_plays()) xmn::world::VoiceSlot::set_volume(guest::ptr<world::VoiceSlot>(old::kAuditionSlot), old::audition_volume());
     const bool in_level = !old::program_mode();
     if (in_level) update_all_ears(dt);
     if (old::sound_is_active() || !in_level) {
