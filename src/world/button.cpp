@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/button.h"
 #include "world/level_things.h"
 #include "world/original.h"
@@ -163,8 +164,8 @@ void Emitter::stop_sounds(Emitter* e) {
 Emitter* Emitter::construct(Emitter* e, const char* name, zge::Emitter* body) {
     e->entity()->create();
     e->table = old::kGameEntityTable;
-    old::construct_sound_slot(guest::to_guest(&e->sound.first));
-    old::construct_sound_slot(guest::to_guest(&e->sound.second));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&e->sound.first)));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&e->sound.second)));
     e->sound.flags &= 0xfe;
     e->sound.sound = 0;
     e->table = old::kEmitterTable;
@@ -187,8 +188,8 @@ Emitter* Emitter::destroy(Emitter* e, uint32_t with_memory) {
     stop_sounds(e);
     old::destruct_attached_sound(&e->sources[1]);
     old::destruct_attached_sound(&e->sources[0]);
-    old::destruct_sound_slot(guest::to_guest(&e->sound.second));
-    old::destruct_sound_slot(guest::to_guest(&e->sound.first));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&e->sound.second)));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&e->sound.first)));
     e->table = old::kGameEntityTable;
     e->entity()->destroy();
     if (with_memory & 1) zge::give_back(old::emitter_pool().get(), e);

@@ -1,3 +1,4 @@
+#include "zge/scene.h"
 #include "world/figures.h"
 #include "world/character_proxy.h"
 #include "world/storm.h"
@@ -378,8 +379,8 @@ int StormSpawn::spawn(StormSpawn* spawn) {
     const auto place_in_world = [](addr figure, int on) {
         const addr mesh = mesh_of_model(guest::ptr<zge::SceneObject>(figure));
         if (guest::ref<uint8_t>(mesh) & 8) {
-            old::set_visible(figure, on);
-            old::prepare_instance(mesh, on, 1);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(figure), on);
+            xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(mesh), on, 1);
         }
         return mesh;
     };

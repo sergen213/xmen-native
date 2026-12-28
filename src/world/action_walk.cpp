@@ -1,4 +1,6 @@
 // Tasks that walk: over the navigation mesh to a place, and along paths of the level.
+#include "world/places.h"
+#include "zge/animation_player.h"
 #include "world/aiming.h"
 #include "world/paths.h"
 #include "world/sights.h"
@@ -427,7 +429,7 @@ void PatrolAction::prepare() {
     pause = 2;
     loops = 0;
     const int32_t level = original::alarm_level();
-    original::watch_player();
+    xmn::world::ai_places();
     alarm = level;
     last_path_place[0] = last_path_place[1] = last_path_place[2] = 0;
     cleared_2c = 0;
@@ -452,14 +454,14 @@ int PatrolAction::start(PatrolAction* self, AIEntity* entity, PlayTask* data) {
     const x87 length = original::playing_length(model);
     const float later = random_part() * length;
     port::Temporary<float> time;
-    original::playing_time(model, &*time);
-    original::set_playing_time(model, float(*time + x87(later)));
+    xmn::zge::time_of(guest::ptr<zge::SceneObject>(model), &*time);
+    xmn::zge::set_time(guest::ptr<zge::SceneObject>(model), float(*time + x87(later)));
     return 1;
 }
 int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
     if (original::animation_finished(entity->model())) {
         const int32_t level = original::alarm_level();
-        original::watch_player();
+        xmn::world::ai_places();
         if (level != self->alarm) {
             self->alarm = level;
             void* const animation = patrol_animation(self, entity);

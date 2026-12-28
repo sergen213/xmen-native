@@ -1,3 +1,6 @@
+#include "zge/bodies.h"
+#include "zge/animation_player.h"
+#include "zge/scene.h"
 #include "world/anim_object.h"
 #include "world/aiming.h"
 #include "world/weapons_melee.h"
@@ -215,8 +218,8 @@ void attach_melee(MeleeWeapon* w, AIEntity* owner) {
     if (!bone) return;
     w->figure = original::copy_figure(original::find_figure(w->figure_name, 0, 0), 1);
     w->instance = mesh_of_model(guest::ptr<zge::SceneObject>(w->figure));
-    original::set_visible(w->figure, 1);
-    original::prepare_instance(w->instance, 0, 1);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), 1);
+    xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(w->instance), 0, 1);
     original::attach_figure(w->figure, owner->model(), bone);
     original::move_figure(w->figure, &original::nowhere());
     Local<Vec> turn;
@@ -231,19 +234,19 @@ void leave_world(MeleeWeapon* w) {
 }
 void detach_melee(MeleeWeapon* w) {
     if (!w->figure) return;
-    original::stop_animations(w->figure);
+    xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(w->figure));
     if (w->phantom) {
         if (w->in_world) original::remove_phantom(w->world, w->phantom);
         drop_reference(w->phantom);
         w->phantom = 0;
     }
-    original::destroy_figure(w->figure, 0xffff);
+    xmn::zge::destroy_tree(guest::ptr<zge::SceneObject>(w->figure), 0xffff);
     w->figure = 0;
 }
 void animate_melee(MeleeWeapon* w, uint32_t name, uint32_t blend, uint32_t flags, uint32_t, uint32_t) {
     if (w->figure) original::play_animation(w->figure, name, blend, flags, 0, 0);
 }
-void show_melee_figure(MeleeWeapon* w, uint32_t on) { if (w->figure) original::set_visible(w->figure, on); }
+void show_melee_figure(MeleeWeapon* w, uint32_t on) { if (w->figure) xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), on); }
 void update_melee(MeleeWeapon* w, float dt) {
     if (w->figure && w->in_world) {
         Local<Matrix> at;

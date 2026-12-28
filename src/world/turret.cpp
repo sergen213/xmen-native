@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/turret.h"
 #include "world/geometry.h"
 #include "world/original.h"
@@ -31,12 +32,12 @@ zge::GraphicObject* part(Turret* t, uint32_t name) {
     return guest::ptr<zge::GraphicObject>(search->found);
 }
 template <class T> void construct_slots(T& voice) {
-    old::construct_sound_slot(guest::to_guest(&voice.first));
-    old::construct_sound_slot(guest::to_guest(&voice.second));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&voice.first)));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&voice.second)));
 }
 template <class T> void destruct_slots(T& voice) {
-    old::destruct_sound_slot(guest::to_guest(&voice.second));
-    old::destruct_sound_slot(guest::to_guest(&voice.first));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&voice.second)));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&voice.first)));
 }
 void construct_voice(TurretAttack::Voice& v) {
     construct_slots(v);

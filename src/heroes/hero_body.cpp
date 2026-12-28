@@ -119,7 +119,7 @@ void touch(Hero* h, const ContactPoint* contact) {
         velocity = velocity - *its;
     }
     if (!(dot(contact->normal, velocity) <= 0)) return;
-    const uint32_t side = original::side_of_contact(contact);
+    const uint32_t side = xmn::world::ground_kind(reinterpret_cast<const world::original::PlaneOfProxy*>(contact));
     if (side > 1) return;
     met[side] = 1;                                 // 298: below, 29c: at the side
     met[2] = 1;

@@ -1,4 +1,5 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
+#include "zge/scene.h"
 #include "world/level_things.h"
 #include "world/entity_life.h"
 #include "world/actions.h"
@@ -332,7 +333,7 @@ int SpawnAction::update(SpawnAction* self, AIEntity* entity, float dt) {
         return 0;
     }
     if (!self->shown) {
-        original::set_visible(entity->model(), 1);
+        xmn::zge::hide(guest::ptr<zge::SceneObject>(entity->model()), 1);
         self->shown = 1;
     }
     return count_down(self->time, dt) <= 0;
@@ -516,7 +517,7 @@ void TeleportAction::leave(TeleportAction* self, AIEntity* entity) {
     }
     if (self->trail) original::turn_effect(self->trail, 0);
     self->away = 1;
-    original::set_visible(entity->model(), 0);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(entity->model()), 0);
     original::hide_parts(entity->model());
     entity->show(0);
 }
@@ -528,7 +529,7 @@ void TeleportAction::arrive(TeleportAction* self, AIEntity* entity) {
     entity->set_nearby_position(&self->to);
     entity->set_position(&self->to);
     face_target(entity, 1);
-    original::set_visible(entity->model(), 1);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(entity->model()), 1);
     original::show_parts(entity->model());
     teleport_sound(entity, name_hash(0, "TeleportEnd"));
 }

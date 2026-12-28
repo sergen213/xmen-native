@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/figure_cloth.h"
 #include "world/target.h"
 #include "world/anim_object.h"
@@ -173,7 +174,7 @@ void set_first_values(AIEntity* e, const EntitySource& source) {
     e->speaker = original::kSpeakerTable;
     at<uint32_t>(e, 0x56c) = 0;
     original::construct_speech_sound(guest::to_guest(e) + 0x570, 0);
-    original::construct_sound_slot(guest::to_guest(e) + 0x578);
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
     at<uint32_t>(e, 0x580) = 0;
     at<uint8_t>(e, 0x584) &= ~1;
     e->frozen_effect = e->ambient_effect = 0;
@@ -445,7 +446,7 @@ void destruct_entity(AIEntity* e) {
     e->speaker = original::kSpeakerTable;
     original::delete_speech(at<addr>(e, 0x56c));
     original::stop_sound_slot(guest::to_guest(e) + 0x578);
-    original::destruct_sound_slot(guest::to_guest(e) + 0x578);
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
     original::destruct_speech_sound(guest::to_guest(e) + 0x570);
     if (!(e->weapon_room & kForeignMemory)) original::release_physics(e->weapons.value, (e->weapon_room & 0x3fffffff) * 4);
     leave_radar(&e->radar_mark);

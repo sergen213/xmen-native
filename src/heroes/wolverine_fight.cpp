@@ -1,4 +1,5 @@
 // Wolverine's blows: spheres on his hands and feet, and what they meet.
+#include "world/game_state.h"
 #include "world/anim_object.h"
 #include "world/ai_task.h"
 #include "world/aiming.h"
@@ -157,7 +158,7 @@ void Wolverine::meet(Contact& c) {
         c.body = other->owner();
         c.group = original::group_of_body(c.body);
         const port::Temporary<uint32_t> sound;
-        original::read_material(other->shape, p.part, &*sound);
+        xmn::world::surface_of_part(other->shape, p.part, &*sound);
         c.shallow = !*sound;
         who = original::entity_of_group(c.group);
     }

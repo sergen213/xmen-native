@@ -1,3 +1,4 @@
+#include "zge/math.h"
 #include "world/enemies.h"
 #include "world/figure_cloth.h"
 #include "world/anim_object.h"
@@ -162,7 +163,7 @@ void turn_step(AIEntity* entity, float dt) {
     const Vec wanted = entity->wanted.forward;
     Local<Matrix> now, inverse, next;
     entity->transform(&*now);
-    original::invert(&*inverse, &*now);
+    xmn::zge::invert_rigid(reinterpret_cast<zge::Matrix*>(&*inverse), reinterpret_cast<const zge::Matrix*>(&*now));
     const Matrix& m = *inverse;
     const x87 across_it = m.up.x * x87(wanted.y) + m.forward.x * x87(wanted.z) + m.right.x * x87(wanted.x);
     const x87 along_it = m.up.z * x87(wanted.y) + m.forward.z * x87(wanted.z) + m.right.z * x87(wanted.x);

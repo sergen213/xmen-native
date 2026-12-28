@@ -1,4 +1,5 @@
 // Messages of scripts, of animations and of other entities to an enemy.
+#include "zge/scene.h"
 #include "world/target.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
@@ -169,7 +170,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
     case name_hash(0, "IGC_Enable"):
         if (e->play_flags & AIEntity::HiddenByScene) {
             e->play_flags &= ~AIEntity::HiddenByScene;
-            original::set_visible(e->model(), 1);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(e->model()), 1);
             pause_lights(e, 1);
             original::freeze_figure(e->model(), 1);
         }
@@ -177,7 +178,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
     case name_hash(0, "IGC_disable"):
         if (guest::ref<uint32_t>(e->model()) >> 5 & 1) {
             e->play_flags |= AIEntity::HiddenByScene;
-            original::set_visible(e->model(), 0);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(e->model()), 0);
             pause_lights(e, 0);
             original::freeze_figure(e->model(), 0);
         }

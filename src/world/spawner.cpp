@@ -1,3 +1,5 @@
+#include "zge/bodies.h"
+#include "world/program.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
 #include "world/attack_files.h"
@@ -164,7 +166,7 @@ void Spawner::set_up(Spawner* s) {
     if (object) {
         const addr instance = guest::to_guest(object);
         old::show_instance(instance, 0, 1);
-        old::prepare_instance(instance, 0, 1);
+        xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(instance), 0, 1);
         old::delete_body_owner(instance);
     }
     if (s->enabled) s->call<void>(Start);
@@ -202,8 +204,8 @@ int Spawner::prepare(Spawner* s, SpawnOrder* o) {
     o->model = old::copy_figure(s->figure.value, 3);
     o->mesh = mesh_of_model(guest::ptr<zge::SceneObject>(o->model));
     if (has_parts(o->mesh)) {
-        old::set_visible(o->model, 1);
-        old::prepare_instance(o->mesh, 1, 1);
+        xmn::zge::hide(guest::ptr<zge::SceneObject>(o->model), 1);
+        xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(o->mesh), 1, 1);
     }
     if (s->has_place) {
         old::move_figure(o->model, &s->place);
@@ -439,8 +441,8 @@ void figure_was_read(Ptr<FigureLoader>* done) {
         f->is_reading = 0;
         const addr mesh = mesh_of_model(s->figure.get());
         if (has_parts(mesh)) {
-            old::set_visible(s->figure.value, 0);
-            old::prepare_instance(mesh, 0, 1);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(s->figure.value), 0);
+            xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(mesh), 0, 1);
         }
     }
     if (++f->parts_done >= 2) old::finish_loader(f);
@@ -551,7 +553,7 @@ int load_enemy(Spawner* s) {
     port::Temporary<File> file;
     std::snprintf(path->text, sizeof path->text, "%s/%s.xml", "Assets/Btrees", d->behaviors);
     behaviors_named(behavior_library(), path->text);
-    const auto library = [] { return guest::ref<addr>(guest::ref<addr>(old::game_registries() + 0xc) + 0x158); };
+    const auto library = [] { return guest::ref<addr>(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 0x158); };
     for (int32_t i = 0; i < d->weapons.count; ++i) {
         const auto& motions = guest::ref<Array<Ptr<Motion>>>(d->weapons.items.get()[i].weapon + 0x30);
         for (int32_t k = 0; k < motions.count; ++k) {

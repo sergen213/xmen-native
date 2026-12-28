@@ -1,3 +1,4 @@
+#include "zge/library_math.h"
 #include "world/sights.h"
 #include <limits>
 
@@ -146,7 +147,7 @@ void to_local(Vec* to, const Vec* rotation, const Vec* v) {
     Vec& given = original::local_vector();
     Vec& turned = original::local_turned();
     Vec& inverse = original::local_inverse();
-    original::conjugate(&inverse, rotation);
+    xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&inverse), reinterpret_cast<const zge::Quaternion*>(rotation));
     given = {v->x, v->y, v->z, 0};
     original::multiply_rotations(&turned, &given, rotation);
     original::multiply_rotations(&result, &inverse, &turned);

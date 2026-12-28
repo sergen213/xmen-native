@@ -1,3 +1,6 @@
+#include "world/sound_play.h"
+#include "world/sound_slot.h"
+#include "world/game_state.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
 #include "world/setters.h"
@@ -59,7 +62,7 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
         const addr ground = original::owner_of(h.body);
         if (!ground) continue;
         Local<uint32_t> number;
-        found->material = original::ground_kind(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? material_of_kind(*number) : 0;
+        found->material = xmn::world::surface_of_part(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? material_of_kind(*number) : 0;
         return true;
     }
     return false;
@@ -169,7 +172,7 @@ void update_burning(RayWeapon* w, float dt) {
     set_effect_place(w->end, &*end);
     go_on_with_scorch(w, *end);
     if (p->projectile_sounds) {
-        original::start_flying_sound_at(&w->beam_sound, sound_in(p->projectile_sounds), &w->from);
+        xmn::world::PassingPlayer::note_start(reinterpret_cast<world::PassingPlayer*>(&w->beam_sound), guest::ptr<const world::PlacedSoundSet>(sound_in(p->projectile_sounds)), &w->from);
         move_sound(&w->beam_sound, sound_in(p->projectile_sounds), dt, &*end);
     }
     if (p->sounds) {
@@ -218,7 +221,7 @@ void update_aiming(RayWeapon* w, float dt) {
     }
     set_effect_place(w->aim_end, &*end);
     if (p->scanning_sounds) {
-        original::start_flying_sound_at(&w->aim_sound, sound_in(p->scanning_sounds), &w->from);
+        xmn::world::PassingPlayer::note_start(reinterpret_cast<world::PassingPlayer*>(&w->aim_sound), guest::ptr<const world::PlacedSoundSet>(sound_in(p->scanning_sounds)), &w->from);
         move_sound(&w->aim_sound, sound_in(p->scanning_sounds), dt, &*end);
     }
     if (w->scorch && effect_runs(w->scorch)) original::turn_effect(w->scorch, 0);
@@ -283,8 +286,8 @@ void set_sound_strength(FlyingSound* s, addr sound, float part) {
     } else part = 0;
     const float strength = (1 - x87(part)) * guest::ref<float>(sound + 0x3c) + part;
     const addr slots = guest::to_guest(s);
-    if (guest::ref<uint8_t>(slots + 4) & 1) original::set_slot_strength(slots, strength);
-    if (guest::ref<uint8_t>(slots + 0xc) & 1) original::set_slot_strength(slots + 8, strength);
+    if (guest::ref<uint8_t>(slots + 4) & 1) xmn::world::VoiceSlot::set_pitch(guest::ptr<world::VoiceSlot>(slots), strength);
+    if (guest::ref<uint8_t>(slots + 0xc) & 1) xmn::world::VoiceSlot::set_pitch(guest::ptr<world::VoiceSlot>(slots + 8), strength);
 }
 
 // ---- the component
@@ -465,8 +468,8 @@ void update_ray_weapon(RayWeapon* w, float dt) {
 
 // ---- a sound that flies with something
 FlyingSound* FlyingSound::construct(FlyingSound* s) {
-    for (SoundSlot& slot : s->slots) original::construct_sound_slot(guest::to_guest(&slot));
-    for (SoundSlot& slot : s->more) original::construct_sound_slot(guest::to_guest(&slot));
+    for (SoundSlot& slot : s->slots) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
+    for (SoundSlot& slot : s->more) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
     s->slot_flags &= ~1;
     s->fade_flags &= ~3;
     s->flags &= ~3;
@@ -482,8 +485,8 @@ void FlyingSound::destruct(FlyingSound* s) {
         previous->next = to_ptr(next);
         link.next = link.previous = to_ptr(&link);
     }
-    for (SoundSlot& slot : s->more) original::end_sound_slot(guest::to_guest(&slot));
-    for (uint32_t i = 3; i--;) original::destruct_sound_slot(guest::to_guest(&s->more[i]));
-    for (uint32_t i = 2; i--;) original::destruct_sound_slot(guest::to_guest(&s->slots[i]));
+    for (SoundSlot& slot : s->more) xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
+    for (uint32_t i = 3; i--;) xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s->more[i])));
+    for (uint32_t i = 2; i--;) xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s->slots[i])));
 }
 } // namespace xmn::world

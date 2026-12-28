@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/spline_camera.h"
 #include "zge/paths.h"
 #include "world/level_things.h"
@@ -133,7 +134,7 @@ Trigger* Trigger::construct(Trigger* t, const char* name, const void* source) {
     t->leaving = {{}, 0, 0x80000000};
     t->entering = {{}, 0, 0x80000000};
     old::construct_speech_sound(guest::to_guest(t->sound), 0);
-    old::construct_sound_slot(guest::to_guest(t->sound_slot));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(t->sound_slot)));
     std::memset(t->zone, 0, sizeof(Trigger) - offsetof(Trigger, zone));
     const addr from = properties(t);
     const auto bit = [&](uint32_t n) { return uint32_t(zge::has_property(from, Bits, n)); };
@@ -178,7 +179,7 @@ void Trigger::destruct(Trigger* t) {
         old::remove_user(t->shape_callback);
         t->shape_callback = 0;
     }
-    old::destruct_sound_slot(guest::to_guest(t->sound_slot));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(t->sound_slot)));
     old::destruct_speech_sound(guest::to_guest(t->sound));
     t->entering.release();
     t->leaving.release();
