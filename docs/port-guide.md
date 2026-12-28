@@ -127,3 +127,6 @@ while it is drawn, so with `--picture-every 3` a short press can get lost, in th
 is mixed with a property that does not exist is left out there: the original fills it with old stack.
 
 Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new blocks, and no function may differ with any of them.
+That is the C library's heap. `XMN_ENGINE_HEAP_FILL=xx` does the same for the engine's heap (0x9b4df0) and for everything that hands out its
+memory again: the pools, the pools of classes, the menus' memory. It works in the original's code too (`XMN_PORT=original`); the original reads
+some of this memory before it sets it, so the course of a mission may then change.

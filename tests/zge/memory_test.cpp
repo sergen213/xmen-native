@@ -63,6 +63,40 @@ TEST_F(Memory, TreeStaysOrderedAndBalanced) {
         }
     }
 }
+TEST_F(Memory, TestFillHidesWhatTheLastUserLeft) {
+    ASSERT_EQ(mprotect(guest::ptr(original::kClassPools & ~0xfffu), 0x1000, PROT_READ | PROT_WRITE), 0);
+    const uint32_t bytes = 1 << 16;
+    const addr memory = guest::alloc_pages(bytes);
+    Heap& heap = guest::ref<Heap>(guest::alloc(sizeof(Heap)));
+    heap.create(memory, memory + bytes, "test");
+    const auto holds = [](const void* p, uint32_t from, uint32_t to, uint8_t value) {
+        for (uint32_t i = from; i < to; ++i) if (static_cast<const uint8_t*>(p)[i] != value) return false;
+        return true;
+    };
+    void* const dirt = heap.allocate(16, bytes / 2);
+    std::memset(dirt, 0x11, bytes / 2);
+    heap.release(dirt);
+    engine_heap_fill = 0x41;
+    void* const low = heap.allocate(16, 100);
+    EXPECT_TRUE(holds(low, 0, 100, 0x41));
+    std::memset(low, 0x22, 100);
+    void* const high = heap.allocate_high(16, 100);
+    EXPECT_TRUE(holds(high, 0, 100, 0x41));
+    void* const moved = heap.resize(low, 400);
+    ASSERT_NE(moved, nullptr);
+    EXPECT_TRUE(holds(moved, 0, 100, 0x22));
+    EXPECT_TRUE(holds(moved, 112, 400, 0x41));          // the old block had whole units of 16
+    ClassPool& pool = guest::ref<ClassPool>(guest::alloc(sizeof(ClassPool)));
+    pool.create(&heap, 1, 32, 4, 16, "test", 0, true);
+    void* const element = pool.take();
+    std::memset(element, 0x33, 32);
+    *static_cast<AnyPtr*>(element) = pool.unused;
+    pool.unused = {guest::to_guest(element)};
+    ASSERT_EQ(pool.take(), element);
+    EXPECT_TRUE(holds(element, 4, 32, 0x41));
+    engine_heap_fill = -1;
+    pool.leave_list();
+}
 TEST_F(Memory, HeapGivesSeparateAlignedBlocksAndJoinsThemAgain) {
     std::mt19937 random(2);
     const uint32_t bytes = 1 << 20;

@@ -2,12 +2,17 @@
 #include "zge/original.h"
 #include <algorithm>
 #include <bit>
+#include <cstdlib>
 #include <cstring>
 
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 using guest::to_guest;
+int engine_heap_fill = [] {
+    const char* const v = std::getenv("XMN_ENGINE_HEAP_FILL");
+    return v && *v ? int(std::strtoul(v, nullptr, 16) & 0xff) : -1;
+}();
 namespace {
 template <class T> Ptr<T> to(T* p) { return {to_guest(p)}; }
 AnyPtr to(void* p) { return {to_guest(p)}; }
@@ -170,6 +175,7 @@ void* enter(Heap& h, UsedBlock* b, addr region, uint32_t bytes) {
     b->next = h.first;
     h.first = to(b);
     ++h.blocks;
+    fill_unset(b + 1, region + bytes - to_guest(b + 1));
     return b + 1;
 }
 }
@@ -398,6 +404,7 @@ void* take(Pool* p) {
     push_front(&p->used, link);
     p->most_used = int32_t(std::max(uint32_t(p->most_used), uint32_t(p->used.count)));
     port::block_taken(to_guest(link + 1), p->bytes);
+    fill_unset(link + 1, p->bytes);
     return link + 1;
 }
 void give_back(Pool* p, void* element) {

@@ -17,6 +17,7 @@
 #include "win32/sound.h"
 #include "world/bindings.h"
 #include "zge/bindings.h"
+#include "zge/memory.h"
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -90,6 +91,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     for (const auto& tables : {zge::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
     havok::install();
+    zge::hook_heap_fill();
     port::coverage_begin();
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
     if (o.lockstep) win32::set_manual_clock(true);

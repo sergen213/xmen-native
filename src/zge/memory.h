@@ -1,8 +1,16 @@
 #pragma once
 // Memory of the engine: one heap of 64 MB, pools of equal elements on top of it, and pools that belong to C++ classes.
 #include "zge/containers.h"
+#include <cstring>
 
 namespace xmn::zge {
+// ---- test fill ----------------------------------------------------------------------------------------------------
+// XMN_ENGINE_HEAP_FILL=41 (tests), one byte in hexadecimal: what memory of the engine holds when it is handed out, instead of what its
+// last user left there. It covers both ends of the heap (the grown part of a moving resize with them), the pools, the pools of classes,
+// the menus' memory and the menu scripts' small blocks, in the original's code (hook_heap_fill) and in ours. -1: off.
+extern int engine_heap_fill;
+inline void fill_unset(void* p, uint32_t bytes) { if (engine_heap_fill >= 0) std::memset(p, engine_heap_fill, bytes); }
+void hook_heap_fill();                                  // the original's allocators; does nothing when off
 // ---- heap -------------------------------------------------------------------------------------------------------
 struct FreeBlock : TreeNode { Ptr<FreeBlock> next, previous; }; // at the start of the free memory; the key is the size
 static_assert(sizeof(FreeBlock) == 0x1c);
@@ -98,7 +106,13 @@ struct ClassPool {
     void grow();
     void release();                                     // all chunks; the elements are gone
     void leave_list();                                  // the destructor
-    void* take() { if (!unused) grow(); void* const p = unused.get(); unused = *static_cast<AnyPtr*>(p); return p; }
+    void* take() {
+        if (!unused) grow();
+        void* const p = unused.get();
+        unused = *static_cast<AnyPtr*>(p);
+        fill_unset(static_cast<char*>(p) + 4, stride - 4);
+        return p;
+    }
 };
 static_assert(sizeof(ClassPool) == 0x24);
 void release_class_pools();                             // at the end of a level

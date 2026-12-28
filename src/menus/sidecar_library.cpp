@@ -68,6 +68,7 @@ void* ScriptAllocator::take(uint32_t bytes, uint32_t alignment) {
             ++p.used;
             const addr taken = p.unused;
             p.unused = guest::ref<addr>(taken);
+            zge::fill_unset(guest::ptr(taken + 4), kSmall - 4); // the first word is the list's
             return guest::ptr(taken);
         }
     return Allocator::take(bytes, alignment);
