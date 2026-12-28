@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
 #include "world/sound_marks.h"
@@ -13,7 +14,7 @@ void load_sound(const zge::AnimationEvent* mark, uint32_t field) {
     if (!at || !*at) return;
     const uint32_t name = *at;
     auto* const sound = guest::ptr<Sound>(allocate_sound(sizeof(Sound)));
-    if (sound) old::construct_speech_sound(guest::to_guest(sound), 0);
+    if (sound) xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(sound)), 0);
     *at = guest::to_guest(sound);
     old::name_sound(sound, name, 1, 1);
 }
@@ -38,7 +39,7 @@ void SoundLoop::change(SoundLoop* s, addr sounds, const Vec* place, uint32_t vel
     Local<SoundEnding> ending;
     *ending = guest::ref<SoundEnding>(settings);
     s->rest = s->flags & 2 ? ending->after_loop : ending->at_once;
-    for (uint32_t i = 5; i--;) old::destruct_speech_sound(guest::to_guest(&ending->voices[i]));
+    for (uint32_t i = 5; i--;) xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(&ending->voices[i])));
     update();
 }
 } // namespace xmn::world

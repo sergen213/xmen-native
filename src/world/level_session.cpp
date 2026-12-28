@@ -1,4 +1,5 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "world/program.h"
 #include "zge/director.h"
 #include "zge/physics_world.h"
 #include "zge/fast_paths.h"
@@ -78,7 +79,7 @@ int begin_level() {
     old::start_presentation();
     old::begin_gui_pictures();
     begin_loading(1);
-    auto* game = guest::ptr<Game>(old::game_objects());
+    auto* game = guest::ptr<Game>(xmn::world::objects_of_mode());
     if (!game) {
         game = guest::ptr<Game>(old::allocate_named(sizeof(Game), kGameKind, text::kGameName));
         *game = {};
@@ -152,7 +153,7 @@ int begin_level() {
     prepare_cut_scenes();
     show_loading_step();
     show_loading_step();
-    guest::ref<Game>(old::game_objects()).flags &= ~Loads;
+    guest::ref<Game>(xmn::world::objects_of_mode()).flags &= ~Loads;
     Globals::read();
     show_loading_step();
     show_loading_step();
@@ -187,7 +188,7 @@ void end_level() {
     const auto step = [shows_bar] { if (shows_bar) show_loading_step(); };
     if (shows_bar) begin_loading(0);
     if (old::picture_of_loading()) old::release_file_buffer();
-    auto* const game = guest::ptr<Game>(old::game_objects());
+    auto* const game = guest::ptr<Game>(xmn::world::objects_of_mode());
     if (game->state) old::plain<void()>(game->state->end)(); // a loaded level has a game object; the original reads through address 0 below without one
     old::toggle_event_handler(0);
     old::remove_load_hook(old::face_number_hook());

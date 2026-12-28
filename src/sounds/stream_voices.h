@@ -54,6 +54,25 @@ struct StreamVoice {
     uint32_t number() const { return number_of(this, original::kStreamVoices); }
 };
 static_assert(sizeof(StreamVoice) == 0x90 && offsetof(StreamVoice, volume) == 0x74);
+// Steps of the functions below that the original has as functions of their own.
+void halt_stream(StreamVoice*);
+bool take_player(StreamVoice*);                            // false: the file has none left
+bool give_player_back(StreamVoice*, bool for_same_stream, bool in_any_case);
+Element* choose_element(StreamVoice*);                     // by the order of its stream; nullptr: none may be played yet
+Element* next_element(StreamVoice*);                       // and counts it as played
+float random_volume(const Stream&);
+int32_t random_steps(const Stream&);
+bool wants_to_play(Stream*);                               // by chance, and not before its time
+bool is_muted(const StreamVoice&);                         // its bus is silent
+void hear_stream(StreamVoice*, float seconds);             // loudness, pan and rank
+void apply_volume(const StreamVoice&);
+void update_file(StreamFile*, float seconds);
+uint32_t file_of_bank(uint16_t bank);                      // kNoVoice: none is open
+StreamSlot* open_slot(uint32_t bank, uint32_t sample, uint32_t stays_empty, uint32_t buffer_bytes, Link* to); // nullptr: it failed
+void close_slot(StreamSlot*);
+uint32_t load_element(StreamSlot*, uint16_t bank, uint32_t sample, Element*, uint32_t stays_empty, StreamVoice*); // 0: it failed
+void close_file(StreamFile*);
+void close_all_files();
 void start_stream_voices(addr take_zone_link, addr give_zone_link); // 0: the usual ones
 void end_stream_voices();
 void update_stream_voices(float seconds);

@@ -156,7 +156,7 @@ void Emitter::stop_sounds(Emitter* e) {
     const Vec* const where = port::virtual_call<const Vec*>(e, 13);
     for (AttachedSound& s : e->sources) {
         leave_ring(s);
-        old::stop_sound_slot(guest::to_guest(&s.slot));
+        xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(guest::to_guest(&s.slot)));
     }
     for (const uint32_t at : {0x1c, 0x24}) old::play_sound(sound_at(e, at), where, 0, 0, 1);
     e->is_heard &= 0xfe;

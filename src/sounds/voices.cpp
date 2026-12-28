@@ -20,6 +20,7 @@ float& now() { return ref<float>(kVoiceClock); }
 uint32_t& heard() { return ref<uint32_t>(kSoundingVoices); }
 int16_t cents_of(float ratio) { return int16_t(whole(float(logarithm(ratio) * kCentsPerLog))); }
 
+} // namespace
 float loudness_at(const Falloff& f, float distance, const Bus* bus) {
     float l = 1;                                            // without a place and between near and full
     if (distance != kFar) {
@@ -36,6 +37,8 @@ float loudness_at(const Falloff& f, float distance, const Bus* bus) {
     }
     return bus ? bus->level * l : l;
 }
+namespace {
+} // namespace
 void find_pan(const Ears& e, const Place& p, float distance, float side, float front, float* pan, float* front_pan) {
     if (distance == 0) {
         *pan = 0;
@@ -56,6 +59,7 @@ void find_pan(const Ears& e, const Place& p, float distance, float side, float f
     *pan = limit(ref<float>(kDoppler + 8) * to_side);
     *front_pan = limit(ref<float>(kDoppler + 12) * to_front);
 }
+namespace {
 int16_t doppler_steps(const Ears& e, float distance, const Falloff& f, const Place& p, const Place* velocity, float seconds) {
     const float factor = ref<float>(kDoppler), speed_of_sound = ref<float>(kDoppler + 4);
     if (!velocity || factor == 0 || seconds == 0 || f.doppler == 0 || !e.is_steady) return 0;
@@ -77,15 +81,13 @@ void rank(Voice* v) {
 void update_voice(Voice* v, float seconds, bool only_loudness, float per_second) {
     const auto* const place = v->flags & Voice::HasNoPlace ? nullptr : reinterpret_cast<const Place*>(&v->place);
     auto* const velocity = reinterpret_cast<Place*>(&v->velocity);
-    float distance = 0;
-    const uint8_t ears = nearest_ears(place, true, &distance);
     Heard h{};
     if (only_loudness) h.loudness = &v->loudness;
     else {
         h.steps = &v->doppler;
         if (!is_in_3d()) { h.pan = &v->pan; h.front_pan = &v->front_pan; }
     }
-    hear(ears, distance, &v->settings->falloff, place, velocity, h, v->side, v->front, v->settings->bus.get(), seconds);
+    hear_from(place, &v->settings->falloff, velocity, h.loudness, h.pan, h.front_pan, h.steps, v->side, v->front, v->settings->bus.get(), seconds);
     if (v->flags & Voice::FindsVelocity && seconds != 0 && !only_loudness) {
         velocity->x = v->place.x - v->last_place.x;
         velocity->y = v->place.y - v->last_place.y;
@@ -105,6 +107,7 @@ void stop_what_plays(Voice* v) {
     v->handle = uint16_t(kNoVoice);
     --heard();
 }
+} // namespace
 void end_voice(Voice* v, uint32_t why) {                   // why: 1: another one needs its place
     const uint32_t number = v->number();
     unlink(&v->link);
@@ -115,6 +118,7 @@ void end_voice(Voice* v, uint32_t why) {                   // why: 1: another on
     v->ended = v->context = 0;
     --ref<uint32_t>(kVoiceCount);
 }
+namespace {
 uint32_t why_silent(const Voice& v) { return v.flags & (Voice::StaysAlive | Voice::WaitsWhenSilent) ? 0 : 1; }
 bool only_waits(const Voice& v) { return v.flags & Voice::StaysAlive && !(v.flags & Voice::WaitsWhenSilent); }
 bool has_ended(uint16_t handle) {
@@ -199,6 +203,11 @@ void hear(uint8_t number, float distance, const Falloff* f, const Place* p, cons
     const Ears& e = ears_at(number);
     if (h.pan && h.front_pan) find_pan(e, *p, distance, side, front, h.pan, h.front_pan);
     if (h.steps) *h.steps = doppler_steps(e, distance, *f, *p, velocity, seconds);
+}
+void hear_from(const Place* place, const Falloff* f, const Place* velocity, float* loudness, float* pan, float* front_pan, int16_t* steps, float side, float front, const Bus* bus, float seconds) {
+    float distance = 0;
+    const uint8_t ears = nearest_ears(place, true, &distance);
+    hear(ears, distance, f, place, velocity, {loudness, pan, front_pan, steps}, side, front, bus, seconds);
 }
 
 // ---- ears ---------------------------------------------------------------------------------------------------------------------------

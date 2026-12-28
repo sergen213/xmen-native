@@ -1,3 +1,5 @@
+#include "zge/geometry.h"
+#include "zge/drawable.h"
 #include "zge/library_math.h"
 #include "world/edges.h"
 #include "world/aiming.h"
@@ -69,7 +71,7 @@ Vec corner(addr object, addr mesh, uint32_t number) {
 }
 Vec normal_of(addr object, addr mesh, uint32_t triangle) {
     Local<Vec> n;
-    old::normal_of_triangle(mesh, triangle, &*n);
+    xmn::zge::normal_of_face(guest::ptr<const zge::Mesh>(mesh), triangle, reinterpret_cast<zge::Vector*>(&*n));
     return turned(place_of(object), *n, {0, 0, 0, 1});
 }
 void read_triangle(addr object, addr mesh, uint32_t triangle, Vec* to) {
@@ -268,7 +270,7 @@ int look_at_object(EdgeSearch* s, addr object) {
     constexpr int kLines = 1;
     const Movement& m = *s->hero->movement;
     const addr mesh = mesh_of(object);
-    if (!mesh || !old::mesh_has_part(mesh, kLines)) return 0;
+    if (!mesh || !xmn::zge::has_part(guest::ptr<const zge::Mesh>(mesh), kLines)) return 0;
     const addr held_object = m.held_wall[2];
     if (const addr all = unaligned_word(mesh, MeshParts::kLines)) {
         const uint32_t count = property_count(all);

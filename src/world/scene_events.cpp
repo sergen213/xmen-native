@@ -1,3 +1,5 @@
+#include "world/sound_slot.h"
+#include "world/program.h"
 #include "world/scene_events.h"
 #include "world/cut_scene.h"
 #include "world/director_events.h"
@@ -20,7 +22,7 @@ namespace xmn::world {
 namespace {
 namespace old = original;
 template <class Event> Event* new_event() { return static_cast<Event*>(take(guest::ref<Pool>(Event::kPool))); }
-bool cut_scenes_are_off() { return guest::ref<uint32_t>(guest::ref<addr>(old::game_objects() + 8)) == 7; }
+bool cut_scenes_are_off() { return guest::ref<uint32_t>(guest::ref<addr>(xmn::world::objects_of_mode() + 8)) == 7; }
 }
 void SceneEvent::prepare(addr of, float at, uint32_t event, addr its_table) {
     track = of;
@@ -121,7 +123,7 @@ void FadeCutSceneEvent::fire(FadeCutSceneEvent* e, addr) {
 // ---- sounds
 SetSoundEvent* SetSoundEvent::construct(SetSoundEvent* e, addr track, float frame, uint32_t name, uint32_t sound, uint16_t volume, uint8_t plays, uint32_t source, uint8_t once, float speed, float distance) {
     e->prepare(track, frame, name, kTable);
-    old::construct_speech_sound(guest::to_guest(&e->sound), 0);
+    xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(&e->sound)), 0);
     e->source = source;
     e->volume = volume;
     e->plays = plays;
@@ -132,7 +134,7 @@ SetSoundEvent* SetSoundEvent::construct(SetSoundEvent* e, addr track, float fram
 }
 SetSoundEvent* SetSoundEvent::destroy(SetSoundEvent* e, uint32_t with_memory) {
     e->table = kTable;
-    old::destruct_speech_sound(guest::to_guest(&e->sound));
+    xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(&e->sound)));
     return destroy_event(e, with_memory);
 }
 SetSoundEvent* SetSoundEvent::read(addr track, zge::XmlDocument* xml) {

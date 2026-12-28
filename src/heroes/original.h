@@ -258,7 +258,6 @@ inline constexpr addr kLockingListTable = 0x7cd4dc, kLockingListTable17 = 0x7cd5
 inline constexpr addr kGrabTargetTable = 0x7cd5f0, kGrabListenerTable = 0x7cd5e4, kGrabSpawnListenerTable = 0x7cd604, kGrabPool = 0x8c1838, kGrabSpawnListener = 0x8c183c;
 inline constexpr addr kFindGrabPlace = 0x5e3730, kAddGrabPlace = 0x5e3770, kAddGrabPlaces = 0x5e3860;
 inline constexpr addr kEdgePool = 0x8d7f18, kEdgeListener = 0x8d7f1c, kDeleteEdge = 0x5dff50, kLevelChanged = 0x5e0ba0, kCollect = 0x5e0770, kCollectOfLevel = 0x5e0a00, kTeleportFile = 0x7cd170, kNoSector = 0x4bdf168;
-inline constexpr auto name_of_node = plain<uint32_t(const uint32_t*)>(0x4664f0);
 inline constexpr auto frame_of_node = plain<const Matrix*(uint32_t)>(0x40cfa0);
 inline constexpr auto for_all_nodes_of = plain<void(uint32_t, addr, void*)>(0x40daf0);
 inline constexpr auto make_pool = plain<uint32_t(uint32_t, uint32_t, uint32_t, uint32_t, addr)>(0x462560);

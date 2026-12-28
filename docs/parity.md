@@ -68,3 +68,12 @@ does not draw, and black objects on llvmpipe. They are described in [reference-b
   differ by more than 16 of 255 was 0.007 % for Wolverine, 0.010 % for Nightcrawler (9 pictures each) and 0.31 % in the menus (C).
 - The Vulkan renderer and Enhanced mode were not compared here.
 - The sound recordings are single runs on a loaded machine (load average about 90).
+
+## Words that are read before they are set
+
+The original reads these before anything set them. Both versions now use one value (ours in the rewritten function, the original's in
+`src/game/leftovers.cpp`).
+
+| Word | We use | What the original mostly finds |
+|---|---|---|
+| direction of Storm's lightning (on the stack, `heroes::StormLightning::hurt`) | 0, so the lightning takes its spare direction | nearly 0 in 16 of 23, straight down in 5, another in 2 |
