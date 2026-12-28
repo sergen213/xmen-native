@@ -225,7 +225,6 @@ void Tracer::move(float seconds_) {
         }
         put(&e.to, ends_now[i]);
         Vector way = geometry::between(e.from, e.to);
-        x87 way_z = way.z;
         float length;
         if (e.known == 1) {                        // no direction yet: at a right angle to the way, in one plane with the model
             if (model) put(&e.leaves, geometry::between(guest::ref<Vector>(model + 0x10), e.from));
@@ -241,7 +240,7 @@ void Tracer::move(float seconds_) {
             if (is_tiny(own)) return;
             put(&e.leaves, {-e.leaves.x, -e.leaves.y, -e.leaves.z, 0});
         } else {
-            way_z = x87(e.to.z) - e.from.z;
+            const x87 way_z = x87(e.to.z) - e.from.z;
             length = float(zge::square_root(way_z * way.z + x87(way.y) * way.y + x87(way.x) * way.x));
             if (is_tiny(length)) return;
         }

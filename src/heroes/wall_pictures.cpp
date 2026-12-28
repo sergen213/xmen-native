@@ -393,12 +393,10 @@ Patch* lay_patch(uint8_t* shape, const Matrix* frame, const WallPicture* w, cons
     if (!shape) return nullptr;
     PatchPool& pool = *patch_pool->get();
     if (!pool.unused.first) forget_patch(patch_of(pool.used.last.get()));
-    Patch* const p = patch_of(pool.unused.first.get());
-    if (p) {
-        zge::remove(&pool.unused, p);
-        zge::push_front(&pool.used, p);
-        reset_patch(p);
-    }
+    Patch* const p = patch_of(pool.unused.first.get());    // one is unused now
+    zge::remove(&pool.unused, p);
+    zge::push_front(&pool.used, p);
+    reset_patch(p);
     p->size = w->size;
     p->fades_in = p->all_fades_in = w->fades_in;
     p->fades_out = p->all_fades_out = w->fades_out;

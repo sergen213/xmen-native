@@ -150,7 +150,7 @@ void GroupDefinition::turn_on(EffectOfElement* e, uint32_t name_) {
     parts->for_each(kTurnOnIfNamed, 0, t.get());
 }
 void start_part_of_group(ElementDefinition* d, void* parts, EffectOfElement* e) {
-    EffectPart* const group = parts ? guest::ptr<EffectPart>(guest::to_guest(parts) - 0x10) : nullptr;
+    EffectPart* const group = guest::ptr<EffectPart>(guest::to_guest(parts) - 0x10); // GroupDefinition::start always gives parts
     auto* const made = port::virtual_call<EffectPart*>(d, 5, e, 0u);
     port::virtual_call<void>(made, 5, parts);
     auto& starts = *group_starts;
@@ -164,7 +164,7 @@ void start_part_of_group(ElementDefinition* d, void* parts, EffectOfElement* e) 
 void GroupDefinition::start(EffectPart* group) {
     if (!parts || !parts->count) return;
     *group_starts = {0, pause};
-    parts->for_each(kStartPartOfGroup, group ? guest::to_guest(group) + 0x10 : 0, group->effect.get());
+    parts->for_each(kStartPartOfGroup, guest::to_guest(group) + 0x10, group->effect.get());
     *group_starts = {};
 }
 void collect_target_part(EffectPart* p, const uint32_t* list_and_name) {
