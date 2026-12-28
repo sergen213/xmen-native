@@ -26,20 +26,20 @@ uint8_t update_ears(Ears* e, float steps_per_second, uint8_t may_jump) {
             velocity->x = x87(x) * steps_per_second, velocity->y = x87(y) * steps_per_second, velocity->z = x87(z) * steps_per_second;
             jumped |= about_length_of(velocity->x, velocity->y, velocity->z) > kFast;
             if (may_jump && jumped) *velocity = {};
-            old::set_ears_velocity(e->number, &*velocity);
+            xmn::sounds::set_ears_velocity(e->number, reinterpret_cast<const zge::Vector*>(&*velocity));
         }
         e->flags |= HasPlace;
         last_place(e) = place;
     }
     if (!(may_jump && jumped))
-        if (const addr object = e->objects[1] ? e->objects[1] : e->objects[2] ? e->objects[2] : e->objects[0]) old::set_ears_place(e->number, &place_of(object));
+        if (const addr object = e->objects[1] ? e->objects[1] : e->objects[2] ? e->objects[2] : e->objects[0]) xmn::sounds::place_ears(e->number, reinterpret_cast<const sounds::Place*>(&place_of(object)));
     // Without the first one the original means to take one of the others, but reads from address 0.
     if (const addr object = e->objects[0]) {
         Local<Matrix> axes;
         const Matrix* matrix = &*axes;
         if (is_camera(object)) matrix = old::matrix_of_camera(old::skeleton_of(object), 0);
         else set_axes(&*axes, *old::turn_of_figure(object));
-        old::set_ears_axes(e->number, matrix);
+        xmn::sounds::turn_ears(e->number, reinterpret_cast<const zge::Matrix*>(matrix));
     }
     return jumped;
 }
@@ -57,8 +57,8 @@ void update_all_ears(float dt) {
         if (e->flags & Hears) mask |= uint8_t(1 << e->number);
         const uint8_t fades = phase != Usual;
         if (const uint8_t jumped = update_ears(e, rate, fades); jumped && jumped != fades) {
-            old::set_doppler_factor(0);
-            old::pause_all_voices();
+            xmn::sounds::set_doppler_factor(0);
+            xmn::sounds::forget_movement();
             old::ears_fade_effects() = !effects_fade();
             if (old::ears_fade_effects()) fade_effects(0, 1, -1);
             old::doppler_before_jump() = xmn::sounds::doppler_factor();
@@ -70,11 +70,11 @@ void update_all_ears(float dt) {
             if (old::ears_fade_effects()) fade_effects(1, 1, -1);
             phase = Returns;
         } else if (phase == Returns) {
-            old::set_doppler_factor(old::doppler_before_jump());
+            xmn::sounds::set_doppler_factor(old::doppler_before_jump());
             phase = Usual;
         }
     }
-    for (uint32_t i = 0; i < kPlayers; ++i) old::switch_ears(i, (mask >> i & 1) != 0);
+    for (uint32_t i = 0; i < kPlayers; ++i) xmn::sounds::switch_ears(i, (mask >> i & 1) != 0);
 }
 Ears* nearest_ears(const Vec* place, float* distance) {
     Ears* best = nullptr;

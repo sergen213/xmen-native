@@ -284,7 +284,7 @@ void forget_sounds_of_mode() {
         xmn::sounds::open_streams();
         xmn::sounds::reset_sound_library();
     }
-    old::forget_buses();
+    xmn::sounds::forget_buses();
     close_sound_files();
     end_sound_memory();
     for (const Group g : {MusicBuses, VoiceBuses, EffectBuses, GameBuses, SpeechBuses, SceneSpeechBuses}) {

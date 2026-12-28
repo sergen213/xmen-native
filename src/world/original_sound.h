@@ -15,22 +15,12 @@ static_assert(offsetof(Bus, fade_from) == 0x14);
 inline constexpr auto master_bus = plain<addr()>(0x479c30);
 inline constexpr auto find_bus = plain<Bus*(uint32_t name, addr within)>(0x479be0);
 inline constexpr auto level_during_fade = plain<x87(const float* fade)>(0x479c40);
-inline constexpr auto forget_buses = plain<void()>(0x4799f0);
 inline constexpr auto strength_of_buses = plain<x87(Ptr<Bus>* buses, uint32_t count)>(0x5ffb70);
 
 // ---- banks and cues
-inline constexpr auto open_bank = plain<int(const char* path, uint32_t with_samples, void* to)>(0x47e160);
-inline constexpr auto close_bank = plain<void(uint32_t bank)>(0x47daf0);
 inline constexpr auto start_cue = plain<uint32_t(uint32_t bank, uint32_t, uint32_t, uint32_t name, uint32_t flags)>(0x467aa0);
 inline constexpr auto on_cue_change = plain<void(uint32_t cue, addr call, void* context)>(0x467f30);
-inline constexpr auto visit_voices_of_cue = plain<void(uint32_t cue, addr visit, uint32_t argument)>(0x467f60);
 inline constexpr auto number_in_bank = plain<uint32_t(uint32_t cue)>(0x467c20);
-inline constexpr auto name_in_bank = plain<uint32_t(uint32_t number, uint32_t bank)>(0x47dc00);
-inline constexpr auto set_voice_state = plain<void(uint32_t voice, uint32_t state)>(0x467fc0);
-inline constexpr auto voice_has_ended = plain<int(uint32_t voice)>(0x4684e0);
-inline constexpr auto voice_is_stopping = plain<int(uint32_t voice)>(0x4687b0);
-inline constexpr auto fade_voice_out = plain<void(uint32_t voice, float seconds)>(0x4686d0);
-inline constexpr auto stop_voice = plain<void(uint32_t voice)>(0x468460);
 inline constexpr addr kCueChanged = 0x600640, kResumeVoice = 0x600680, kStopVoice = 0x6006d0;
 
 // ---- parts of the game's own sound that are still original code
@@ -65,13 +55,7 @@ inline const char* language_directory(uint32_t language) { return guest::ref<Ptr
 inline zge::Link& all_ears() { return guest::ref<zge::Link>(0x82fe1c); }
 // ---- ears
 inline constexpr auto place_of_camera = plain<const Vec*(addr camera)>(0x40e410);
-inline constexpr auto set_ears_velocity = plain<void(uint32_t ears, const Vec*)>(0x465770);
-inline constexpr auto set_ears_place = plain<void(uint32_t ears, const Vec*)>(0x465600);
-inline constexpr auto set_ears_axes = plain<void(uint32_t ears, const Matrix*)>(0x465750);
 inline constexpr auto place_of_ears = plain<const Vec*(uint32_t ears)>(0x465740);
-inline constexpr auto switch_ears = plain<void(uint32_t ears, uint32_t on)>(0x4657b0);
-inline constexpr auto set_doppler_factor = plain<void(float)>(0x4653e0);
-inline constexpr auto pause_all_voices = plain<void()>(0x463cf0);
 inline uint32_t& phase_of_ears() { return guest::ref<uint32_t>(0x8d9d4c); }
 inline uint32_t& steps_of_ears() { return guest::ref<uint32_t>(0x8d9d50); }
 inline uint8_t& ears_fade_effects() { return guest::ref<uint8_t>(0x8d9d54); }
@@ -118,17 +102,7 @@ inline constexpr auto play_cue = plain<uint32_t(uint32_t sound, const Vec* where
 inline constexpr auto play_stream = plain<uint32_t(uint32_t sound, const Vec* where, const Vec* velocity, uint32_t, uint32_t held, uint32_t, addr ended, void* slot)>(0x467c80);
 inline constexpr auto on_stream_end = plain<void(uint32_t voice, addr call, void* context)>(0x467f10);
 inline constexpr auto on_sample_end = plain<void(uint32_t voice, addr call, void* context)>(0x464b90);
-inline constexpr auto stream_plays = plain<int(uint32_t voice)>(0x468010);
-inline constexpr auto sample_plays = plain<int(uint32_t voice)>(0x464d60);
-inline constexpr auto stop_sample = plain<void(uint32_t voice)>(0x464c80);
 inline uint32_t streams_are_held() { return guest::ref<uint32_t>(0x49cf32c); }
-inline constexpr auto set_stream_volume = plain<void(uint32_t voice, float)>(0x4686b0);
-inline constexpr auto set_sample_volume = plain<void(uint32_t voice, float)>(0x464d40);
-inline constexpr auto set_sample_pitch = plain<void(uint32_t voice, int32_t steps)>(0x464d20);
-inline constexpr auto logarithm = plain<x87(float)>(0x464d80);
-inline constexpr auto set_stream_place = plain<void(uint32_t voice, const Vec*)>(0x468500);
-inline constexpr auto set_stream_speed = plain<void(uint32_t voice, const Vec*)>(0x468560);
-inline constexpr auto set_sample_place = plain<void(uint32_t voice, const Vec*)>(0x464ca0);
 inline constexpr auto set_sample_speed = plain<void(uint32_t voice, const Vec*)>(0x464ce0);
 inline constexpr auto stream_is_silent = plain<int(uint32_t sound)>(0x467260);
 
