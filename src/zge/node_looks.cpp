@@ -25,7 +25,7 @@ addr material_of(addr mesh, uint32_t variant) {
 
 int set_node_detail(addr node, int32_t level) {
     const addr set = ref<addr>(node + 0x18);
-    NodeView& view = ref<NodeView>(node + 0x130 + ref<uint32_t>(original::kNotCurrentCamera) * sizeof(NodeView));
+    NodeView& view = ref<NodeView>(node + 0x130 + ref<uint32_t>(original::kLookIndex) * sizeof(NodeView));
     if (level >= (ref<uint8_t>(set + 1) & 0xf)) return 1;
     view.detail = (view.detail & 0x0fffffff) | uint32_t(level) << 28;
     const addr part = ref<addr>(set + 0x14 + level * 4);

@@ -245,7 +245,6 @@ inline constexpr auto prepare_figure = plain<void(Cloth*)>(0x42b0c0);
 inline constexpr auto set_figure_time = plain<void(Cloth*, float)>(0x42cb90);
 inline constexpr auto make_ball = plain<uint32_t(uint32_t, uint32_t, const Vector*, float)>(0x458890);
 inline constexpr auto add_to_figure = plain<void(Cloth*, uint32_t)>(0x429430);
-inline constexpr auto make_picture_request = method<uint8_t*(void*)>(0x492bf0);
 inline constexpr auto make_iceman_sounds = method<void(addr, uint32_t, uint32_t)>(0x607e10);
 inline constexpr auto make_iceman_playing = method<void(addr)>(0x609370);
 inline constexpr auto leave_mover_state = plain<void(Hero*)>(0x4cc260);

@@ -17,7 +17,6 @@ using zge::name_hash;
 namespace {
 namespace old = original;
 using namespace objective;
-constexpr uint32_t kMessageBytes = sizeof(ScreenText);
 addr start_effect(uint32_t name, uint32_t stays) {
     const addr definition = old::find_effect(name);
     if (!definition) return 0;
