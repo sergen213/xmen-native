@@ -142,7 +142,8 @@ void StormLightning::hurt(const Vector* at_, Entity* attacker) {
     attack->attack_name = "LightningStrike"_id;
     put(&hit->place, *at_);
     hit->material = ~0u;
-    // The original takes a direction that it has never set, and this one when that is too short. As numbers its garbage is next to nothing.
+    // The original takes a direction from its stack that nothing has set, and this one when that is too short. Both versions take none
+    // (docs/parity.md).
     const x87 half = kOne / zge::square_root(kSquare) * kHalf;
     const float part = float(half);
     put(&hit->normal, {part, part, part, 0});
