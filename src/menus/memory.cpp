@@ -50,6 +50,7 @@ void* take(Memory* m, uint32_t bytes) {
     b->bytes = bytes;
     b->is_free = 0;
     port::block_taken(guest::to_guest(b + 1), b->room());
+    zge::fill_unset(b + 1, b->room());
     return b + 1;
 }
 void* take(uint32_t bytes) { return take(original::menu_memory(), bytes); }

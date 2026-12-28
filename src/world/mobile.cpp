@@ -86,6 +86,7 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     m->table = old::kMobileTable;
     set_tables(m, true);
     FlyingSound::construct(reinterpret_cast<FlyingSound*>(m->flying_sound));
+    std::memset(m->flying_sound + 0x60, 0, 12);            // the sound's place before the first update; the original never sets it
     for (SoundSlot& s : m->engine_sound) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s)));
     m->engine_flags &= ~1u;
     HealthPools::construct(&m->pools, guest::to_guest(&m->damage_interface));

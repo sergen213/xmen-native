@@ -1,4 +1,5 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
+#include "zge/graphic_object.h"
 #include "zge/scene.h"
 #include "world/level_things.h"
 #include "world/ai_task.h"
@@ -712,7 +713,7 @@ int DeathAction::update(DeathAction* self, AIEntity* entity, float dt) {
     if (self->fades) {
         const x87 left = count_down(self->fade_time, dt);
         if (!(left <= 0)) {
-            original::set_opacity(self->look, int32_t(float(left / original::death_fade_time() * 255)));
+            zge::set_opacity(guest::ptr<zge::GraphicObject>(self->look), uint32_t(int32_t(float(left / original::death_fade_time() * 255))));
             return 0;
         }
     } else if (self->leaves) {
@@ -748,7 +749,7 @@ int RagdollDeathAction::update(RagdollDeathAction* self, AIEntity* entity, float
     } else if (self->disappears) {
         const x87 left = count_down(self->left, dt);
         if (left <= 0) entity->despawn(0);
-        else original::set_opacity(self->figure, int32_t(float(left / original::ragdoll_fade_time() * 255)));
+        else zge::set_opacity(guest::ptr<zge::GraphicObject>(self->figure), uint32_t(int32_t(float(left / original::ragdoll_fade_time() * 255))));
     } else if (count_down(self->time, dt) <= 0) {
         self->left = original::ragdoll_fade_time();
         self->disappears = 1;

@@ -1,5 +1,9 @@
-// Addresses of Lua 5.0 in the program. Where an error would leave by longjmp through our code, the original answers the call.
+// Addresses of Lua 5.0 in the program.
+#include "lua/api.h"
 #include "lua/bindings.h"
+#include "lua/debug.h"
+#include "lua/loader.h"
+#include "lua/errors.h"
 #include "lua/lua.h"
 #include "lua/original.h"
 
@@ -12,33 +16,14 @@ using port::Binding;
 
 template <class T> T* argument(const guest::Call& c, uint32_t i) { return guest::ptr<T>(c.args[i]); }
 
-// luaH_set: a new key that is nil or no number is an error.
-void table_slot_call(guest::Call& c) {
-    const Value* key = argument<const Value>(c, 2);
-    if (key->is_nil() || (key->type == kNumber && key->number != key->number)) return port::run_original(c);
-    c.r.eax = guest::to_guest(table_slot(argument<State>(c, 0), argument<Table>(c, 1), key));
-}
-// next() with a key that the table does not have is an error.
-void next_entry_call(guest::Call& c) {
-    Table* t = argument<Table>(c, 1);
-    Value* key = argument<Value>(c, 2);
-    if (!has_place(key, t)) return port::run_original(c);
-    c.r.eax = uint32_t(next_entry(argument<State>(c, 0), t, key));
-}
-void entry_index_call(guest::Call& c) {                    // eax: the key, ebx: the table
-    const Value* key = guest::ptr<const Value>(c.r.eax);
-    Table* t = guest::ptr<Table>(c.r.ebx);
-    if (!has_place(key, t)) return port::run_original(c);
-    c.r.eax = uint32_t(entry_index(key, t, argument<State>(c, 0)));
-}
-void grow_array_call(guest::Call& c) {
-    int32_t* size = argument<int32_t>(c, 2);
-    const int32_t limit = int32_t(c.args[4]);
-    if (*size >= 2 && *size >= limit / 2 && *size >= limit - 4) return port::run_original(c); // "too many ..."
-    c.r.eax = guest::to_guest(grow_array(argument<State>(c, 0), argument<void>(c, 1), size, int32_t(c.args[3]), limit, argument<const char>(c, 5)));
-}
 void push_formatted_call(guest::Call& c) {                 // luaO_pushfstring(L, format, ...)
     c.r.eax = guest::to_guest(push_formatted_list(argument<State>(c, 0), argument<const char>(c, 1), c.args + 2));
+}
+
+// Bound in every mode: the whole of the error path has to be ours as soon as any of it is.
+constexpr Binding always(Binding b) {
+    b.library = true;
+    return b;
 }
 
 constexpr Binding by_hand(addr at, const char* name, guest::Handler run, uint8_t slots) {
@@ -47,7 +32,7 @@ constexpr Binding by_hand(addr at, const char* name, guest::Handler run, uint8_t
 
 constexpr Binding kData[] = {
     function<&reallocate>(0x728ad0, "lua::reallocate"),
-    by_hand(0x728b60, "lua::grow_array", &grow_array_call, 6),
+    function<&grow_array>(0x728b60, "lua::grow_array"),
 
     function<&free_string_table>(0x7266b0, "lua::free_string_table"),
     function<&resize_string_table>(0x7266d0, "lua::resize_string_table"),
@@ -67,9 +52,9 @@ constexpr Binding kData[] = {
     function<&find_number>(0x727060, "lua::find_number"),
     function<&find_string>(0x7270f0, "lua::find_string"),
     function<&find_in_table>(0x727130, "lua::find_in_table"),
-    by_hand(0x727180, "lua::table_slot", &table_slot_call, 3),
-    by_hand(0x727220, "lua::entry_index", &entry_index_call, 1),
-    by_hand(0x7272e0, "lua::next_entry", &next_entry_call, 3),
+    function<&table_slot>(0x727180, "lua::table_slot"),
+    registers<&entry_index, At::Eax, At::Eax, At::Ebx>(0x727220, "lua::entry_index"),
+    function<&next_entry>(0x7272e0, "lua::next_entry"),
     registers<&resize_table, At::None, At::Ecx, At::Eax>(0x7273a0, "lua::resize_table"),
     function<&new_key>(0x727550, "lua::new_key"),
     function<&number_slot>(0x7276a0, "lua::number_slot"),
@@ -133,7 +118,152 @@ constexpr Binding kCollector[] = {
     registers<&mark_all, At::None, At::Eax>(0x7240a0, "lua::mark_all"),
     function<&collect_garbage>(0x724170, "lua::collect_garbage"),
 };
+constexpr Binding kCalls[] = {
+    always(function<&throw_status>(0x722d80, "lua::throw_status")),
+    always(function<&run_protected>(0x722dc0, "lua::run_protected")),
+    function<&error_message>(0x7286f0, "lua::error_message"),
+
+    registers<&set_error_object, At::None, At::Eax, At::Ecx, At::Edi>(0x722d00, "lua::set_error_object"),
+    registers<&adjust_varargs, At::None, At::Esi, At::Edx>(0x7230e0, "lua::adjust_varargs"),
+    function<&precall>(0x723290, "lua::precall"),
+    function<&postcall>(0x723480, "lua::postcall"),
+    function<&call>(0x7234f0, "lua::call"),
+    function<&parse_chunk>(0x723570, "lua::parse_chunk"),
+    function<&protected_parser>(0x723600, "lua::protected_parser"),
+    registers<&restore_stack_limit, At::None, At::Ecx>(0x723680, "lua::restore_stack_limit"),
+    function<&protected_call>(0x7236d0, "lua::protected_call"),
+
+    function<&get_index>(0x7245c0, "lua::get_index"),
+    function<&set_index>(0x724630, "lua::set_index"),
+    function<&less_than>(0x7248e0, "lua::less_than"),
+    registers<&less_equal, At::Eax, At::Edi, At::Esi>(0x724970, "lua::less_equal"),
+    function<&equal_values>(0x724a10, "lua::equal_values"),
+    function<&concat>(0x724af0, "lua::concat"),
+    function<&index_table>(0x724eb0, "lua::index_table"),
+    function<&execute>(0x724f20, "lua::execute"),
+};
+
+void script_error_call(guest::Call& c) {                  // luaL_error(L, format, ...)
+    State* l = argument<State>(c, 0);
+    api::where(l, 1);
+    api::push_formatted_list(l, argument<const char>(c, 1), c.args + 2);
+    api::concat_top(l, 2);
+    api::error(l);
+}
+
+constexpr Binding kInterface[] = {
+    function<&api::get_top>(0x71ea30, "lua::api::get_top"),
+    function<&api::set_top>(0x71ea40, "lua::api::set_top"),
+    function<&api::insert>(0x71eaa0, "lua::api::insert"),
+    function<&api::push_value>(0x71eb30, "lua::api::push_value"),
+    function<&api::type_of>(0x71eb60, "lua::api::type_of"),
+    function<&api::is_number>(0x71ebb0, "lua::api::is_number"),
+    function<&api::is_string>(0x71ec00, "lua::api::is_string"),
+    function<&api::to_number>(0x71ecb0, "lua::api::to_number"),
+    function<&api::to_boolean>(0x71ed00, "lua::api::to_boolean"),
+    function<&api::to_string>(0x71ed40, "lua::api::to_string"),
+    function<&api::string_length>(0x71edb0, "lua::api::string_length"),
+    function<&api::to_userdata>(0x71ee10, "lua::api::to_userdata"),
+    function<&api::push_nil>(0x71ee60, "lua::api::push_nil"),
+    function<&api::push_number>(0x71ee80, "lua::api::push_number"),
+    function<&api::push_lstring>(0x71eea0, "lua::api::push_lstring"),
+    function<&api::push_string>(0x71eef0, "lua::api::push_string"),
+    function<&api::push_formatted_list>(0x71ef60, "lua::api::push_formatted_list"),
+    function<&api::push_closure>(0x71efc0, "lua::api::push_closure"),
+    function<&api::push_boolean>(0x71f040, "lua::api::push_boolean"),
+    function<&api::push_light_userdata>(0x71f070, "lua::api::push_light_userdata"),
+    function<&api::get_table>(0x71f090, "lua::api::get_table"),
+    function<&api::raw_get>(0x71f0e0, "lua::api::raw_get"),
+    function<&api::raw_get_at>(0x71f130, "lua::api::raw_get_at"),
+    function<&api::new_table>(0x71f180, "lua::api::new_table"),
+    function<&api::get_environment>(0x71f1c0, "lua::api::get_environment"),
+    function<&api::set_table>(0x71f210, "lua::api::set_table"),
+    function<&api::raw_set>(0x71f250, "lua::api::raw_set"),
+    function<&api::raw_set_at>(0x71f2a0, "lua::api::raw_set_at"),
+    function<&api::set_metatable>(0x71f2f0, "lua::api::set_metatable"),
+    function<&api::call_protected>(0x71f390, "lua::api::call_protected"),
+    function<&api::protected_call>(0x71f3b0, "lua::api::protected_call"),
+    function<&api::load>(0x71f420, "lua::api::load"),
+    function<&api::set_collect_threshold>(0x71f4c0, "lua::api::set_collect_threshold"),
+    function<&api::error>(0x71f500, "lua::api::error"),
+    function<&api::concat_top>(0x71f560, "lua::api::concat_top"),
+    function<&api::new_userdata_block>(0x71f5e0, "lua::api::new_userdata_block"),
+
+    function<&api::where>(0x71f630, "lua::api::where"),
+    by_hand(0x71f6c0, "lua::api::script_error", &script_error_call, 8),
+    function<&api::open_library>(0x71f720, "lua::api::open_library"),
+    registers<&api::get_size_table, At::None, At::Esi>(0x71f810, "lua::api::get_size_table"),
+    function<&api::set_length>(0x71f890, "lua::api::set_length"),
+    function<&api::get_length>(0x71f970, "lua::api::get_length"),
+    function<&api::buffer_add>(0x71fb50, "lua::api::buffer_add"),
+    function<&api::buffer_result>(0x71fbb0, "lua::api::buffer_result"),
+    function<&api::buffer_start>(0x71fca0, "lua::api::buffer_start"),
+    function<&api::make_reference>(0x71fcc0, "lua::api::make_reference"),
+    function<&api::drop_reference>(0x71fd90, "lua::api::drop_reference"),
+    function<&api::read_chunk>(0x71fdf0, "lua::api::read_chunk"),
+    function<&api::load_buffer>(0x71fe10, "lua::api::load_buffer"),
+    function<&api::check_type>(0x71ff40, "lua::api::check_type"),
+    function<&api::check_lstring>(0x71ff90, "lua::api::check_lstring"),
+    function<&api::check_number>(0x720060, "lua::api::check_number"),
+    function<&api::optional_number>(0x7200e0, "lua::api::optional_number"),
+
+    function<&api::table_count>(0x7205b0, "lua::api::table_count"),
+    function<&api::table_insert>(0x720620, "lua::api::table_insert"),
+    function<&api::open_table>(0x720cb0, "lua::api::open_table"),
+    function<&api::math_floor>(0x720e90, "lua::api::math_floor"),
+    function<&api::math_min>(0x721100, "lua::api::math_min"),
+    function<&api::open_math>(0x721380, "lua::api::open_math"),
+    function<&api::string_length_function>(0x7213f0, "lua::api::string_length_function"),
+    function<&api::string_byte>(0x7216d0, "lua::api::string_byte"),
+    registers<&api::scan_format, At::Eax, At::Ebx>(0x722920, "lua::api::scan_format"),
+    function<&api::string_format>(0x722a10, "lua::api::string_format"),
+    function<&api::open_string>(0x722ce0, "lua::api::open_string"),
+};
+
+constexpr Binding kLoader[] = {
+    function<&fill_input>(0x7276f0, "lua::fill_input"),
+    function<&look_ahead>(0x727730, "lua::look_ahead"),
+    function<&init_input>(0x727780, "lua::init_input"),
+    function<&read_input>(0x7277b0, "lua::read_input"),
+    function<&open_space>(0x727850, "lua::open_space"),
+    registers<&load_block, At::None, At::Eax, At::Ecx, At::Esi>(0x72cde0, "lua::load_block"),
+    registers<&load_vector, At::None, At::Eax, At::Ecx, At::Esi>(0x72ce70, "lua::load_vector"),
+    registers<&load_string, At::Eax, At::Eax>(0x72cf50, "lua::load_string"),
+    registers<&load_code, At::None, At::Eax, At::Ebx>(0x72cfc0, "lua::load_code"),
+    registers<&load_locals, At::None, At::Eax, At::Ebx>(0x72d020, "lua::load_locals"),
+    registers<&load_lines, At::None, At::Eax, At::Ebx>(0x72d110, "lua::load_lines"),
+    registers<&load_upvalue_names, At::None, At::Eax>(0x72d170, "lua::load_upvalue_names"),
+    registers<&load_constants, At::None, At::Eax>(0x72d210, "lua::load_constants"),
+    function<&load_function>(0x72d3b0, "lua::load_function"),
+    registers<&load_signature, At::None, At::Esi>(0x72d570, "lua::load_signature"),
+    registers<&test_size, At::None, At::Edi, At::Esi>(0x72d5f0, "lua::test_size"),
+    registers<&load_header, At::None, At::Eax>(0x72d660, "lua::load_header"),
+    function<&undump>(0x72d810, "lua::undump"),
+
+    registers<&current_line, At::Eax, At::Eax>(0x727e20, "lua::current_line"),
+    function<&get_stack>(0x727ea0, "lua::get_stack"),
+    registers<&function_info, At::None, At::Eax, At::Ecx>(0x727f20, "lua::function_info"),
+    registers<&global_name, At::Eax, At::Stack, At::Eax>(0x727f90, "lua::global_name"),
+    registers<&check_open_result, At::Eax, At::Eax, At::Edx>(0x728040, "lua::check_open_result"),
+    registers<&check_operand, At::Eax, At::Eax, At::Ecx>(0x728070, "lua::check_operand"),
+    function<&run_symbolically>(0x7280a0, "lua::run_symbolically"),
+    function<&check_code>(0x728460, "lua::check_code"),
+    registers<&object_name, At::Eax, At::Stack, At::Ebx, At::Esi>(0x7284b0, "lua::object_name"),
+    registers<&function_name, At::Eax, At::Eax, At::Esi>(0x7285e0, "lua::function_name"),
+    registers<&function_details, At::Eax, At::Stack, At::Stack, At::Esi, At::Edi, At::Ebx>(0x7287a0, "lua::function_details"),
+    function<&get_info>(0x7288d0, "lua::get_info"),
+    function<&create_reserved_words>(0x728bd0, "lua::create_reserved_words"),
+};
+
+// Every one of these may be called by code of the program and may raise: errors.h.
+template <const auto& Table, size_t I> void raising(guest::Call& c) { caught<Table[I].run>(c); }
+template <const auto& Table, size_t... I> constexpr std::array<Binding, sizeof...(I)> guard(std::index_sequence<I...>) {
+    std::array<Binding, sizeof...(I)> all{Table[I]...};
+    ((all[I].run = &raising<Table, I>), ...);
+    return all;
+}
+template <const auto& Table> constexpr auto kGuarded = guard<Table>(std::make_index_sequence<std::size(Table)>());
 } // namespace
 
-std::vector<std::span<const Binding>> bindings() { return {kData, kStates, kCollector}; }
+std::vector<std::span<const Binding>> bindings() { return {kGuarded<kData>, kGuarded<kStates>, kGuarded<kCollector>, kGuarded<kCalls>, kGuarded<kInterface>, kGuarded<kLoader>}; }
 }

@@ -97,12 +97,15 @@ void use_indices(guest::addr buffer) { call(SetIndices, buffer); }
 namespace {
 constexpr guest::addr kOwnDevice = 0x8e0378;
 template <class... A> auto call_object(guest::addr object, uint32_t method, A... args) { return port::Original<int32_t(guest::addr, A...)>::call(ref<guest::addr>(ref<guest::addr>(object) + method * 4), port::Convention::Stdcall, object, args...); }
-enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 11, Unlock = 12, LockLevel = 19, UnlockLevel = 20, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
+enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, LevelCount = 13, LevelDescription = 17, SurfaceOfLevel = 18, SurfaceDescription = 12, LockRows = 13, UnlockRows = 14, CloneMesh = 11, Lock = 11, Unlock = 12, LockLevel = 19, UnlockLevel = 20, CreateTexture = 23, CreateVertexBuffer = 26, CreateIndexBuffer = 27, CreateDepthStencilSurface = 29 };
 } // namespace
 int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateVertexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateIndexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture) {
-    return call_object(ref<guest::addr>(kOwnDevice), CreateTexture, width, height, levels, usage, format, pool, texture, 0u);
+    return create_texture_on(ref<guest::addr>(kOwnDevice), width, height, levels, usage, format, pool, texture);
+}
+int32_t create_texture_on(guest::addr device, uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture) {
+    return call_object(device, CreateTexture, width, height, levels, usage, format, pool, texture, 0u);
 }
 int32_t create_depth(uint32_t width, uint32_t height, uint32_t format, uint32_t samples, uint32_t quality, uint32_t discard, guest::addr* surface) {
     return call_object(ref<guest::addr>(kOwnDevice), CreateDepthStencilSurface, width, height, format, samples, quality, discard, surface, 0u);
@@ -124,6 +127,53 @@ Rows lock_level(guest::addr t, uint32_t level) {
     return *rows;
 }
 void unlock_level(guest::addr t, uint32_t level) { call_object(t, UnlockLevel, level); }
+int32_t create_picture(uint32_t width, uint32_t height, uint32_t levels, uint32_t format, guest::addr* texture) {
+    constexpr uint32_t kManaged = 1;
+    const port::Temporary<guest::addr> made;
+    *made = *texture;
+    const int32_t result = call(Method(CreateTexture), width, height, levels, 0u, format, kManaged, &*made, 0u);
+    *texture = *made;
+    return result;
+}
+int32_t create_cube_picture(uint32_t edge, uint32_t format, guest::addr* texture) {
+    constexpr uint32_t kManaged = 1, kCreateCubeTexture = 25;
+    const port::Temporary<guest::addr> made;
+    *made = *texture;
+    const int32_t result = call(Method(kCreateCubeTexture), edge, 1u, 0u, format, kManaged, &*made, 0u);
+    *texture = *made;
+    return result;
+}
+guest::addr bound_texture(uint32_t stage) {
+    constexpr uint32_t kGetTexture = 64;
+    const port::Temporary<guest::addr> texture;
+    call(Method(kGetTexture), stage, &*texture);
+    return *texture;
+}
+guest::addr level_surface(guest::addr texture, uint32_t level) {
+    const port::Temporary<guest::addr> surface;
+    return call_object(texture, SurfaceOfLevel, level, &*surface) >= 0 ? *surface : 0;
+}
+guest::addr face_surface(guest::addr cube, uint32_t face) {
+    const port::Temporary<guest::addr> surface;
+    return call_object(cube, SurfaceOfLevel, face, 0u, &*surface) >= 0 ? *surface : 0;
+}
+Description describe_surface(guest::addr surface) {
+    const port::Temporary<Description> description;
+    return call_object(surface, SurfaceDescription, &*description) >= 0 ? *description : Description{};
+}
+Description describe_level(guest::addr texture, uint32_t level) {
+    const port::Temporary<Description> description;
+    call_object(texture, LevelDescription, level, &*description);
+    return *description;
+}
+uint32_t level_count(guest::addr texture) { return uint32_t(call_object(texture, LevelCount)); }
+bool lock_surface(guest::addr surface, Rows* rows) {
+    const port::Temporary<Rows> locked;
+    if (call_object(surface, LockRows, &*locked, 0u, 0u) < 0) return false;
+    *rows = *locked;
+    return true;
+}
+void unlock_surface(guest::addr surface) { call_object(surface, UnlockRows); }
 uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddRef)); }
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
 
@@ -150,19 +200,18 @@ guest::addr surface_of(guest::addr picture) {
     return *surface;
 }
 namespace {
-struct Description { uint32_t format, type, usage, pool, samples, quality; Size size; }; // D3DSURFACE_DESC
 } // namespace
 Size size_of(guest::addr picture) {
     constexpr uint32_t kGetLevelDesc = 17;
     const port::Temporary<Description> d;
     call_object(picture, kGetLevelDesc, 0u, &*d);
-    return d->size;
+    return {d->width, d->height};
 }
 Size size_of_surface(guest::addr surface) {
     constexpr uint32_t kGetDesc = 12;                   // of IDirect3DSurface9
     const port::Temporary<Description> d;
     call_object(surface, kGetDesc, &*d);
-    return d->size;
+    return {d->width, d->height};
 }
 void set_scissor(const Rectangle& r) {
     const port::Temporary<Rectangle> room;

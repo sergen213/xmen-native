@@ -30,6 +30,11 @@ struct SkinParts {                                       // std::vector
     void add(const SkinPart&);
     void assign(const SkinParts*);
     void clear();
+    // The parts of std::vector behind `add`.
+    static void construct_copies(SkinPart* first, uint32_t n, const SkinPart* value);
+    static SkinPart* fill(SkinParts*, SkinPart* first, uint32_t n, const SkinPart* value); // the end of them
+    static void insert_copies(SkinParts*, SkinPart* where, uint32_t n, const SkinPart* value);
+    static Ptr<SkinPart>* insert(SkinParts*, Ptr<SkinPart>* result, SkinPart* where, const SkinPart* value);
 };
 struct DrawGroup {
     enum Kind : uint32_t { List, Fan, Strip, Lines };
@@ -103,6 +108,7 @@ struct Drawable {
 static_assert(offsetof(Drawable, form) == 0x24 && offsetof(Drawable, stride) == 0x50 && offsetof(Drawable, vertex_memory) == 0x58 && offsetof(Drawable, bones) == 0x64);
 static_assert(offsetof(Drawable, own_bones) == 0x9e4 && offsetof(Drawable, parts) == 0x9e8 && sizeof(Drawable) == 0x9fc);
 uint32_t stride_of(uint32_t form);
+void insert_two(Drawable*, uint32_t at, const EdgeVertex* two);
 
 // ---- of a mesh ----
 void* material_set(const Mesh*, int32_t);                // 0 behind the last one

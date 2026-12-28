@@ -99,8 +99,8 @@ void Noise::add_octaves() {
     layer->create();
     for (uint32_t octave = 1; octave < octaves; ++octave) {
         const float exponent = float(octave);
-        const uint32_t finer = uint32_t(int64_t(original::power(kTwo, exponent)));
-        const float largest = float(original::power(persistence, exponent) * strength);
+        const uint32_t finer = uint32_t(int64_t(zge::power_of(kTwo, exponent)));
+        const float largest = float(zge::power_of(persistence, exponent) * strength);
         const bool other = layer->dimensions != dimensions || layer->size != size;
         layer->largest = largest;
         layer->knots = finer * knots;

@@ -2,12 +2,17 @@
 #include "zge/original.h"
 #include <algorithm>
 #include <bit>
+#include <cstdlib>
 #include <cstring>
 
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 using guest::to_guest;
+int engine_heap_fill = [] {
+    const char* const v = std::getenv("XMN_ENGINE_HEAP_FILL");
+    return v && *v ? int(std::strtoul(v, nullptr, 16) & 0xff) : -1;
+}();
 namespace {
 template <class T> Ptr<T> to(T* p) { return {to_guest(p)}; }
 AnyPtr to(void* p) { return {to_guest(p)}; }
@@ -170,6 +175,7 @@ void* enter(Heap& h, UsedBlock* b, addr region, uint32_t bytes) {
     b->next = h.first;
     h.first = to(b);
     ++h.blocks;
+    fill_unset(b + 1, region + bytes - to_guest(b + 1));
     return b + 1;
 }
 }
@@ -405,6 +411,7 @@ void* take(Pool* p) {
     push_front(&p->used, link);
     p->most_used = int32_t(std::max(uint32_t(p->most_used), uint32_t(p->used.count)));
     port::block_taken(to_guest(link + 1), p->bytes);
+    fill_unset(link + 1, p->bytes);
     return link + 1;
 }
 void give_back(Pool* p, void* element) {
@@ -446,6 +453,17 @@ void ClassPool::create(Heap* h, uint32_t source_line, uint32_t bytes, uint32_t c
     file = to(source);
     kind = 2;
 }
+void fill_element(const ClassPool& pool, void* element) {
+    if (engine_heap_fill < 0) return;
+    auto* const e = static_cast<char*>(element);
+    char kept[16];
+    const original::KeptField* field = nullptr;
+    for (const original::KeptField& k : original::kKeptFields)
+        if (k.pool == to_guest(&pool)) field = &k;
+    if (field) std::memcpy(kept, e + field->offset, field->bytes);
+    std::memset(e + 4, engine_heap_fill, pool.stride - 4);
+    if (field) std::memcpy(e + field->offset, kept, field->bytes);
+}
 void ClassPool::grow() {
     auto* const chunk = static_cast<AnyPtr*>(heap->allocate(alignment, chunk_bytes));
     chunk[0] = chunks;
@@ -456,6 +474,10 @@ void ClassPool::grow() {
     for (uint32_t i = 1; i < per_chunk; ++i, element += stride) ref<addr>(element) = element + stride;
     ref<addr>(element) = 0;
     unused = chunk[1];
+    // A new element has no last owner: what is kept from one starts at 0 (the original reads what the heap held there).
+    for (const original::KeptField& k : original::kKeptFields)
+        if (k.pool == to_guest(this))
+            for (uint32_t i = 0; i < per_chunk; ++i) std::memset(ptr(chunk[1].value + i * stride + k.offset), 0, k.bytes);
 }
 void ClassPool::release() {
     if (kind == 0) return;

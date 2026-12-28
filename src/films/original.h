@@ -38,7 +38,6 @@ inline uint32_t& textures_made() { return at<uint32_t>(0x4aaf60c); }
 inline constexpr auto create_material = plain<addr()>(0x46c330);
 inline constexpr auto set_material_state = port::OriginalAt<void(uint32_t value, uint32_t state, addr material, uint32_t stage), port::At::None, port::At::Eax, port::At::Edx, port::At::Ecx>{0x46ce30};
 inline constexpr auto add_texture = plain<void(addr material, addr texture)>(0x46c720);
-inline constexpr auto connect_texture = port::OriginalAt<void(void*), port::At::None, port::At::Esi>{0x4805a0}; // and takes it back at the end
 inline constexpr auto take = plain<void*(addr pool)>(0x462910);
 inline constexpr auto give_back = plain<void(addr pool, void*)>(0x462990);
 inline constexpr auto hash_of = plain<uint32_t(uint32_t, const char*)>(0x407690);

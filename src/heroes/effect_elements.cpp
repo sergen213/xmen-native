@@ -1,3 +1,4 @@
+#include "zge/graphic_object.h"
 #include "heroes/effect_elements.h"
 #include "zge/physics_world.h"
 #include "heroes/geometry.h"
@@ -282,7 +283,7 @@ ModelElement* ModelElement::create(const void* from) {
     node = make_mesh_node(d.mesh, has_body ? 1 : 5);
     enable_node(node, has_body, 1);
     show_node(node, 1, 1);
-    set_model_opacity(node, uint32_t(int64_t(x87(d.opacity) * kAll)));
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(node), uint32_t(int64_t(x87(d.opacity) * kAll)));
     restart_changes_of(node);
     set_draw_phase(node, d.phase == 0x4c99 ? 3 : d.phase == 0x6346151 ? 4 : d.phase == "PostShadow"_id ? 2 : 0);
     uint32_t& flags = guest::ref<uint32_t>(node + 0x1c);
@@ -329,7 +330,7 @@ void ModelElement::update(float seconds) {
     if (effect()->users <= 0) return;
     update_modifiers(seconds);
     time = float(x87(seconds) + time);
-    set_model_opacity(node, uint32_t(int64_t(x87(opacity) * kAll)));
+    zge::set_opacity(guest::ptr<zge::GraphicObject>(node), uint32_t(int64_t(x87(opacity) * kAll)));
     if (!(defined_as<ModelDefinition>().flags & 2)) return turn();
     // A place of the model in which all axes count: when it has moved, it moves on by itself.
     const auto corner_of = [](Vector* to, const Matrix& m) {

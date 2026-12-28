@@ -4,6 +4,7 @@
 #include "zge/random.h"
 
 namespace xmn::zge {
+x87 power_of(float base, float exponent) { return original::power(x87(base), x87(exponent)); }
 namespace {
 const float kUnits = 10430.3779296875f;                   // of one radian
 const float kSmall = 1e-5f, kOne = 1, kMinusOne = -1, kZero = 0;

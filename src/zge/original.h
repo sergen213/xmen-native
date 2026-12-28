@@ -41,6 +41,10 @@ inline constexpr addr kTreeEnd = 0x85ca50;                 // the node that stan
 inline constexpr addr kPoolsReady = 0x4a4c080, kPools = 0x4a4c084;
 inline constexpr addr kArrayPoolReady = 0x9b4de8, kArrayPool = 0x9b4dec;
 inline constexpr addr kClassPools = 0x4aaf2f4;             // first of all class pools
+// Fields of a pool's element that keep what the last owner left (docs/parity.md, "Words that are read before they are set"):
+// MoveToPointAction::to (pool 0x8cca30) and PatrolAction::at_before (pool 0x8cca9c).
+struct KeptField { addr pool; uint16_t offset, bytes; };
+inline constexpr KeptField kKeptFields[] = {{0x8cca30, 0x20, 12}, {0x8cca9c, 0x38, 4}};
 inline constexpr addr kStringTable = 0x7abf68;             // virtual table of String
 inline constexpr addr kRandomState = 0x4bdf178;
 inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
@@ -187,11 +191,8 @@ inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { po
 inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
-inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
-inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
-inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
 inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step
@@ -233,7 +234,6 @@ inline constexpr addr kEverywhere = 0x4aa9a24, kWithoutEverywhere = 0x85cdd0;   
 inline constexpr addr kChooseDetailMesh = 0x42f0c0;
 // Of one object for the picture: its mesh and materials for this level of detail. 0: it has no mesh there.
 inline int choose_detail_mesh(GraphicObject* o, uint32_t level) { return port::Original<int(GraphicObject*, uint32_t)>{"xmen", kChooseDetailMesh, port::Convention::Cdecl}(o, level); }
-inline void put_into_lists(GraphicObject* o, int32_t level, uint32_t outside) { port::Original<void(GraphicObject*, int32_t, uint32_t)>{"xmen", 0x411d40, port::Convention::Cdecl}(o, level, outside); }
 // The third kind of thing in a sector, which no mission puts there.
 inline void set_third_kind_seen(PointerArray* a, uint32_t seen) { port::OriginalAt<void(uint32_t, PointerArray*), port::At::None, port::At::Stack, port::At::Edi>{0x4b7660}(seen, a); }
 inline void draw_third_kind(PointerArray* a) { port::OriginalAt<void(PointerArray*), port::At::None, port::At::Ebx>{0x4b76d0}(a); }
@@ -266,7 +266,6 @@ inline constexpr addr kPictureFolder = 0x49cf2a4, kTexturesMade = 0x4aaf60c, kTe
 // functions of Windows, by the places of their addresses
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitForObject = 0x7aa10c, kSleepImport = 0x7aa130, kCloseHandle = 0x7aa114, kDebugOutput = 0x7aa12c;
 inline constexpr addr kCreateThread = 0x7aa0f0, kCreateSemaphore = 0x7aa0f4, kCurrentProcess = 0x7aa0fc, kDuplicateHandle = 0x7aa100, kCurrentThread = 0x7aa104;
-inline int create_texture_from_file(addr device, const char* path, addr* texture) { return port::Original<int(addr, const char*, addr*)>{"xmen", 0x66fd35, port::Convention::Stdcall}(device, path, texture); }
 // ---- the navigation graph (navigation_graph.cpp) ----
 inline constexpr addr kNavPointPool = 0x49ce184, kNavPoints = 0x49ce188, kNavLinks = 0x49ce18c, kNavSecondLinks = 0x49ce190, kNavLinkCount = 0x49ce198, kNavSecondLinkCount = 0x49ce19a;
 inline constexpr addr kNavigationStarted = 0x49ce180, kNavUnused = 0x49ce194;       // the latter is only set to 0
@@ -318,8 +317,6 @@ inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          /
 inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
 inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
 inline constexpr addr kScreenPictureWidth = 0x4ab6ba8, kPictureWidth = 0x838578, kPictureHeight = 0x83857c; // of the screen; the width for which the camera's pictures were made
-inline void plane_from_point_normal(Vector* to, const Vector* point, const Vector* normal) { port::Original<void(Vector*, const Vector*, const Vector*)>{"xmen", 0x66c924, port::Convention::Stdcall}(to, point, normal); }
-inline void reflect_about(Matrix* to, const Vector* plane) { port::Original<void(Matrix*, const Vector*)>{"xmen", 0x66bf1d, port::Convention::Stdcall}(to, plane); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;
@@ -345,4 +342,18 @@ inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }
+// ---- textures and pictures in memory (textures.h, images.h) ----
+inline constexpr addr kImagesStarted = 0x4a9ce80, kImagePool = 0x4a9ce88, kImageFormats = 0x4a9ce8c, kImageChunksStarted = 0x4aaeda0, kTgaChunksStarted = 0x4aaeda4;
+inline constexpr addr kBmpFormat = 0x8ba750, kZmpFormat = 0x8ba758, kTgaFormat = 0x8ba760, kReadBmpChunk = 0x4ba990, kReadZmpChunk = 0x4ba9b0, kReadTgaChunk = 0x4baba0, kReleaseImage = 0x47feb0;
+inline constexpr addr kTexturesStarted = 0x4a9cea0, kTexturePool = 0x4a9cea4, kTextureHook = 0x4a9cea8, kTexturesRead = 0x4a9ceb4, kTextureFilesStarted = 0x4a9ced0;
+inline constexpr addr kProceduralTextures = 0x4aaf5fc, kXboxProceduralTextures = 0x4ab6b78, kLastPalette = 0x4abfac8, kCubeFailedText = 0x7fe2a4, kDebugBreakImport = 0x7aa05c;
+inline constexpr addr kDropTexture = 0x480350, kReadTextureChunk = 0x4800d0, kReadTextureHeader = 0x480170, kReadDdsTexture = 0x481280, kReadXboxTexture = 0x4813e0;
+inline void release_texture_stores() { port::Original<void()>{"xmen", 0x4a8090, port::Convention::Cdecl}(); } // the three stores of textures by name, and the targets
+inline void print_for_debugger(addr text) { port::Original<void(addr)>::call(guest::ref<addr>(kDebugOutput), port::Convention::Stdcall, text); }
+inline void break_into_debugger() { port::Original<void()>::call(guest::ref<addr>(kDebugBreakImport), port::Convention::Stdcall); }
+// Two functions of the runtime library that stand for the Xbox's memory for pictures.
+inline constexpr port::Original<addr(uint32_t bytes, uint32_t, uint32_t, uint32_t)> allocate_for_library{"xmen", 0x62e950, port::Convention::Cdecl};
+inline constexpr port::Original<void(addr)> free_for_library{"xmen", 0x62e960, port::Convention::Cdecl};
+// D3DXCreateTextureFromFileInMemoryEx and D3DXCreateCubeTextureFromFileInMemory.
+
 } // namespace xmn::zge::original

@@ -214,6 +214,16 @@ int32_t action_count_of_page();
 // ---- drawing without the renderer
 void place_on_screen(Vertex&);
 void forget_areas();                                        // where the prompts of the menus take the mouse, until they are drawn again
+
+// ---- the mouse in the menus of the game
+uint8_t area_holds(const Area*, int32_t x, int32_t y);
+uint8_t area_holds_scaled(const Area*, int32_t x, int32_t y); // the area is for a picture of 640x480, the place is one of the window
+int32_t pips_at(const Area* slider, int32_t x, int32_t y);  // 0 to 21: how far along the slider
+void forget_buttons();                                      // the mouse is over none
+void look_for_buttons(int32_t x, int32_t y);                // what lies under it: a line, a place of a line, a button
+void click_buttons();                                       // a button goes down: presses A or B, or left or right
+void turn_lines();                                          // up or down, to the line under the mouse
+void click_places(int32_t x, int32_t y);
 void use_picture(addr picture, bool is_smooth, bool ends_stages);
 void bar_moved(Item* bar, uint32_t event, void* list);
 void button_clicked(Item*, uint32_t event, void*);

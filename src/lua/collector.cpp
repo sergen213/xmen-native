@@ -269,7 +269,7 @@ void call_finalizers(State* l) {
         l->top.get()[0] = *method;
         l->top.get()[1].set_object(kUserdata, u);
         l->top.value += 2 * sizeof(Value);
-        original::call_function(l, l->top.get() - 2, 0);
+        call(l, l->top.get() - 2, 0);
     }
     l->top.value -= sizeof(Value);
     l->allow_hook = allowed;

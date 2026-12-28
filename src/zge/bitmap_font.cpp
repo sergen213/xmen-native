@@ -29,9 +29,9 @@ void BitmapFont::clear() {
     std::ranges::fill(unused_34, 0);
     unused_50 = unused_54 = 0;
 }
-int32_t BitmapFont::prepare(const uint8_t* picture, uint32_t bytes, const Letters* l) {
+int32_t BitmapFont::prepare(guest::addr on, const uint8_t* picture, uint32_t bytes, const Letters* l) {
     constexpr int32_t kFailed = int32_t(0x80004005);
-    if (!make_font_texture({picture, bytes}, &texture)) return kFailed;
+    if (make_picture_texture(on, {picture, bytes}, PictureUse::Font, &texture) < 0) return kFailed;
     if (l->version != Letters::kVersion) return kFailed;
     height = l->height, above = l->above, below = l->below, line = l->line;
     last_letter = l->last;

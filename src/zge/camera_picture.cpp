@@ -3,6 +3,7 @@
 #include "zge/device.h"
 #include "zge/library_math.h"
 #include "zge/material.h"
+#include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/render_list.h"
@@ -142,8 +143,8 @@ void set_view(Camera* c) {
     const port::Temporary<Matrix> reflection, mirrored;
     *point = {mirror->place.x, mirror->place.y, mirror->place.z, 0};
     *normal = transform(rotation, {0, -1, 0, 0});
-    original::plane_from_point_normal(&*plane, &*point, &*normal);
-    original::reflect_about(&*reflection, &*plane);
+    library::plane_from_point_normal(&*plane, &*point, &*normal);
+    library::reflect(&*reflection, &*plane);
     library::transform_point(&*at, &*at, &*reflection);
     library::transform_point(&*eye, &*eye, &*reflection);
     library::transform_direction(&*up, &*up, &*reflection);
@@ -460,5 +461,15 @@ int begin_camera_picture(Camera* c) {
     set_fog_of(c);
     forget_material();
     return 1;
+}
+
+void set_viewport_to(const float* area) {
+    if (!area || area[2] <= 0 || area[3] <= 0) area = &guest::ptr<const Camera>(guest::ref<guest::addr>(original::kDrawingCamera))->clipped.x;
+    device::Viewport v = device::viewport();
+    v.x = uint32_t(whole_towards_zero(area[0]));
+    v.y = uint32_t(whole_towards_zero(area[1]));
+    v.width = uint32_t(whole_towards_zero(area[2]));
+    v.height = uint32_t(whole_towards_zero(area[3]));
+    device::set_viewport(v);
 }
 } // namespace xmn::zge

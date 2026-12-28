@@ -101,6 +101,12 @@ bool has_module(std::string_view dll);
 // Only valid on a guest thread. Arguments are pushed right to left; works for stdcall and cdecl.
 uint32_t call(addr fn, std::initializer_list<uint32_t> args = {});
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args = {});
+// A way out of nested calls, for errors that leave with longjmp in the original (Lua). Take host_level() before a guest call();
+// end_host_level(that), from any handler at any depth above that call, makes the call return at once. Everything above it, guest and
+// host, is dropped without running destructors, and what it changed in the guest (registers, the chain of exception handlers) is the
+// caller's to restore. Only after such an end does call() return without the guest function having returned.
+uint64_t host_level();
+[[noreturn]] void end_host_level(uint64_t level);
 
 // ---- COM --------------------------------------------------------------------------------------------
 // A guest object whose first word points at a shared vtable built from thunks. Host state hangs off `host`.
@@ -142,6 +148,7 @@ addr hook(addr function, const char* name, Handler, uint32_t arg_bytes, uint32_t
 // as the handler left them. c.args[0] is the word at the top of the stack: at a function entry the return address, with the
 // first argument in c.args[1].
 addr hook_before(addr where, const char* name, Handler, uint32_t prologue_bytes);
+void hook_stack_fill();                                 // test option XMN_STACK_FILL_AT, after all other changes of the code
 
 // Starts the main module's entry point (after the DLLs' DllMain) on a new guest thread and returns at once.
 bool start_main(const Module&, uint32_t stack_bytes, std::string& error);

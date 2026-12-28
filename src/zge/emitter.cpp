@@ -1,3 +1,4 @@
+#include "zge/textures.h"
 #include "zge/emitter.h"
 #include "zge/chunk_file.h"
 #include "zge/graphic_object.h"
@@ -599,7 +600,7 @@ int clear_emitters() {
 // ---- what a level holds, at its end ------------------------------------------------------------------------------------------------------
 void release_texture(void* texture) {
     remove(level_grid()->textures.get(), texture);
-    drop_texture(texture);
+    drop_texture(static_cast<Texture*>(texture));
 }
 namespace {
 template <class F> void release_list(Ptr<PointerArray>* list, F release_one) { // each one leaves the list by itself

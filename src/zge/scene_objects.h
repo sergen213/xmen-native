@@ -17,6 +17,15 @@ void add_lights_to_key(GraphicObject*, ShaderKey*);      // unless its mesh or t
 void add_material_to_key(const Material*, ShaderKey*);   // takes the lights away again if the material has no use for them
 
 // ---- into the lists ----
+// An object and its descendants. level: of detail; outside: bit 0, it is out of view. Both are worked out anew for each descendant.
+void put_into_lists(GraphicObject*, int32_t level, uint32_t outside);
+void list_object(GraphicObject*);                        // one, by its kind
+void list_plain(GraphicObject*, uint32_t distance);      // distance: 0 to 65535 from near to far
+void list_jointed(GraphicObject*, uint32_t distance);    // with bones
+void draw_sky(Matrix* world, GraphicObject*, Mesh*, const MaterialSet*); // at once
+uint32_t is_see_through(const GraphicObject*);           // faded, as a whole or near the distance where it ends
+void use_matrix_of(GraphicObject*, Matrix* world);       // or the camera's turn at its place, for those that face the camera
+void renew_drawable(Mesh*);                              // if the mesh asks for it
 void sort_groups(GraphicObject*, uint32_t, uint32_t, uint32_t distance); // distance: 16 bits
 int by_material(const SortedGroup*, const SortedGroup*);
 // ---- the functions that the lists call, one for each way of drawing ----
