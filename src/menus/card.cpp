@@ -1,5 +1,6 @@
 // The memory card of the console. On a PC the library behind it writes a file, and nobody is asked.
 #include "menus/original_sidecar.h"
+#include "menus/save_workers.h"
 #include "menus/saves.h"
 #include "zge/files.h"
 #include "zge/memory.h"
@@ -12,7 +13,6 @@ namespace xmn::menus::sidecar {
 namespace {
 constexpr uint32_t kFileKind = 8;                           // first word of the memory for the file
 constexpr uint32_t kZone = 0x207, kChoices = 16;
-constexpr uint32_t kChoice = 12;                           // kind of message to the library
 uint32_t word(const void* p) { return guest::to_guest(p); }
 }
 
@@ -22,17 +22,17 @@ void Card::start() {
     file->kind = kFileKind;
     asks_before_saving = asks_before_deleting = 1;
     asks_before_loading = 0;
-    const port::Temporary<original::CardFunctions> functions;
+    const port::Temporary<save_library::Functions> functions;
     *functions = original::kCardFunctions;
-    id = original::register_card(&*functions);
+    id = save_library::register_file_type(&*functions);
     only_cleared = 0;
     icon = {word(zge::load_file(original::kIconFile, &icon_bytes))};
-    original::start_card_library();
+    save_library::start();
 }
 void Card::stop() {
-    if (original::card_library_runs()) {
-        original::stop_card_library();
-        original::destroy_card_library();
+    if (save_library::runs()) {
+        save_library::unregister_file_types();
+        save_library::destroy();
     }
     if (icon) original::release(icon.get());
     original::release(memory.get());
@@ -48,10 +48,10 @@ void Card::find(Call done, Saves* of) {
     state = Finding;
     when_done = done;
     user = {word(of)};
-    original::find_card(id, 0);
+    save_library::find_file(id, 0);
 }
 void Card::finish(int32_t r) {
-    original::set_card_is_busy(0);
+    save_library::set_card_is_busy(0);
     state = Idle;
     pictures_to_wait = -1;
     if (when_done) when_done(user.get(), r);
@@ -74,11 +74,8 @@ void Card::choose(int32_t choice) {
     case ShallDelete: state = choice == IsGone ? WasRemoved : choice == Yes ? ShallErase : HasKept; break;
     case WasRemoved: return finish(Removed);
     default:
-        if (choice == IsGone) original::choose_no_card_file();
-        else original::choose_card_file(choice);
-        // The message has two more words, which 0x47ea90 and 0x47eac0 take unset from their stack.
-        for (auto& m : original::card_messages().all)
-            if (m.kind == kChoice && m.value == choice) port::garbage(m.unset, sizeof m.unset);
+        if (choice == IsGone) save_library::answer_gone();
+        else save_library::answer(choice);
         return;
     }
     pictures_to_wait = 1;
@@ -97,7 +94,7 @@ void Card::update() {
         [[fallthrough]];
     case ShallWrite:
         state = Saving;
-        return original::write_card(id, 0);
+        return save_library::write_file(id, 0);
     case ShallAskToCancel: say(original::kAskCancelling); return ask(original::kYesOrNo, 0);
     case ShallLoad:
         if (asks_before_loading) {
@@ -108,7 +105,7 @@ void Card::update() {
     case ShallRead:
         zge::fill_bytes(memory.get(), 0, sizeof(SavedGames));
         state = Loading;
-        return original::read_card(id, 0, 0);
+        return save_library::read_file(id, 0, 0);
     case ShallDelete:
         if (!asks_before_deleting) return;
         zge::insert_texts(text->data(), original::kAskDeleting);
@@ -116,7 +113,7 @@ void Card::update() {
         return ask(original::kYesOrNo, 0);
     case ShallErase:
         state = Deleting;
-        return original::delete_card_file(id, 0, is_last);
+        return save_library::delete_file(id, 0, is_last);
     case WasRemoved:
         zge::insert_texts(text->data(), original::kCardRemoved);
         say(original::format_two_numbers(text->data(), 1, 0));
@@ -125,7 +122,7 @@ void Card::update() {
         return;
     case ShallFormat:
         state = Formatting;
-        return original::format_card(id, 0);
+        return save_library::format_card(id, 0);
     case HasCancelled: case HasRefused: case HasKept: return finish(Cancelled);
     default: return;
     }

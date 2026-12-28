@@ -1,6 +1,7 @@
 #pragma once
 // Lists of targets. Everything that can be a target joins a register, the register tells every list, and a list keeps an entry for those
 // that it accepts. In every step a list gives scores to its entries and sorts them; the lowest score is the best, below 0 it does not count.
+#include "zge/octree.h"
 #include "heroes/hero_parts.h"
 
 namespace xmn::heroes {
@@ -184,7 +185,7 @@ struct TeleportList : TargetList {
     uint8_t unknown_b4[0xc];
     Vector chosen_place, wanted;                   // c0: he looks there
     float unset_height;                              // see choose()
-    Ptr<uint8_t> tree;                             // of all edges of the level
+    Ptr<zge::Octree> tree;                         // of all edges of the level
     uint32_t locked;                               // e8: bit 0
     TeleportList* construct_for(Nightcrawler*);
     void end();

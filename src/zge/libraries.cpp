@@ -14,6 +14,7 @@
 #include "zge/properties.h"
 #include "zge/scene.h"
 #include "zge/text.h"
+#include "zge/tokens.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -46,18 +47,18 @@ template <class Is> LoadedObject* first_loaded(Is is) {
     return nullptr;
 }
 int end_parsing(File* f) {
-    original::close_tokenizer();
+    end_tokens();
     close(f);
     return 0;
 }
 // Reads the value behind a keyword into `to`.
 void read_word(char* to) {
     const port::Temporary<Word> word;
-    if (original::next_token(word->text, kToken)) std::strcpy(to, word->text);
+    if (next_token(word->text, kToken)) std::strcpy(to, word->text);
 }
 void read_number(uint32_t* to) {
-    const port::Temporary<uint32_t> number;
-    if (original::next_number(&*number)) *to = *number;
+    const port::Temporary<int32_t> number;
+    if (next_number(&*number)) *to = static_cast<uint32_t>(*number);
 }
 void add_child(LibraryEntry* to, uint32_t kind) {
     LibraryEntry* const child = take_library_entry(kind);
@@ -109,13 +110,13 @@ int parse_library_entry(LibraryEntry* e) {
     const port::Temporary<Bracket> open, shut;
     std::strcpy(open->text, "{");
     std::strcpy(shut->text, "}");
-    if (!original::expect_token(open->text)) return 0;
+    if (!expect_token(open->text)) return 0;
     for (;;) {
         const port::Temporary<Word> word;
-        if (!original::next_token(word->text, kToken)) return 0;
+        if (!next_token(word->text, kToken)) return 0;
         if (!std::strcmp(word->text, "NAME")) {
             const port::Temporary<Word> value;
-            if (original::next_token(value->text, kToken)) {
+            if (next_token(value->text, kToken)) {
                 std::strcpy(e->name, value->text);
                 e->hash = name_hash(0, e->name);
             }
@@ -132,12 +133,12 @@ int parse_library(const char* path) {
     void* const data = load_file_high(path, &*bytes);
     if (!data) return 0;
     File* const f = open_memory(data, *bytes);
-    original::open_tokenizer(ptr<const char>(guest::to_guest(f) + 8));
+    begin_tokens(ptr<const char>(guest::to_guest(f) + 8));
     const auto drop = [data] { engine_heap().release(data); return 0; };
-    if (!original::expect_token(ptr<char>(original::kSceneCommonWord)) || !parse_library_entry(&common_entry())) return end_parsing(f), drop();
+    if (!expect_token(ptr<char>(original::kSceneCommonWord)) || !parse_library_entry(&common_entry())) return end_parsing(f), drop();
     for (;;) {
         const port::Temporary<Word> word;
-        if (!original::next_token(word->text, kToken)) break;
+        if (!next_token(word->text, kToken)) break;
         if (!std::strcmp(word->text, "SCENE")) {
             LibraryEntry* const e = take_library_entry(LibraryEntry::SceneFile);
             if (LibraryEntry* const first = entries().get()) { // behind the first one
@@ -146,7 +147,7 @@ int parse_library(const char* path) {
             } else entries() = ptr_to(e);
             if (!parse_library_entry(e)) break;
         } else if (std::strcmp(word->text, "END") != 0) {     // the original keeps the file and its data open
-            original::close_tokenizer();
+            end_tokens();
             return 0;
         } else {
             end_parsing(f);

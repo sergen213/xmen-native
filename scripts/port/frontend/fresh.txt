@@ -1,0 +1,43 @@
+# No saved game at all: the first profile is made and saved (the folder of the saved game is created), deleted as the only one (the
+# folder goes), and another one is made after that.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 90
+text ROGUE
+wait_steps 20
+click 58.8% 67.7%
+wait_steps 60
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+wait_steps 300
+key Escape
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+wait_steps 250
+key Delete
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+wait_steps 250
+key Return
+wait_steps 90
+text STORM
+wait_steps 20
+click 58.8% 67.7%
+wait_steps 60
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+wait_steps 300
+state

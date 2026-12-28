@@ -251,12 +251,6 @@ inline constexpr addr kReadScenePoint = 0x434af0, kReadSceneData = 0x434ca0, kRe
 inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kOpenPictureSets = 0x49cdf00, kLoadedObjectPool = 0x49cdf04, kLibraryEntryPool = 0x49cdf08;
 inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
 inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
-// The reader of the text files. It holds one file at a time.
-inline int open_tokenizer(const char* file_name) { return port::OriginalAt<int(const char*), port::At::Eax, port::At::Esi>{0x4b5b70}(file_name); }
-inline void close_tokenizer() { port::Original<void()>{"xmen", 0x4b5bc0, port::Convention::Cdecl}(); }
-inline int next_token(char* to, uint32_t room) { return port::Original<int(char*, uint32_t)>{"xmen", 0x4b5bf0, port::Convention::Cdecl}(to, room); }
-inline int next_number(uint32_t* to) { return port::OriginalAt<int(uint32_t*), port::At::Eax, port::At::Esi>{0x4b61e0}(to); }
-inline int expect_token(char* word) { return port::OriginalAt<int(char*), port::At::Eax, port::At::Eax>{0x4b6290}(word); } // raises `word` to capitals
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
 inline int start_clumps() { return cdecl_int(0x4b6d40); }
 inline int end_clumps() { return cdecl_int(0x4b6e60); }
