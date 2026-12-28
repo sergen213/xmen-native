@@ -1245,7 +1245,6 @@ inline constexpr auto step_camera = method<void(addr camera, float dt)>(0x5c27c0
 inline constexpr auto update_console = plain<void(float dt)>(0x61bc20);
 inline constexpr auto loading_picture_shown = plain<int()>(0x424dd0);
 inline constexpr auto set_loading_picture_shown = plain<void(uint32_t)>(0x424de0);
-inline constexpr auto hide_first_picture = plain<void()>(0x430150);
 inline constexpr auto create_menu = plain<int()>(0x613290);
 inline constexpr auto step_menu = plain<int(float)>(0x612590);
 inline constexpr auto end_menu = plain<void()>(0x612730);

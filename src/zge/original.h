@@ -212,7 +212,6 @@ inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile
 inline constexpr addr kEngineFlags = 0x49c5854, kFramesRun = 0x4bdf17c, kWantedFrameTime = 0x4aaf4b0, kGameEnds = 0x85cd94, kTexturesAllocate = 0x4a9f498, kTexturesReady = 0x4aaf614, kLevelsReady = 0x4aaacd8, kGameUpdate = 0x4d8090;
 inline constexpr addr kAllocateTexture = 0x485dc0, kObjectNew = 0x424a40, kReadNewObject = 0x425c10, kReadSpline = 0x425fe0, kDesignReaders = 0x49cd8e0;
 inline void loading_picture(port::Ptr<const char>* file, uint32_t* width, uint32_t* height, uint32_t* bits) { port::Original<void(void*, uint32_t*, uint32_t*, uint32_t*)>{"xmen", 0x4d7e10, port::Convention::Cdecl}(file, width, height, bits); }
-inline void show_loading_picture(const char* file, uint32_t width, uint32_t height, uint32_t bits) { port::OriginalAt<void(const char*, uint32_t, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Stack, port::At::Stack, port::At::Stack>{0x42fe20}(file, width, height, bits); }
 inline int start_menus() { return port::Original<int()>{"xmen", 0x41f760, port::Convention::Cdecl}(); }
 inline int end_menus() { return port::Original<int()>{"xmen", 0x41f7a0, port::Convention::Cdecl}(); }
 inline int start_levels() { return port::Original<int()>{"xmen", 0x4b3750, port::Convention::Cdecl}(); }
@@ -221,7 +220,7 @@ inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::C
 inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
 inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
 // ---- space of the level ----
-inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kUnknownOfLevel = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
+inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kSortBiasScale = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
 inline constexpr addr kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
 inline void enlarge_level(void* grid, const void* box) { port::OriginalAt<void(void*, const void*), port::At::None, port::At::Eax, port::At::Stack>{0x442ca0}(grid, box); }
 inline void add_everywhere(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Esi>{0x4aa220}(o); }
@@ -264,6 +263,14 @@ inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
 inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
 inline void bind_model_physics(addr object, addr description) { port::OriginalAt<void(addr, addr), port::At::None, port::At::Eax, port::At::Ecx>{0x463500}(object, description); }
 inline void release_loaded_of_kind_2(void* record) { port::Original<void(void*)>{"xmen", 0x432cc0, port::Convention::Cdecl}(record); }
+// ---- the loading picture (loading_picture.cpp) ----
+inline constexpr addr kPictureThread = 0x49cdd4c, kPictureThreadRuns = 0x49cdd50, kPictureUnknown = 0x49cdd68, kPictureSeconds = 0x49cdd6c, kPictureTexture = 0x49cdd70, kPictureGone = 0x49cf1ac;
+inline constexpr addr kDeviceSemaphore = 0x4aaf464, kTexturesLost = 0x8e0400, kPictureStreamSet = 0x4ab6b14, kPictureStreamOwner = 0x8a6f64, kBackWidth = 0x838578, kBackHeight = 0x83857c;
+inline constexpr addr kPictureFolder = 0x49cf2a4, kTexturesMade = 0x4aaf60c, kTextureFailedText = 0x7fe2c4, kPictureThreadStart = 0x42fc60;
+// functions of Windows, by the places of their addresses
+inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitForObject = 0x7aa10c, kSleepImport = 0x7aa130, kCloseHandle = 0x7aa114, kDebugOutput = 0x7aa12c;
+inline constexpr addr kCreateThread = 0x7aa0f0, kCreateSemaphore = 0x7aa0f4, kCurrentProcess = 0x7aa0fc, kDuplicateHandle = 0x7aa100, kCurrentThread = 0x7aa104;
+inline int create_texture_from_file(addr device, const char* path, addr* texture) { return port::Original<int(addr, const char*, addr*)>{"xmen", 0x66fd35, port::Convention::Stdcall}(device, path, texture); }
 // ---- effect orders and holders ----
 inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
 inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }

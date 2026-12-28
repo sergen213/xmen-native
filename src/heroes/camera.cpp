@@ -1,3 +1,4 @@
+#include "zge/node_looks.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
 #include "heroes/camera.h"
@@ -337,7 +338,7 @@ void GameCamera::start() {
     set_unknown_color(c, &colors->other);
     set_unknown_mode(c, mode);
     *far_clip = far;
-    set_unknown_7c(unknown_7c);
+    zge::set_sort_bias_scale(unknown_7c);
     keep_fog(c);
     if (!caster) caster = {allocate_named(0x1e0, 0x701, kCasterText)};
     if (caster) caster = keep(construct_camera_caster(caster.get(), 0, 6));

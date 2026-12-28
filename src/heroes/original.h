@@ -732,7 +732,6 @@ inline constexpr auto find_skeleton = plain<uint32_t(uint32_t name, uint32_t)>(0
 inline constexpr auto find_camera = plain<uint32_t(uint32_t)>(0x40f5f0), select_geometry = plain<uint32_t(uint32_t name)>(0x4500a0);
 inline constexpr auto bone_names = plain<void(uint32_t skeleton, uint32_t*)>(0x45b7c0);
 inline constexpr auto set_bone_place = plain<void(uint32_t, const Vector*)>(0x41a520);
-inline constexpr auto look_of_node = plain<uint8_t*(uint32_t)>(0x42f340);
 inline constexpr auto count_materials = plain<uint32_t(uint8_t*)>(0x46cbf0);
 inline constexpr auto first_material = plain<uint32_t(uint32_t, uint32_t)>(0x43df30);
 inline constexpr auto run_of_material = plain<float*(uint32_t)>(0x43df50);

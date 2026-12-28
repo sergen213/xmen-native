@@ -1,5 +1,6 @@
 #include "zge/emitter.h"
 #include "zge/engine.h"
+#include "zge/loading_picture.h"
 #include "zge/libraries.h"
 #include "zge/chunk_file.h"
 #include "zge/graphic_object.h"
@@ -51,7 +52,7 @@ int start_engine(uint32_t argument_count, const Ptr<const char>* arguments) {
     original::loading_picture(&p->file, &p->width, &p->height, &p->bits);
     if (p->file) {
         ref<uint32_t>(original::kEngineFlags) |= kLoadingPictureShown;
-        original::show_loading_picture(p->file.get(), p->width, p->height, p->bits);
+        show_loading_picture(p->file.get(), p->width, p->height, p->bits);
     }
     if (!original::start_menus() || !start_scene()) return 0;
     ref<uint32_t>(original::kLevelsReady) = 1;
