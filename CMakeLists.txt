@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(xmen_native VERSION 0.1.0
+project(xmen_native VERSION 0.2.0
     DESCRIPTION "Native Linux host for X-Men: The Official Game (bring your own copy)"
     HOMEPAGE_URL "https://github.com/sergen213/xmen-native"
     LANGUAGES C CXX ASM)
