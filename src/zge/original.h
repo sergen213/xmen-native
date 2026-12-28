@@ -345,8 +345,8 @@ inline constexpr addr kImagesStarted = 0x4a9ce80, kImagePool = 0x4a9ce88, kImage
 inline constexpr addr kBmpFormat = 0x8ba750, kZmpFormat = 0x8ba758, kTgaFormat = 0x8ba760, kReadBmpChunk = 0x4ba990, kReadZmpChunk = 0x4ba9b0, kReadTgaChunk = 0x4baba0, kReleaseImage = 0x47feb0;
 inline constexpr addr kTexturesStarted = 0x4a9cea0, kTexturePool = 0x4a9cea4, kTextureHook = 0x4a9cea8, kTexturesRead = 0x4a9ceb4, kTextureFilesStarted = 0x4a9ced0;
 inline constexpr addr kProceduralTextures = 0x4aaf5fc, kXboxProceduralTextures = 0x4ab6b78, kLastPalette = 0x4abfac8, kCubeFailedText = 0x7fe2a4, kDebugBreakImport = 0x7aa05c;
+inline constexpr addr kTextureStores = 0x4aaf6a0, kRendererPictures = 0x4aaf6ac, kProgramPictures = 0x4aaf6c4;
 inline constexpr addr kDropTexture = 0x480350, kReadTextureChunk = 0x4800d0, kReadTextureHeader = 0x480170, kReadDdsTexture = 0x481280, kReadXboxTexture = 0x4813e0;
-inline void release_texture_stores() { port::Original<void()>{"xmen", 0x4a8090, port::Convention::Cdecl}(); } // the three stores of textures by name, and the targets
 inline void print_for_debugger(addr text) { port::Original<void(addr)>::call(guest::ref<addr>(kDebugOutput), port::Convention::Stdcall, text); }
 inline void break_into_debugger() { port::Original<void()>::call(guest::ref<addr>(kDebugBreakImport), port::Convention::Stdcall); }
 // Two functions of the runtime library that stand for the Xbox's memory for pictures.
