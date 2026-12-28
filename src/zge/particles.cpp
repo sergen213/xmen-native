@@ -448,7 +448,7 @@ void step_kind(EmitterKind* k) {
         while (Particle* const p = oldest(k)) ended(k, p, kEnd);
         k->flags &= ~kKillAll;
     } else {
-        for (Particle* p; (p = oldest(k)) && age_of(k, p) + kNearlyStep >= k->lifetime;) k->flags & EmitterKind::BeginsAgain ? begin_again(k, p) : ended(k, p, kEnd);
+        for (Particle* p = oldest(k); p && age_of(k, p) + kNearlyStep >= k->lifetime; p = oldest(k)) k->flags & EmitterKind::BeginsAgain ? begin_again(k, p) : ended(k, p, kEnd);
     }
     const auto begin_new_ones = [&] {
         const uint32_t type = uint32_t(k->type());

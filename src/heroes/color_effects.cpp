@@ -104,7 +104,7 @@ void add_color_effect(const ColorEffectDefinition* d) {
     const bool blends = d->kind == ColorEffect::Blends;
     ColorSet *const first = blends ? find_color_set(d->set) : nullptr, *const last = blends ? find_color_set(d->last_set) : nullptr;
     auto* const e = static_cast<ColorEffect*>(zge::operator_new(sizeof(ColorEffect)));
-    if (e) e->create();
+    e->create();
     e->name = d->name;
     e->drawing_section = d->drawing_section;
     e->clears_depth = d->clears_depth & 1;

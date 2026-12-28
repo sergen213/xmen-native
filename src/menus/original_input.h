@@ -84,5 +84,4 @@ inline constexpr auto c_stat = plain<int32_t(const char*, FileState*)>(0x775dfc)
 inline constexpr auto c_open = plain<addr(const char*, const char*)>(0x775ab0);
 inline constexpr auto c_read = plain<uint32_t(void*, uint32_t, uint32_t, addr)>(0x775e08);
 inline constexpr auto c_close = plain<int32_t(addr)>(0x775aa4);
-inline constexpr auto decode = plain<void(char*, const char* key, uint32_t bytes)>(0x62ef30);
 } // namespace xmn::menus::input::original

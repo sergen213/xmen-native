@@ -1,5 +1,6 @@
 #include "menus/save_library.h"
 #include "menus/original_save_library.h"
+#include "menus/program.h"
 #include "menus/save_workers.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
@@ -94,7 +95,7 @@ void start() {
     zge::FrameCall* const reader = zge::add_to(guest::ptr<zge::FrameList>(old::kUpdateList), kListOrder, old::kProcessEvents, nullptr,
                                                guest::ptr<const char>(old::kSourceFile), kSourceLine);
     ref<addr>(old::kFrameCall) = guest::to_guest(reader);
-    set_save_folder(guest::ptr<const char>(old::kSaveFolder), guest::ptr<const char>(original::kSaveName.at));
+    program::set_save_folders(guest::ptr<const char>(old::kSaveFolder), guest::ptr<const char>(original::kSaveName.at));
     ref<uint32_t>(old::kRuns) = 1;
 }
 uint32_t runs() { return ref<uint32_t>(old::kRuns); }

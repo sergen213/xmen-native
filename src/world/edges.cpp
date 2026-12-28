@@ -6,7 +6,6 @@
 namespace xmn::world {
 namespace {
 namespace old = original;
-using moves::put;
 constexpr int kFlags = 1, kBytes = 2, kNumbers = 4;        // kinds of properties
 constexpr float kNothing = 1e-5f;
 constexpr Vec kOnes{1, 1, 1, 1};

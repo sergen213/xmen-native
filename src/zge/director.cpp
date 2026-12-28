@@ -198,18 +198,18 @@ void Director::place_effect(ScriptObject* o) {
     if (SceneObject* const p = o->relative ? relative_of(this, *o) : nullptr) {
         zge::update(p);
         ModelPart* const part = part_of(p, o->relative_part);
-        if (!initialized) {
-            void* container = nullptr;
+        if (!initialized) {                              // without memory for a holder the original fails, too
+            void* container;
             if (part && o->relative_part) {
-                if ((container = original::take_part_container())) {
-                    original::construct_holder(container, guest::to_guest(p), original::kContainerMoved, effect);
-                    ref<addr>(guest::to_guest(container)) = original::kPartContainerTable;
-                    ref<Ptr<ModelPart>>(guest::to_guest(container) + 0x28) = ptr_to(part);
-                    ref<Ptr<SceneObject>>(guest::to_guest(container) + 0x1c) = ptr_to(p);
-                }
+                container = original::take_part_container();
+                original::construct_holder(container, guest::to_guest(p), original::kContainerMoved, effect);
+                ref<addr>(guest::to_guest(container)) = original::kPartContainerTable;
+                ref<Ptr<ModelPart>>(guest::to_guest(container) + 0x28) = ptr_to(part);
+                ref<Ptr<SceneObject>>(guest::to_guest(container) + 0x1c) = ptr_to(p);
             } else {
                 SceneObject* const child = o->relative_part ? find_child(p, o->relative_part) : nullptr;
-                if ((container = original::take_container())) static_cast<ObjectHolder*>(container)->construct(guest::to_guest(child ? child : p), original::kContainerMoved, effect);
+                container = original::take_container();
+                static_cast<ObjectHolder*>(container)->construct(guest::to_guest(child ? child : p), original::kContainerMoved, effect);
             }
             static_cast<ObjectHolder*>(container)->hang(&effect->held);
         }

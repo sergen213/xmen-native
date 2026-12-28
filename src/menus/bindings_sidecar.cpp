@@ -4,6 +4,7 @@
 #include "menus/save_library.h"
 #include "menus/sidecar_behavior.h"
 #include "menus/sidecar_library.h"
+#include "menus/sidecar_map.h"
 #include "menus/sidecar_text.h"
 #include "zge/bind.h"
 #include "zge/memory.h"
@@ -37,6 +38,24 @@ template <class M, void (*Clear)(M*)> M* destroy_map(M* m, uint32_t with_memory)
 AllFonts* original_fonts() { return old::fonts().get(); }
 void set_fonts(AllFonts* f) { old::fonts() = ptr_to(f); }
 
+const Glyph* glyph_of(const TextLayout* t, uint16_t letter) { return t->chart->glyph(letter); }
+
+constexpr port::Binding kMaps[] = {
+    method<&glyph_of>(0x60c120, "sidecar::TextLayout::glyph"),
+    method<&destroy_nodes<int32_t, int32_t>>(0x60c2a0, "sidecar::Distances::destroy_nodes"),
+    method<&insert_node<int32_t, int32_t>>(0x60c360, "sidecar::Distances::insert_node"),
+    method<&insert_new<int32_t, int32_t>>(0x60c4c0, "sidecar::Distances::insert_new"),
+    method<&add_line>(0x60c680, "sidecar::add_line"),
+    method<&entry<int32_t, int32_t>>(0x60c700, "sidecar::Distances::entry"),
+    method<&insert_node<int32_t, Distances>>(0x60cad0, "sidecar::Pairs::insert_node"),
+    method<&destroy_nodes<int32_t, Distances>>(0x60cb40, "sidecar::Pairs::destroy_nodes"),
+    method<&insert_new<int32_t, Distances>>(0x60cd10, "sidecar::Pairs::insert_new"),
+    method<&entry<int32_t, Distances>>(0x60cfe0, "sidecar::Pairs::entry"),
+    method<&insert_node<uint32_t, Pairs>>(0x60d140, "sidecar::Fonts::insert_node"),
+    method<&insert_new<uint32_t, Pairs>>(0x60d1c0, "sidecar::Fonts::insert_new"),
+    method<&destroy_nodes<uint32_t, Pairs>>(0x60d290, "sidecar::Fonts::destroy_nodes"),
+    method<&entry<uint32_t, Pairs>>(0x60d300, "sidecar::Fonts::entry"),
+};
 constexpr port::Binding kText[] = {
     function<&unescape>(0x60bea0, "sidecar::unescape"),
     function<&original_fonts>(0x60c0f0, "sidecar::fonts"),
@@ -534,7 +553,7 @@ constexpr port::Binding kFrontEnd[] = {
     method<&attach_settings>(0x616170, "sidecar::SettingsMenu::attach"),
     method<plain<&SettingsMenu::changed>>(0x616370, "sidecar::SettingsMenu::changed"),
 };
-std::vector<std::span<const port::Binding>> tables() { return {kText, kCard, kBehaviors, kDrawing, kHost, kFrontEnd}; }
+std::vector<std::span<const port::Binding>> tables() { return {kText, kMaps, kCard, kBehaviors, kDrawing, kHost, kFrontEnd}; }
 } // namespace
 } // namespace sidecar
 std::vector<std::span<const port::Binding>> bindings_of_front_end() { return sidecar::tables(); }

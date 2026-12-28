@@ -15,7 +15,6 @@ using port::function;
 using port::function_std;
 using port::method;
 using port::registers;
-using zge::pick;
 using zge::plain;
 
 // ---- displays during play. Small functions that missions, scripts and heroes call.

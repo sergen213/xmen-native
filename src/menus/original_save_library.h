@@ -19,7 +19,6 @@ inline constexpr addr kSourceFile = 0x7fb484, kSaveFolder = 0x7fb74c; // texts
 inline constexpr addr kCreateFile = 0x7aa034, kWriteFile = 0x7aa054, kReadFile = 0x7aa044, kGetFileSize = 0x7aa050, kCloseHandle = 0x7aa114, kGetDiskFreeSpace = 0x7aa030;
 inline constexpr addr kClock = 0x49cf1fc, kStepStarted = 0x4a9ce7c; // milliseconds
 inline constexpr addr kShownAsItIs = 0x4a9c5e8, kAssembledAsItIs = 0x4a9c9e8, kShown = 0x4a9bde8, kAssembled = 0x4a9c1e8; // char[0x400]
-inline constexpr addr kSaveFolderName = 0x83b508, kGameName = 0x83b610; // char[0x104]
 inline constexpr addr kCardWatcher = 0x4aaf5cc, kCardPutIn = 0x4aaf5d0, kCardTakenOut = 0x4aaf5d4, kCardBusy = 0x4aaf5f8;
 inline constexpr addr kRoot = 0x7fb748;                      // "U:\", the drive of saved games
 inline constexpr addr kRetryOrContinue = 0x7fb4f4, kContinue = 0x7fb5a8, kRetryOrCancel = 0x7fb65c, kOkOrNo = 0x7fb6a4, kContinueWithout = 0x7fb710; // choices

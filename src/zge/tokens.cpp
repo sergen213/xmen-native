@@ -2,6 +2,7 @@
 #include "zge/files.h"
 #include "zge/original.h"
 #include "zge/original_tokens.h"
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -120,7 +121,7 @@ int define_macro(const char* name, const char* value) {
             for (uint32_t i = at; i < length; ++i) macros[i] = macros[i + (before - now)];
             length -= before - now;
         }
-        std::memcpy(macros + at, value, now);
+        std::copy_n(value, now, macros + at);
         return 1;
     }
     uint32_t at = length;

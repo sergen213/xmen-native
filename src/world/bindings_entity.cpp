@@ -151,6 +151,7 @@ void watch_times(const guest::Call& c, bool after) {
 void watch_bone_bodies(const guest::Call& c, bool after) { // the same as in create_bone_bodies()
     static thread_local AIEntity* entity;
     if (!after) entity = guest::ptr<AIEntity>(c.r.ecx);
+    // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): the call before has set it
     else if (const addr* const bodies = entity->bone_bodies.get())
         for (uint32_t i = 0, count = bone_body_count(entity); i < count; ++i) original::mark_property_padding(bodies[i]);
 }

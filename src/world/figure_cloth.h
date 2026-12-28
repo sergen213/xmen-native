@@ -1,11 +1,12 @@
 #pragma once
 // Cloth that belongs to a figure: made when the figure appears, moved with every step.
 #include "world/original.h"
+#include "zge/cloth.h"
 
 namespace xmn::world {
 struct Cloth {
     enum State : uint32_t { Empty, Made, Moves };
-    Ptr<ClothFigure> figure;
+    Ptr<zge::Cloth> figure;
     uint32_t state;
 
     static Cloth* construct(Cloth*);

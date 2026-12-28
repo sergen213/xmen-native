@@ -80,7 +80,7 @@ void update_sound(void* slots, addr sound, float, const Vec* where, uint32_t vel
 const Vec* voice_place(void* object, uint32_t bone) {
     AnimObject* const o = static_cast<AnimObject*>(object);
     const addr model = o->model();
-    if (guest::ptr<zge::SceneObject>(model)->kind() != zge::SceneObject::Model) return static_cast<const Vec*>(static_cast<const void*>(o->entity()->place()));
+    if (guest::ptr<zge::SceneObject>(model)->kind() != zge::SceneObject::Model) return reinterpret_cast<const Vec*>(o->entity()->place());
     if (!o->voice_moved && !bone) return &o->voice_at;
     addr part = bone ? old::bone_with_number(model, int32_t(bone)) : 0;
     if (!part) part = old::first_bone(model);

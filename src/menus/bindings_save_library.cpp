@@ -48,7 +48,6 @@ constexpr port::Binding kSaveLibrary[] = {
     function_std<&read_thread>(0x47fa30, "menus::save_library::read_thread"),
     function_std<&delete_thread>(0x47fac0, "menus::save_library::delete_thread"),
     function<&set_card_is_busy>(0x47fc10, "menus::save_library::set_card_is_busy"),
-    function<&set_save_folder>(0x62ef70, "menus::save_library::set_save_folder"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> bindings_of_save_library() { return {kSaveLibrary}; }

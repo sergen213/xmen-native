@@ -19,8 +19,7 @@ bool is_at_second_end(const Rail& r) {
 // The rail points where he goes. `least`: against it by more than this.
 void point_along(Rail& r, const Vec& way, float least) {
     const x87 along = dot_zyx(way, r.direction);
-    if (along < least) turn_round(r);
-    else if (is_small(along) && is_at_second_end(r)) turn_round(r);
+    if (along < least || (is_small(along) && is_at_second_end(r))) turn_round(r);
 }
 x87 along(const Rail& r, x87 x, x87 y, x87 z) { return z * r.direction.z + y * r.direction.y + x * r.direction.x; }
 x87 along(const Rail& r, const Vec& end, const Vec& place) { return along(r, end.x - x87(place.x), end.y - x87(place.y), end.z - x87(place.z)); }

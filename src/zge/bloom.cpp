@@ -282,11 +282,16 @@ addr blur_shader() {
     return ref<addr>(kBlurShader);
 }
 } // namespace
+void create_blur_vertex_shader(uint32_t kind, uint32_t vertices) {
+    constexpr addr kPlacesPiece = 0x8b2754;
+    start_shader({kind, vertices});
+    for (const addr p : {original::piece::pre_0, kPlacesPiece}) append(ptr<ShaderPiece>(ref<addr>(p)));
+    store_shader(shader_state(), 0, 0);
+}
+
 int blur(addr target, bool by_alpha, addr from, uint32_t count, const BlurPoint* points, float part_x, float part_y, const device::Rectangle* to, const device::Rectangle* area, uint8_t first_replaces) {
-    namespace piece = original::piece;
     constexpr uint32_t kAtOnce = 4, kKind = 24, kVertices = 11 << 9, kSelect = 1, kClamp = 3, kPoint = 1, kLinear = 2, kTransform = 24, kPlaces = 11;
     constexpr uint32_t kSolid = 3, kFog = 28, kLighting = 137, kStencilEnable = 52;
-    constexpr addr kPlacesPiece = 0x8b2754;
     const auto use_picture = [](uint32_t n, addr picture) { if (device::texture(n) != picture || ref<uint8_t>(original::kAlwaysSet)) device::set_texture(n, picture); };
     device::forget_states();
     const addr old_target = device::target(), old_depth = device::depth_target();
@@ -328,9 +333,7 @@ int blur(addr target, bool by_alpha, addr from, uint32_t count, const BlurPoint*
     device::set_pixel_shader(blur_shader());
     ShaderState* const state = shader_state();
     if (!state->use_shader(kKind, kVertices, 1)) {
-        start_shader({kKind, kVertices});
-        for (const addr p : {piece::pre_0, kPlacesPiece}) append(ptr<ShaderPiece>(ref<addr>(p)));
-        store_shader(state, 0, 0);
+        create_blur_vertex_shader(kKind, kVertices);
         state->use_shader(kKind, kVertices, 1);
     }
 

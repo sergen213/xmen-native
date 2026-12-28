@@ -318,7 +318,7 @@ FireSerpent* FireSerpent::construct(FireSerpent* e, const char* name, const void
     }
     set_enemy_tables(e, old::kSerpentTables);
     e->shake_time = 0;
-    e->skeleton = old::skeleton_of(guest::to_guest(static_cast<zge::Entity*>(static_cast<void*>(e))->get_scene_object()));
+    e->skeleton = old::skeleton_of(guest::to_guest(reinterpret_cast<zge::Entity*>(e)->get_scene_object()));
     e->bone = old::find_bone(e->skeleton, e->definition->head_bone);
     e->state_time = 0;
     e->volleys = 0;

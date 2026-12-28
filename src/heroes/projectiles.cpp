@@ -142,7 +142,9 @@ void Projectile::take_scenes() {
         if (++next >= pool.count) next = 0;
         if (!(s.state & Scenes::kUsed)) free = &s;
     }
-    free->state |= Scenes::kUsed;                  // there are as many as projectiles
+    // There are as many as projectiles. With more of an effect alive than its limit the original writes through address 0.
+    // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): the limit of the effect bounds the projectiles
+    free->state |= Scenes::kUsed;
     free->figure = 0;
     pool.next = next;
     scenes = keep(free);

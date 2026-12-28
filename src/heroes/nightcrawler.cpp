@@ -20,17 +20,16 @@ void set_light(Entity* who, float red, float green, float blue) {
     light->z = blue;
     original::set_light(original::model_of(who), &*light);
 }
-void restart_cloth(Cloth* cloth, uint32_t* state) {
+void restart_cloth(zge::Cloth* cloth, uint32_t* state) {
     if (!cloth) return;
-    if (*state == Cloth::On) *state = Cloth::Starts;
-    if (*state != Cloth::Starts) return;
-    Frame::plain(4).next_call(1);
-    original::settle_cloth(cloth);
-    *state = Cloth::On;
+    if (*state == zge::Cloth::On) *state = zge::Cloth::Starts;
+    if (*state != zge::Cloth::Starts) return;
+    zge::settle_cloth(cloth);
+    *state = zge::Cloth::On;
 }
-void place_on_bone(const Cloth::Point& p, const Vector* to) { original::point_on_bone(p.skeleton, p.bone, &p.on_bone, const_cast<Vector*>(to), 0); }
-template <class F> void for_free_points(Cloth* cloth, F&& f) {
-    for (Cloth::Point* p = cloth->points.get(); p; p = p->next.get())
+void place_on_bone(const zge::ClothPoint& p, const Vector* to) { original::point_on_bone(p.object.value, p.bone.value, &p.on_bone, const_cast<Vector*>(to), 0); }
+template <class F> void for_free_points(zge::Cloth* cloth, F&& f) {
+    for (zge::ClothPoint* p = cloth->points.get(); p; p = p->next.get())
         if (p->fixed != 1) f(*p);
 }
 } // namespace
@@ -55,55 +54,55 @@ x87 NightcrawlerCommands::cooldown() {
 
 // ---- tail and clothes ---------------------------------------------------------------------------------------------------------
 void Nightcrawler::stop_tail() {
-    if (tail && tail_state) tail_state = Cloth::Off;
+    if (tail && tail_state) tail_state = zge::Cloth::Off;
 }
 void Nightcrawler::start_tail() {
     if (!tail || tail_state) return;
-    original::settle_cloth(tail.get());
-    tail_state = Cloth::Starts;
+    zge::settle_cloth(tail.get());
+    tail_state = zge::Cloth::Starts;
 }
 void Nightcrawler::restart_tail() { restart_cloth(tail.get(), &tail_state); }
 void Nightcrawler::stop_coat() {
-    if (coat && coat_state) coat_state = Cloth::Off;
+    if (coat && coat_state) coat_state = zge::Cloth::Off;
 }
 void Nightcrawler::restart_coat() {
-    if (!coat || coat_state != Cloth::Starts) return;
-    const port::addr cloth = guest::to_guest(coat.get());
+    if (!coat || coat_state != zge::Cloth::Starts) return;
+    zge::Cloth* const cloth = coat.get();
     const port::Temporary<Quaternion> straight;
     original::identity(&*straight);
-    for (port::addr p = guest::ref<port::addr>(cloth + 0x1c); p; p = guest::ref<port::addr>(p + 0x54)) original::set_turn(guest::ref<uint32_t>(p + 0x1c), &*straight);
-    const uint32_t skeleton = guest::ref<uint32_t>(cloth + 0x30);
+    for (zge::ClothBone* bone = cloth->bones.get(); bone; bone = bone->next.get()) original::set_turn(bone->pose.value, &*straight);
+    const uint32_t skeleton = cloth->object.value;
     original::mark_changed(skeleton);
     original::update_places(skeleton);
-    for (port::addr chain = guest::ref<port::addr>(cloth + 0x20); chain; chain = guest::ref<port::addr>(chain + 8))
-        for (port::addr p = guest::ref<port::addr>(chain + 4); p; p = guest::ref<port::addr>(p + 0x94)) original::restart_parts(coat.get(), p);
-    coat_state = Cloth::Starts;
+    for (zge::ClothHull* h = cloth->hulls.get(); h; h = h->next.get())
+        for (zge::ClothPlane* plane = h->planes.get(); plane; plane = plane->next.get()) zge::place_cloth_plane(cloth, plane);
+    coat_state = zge::Cloth::Starts;
     original::update_places(skeleton);
-    original::settle_cloth(coat.get());
-    coat_state = Cloth::On;
+    zge::settle_cloth(coat.get());
+    coat_state = zge::Cloth::On;
 }
 // Every point is pulled to its bone. Afterwards the tail moves only as far as `tail_freedom` allows.
 void Nightcrawler::update_tail(float seconds) {
     static const float kStrength = 20, kMost = 20;
     if (!tail) return;
     const Frame frame = Frame::aligned(0x50);
-    if (tail_state == Cloth::Starts) frame.inside(0, [&] { restart_tail(); });
-    if (tail_state != Cloth::On) return;
+    if (tail_state == zge::Cloth::Starts) frame.inside(0, [&] { restart_tail(); });
+    if (tail_state != zge::Cloth::On) return;
     const uint32_t me = model();
     frame.next_call(1);
     original::refresh_pose(me);
     const StackVector goal{Vector{}};
     const Vector& at = *goal.get();
-    for_free_points(tail.get(), [&](Cloth::Point& p) {
+    for_free_points(tail.get(), [&](zge::ClothPoint& p) {
         frame.next_call(5);
         place_on_bone(p, &at);
-        const float stiffness = p.stiffness;
+        const float mass = p.mass;
         const x87 dx = x87(at.x) - p.place.x, dy = x87(at.y) - p.place.y;
         const float dz = float(x87(at.z) - p.place.z);
-        const float px = float(float(stiffness * dx) * x87(kStrength)), py = float(stiffness * dy * kStrength), pz = float(x87(stiffness) * dz * kStrength);
-        x87 x = x87(stiffness) * px;
-        float y = float(x87(stiffness) * py);
-        const x87 z_long = x87(stiffness) * pz;
+        const float px = float(float(mass * dx) * x87(kStrength)), py = float(mass * dy * kStrength), pz = float(x87(mass) * dz * kStrength);
+        x87 x = x87(mass) * px;
+        float y = float(x87(mass) * py);
+        const x87 z_long = x87(mass) * pz;
         float z = float(z_long);
         const x87 length = zge::square_root(z_long * z + x87(y) * y + x * x);
         if (length > kMost) {
@@ -116,9 +115,8 @@ void Nightcrawler::update_tail(float seconds) {
         p.force.y = y;
         p.force.z = z;
     });
-    frame.next_call(4);
-    original::simulate_cloth(tail.get(), seconds, 0, 1);
-    for_free_points(tail.get(), [&](Cloth::Point& p) {
+    zge::simulate_cloth(tail.get(), seconds, 0, 1);
+    for_free_points(tail.get(), [&](zge::ClothPoint& p) {
         frame.next_call(5);
         place_on_bone(p, &at);
         const float freedom = tail_freedom;
@@ -126,24 +124,22 @@ void Nightcrawler::update_tail(float seconds) {
         p.place.y = float((x87(p.place.y) - at.y) * freedom + at.y);
         p.place.z = float((x87(p.place.z) - at.z) * freedom + at.z);
     });
-    frame.next_call(1);
-    original::finish_cloth(tail.get());
+    zge::finish_cloth(tail.get());
 }
 // Points that are farther than ten centimetres from their bone come back to that distance.
-void Nightcrawler::update_clothes(float seconds, Cloth* cloth, uint32_t* state) {
+void Nightcrawler::update_clothes(float seconds, zge::Cloth* cloth, uint32_t* state) {
     static const float kReach = 0.1f, kBounce = 1.7f;
     if (!cloth) return;
     const Frame frame = Frame::aligned(0x50);
-    if (*state == Cloth::Starts) {
+    if (*state == zge::Cloth::Starts) {
         if (cloth == clothes[0].get()) frame.inside(0, [&] { restart_cloth(cloth, &clothes_state[1]); });
         else if (cloth == clothes[1].get()) frame.inside(0, [&] { restart_cloth(cloth, &clothes_state[0]); });
     }
-    if (*state != Cloth::On) return;
-    frame.next_call(4);
-    original::simulate_cloth(cloth, seconds, 0, 0);
+    if (*state != zge::Cloth::On) return;
+    zge::simulate_cloth(cloth, seconds, 0, 0);
     const StackVector goal{Vector{}};
     const Vector& at = *goal.get();
-    for_free_points(cloth, [&](Cloth::Point& p) {
+    for_free_points(cloth, [&](zge::ClothPoint& p) {
         frame.next_call(5);
         place_on_bone(p, &at);
         float x = float(x87(p.place.x) - at.x), y = float(x87(p.place.y) - at.y);
@@ -366,7 +362,7 @@ void Nightcrawler::reset_parts() {
     xmn::world::NamedSound::set(reinterpret_cast<world::NamedSound*>(&*silence), kSilence, 0, 1);
     original::set_voice(guest::to_guest(this) + 0x50, &*silence);
     original::set_voice(guest::to_guest(this) + 0x58, &*silence);
-    tail_state = coat_state = Cloth::Starts;
+    tail_state = coat_state = zge::Cloth::Starts;
     set_health(float(health.maximum()));
     original::show_health(1, 100, 0, 0, 0);
     set_light(this, 1, 1, 1);
@@ -481,28 +477,25 @@ void Nightcrawler::update(float seconds) {
     frame.inside(1, [&] { update_tail(seconds); });
     frame.inside(3, [&] { update_clothes(seconds, clothes[0].get(), &clothes_state[1]); });
     frame.inside(3, [&] { update_clothes(seconds, clothes[1].get(), &clothes_state[0]); });
-    if (Cloth* const cloth = trouser_legs[1].get()) {
-        if (left_leg_state == Cloth::Starts) {
+    if (zge::Cloth* const cloth = trouser_legs[1].get()) {
+        if (left_leg_state == zge::Cloth::Starts) {
             if (cloth == trouser_legs[0].get()) frame.inside(0, [&] { restart_cloth(cloth, &right_leg_state); });
             else frame.inside(0, [&] { restart_cloth(cloth, &left_leg_state); });
         }
-        if (left_leg_state == Cloth::On) {
-            frame.next_call(4);
-            original::simulate_cloth(cloth, seconds, 0, 0);
+        if (left_leg_state == zge::Cloth::On) {
+            zge::simulate_cloth(cloth, seconds, 0, 0);
         }
     }
-    if (Cloth* const cloth = trouser_legs[0].get()) {
-        if (right_leg_state == Cloth::Starts) frame.inside(0, [&] { restart_cloth(cloth, &right_leg_state); });
-        if (right_leg_state == Cloth::On) {
-            frame.next_call(4);
-            original::simulate_cloth(cloth, seconds, 0, 0);
+    if (zge::Cloth* const cloth = trouser_legs[0].get()) {
+        if (right_leg_state == zge::Cloth::Starts) frame.inside(0, [&] { restart_cloth(cloth, &right_leg_state); });
+        if (right_leg_state == zge::Cloth::On) {
+            zge::simulate_cloth(cloth, seconds, 0, 0);
         }
     }
     if (coat) {
-        if (coat_state == Cloth::Starts) restart_coat();
-        if (coat_state == Cloth::On) {
-            frame.next_call(4);
-            original::simulate_cloth(coat.get(), seconds, 0, 0);
+        if (coat_state == zge::Cloth::Starts) restart_coat();
+        if (coat_state == zge::Cloth::On) {
+            zge::simulate_cloth(coat.get(), seconds, 0, 0);
         }
     }
 

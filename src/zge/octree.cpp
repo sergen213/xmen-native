@@ -129,7 +129,7 @@ OctreeNode* choose_child(Octree* t, OctreeNode* node, const OctreeBox* box) {
         if (least > growth) {
             least = growth;
             best = c;
-        } else if (growth == least && volume_zyx(*best) > volume) best = c;
+        } else if (best && growth == least && volume_zyx(*best) > volume) best = c;
     }
     return best;
 }

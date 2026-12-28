@@ -21,16 +21,18 @@ uint32_t& heard() { return ref<uint32_t>(kSoundingVoices); }
 int16_t cents_of(float ratio) { return int16_t(whole(float(logarithm(ratio) * kCentsPerLog))); }
 
 float loudness_at(const Falloff& f, float distance, const Bus* bus) {
-    float l;
-    if (distance == kFar) l = 1;
-    else if (f.near > distance) {
-        const float into = f.near - distance;
-        l = (f.near - into) / (f.near_curve * into + f.near);
-    } else if (f.full >= distance) l = 1;
-    else if (distance >= f.far) l = 0;
-    else {
-        const float into = distance - f.full, all = f.far_end - f.full;
-        l = (all - into) / (f.far_curve * into + all);
+    float l = 1;                                            // without a place and between near and full
+    if (distance != kFar) {
+        if (f.near > distance) {
+            const float into = f.near - distance;
+            l = (f.near - into) / (f.near_curve * into + f.near);
+        } else if (!(f.full >= distance)) {
+            if (distance >= f.far) l = 0;
+            else {
+                const float into = distance - f.full, all = f.far_end - f.full;
+                l = (all - into) / (f.far_curve * into + all);
+            }
+        }
     }
     return bus ? bus->level * l : l;
 }
@@ -330,7 +332,7 @@ uint16_t play(uint32_t sound, const Place* p, uint32_t flags, addr ended, addr c
     float distance = 0;
     nearest_ears(p, true, &distance);
     connect_buses();
-    if (s->next_time > now()) return kNoVoice;             // sic: a single tone has no settings, the game would crash here
+    if (!s || s->next_time > now()) return kNoVoice;       // a single tone has no settings: the original reads through address 0 here
     const float l = loudness_at(s->falloff, distance, s->bus.get());
     const float quiet = 1 - l;
     if (l == 0 || !(1 > quiet)) return kNoVoice;
