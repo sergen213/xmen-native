@@ -1,3 +1,4 @@
+#include "world/sound_events.h"
 #include "zge/graphic_object.h"
 #include "world/level_things.h"
 #include "world/movement_tools.h"
@@ -76,7 +77,7 @@ Sensor* Sensor::construct(Sensor* s, const char* name, const void* source) {
     s->yaw = s->pitch = 0;
     s->is_on = 0;
     s->effect = 0;
-    old::activate_components(s, 0);
+    xmn::world::give_sounds_of_figure(reinterpret_cast<world::Entity*>(s), 0);
     turn_on(s, zge::has_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xa) ? 1 : 0);
     s->swings_back = zge::has_property(guest::to_guest(s->entity()->unknown_11()), 1, 0xb) ? 1 : 0;
     return s;

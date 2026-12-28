@@ -126,7 +126,7 @@ void start_attached(AttachedSound* s, const uint32_t* sound, const Vec* where, u
         guest::ref<Ring>(all.next).previous = self;
         all.next = self;
     }
-    old::set_sound(guest::to_guest(s->sound), sound);
+    xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(guest::to_guest(s->sound)), reinterpret_cast<const world::NamedSound*>(sound));
     old::play_in_slot(guest::to_guest(&s->slot), guest::to_guest(s->sound), where, a, voice, int(b), int(c), -1);
 }
 namespace {

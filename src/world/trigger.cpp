@@ -1,3 +1,4 @@
+#include "sounds/stream_voices.h"
 #include "world/sound_slot.h"
 #include "world/spline_camera.h"
 #include "zge/paths.h"
@@ -218,7 +219,7 @@ void Trigger::play_sound(Trigger* t, const void* sound) {
     constexpr uint32_t kStream = 5;
     constexpr uint16_t kNone = 0xffff;
     const addr slot = guest::to_guest(t->sound_slot), own = guest::to_guest(t->sound);
-    old::set_sound(own, sound);
+    xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(own), static_cast<const world::NamedSound*>(sound));
     const auto kind = [&] { return t->sound[1] & 7; };
     const auto play = [&] { old::play_in_slot(slot, own, t->call<const Vec*>(Place), 0, 0, 0, 1, -1); };
     if (kind() == kStream) {
@@ -226,12 +227,12 @@ void Trigger::play_sound(Trigger* t, const void* sound) {
         if (uint16_t(stream) == kNone) {
             play();
             const uint32_t playing = guest::ref<uint16_t>(slot);
-            if (t->has_zone && playing != kNone) old::add_zone(playing, t->zone);
-        } else if (!old::has_zone(stream, t->zone)) {
+            if (t->has_zone && playing != kNone) xmn::sounds::add_zone(playing, reinterpret_cast<const sounds::Zone*>(t->zone));
+        } else if (!xmn::sounds::has_zone(stream, reinterpret_cast<const sounds::Zone*>(t->zone))) {
             const Vec* const from = old::place_of_stream(stream);
             const Vec* const here = t->call<const Vec*>(Place);
             t->zone_offset[0] = here->x - x87(from->x), t->zone_offset[1] = here->y - x87(from->y), t->zone_offset[2] = here->z - x87(from->z);
-            old::add_zone(stream, t->zone);
+            xmn::sounds::add_zone(stream, reinterpret_cast<const sounds::Zone*>(t->zone));
         }
     } else play();
     if (t->sound_slot[1] & 1 && kind() != 1) old::move_speech(slot, t->call<const Vec*>(Place), 0, int(own));
@@ -244,9 +245,9 @@ void Trigger::switch_sound(Trigger* t, uint8_t on) {
     if ((t->sound[1] & 7) != kStream) return xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot));
     if (!t->has_zone) return;
     const uint32_t stream = old::stream_of(t->sound[0]);
-    if (uint16_t(stream) == 0xffff || !old::has_zone(stream, t->zone)) return;
-    old::remove_zone(stream, t->zone);
-    if (!old::count_zones(stream)) xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot));
+    if (uint16_t(stream) == 0xffff || !xmn::sounds::has_zone(stream, reinterpret_cast<const sounds::Zone*>(t->zone))) return;
+    xmn::sounds::remove_zone(stream, reinterpret_cast<const sounds::Zone*>(t->zone));
+    if (!xmn::sounds::has_any_zone(stream)) xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot));
 }
 
 // ---- who is inside

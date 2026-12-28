@@ -1,3 +1,4 @@
+#include "world/sound_events.h"
 #include "world/sound_slot.h"
 #include "world/game_state.h"
 #include "world/sound_files.h"
@@ -160,7 +161,7 @@ AnimObject* delete_anim_object(AnimObject* o, uint32_t with_memory) {
     return o;
 }
 int activate_object(AnimObject* o) {
-    old::activate_components(o, 0);
+    xmn::world::give_sounds_of_figure(reinterpret_cast<world::Entity*>(o), 0);
     return 1;
 }
 uint32_t start_animation(AnimObject* o, uint32_t animation, float blend, uint32_t flags, uint32_t done, uint32_t who) {
@@ -222,7 +223,7 @@ AnimLight* delete_anim_light(AnimLight* o, uint32_t with_memory) {
     return o;
 }
 int activate_light(AnimLight* o) {
-    old::activate_light_components(o, 0);
+    xmn::world::give_sounds_of_light(reinterpret_cast<world::Entity*>(o), 0);
     return 1;
 }
 int light_message(AnimLight* o, uint32_t name, void* data) {
@@ -277,9 +278,9 @@ void light_channel_changed(zge::SceneObject* object, zge::Pose*, uint32_t hint, 
     port::virtual_call<void>(zge::entity_of(object), 8, kLightChannel, &*news);
 }
 void listen_to_light_channels() {
-    for (const OriginalText& name : text::kLightChannels) old::add_channel_listener(name, old::kLightChannelChanged, 0);
+    for (const OriginalText& name : text::kLightChannels) xmn::zge::add_channel_listener(name, old::kLightChannelChanged, 0);
 }
 void ignore_light_channels() {
-    for (const OriginalText& name : text::kLightChannels) old::remove_channel_listener(name);
+    for (const OriginalText& name : text::kLightChannels) xmn::zge::remove_channel_listener(name);
 }
 } // namespace xmn::world

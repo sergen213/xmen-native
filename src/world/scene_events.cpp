@@ -159,7 +159,7 @@ void SetSoundEvent::fire(SetSoundEvent* e, addr scene) {
         if (!s) return;
     }
     const addr sound = guest::to_guest(s);
-    if ((e->sound.kind & 7) != 1) old::set_sound(sound + 0x28, &e->sound);
+    if ((e->sound.kind & 7) != 1) xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(sound + 0x28), reinterpret_cast<const world::NamedSound*>(&e->sound));
     if (e->speed != kSame) guest::ref<float>(sound + 0x54) = e->speed;
     if (e->distance != kSame) guest::ref<float>(sound + 0x58) = e->distance * x87(e->distance);
     if (e->plays != kSameState) {

@@ -1,3 +1,4 @@
+#include "world/game_state.h"
 #include "zge/bodies.h"
 #include "world/program.h"
 #include "zge/director.h"
@@ -459,7 +460,7 @@ Spawner* new_spawner(const char* name, void* source, addr table, addr watcher, a
 }
 struct SpawnerSource { uint32_t unknown_00; addr object; uint32_t unknown_08[3]; addr definition; };
 struct Name { char text[0x40]; };
-void read_name(const SpawnerSource& source, char* to) { zge::text_property(old::properties_of_graphic(source.object), 6, 4, to); }
+void read_name(const SpawnerSource& source, char* to) { zge::text_property(xmn::world::first_properties(source.object), 6, 4, to); }
 }
 // ---- enemies
 void start_enemy_spawners() {

@@ -1,3 +1,4 @@
+#include "world/game_state.h"
 #include "world/music.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
@@ -92,7 +93,7 @@ void play_cut_scene(uint32_t name, uint32_t level_ends) {
     s.level_ends = level_ends;
     if (s.runs) return;
     s.director = 0;
-    old::enter_game_state(kCutSceneState);
+    xmn::world::enter_state(kCutSceneState);
 }
 void set_frame_events(uint32_t kind, float size) {
     CutScene& s = scene();
@@ -190,8 +191,8 @@ void show_cut_scene() {
     own->place.x = s.place[0], own->place.y = s.place[1], own->place.z = s.place[2];
     AnimatedCamera::set_axes(own, &s.axes);
     old::use_camera(guest::ptr(s.camera), own, 1);
-    old::add_channel_listener(t::kFov, old::kSceneAngleChanges, 0);
-    old::add_channel_listener(t::kMotionBlur, old::kSceneBlurChanges, 0);
+    xmn::zge::add_channel_listener(t::kFov, old::kSceneAngleChanges, 0);
+    xmn::zge::add_channel_listener(t::kMotionBlur, old::kSceneBlurChanges, 0);
     if (const addr definition = old::find_effect(s.name)) start_director(definition);
 }
 void update_cut_scene(float dt) {
@@ -251,8 +252,8 @@ void update_cut_scene(float dt) {
     if (!another) {
         if (s.level_ends) {
             ObjectiveManager::darken(static_cast<ObjectiveManager*>(old::objective_manager()), 1);
-            old::enter_game_state(kLevelScreen);
-        } else old::enter_game_state(1);
+            xmn::world::enter_state(kLevelScreen);
+        } else xmn::world::enter_state(1);
         return;
     }
     const addr definition = old::find_effect(s.name);
@@ -314,8 +315,8 @@ void end_cut_scene() {
     if (s.is_shown) {
         old::leave_camera(camera);
         old::reset_camera(camera);
-        old::remove_channel_listener(t::kFov);
-        old::remove_channel_listener(t::kMotionBlur);
+        xmn::zge::remove_channel_listener(t::kFov);
+        xmn::zge::remove_channel_listener(t::kMotionBlur);
     }
     if (!s.camera_had_flag) old::clear_camera_option(camera);
     else if (guest::ref<uint8_t>(s.camera + 0x28) & 1) old::set_camera_option(camera, s.camera_option);

@@ -9,7 +9,7 @@ namespace old = original;
 using Xml = const zge::XmlDocument*;
 void construct(SoundName& s) { xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(&s)), 0); }
 void destruct(SoundName& s) { xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(&s))); }
-void copy(SoundName& to, const SoundName& from) { old::set_sound(guest::to_guest(&to), &from); }
+void copy(SoundName& to, const SoundName& from) { xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(guest::to_guest(&to)), reinterpret_cast<const world::NamedSound*>(&from)); }
 void inherit(SoundName& to, const SoundName& from) { if (from.is_set() && !to.is_set()) copy(to, from); }
 void read(Xml xml, const char* name, SoundName& to, const char* prefix) { old::read_sound(xml, name, 0, &to, prefix); }
 void read(Xml xml, const char* name, float& value, const char* prefix) { value = old::read_sound_number(xml, name, value, prefix); }
