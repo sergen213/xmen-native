@@ -1,6 +1,6 @@
 # The last level of the Silver Samurai until he has sent his men, for a restart in the middle of a level whose own script is one order.
 wait_state play
 auto fortitude 52
-auto play until state cutscene steps 9000
+auto play block 1 until state cutscene steps 9000
 wait_state play
 wait_steps 100

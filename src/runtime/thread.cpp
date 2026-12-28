@@ -353,6 +353,7 @@ void run_guest(addr fn, CpuState& f, std::span<const uint32_t> args) {
     sp -= 4;
     ref<uint32_t>(sp) = g_return_stub;
     f.r.esp = sp; f.r.eip = fn;
+    fill_stack_before_call(*t, sp);
     // The way out loads the host's x87 control word. Rewritten functions (src/port) run with that of the game and go on with it.
     uint16_t word;
     asm volatile("fnstcw %0" : "=m"(word));

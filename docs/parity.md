@@ -71,9 +71,32 @@ does not draw, and black objects on llvmpipe. They are described in [reference-b
 
 ## Words that are read before they are set
 
-The original reads these before anything set them. Both versions now use one value (ours in the rewritten function, the original's in
-`src/game/leftovers.cpp`).
+The original takes memory from its engine's heap and pools and reads these words before anything set them, so what the last user left
+there decides. Both versions now set them when the object is made (ours in the constructor, the original's in `src/game/leftovers.cpp`).
+The values are what the original usually finds, sampled in 24 missions and 24 restarts without any change.
 
-| Word | We use | What the original mostly finds |
+| Word | We set | What the original mostly finds |
 |---|---|---|
+| `sounds::Bus::level` | `FLT_MIN` | a stale pointer, about 1e-36, in 4,800 of 4,800 |
+| `menus::MessageDisplay::input_pause` | 115 | 115 in 71 of 72 |
+| `world::AIDefinition::looks_around` | 1 | not 0 in 85 % of later uses, 50 % of first uses |
+| `world::IdleAction::limited`, `time` | 1, 0 | not 0 in 99 %, the time run out: the action ends at once |
+| `world::MoveToPointAction::to`, `world::PatrolAction::at_before` | kept from the pool element's last owner, 0 in a new one | the last owner's value |
+| `world::Mobile` flying sound, +0x60..0x6b | 0 | 0 or about 0 in most |
+| `heroes::IceBeam::last_ice` | 0 | 0 or junk; both mean "far away" |
+| Iceman's frozen pose, rotation keys | 0 | 0 in 18 of 21 |
+| hero's `flags_504` | 0 | bit 0x10 clear in 71 % |
 | direction of Storm's lightning (on the stack, `heroes::StormLightning::hurt`) | 0, so the lightning takes its spare direction | nearly 0 in 16 of 23, straight down in 5, another in 2 |
+
+With `XMN_ENGINE_HEAP_FILL` 00, ff, 41 and unset, each of the 24 missions and 24 restart courses has one course, the same in the
+original and native.
+
+Words of the stack that are read before they are set, found by filling the stack of the original alone (`XMN_STACK_FILL`, all missions
+and restarts). Open:
+
+- Havok, two stack words (functions 0x704950 and 0x73c410; missions 08 and 15). Goes away with Jolt.
+- Under `Entity::get_scene_object` (0x4127a0), 36 to 40 bytes below its entry (mission 17, fill 41). The reading instruction is not found.
+- Restart course of mission 18, as it was before its script changed, near step 630,000. Not narrowed.
+
+The blow direction of Nightcrawler's attack (`heroes::NightcrawlerCommands::attack_step`, 0x58e690) is read from the stack of the call
+before (first read at 0x58b3a1); the rewritten function hands it on (`take_blow_direction`).
