@@ -330,9 +330,9 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x42fbd1 | start picture in a 4:3 area | the same |
 | `films::options()` | films keep their shape; `intro` can be left out; voices in the language of the game | the same; settings |
 | `films::options()`, `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |
-| 0x48f830 | names above 127 characters are refused as a file that does not exist; `zge::open` (0x406770) does the same | both copy into 128 bytes (4) |
+| `zge::open_windows_file` (0x48f830) | names above 127 characters are refused as a file that does not exist; `zge::open` (0x406770) does the same | both copy into 128 bytes (4) |
 | 0x47f6e1 | `Data.Dat` with a wrong size takes the way of a file that cannot be opened | the original reads from a closed file (3) |
-| 0x48fa16 | a read that waits gets a completion call that does nothing | the call would run the callback of another request (2) |
+| `zge::read_windows_file` (0x48f940) | a read that waits gets a completion call that does nothing | the call would run the callback of another request (2) |
 
 The numbers in brackets refer to the list above. Killing of the sound thread (1) is handled in `src/runtime`.
 The game's thread calls 0x43e080 with **two** arguments, the materials and a matrix that may be 0.

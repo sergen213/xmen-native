@@ -1,4 +1,5 @@
 #include "zge/files.h"
+#include "zge/windows_files.h"
 #include "core/log.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
@@ -19,11 +20,11 @@ template <class... A> bool later(Work kind, addr done, A... args) {
     const FileDone after{done, 0};
     return queue_work(kind, &after, a[0], a[1], a[2], a[3]) != 0;
 }
-void set_error(const char* text) {                      // only when somebody wants to know
+} // namespace
+void set_file_error(const char* text) {
     char* const last = ptr<char>(original::kFileError);
     if (*last && std::strlen(text) < 63) copy_text(last, text);
 }
-} // namespace
 uint32_t read(File* f, void* to, uint32_t bytes, addr done) {
     if (!bytes) return 0;
     if (later(WorkRead, done, f, to, bytes, done)) return bytes;
@@ -41,7 +42,7 @@ int seek(File* f, int32_t to, uint32_t origin, addr done) {
 int size(File* f, uint32_t* to, addr done) { return later(WorkSize, done, f, to, done) ? 1 : f->system->size(f, to, done); }
 int close(File* f, addr done) {
     if (later(WorkClose, done, f, done)) return 1;
-    if (!f->system->close(f, done)) { set_error("Error when trying to close file through device."); return 0; }
+    if (!f->system->close(f, done)) { set_file_error("Error when trying to close file through device."); return 0; }
     give_back(ptr<Pool>(ref<addr>(original::kFilePool)), f);
     return 1;
 }
@@ -54,12 +55,12 @@ File* open(const char* path, uint32_t mode, addr done) {
     const port::Temporary<Ptr<FileSystem>> system;
     const char* const inside = path_in_system(path, &*system);
     auto* const f = static_cast<File*>(take(ptr<Pool>(ref<addr>(original::kFilePool))));
-    f->unknown_00 = 0;
+    f->handle = 0;
     f->system = *system;
     f->position = 0;
     copy_text(f->path, path);
     if ((*system)->open(f, inside, mode, done)) return f;
-    set_error("Error opening file:");
+    set_file_error("Error opening file:");
     give_back(ptr<Pool>(ref<addr>(original::kFilePool)), f);
     return nullptr;
 }
@@ -77,7 +78,7 @@ int queue_work(uint32_t kind, const FileDone* done, uint32_t a, uint32_t b, uint
 int start_files() {
     auto& count = ref<uint32_t>(original::kFileSystemCount);
     auto* const systems = ptr<Ptr<FileSystem>>(original::kFileSystems);
-    if (!original::start_windows_files(&count)) return 0;
+    if (!start_windows_files(&count)) return 0;
     if (Pool* const nodes = create_pool(16, 16, 0, 0, 0)) { // the files of "rd00:"
         ref<Ptr<Pool>>(original::kMemoryNodes) = ptr_to(nodes);
         systems[count++].value = original::kMemoryFiles;
@@ -97,7 +98,7 @@ int end_files() {
     if (!ref<uint32_t>(original::kFilesReady)) return 1;
     for (const addr pool : {original::kFinishedPool, original::kWorkPool, original::kFilePool, original::kMemoryNodes}) destroy(ptr<Pool>(ref<addr>(pool)));
     ref<addr>(original::kMemoryNodes) = 0;
-    original::end_windows_files();
+    end_windows_files();
     ref<addr>(original::kFilePool) = 0;
     ref<addr>(original::kUsualFileSystem) = ~0u;
     ref<uint32_t>(original::kFilesReady) = 0;
