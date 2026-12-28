@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
+#include <fstream>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -416,7 +417,14 @@ void install(std::span<const Binding> table, Mode mode) {
     const char* const samples = std::getenv("XMN_PORT_SAMPLES");
     g_samples = samples ? std::bit_floor(uint64_t(std::clamp(std::strtol(samples, nullptr, 10), 1l, 1l << 20))) : 64;
     const char* const only = std::getenv("XMN_PORT_ONLY");
-    const std::string list = only ? "," + std::string(only) + "," : "";
+    std::string list = only ? only : "";
+    if (list.starts_with('@')) {                           // more names than fit into the environment
+        std::ifstream file(list.substr(1));
+        if (!file) { log::error(log::Cat::Compat, "XMN_PORT_ONLY: cannot read {}", list.substr(1)); return; }
+        list.assign(std::istreambuf_iterator<char>(file), {});
+        std::ranges::replace(list, '\n', ',');
+    }
+    list = "," + list + ",";
     for (const Binding& b : table) {
         const auto watch = g_watches.find(b.at);
         const bool wanted = !only || b.library || list.contains("," + std::string(b.name) + ","); // both sides need the same library
