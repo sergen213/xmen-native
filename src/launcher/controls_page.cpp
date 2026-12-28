@@ -251,7 +251,7 @@ QWidget* make_controls_page(Context& context) {
     const auto key = [&](const char* name, const QString& what) { auto* label = new QLabel(name); label->setObjectName("rowtitle"); keys->add_row(what, {}, label); };
     key("F10", P::tr("Performance display on or off"));
     key("F11", P::tr("Full screen or window"));
-    key("F12", P::tr("Save a screenshot"));
+    key("F12 / Print", P::tr("Save a screenshot"));
     page->body->addWidget(keys);
     return page;
 }

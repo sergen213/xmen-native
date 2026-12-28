@@ -51,7 +51,7 @@ bool is_no_obstacle(Collidable* c) { return dynamic_cast_(guest::ptr<void>(entit
 // ---- casts ---------------------------------------------------------------------------------------------------------------------------
 FirstContact* FirstContact::begin(uint32_t limit_) {
     found = 0;
-    part = unknown_04 = 3.40282347e+38f;
+    part = set_only_04 = 3.40282347e+38f;
     table = kTable;
     guest::ref<uint32_t>(guest::to_guest(&limit)) = limit_;
     return this;
@@ -140,9 +140,9 @@ uint32_t read_teleport_place(const void* target, Vector* to) {
     return t->found != 0;
 }
 // Another place on a wall in the direction of the stick, without anything in between.
-static uint32_t finds_next_wall(Nightcrawler* n, float unknown_3) {
+static uint32_t finds_next_wall(Nightcrawler* n, float reach) {
     Mover* const m = n->mover.get();
-    const uint32_t found = find_next_wall(n, &at<Vector>(m, 0x4c0), n->unknown_f90, std::bit_cast<uint32_t>(unknown_3), 0.4f, 0);
+    const uint32_t found = find_next_wall(n, &at<Vector>(m, 0x4c0), n->wall_sphere, std::bit_cast<uint32_t>(reach), 0.4f, 0);
     if (!found) return 0;
     return is_way_free(caster_of(n), m->place, at<Vector>(m, 0x510), [&](Collidable* c) { return material_of(c) == at(m, 0x4c8); }) ? found : 0;
 }
@@ -171,7 +171,7 @@ uint32_t NightcrawlerCommands::finds_vault() {
     if (!is_just_pressed(Vault)) return 0;
     Nightcrawler* const n = hero.get();
     look_for_vault(n, &n->mover->axes.row[2]);
-    Entity* const e = n->unknown_f80->slot<Entity*>(17, 0u);
+    Entity* const e = n->vault_choice->slot<Entity*>(17, 0u);
     if (!e) return 0;
     const Vector* const p = e->position();
     if (!p) return 0;

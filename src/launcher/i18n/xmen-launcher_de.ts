@@ -1953,6 +1953,14 @@ Der bisherige Ordner ist nicht mehr vorhanden: %2</translation>
         <translation>Immer aus</translation>
     </message>
     <message>
+        <source>Films in the language of the game</source>
+        <translation>Filme in der Sprache des Spiels</translation>
+    </message>
+    <message>
+        <source>French, Spanish and Italian voices are in the films, but the original always plays the English ones.</source>
+        <translation>Die Filme enthalten französische, spanische und italienische Stimmen, aber das Original spielt immer die englischen.</translation>
+    </message>
+    <message>
         <source>Camera shake</source>
         <translation>Kamerawackeln</translation>
     </message>

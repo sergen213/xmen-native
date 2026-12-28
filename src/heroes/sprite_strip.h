@@ -29,12 +29,12 @@ struct SpriteStrip {
     uint8_t alpha, unknown_35[3];
     float fade_per_step;
     uint32_t uses_alpha_of_points, faces_eye;      // 3c
-    uint32_t listener, unknown_48;
+    uint32_t listener, set_only_48;
     uint32_t vertex_count, steps, passes, turns;   // 4c: how often it is drawn, and in how many directions
     Kind kind;                                     // 5c
-    uint32_t unknown_60;
+    uint32_t set_only_60;
     Ptr<float> lengths, sums;                      // 64: of the steps, and of those under one picture
-    uint32_t unknown_6c[2];
+    uint32_t set_only_6c[2];
     int32_t columns, rows;                         // 74: pictures in the texture
     Ptr<Start> starts;                             // 7c: a random picture for each step
     Ptr<VertexPool::Element> pooled[2];            // 80

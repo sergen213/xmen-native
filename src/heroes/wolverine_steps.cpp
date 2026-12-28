@@ -24,24 +24,24 @@ constexpr uint32_t kHitCommand = 0xe, kFallCommand = 0x10, kBlockCommand = 8;
 
 // ---- messages ----------------------------------------------------------------------------------------------------------------
 uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
-    constexpr uint32_t kIsWolverine = 0x17b87a9, kUnknown1 = 0x17b87aa, kUnknown2 = 0x17b87ae, kUnknown3 = 0x17b87af, kUnknown4 = 0x17b87b0, kUnknown5 = 0x17b87b1, kUnknown6 = 0x17b87c5;
-    constexpr uint32_t kUnknown7 = 0x3e68b24, kSwing = 0x55e4cfb, kFuryEnds = 0x7282044, kReset = 0x8fc405b, kFootfall = 0x8eb2e90, kDies = 0x98ba945, kStopAnimation = 0xa3e6495;
+    constexpr uint32_t kIsWolverine = 0x17b87a9, kMessage17b87aa = 0x17b87aa, kMessage17b87ae = 0x17b87ae, kMessage17b87af = 0x17b87af, kAnswersZero = 0x17b87b0, kKnocksDown = 0x17b87b1, kFalls = 0x17b87c5;
+    constexpr uint32_t kSetsF60 = 0x3e68b24, kSwing = 0x55e4cfb, kFuryEnds = 0x7282044, kReset = 0x8fc405b, kFootfall = 0x8eb2e90, kDies = 0x98ba945, kStopAnimation = 0xa3e6495;
     constexpr uint32_t kFallAsleep = 0xbf5d620, kInterrupt = 0xf10e67f, kStep = 0x584a24, kStep2 = 0xf431a44, kBeams = 0xf4c3c04;
     WolverineCommands* const c = controls();
     uint8_t& fury_sound = guest::ref<uint8_t>(guest::to_guest(this) + 0xea8);
     switch (message) {
     case kIsWolverine:
     case kStopAnimation: return 1;
-    case kUnknown1: original::unknown_595450(c, arguments); return 1;
-    case kUnknown2: original::unknown_5953f0(c); return 1;
-    case kUnknown3: original::unknown_595420(c); return 1;
-    case kUnknown4: arguments[1] = 0; break;
-    case kUnknown5:
-        c->unknown_8b8 = guest::to_guest(arguments);
+    case kMessage17b87aa: original::obey_17b87aa(c, arguments); return 1;
+    case kMessage17b87ae: original::obey_17b87ae(c); return 1;
+    case kMessage17b87af: original::obey_17b87af(c); return 1;
+    case kAnswersZero: arguments[1] = 0; break;
+    case kKnocksDown:
+        c->looked_at = guest::to_guest(arguments);
         command(c, 0, 0, kFallCommand);
         break;
-    case kUnknown6: (guest::ref<uint8_t>(guest::to_guest(arguments)) ? c->unknown_9dd : c->unknown_9de) = 1; return 1;
-    case kUnknown7: guest::ref<uint8_t>(guest::to_guest(this) + 0xf60) = 1; break;
+    case kFalls: (guest::ref<uint8_t>(guest::to_guest(arguments)) ? c->falls_next : c->falls_other_way) = 1; return 1;
+    case kSetsF60: guest::ref<uint8_t>(guest::to_guest(this) + 0xf60) = 1; break;
     case kSwing: {
         const uint32_t number = *original::field(arguments[1], 0x54674, 0);
         const port::Temporary<uint32_t> limb;
@@ -53,7 +53,7 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
             guest::ref<uint32_t>(guest::to_guest(this) + 0xf64) = 1;
             original::remember_limb(spheres, &*limb);
             has_met &= ~1;
-            unknown_10b0 = 0;
+            swing_hits = 0;
             original::play_voice(guest::ptr<Voice>(guest::to_guest(sounds) + 0x14), guest::to_guest(position()), 0, 0, 1);
             break;
         }
@@ -80,14 +80,14 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
         break;
     case kReset:
         port::virtual_call<void>(this, 47);
-        c->unknown_9de = c->unknown_9dd = 0;
+        c->falls_other_way = c->falls_next = 0;
         restart_steps(true);
         break;
     case kDies:
         restart_steps(false);
         fury_sound &= ~1;
         break;
-    case kFallAsleep: c->unknown_8dc = 1; return 1;
+    case kFallAsleep: c->is_asleep = 1; return 1;
     case kInterrupt: c->interrupted = 1; break;
     case kFootfall:
         if (in_fury) {
@@ -141,13 +141,13 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
                 look_at(fighter, 1);
             }
         }
-        if (c->unknown_595040()) reacts = false;
+        if (c->is_in_action_66()) reacts = false;
         if (c->hits_ten_times() && !heavy) reacts = false;
         if (!port::virtual_call<uint32_t>(this, 56, 0u, 0u)) hurts = reacts = false;
         if (in_fury) reacts = false;
         c->set_claws(1, 1);
     }
-    if (!StepTuning::recoils || !unknown_f6c || c->unknown_9e0) reacts = false;
+    if (!StepTuning::recoils || !may_recoil || c->is_falling_down) reacts = false;
 
     const auto lose = [&] {
         port::virtual_call<void>(this, 54, damage->amount);
@@ -174,7 +174,7 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
         counts = false;
         break;
     case kPierce: {
-        const float seconds = damage->unknown_04;
+        const float seconds = damage->bleeding_seconds;
         if (zge::absolute(seconds) < kNothing) lose();
         else {
             start_bleeding(seconds, float(x87(damage->amount) / seconds), 2);
@@ -287,13 +287,13 @@ void Wolverine::update_sounds(const Frame& frame, float seconds) {
         frame.next_call(0);
         const uint32_t my_model = model();
         frame.next_call(1);
-        if (original::unknown_4033f0(my_model) < kFades) talks = false;
+        if (original::time_left(my_model) < kFades) talks = false;
     }
     const Vector* at = place();
     frame.next_call(12);
     original::update_steps(me + 0xeac, me + 0xdfc, talks, at, 0, 0, 1, 0, 0, 0, 0, 1, 0);
     constexpr uint8_t kFuryPhase = 0x64;
-    const bool roars = (in_fury || controls()->phase == kFuryPhase) && !*original::unknown_8c17f8;
+    const bool roars = (in_fury || controls()->phase == kFuryPhase) && !*original::scene_runs;
     uint8_t &fury_sound = guest::ref<uint8_t>(me + 0xea8), &healing_sound = guest::ref<uint8_t>(me + 0xef0);
     fury_sound = uint8_t((fury_sound & ~1) | roars);
     const bool heals = controls()->healing && healing_rate != 0;

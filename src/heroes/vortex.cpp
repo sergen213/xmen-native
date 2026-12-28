@@ -50,7 +50,7 @@ void set_velocity_of_body(addr body, const Vector* v) {
 }
 // ---- victims ----------------------------------------------------------------------------------------------------------------------------
 Vortex::Victim* Vortex::Victim::construct(Entity* e, addr body_) {
-    constexpr addr kUnknownType = 0x823020;
+    constexpr addr kDynamicType = 0x823020;
     table = kVictimTable;
     entity = keep(e);
     body = body_;
@@ -59,7 +59,7 @@ Vortex::Victim* Vortex::Victim::construct(Entity* e, addr body_) {
     time = 0;
     hero = keep(static_cast<Hero*>(dynamic_cast_(e, 0, kEntityType, type_of(Kind::Character), 0)));
     if (!hero) fighter = keep(static_cast<Fighter*>(dynamic_cast_(e, 0, kEntityType, type_of(Kind::Fighter), 0)));
-    if (!hero && !fighter) other = keep(static_cast<void**>(dynamic_cast_(e, 0, kEntityType, kUnknownType, 0)));
+    if (!hero && !fighter) other = keep(static_cast<void**>(dynamic_cast_(e, 0, kEntityType, kDynamicType, 0)));
     is_character = hero || fighter;
     return this;
 }
@@ -90,7 +90,7 @@ x87 Vortex::Victim::mass() const {
 }
 
 // ---- life -------------------------------------------------------------------------------------------------------------------------------
-Vortex* Vortex::construct(const Vector* centre_, float radius_, float half_height_, float seconds_, float width_, float unknown_40_, float unknown_44_, float speed_) {
+Vortex* Vortex::construct(const Vector* centre_, float radius_, float half_height_, float seconds_, float width_, float set_only_40_, float set_only_44_, float speed_) {
     table = kVortexTable;
     victims = {{}, 0, PhysicsArray<Victim>::kBorrowed};
     centre = *centre_;
@@ -98,8 +98,8 @@ Vortex* Vortex::construct(const Vector* centre_, float radius_, float half_heigh
     half_height = half_height_;
     seconds = seconds_;
     width = width_;
-    unknown_40 = unknown_40_;
-    unknown_44 = unknown_44_;
+    set_only_40 = set_only_40_;
+    set_only_44 = set_only_44_;
     speed = speed_;
     return this;
 }
@@ -205,7 +205,7 @@ void Vortex::catch_things(float seconds_) {
             if (!body) continue;
             e = static_cast<Entity*>(dynamic_cast_(entity_of_body(c), 0, kEntityType, type_of(Kind::Fighter), 0));
             if (!e) {
-                if (unknown_92_of(body)) continue;
+                if (tells_touch(body)) continue;
                 wake_body(body);
                 const StackObject<Vector> force;
                 uint8_t* const motion = motion_of(body).get();

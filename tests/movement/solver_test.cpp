@@ -14,7 +14,7 @@ protected:
     // y points down, as in the game.
     static Surface plane(Vector normal, float distance, float friction = 0) {
         normal.w = distance;
-        return {.plane = normal, .speed = {}, .friction = friction, .extra_up = 0, .extra_down = 0, .loss = 1, .priority = 0, .unknown_34 = {}};
+        return {.plane = normal, .speed = {}, .friction = friction, .extra_up = 0, .extra_down = 0, .loss = 1, .priority = 0, .unused = {}};
     }
     static SolverOutput go(const Vector& speed, const std::vector<Surface>& planes) {
         auto& in = guest::ref<SolverInput>(guest::alloc(sizeof(SolverInput)));

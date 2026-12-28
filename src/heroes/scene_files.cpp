@@ -62,11 +62,11 @@ uint32_t read_damage_source(uint32_t node, addr name) { return with_attribute(no
 uint32_t read_damage_kind(uint32_t node, addr name) { return with_attribute(node, name, ~0u, damage_kind_of_text); }
 
 // ---- characters -----------------------------------------------------------------------------------------------------------------------------
-ActionEvent* construct_advance_event(ActionEvent* e, const SceneTrack* t, float frame, uint32_t name, uint32_t animation, uint32_t unknown) {
+ActionEvent* construct_advance_event(ActionEvent* e, const SceneTrack* t, float frame, uint32_t name, uint32_t animation, uint32_t argument) {
     e->start(kAdvanceEventTable, t, frame, name);
     e->values[0] = guest::to_guest(t);
     e->values[1] = animation;
-    e->values[2] = unknown;
+    e->values[2] = argument;
     return e;
 }
 ActionEvent* construct_idle_event(ActionEvent* e, const SceneTrack* t, float frame, float seconds, uint32_t animation) {

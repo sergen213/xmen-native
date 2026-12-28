@@ -48,8 +48,8 @@ struct IceSled {
     Ptr<uint32_t> bones;                           // names
     int32_t last_place;                            // under the second bone from the end; -1: none yet
     uint32_t bone_count;
-    float unknown_10;
-    uint32_t unknown_14, unknown_18, unknown_1c, waits; // 20
+    float set_only_10;
+    uint32_t set_only_14, set_only_18, follows_now, waits; // 20
     float wait;
     uint32_t node, melts;                          // 28
     int32_t opacity;
@@ -76,10 +76,10 @@ struct IceTrail {
     Matrix last;                                   // 40: of the newest piece
     Matrix end;                                    // 80: where he flies
     Ptr<uint8_t> cold, joint;                      // c0: pictures
-    uint32_t unknown_c8, unknown_cc;
+    uint32_t set_only_c8, end_node;
     Ptr<IceSled> sled;
     float lead;                                    // d4: the trail grows so far ahead of him
-    uint32_t unknown_d8;
+    uint32_t set_only_d8;
     Ptr<Iceman> iceman;
     IceTrail* create(Iceman*);
     bool load();

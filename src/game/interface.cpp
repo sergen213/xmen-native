@@ -29,11 +29,12 @@ void interface_update() {
         g_radar_flashes.scale(options().reduced_flashing ? 1.f / 3 : 1);
     }
     menus::options().subtitles = options().subtitles == Subtitles::Game ? menus::Subtitles::AsInProfile : options().subtitles == Subtitles::On ? menus::Subtitles::On : menus::Subtitles::Off;
+    films_update();
     if (canvas == g_canvas) return;
     const Size old = std::exchange(g_canvas, canvas);
     cells().centre_shift = (canvas.width - kCanvas.width) / 2;
     const bool wide = canvas != kCanvas;
-    global<uint32_t>(at::wide_layout) = wide;     // the branches it selects use the numbers above; see plan_interface
+    global<uint32_t>(at::wide_layout) = wide;     // the branches it selects use the numbers above
     menus::options().canvas = {canvas.width, canvas.height};
     world::loading_options().shift = cells().centre_shift;
     menus::options().screens = {0, 1};
@@ -47,10 +48,5 @@ void interface_update() {
     menus::move_parts({old.width, old.height}, menus::options().canvas);
     menus::stretch_covers();
     log::debug(log::Cat::Compat, "the display has {}x{} units for a window of {}x{}", canvas.width, canvas.height, width, height);
-}
-
-void plan_interface(Plan& plan) {
-    Cells& c = cells();
-    plan.operand(0x4d8ca4, "d805480a8000", address(c.centre_shift)); // subtitles of films
 }
 } // namespace xmn::game

@@ -21,8 +21,8 @@ bool replace_level(Vector* way, float* length, const Vector& view, const Vector&
 TargetCamera* TargetCamera::construct_target(GameCamera* c) {
     construct_follow(c, 0x80);
     table = kTargetCameraTable;
-    unknown_1e0 = 0;
-    unknown_1e4 = 30;
+    set_only_1e0 = 0;
+    set_only_1e4 = 30;
     return this;
 }
 TargetCamera* TargetCamera::release_target(uint32_t how) {
@@ -35,8 +35,8 @@ void TargetCamera::update_target(float seconds, Vector* p, Matrix* m, int16_t* a
 void TargetCamera::jump_there() {
     flags |= WaitsForLock;
     const x87 down = usual_pitch();
-    unknown_1e0 = 0;
-    unknown_1e4 = 30;
+    set_only_1e0 = 0;
+    set_only_1e4 = 30;
     pitch = float(down);
 }
 // The middle moves from the hero towards the target, at most 1.1 metres, and the camera is behind it on the line of both.
@@ -172,7 +172,7 @@ void BesideCamera::stay(float, Vector* place, Matrix* to, int16_t* angle_) {
 void BesideCamera::swing(float seconds, Vector* place, Matrix* to, int16_t* angle_) {
     static const float kLessThanNothing = -9.99999975e-06f;
     Hero* const h = camera->hero();
-    if (!(waits > kNothing) && !has_swung && !is_held(*h->commands, kLockButton) && !is_held(*h->commands, kUnknownButton)) {
+    if (!(waits > kNothing) && !has_swung && !is_held(*h->commands, kLockButton) && !is_held(*h->commands, kOtherLockButton)) {
         const Vector& looks = h->mover->axes.row[2];
         const Vector now{float(-x87(offset.x)), 0, float(-x87(offset.z)), 0};
         Vector ahead{looks.x, 0, looks.z, 0};

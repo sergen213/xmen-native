@@ -9,11 +9,11 @@ struct Surface {                                   // a plane that stops him
     float friction, extra_up, extra_down;          // 20: at rest; added when he would slide up or down
     float loss;                                    // 2c: 1: he only slides, 0: he keeps his whole speed
     uint32_t priority;                             // 30: the highest one is obeyed exactly
-    uint8_t unknown_34[0xc];
+    uint8_t unused[0xc];
 };
 static_assert(sizeof(Surface) == 0x40);
 struct SurfaceTouch {
-    uint8_t is_touched, unknown_01, unknown_02[2];
+    uint8_t is_touched, set_only_01, unknown_02[2];
     float seconds, extra_distance;                 // 04
     uint32_t dropped;                              // 0c: how many planes were in the way when this one contradicted others; it is left out then
 };

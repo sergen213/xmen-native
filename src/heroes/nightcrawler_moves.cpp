@@ -31,7 +31,7 @@ struct Usable {
 // ---- parts -----------------------------------------------------------------------------------------------------------------------------
 void NightcrawlerCommands::play(uint32_t number, float blend, uint32_t mode, bool with_way) {
     const uint32_t way = with_way ? at(hero.get(), 0xcd0) : 0;
-    port::virtual_call<void>(hero.get(), 27, numbered_animation(number), blend, mode, with_way ? kUnknown4cbb80 : 0u, way, kMainLayer, 0u);
+    port::virtual_call<void>(hero.get(), 27, numbered_animation(number), blend, mode, with_way ? kMoveByAnimation : 0u, way, kMainLayer, 0u);
 }
 void NightcrawlerCommands::play_walk(uint32_t kind, float blend, uint32_t mode) { port::virtual_call<void>(hero.get(), 28, kind, blend, mode, 0u, 0u, kMainLayer, 0u); }
 uint32_t NightcrawlerCommands::begins_other_teleport() {
@@ -43,7 +43,7 @@ uint32_t NightcrawlerCommands::looks_for_blow(BlowQuery* q, const Vector* direct
     make_blow_query(q);
     q->hero = keep<Hero>(hero.get());
     q->one = 1;
-    q->what = hero->combo->unknown_08_of_step();
+    q->what = hero->combo->choice_of_step();
     look_for_targets(hero.get(), direction, guest::to_guest(q), kReach);
     return port::virtual_call<uint32_t>(hero.get(), 51);
 }
@@ -68,7 +68,7 @@ uint32_t NightcrawlerCommands::move(float seconds) {
         default: return 1;
         }
     case IsHit: return be_hit();
-    case Unknown12: return use_object(seconds);
+    case UsesObject: return use_object(seconds);
     default: return walk(seconds);
     }
 }
@@ -88,7 +88,7 @@ uint32_t NightcrawlerCommands::fall() {
         change(0, Moving, 0, kLands);
         return 0;
     }
-    if (!is_landing(guest::ptr<uint8_t>(guest::to_guest(m) + 0x280)) || unknown_4eb3a0(hero.get(), 1.70000005f)) {
+    if (!is_landing(guest::ptr<uint8_t>(guest::to_guest(m) + 0x280)) || may_step(hero.get(), 1.70000005f)) {
         change(0, 2);
         return 0;
     }
@@ -103,8 +103,8 @@ uint32_t NightcrawlerCommands::fight_on_ground() {
     constexpr int32_t kLastStep = 2;
     Mover* const m = hero->mover.get();
     MeleeCombo& combo = *hero->combo;
-    TargetChoice& near = *hero->unknown_f7c;
-    const auto turn_to = [&](uint32_t target) { unknown_4cc010(m, target, 1); };
+    TargetChoice& near = *hero->near_choice;
+    const auto turn_to = [&](uint32_t target) { face_entity(m, target, 1); };
     const auto finds = [&](uint32_t target) { return target ? near.slot<uint32_t>(18, target) ? target : 0u : near.slot<uint32_t>(17, 0u); };
     if (parts[0] > 3) return 1;
     const StackObject<BlowQuery> query;            // the choice of targets still asks it later
@@ -144,7 +144,7 @@ uint32_t NightcrawlerCommands::fight_on_ground() {
         change(3, 1);
         return 1;
     }
-    if (parts[0] == 3 && wants_to_hit(d) && teleport_beyond(d, Unknown6, 0)) return 0;
+    if (parts[0] == 3 && wants_to_hit(d) && teleport_beyond(d, Beyond, 0)) return 0;
     if (!begins_teleport() || (wants_relocation(d) && teleport(d, Behind, 0))) return 0;
     if (stands_or_goes_on()) return 1;
     if (const uint32_t target = finds(port::virtual_call<uint32_t>(hero.get(), 51))) turn_to(target);
@@ -231,11 +231,11 @@ uint32_t NightcrawlerCommands::be_hit() {
             const StackObject<Vector> direction;
             put(direction.get(), {-from.x, 0, -from.z, 0});
             original::face(m, direction.get());
-        } else if (at(m, 0x334)) unknown_4cc010(m, at(m, 0x334), 1);
+        } else if (at(m, 0x334)) face_entity(m, at(m, 0x334), 1);
     }
     hero->take_health(at<float>(m, 0x330));
     set_mover_state(hero.get(), 7);
-    if (const uint32_t animation = name ? find_animation_by_hash(name) : 0) port::virtual_call<void>(hero.get(), 27, animation, 0.1f, 0u, kUnknown4cbb80, at(hero.get(), 0xcd0), kMainLayer, 0u);
+    if (const uint32_t animation = name ? find_animation_by_hash(name) : 0) port::virtual_call<void>(hero.get(), 27, animation, 0.1f, 0u, kMoveByAnimation, at(hero.get(), 0xcd0), kMainLayer, 0u);
     else play(phase == 1 ? 0x4e : 0x6b, 0.1f, 0, true);
     port::virtual_call<void>(hero.get(), 47);
     advance(3);
@@ -283,7 +283,7 @@ uint32_t NightcrawlerCommands::use_object(float seconds) {
         Mover* const m = hero->mover.get();
         hero->stop_tail();
         set_mover_state(hero.get(), 0x1f);
-        unknown_4e4f60(hero.get(), 0);
+        set_flag_8(hero.get(), 0);
         set_velocity(m, &*origin);
         at<float>(m, 0x440) = 0;
         read_position(hero.get(), &place_before);
@@ -332,7 +332,7 @@ uint32_t NightcrawlerCommands::walk(float seconds) {
     Mover* const m = hero->mover.get();
     hero->start_tail();
     if (!reacts_to_hit()) return 0;
-    if (unknown_4eb3a0(hero.get(), 1.70000005f)) {
+    if (may_step(hero.get(), 1.70000005f)) {
         change(0, 2);
         return 0;
     }
@@ -384,7 +384,7 @@ uint32_t NightcrawlerCommands::walk(float seconds) {
             return begins(2);
         }
         if (phase == 1) {
-            if (action == kShadow && hero->shadow_flags & Nightcrawler::Unknown10) {
+            if (action == kShadow && hero->shadow_flags & Nightcrawler::WasHurt) {
                 change(1, 0, 1);
                 return 0;
             }

@@ -29,6 +29,9 @@ void set_brightness(const uint16_t (&curves)[3][256]);  // of red, green and blu
 void set_viewport(const Viewport&);
 Viewport viewport();
 void set_transform(uint32_t type, const Matrix*);      // of the fixed pipeline; the matrix lies in guest memory
+struct Rows { uint32_t distance; guest::addr first; };     // distance: bytes from a row to the next one
+Rows lock_level(guest::addr texture, uint32_t level);
+void unlock_level(guest::addr texture, uint32_t level);
 bool create_vertex_shader(guest::addr code, guest::addr* shader); // false if it fails; everything lies in guest memory
 bool create_pixel_shader(guest::addr code, guest::addr* shader);
 bool create_vertex_declaration(guest::addr elements, guest::addr* declaration);

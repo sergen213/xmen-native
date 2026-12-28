@@ -58,11 +58,11 @@ void choose_constraints(Hero* h, const PhysicsArray<ContactPoint>* contacts, Con
         }
         c.extra_up = c.friction = c.extra_down = 0;
     }
-    if (!capsule->unknown_fc || !h->unknown_d88) return;
+    if (!capsule->is_casting || !h->passes_phantoms) return;
     for (int32_t i = 0; i < contacts->count; ++i) { // the last one takes the place and is not looked at
         if (contacts->data.get()[i].other->kind != Collidable::Phantom) continue;
         const Constraint& last = input->constraints.get()[--input->count];
-        std::memcpy(&input->constraints.get()[i], &last, offsetof(Constraint, unknown_34));
+        std::memcpy(&input->constraints.get()[i], &last, offsetof(Constraint, unused));
     }
 }
 // Nightcrawler can walk on walls: up is where his head is.
@@ -95,7 +95,7 @@ void choose_constraints_of_nightcrawler(Hero* h, const PhysicsArray<ContactPoint
 // Tells what he touches how hard he comes, and the mover where he touches it.
 void touch(Hero* h, const ContactPoint* contact) {
     const Mover& m = *h->mover;
-    uint32_t* const met = &h->mover->unknown_298;
+    uint32_t* const met = &h->mover->at_wall;
     if (contact->other)
         if (const port::addr entity = original::entity_of(contact->other.get()))
             if (void* const feels = original::dynamic_cast_(guest::ptr<void>(entity), 0, original::kEntityType, original::kFeelsContactsType, 0)) {
@@ -144,7 +144,7 @@ uint32_t make_capsule(Hero* h) {
     made->radius = 1;
     *offset = {};
     frame.next_call(4);
-    port::virtual_call<void>(h, 78, &made->phantom, &h->unknown_cf8, offset, &made->radius);
+    port::virtual_call<void>(h, 78, &made->phantom, &h->capsule_shape, offset, &made->radius);
     frame.next_call(0);
     const Vector* const at = h->position();
     const Vector place = at ? place_of(*at) : Vector{};
@@ -154,9 +154,9 @@ uint32_t make_capsule(Hero* h) {
     settings->velocity = {};
     settings->up = place_of(up());
     settings->phantom = made->phantom;
-    settings->unknown_20 = 1;
-    settings->unknown_24 = 0;
-    settings->unknown_4c = 0.05f;
+    settings->friction = 1;
+    settings->friction_at_rest = 0;
+    settings->keep_distance = 0.05f;
     settings->radius = made->radius;
     settings->most_planes = 16;
     frame.next_call(2);
@@ -181,10 +181,10 @@ void end_capsule(Hero* h) {
     original::remove_phantom(original::physics(), capsule->phantom.get());
     original::ignore_capsule(capsule, guest::to_guest(h) + 0x40);
     guest::ptr<PhysicsObject>(guest::to_guest(capsule))->release();
-    PhysicsObject* const shape = guest::ptr<PhysicsObject>(guest::to_guest(h->unknown_cf8.get()));
+    PhysicsObject* const shape = guest::ptr<PhysicsObject>(guest::to_guest(h->capsule_shape.get()));
     h->body = {};
     shape->release();
-    h->unknown_cf8 = {};
+    h->capsule_shape = {};
 }
 void move_capsule(Hero* h, void* world, const void* step) {
     constexpr uint32_t kFalls = 8, kMoves = 4, kNoPhysics = 4;
@@ -246,12 +246,12 @@ void create(Hero* h) {
     h->transitions = keep(transitions ? load_transitions(transitions, files.transitions) : nullptr);
     h->flags |= 0xf;
     h->animation_done = 0;
-    h->unknown_count = 0;
-    std::memset(h->unknown_cd8, 0, sizeof h->unknown_cd8);
+    h->listed_count = 0;
+    std::memset(h->listed, 0, sizeof h->listed);
     port::virtual_call<void>(h, 82);
     const uint32_t costume = load_model(1, h->costume());
     set_model(h, costume);
-    set_unknown_4122f0(h, unknown_4dfb20(costume));
+    change_model(h, mesh_of_model(costume));
     struct Name { char text[32]; };
     const port::Temporary<Name> name;
     zge::copy_text(name->text, "Player_");
@@ -262,7 +262,7 @@ void create(Hero* h) {
     h->mover = keep(mover ? make_mover(mover, h) : nullptr);
     if (files.used++ < 1) files.loaded = load_file(files.name);
     void* const attacks = zge::operator_new(0x40);
-    h->unknown_4dc = keep(attacks ? make_attack_state(static_cast<uint32_t*>(attacks), h) : nullptr);
+    h->blow_state = keep(attacks ? make_attack_state(static_cast<uint32_t*>(attacks), h) : nullptr);
     h->Hero::reset_attacks();
     std::memset(guest::ptr<void>(guest::to_guest(h->mover.get()) + 0x300), 0, 0x40);
     *index_of_present_hero = index_of(h->who);
@@ -274,8 +274,8 @@ void create(Hero* h) {
     port::virtual_call<void>(h, 83);
     guest::ref<uint8_t>(object + 0xd80) = 0xff;
     void* const root_motion = zge::operator_new(0x90);
-    h->unknown_cd0 = guest::to_guest(root_motion);
-    if (root_motion) for (const uint32_t offset : {0x40u, 0x44u, 0x60u}) guest::ref<uint32_t>(h->unknown_cd0 + offset) = 0;
+    h->root_motion = guest::to_guest(root_motion);
+    if (root_motion) for (const uint32_t offset : {0x40u, 0x44u, 0x60u}) guest::ref<uint32_t>(h->root_motion + offset) = 0;
     guest::ref<uint32_t>(object + 0xd60) = ++guest::ref<uint32_t>(collision_groups() + 0x18);
     port::virtual_call<void>(h, 67);
     port::virtual_call<void>(h, 85);
@@ -339,7 +339,7 @@ Director* play_scene_of_message(Hero* h, const port::addr* arguments) {
     const void* const definition = original::find_director(scene);
     if (!definition) return nullptr;
     Director* const d = new_free_director(definition);
-    d->unknown_3c = 0;
+    d->is_kept = 0;
     Entity* const at = where ? original::scene_object(where) : h;
     if (at) d->model = at->model();
     d->start();
@@ -349,29 +349,29 @@ namespace {
 void shoot_beams(Hero* h, uint32_t name) {         // the objects are a list: each one names the next
     struct Beam {
         uint32_t model;
-        int32_t unknown_04, unknown_08;
-        uint8_t unknown_0c, unknown_0d, unknown_0e, unknown_0f;
-        float unknown_10, unknown_14, unknown_18;
+        int32_t whole_0, whole_4;
+        uint8_t first_flag, second_flag, third_flag, unknown_0f;
+        float number_c, number_10, number_14;
     };
     for (; Entity* const o = name ? original::scene_object(name) : nullptr; ) {
         const auto data = [&] { return port::virtual_call<uint32_t>(o, 11); };
         const port::Temporary<Beam> b;
         b->model = h->model();
-        b->unknown_08 = original::whole_property(data(), 4, 4);
-        b->unknown_04 = original::whole_property(data(), 4, 0);
-        b->unknown_0c = original::flag_property(data(), 2, 8);
-        b->unknown_0d = original::flag_property(data(), 2, 9);
-        b->unknown_0e = original::flag_property(data(), 2, 10);
-        b->unknown_10 = float(original::number_property(data(), 5, 0xc));
-        b->unknown_14 = float(original::number_property(data(), 5, 0x10));
-        b->unknown_18 = float(original::number_property(data(), 5, 0x14));
+        b->whole_4 = original::whole_property(data(), 4, 4);
+        b->whole_0 = original::whole_property(data(), 4, 0);
+        b->first_flag = original::flag_property(data(), 2, 8);
+        b->second_flag = original::flag_property(data(), 2, 9);
+        b->third_flag = original::flag_property(data(), 2, 10);
+        b->number_c = float(original::number_property(data(), 5, 0xc));
+        b->number_10 = float(original::number_property(data(), 5, 0x10));
+        b->number_14 = float(original::number_property(data(), 5, 0x14));
         original::shoot_beam(&*b);
         name = uint32_t(original::whole_property(data(), 4, 0x18));
     }
 }
 }
 uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
-    constexpr uint32_t kDestroy = 0, kUnknown2 = 2, kStep = 0x584a24, kStep2 = 0xf431a44, kBlow = 0x17b87a9, kUnknown32 = 0x17b87cc, kIsHero = 0x17b87cd;
+    constexpr uint32_t kDestroy = 0, kMessage2 = 2, kStep = 0x584a24, kStep2 = 0xf431a44, kBlow = 0x17b87a9, kWantsTargetPlace = 0x17b87cc, kIsHero = 0x17b87cd;
     constexpr uint32_t kStartTracer = 0x3ded1d4, kEndTracer = 0x7a3b074, kSwing = 0x55e4cfb, kFootfall = 0x8eb2e90, kHide = 0xabebc05, kShow = 0xb2987a5;
     constexpr uint32_t kStopAnimation = 0xa3e6495, kScene = 0xb13ccc2, kFallAsleep = 0xbf5d620, kBeams = 0xf4c3c04;
     auto* const step_voice = guest::ptr<Voice>(guest::to_guest(this) + 0xd78);
@@ -379,7 +379,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kDestroy:
         if (step_voice->state & 1) original::move_sound(step_voice, position(), 0, 0);
         return 1;
-    case kUnknown2: port::virtual_call<void>(this, 68); return 1;
+    case kMessage2: port::virtual_call<void>(this, 68); return 1;
     case kStep:
     case kStep2: {
         original::stop_sound(guest::to_guest(step_voice));
@@ -395,7 +395,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
         return original::play_footfall(arguments, position(), 0, surface, sound, step_voice);
     }
     case kBlow: {
-        struct Hit { uint32_t unknown_00; float amount; uint8_t unknown_08[0x28]; Vector direction; };
+        struct Hit { uint32_t unknown_00; float amount; uint8_t whole_4[0x28]; Vector direction; };
         const Hit& hit = guest::ref<Hit>(guest::to_guest(arguments));
         Blow& blow = guest::ref<Blow>(guest::to_guest(mover.get()) + 0x300);
         ++blow.count;
@@ -408,7 +408,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
         port::virtual_call<void>(this, 54, hit.amount);
         return 1;
     }
-    case kUnknown32: port::virtual_call<void>(this, 32, arguments); return 1;
+    case kWantsTargetPlace: port::virtual_call<void>(this, 32, arguments); return 1;
     case kIsHero: guest::ref<uint32_t>(guest::to_guest(arguments)) = 1; return 1;
     case kStartTracer: {
         const uint32_t name = original::name_field(arguments[1], "TracerName"_id), object = original::name_field(arguments[1], 0x57a4a0a);
@@ -427,24 +427,24 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
         return 1;
     case kSwing: {
         const uint32_t number = *original::field(arguments[1], 0x54674, 0), limb = limb_of_event(number);
-        const auto reached = [&] { return unknown_534 >> (limb & 31) & 1; };
+        const auto reached = [&] { return limbs_that_wait >> (limb & 31) & 1; };
         hits[limb].count = 0;
         if (is_start_event(number)) {
-            set_bit(&unknown_538, limb);
-            set_bit(&unknown_534, limb);
+            set_bit(&swinging_limbs, limb);
+            set_bit(&limbs_that_wait, limb);
             return 1;
         }
-        unknown_538 &= ~(1u << (limb & 31));
-        unknown_ccc = reached();
-        if (unknown_ccc) unknown_4dc.get()[6] = 0;
-        unknown_534 &= ~(1u << (limb & 31));
+        swinging_limbs &= ~(1u << (limb & 31));
+        last_swing_missed = reached();
+        if (last_swing_missed) blow_state.get()[6] = 0;
+        limbs_that_wait &= ~(1u << (limb & 31));
         return 1;
     }
     case kHide:
     case kShow: {
         const uint32_t hides = message == kHide;
         original::hide_model(model(), hides);
-        original::unknown_4202e0(model(), hides);
+        original::freeze_figure(model(), hides);
         return 0;
     }
     case kStopAnimation: animation_done |= 2; return 1;
@@ -452,7 +452,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kFallAsleep: {
         const port::Temporary<uint32_t> state;
         *state = guest::to_guest(arguments);
-        original::unknown_402020(model(), &*state);
+        original::time_of(model(), &*state);
         guest::ref<uint32_t>(guest::to_guest(this) + 0x4e8) = 1;
         guest::ref<uint32_t>(guest::to_guest(this) + 0x4ec) = *state;
         return 1;

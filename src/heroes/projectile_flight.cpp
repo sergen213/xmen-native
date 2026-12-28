@@ -61,7 +61,7 @@ ProjectileHit* ProjectileHit::begin() {
 }
 void ProjectileHit::read_ray(const Ray* ray, const RayHits::Hit* h) {
     what = h->what;
-    material = material_number(what.get(), h->hit.unknown_10);
+    material = material_number(what.get(), h->hit.part);
     read_contact_place(&place, ray->from, ray->to, h->hit.distance);
     put(&normal, h->hit.normal);
 }
@@ -73,15 +73,15 @@ void ProjectileHit::read_contact(const ContactPoint* c) {
 }
 void read_ray_hit(HitPlace* to, const Ray* ray, const RayHits::Hit* h) {
     to->what = h->what;
-    to->material = material_number(to->what.get(), h->hit.unknown_10);
+    to->material = material_number(to->what.get(), h->hit.part);
     read_contact_place(&to->place, ray->from, ray->to, h->hit.distance);
-    put(&to->unknown_30, h->hit.normal);
+    put(&to->normal, h->hit.normal);
 }
 void read_contact_hit(HitPlace* to, const ContactPoint* c) {
     to->what = c->other;
     to->material = material_number(to->what.get(), c->part);
     put(&to->place, c->place);
-    put(&to->unknown_30, c->normal);
+    put(&to->normal, c->normal);
 }
 
 // ---- the way ------------------------------------------------------------------------------------------------------------------------
@@ -236,7 +236,7 @@ struct Flight {
 
     void take(const RayHits::Hit& h) {
         struck.found = true;
-        struck.part = h.hit.unknown_10;
+        struck.part = h.hit.part;
         hit->read_ray(ray, &h);
         read_ray_hit(place, ray, &h);
         struck.push = _mm_sub_ps(load(ray->to), load(ray->from));
@@ -281,7 +281,7 @@ struct Flight {
         put(from.get(), p.place);
         const float y = float(x87(part) * p.direction.y), z = float(x87(part) * p.direction.z);
         way->to = {float(x87(part) * p.direction.x + p.place.x), float(x87(y) + p.place.y), float(x87(z) + p.place.z), 0};
-        way->unknown_10[0] = way->unknown_10[1] = 1.1920929e-07f;
+        way->most_overlap = way->start_distance = 1.1920929e-07f;
         contacts->begin();
         port::virtual_call<void>(p.phantom.get(), 12, from.get(), way.get(), contacts.get(), 0u);
         if (contacts->found.count > 0) {
@@ -316,11 +316,11 @@ struct Flight {
         make_attack_info(attack.get());
         attack->severe = float(x87(d->amount) * kSevere);
         d->attack = {guest::to_guest(attack.get())};
-        attack->unknown_0c = 0;
+        attack->set_only_0c = 0;
         attack->impact_sound = {kImpactLight};
         attack->death_sound = {kDeathLight};
-        attack->unknown_10 = kPierces;
-        attack->unknown_4c = p.reaction;
+        attack->set_only_10 = kPierces;
+        attack->attack_name = p.reaction;
         attack->reaction = "Projectile"_id;
         attack->unavoidable = 0;
         const __m128 push = direction_of(struck.push);
@@ -342,9 +342,9 @@ uint32_t ProjectileFlight::fly(Projectile* p, float seconds) {
     if (is_nothing(seconds)) return 1;
     if (p->flags & Projectile::Orphan) {
         p->flags = (p->flags & ~(Projectile::Orphan | Projectile::Explodes)) | Projectile::Done;
-        const uint32_t unknown_material = material_of_kind(0);
+        const uint32_t material = material_of_kind(0);
         frame.next_call(4);
-        return port::virtual_call<uint32_t>(this, 2, p, 0u, &p->place, unknown_material);
+        return port::virtual_call<uint32_t>(this, 2, p, 0u, &p->place, material);
     }
     if (p->flags & Projectile::Done) return !uint8_t(port::virtual_call<uint32_t>(p->scenes->scenes[Scenes::Impact].get(), 18));
     if (seconds > p->left) seconds = p->left;

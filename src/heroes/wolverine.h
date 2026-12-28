@@ -30,7 +30,7 @@ struct Wolverine : Hero {
     uint8_t unknown_f35[3];
     float fury_delay;                              // f38: seconds until fury goes down again
     uint8_t unknown_f3c[0xf68 - 0xf3c];
-    uint32_t unknown_f68, unknown_f6c;
+    uint32_t strikes_now, may_recoil;
     Ptr<PhysicsObject> hit_spheres[3];             // f70: small, medium, large
     uint8_t unknown_f7c[4];
     uint32_t present_sphere;                       // f80: -1: none
@@ -44,7 +44,7 @@ struct Wolverine : Hero {
     float healing_rate;                            // 10a4: per second
     float healable;                                // 10a8: his health closes up to this without the power to heal
     uint8_t has_met, unknown_10ad[3];              // 10ac: bit 0: this blow has touched something
-    uint32_t unknown_10b0;
+    uint32_t swing_hits;
     uint32_t light_hits;                           // 10b4: one after the other
     float since_hit;
     uint32_t blocked_hits;                         // one after the other
@@ -105,7 +105,7 @@ struct Wolverine : Hero {
     void reset_attacks();
     void release_hit_spheres();
     void renew_hit_spheres();
-    bool unknown_64();
+    bool is_being_hit();
     void stop_fury_picture();
 };
 static_assert(offsetof(Wolverine, wounds) == 0xef4 && offsetof(Wolverine, fury) == 0xf30 && offsetof(Wolverine, in_fury) == 0xf34 && offsetof(Wolverine, hit_spheres) == 0xf70);

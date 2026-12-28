@@ -117,7 +117,7 @@ void make_projectile_scenes(ProjectilePool* pool, uint32_t which, uint32_t name)
         s.state = 0;
         Director* const scene = name ? new_free_director(definition) : nullptr;
         s.scenes[which] = {guest::to_guest(scene)};
-        if (scene) scene->unknown_3c = 1;
+        if (scene) scene->is_kept = 1;
     }
 }
 void fill_projectile_pool(Projectile* p) {

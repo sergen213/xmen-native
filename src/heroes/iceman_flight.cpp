@@ -41,7 +41,7 @@ void Iceman::create_effects() {
     body_scene = keep(original::make_free_director(place_for_scene, definition, 1));
     frame.next_call(0);
     body_scene->model = model();
-    body_scene->unknown_3c = 1;
+    body_scene->is_kept = 1;
     frame.next_call(1);
     body_scene->start();
 
@@ -102,7 +102,7 @@ void Iceman::create_effects() {
 void Iceman::feel_walls() {
     const auto* const capsule = port::virtual_call<const Capsule*>(this, 59);
     touched = touches;
-    wall = unknown_1530 = {};
+    wall = velocity_at_wall = {};
     speed_at_wall = 0;
     touches_hard = touches = 0;
     for (int32_t i = 0; i < capsule->contacts.count; ++i) {
@@ -111,7 +111,7 @@ void Iceman::feel_walls() {
         if (c.other->kind != Collidable::Body || !c.other->owner()) continue;
         const port::addr body = c.other->owner();
         if (!original::dynamic_cast_(guest::ptr<void>(original::entity_of(c.other.get())), 0, original::kEntityType, original::type_of(Kind::Destructible), 0)) {
-            touches_hard |= original::unknown_91_of(body) != 0;
+            touches_hard |= original::fixed_flag_of(body) != 0;
             touches_hard |= original::kind_of_motion(body) == original::kFixedMotion;
         }
         set(wall, x87(normal.x) + wall.x, x87(normal.y) + wall.y, x87(normal.z) + wall.z);
@@ -132,7 +132,7 @@ void Iceman::feel_walls() {
         touches_hard = touches = 0;
         return;
     }
-    set(unknown_1530, speed * wall.x, speed * wall.y, speed * wall.z);
+    set(velocity_at_wall, speed * wall.x, speed * wall.y, speed * wall.z);
 }
 
 // ---- the pose of flying ------------------------------------------------------------------------------------------------------------
@@ -291,10 +291,10 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     original::set_mover_state(this, kStarts);
     if (guest::ref<uint32_t>(guest::to_guest(this) + 0x1280)) {
         original::set_mover_state(this, kOnRails);
-        guest::ref<uint32_t>(guest::to_guest(mover.get()) + 0x1b0) = unknown_1504;
+        guest::ref<uint32_t>(guest::to_guest(mover.get()) + 0x1b0) = kept_flight_speed;
     }
     port::virtual_call<void>(own_commands.get(), 45, 0u, 4u, 0u, 0u, 0u, 0u, 0u);
-    unknown_4dc.get()[4] = 0;
+    blow_state.get()[4] = 0;
     if (GameCamera* const view = player->view.get()) view->jump();
     const StackObject<CapsuleSettings> settings;
     original::make_capsule_settings(settings.get());
@@ -303,8 +303,8 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
         original::set_capsule_settings(body.get(), settings.get());
     }
     set_shield(0);
-    *original::unknown_8dde7c = 0;
-    guest::ref<uint8_t>(original::unknown_8dde7c.at + 4) = 1;
+    *original::set_only_8dde7c = 0;
+    guest::ref<uint8_t>(original::set_only_8dde7c.at + 4) = 1;
     speed_clock = unscored = since_hurt = 0;
     healing_shown = 0;
     shown_speed = 0;
@@ -342,7 +342,7 @@ uint32_t Iceman::take_damage(Damage* damage, float* taken) {
     } else last_push = {};
     Director* const scene = new_free_director(original::find_director("Iceman_LoseHealth"_id));
     scene->model = model();
-    scene->unknown_3c = 0;
+    scene->is_kept = 0;
     scene->start();
     if (health.current() <= 0) {
         command(0, Commands::kDying, damage->kind == kFire ? 0 : 1);

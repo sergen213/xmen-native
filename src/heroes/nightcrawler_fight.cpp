@@ -12,14 +12,14 @@ constexpr uint32_t kLimbPlace = 0x50, kFrom = 0x80, kWay = 0xd0; // in the frame
 void Nightcrawler::fight(float seconds) {
     constexpr uint32_t kNoLimb = 9999;
     const Frame frame = Frame::aligned(0x350);
-    uint32_t limbs = unknown_538;
+    uint32_t limbs = swinging_limbs;
     frame.next_call(0);
     const uint32_t my_model = model();
     frame.next_call(1);
     const uint32_t bones = original::skeleton(my_model);
     for (uint32_t i = 0; i < 7; ++i)
         if (!(limbs >> i & 1)) swings[i].valid = 0;
-    uint8_t* const sphere = unknown_f6c.get();
+    uint8_t* const sphere = punch_sphere.get();
     void* const world = original::physics();
     frame.next_call(1);
     original::add_phantom(world, sphere);
@@ -37,7 +37,7 @@ void Nightcrawler::fight(float seconds) {
         *moved = {name, keep<const Vector>(place)};
         frame.next_call(1);
         original::move_limb(guest::ptr<uint8_t>(guest::to_guest(this) + 0x30), moved);
-        way->unknown_10[0] = way->unknown_10[1] = 1.1920929e-07f;
+        way->most_overlap = way->start_distance = 1.1920929e-07f;
         way->to = {place->x, place->y, place->z, 0};
         frame.inside(1, [&] { read_front(front); });
         Swing& swing = swings[limb];
@@ -77,7 +77,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
         for (uint32_t i = 0; i < std::size(hits); ++i) add_hit(i, guest::to_guest(who));
     };
     if (auto* const thing = static_cast<Destructible*>(cast(who, original::type_of(Kind::Destructible)))) {
-        unknown_534 &= bit;
+        limbs_that_wait &= bit;
         const x87 x = x87(p.x) - limb_place->x, y = x87(p.y) - limb_place->y, z = x87(p.z) - limb_place->z;
         if (!(zge::square_root(x * x + z * z + y * y) < kReach)) return;
         add_everywhere();
@@ -114,7 +114,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
     frame.next_call(0);
     if (!target || !target->active()) return;
     if (fighter && guest::ref<uint32_t>(guest::to_guest(fighter) + 0x514)) return;
-    unknown_534 &= bit;
+    limbs_that_wait &= bit;
     add_everywhere();
     Vector* const place = frame.local<Vector>(0xb0);
     *place = {p.x, p.y, p.z, 0};
@@ -156,8 +156,8 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
     if (!fighter) frame.inside(3, [&] { combo->hurt_thing(who, place, push); });
     else {
         frame.inside(3, [&] { combo->hurt_fighter(fighter, place, push); });
-        if (!guest::ref<uint32_t>(guest::to_guest(fighter->unknown_4d0.get()) + 0x85c)) sound(0);
+        if (!guest::ref<uint32_t>(guest::to_guest(fighter->definition.get()) + 0x85c)) sound(0);
     }
-    combo->flags |= MeleeCombo::Unknown8;
+    combo->flags |= MeleeCombo::HasHit;
 }
 } // namespace xmn::heroes
