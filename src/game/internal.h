@@ -12,7 +12,7 @@ namespace xmn::game {
 namespace at {
 inline constexpr guest::addr state = 0x8bdd3c, state_table = 0x822e30, state_time = 0x8bdd60, level = 0x8bd9fc, character = 0x8bda00;
 inline constexpr guest::addr window_width = 0x838578, window_height = 0x83857c;
-inline constexpr guest::addr camera = 0x8bdd48, interface = 0x4aaf3ac, wide_layout = 0x85cdb0, one = 0x800944;
+inline constexpr guest::addr camera = 0x8bdd48, interface = 0x4aaf3ac, wide_layout = 0x85cdb0;
 } // namespace at
 template <class T> T& global(guest::addr a) { return guest::ref<T>(a); }
 
@@ -47,7 +47,6 @@ const Options& options();                         // as of the last pass of the 
 
 // Each part adds its changes to the plan and may be called once per pass, step or picture.
 void plan_loop(Plan&);
-void plan_view(Plan&);
 void plan_menus(Plan&);
 void films_update();                              // in interface_update()
 void plan_state(Plan&);

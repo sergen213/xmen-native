@@ -23,7 +23,7 @@ constexpr Slot kSlots[] = { // IDirect3DDevice9
     {87, 1, "SetVertexDeclaration"}, {89, 1, "SetFVF"}, {92, 1, "SetVertexShader"}, {94, 3, "SetVertexShaderConstantF"}, {96, 3, "SetVertexShaderConstantI"}, {98, 3, "SetVertexShaderConstantB"},
     {100, 4, "SetStreamSource"}, {104, 1, "SetIndices"}, {107, 1, "SetPixelShader"}, {109, 3, "SetPixelShaderConstantF"}, {111, 3, "SetPixelShaderConstantI"}, {113, 3, "SetPixelShaderConstantB"},
     {26, 6, "CreateVertexBuffer"}, {27, 6, "CreateIndexBuffer"}, {86, 2, "CreateVertexDeclaration"}, {91, 2, "CreateVertexShader"}, {106, 2, "CreatePixelShader"},
-    {37, 2, "SetRenderTarget"}, {39, 1, "SetDepthStencilSurface"}, {75, 1, "SetScissorRect"},
+    {34, 5, "StretchRect"}, {37, 2, "SetRenderTarget"}, {39, 1, "SetDepthStencilSurface"}, {75, 1, "SetScissorRect"},
     {48, 1, "GetViewport"}, {38, 2, "GetRenderTarget"}, {40, 1, "GetDepthStencilSurface"}, // answers: of the calls so far, or of the device
     // IDirect3DVertexBuffer9 and IDirect3DIndexBuffer9 begin alike
     {1, 0, "Buffer.AddRef", Of::Buffer}, {2, 0, "Buffer.Release", Of::Buffer}, {11, 4, "Buffer.Lock", Of::Buffer}, {12, 0, "Buffer.Unlock", Of::Buffer},
@@ -89,6 +89,7 @@ uint32_t declaration_bytes(addr elements) {                // up to the one with
 template <class F> void each_pointer(uint32_t slot, const uint32_t* a, F f) {
     switch (slot) {
     case 21: f(2, 3 * 256 * 2); break;
+    case 34: f(1, 16); f(3, 16); break;                    // the rectangles, when there are any
     case 43: f(1, a[0] * 16); break;
     case 44: f(1, 64); break;
     case 47: f(0, 24); break;

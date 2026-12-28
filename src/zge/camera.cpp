@@ -80,13 +80,13 @@ Camera* create_camera(uint32_t kind, SceneObject* object, uint32_t target) {
         c->target = target;
         c->flags &= ~0x78u;
     } else if (kind == Camera::Main) c->flags &= ~0x18u;
-    original::create_views(c);
+    init_camera_views(c);
     return c;
 }
 int release_camera(SceneObject* o) {
     Camera* const c = camera_of(o);
     if (c->kind == Camera::World) --ref<int32_t>(original::kWorldCameras);
-    original::release_views(c);
+    release_camera_pictures(c);
     give_back(cameras(), c);
     return 1;
 }
@@ -131,7 +131,7 @@ int draw_frame() {
     auto& drawing = ref<Ptr<Camera>>(original::kDrawingCamera);
     drawing = ptr_to(c);
     ref<uint32_t>(original::kLookIndex) = c != ref<Ptr<Camera>>(original::kCurrentCamera).get();
-    original::draw_camera(c);
+    begin_camera_picture(c);
     for (const uint32_t list : {FrameList::Drawn, FrameList::BeforeOverlay, FrameList::Overlay}) run_frame_list(list);
     if (main.get() != drawing.get()) original::draw_overlay(); // one of the calls has switched to another camera
     device::end_scene();
