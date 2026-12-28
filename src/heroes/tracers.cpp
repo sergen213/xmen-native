@@ -2,6 +2,7 @@
 #include "heroes/geometry.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
+#include "zge/shapes.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -284,7 +285,7 @@ void Tracer::draw() {
     const auto draw_from = [&](uint32_t first, uint32_t count) {
         const StackObject<CornerStrip> strip;
         *strip = {material, keep(&list[first]), count};
-        draw_strips(2, strip.get(), 1, 0);
+        zge::draw_strips(nullptr, 1, zge::Blended, reinterpret_cast<zge::StripShape*>(strip.get()));
     };
     uint32_t first = 0;
     x87 along = 0;

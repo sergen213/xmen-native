@@ -697,7 +697,6 @@ inline constexpr Global<MarkerTriangle> marker_triangle{0x8d1110};
 inline constexpr Global<ScreenPoint[3]> marker_corners{0x8d10b0};
 inline constexpr auto angle_of_camera = plain<uint32_t(uint32_t)>(0x40eda0);
 inline constexpr auto place_on_screen = plain<void(uint32_t camera, const Vector*, Vector* to, uint32_t)>(0x45de30);
-inline constexpr auto draw_triangles = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b430);
 // Small effects
 inline constexpr Global<PhysicsArray<Ptr<PictureFade>>> picture_fades{0x82d990};
 inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> all_beams{0x82d950};
@@ -823,7 +822,6 @@ inline constexpr Global<Vector> usual_light{0x82da20};
 inline constexpr Global<Ptr<SilverSamurai>> silver_samurai{0x8d5a48};
 inline constexpr Global<PhysicsArray<Ptr<SamuraiTeleport>>> samurai_teleports{0x82da34};
 inline constexpr Global<PhysicsArray<uint32_t>> cleared_with_tracers{0x82da68};
-inline constexpr auto draw_strips = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b450);
 inline constexpr auto allocate_block = plain<void*(uint32_t)>(0x4096e0);
 inline constexpr auto free_block_of = plain<void(void*, uint32_t)>(0x405ca0);
 inline constexpr auto find_child = plain<uint32_t(uint32_t, uint32_t)>(0x40db80);
