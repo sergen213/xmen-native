@@ -142,6 +142,7 @@ addr hook(addr function, const char* name, Handler, uint32_t arg_bytes, uint32_t
 // as the handler left them. c.args[0] is the word at the top of the stack: at a function entry the return address, with the
 // first argument in c.args[1].
 addr hook_before(addr where, const char* name, Handler, uint32_t prologue_bytes);
+void hook_stack_fill();                                 // test option XMN_STACK_FILL_AT, after all other changes of the code
 
 // Starts the main module's entry point (after the DLLs' DllMain) on a new guest thread and returns at once.
 bool start_main(const Module&, uint32_t stack_bytes, std::string& error);

@@ -92,6 +92,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
         for (const auto table : tables) port::install(table, port::mode_from_environment());
     havok::install();
     zge::hook_heap_fill();
+    guest::hook_stack_fill();
     port::coverage_begin();
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
     if (o.lockstep) win32::set_manual_clock(true);

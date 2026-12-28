@@ -130,3 +130,9 @@ Unused memory differs between runs: `XMN_HEAP_FILL=ff`, `00` or `41` fills new b
 That is the C library's heap. `XMN_ENGINE_HEAP_FILL=xx` does the same for the engine's heap (0x9b4df0) and for everything that hands out its
 memory again: the pools, the pools of classes, the menus' memory. It works in the original's code too (`XMN_PORT=original`); the original reads
 some of this memory before it sets it, so the course of a mission may then change.
+
+`XMN_STACK_FILL=xx` does it for the free stack of the program, below every call from our side into original code. With
+`XMN_STACK_FILL_AT=address:length,...` it happens at the entry of these functions instead (length: whole instructions of at least 5 bytes
+without relative addresses; not for a rewritten function): two runs of the original with different values differ exactly if something
+below such a function reads a word of its frame that nothing set. `XMN_STACK_FILL_BYTES=m:n` fills only from m to n bytes below (default
+0:16384), to find the word.
