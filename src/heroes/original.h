@@ -149,7 +149,6 @@ inline constexpr addr kAddDrone = 0x56a0b0, kListenToMobSpawn = 0x56a070, kIgnor
 inline constexpr addr kDroneTrackerTable = 0x7c1b30, kDroneTrackerEntityTable = 0x7c1b24, kEntityListenerTable = 0x7b9848;
 inline constexpr auto add_entity_listener = method<void(Entity*, addr)>(0x4139b0), remove_entity_listener = method<void(Entity*, addr)>(0x413a10);
 inline constexpr auto bone_place = method<const Vector*(Fighter*, uint32_t)>(0x4ef5d0);
-inline constexpr auto speak = plain<void(Fighter*, uint32_t, const Vector*, uint32_t, float, uint32_t, uint32_t)>(0x60b850);
 inline constexpr addr kObjectives = 0x8cad90;
 inline constexpr auto find_objective = method<Objective*(void*, uint32_t)>(0x500cd0);
 
@@ -353,7 +352,8 @@ inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
 inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
 inline constexpr auto make_back_camera = method<CameraBehaviour*(void*, GameCamera*, Hero*)>(0x5c6cd0);
 inline constexpr auto is_on_screen = plain<uint32_t(const Vector*)>(0x4e11f0);
-inline constexpr auto line_of_group = plain<uint32_t(uint32_t)>(0x606cb0);
+struct DamageCry { uint32_t line; addr text; };          // "lightDamage", "mediumDamage", "heavyDamage"
+inline const DamageCry* damage_cries() { return guest::ptr<const DamageCry>(0x7d0038); }
 inline constexpr auto playing_length = plain<zge::x87(uint32_t)>(0x403290);
 inline constexpr auto rotate_about_x = plain<void(Matrix*, const Matrix*, int32_t)>(0x40feb0), rotate_about_y = plain<void(Matrix*, const Matrix*, int32_t)>(0x410000);
 inline constexpr auto end_finishing_scene = method<void(Iceman*)>(0x5d0500);

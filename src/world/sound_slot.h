@@ -79,6 +79,9 @@ struct Speech {                                            // what somebody says
     static void begin(Speech*, uint32_t speaker, float lasts);
     static void end(Speech*);
     static void say(Speech*, uint32_t name, const Vec* where, const Vec* velocity, uint32_t choice); // not while another variant is heard
+    // Somebody says something: with the speech of `slot` if he has one, else with the one by which he speaks already, else with a free one.
+    // The slot that says it; 0: nobody was free.
+    static VoiceSlot* speak(uint32_t speaker, uint32_t name, const Vec* where, const Vec* velocity, float lasts, uint32_t choice, VoiceSlot* slot);
 };
 static_assert(sizeof(Speech) == 0x20 && offsetof(Speech, slot) == 0x18);
 void create_speeches();

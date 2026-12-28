@@ -203,8 +203,9 @@ uint32_t IcemanCommands::play_with_way(uint32_t name) {
     hero->reset_weights();
     return animation;
 }
-void IcemanCommands::cry(uint32_t voice, uint32_t group) {
-    const uint32_t line = group == ~0u ? 0 : line_of_group(group);
+uint32_t damage_cry_line(uint32_t severity) { return original::damage_cries()[severity].line; }
+void IcemanCommands::cry(uint32_t voice, uint32_t severity) {
+    const uint32_t line = severity == ~0u ? 0 : damage_cry_line(severity);
     play_voice(guest::ptr<Voice>(guest::to_guest(hero.get()) + voice), guest::to_guest(hero->position()), 0, line, 1);
 }
 

@@ -5,7 +5,14 @@
 
 namespace xmn::zge { struct XmlDocument; }
 namespace xmn::world {
-struct SoundWithEffect { NamedSound sound; uint32_t effect; };
+struct SoundWithEffect {
+    NamedSound sound;
+    uint32_t effect;
+    static SoundWithEffect* construct(SoundWithEffect*);                              // no sound, no effect
+    static SoundWithEffect* assign(SoundWithEffect*, const SoundWithEffect*);
+    static SoundWithEffect* construct_attack(SoundWithEffect*);                       // the three of an attack
+    static SoundWithEffect* assign_attack(SoundWithEffect*, const SoundWithEffect*);
+};
 struct MatrixElement {
     enum Kind : uint8_t { None, Sound, WithEffect, Attack };         // Attack: three of them
     enum Of : uint8_t { Hit, Blocked, Missed };
