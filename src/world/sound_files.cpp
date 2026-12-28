@@ -1,3 +1,5 @@
+#include "sounds/stream_voices.h"
+#include "sounds/banks.h"
 #include "world/sound_files.h"
 #include "world/loaders.h"
 #include "world/sound_program.h"
@@ -21,7 +23,7 @@ void leave_ring(SoundFile* f) {
 }
 void visit_playing(addr visit, uint32_t argument) {
     for (addr at = first(); at != head(); at = guest::ref<addr>(at))
-        if (const uint16_t cue = file_at(at).cue; cue != SoundFile::kNone) old::visit_voices_of_cue(cue, visit, argument);
+        if (const uint16_t cue = file_at(at).cue; cue != SoundFile::kNone) xmn::sounds::visit_voices(cue, visit, argument);
 }
 }
 void start_sound_files() { old::sound_files() = {to_ptr(&old::sound_files()), to_ptr(&old::sound_files())}; }
@@ -49,7 +51,7 @@ void close_sound_files() {
     while (first() != head()) {
         SoundFile* const f = &file_at(first());
         if (!f->opened_by) {
-            old::close_bank(f->bank);
+            xmn::sounds::close_bank(f->bank);
             if (f->cue != SoundFile::kNone) old::on_cue_change(f->cue, 0, nullptr);
         }
         f->opened_by = 0;
@@ -85,7 +87,7 @@ uint8_t SoundFile::open_bank(SoundFile* f, const char* path, uint32_t with_sampl
         port::Temporary<int32_t> there;
         if (zge::exists(spoken->text, &*there) == 1 && *there) zge::copy_text(chosen->text, spoken->text);
     }
-    const int result = old::open_bank(chosen->text, with_samples, f);
+    const int result = xmn::sounds::open_bank(chosen->text, with_samples, reinterpret_cast<uint16_t*>(f));
     if (result == 1 || result == 2) return 0;
     f->flags &= ~Streams;
     f->name = hash_of_file_name(chosen->text);
@@ -143,18 +145,18 @@ void stop_files(uint32_t at_once, uint32_t fades, uint32_t ending_too) { visit_p
 
 // ---- called by the library
 void show_subtitle_of_cue(uint32_t cue, uint32_t, const SoundFile* f, uint32_t time) {
-    if (f) say_subtitle(old::name_in_bank(old::number_in_bank(cue), f->bank), time);
+    if (f) say_subtitle(xmn::sounds::name_of_sample(old::number_in_bank(cue), f->bank), time);
 }
 int resume_voice(uint32_t voice, uint32_t keep) {
     enum State : uint32_t { Ended = 1, Held, Plays };
-    old::set_voice_state(voice, keep ? Held : old::voice_has_ended(voice) ? Ended : Plays);
+    xmn::sounds::set_stream_state(voice, keep ? Held : xmn::sounds::stream_stays(voice) ? Ended : Plays);
     return 1;
 }
 int stop_voice(uint32_t voice, uint32_t flags) {
     constexpr float kFade = 4;
-    if (old::voice_has_ended(voice) || (!(flags & EndingToo) && old::voice_is_stopping(voice))) return 1;
-    if (flags & Fades) old::fade_voice_out(voice, flags & AtOnce ? 0 : kFade);
-    else if (flags & AtOnce) old::stop_voice(voice);
+    if (xmn::sounds::stream_stays(voice) || (!(flags & EndingToo) && xmn::sounds::ends_with_scene(voice))) return 1;
+    if (flags & Fades) xmn::sounds::stop_stream_in(voice, flags & AtOnce ? 0 : kFade);
+    else if (flags & AtOnce) xmn::sounds::stop_stream(voice);
     return 1;
 }
 } // namespace xmn::world

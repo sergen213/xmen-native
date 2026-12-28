@@ -1,4 +1,5 @@
 #include "zge/textures.h"
+#include "zge/texture_stores.h"
 #include "zge/callback.h"
 #include "zge/math.h"
 #include "zge/device.h"
@@ -51,7 +52,7 @@ int start_texture_files() {
 int end_textures() {
     if (!ref<uint32_t>(original::kTexturesStarted)) return 1;
     if (ref<uint32_t>(original::kTextureFilesStarted)) {
-        original::release_texture_stores();
+        release_texture_stores();
         ref<uint32_t>(original::kTextureFilesStarted) = 0;
     }
     if (!end_images()) return 0;
@@ -381,4 +382,19 @@ int read_xbox_texture(ChunkReader* reader, port::Ptr<Texture>* texture) {
     original::c_free(header);
     return 1;
 }
+
+int read_picture_chunk(ChunkReader* reader, Texture* t, uint32_t format) {
+    const uint32_t bytes = reader->level->child_bytes;
+    Heap& heap = engine_heap();
+    void* const data = bytes ? heap.allocate_high(16, bytes) : nullptr;
+    reader->read_all(data);
+    Image* const image = create_image();
+    read_image(image, data, format);
+    fill_texture(t, image);
+    release_image(image);
+    heap.release(data);
+    return 1;
+}
+int read_bmp_chunk(ChunkReader* reader, port::Ptr<Texture>* texture) { return read_picture_chunk(reader, texture->get(), 1); }
+int read_zmp_chunk(ChunkReader* reader, port::Ptr<Texture>* texture) { return read_picture_chunk(reader, texture->get(), 3); }
 } // namespace xmn::zge

@@ -1,3 +1,4 @@
+#include "world/sound_play.h"
 #include "world/sound_slot.h"
 #include "world/sound_sets.h"
 #include "world/original.h"
@@ -9,7 +10,7 @@ namespace old = original;
 using Xml = const zge::XmlDocument*;
 void construct(SoundName& s) { xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(&s)), 0); }
 void destruct(SoundName& s) { xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(&s))); }
-void copy(SoundName& to, const SoundName& from) { old::set_sound(guest::to_guest(&to), &from); }
+void copy(SoundName& to, const SoundName& from) { xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(guest::to_guest(&to)), reinterpret_cast<const world::NamedSound*>(&from)); }
 void inherit(SoundName& to, const SoundName& from) { if (from.is_set() && !to.is_set()) copy(to, from); }
 void read(Xml xml, const char* name, SoundName& to, const char* prefix) { old::read_sound(xml, name, 0, &to, prefix); }
 void read(Xml xml, const char* name, float& value, const char* prefix) { value = old::read_sound_number(xml, name, value, prefix); }
@@ -19,7 +20,7 @@ void construct_five(SoundSet* s) {
     for (SoundName* const sound : sounds_of(s)) construct(*sound);
 }
 void construct_cries(Cries* c, const char* name, const char* kind, addr table) {
-    old::construct_cries(c, name, kind);
+    xmn::world::construct_cries(c, name, kind);
     c->table = table;
 }
 void destruct_cries(Cries* c) {
@@ -161,7 +162,7 @@ uint8_t AISoundSet::read(AISoundSet* s, Xml xml, const char* prefix) {
 void AISoundSet::inherit(AISoundSet* s, const AISoundSet* from) {
     SoundSet::inherit(s, from);
     CollisionSounds::inherit(&s->collisions, &from->collisions);
-    old::inherit_cries(&s->cries, &from->cries);
+    xmn::world::inherit_cries(&s->cries, &from->cries);
 }
 
 MobileSoundSet* MobileSoundSet::construct(MobileSoundSet* s, const char* name, const char* kind) {

@@ -1,3 +1,9 @@
+#include "sounds/banks.h"
+#include "sounds/stream_voices.h"
+#include "sounds/streams.h"
+#include "sounds/voices.h"
+#include "sounds/sequences.h"
+#include "sounds/channels.h"
 #include "world/sound_program.h"
 #include "world/loaders.h"
 #include "world/music.h"
@@ -99,7 +105,7 @@ void set_level_of_buses(Ptr<Bus>* buses, int32_t count, float level, const void*
     if (changed && *hear) {
         if (!NamedSound::is_same(guest::ptr<NamedSound>(old::kAuditionSound), static_cast<const NamedSound*>(audition))) xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(old::kAuditionSlot));
         old::audition_time() = old::sound_time() + x87(kDelay);
-        old::set_sound(old::kAuditionSound, audition);
+        xmn::world::NamedSound::assign(guest::ptr<world::NamedSound>(old::kAuditionSound), static_cast<const world::NamedSound*>(audition));
         old::audition_volume() = level;
     }
     *hear = 0;
@@ -110,7 +116,7 @@ uint8_t BusScope::read(BusScope* s, zge::XmlDocument* xml, void*, void*) {
     xml->attribute(&*name, "name");
     if (name->length) s->names.get()[(*s->count)++] = zge::name_hash(0, name->text.get());
     xml->attribute(&*sound, "auditionSound");
-    if (sound->length) old::name_sound_by_text(guest::ptr(s->audition), sound->text.get(), 0, 1);
+    if (sound->length) xmn::world::NamedSound::set_by_text(static_cast<world::NamedSound*>(guest::ptr(s->audition)), sound->text.get(), 0, 1);
     return 1;
 }
 
@@ -142,7 +148,7 @@ void end_fade_of_menu_sounds() {
     b->fade_from = old::level_during_fade(&b->fade_from);
     b->fade_to = 1;
     b->fade_seconds = b->fade_time = 0;
-    old::update_buses(0.00999999978f);
+    xmn::sounds::update_buses(0.00999999978f);
 }
 uint8_t play_accept() {
     end_fade_of_menu_sounds();
@@ -154,7 +160,7 @@ void start_ears() {
     zge::Link& all = old::all_ears();
     all.next = all.previous = to_ptr(&all);
     old::phase_of_ears() = old::steps_of_ears() = 0;
-    old::doppler_before_jump() = old::doppler_factor();
+    old::doppler_before_jump() = xmn::sounds::doppler_factor();
     old::ears_fade_effects() = 0;
 }
 static Ptr<Ears>& ears_at(uint8_t pad) { return guest::ref<Ptr<Ears>>(0x8d9c70 + pad * 4u); }
@@ -185,8 +191,8 @@ uint8_t start_sounds() {
     struct Settings { uint32_t words[3]; };
     Local<Settings> settings;
     *settings = {};
-    if (!old::open_sound_library(&*settings) && !old::start_mixer() && !old::start_voices()) {
-        old::start_banks();
+    if (!xmn::sounds::open_sound_library(reinterpret_cast<guest::addr*>(&*settings)) && !xmn::sounds::start_mixer() && !xmn::sounds::start_voices()) {
+        xmn::sounds::open_streams();
         old::has_sound_library() = 1;
     }
     start_sound_files();
@@ -199,10 +205,10 @@ uint8_t start_sounds() {
 void end_sound_program() {
     forget_task_names();
     end_ears();
-    old::end_banks();
-    old::end_voices();
-    old::end_mixer();
-    old::close_sound_library();
+    xmn::sounds::close_streams();
+    xmn::sounds::end_voices();
+    xmn::sounds::end_mixer();
+    xmn::sounds::close_sound_library();
 }
 void load_sounds_of_mode() {
     create_sound_memory();
@@ -216,7 +222,7 @@ void load_sounds_of_mode() {
     create_event_sounds();
     create_music();
     create_ending_sounds();
-    if (old::has_sound_library()) old::set_voice_memory(old::kAllocateVoice, old::kReleaseVoice);
+    if (old::has_sound_library()) xmn::sounds::start_stream_voices(old::kAllocateVoice, old::kReleaseVoice);
     auto* const all = guest::ptr<zge::XmlScope>(allocate_scope(sizeof(zge::XmlScope)));
     if (all) add_scope(all, zge::name_hash(0, "SOUNDS"), old::kSoundsScopeTable);
     old::sounds_scope() = to_ptr(all);
@@ -244,7 +250,7 @@ void finish_sounds_of_mode() {
     finish_props();
     delete_object(old::sounds_scope());
     for (int i = 0; i < kGroups; ++i) delete_object(set_of(Group(i)).scope);
-    old::connect_buses();
+    xmn::sounds::connect_buses();
     for (int i = 0; i < kGroups; ++i) {
         BusSet& set = set_of(Group(i));
         set.count = find_buses(buses_of(Group(i)), guest::ptr<uint32_t>(kPlaces[i].names), set.name_count);
@@ -253,7 +259,7 @@ void finish_sounds_of_mode() {
     old::name_sound(guest::ptr(old::kAcceptSound), kAccept, 0, 1);
     old::name_sound(guest::ptr(old::kBackSound), kBack, 0, 1);
     old::name_sound(guest::ptr(old::kThirdSound), kThird, 0, 1);
-    old::update_buses(0.00100000005f);
+    xmn::sounds::update_buses(0.00100000005f);
     const Bus* const movie = buses_of(MovieBus)->get();
     old::movie_level() = movie ? guest::ref<float>(guest::to_guest(movie) + 4) : 1;
 }
@@ -271,14 +277,14 @@ void forget_sounds_of_mode() {
     forget_speeches();
     forget_matrices();
     if (old::has_sound_library()) {
-        old::forget_voice_memory();
-        old::stop_all_voices(1);
-        old::end_mixer();
-        old::end_banks();
-        old::start_banks();
-        old::reset_sound_library();
+        xmn::sounds::end_stream_voices();
+        xmn::sounds::stop_all_voices(1);
+        xmn::sounds::end_mixer();
+        xmn::sounds::close_streams();
+        xmn::sounds::open_streams();
+        xmn::sounds::reset_sound_library();
     }
-    old::forget_buses();
+    xmn::sounds::forget_buses();
     close_sound_files();
     end_sound_memory();
     for (const Group g : {MusicBuses, VoiceBuses, EffectBuses, GameBuses, SpeechBuses, SceneSpeechBuses}) {
@@ -299,19 +305,19 @@ void update_sounds(float dt) {
     }
     if (old::sound_time() >= old::audition_time()) {
         if (!audition_plays()) old::play_in_slot(old::kAuditionSlot, old::kAuditionSound, nullptr, 0, 0, 0, 1, -1);
-        old::set_slot_volume(old::kAuditionSlot, old::audition_volume());
+        xmn::world::VoiceSlot::set_volume(guest::ptr<world::VoiceSlot>(old::kAuditionSlot), old::audition_volume());
         old::audition_time() = kNever;
     }
-    if (audition_plays()) old::set_slot_volume(old::kAuditionSlot, old::audition_volume());
+    if (audition_plays()) xmn::world::VoiceSlot::set_volume(guest::ptr<world::VoiceSlot>(old::kAuditionSlot), old::audition_volume());
     const bool in_level = !old::program_mode();
     if (in_level) update_all_ears(dt);
     if (old::sound_is_active() || !in_level) {
-        old::update_buses(dt);
-        old::update_voices(dt);
-        old::update_cues(dt);
-        old::update_banks();
-        old::update_mixer();
-        old::update_sound_library();
+        xmn::sounds::update_buses(dt);
+        xmn::sounds::update_voices(dt);
+        xmn::sounds::update_stream_voices(dt);
+        xmn::sounds::update_streams();
+        xmn::sounds::update_mixer();
+        xmn::sounds::update_sound_library();
         update_attached_sources();
         update_sources(dt);
         update_speeches(dt);

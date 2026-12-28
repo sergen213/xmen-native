@@ -1,3 +1,5 @@
+#include "zge/animation_player.h"
+#include "zge/animation.h"
 #include "zge/library_math.h"
 #include "world/root_motion.h"
 #include "world/game_state.h"
@@ -35,7 +37,7 @@ void RootMotion::begin(MovingHero* hero, addr animation, RootMotion* r) {
     r->in_real_time = 1;
 }
 void RootMotion::step(addr model, uint32_t, uint32_t run, float time, RootMotion* r) {
-    if (run != old::last_run(model)) return;
+    if (run != xmn::zge::last_run(guest::ptr<zge::SceneObject>(model))) return;
     old::start_of_animation(model, &r->start);
     const auto now = [&] { return float(x87(time) - r->start); };
     if (time < r->time) {                                  // it begins again
@@ -43,13 +45,13 @@ void RootMotion::step(addr model, uint32_t, uint32_t run, float time, RootMotion
             r->turn = {0, 0, 0, 1};
             r->place = {};
         } else {
-            if (r->turns) old::sample_turn(r, 0, &r->turn);
-            if (r->places) old::sample_place(r, 0, &r->place);
+            if (r->turns) xmn::zge::sample_turn(reinterpret_cast<zge::BoneTracks*>(r), 0, reinterpret_cast<zge::Quaternion*>(&r->turn));
+            if (r->places) xmn::zge::sample_place(reinterpret_cast<zge::BoneTracks*>(r), 0, reinterpret_cast<zge::Vector*>(&r->place));
         }
     }
     Local<Vec> sample;
     if (r->turns) {
-        old::sample_turn(r, now(), &*sample);
+        xmn::zge::sample_turn(reinterpret_cast<zge::BoneTracks*>(r), now(), reinterpret_cast<zge::Quaternion*>(&*sample));
         if (r->turn_is_there) {
             Local<Vec> before, change, axes;
             xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*before), reinterpret_cast<const zge::Quaternion*>(&r->turn));
@@ -61,13 +63,13 @@ void RootMotion::step(addr model, uint32_t, uint32_t run, float time, RootMotion
         }
     }
     if (r->places) {
-        old::sample_place(r, now(), &*sample);
+        xmn::zge::sample_place(reinterpret_cast<zge::BoneTracks*>(r), now(), reinterpret_cast<zge::Vector*>(&*sample));
         if (r->place_is_there) {
             Vec& way = r->way;
             copy_three(way, between(r->place, *sample));
             copy_three(r->place, *sample);
             if (r->turns) {
-                old::sample_turn(r, now(), &*sample);
+                xmn::zge::sample_turn(reinterpret_cast<zge::BoneTracks*>(r), now(), reinterpret_cast<zge::Quaternion*>(&*sample));
                 if (r->turn_is_there) {
                     xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*sample), reinterpret_cast<const zge::Quaternion*>(&*sample));
                     old::rotate_by(&way, &*sample, &way);

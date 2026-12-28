@@ -1,3 +1,12 @@
+#include "zge/director.h"
+#include "zge/frame.h"
+#include "zge/scene_effects.h"
+#include "zge/animation_script.h"
+#include "zge/animation_player.h"
+#include "zge/memory.h"
+#include "zge/engine.h"
+#include "zge/renderer.h"
+#include "zge/draw_list.h"
 #include "zge/loading_picture.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
@@ -30,9 +39,9 @@ void end_what_a_mode_leaves() {
         reset_subtitles();
     }
     old::end_all_scenes();
-    old::release_all_thrown();
-    old::forget_scene();
-    old::release_class_pools();
+    xmn::zge::release_all_thrown();
+    xmn::zge::forget_scene();
+    xmn::zge::release_class_pools();
 }
 bool end_mode() {                                          // false: there was nothing to end
     if (mode() == Mode::None) return false;
@@ -71,7 +80,7 @@ void end_reading(uint32_t mode) {
     reinterpret_cast<uint8_t*>(ears_of_pad(0))[0x29] |= 2;
 }
 void change_mode(uint32_t to) {
-    if (end_mode()) old::end_draw_heap();
+    if (end_mode()) xmn::zge::end_draw_heap();
     Mode& m = old::program_modes()[to];
     old::program_mode() = int32_t(to);
     m.next = Mode::None;
@@ -134,8 +143,8 @@ int step_first_picture(float dt) {
     const x87 now = dt + x87(time);
     time = now;
     if (!(now > kSeconds)) return 1;
-    if (old::loading_picture_shown()) {
-        old::set_loading_picture_shown(0);
+    if (xmn::zge::loading_picture_shown()) {
+        xmn::zge::set_loading_picture_shown(0);
         zge::end_loading_picture();
     }
     if (old::level_kind()) {
@@ -154,7 +163,7 @@ int begin_menu() {
     const int result = old::create_menu();
     for (uint32_t i = 0; i < 33; ++i) {
         update_pads(kPadStep);
-        old::release_all_thrown();
+        xmn::zge::release_all_thrown();
     }
     return result;
 }
@@ -194,8 +203,8 @@ void* tuning_table() {
 void start_program(uint32_t count, addr words) {
     constexpr uint32_t kUsualMode = 2, kPictureOrder = 10, kPictureKinds = 0x3f, kLine = 0x38f, kSounds = 0x190;
     old::exchange_default_mode(kUsualMode);
-    old::start_directors();
-    old::start_scene_effects();
+    xmn::zge::start_directors();
+    xmn::zge::start_scene_effects();
     zge::register_fast_path_readers();
     zge::register_cloth_readers();
     start_hero_values();
@@ -221,8 +230,8 @@ void start_program(uint32_t count, addr words) {
     old::unknown_8bdd40() = 1;
     const addr camera = old::allocate(0x130);
     old::camera_place() = camera ? old::construct_camera(camera, nullptr) : 0;
-    old::start_animation_scripts();
-    old::start_players();
+    xmn::zge::start_animation_scripts();
+    xmn::zge::start_players();
     for (const old::ActionClass& c : old::kActionClasses) old::add_action_class(c.name, c.create);
     for (const old::ActionClass& c : old::kReplacedActionClasses) {
         old::remove_action_class(c.name);
@@ -234,7 +243,7 @@ void start_program(uint32_t count, addr words) {
     Local<old::CommandLine> line;
     *line = {old::kCommandOptions, 0x1a};
     old::read_command_line(&*line, count, words);
-    old::start_design_readers();
+    xmn::zge::start_design_readers();
     change_mode(Mode::FirstPicture);
 }
 void end_program() {
@@ -244,10 +253,10 @@ void end_program() {
         zge::operator_delete(names);
     }
     old::level_names_place() = {};
-    old::end_players();
+    xmn::zge::end_players();
     if (old::camera_place()) port::virtual_call<void>(guest::ptr(old::camera_place()), 7, 1);
     old::camera_place() = 0;
-    old::end_animation_scripts();
+    xmn::zge::end_animation_scripts();
     if (char* const text = old::program_text().get()) {
         old::release_block(text, uint32_t(std::strlen(text)) + 1);
         old::program_text() = {};
@@ -256,8 +265,8 @@ void end_program() {
     end_sound_program();
     old::end_gui();
     end_hero_values();
-    old::end_scene_effects();
-    if (old::frame_call_of_program()) old::remove_frame_call(old::frame_call_of_program());
+    xmn::zge::end_scene_effects();
+    if (old::frame_call_of_program()) xmn::zge::remove_frame_call(guest::ptr<zge::FrameCall>(old::frame_call_of_program()));
     old::frame_call_of_program() = 0;
     old::end_effect_pictures();
 }

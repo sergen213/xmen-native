@@ -27,6 +27,11 @@ guest::addr make_card_picture(const Image*, uint32_t compressed, uint32_t kind);
 int upload_image(Texture*, Image*);                     // creates it if need be and copies the image into it; 0 if it cannot
 void fill_surface(const Image*, guest::addr surface);
 
+// The contents of the chunk are a picture file of the format (see read_image); the texture gets it. 1
+int read_picture_chunk(ChunkReader*, Texture*, uint32_t format);
+int read_bmp_chunk(ChunkReader*, port::Ptr<Texture>* texture); // "TBMP"
+int read_zmp_chunk(ChunkReader*, port::Ptr<Texture>* texture); // "TZMP"
+
 // ---- readers of chunks; context: the address of the variable with the texture ----
 int read_texture_chunk(ChunkReader*, void* context);    // "TXRC": a texture with all it holds; the context goes on to the game's hook
 int read_texture_header(ChunkReader*, port::Ptr<Texture>* texture); // "TXRH": 0 and another texture if one of this name is there

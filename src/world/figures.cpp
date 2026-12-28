@@ -28,7 +28,7 @@ addr load_figure(const char* path, uint32_t name, uint32_t new_name, int kind) {
 }
 zge::SceneObject* figure_of_object(zge::GraphicObject* object) {
     const Matrix at = guest::ref<Matrix>(guest::to_guest(object) + 0x60);
-    old::set_object_matrix(guest::to_guest(object), &old::unit_matrix());
+    xmn::zge::set_matrix(guest::ptr<zge::GraphicObject>(guest::to_guest(object)), reinterpret_cast<const zge::Matrix*>(&old::unit_matrix()));
     const addr figure = old::scene_object_of(guest::to_guest(object), 1);
     Local<Matrix> matrix;
     *matrix = at;
@@ -65,8 +65,8 @@ void reset_figure(zge::SceneObject* figure) {
     }
     Local<Vec> rotation;
     old::identity_rotation(&*rotation);
-    old::set_turn_of_bone(bone, &*rotation);
-    old::set_place_of_bone(bone, &old::zero_place());
+    xmn::zge::set_turn(bone, reinterpret_cast<const zge::Quaternion*>(&*rotation));
+    xmn::zge::set_place(bone, reinterpret_cast<const zge::Vector*>(&old::zero_place()));
     old::move_figure(guest::to_guest(figure), &axes->position);
     axes->position = {0, 0, 0, 1};
     old::rotation_of(&*rotation, &*axes);

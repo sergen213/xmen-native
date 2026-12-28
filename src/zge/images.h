@@ -23,4 +23,7 @@ int release_image_data(Image*);                         // the points and the pa
 int release_image(Image*);                              // 1
 // From the contents of a file. format: 1 BMP, 2 TGA, 3 ZMP, 0: whichever says that they are its own. What its reader answers.
 int read_image(Image*, const void* file, uint32_t format);
+// ---- its readers ----
+int read_bmp(Image*, const uint8_t* file, uint32_t flags); // 4, 8 and 24 bits; flags: 1 the palette has alpha, 2 leave the palette out. 1
+int read_zmp(Image*, const uint8_t* file);              // a BMP whose palette has alpha
 } // namespace xmn::zge

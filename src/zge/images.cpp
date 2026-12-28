@@ -2,6 +2,7 @@
 #include "zge/chunk_file.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include <cstring>
 
 namespace xmn::zge {
 namespace {
@@ -76,4 +77,55 @@ int read_image(Image* image, const void* file, uint32_t format) {
     }
     return port::Original<int(Image*, const void*, int)>::call(function(format, 1), port::Convention::Cdecl, image, file, 0);
 }
+
+int read_bmp(Image* image, const uint8_t* file, uint32_t flags) {
+    enum : uint32_t { HasAlpha = 1, WithoutPalette = 2 };
+    struct Header { uint32_t size; int32_t width, height; uint16_t planes, bits; uint32_t compression, image_bytes; int32_t x_density, y_density; uint32_t colours, important; };
+    static_assert(sizeof(Header) == 40);
+    Header header;
+    std::memcpy(&header, file + 14, sizeof header);
+    const uint8_t* from = file + 14 + header.size;      // the palette, or the points if there is none
+    image->bits = uint8_t(header.bits);
+    image->width = uint32_t(header.width);
+    image->height = uint32_t(header.height);
+    bool only_full = true;                              // alpha is 0 or 255 everywhere
+    int32_t colours = int32_t(header.colours);
+    if (!colours) colours = header.bits == 4 ? 16 : header.bits == 8 ? 256 : 0;
+    if (colours && (flags & WithoutPalette)) from += colours * 4;
+    else if (colours) {
+        image->unknown_20 = uint32_t(colours) * 4;
+        auto* to = static_cast<uint8_t*>(allocate_pixels(image, uint32_t(colours) * 4));
+        image->palette = {guest::to_guest(to)};
+        image->colours = uint16_t(colours);
+        for (int32_t i = 0; i < colours; ++i, to += 4, from += 4) {
+            to[2] = from[0];
+            to[1] = from[1];
+            to[0] = from[2];
+            if (to[0] == 0xff && to[1] == 0 && to[2] == 0xff) { // magenta: nothing to see
+                to[0] = to[1] = to[2] = to[3] = 0;
+                image->flags |= Image::NeedsMaterial;
+            } else if (flags & HasAlpha) {
+                to[3] = from[3];
+                if (from[3] != 0 && from[3] != 0xff) only_full = false;
+            } else to[3] = 0xff;
+        }
+    }
+    if (flags & HasAlpha) image->flags |= only_full ? Image::NeedsMaterial : Image::Unknown2;
+
+    const int32_t bits = int16_t(header.bits), height = header.height;
+    const int32_t row = int32_t(uint32_t(bits) * uint32_t(header.width)) / 8, padded = (row + 3) / 4 * 4;
+    image->bytes = uint32_t(row) * uint32_t(height);
+    image->pixels = guest::to_guest(allocate_pixels(image, image->bytes));
+    image->row_bytes = uint32_t(row);
+    for (int32_t y = height - 1; y >= 0; --y, from += padded) { // the file has the bottom row first
+        auto* const to = guest::ptr<uint8_t>(image->pixels + uint32_t(y) * uint32_t(row));
+        if (bits == 4) for (int32_t i = 0; i < row; ++i) to[i] = uint8_t(from[i] >> 4 | from[i] << 4);
+        else if (bits == 8) copy_bytes(to, from, uint32_t(row));
+        else if (bits == 24) for (int32_t i = 0; i < row; i += 3) to[i] = from[i + 2], to[i + 1] = from[i + 1], to[i + 2] = from[i];
+        else break;
+    }
+    return 1;
+}
+
+int read_zmp(Image* image, const uint8_t* file) { return read_bmp(image, file, 1); }
 } // namespace xmn::zge

@@ -1,3 +1,5 @@
+#include "sounds/voices.h"
+#include "sounds/stream_voices.h"
 #include "world/sound_slot.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
@@ -147,21 +149,21 @@ void VoiceSlot::forget(VoiceSlot* s) {
 void VoiceSlot::stop(VoiceSlot* s) {
     if (s->has_voice()) {
         if (s->kind == NamedSound::Stream) {
-            if (old::stream_plays(s->voice) && !old::streams_are_held()) old::stop_voice(s->voice);
+            if (xmn::sounds::stream_plays(s->voice) && !old::streams_are_held()) xmn::sounds::stop_stream(s->voice);
             forget(s);
-        } else if (old::sample_plays(s->voice)) old::stop_sample(s->voice);
+        } else if (xmn::sounds::voice_plays(s->voice)) xmn::sounds::stop_voice(s->voice);
     }
     forget(s);
 }
 void VoiceSlot::set_volume(VoiceSlot* s, float v) {
     if (!s->has_voice()) return;
-    if (s->kind == NamedSound::Stream) old::set_stream_volume(s->voice, v);
-    else old::set_sample_volume(s->voice, v);
+    if (s->kind == NamedSound::Stream) xmn::sounds::set_stream_volume(s->voice, v);
+    else xmn::sounds::set_voice_volume(s->voice, v);
 }
 void VoiceSlot::set_pitch(VoiceSlot* s, float v) {
     constexpr float kStepsPerOctave = 3986.31372f;
     if (!s->has_voice() || s->kind == NamedSound::Stream) return;
-    old::set_sample_pitch(s->voice, int32_t(float(old::logarithm(v) * kStepsPerOctave)));
+    xmn::sounds::set_voice_steps(s->voice, int32_t(float(xmn::sounds::logarithm(v) * kStepsPerOctave)));
 }
 void voice_ended(uint32_t, uint32_t goes_on, VoiceSlot* s) {
     VoiceSlot::forget(s);
@@ -189,8 +191,8 @@ uint32_t VoiceSlot::play(VoiceSlot* s, const NamedSound* sound, const Vec* where
         const uint32_t is_held = held == -1 ? !once : held != 0;
         s->voice = uint16_t(old::play_stream(sound->value, where, velocity, !once || flag_4, is_held, 0, old::kVoiceEnded, s));
         if (s->voice != kNone && where && once) {
-            old::fade_voice_out(s->voice, kFade);
-            old::set_voice_state(s->voice, kHeld);
+            xmn::sounds::stop_stream_in(s->voice, kFade);
+            xmn::sounds::set_stream_state(s->voice, kHeld);
         }
         break;
     }
@@ -205,10 +207,10 @@ uint8_t VoiceSlot::move(VoiceSlot* s, const Vec* where, const Vec* velocity, con
         if (again && !(s->flags & Once)) play(s, again, where, velocity, 0, s->flags >> 1 & 1, s->flags >> 2 & 1, -1);
         else stop(s);
     } else if (s->kind == NamedSound::Stream) {
-        old::set_stream_place(s->voice, where);
-        old::set_stream_speed(s->voice, velocity);
+        xmn::sounds::place_stream(s->voice, reinterpret_cast<const sounds::Place*>(where));
+        xmn::sounds::move_stream(s->voice, reinterpret_cast<const sounds::Place*>(velocity));
     } else {
-        old::set_sample_place(s->voice, where);
+        xmn::sounds::place_voice(s->voice, reinterpret_cast<const sounds::Place*>(where));
         old::set_sample_speed(s->voice, velocity);
     }
     return 1;
