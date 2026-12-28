@@ -188,8 +188,7 @@ inline void transform_place(void* to, const void* from, const Matrix* m) { port:
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
-inline void create_shadow_sides(Mesh* m) { port::OriginalAt<void(Mesh*), port::At::None, port::At::Edi>{0x4ab730}(m); }
-inline void draw_shadow_volume(GraphicObject* o, const Vector* direction, Mesh* m) { port::OriginalAt<void(GraphicObject*, const Vector*, Mesh*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x4ab770}(o, direction, m); }
+inline void draw_shadow_volume_from(Mesh* m, GraphicObject* o, const Vector* from) { port::Original<void(Mesh*, GraphicObject*, const Vector*)>{"xmen", 0x4ac180, port::Convention::Cdecl}(m, o, from); }
 inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
@@ -275,8 +274,7 @@ inline constexpr addr kViewProjection = 0x49c5320, kInScene = 0x49c5360, kZeroed
 inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          // the part of the screen of the picture before
 inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
 inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
-inline void create_screen_pictures(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Eax>{0x4ad1c0}(c); }
-inline void create_bloom_pictures(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Edi>{0x4ab340}(c); }
+inline constexpr addr kScreenPictureWidth = 0x4ab6ba8, kPictureWidth = 0x838578, kPictureHeight = 0x83857c; // of the screen; the width for which the camera's pictures were made
 inline void plane_from_point_normal(Vector* to, const Vector* point, const Vector* normal) { port::Original<void(Vector*, const Vector*, const Vector*)>{"xmen", 0x66c924, port::Convention::Stdcall}(to, point, normal); }
 inline void reflect_about(Matrix* to, const Vector* plane) { port::Original<void(Matrix*, const Vector*)>{"xmen", 0x66bf1d, port::Convention::Stdcall}(to, plane); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }

@@ -52,6 +52,7 @@ struct BloomFade : RunningAction {                       // begun by an event wi
 };
 static_assert(sizeof(BloomFade) == 0x4c);
 
+void create_blur_vertex_shader(uint32_t kind, uint32_t vertices); // what blur() makes for its key when it is missing
 BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument*);
 int create_bloom(RunningEffect*, const BloomSettings*); // the same for changing it; always 1
 void remove_bloom();

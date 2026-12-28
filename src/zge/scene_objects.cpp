@@ -7,6 +7,7 @@
 #include "zge/object_lights.h"
 #include "zge/original.h"
 #include "zge/render_list.h"
+#include "zge/shadow.h"
 #include "zge/xbox_material.h"
 #include <cstring>
 #include <string_view>
@@ -330,7 +331,7 @@ void draw_shadow_of(GraphicObject* o) {
     if (!(shadow->flags & Mesh::Shadow) || !(o->look & kDrawsShadow)) return;
     const port::Temporary<Vector> direction;
     shadow_direction(&*direction, o);
-    if (!has_part(shadow, Mesh::Part9)) original::create_shadow_sides(shadow);
-    original::draw_shadow_volume(o, &*direction, shadow);
+    if (!has_part(shadow, Mesh::Part9)) create_shadow_sides(shadow);
+    draw_shadow_volume(o, &*direction, shadow);
 }
 } // namespace xmn::zge

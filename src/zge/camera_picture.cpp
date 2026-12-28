@@ -251,11 +251,38 @@ int release_camera_pictures(Camera* c) {
     return 1;
 }
 
+void create_screen_pictures(Camera* c) {
+    constexpr uint32_t kRenderTarget = 1, kColours = 21;
+    if (c->scene_picture && ref<uint32_t>(original::kScreenPictureWidth) == ref<uint32_t>(original::kPictureWidth)) return;
+    for (Ptr<RenderPicture>* const p : {&c->scene_picture, &c->composed_picture}) { // old ones are not released, as in the original
+        start_render_buffers();
+        create_picture(ref<uint32_t>(original::kPictureWidth), ref<uint32_t>(original::kPictureHeight), 1, kRenderTarget, kColours, 0, p);
+    }
+    ref<uint32_t>(original::kScreenPictureWidth) = ref<uint32_t>(original::kPictureWidth);
+}
+
+void create_bloom_pictures(Camera* c) {
+    constexpr uint32_t kRenderTarget = 1, kColours = 21, kLargest = 0x200;
+    if (c->pictures[0]) return;
+    const auto make = [](uint32_t width, uint32_t height, Ptr<RenderPicture>* to) {
+        start_render_buffers();
+        create_picture(width, height, 1, kRenderTarget, kColours, 0, to);
+    };
+    c->picture_widths[0] = c->picture_heights[0] = kLargest;
+    make(c->picture_widths[0], c->picture_heights[0], &c->pictures[0]);
+    for (int i = 1; i < 4; ++i) {
+        c->picture_widths[i] = c->picture_widths[i - 1] >> 1;
+        c->picture_heights[i] = c->picture_heights[i - 1] >> 1;
+        make(c->picture_widths[i], c->picture_heights[i], &c->pictures[i]);
+    }
+    make(c->picture_widths[1], c->picture_heights[1], &c->smaller_picture);
+}
+
 void create_shadow_pictures(Camera* c) {
     constexpr uint32_t kRenderTarget = 1, kColours = 21, kDepthAndStencil = 75, kSize = 0x100;
     if (c->kind != Camera::World) return;
-    original::create_screen_pictures(c);
-    original::create_bloom_pictures(c);
+    create_screen_pictures(c);
+    create_bloom_pictures(c);
     if (c->shadow_depth) return;
     c->shadow_width = c->shadow_height = kSize;
     start_render_buffers();
