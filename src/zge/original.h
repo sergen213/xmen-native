@@ -187,8 +187,6 @@ inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { po
 inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
-inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
-inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
@@ -264,7 +262,6 @@ inline constexpr addr kPictureFolder = 0x49cf2a4, kTexturesMade = 0x4aaf60c, kTe
 // functions of Windows, by the places of their addresses
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitForObject = 0x7aa10c, kSleepImport = 0x7aa130, kCloseHandle = 0x7aa114, kDebugOutput = 0x7aa12c;
 inline constexpr addr kCreateThread = 0x7aa0f0, kCreateSemaphore = 0x7aa0f4, kCurrentProcess = 0x7aa0fc, kDuplicateHandle = 0x7aa100, kCurrentThread = 0x7aa104;
-inline int create_texture_from_file(addr device, const char* path, addr* texture) { return port::Original<int(addr, const char*, addr*)>{"xmen", 0x66fd35, port::Convention::Stdcall}(device, path, texture); }
 // ---- the navigation graph (navigation_graph.cpp) ----
 inline constexpr addr kNavPointPool = 0x49ce184, kNavPoints = 0x49ce188, kNavLinks = 0x49ce18c, kNavSecondLinks = 0x49ce190, kNavLinkCount = 0x49ce198, kNavSecondLinkCount = 0x49ce19a;
 inline constexpr addr kNavigationStarted = 0x49ce180, kNavUnused = 0x49ce194;       // the latter is only set to 0
@@ -316,8 +313,6 @@ inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          /
 inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
 inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
 inline constexpr addr kScreenPictureWidth = 0x4ab6ba8, kPictureWidth = 0x838578, kPictureHeight = 0x83857c; // of the screen; the width for which the camera's pictures were made
-inline void plane_from_point_normal(Vector* to, const Vector* point, const Vector* normal) { port::Original<void(Vector*, const Vector*, const Vector*)>{"xmen", 0x66c924, port::Convention::Stdcall}(to, point, normal); }
-inline void reflect_about(Matrix* to, const Vector* plane) { port::Original<void(Matrix*, const Vector*)>{"xmen", 0x66bf1d, port::Convention::Stdcall}(to, plane); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;

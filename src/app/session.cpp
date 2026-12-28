@@ -1,3 +1,4 @@
+#include "app/picture_check.h"
 #include "app/session.h"
 #include "core/log.h"
 #include "game/game.h"
@@ -90,6 +91,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     });
     for (const auto& tables : {lua::bindings(), zge::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
+    install_picture_check();
     havok::install();
     port::coverage_begin();
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);

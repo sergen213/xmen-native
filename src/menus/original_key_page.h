@@ -10,15 +10,6 @@ inline constexpr addr kItemTable = 0x7d3864, kButtonTable = 0x7d38b4, kScrollBar
     kKeyMenuTable = 0x7d34e4;
 inline constexpr addr kButtonClicked = 0x61dec0, kBarMoved = 0x628210; // callbacks
 inline addr device() { return guest::ref<addr>(0x8e0b30); }
-struct PictureInfo { uint32_t width, height, depth, levels, format, kind, file_format; };
-// D3DXCreateTextureFromFileExA(device, file, width, height, levels, usage, format, pool, filter, filter of the levels, key, info, palette, texture)
-inline void load_picture(addr device_, const char* file, PictureInfo* info, addr* picture) {
-    const port::Temporary<std::array<char, 0x104>> path;
-    std::strcpy(path->data(), file);
-    constexpr uint32_t kFromFile = uint32_t(-2), kManaged = 1, kUnfiltered = 1, kFormat = 0x15;
-    port::Original<int32_t(addr, const char*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, PictureInfo*, uint32_t, addr*)>::call(0x66fca1,
-        port::Convention::Stdcall, device_, path->data(), kFromFile, kFromFile, 1u, 0u, kFormat, kManaged, kUnfiltered, kUnfiltered, 0u, info, 0u, picture);
-}
 inline constexpr auto construct_font = method<void(uint8_t* font)>(0x485f70);
 inline constexpr auto destruct_font = method<void(uint8_t* font)>(0x485fe0);
 inline constexpr auto prepare_font = method<void(uint8_t* font, addr device, addr picture, uint32_t bytes, addr letters)>(0x486040);

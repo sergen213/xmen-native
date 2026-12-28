@@ -1,4 +1,5 @@
 #include "menus/original_key_page.h"
+#include "zge/picture_textures.h"
 #include "zge/device.h"
 #include <algorithm>
 #include <cmath>
@@ -24,9 +25,9 @@ ControlList* ControlList::construct(Window* w, uint32_t kind_, const char* pictu
     title_alignment = key_alignment = 4, row_alignment = 3;
     title_colour = row_colour = key_colour = ~0u, none_colour = 0xffff0000;
     devices = zge::ptr_to(original::devices());
-    original::load_picture(w->device, picture_, nullptr, &picture);
+    zge::make_picture_texture_from_file(w->device, picture_, zge::PictureUse::AsStored, &picture);
     const char* const files[] = {mouse, pad1, pad2, pad3, pad4};
-    for (uint32_t i = 0; i < 5; ++i) original::load_picture(w->device, files[i], nullptr, &device_pictures[i]);
+    for (uint32_t i = 0; i < 5; ++i) zge::make_picture_texture_from_file(w->device, files[i], zge::PictureUse::AsStored, &device_pictures[i]);
     vertex_room = 160;
     device::create_vertex_buffer(uint32_t(vertex_room) * sizeof(Vertex), kFormat, &corners);
     bar = {};

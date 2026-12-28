@@ -18,7 +18,7 @@ struct BitmapFont {
 
     void construct();
     void clear();
-    int32_t prepare(const uint8_t* picture, uint32_t bytes, const Letters*); // negative: there is no texture, and nothing changes
+    int32_t prepare(guest::addr device, const uint8_t* picture, uint32_t bytes, const Letters*); // negative: there is no texture, and nothing changes
 };
 static_assert(sizeof(BitmapFont) == 0x58 && offsetof(BitmapFont, place_of) == 0x28 && offsetof(BitmapFont, texture) == 0x4c);
 } // namespace xmn::zge

@@ -102,7 +102,10 @@ enum ObjectMethod : uint32_t { AddRef = 1, Release = 2, CloneMesh = 11, Lock = 1
 int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateVertexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer) { return call_object(ref<guest::addr>(kOwnDevice), CreateIndexBuffer, bytes, usage, format, pool, buffer, 0u); }
 int32_t create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture) {
-    return call_object(ref<guest::addr>(kOwnDevice), CreateTexture, width, height, levels, usage, format, pool, texture, 0u);
+    return create_texture_on(ref<guest::addr>(kOwnDevice), width, height, levels, usage, format, pool, texture);
+}
+int32_t create_texture_on(guest::addr device, uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture) {
+    return call_object(device, CreateTexture, width, height, levels, usage, format, pool, texture, 0u);
 }
 int32_t create_depth(uint32_t width, uint32_t height, uint32_t format, uint32_t samples, uint32_t quality, uint32_t discard, guest::addr* surface) {
     return call_object(ref<guest::addr>(kOwnDevice), CreateDepthStencilSurface, width, height, format, samples, quality, discard, surface, 0u);
