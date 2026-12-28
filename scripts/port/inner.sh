@@ -9,7 +9,8 @@ left() { awk '/ compared=0 / {print $2}' "$1" | sort; }
 names=$(left "$list") round=0 status=0
 while [[ -n $names ]]; do
     round=$((round + 1))
-    XMN_PORT_ONLY=$(paste -sd, <<< "$names") "$here/check.sh" "$program" "$out/$round" check "$@" | tail -1 || status=1
+    mkdir -p "$out"; echo "$names" > "$out/names-$round.txt"
+    XMN_PORT_ONLY=@$(realpath "$out/names-$round.txt") "$here/check.sh" "$program" "$out/$round" check "$@" | tail -1 || status=1
     next=$(left "$out/$round/functions.txt")
     [[ $next != "$names" ]] || break
     names=$next
