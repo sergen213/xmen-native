@@ -58,4 +58,21 @@ int split_arguments(char (*to)[128], uint32_t* count, char* text); // text is ch
 // ---- folders ----------------------------------------------------------------------------------------------------------------------------
 bool make_folders(const char* path);
 bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_t room); // in the documents of the player; false: no room
+void* allocate_for_library(uint32_t bytes);             // of the runtime of the original
+void decode(char* text, const char* key, uint32_t bytes); // the key is repeated over the text; decoding twice gives the text again
+
+// ---- saved games, as the library of the console has them: each is a folder in the documents of the player --------------------------
+struct FoundSave {                                      // "XGAME_FIND_DATA"
+    uint8_t found_file[0x2c];                           // of Windows: "WIN32_FIND_DATAA", which begins the record
+    char file[0x104];
+    char other_names[0x10];
+    char folder[0x104];                                 // +140, of the save, with a backslash at its end
+    char16_t name[0x104];                               // +244
+};
+static_assert(offsetof(FoundSave, folder) == 0x140 && offsetof(FoundSave, name) == 0x244);
+void set_save_folders(const char* games, const char* saves);
+addr find_first_save(uint32_t root, FoundSave*);        // a search of Windows; ~0 if there is none
+uint32_t close_save_search(addr search);
+uint32_t create_save(uint32_t root, const char16_t* name, uint32_t, uint32_t, char* folder); // always 0
+uint32_t delete_save(uint32_t root, const char16_t* name); // 0, or the error of Windows
 } // namespace xmn::menus::program

@@ -20,6 +20,14 @@ inline constexpr auto create_sound = port::Original<int32_t(addr device, addr* s
 inline constexpr auto c_exit = plain<void(int32_t)>(0x775ae6);
 inline constexpr auto c_make_folder = plain<int32_t(const char*)>(0x7760fe);
 inline constexpr auto c_error = plain<int32_t*()>(0x775df6);
+inline constexpr auto c_wide_length = plain<uint32_t(const char16_t*)>(0x775e14);
+inline constexpr auto c_wide_copy = plain<char16_t*(char16_t*, const char16_t*)>(0x775e4a);
+inline constexpr auto c_widen = plain<uint32_t(char16_t*, const char*, uint32_t)>(0x775e44);
+inline constexpr auto c_narrow = plain<uint32_t(char*, const char16_t*, uint32_t)>(0x775e3e);
+// ---- files of saved games
+inline constexpr addr kFindNextFile = 0x7aa084, kDeleteFile = 0x7aa058, kRemoveDirectory = 0x7aa070;
+inline char* games_folder() { return guest::ptr<char>(0x83b508); } // "My Games\"
+inline char* saves_folder() { return guest::ptr<char>(0x83b610); } // "Save\"
 
 // ---- window
 inline addr& window_of_program() { return guest::ref<addr>(0x8e0b04); }

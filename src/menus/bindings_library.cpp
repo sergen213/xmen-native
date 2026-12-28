@@ -393,6 +393,7 @@ constexpr port::Binding kRest[] = { // application, libraries, actions
     function<&canvas_height>(0x41f6e0, "menus::canvas_height"),
     registers<&compare_texts, At::Eax, At::Eax, At::Ecx>(0x41f6f0, "menus::compare_texts"),
     method<&font_of>(0x484a20, "menus::font_of"),
+    method<plain<&LibrarySystem::construct>>(0x484910, "menus::LibrarySystem::construct"),
     function<&read_library_header>(0x484a50, "menus::read_library_header"),
     function<&read_asset_header>(0x484c30, "menus::read_asset_header"),
     function<&read_asset>(0x484d00, "menus::read_asset"),

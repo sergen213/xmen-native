@@ -1,5 +1,7 @@
 // Folders of the player.
 #include "menus/original_program.h"
+#include "zge/original.h"
+#include "menus/program.h"
 #include <cstdio>
 #include <cstring>
 
@@ -39,5 +41,86 @@ bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_
     if (std::strlen(otherwise) >= room) return false;
     std::strcpy(to, otherwise);
     return true;
+}
+void* allocate_for_library(uint32_t bytes) { return zge::original::c_malloc(bytes); }
+void decode(char* text, const char* key, uint32_t bytes) {
+    if (!text || !key) return;
+    for (const char* k = key; bytes; --bytes, ++text) {
+        *text = char(*text ^ *k);
+        if (!*++k) k = key;
+    }
+}
+
+namespace {
+using Path = std::array<char, 0x104>;
+using WideName = std::array<char16_t, 0x40>;
+constexpr uint32_t kNoSearch = ~0u;
+// The texts one behind the other. As in the original nothing asks whether they fit.
+template <class... Texts> void join(char* to, const char* first, Texts... more) {
+    std::strcpy(to, first);
+    (std::strcat(to, more), ...);
+}
+// The name of a save as the files have it; "_data" if it has none.
+void name_of_save(const char16_t* name, WideName* to) {
+    if (original::c_wide_length(name)) original::c_wide_copy(to->data(), name);
+    else original::c_widen(to->data(), "_data", 6);
+}
+void folder_of_saves(Path* to) {
+    to->front() = 0;
+    folder_of_player(original::games_folder(), original::saves_folder(), to->data(), uint32_t(to->size()));
+}
+}
+void set_save_folders(const char* games, const char* saves) {
+    std::strcpy(original::games_folder(), games);
+    std::strcpy(original::saves_folder(), saves);
+}
+addr find_first_save(uint32_t, FoundSave* found) {
+    const port::Temporary<Path> folder, pattern;
+    folder_of_saves(&*folder);
+    join(pattern->data(), folder->data(), "*");
+    const addr search = original::call_windows<addr>(original::kFindFile, static_cast<const char*>(pattern->data()), found);
+    if (search == kNoSearch) return kNoSearch;
+    while (found->file[0] == '.')
+        if (!original::call_windows<uint32_t>(original::kFindNextFile, search, found)) return kNoSearch; // the search stays open
+    original::c_widen(found->name, found->file, uint32_t(std::strlen(found->file)) + 1);
+    char in_folder[sizeof(Path) + sizeof found->file + 1];
+    join(in_folder, folder->data(), found->file, "\\");
+    std::strcpy(found->folder, in_folder);
+    return search;
+}
+uint32_t close_save_search(addr search) { return original::call_windows<uint32_t>(original::kEndFind, search); }
+uint32_t create_save(uint32_t, const char16_t* name, uint32_t, uint32_t, char* to) {
+    const port::Temporary<WideName> wide;
+    name_of_save(name, &*wide);
+    const port::Temporary<Path> folder;
+    folder_of_saves(&*folder);
+    std::strcat(folder->data(), original::saves_folder());
+    make_folders(folder->data());
+    std::strcat(folder->data(), "\\");
+    std::strcpy(to, folder->data());                       // without the name of the save
+    return 0;
+}
+uint32_t delete_save(uint32_t, const char16_t* name) {
+    const port::Temporary<WideName> wide;
+    name_of_save(name, &*wide);
+    const port::Temporary<Path> folder, narrow, path, pattern, file;
+    folder_of_saves(&*folder);
+    narrow->front() = 0;
+    original::c_narrow(narrow->data(), wide->data(), uint32_t(original::c_wide_length(wide->data())) + 1);
+    join(path->data(), folder->data(), narrow->data());
+    if (original::call_windows<uint32_t>(original::kDeleteFile, static_cast<const char*>(path->data()))) return 0;
+    join(pattern->data(), path->data(), "\\*");
+    const port::Temporary<FoundSave> found;
+    const addr search = original::call_windows<addr>(original::kFindFile, static_cast<const char*>(pattern->data()), &*found);
+    if (search != kNoSearch) {
+        do {
+            if (found->file[0] == '.') continue;
+            join(file->data(), path->data(), "//", found->file);
+            original::call_windows<uint32_t>(original::kDeleteFile, static_cast<const char*>(file->data()));
+        } while (original::call_windows<uint32_t>(original::kFindNextFile, search, &*found));
+        original::call_windows<uint32_t>(original::kEndFind, search);
+        if (original::call_windows<uint32_t>(original::kRemoveDirectory, static_cast<const char*>(path->data()))) return 0;
+    }
+    return original::call_windows<uint32_t>(original::kLastError);
 }
 } // namespace xmn::menus::program
