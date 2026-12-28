@@ -1,6 +1,6 @@
 // The memory card of the console. On a PC the library behind it writes a file, and nobody is asked.
 #include "menus/original_sidecar.h"
-#include "menus/save_library.h"
+#include "menus/save_workers.h"
 #include "menus/saves.h"
 #include "zge/files.h"
 #include "zge/memory.h"
@@ -51,7 +51,7 @@ void Card::find(Call done, Saves* of) {
     save_library::find_file(id, 0);
 }
 void Card::finish(int32_t r) {
-    original::set_card_is_busy(0);
+    save_library::set_card_is_busy(0);
     state = Idle;
     pictures_to_wait = -1;
     if (when_done) when_done(user.get(), r);

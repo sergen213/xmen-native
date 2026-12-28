@@ -1,5 +1,6 @@
 #include "menus/save_library.h"
 #include "menus/original_save_library.h"
+#include "menus/save_workers.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
 #include <atomic>
@@ -40,6 +41,8 @@ void start_thread(addr run) {
     ref<uint32_t>(old::kWorker) = original::call_windows<uint32_t>(old::kCreateThread, 0u, kStackOfThread, run, 0u, 0u, 0u);
 }
 template <class... A> void call(addr function, A... args) { port::Original<void(A...)>::call(function, port::Convention::Cdecl, args...); }
+}
+
 // Into the first free place from the one that the reader takes next. Waits while all are taken; 0 if the queue has none.
 Message* place_in(Queue* q, const Message& message) {
     if (!q->room) return nullptr;
@@ -56,6 +59,13 @@ Message* place_in(Queue* q, const Message& message) {
         if (++at >= q->room) at = 0;
     }
 }
+bool take(Queue* q, Message* to) {
+    Message& place = q->all[q->next];
+    if (!std::atomic_ref(place.kind).load(std::memory_order_acquire)) return false;
+    *to = place;
+    std::atomic_ref(place.kind).store(0, std::memory_order_release);
+    if (++q->next >= q->room) q->next = 0;
+    return true;
 }
 
 uint32_t register_file_type(const Functions* functions) {
@@ -84,7 +94,7 @@ void start() {
     zge::FrameCall* const reader = zge::add_to(guest::ptr<zge::FrameList>(old::kUpdateList), kListOrder, old::kProcessEvents, nullptr,
                                                guest::ptr<const char>(old::kSourceFile), kSourceLine);
     ref<addr>(old::kFrameCall) = guest::to_guest(reader);
-    old::set_save_folder(guest::ptr<const char>(old::kSaveFolder), guest::ptr<const char>(original::kSaveName.at));
+    set_save_folder(guest::ptr<const char>(old::kSaveFolder), guest::ptr<const char>(original::kSaveName.at));
     ref<uint32_t>(old::kRuns) = 1;
 }
 uint32_t runs() { return ref<uint32_t>(old::kRuns); }
@@ -98,29 +108,24 @@ void destroy() {
 
 int process_events() {
     if (ref<uint32_t>(old::kWorker)) original::call_windows<void>(old::kSleep, 1u);
-    for (;;) {
-        Queue* const q = queue(old::kEvents);
-        Message& place = q->all[q->next];
-        if (!std::atomic_ref(place.kind).load(std::memory_order_acquire)) return 1;
-        const Message m = place;
-        place.kind = 0;
-        if (++q->next >= q->room) q->next = 0;
+    for (Message m; take(queue(old::kEvents), &m);) {
         const addr current = ref<addr>(old::kCurrentType);
         const auto function = [&](Slot slot) { return current ? guest::ref<Functions>(current).at[slot] : 0; };
         switch (m.kind) {
-        case 0xb: if (const addr f = function(unknown_15)) call(f, m.value, m.second); break;
-        case 0xe: if (const addr f = function(SayAsItIs)) call(f, m.value); break;
-        case 0xf: if (const addr f = function(Ask)) call(f, m.value, m.third, 1); break;
-        case 0x10: if (const addr f = function(Say)) call(f, m.value); break;
+        case 0xb: if (const addr f = function(OnEvent11)) call(f, m.value, m.second); break;
+        case TextAsItIs: if (const addr f = function(SayAsItIs)) call(f, m.value); break;
+        case Question: if (const addr f = function(Ask)) call(f, m.value, m.third, 1); break;
+        case Text: if (const addr f = function(Say)) call(f, m.value); break;
         case 0x11: if (const addr f = function(Ask)) call(f, m.value, m.third, 0); break;
-        case 0x12: if (const addr f = function(unknown_19)) call(f, m.value); break;
+        case 0x12: if (const addr f = function(OnEvent18)) call(f, m.value); break;
         case 0x13: if (const addr f = function(ChooseFile)) call(f, m.value); break;
-        case 0x14: if (const addr f = function(unknown_21)) call(f, m.value); break;
+        case 0x14: if (const addr f = function(OnEvent20)) call(f, m.value); break;
         default:                                            // the task is over; what follows waits for the next frame
             if (const addr f = function(Done)) call(f, m.kind);
             return 1;
         }
     }
+    return 1;
 }
 
 void find_file(uint32_t type, uint32_t) {
@@ -134,12 +139,12 @@ void write_file(uint32_t type, uint32_t) {
 void delete_file(uint32_t type, uint32_t, uint32_t is_last) {
     use_type(type);
     ref<uint32_t>(old::kDeletesLast) = is_last;
-    ref<uint32_t>(old::kReadSlot) = 0;
+    ref<uint32_t>(old::kAsksBeforeLoading) = 0;
     start_thread(old::kDeleteThread);
 }
-void read_file(uint32_t type, uint32_t, uint32_t slot) {
+void read_file(uint32_t type, uint32_t, uint32_t asks_first) {
     use_type(type);
-    ref<uint32_t>(old::kReadSlot) = slot;
+    ref<uint32_t>(old::kAsksBeforeLoading) = asks_first;
     start_thread(old::kReadThread);
 }
 void format_card(uint32_t, uint32_t) { start_thread(old::kFormatThread); }

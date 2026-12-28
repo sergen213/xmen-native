@@ -78,8 +78,6 @@ inline constexpr OriginalText kIconFile{0x7d0414}, kCardMemory{0x7d0428}, kSaveN
 // "ZSaveApi_RegisterFileType": what the library asks this program, by save_library::Slot
 inline constexpr save_library::Functions kCardFunctions{{0, 0, 0x60d730, 0x60d740, 0x60d750, 0x60d780, 0x60d790, 0x60d7a0, 0x594ff0, 0x60de40, 0x60d5d0, 0x60d5e0, 0x60d5f0, 0x564780, 0x60d7f0, 0, 0x60d920, 0x60d960,
     0x60d990, 0x564780, 0x60da10, 0x564780}};
-inline constexpr auto watch_card = plain<void(Saves*, addr put_in, addr taken_out)>(0x47f1e0);
-inline constexpr auto set_card_is_busy = plain<void(uint32_t)>(0x47fc10);
 // for watch_card and the card
 inline constexpr addr kCardPutIn = 0x614d10, kCardTakenOut = 0x614d50, kSaved = 0x615240, kLoaded = 0x6157d0, kFound = 0x615960, kDeleted = 0x6159c0;
 
