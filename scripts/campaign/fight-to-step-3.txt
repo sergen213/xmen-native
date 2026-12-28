@@ -2,3 +2,8 @@
 wait_state play
 auto fortitude 52
 auto play until step 3 steps 9000
+# After this fight the highlight of the pause menu moves by itself; a tap of the stick down and back ends that.
+pad lefty 1
+wait_steps 3
+pad lefty 0
+wait_steps 30
