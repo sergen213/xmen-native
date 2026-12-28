@@ -288,7 +288,7 @@ void Storm::create_body(Storm* s) {
     const addr shape = old::construct_capsule(old::allocate_counted(0x30, 0x24), &*top, &*bottom, 0.5f);
     Local<Matrix> at;
     at->right.x = at->up.y = at->forward.z = 1;
-    s->phantom = old::construct_entity_phantom(old::allocate_counted(0x140, 0x2e), reinterpret_cast<AIEntity*>(s), shape, &*at, 5);
+    s->phantom = old::construct_simple_phantom(old::allocate_counted(0x140, 0x2e), s, shape, &*at, 5); // not the one that reports contacts
     old::remove_user(shape);
     old::add_phantom(world, s->phantom);
     Local<old::ProxyInfo> info;
