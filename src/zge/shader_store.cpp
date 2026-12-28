@@ -69,7 +69,7 @@ void start_shaders() {
     auto& state = ref<addr>(original::kDrawState);
     if (!state) {
         auto* const s = static_cast<ShaderState*>(engine_heap().allocate(16, sizeof(ShaderState)));
-        state = guest::to_guest(s ? s->create() : nullptr);
+        state = guest::to_guest(s->create());
         create_simple_shaders(s);
     }
     create_vertex_formats();

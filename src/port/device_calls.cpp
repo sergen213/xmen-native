@@ -104,6 +104,7 @@ template <class F> void each_pointer(uint32_t slot, const uint32_t* a, F f) {
     case 98: case 113: f(1, a[2] * 4); break;
     case 86: f(0, declaration_bytes(a[0])); break;
     case 91: case 106: f(0, shader_bytes(a[0])); break;
+    default: break;
     }
 }
 bool g_sends = false, g_takes_pages = false;               // calls of the device that we make ourselves; and one that may take pages
@@ -295,6 +296,7 @@ void replay_buffer_call(const Record& r, std::unordered_map<addr, std::vector<ui
         }
         call({r.buffer});
         break;
+    default: break;
     }
 }
 void take_tables() {

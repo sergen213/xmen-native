@@ -201,7 +201,7 @@ int remove_level(LevelGrid* g) {
     release_geometries(level_grid());
     release_textures(level_grid());
     while (Light* const l = ref<Ptr<Light>>(original::kFirstLight).get()) throw_away(l);
-    if (g) release_sectors(g);
+    release_sectors(g);
     level_grid()->models = {};
     destroy(static_cast<Pool*>(g->sector_pool.get()));
     engine_heap().release(g);
