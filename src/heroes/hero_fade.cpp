@@ -10,7 +10,7 @@ namespace {
 const float kOne = 1, kNone = 0, kTenth = 0.100000001f;
 }
 HeroFade* HeroFade::create() {
-    unknown_00 = 0;
+    set_only_00 = 0;
     bursts = make_teleport_bursts();
     return this;
 }
@@ -190,7 +190,7 @@ uint32_t make_locator(const char* name) {
     return at;
 }
 void clear_unknown_5b5a10() {
-    *unknown_8d5b88 = 0;
-    clear_array(&*unknown_82da68);
+    *set_only_8d5b88 = 0;
+    clear_array(&*cleared_with_tracers);
 }
 } // namespace xmn::heroes

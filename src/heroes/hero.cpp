@@ -75,7 +75,7 @@ uint32_t Hero::points_of_class(uint8_t c) { return c ? original::tuning_array<ui
 uint32_t Hero::points_of(uint32_t name) { return points_of_class(scoring_class_of(name)); }
 uint8_t Hero::scoring_class_of_entity(Entity* e) {
     auto* const f = static_cast<Fighter*>(cast_entity(e, Kind::Fighter));
-    return f ? scoring_class_of(f->unknown_4d0->name) : 0;
+    return f ? scoring_class_of(f->definition->name) : 0;
 }
 uint8_t Hero::rank_of(float score) {
     for (uint32_t i = 8; i-- > 0;)
@@ -163,7 +163,7 @@ void Hero::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     original::place_mover(mover.get(), place, axes);
     original::set_mover_state(this, 2);
     commands->reset();
-    unknown_4dc.get()[4] = 0;
+    blow_state.get()[4] = 0;
     if (cloth)
         for (uint32_t i = 0; i < guest::ref<uint16_t>(guest::to_guest(cloth.get()) + 0xa); ++i) original::reset_cloth(original::element(cloth.get(), i));
     if (GameCamera* const view = player->view.get()) view->jump();
@@ -218,7 +218,7 @@ void Hero::obey(const Frame& frame, float seconds) {
 }
 void Hero::look(const Frame& frame, uint32_t matrix, float seconds) {
     frame.next_call(8);
-    original::unknown_4cc4a0(this, seconds, 1);
+    original::show_move(this, seconds, 1);
     frame.next_call(1);
     port::virtual_call<void>(this, 90, seconds);
     frame.inside(1, [&] { refresh_animation(seconds); });
@@ -251,7 +251,7 @@ void Hero::move(const Frame& frame, uint32_t room, float seconds) {
 
 // ---- animation, attacks --------------------------------------------------------------------------------------------------
 // How long the new animation blends into the old one depends on both, or on one of them.
-uint32_t Hero::play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t unknown_4, uint32_t unknown_5, uint32_t layer, float skip) {
+uint32_t Hero::play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t stepped, uint32_t context, uint32_t layer, float skip) {
     constexpr uint32_t kMainLayer = 0xcc2d324;
     const uint32_t m = model();
     if (layer != kMainLayer && !original::find_layer(m, layer)) original::add_layer(m, layer);
@@ -264,7 +264,7 @@ uint32_t Hero::play_animation(const uint32_t* animation, float blend, uint32_t m
         if (!t) t = blend_between(0, 0);
         if (t) blend = t->seconds;
     }
-    const uint32_t started = original::start_animation(m, layer, animation, blend, mode | 8, unknown_4, unknown_5);
+    const uint32_t started = original::start_animation(m, layer, animation, blend, mode | 8, stepped, context);
     if (skip > 0) {
         const uint32_t track = original::track_of_layer(m, layer);
         original::skip_animation(m, original::find_layer(m, layer), track, skip);
@@ -279,11 +279,11 @@ uint32_t Hero::advance_animation(float seconds) {
     if (original::animation_finished(m)) animation_done |= 1;
     return result;
 }
-void Hero::unknown_67() {
-    original::unknown_4eb2e0(this);
-    original::unknown_403570(model());
+void Hero::stop_moving() {
+    original::stop_with_blend(this);
+    original::nudge(model());
 }
-void Hero::read_bones() { unknown_cfc = original::pair_bones(model(), original::kBonePairs); }
+void Hero::read_bones() { bone_pairs = original::pair_bones(model(), original::kBonePairs); }
 void Hero::forget_hits() {
     for (HitList& l : hits) l.count = 0;
 }
@@ -298,19 +298,19 @@ void Hero::add_hit(uint32_t list, uint32_t victim) {
     if (victim && was_hit(list, victim)) return;
     if (l.count < HitList::kMost) l.victims[l.count++] = victim;
 }
-void Hero::forget_unknown_534() { unknown_534 = unknown_538 = 0; }
-void Hero::remove_unknown_cd8(uint32_t object) {
-    for (uint32_t i = 0; i < unknown_count;) {
-        if (unknown_cd8[i] == object) unknown_cd8[i] = unknown_cd8[--unknown_count];
+void Hero::forget_limbs() { limbs_that_wait = swinging_limbs = 0; }
+void Hero::remove_listed(uint32_t object) {
+    for (uint32_t i = 0; i < listed_count;) {
+        if (listed[i] == object) listed[i] = listed[--listed_count];
         else ++i;
     }
 }
-void Hero::set_unknown_2(uint32_t on) { flags ^= (on * 2 ^ flags) & Unknown2; }
+void Hero::set_flag_2(uint32_t on) { flags ^= (on * 2 ^ flags) & Flag2; }
 void Hero::reset_attacks() {
-    forget_unknown_534();
-    unknown_ccc = unknown_cd4 = 0;
+    forget_limbs();
+    last_swing_missed = set_only_cd4 = 0;
     forget_hits();
-    unknown_4dc.get()[6] = 0;
+    blow_state.get()[6] = 0;
 }
 void Hero::cancel_commands() {
     if (commands) commands->cancel();
@@ -344,7 +344,7 @@ uint32_t take_lowest_bit(uint32_t* bits) {
 }
 void remember_direction(Hero* h, const Vector* v) {
     static const float kNothing = 1e-5f, kOne = 1;
-    Vector& to = guest::ref<Vector>(guest::to_guest(h->unknown_4dc.get()) + 0x20);
+    Vector& to = guest::ref<Vector>(guest::to_guest(h->blow_state.get()) + 0x20);
     const float length = float(zge::square_root(x87(v->x) * v->x + x87(v->y) * v->y + x87(v->z) * v->z));
     if (zge::absolute(length) < kNothing) {
         const Vector& ahead = h->mover->axes.row[2];
@@ -373,6 +373,6 @@ void Hero::refresh_animation(float) { original::refresh_layers(model()); }
 bool Hero::supported() {
     constexpr uint32_t kStands = 2;
     const port::addr m = guest::to_guest(mover.get());
-    return mover->unknown_298 || guest::ref<uint32_t>(m + 0x28c) || guest::ref<uint32_t>(m + 0x2c0) == kStands;
+    return mover->at_wall || guest::ref<uint32_t>(m + 0x28c) || guest::ref<uint32_t>(m + 0x2c0) == kStands;
 }
 } // namespace xmn::heroes

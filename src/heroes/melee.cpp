@@ -35,7 +35,7 @@ bool nearly_same(float a, float b) { return zge::absolute(float(x87(a) - b)) < k
 MeleeCombo* MeleeCombo::construct(Nightcrawler* whose) {
     table = original::kComboTable;
     now = next = None;
-    unknown_28 = 1;
+    chooses_target = 1;
     step = -1;
     hero = keep(whose);
     flags &= ~3u;
@@ -55,19 +55,19 @@ uint32_t MeleeCombo::sounds_of(uint32_t series) {
     if (series >= None || step < 0 || step >= int32_t(table_of(series).count)) return 0;
     return table_of(series).steps.get()[step].sounds;
 }
-uint32_t MeleeCombo::unknown_08_of_step() { return current().unknown_08; }
+uint32_t MeleeCombo::choice_of_step() { return current().choice; }
 void MeleeCombo::reset() {
     step = -1;
     now = next = None;
-    unknown_28 = 1;
+    chooses_target = 1;
 }
 
 // ---- one blow after the other ----------------------------------------------------------------------------------------------
-uint32_t MeleeCombo::can_go_on(Series* to, uint32_t* wanted, uint32_t* unknown) {
+uint32_t MeleeCombo::can_go_on(Series* to, uint32_t* wanted, uint32_t* chooses_target_) {
     if (next == None) return 0;
     if (int32_t(now) < int32_t(None) && !(flags & Interrupted) && !original::animation_finished(hero->model())) return 0;
     *to = next;
-    if (unknown) *unknown = unknown_28;
+    if (chooses_target_) *chooses_target_ = chooses_target;
     std::memcpy(wanted, wanted_10, sizeof wanted_10);
     switch (now) {
     case AirPunch:
@@ -77,14 +77,14 @@ uint32_t MeleeCombo::can_go_on(Series* to, uint32_t* wanted, uint32_t* unknown) 
     default: return 1;
     }
 }
-void MeleeCombo::want(Series series, const uint32_t* wanted, uint32_t unknown) {
+void MeleeCombo::want(Series series, const uint32_t* wanted, uint32_t chooses_target_) {
     next = series;
     std::memcpy(wanted_10, wanted, sizeof wanted_10);
-    unknown_28 = unknown;
+    chooses_target = chooses_target_;
 }
-uint32_t MeleeCombo::go_on(Series* to, uint32_t* wanted, uint32_t* unknown) {
-    if (!can_go_on(to, wanted, unknown)) return 0;
-    if (step == 0) flags = (flags & ~Unknown10) | (flags & Unknown8 ? uint32_t(Unknown10) : 0u);
+uint32_t MeleeCombo::go_on(Series* to, uint32_t* wanted, uint32_t* chooses_target_) {
+    if (!can_go_on(to, wanted, chooses_target_)) return 0;
+    if (step == 0) flags = (flags & ~FirstBlowHit) | (flags & HasHit ? uint32_t(FirstBlowHit) : 0u);
     switch (now) {
     case Punch:
     case Kick:
@@ -96,7 +96,7 @@ uint32_t MeleeCombo::go_on(Series* to, uint32_t* wanted, uint32_t* unknown) {
     *to = now = next;
     std::memcpy(wanted, wanted_10, sizeof wanted_10);
     start_step();
-    if (unknown) *unknown = unknown_28;
+    if (chooses_target_) *chooses_target_ = chooses_target;
     next = None;
     return 1;
 }
@@ -123,8 +123,8 @@ void MeleeCombo::start_step() {
         mover->velocity.y = original::origin->y;
         mover->velocity.z = original::origin->z;
         guest::ref<float>(guest::to_guest(mover) + 0x440) = 0;
-        when_done = original::kUnknown4cbb80;
-        argument = hero->unknown_cd0;
+        when_done = original::kMoveByAnimation;
+        argument = hero->root_motion;
     }
     const uint32_t* const animation = original::numbered_animation(current().animation);
     port::virtual_call<uint32_t>(hero.get(), 27, animation, 0.1f, 0u, when_done, argument, kMainLayer, 0u);
@@ -141,17 +141,17 @@ float MeleeCombo::dealt() {
 void MeleeCombo::hurt_thing(Entity* thing, const Vector* place, const Vector* direction) {
     if (now == None) return;
     const StackObject<AttackInfo> attack;
-    attack->unknown_40 = 1;
+    attack->set_only_40 = 1;
     attack->reaction = current().reaction;
-    attack->unknown_4c = current().unknown_04;
+    attack->attack_name = current().attack_name;
     attack->impact_sound = {original::kImpactLight};
     attack->death_sound = {original::kDeathLight};
-    attack->unknown_10 = 3;
-    attack->unknown_0c = 1;
-    attack->unknown_28 = 7;
-    attack->unknown_18 = 1;
-    attack->unknown_2c = 1;
-    attack->unknown_30 = 0.2f;
+    attack->set_only_10 = 3;
+    attack->set_only_0c = 1;
+    attack->set_only_28 = 7;
+    attack->set_only_18 = 1;
+    attack->set_only_2c = 1;
+    attack->set_only_30 = 0.2f;
     const StackObject<HitPlace> hit;
     describe(hit.get(), place, direction);
     const StackObject<Damage> blow;
@@ -166,9 +166,9 @@ void MeleeCombo::hurt_thing(Entity* thing, const Vector* place, const Vector* di
 void MeleeCombo::hurt_fighter(Fighter* victim, const Vector* place, const Vector* direction) {
     if (now == None) return;
     const StackObject<AttackInfo> attack;
-    attack->unknown_40 = 1;
+    attack->set_only_40 = 1;
     attack->reaction = current().reaction;
-    attack->unknown_4c = current().unknown_04;
+    attack->attack_name = current().attack_name;
     const StackObject<HitPlace> hit;
     describe(hit.get(), place, direction);
     const float amount = dealt();
@@ -198,7 +198,7 @@ void MeleeCombo::hurt_fighter(Fighter* victim, const Vector* place, const Vector
     port::virtual_call<uint32_t>(&victim->health, 0, blow.get(), 0u);
 
     // The victim has written into `blow` what it has really lost.
-    const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(victim->unknown_4d0.get()));
+    const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(victim->definition.get()));
     if (definition.shows_hits && blow->amount >= definition.least_damage) {
         const StackObject<SoundRequest> request;
         request->place = {guest::to_guest(place)};

@@ -23,7 +23,9 @@ void release(addr object) { port::Original<uint32_t(addr)>::call(ref<addr>(ref<a
 // ID3DXBuffer
 addr contents(addr buffer) { return port::Original<addr(addr)>::call(ref<addr>(ref<addr>(buffer) + 12), port::Convention::Stdcall, buffer); }
 struct Code { addr code, mistakes; };
-int assemble(const char* text, uint32_t length, Code* to) { // D3DXAssembleShader
+// D3DXAssembleShader. shader::assemble() gives the same tokens, but the library takes blocks of the engine's heap and leaves its garbage in them,
+// and the course of a mission depends on that: IdleAction::limited is read before anybody has set it.
+int assemble(const char* text, uint32_t length, Code* to) {
     return port::Original<int(const char*, uint32_t, addr, addr, uint32_t, addr*, addr*)>{"xmen", 0x66fd5d, port::Convention::Stdcall}(text, length, 0, 0, 0, &to->code, &to->mistakes);
 }
 
@@ -186,6 +188,13 @@ addr compile_pixel_shader(const char* text) {
     device::create_pixel_shader(contents(made->code), &*shader);
     release(made->code);
     return *shader;
+}
+void create_blend_shader() {
+    const char* const text = ptr<char>(original::kBlendText);
+    const port::Temporary<Code> made;
+    assemble(text, text_length(text), &*made);
+    device::create_pixel_shader(contents(made->code), ptr<addr>(original::kBlendShader));
+    release(made->code);
 }
 
 // ---- choosing -------------------------------------------------------------------------------------------------------------

@@ -137,6 +137,7 @@ struct Settings {
     bool mods_enabled = true;                     // false = safe mode: the original files only
 
     bool skip_intro = false;
+    bool localized_films = false;                 // their voices in the language of the game, which the original never does
     bool skip_launcher = false;
     std::string launcher_language;                // "en", "de", "tr"; empty = desktop locale
     std::string launcher_theme;                   // "light", "dark"; empty = follow the desktop

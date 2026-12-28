@@ -33,7 +33,7 @@ void set(Vector& v, x87 x, x87 y, x87 z) {
 }
 uint32_t attack_sound(const uint8_t* attack) { return attack ? guest::ref<uint32_t>(guest::to_guest(attack) + 0x40) : 0; }
 struct FighterDefinition {
-    uint8_t unknown_000[0x78], unknown_78, unknown_79[0x7e3];
+    uint8_t unknown_000[0x78], ragdoll_touches, unknown_79[0x7e3];
     uint32_t shows_hits, light_hit, medium_hit, heavy_hit;
     float least_damage, medium_damage, heavy_damage;
 };
@@ -66,7 +66,7 @@ void Wolverine::choose_sphere() {
 void Wolverine::fight(float seconds) {
     constexpr uint32_t kNone = ~0u;
     const uint8_t* const attack = controls()->attack.get();
-    uint32_t limbs = unknown_538;
+    uint32_t limbs = swinging_limbs;
     const uint32_t skeleton = original::skeleton(model());
     renew_hit_spheres();
     for (uint32_t i = 0; i < 7; ++i)
@@ -77,7 +77,7 @@ void Wolverine::fight(float seconds) {
             present_sphere = kNone;
         }
         uint32_t& swings_now = guest::ref<uint32_t>(guest::to_guest(this) + 0xf64);
-        if (port::virtual_call<uint32_t>(this, 66) && swings_now) unknown_f68 = 0;
+        if (port::virtual_call<uint32_t>(this, 66) && swings_now) strikes_now = 0;
         swings_now = 0;
     }
     for (uint32_t limb = take_lowest_bit(&limbs); limb != kNoLimb; limb = take_lowest_bit(&limbs)) {
@@ -91,7 +91,7 @@ void Wolverine::fight(float seconds) {
         *moved = {name, {guest::to_guest(place.get())}};
         original::move_limb(guest::ptr<uint8_t>(guest::to_guest(this) + 0x30), &*moved);
         const StackObject<Way> way;
-        way->unknown_10[0] = way->unknown_10[1] = 1.1920929e-07f;
+        way->most_overlap = way->start_distance = 1.1920929e-07f;
         way->to = three(*place);
         const StackObject<Vector> from, front;
         *from = swings[limb].valid ? three(swings[limb].last) : way->to;
@@ -131,7 +131,7 @@ void Wolverine::fight(float seconds) {
         swings[limb].valid = 1;
         contacts->end();
     }
-    uint32_t* const strike = unknown_4dc.get();
+    uint32_t* const strike = blow_state.get();
     if (strike[6] && !strike[4]) strike[6] = 0;
 }
 
@@ -165,7 +165,7 @@ void Wolverine::meet(Contact& c) {
     if (fighter && found && state() != kFalls) {
         original::show_hit(1, c.body, fighter, p.part, c.place, c.normal, 0);
         if ((only_victim && only_victim != object) || was_hit(kHitList, object)) return;
-        unknown_534 &= ~(1u << (c.limb & 31));
+        limbs_that_wait &= ~(1u << (c.limb & 31));
     } else if (c.group && was_hit(kHitList, c.group)) return;
 
     if (!fighter) {
@@ -181,8 +181,8 @@ void Wolverine::meet(Contact& c) {
     if (state() == kFalls) return;
     add_hit(kHitList, object);
     if (!original::evades(fighter)) c.shakes = true;
-    ++unknown_10b0;
-    if (original::unknown_51f5d0(fighter)) guest::ref<Ptr<Fighter>>(guest::to_guest(this) + 0xf44) = keep(fighter);
+    ++swing_hits;
+    if (original::is_in_air(fighter)) guest::ref<Ptr<Fighter>>(guest::to_guest(this) + 0xf44) = keep(fighter);
     const bool lies = state() == kLies;
     if (lies) {
         lying_victim = guest::to_guest(fighter);
@@ -228,9 +228,9 @@ void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
     case "JABHEAVY2"_id: set_used(Power(1), true); break;
     }
     const StackObject<AttackInfo> attack;
-    attack->unknown_40 = 1;
-    attack->reaction = unknown_500;
-    attack->unknown_4c = unknown_4fc;
+    attack->set_only_40 = 1;
+    attack->reaction = blow_reaction;
+    attack->attack_name = blow_name;
     set(attack->place, c.point->place.x, c.point->place.y, c.point->place.z);
     set(attack->normal, c.point->normal.x, c.point->normal.y, c.point->normal.z);
     const StackObject<Damage> blow;
@@ -241,7 +241,7 @@ void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
     port::virtual_call<uint32_t>(&fighter->health, 0, blow.get(), 0u);
     port::virtual_call<void>(this, 91, object, blow.get());
 
-    const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(fighter->unknown_4d0.get()));
+    const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(fighter->definition.get()));
     const auto cry_of_fury = [&] {
         if (in_fury) original::play_voice(guest::ptr<Voice>(guest::to_guest(this) + 0xe70), guest::to_guest(c.place), 0, 0, 1);
     };
@@ -267,11 +267,11 @@ void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
     original::turn_towards(guest::ptr<Entity>(object), &mover->place, 1);
     guest::ref<Ptr<Fighter>>(guest::to_guest(this) + 0xf48) = keep(fighter);
     uint32_t points = points_of_class(rank_of(blow_damage));
-    if (fighter->health.current() <= 0) points += points_of(fighter->unknown_4d0->name);
+    if (fighter->health.current() <= 0) points += points_of(fighter->definition->name);
     original::add_points(original::kScore, points);
-    if (int32_t(unknown_528) > 0) {
+    if (int32_t(counts_one_more) > 0) {
         original::count_victim(original::kScore);
-        unknown_528 = 0;
+        counts_one_more = 0;
     }
     if (throws) {
         bool thrown_before = false;
@@ -332,8 +332,8 @@ void Wolverine::throw_away(Fighter* fighter) {
     t->thrower = keep(this);
     t->behaviour = throw_behaviour;
     void* const room = original::allocate_behaviour(0x50);
-    const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(fighter->unknown_4d0.get()));
-    void* const behaviour = room ? original::make_throw(room, t.get(), definition.unknown_78) : nullptr;
+    const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(fighter->definition.get()));
+    void* const behaviour = room ? original::make_throw(room, t.get(), definition.ragdoll_touches) : nullptr;
     original::start_behaviour(fighter->actions.get(), kThrown, behaviour);
     original::release_behaviour(behaviour);
 }
@@ -379,7 +379,7 @@ void Wolverine::hit_wall(Contact& c) {
     static const float kUpright = 0.707f;
     add_hit(kHitList, c.group);
     bool sparks = !c.shallow;
-    if (unknown_530) c.shakes = true;
+    if (shakes_at_walls) c.shakes = true;
     else {
         const Vector& n = c.point->normal;
         const float level = n.x * 0.0f + n.y * -1.0f + n.z * 0.0f;
@@ -396,7 +396,7 @@ void Wolverine::hit_wall(Contact& c) {
         if (const void* const definition = original::find_director(scene)) {
             Director* const d = new_free_director(definition);
             d->model = model();
-            d->unknown_3c = 0;
+            d->is_kept = 0;
             d->start();
         }
     }

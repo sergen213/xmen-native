@@ -1,4 +1,4 @@
-add_executable(xmn_formats_tests formats_test.cpp mutation_test.cpp tools_test.cpp)
+add_executable(xmn_formats_tests film_test.cpp formats_test.cpp mutation_test.cpp tools_test.cpp)
 target_link_libraries(xmn_formats_tests PRIVATE xmn_inspect GTest::gtest_main)
 gtest_discover_tests(xmn_formats_tests TEST_PREFIX formats. DISCOVERY_TIMEOUT 60)
 

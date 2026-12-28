@@ -9,7 +9,7 @@ namespace xmn::heroes::camera_tools {
 using namespace geometry;
 inline const float kZero = 0, kOne = 1, kNothing = 9.99999975e-06f, kMinus = -1, kPerDegree = 182.044449f, kPerRadian = 10430.3779f, kDegrees = 0.00549316406f, kPerUnit = 9.58738019e-05f;
 inline constexpr Matrix kStraight{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
-inline constexpr uint32_t kLockButton = 0x22, kUnknownButton = 0x23;
+inline constexpr uint32_t kLockButton = 0x22, kOtherLockButton = 0x23;
 inline int32_t whole(x87 v) { return int32_t(float(v)); }
 inline bool is_none(float v) { return zge::absolute(v) < kNothing; }
 inline x87 square(const Vector& v) { return x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x; }

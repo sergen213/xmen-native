@@ -26,7 +26,7 @@ template <class T> T* give_back(T* e, uint32_t how, zge::ClassPool& pool) {
 struct DirectorDefinition : ElementDefinition { uint32_t scene; };
 struct TargetDefinition : ElementDefinition { uint32_t target; };
 struct MarkDefinition : ElementDefinition { uint32_t material; float seconds, fades_in, fades_out, size, pause, way; uint8_t color[4]; float scatter; }; // pause, way: until the next one
-struct LightDefinition : ElementDefinition { float color[3], unknown_40[3], reach, unknown_50[3]; uint16_t unknown_5c; float intensity; };
+struct LightDefinition : ElementDefinition { float color[3], direction[3], reach, spot[3]; uint16_t groups; float intensity; };
 struct ModelDefinition : ElementDefinition { uint32_t mesh; float opacity; uint16_t flags; uint32_t turns, phase; };
 struct TransformDefinition : ElementDefinition { uint32_t unknown_34, object, bone; float place[3], angles[3], scales[3]; uint16_t flags; };
 static_assert(offsetof(MarkDefinition, scatter) == 0x54 && offsetof(LightDefinition, intensity) == 0x60 && offsetof(ModelDefinition, phase) == 0x44);
@@ -49,7 +49,7 @@ DirectorElement* DirectorElement::create(const void* from) {
     auto* const d = reinterpret_cast<Director*>(static_cast<SceneInstance*>(take_from_scene_pool(kScenePool))->construct_base(scene, 1));
     director = keep(d);
     d->model = part()->model();
-    d->unknown_3c = 1;
+    d->is_kept = 1;
     d->start();
     return this;
 }
@@ -220,18 +220,18 @@ LightElement* LightElement::create(const void* from) {
     light = keep(make_light<Light>(kPoint));
     Light& l = *light;
     l.name = d.name;
-    l.unknown_10 = 0;
+    l.number = 0;
     l.color = {d.color[0], d.color[1], d.color[2], 1};
-    l.unknown_28 = 0;
+    l.last_search = 0;
     l.flags = (l.flags & ~uint16_t(0x38)) | 5;
     port::virtual_call<void>(part()->giver.get(), 3, &l.place, part());
-    put(&l.unknown_50, {d.unknown_40[0], d.unknown_40[1], d.unknown_40[2], 0});
+    put(&l.direction, {d.direction[0], d.direction[1], d.direction[2], 0});
     l.reach = d.reach;
-    for (uint32_t i = 0; i < 3; ++i) l.unknown_80[i] = d.unknown_50[i];
-    l.unknown_30 = d.unknown_5c;
+    for (uint32_t i = 0; i < 3; ++i) l.spot[i] = d.spot[i];
+    l.groups = d.groups;
     l.intensity = d.intensity;
-    l.unknown_70[0] = l.unknown_70[1] = l.unknown_70[2] = 0;
-    l.unknown_20 = l.unknown_1c = 0;
+    l.numbers[0] = l.numbers[1] = l.numbers[2] = 0;
+    l.extra = l.extra_bytes = 0;
     place_light(&l);
     changes = 0;
     last = {};
@@ -282,7 +282,7 @@ ModelElement* ModelElement::create(const void* from) {
     enable_node(node, has_body, 1);
     show_node(node, 1, 1);
     set_model_opacity(node, uint32_t(int64_t(x87(d.opacity) * kAll)));
-    unknown_43ee30(node);
+    restart_changes_of(node);
     set_draw_phase(node, d.phase == 0x4c99 ? 3 : d.phase == 0x6346151 ? 4 : d.phase == "PostShadow"_id ? 2 : 0);
     uint32_t& flags = guest::ref<uint32_t>(node + 0x1c);
     flags = (flags & ~0x10000u) | uint32_t(d.flags & Bit0) << 16;
@@ -361,7 +361,7 @@ void ModelElement::update(float seconds) {
             way = {float(x87(float(by * way.x)) * fast), float(x87(float(by * way.y)) * fast), float(by * way.z * fast), 0};
         } else way = {};
         *speed = {way.x, way.y, way.z, 0};
-        if (const addr body = unknown_457550(node)) {
+        if (const addr body = body_of_node(node)) {
             place_body(body, body_place.get(), body_rotation.get());
             wake_body(body);
             port::virtual_call<void>(guest::ref<zge::AnyPtr>(body + 0x50).get(), 21, speed.get());
@@ -398,9 +398,9 @@ TransformElement* TransformElement::create(const void* from) {
     zge::AnyPtr made;
     if (d.object == kSelf) made = effect()->holder;
     else if (d.object && d.object != kNoName) {
-        const StackObject<uint32_t> unknown_1, unknown_2;
-        *unknown_1 = *unknown_2 = 0;
-        if (const addr o = find_object_of_level(0, d.object, unknown_1.get(), unknown_2.get(), 0)) {
+        const StackObject<uint32_t> groups, light_flags;
+        *groups = *light_flags = 0;
+        if (const addr o = find_object_of_level(0, d.object, groups.get(), light_flags.get(), 0)) {
             uint32_t* const h = take_holder();
             holder = zge::AnyPtr{h ? guest::to_guest(make_object_holder(h, guest::ptr<void>(o), kStopEffectOf, this)) : 0};
             flags |= OwnsHolder;
@@ -462,9 +462,9 @@ void TransformElement::fix() {
     flags = (flags & ~until_fixed) | Fixed;
 }
 void* TransformElement::place_giver() const { return giver && effect()->users > 0 ? giver.get() : part()->giver.get(); }
-void TransformElement::place_now(Matrix* to, uint32_t unknown) {
+void TransformElement::place_now(Matrix* to, uint32_t passed_on) {
     const StackMatrix above;
-    port::virtual_call<void>(place_giver(), 2, above.get(), unknown);
+    port::virtual_call<void>(place_giver(), 2, above.get(), passed_on);
     if ((flags & (Turns | Follows)) == (Turns | Follows)) return zge::multiply(to, own, *above.get());
     if (flags & Turns) {
         zge::multiply(to, own, *above.get());
@@ -489,12 +489,12 @@ void stop_effect_of(void*, const TransformElement* t) { // when the object it hu
 SkeletonEmitter* SkeletonEmitter::create() {
     ready = 0;
     joints = {};
-    definition = unknown_1c = 0;
-    unknown_20 = 0.5f;
-    unknown_40 = -1;
-    unknown_44 = 0;
+    definition = kind_is_fresh = 0;
+    set_only_20 = 0.5f;
+    set_only_40 = -1;
+    set_only_44 = 0;
     step = 0xffffffff;
-    for (uint32_t& u : unknown_30) u = 0;
+    for (uint32_t& u : set_only_30) u = 0;
     return this;
 }
 bool SkeletonEmitter::set_up(uint32_t node, uint32_t definition_, uint32_t bones, float start_, float end_) {
@@ -512,7 +512,7 @@ bool SkeletonEmitter::set_up(uint32_t node, uint32_t definition_, uint32_t bones
     definition = definition_;
     start = start_;
     end = end_;
-    unknown_1c = unknown_441800(definition) != 0;
+    kind_is_fresh = is_kind_fresh(definition) != 0;
     joints = keep(static_cast<Joint*>(zge::operator_new(count * sizeof(Joint))));
     set_particle_placer(definition, kPlaceParticle);
     set_particle_owner(definition, this);
@@ -532,7 +532,7 @@ void SkeletonEmitter::joint(uint32_t i, Vector* to) {
     if (step != *step_number) {
         for (uint32_t k = 0; k < count; ++k) {
             const StackMatrix m;
-            bone_matrix(skeleton, joints.get()[k].bone, m.get(), !unknown_1c);
+            bone_matrix(skeleton, joints.get()[k].bone, m.get(), !kind_is_fresh);
             put(&joints.get()[k].place, m.get()->row[3]);
         }
         step = *step_number;

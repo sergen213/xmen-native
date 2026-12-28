@@ -11,7 +11,7 @@ struct TeleportSmoke {
     float time;                                    // since it follows him
     Ptr<ParticleEffect> particles;                 // 0c: three
     uint32_t distortion;                           // model
-    float unknown_14;
+    float set_only_14;
     uint32_t material;                             // 18: of the distortion
     Ptr<Entity> hero;
     Ptr<ParticleEffect> bursts;                    // 20: six

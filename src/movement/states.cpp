@@ -1,6 +1,5 @@
 #include "movement/states.h"
 #include "movement/original.h"
-#include "movement/rotations.h"
 
 namespace xmn::movement {
 using namespace original;
@@ -25,7 +24,7 @@ OnGroundState* OnGroundState::construct() {
     gain = 1;
     most_acceleration = 10;
     follows_ground = 1;
-    unknown_11 = unknown_12 = 0;
+    set_only_11 = set_only_12 = 0;
     return begin(this, kOnGroundTable);
 }
 void set_number(void* object, float v) { guest::ref<float>(guest::to_guest(object) + 0xc) = v; }
@@ -90,34 +89,5 @@ uint32_t mass_of_sphere(float radius, float mass, MassOfShape* to) {
     to->mass = mass;
     to->volume = float(square * radius * kVolume);
     return 0;
-}
-void pull_body(const Vector* place, const Quaternion* turn, float per_second, Body* b) {
-    static const float kOne = 1, kNoTurn = 0.00100000005f, kHalfTurn = 3.14159274f;
-    const Turned t = turned(*turn, world::own_centre(b));
-    const Vector& centre = world::centre(b);
-    const float z = float(x87(t.z) + place->z), w = float(x87(t.w) + place->w);
-    const float way_x = float(t.x + place->x - centre.x), way_y = float(x87(t.y) + place->y - centre.y), way_z = float(x87(z) - centre.z);
-    const x87 way_w = x87(w) - centre.w;
-    const Shared<Vector> speed;
-    *speed = {float(x87(way_x) * per_second), float(x87(way_y) * per_second), float(x87(way_z) * per_second), float(way_w * per_second)};
-    world::wake(b);
-    world::set_linear_speed(b, speed.get());
-
-    Quaternion rest;
-    difference(&rest, turn, &world::turn(b));
-    normalize(&rest);
-    const x87 cosine = zge::absolute(rest.w);
-    const float cosine_ = float(cosine);
-    const x87 half = zge::absolute(cosine) >= kOne ? (cosine_ > 0 ? x87(0) : x87(kHalfTurn)) : arc_cosine(cosine_);
-    const float angle = float(half + half);
-    if (angle < kNoTurn) *speed = {};
-    else {
-        Vector axis;
-        axis_of(&rest, &axis);
-        const x87 k = x87(angle) * per_second;
-        *speed = {float(axis.x * k), float(axis.y * k), float(axis.z * k), float(axis.w * k)};
-    }
-    world::wake(b);
-    world::set_angular_speed(b, speed.get());
 }
 } // namespace xmn::movement

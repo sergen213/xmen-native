@@ -1,8 +1,9 @@
-#include "movement/rotations.h"
+#include "zge/rotations.h"
 #include <gtest/gtest.h>
 #include <cmath>
 
-using namespace xmn::movement;
+using namespace xmn::zge;
+using namespace xmn::zge::rotations;
 namespace {
 void expect_near(const Vector& a, const Vector& b) {
     EXPECT_NEAR(a.x, b.x, 1e-4);

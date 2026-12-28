@@ -64,6 +64,7 @@ constexpr port::Binding kShaders[] = {
     registers_std<plain<&State::use_stored_pixel_shader>, At::Eax, At::Esi>(0x48a550, "zge::ShaderState.use_stored_pixel_shader"),
     function_std<plain<&State::set_world>>(0x48a5e0, "zge::ShaderState.set_world"),
     function<&start_shaders>(0x48a710, "zge::start_shaders"),
+    function<&create_blend_shader>(0x4a89c0, "zge::create_blend_shader"),
     registers<&register_piece, At::None, At::Esi>(0x48a780, "zge::register_piece"),
     registers_std<+[](const char* text, State*) { return compile_pixel_shader(text); }, At::Eax, At::Eax>(0x487790, "zge::compile_pixel_shader"),
 };

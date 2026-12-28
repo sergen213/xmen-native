@@ -7,7 +7,6 @@ namespace xmn::movement {
 struct Body;
 struct Phantom;
 struct Contacts;
-struct Memory;
 }
 namespace xmn::movement::original {
 using port::addr;
@@ -30,10 +29,9 @@ inline constexpr auto add_body_listener = method<void(Body*, void*)>(0x6f5010), 
 inline constexpr auto add_phantom_listener = method<void(Phantom*, void*)>(0x6f5970), remove_phantom_listener = method<void(Phantom*, void*)>(0x6f58d0);
 inline constexpr auto set_property = method<void(Phantom*, uint32_t key, void* value, uint32_t)>(0x6fbab0);
 inline constexpr auto remove_property = method<void(Phantom*, void* old, uint32_t key)>(0x6fb9f0);
-inline constexpr Global<guest::Ptr<Memory>> heap{0x9b1660};
 
 // ---- tables of functions
 inline constexpr addr kContactsTable = 0x7ab534;
-inline constexpr addr kCountedTable = 0x7aeaf8, kMemoryTable = 0x7f0bdc, kMapperTable = 0x7f0b58, kFilterTable = 0x7f0f98, kFilterRoles[4] = {0x7f0f90, 0x7f0f84, 0x7f0f78, 0x7f0f70}, kProxyTable = 0x7f392c, kProxyBodyTable = 0x7f3914, kProxyPhantomTable = 0x7f38fc, kBodyListenerTable = 0x7b75e8, kPhantomListenerTable = 0x7f38b8;
+inline constexpr addr kCountedTable = 0x7aeaf8, kFilterTable = 0x7f0f98, kFilterRoles[4] = {0x7f0f90, 0x7f0f84, 0x7f0f78, 0x7f0f70}, kProxyTable = 0x7f392c, kProxyBodyTable = 0x7f3914, kProxyPhantomTable = 0x7f38fc, kBodyListenerTable = 0x7b75e8, kPhantomListenerTable = 0x7f38b8;
 inline constexpr addr kContextTable = 0x7f39e4, kStatesTable = 0x7f3a54, kJumpingTable = 0x7f3a14, kInAirTable = 0x7f3a38, kOnGroundTable = 0x7f3a68;
 } // namespace xmn::movement::original

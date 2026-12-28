@@ -1948,6 +1948,14 @@ The earlier folder is no longer there: %2</source>
         <translation>Her zaman kapalı</translation>
     </message>
     <message>
+        <source>Films in the language of the game</source>
+        <translation>Filmler oyunun dilinde</translation>
+    </message>
+    <message>
+        <source>French, Spanish and Italian voices are in the films, but the original always plays the English ones.</source>
+        <translation>Filmlerde Fransızca, İspanyolca ve İtalyanca sesler var, ama özgün oyun her zaman İngilizce olanları çalar.</translation>
+    </message>
+    <message>
         <source>Camera shake</source>
         <translation>Kamera sarsıntısı</translation>
     </message>

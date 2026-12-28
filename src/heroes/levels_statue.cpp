@@ -264,7 +264,7 @@ bool StatueB::on(int32_t in, const Notice& n) {
         if (n.event == Event::Enter) {
             play("InitializeLevel"_id);
             hits = fury_count = 0;
-            unknown_2c = 1;
+            set_only_2c = 1;
             attack_said = attack_hints = block_hints = 0;
             count_hits = 1;
             hero->used = 0;

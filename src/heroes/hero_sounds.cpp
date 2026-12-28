@@ -57,7 +57,7 @@ class ReaderScope {
         uint8_t flags, unknown_11[3];
         uint32_t first;
         addr targets;
-        uint32_t count, unknown_20;
+        uint32_t count, set_only_20;
         addr target[2];
     };
     port::Temporary<Room> room_;
@@ -74,7 +74,7 @@ public:
         room_->target[1] = second;
         room_->targets = guest::to_guest(&room_->target[0]);
         room_->count = 2;
-        room_->unknown_20 = 0;
+        room_->set_only_20 = 0;
     }
     ~ReaderScope() {
         room_->table = kScopeTable;
@@ -228,14 +228,14 @@ void update_flight_sound(addr p, addr sounds, uint8_t flies, const Vector* place
 }
 
 // ---- files
-uint8_t* load_attack_sounds(Who who, uint32_t unknown_1) {
+uint8_t* load_attack_sounds(Who who, uint32_t of) {
     const addr name = (*all_hero_files)[uint32_t(who)].sounds;
     const port::Temporary<uint32_t> file;
     *file = uint32_t(who);
     if (!open_file(name, &*file, 0)) return nullptr;
     const ReaderScope scope("Character"_id, kCharacterScopeTable);
     void* const room = zge::operator_new(sizeof(CharacterEffects));
-    return room ? reinterpret_cast<uint8_t*>(static_cast<CharacterEffects*>(room)->create(unknown_1, guest::ptr<const char>(name))) : nullptr;
+    return room ? reinterpret_cast<uint8_t*>(static_cast<CharacterEffects*>(room)->create(of, guest::ptr<const char>(name))) : nullptr;
 }
 uint32_t read_character(uint32_t, uint32_t node, uint32_t target, uint32_t reader) {
     return port::virtual_call<uint32_t>(readers(), 3, node, target, reader, 1u, 1u);
@@ -246,7 +246,7 @@ void create_wolverine(Wolverine* w) {
     const addr object = guest::to_guest(w);
     const ReaderScope scope("WolverineSounds"_id, object + 0xda0, object + 0x48);
     create(w);
-    w->unknown_d88 = 1;
+    w->passes_phantoms = 1;
     make_wounds(w);
     make_hit_spheres(w);
     void* const room = zge::operator_new(0x10);
@@ -267,7 +267,7 @@ void create_iceman(Iceman* i) {
     make_layers(i);
     make_ray_phantom(i);
     set_mover_state(i, kFlies);
-    guest::ref<uint32_t>(guest::to_guest(i->mover.get()) + 0x1b0) = i->unknown_1504;
+    guest::ref<uint32_t>(guest::to_guest(i->mover.get()) + 0x1b0) = i->kept_flight_speed;
     find_projectile(10);
     guest::ref<uint32_t>(object + 0x1280) = 1;
 }

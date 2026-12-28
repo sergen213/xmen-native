@@ -14,26 +14,26 @@ struct Flying {
     uint8_t unknown_000[0x10];
     float wanted_speed;                            // 10
     uint8_t unknown_014[0x50];
-    uint32_t unknown_64;
+    uint32_t part_of_speed;
     float up;                                      // 68: how far the stick is, -1 to 1
-    uint32_t unknown_6c;
+    uint32_t shown_pitch;
     float across;                                  // 70
     uint8_t unknown_74[8];
     float added_speed;                             // 7c
     uint32_t brakes;                               // 80
     uint8_t unknown_84[0x10];
-    uint32_t unknown_94;
+    uint32_t yaw_rate;
     uint8_t unknown_98[0x10];
-    uint32_t unknown_a8;
+    uint32_t measured_yaw;
     uint8_t unknown_ac[4];
     float pitch;                                   // b0: degrees
 };
-static_assert(offsetof(Flying, up) == 0x68 && offsetof(Flying, added_speed) == 0x7c && offsetof(Flying, unknown_a8) == 0xa8 && offsetof(Flying, pitch) == 0xb0);
+static_assert(offsetof(Flying, up) == 0x68 && offsetof(Flying, added_speed) == 0x7c && offsetof(Flying, measured_yaw) == 0xa8 && offsetof(Flying, pitch) == 0xb0);
 
 struct IcemanCommands : Commands {
     enum Command : uint8_t { Falling = 0, Flies = 4, Tumbles = 7 };
     enum FallingAction : uint8_t { Crashes = 0, IsHit = 1, FromFlight = 4 };
-    enum FlyingAction : uint8_t { Normal, TurnsAround, Beam, Hail, Blocks, Stumbles, Unknown6, Stalls };
+    enum FlyingAction : uint8_t { Normal, TurnsAround, Beam, Hail, Blocks, Stumbles, FinishesVictim, Stalls };
     enum Buttons : uint32_t { FireBeam = 0x12, ThrowHail = 0x14, Block = 0x17, Recover = 0x18, NextTarget = 0x19, Lock = 0x1a, Accelerate = 0x1b, TurnAround = 0x1c, LookBehind = 0x21 };
     uint8_t unknown_748[4];
     Ptr<Iceman> hero;                              // 74c
@@ -60,9 +60,9 @@ struct IcemanCommands : Commands {
     float reticle_yaw, reticle_pitch;              // a18
     IceBeam beam;                                  // a20
     uint8_t unknown_a94[0xc];
-    Vector unknown_aa0;
+    Vector velocity_before;
     PhysicsArray<uint32_t> victims;                // ab0: names of those whom he can finish
-    uint32_t recovers, unknown_ac0;                // abc
+    uint32_t recovers, told_by_message;                // abc
     uint32_t slow_steps;                           // ac4
     float recovery_speed;                          // ac8
     float stall_time, since_block;                 // acc

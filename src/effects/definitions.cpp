@@ -245,10 +245,10 @@ heroes::CharacterEffects* effects_of_holder(const Making* from) {
 EffectElement* LightningDefinition::make_element(LightningDefinition* d, Making* from) {
     from->definition = heroes::keep<Definition>(d);
     heroes::CharacterEffects* const effects = d->bolt_flags & (Skeleton | SkeletonRandom) ? effects_of_holder(from) : nullptr;
-    if (effects && effects->unknown_2c) return nullptr;    // lightning runs over the character
+    if (effects && effects->playing) return nullptr;    // lightning runs over the character
     auto* const e = static_cast<heroes::LightningElement*>(heroes::original::lightning_elements->take())->create(from);
     e->make_modifiers();
-    if (effects) effects->unknown_2c = e->is_noted = 1;
+    if (effects) effects->playing = e->is_noted = 1;
     return e;
 }
 } // namespace xmn::effects

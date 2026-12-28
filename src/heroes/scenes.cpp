@@ -43,8 +43,8 @@ addr CursorArray::next() {
 }
 
 // ---- life ------------------------------------------------------------------------------------------------------------------------------
-SceneInstance* SceneInstance::construct_base(const void* definition_, uint32_t unknown_2) {
-    construct_scene(this, definition_, unknown_2);
+SceneInstance* SceneInstance::construct_base(const void* definition_, uint32_t value_20) {
+    construct_scene(this, definition_, value_20);
     table = kSceneTable;
     listener_table = kSceneListenerTable;
     place = 0;
@@ -52,7 +52,7 @@ SceneInstance* SceneInstance::construct_base(const void* definition_, uint32_t u
     children = {make_cursor_array(4)};
     watchers = {make_cursor_array(4)};
     ++guest::ref<uint32_t>(kSceneCount);
-    unknown_3c = 0;
+    is_kept = 0;
     auto& newest = guest::ref<Ptr<SceneInstance>>(kNewestScene);
     next = newest;
     newest = keep(this);
@@ -79,8 +79,8 @@ void SceneInstance::destroy_base() {
     listener_table = kNoListenerTable;
     destroy_scene(this);
 }
-SceneInstance* SceneInstance::construct_free(const void* definition_, uint32_t unknown_2) {
-    construct_base(definition_, unknown_2);
+SceneInstance* SceneInstance::construct_free(const void* definition_, uint32_t value_20) {
+    construct_base(definition_, value_20);
     table = kFreeSceneTable;
     listener_table = kFreeSceneListenerTable;
     extra = 0;
@@ -89,8 +89,8 @@ SceneInstance* SceneInstance::construct_free(const void* definition_, uint32_t u
     place = extra;
     return this;
 }
-SceneInstance* SceneInstance::construct_with_reference(const void* definition_, uint32_t unknown_2) {
-    construct_base(definition_, unknown_2);
+SceneInstance* SceneInstance::construct_with_reference(const void* definition_, uint32_t value_20) {
+    construct_base(definition_, value_20);
     table = kReferenceSceneTable;
     listener_table = kReferenceSceneListenerTable;
     extra = 0;
@@ -121,7 +121,7 @@ SceneInstance* SceneInstance::release_with_reference(uint32_t release) {
     return this;
 }
 void SceneInstance::adopt(SceneInstance* child) {
-    child->unknown_3c = 1;
+    child->is_kept = 1;
     child->add_watcher(guest::to_guest(&listener_table));
     add_to_array(guest::to_guest(children.get()), child);
 }
@@ -162,7 +162,7 @@ bool SceneInstance::all_children_done() {
         if (!is_done(guest::ptr<SceneInstance>(c))) return false;
     return true;
 }
-bool SceneInstance::done() { return !unknown_40 && all_children_done(); }
+bool SceneInstance::done() { return !stays_open && all_children_done(); }
 void SceneInstance::pause() {
     pause_scene(this);
     for_children(this, [](SceneInstance* c) { port::virtual_call<void>(c, 14); });
@@ -226,17 +226,17 @@ uint32_t SceneInstance::find_object(uint32_t name, uint32_t, const uint8_t* flag
         if (const uint32_t found = find_in_files(name)) node = make_from_files(found);
     return node;
 }
-uint32_t SceneInstance::find_object_by_reference(uint32_t name, uint16_t* unknown_1, uint16_t* unknown_2, uint32_t only_existing) {
+uint32_t SceneInstance::find_object_by_reference(uint32_t name, uint16_t* groups, uint16_t* flags, uint32_t only_existing) {
     if (extra) {
         const port::Temporary<uint32_t> node;
         const port::Temporary<addr> about;
         if (port::virtual_call<bool>(guest::ptr<void>(extra), 16, name, &*node, &*about)) {
-            *unknown_1 = guest::ref<uint16_t>(*about + 0x30);
-            *unknown_2 = guest::ref<uint16_t>(*about + 0x32);
+            *groups = guest::ref<uint16_t>(*about + 0x30);
+            *flags = guest::ref<uint16_t>(*about + 0x32);
             return *node;
         }
     }
-    return find_object(name, guest::to_guest(unknown_1), reinterpret_cast<const uint8_t*>(unknown_2), only_existing);
+    return find_object(name, guest::to_guest(groups), reinterpret_cast<const uint8_t*>(flags), only_existing);
 }
 // A new object of the level: a copy of another one, or one that files describe under this name.
 uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_t flags, addr text) {
@@ -277,11 +277,11 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
             made = model_of_mesh(drawn, 0);
         } else if (const uint32_t file = find_model_file(1, name)) {
             made = copy_model(file, 3);
-            const addr about = unknown_4dfb20(made);
+            const addr about = mesh_of_model(made);
             room->extras.material = about;
             if (at<uint8_t>(about, 0) & 8) {
                 hide_model(made, 1);
-                unknown_457670(about, 0, 1);
+                set_in_world(about, 0, 1);
             }
             kind = type_of_text(0, reinterpret_cast<const char*>(guest::ptr<uint8_t>(kAnimObjText)));
         }
@@ -296,7 +296,7 @@ uint32_t SceneInstance::make_object(const uint32_t* from, uint32_t name, uint32_
     const Count count;
     ++count.made;
     ++count.present;
-    room->extras.material = unknown_4dfb20(made);
+    room->extras.material = mesh_of_model(made);
     char* const name_text = room->text;
     if (!kind) {                                   // before the first underline of its name
         copy_part_of_text(name_text, name_of_model(made), 0xff);
@@ -409,7 +409,7 @@ void AddRuleEvent::fire(SceneInstance* s) {
     }
     const port::Temporary<DamageRule> rule;
     make_damage_rule(&*rule, source, kind, factor, state, pool);
-    rule->unknown_05 = uint8_t(output);
+    rule->output = uint8_t(output);
     add_damage_rule(h, &*rule);
 }
 void RulesEvent::fire_reset(SceneInstance* s) {
