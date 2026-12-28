@@ -1,6 +1,5 @@
 #include "movement/proxy.h"
 #include "movement/original.h"
-#include "movement/rotations.h"
 #include <cstring>
 
 namespace xmn::movement {
@@ -22,10 +21,10 @@ Proxy* Proxy::construct(const ProxyInfo* info) {
     body_listener = kProxyBodyTable;
     phantom_listener = kProxyPhantomTable;
     phantom = {};
-    planes = {{}, 0, Array<Contact>::kBorrowed};
-    listeners = {{}, 0, Array<Contact>::kBorrowed};
-    bodies = {{}, 0, Array<Contact>::kBorrowed};
-    phantoms = {{}, 0, Array<Contact>::kBorrowed};
+    planes = {{}, 0, Array<Contact>::kForeign};
+    listeners = {{}, 0, Array<Contact>::kForeign};
+    bodies = {{}, 0, Array<Contact>::kForeign};
+    phantoms = {{}, 0, Array<Contact>::kForeign};
     set(info);
     return this;
 }
@@ -255,9 +254,8 @@ bool Proxy::add_wall(int32_t of, const Vector* up, float steepest, Array<Surface
     static const float kUpwards = 0.00999999978f;
     const float upwards = float(dot_zyx((*all)[of].plane, *up));
     if (!(upwards > kUpwards) || !(upwards < steepest)) return false;
-    if (all->count == all->most()) movement::grow_array(all, sizeof(Surface));
-    Surface& wall = (*all)[all->count++];
-    std::memcpy(static_cast<void*>(&wall), &(*all)[of], offsetof(Surface, unknown_34));
+    Surface& wall = all->add();
+    std::memcpy(static_cast<void*>(&wall), &(*all)[of], offsetof(Surface, unused));
     add_scaled(&wall.plane, *up, -x87(upwards));
     scale(&wall.plane, inverse_length(x87(wall.plane.z) * wall.plane.z + x87(wall.plane.y) * wall.plane.y + x87(wall.plane.x) * wall.plane.x));
     return true;
@@ -267,7 +265,7 @@ void Proxy::make_surfaces(Array<Surface>* all, float seconds) {
         port::virtual_call<void>(this, 3, &planes[i], &(*all)[i], seconds);
         add_wall(i, &up, steepest, all);
     }
-    if (all->most() - all->count < more_surfaces) all->reserve(more_surfaces + all->count);
+    if (int32_t(all->size()) - all->count < more_surfaces) all->reserve(more_surfaces + all->count);
 }
 void Proxy::ask_listeners(SolverInput* in) {
     for (int32_t i = listeners.count; --i >= 0;) listeners[i]->change_surfaces(&planes, in);
@@ -395,12 +393,12 @@ void Proxy::slide(const Step* step, const Vector* gravity, Contacts* on_way, Con
         in->most_speed = {most_speed, most_speed, most_speed, most_speed};
         in->up = up;
         in->seconds = left;
-        in->surfaces = surfaces->data;
+        in->surfaces = surfaces->items;
         in->count = surfaces->count;
         const x87 square = square_xyz(speed);
         in->least_seconds = square == 0 ? 0 : float(kOne / zge::square_root(square) * keep_distance * kHalf);
         ask_listeners(in.get());
-        out.touches = touches->data;
+        out.touches = touches->items;
         solve(in.get(), &out);
         push_bodies(step, gravity);
 
@@ -468,9 +466,9 @@ void Proxy::find_support_with(const Vector* way, Support* to, Contacts* found) {
     in->most_speed = {most_speed, most_speed, most_speed, most_speed};
     in->up = up;
     in->seconds = in->least_seconds = kMoment;
-    in->surfaces = surfaces->data;
+    in->surfaces = surfaces->items;
     in->count = surfaces->count;
-    out->touches = touches->data;
+    out->touches = touches->items;
     ask_listeners(in.get());
     // The planes are asked as if they stood still.
     const int32_t count = in->count;

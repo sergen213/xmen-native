@@ -580,7 +580,7 @@ bool AlkNCD::always(const Notice& n) {
         hud::ally_bars(true, false);
         clock = {keep(the_clock())};
         forget_progress();
-        unknown_40 = 1;
+        first_attempt = 1;
         teleporting = 0;
         listen_to_groups(kSentinels);
         hud::show_ally(true);
@@ -592,7 +592,7 @@ bool AlkNCD::always(const Notice& n) {
     case Event::Update: update(); return true;
     case Event::Reset:
         forget_progress();
-        unknown_40 = 0;
+        first_attempt = 0;
         hud::ally_health(kFullHealth);
         hero->used = 0;
         hud::show_ally(true);

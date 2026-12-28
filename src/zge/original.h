@@ -151,7 +151,7 @@ inline constexpr addr kDrawHeap = 0x49cd860, kDrawHeapMemory = 0x49cd858, kDrawH
 inline void use_material(const uint32_t* flags, uint32_t texture) { port::OriginalAt<void(const uint32_t*, uint32_t, uint32_t), port::At::None, port::At::Eax, port::At::Ecx, port::At::Stack>{0x44b300}(flags, texture, 0); }
 // Shaders and pieces of them that are part of the program: for a pass with its own lights, for the replaced one, for a pass with one shader for all.
 inline constexpr addr kLitShader = 0x4ab6d20, kLitStart = 0x839268, kLitLights[] = {0x83a0a0, 0x83a4b0, 0x83a8b8}, kLitDiffuse = 0x83ad00, kLitNoLight = 0x83acc0, kLitAmbient = 0x83add0, kLitVertexColour = 0x83ad50;
-inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608;
+inline constexpr addr kLitTexture = 0x83ae48, kLitReflection = 0x83ae70, kLitSphere = 0x83b140, kLitEnd = 0x83b194, kReplacementShader = 0x85e8f0, kWholeShader = 0x838608, kBlendText = 0x7fe100, kBlendShader = 0x4aaf6dc;
 // ---- materials ----
 namespace piece {                                          // where the pointer to the ShaderPiece with this name is, without "ShaderFragment_"
 inline constexpr addr pre_0 = 0x8a83d4, postlight_copy = 0x8a8514, postlight_diffuse = 0x8a8568, postlight_particle = 0x8a85a4, mtl_UVXForm = 0x8ab6d8;
@@ -230,9 +230,10 @@ inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearch
 inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline void put_third_kind_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
 inline int end_sectors() { return port::Original<int()>{"xmen", 0x475ea0, port::Convention::Cdecl}(); }
-inline int forget_views_of_target_cameras() { return port::Original<int()>{"xmen", 0x45cd90, port::Convention::Cdecl}(); }
-inline int start_light_beams() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
-inline void forget_light_beams() { port::Original<void()>{"xmen", 0x4b01f0, port::Convention::Cdecl}(); }
+inline int forget_sections_of_world_cameras() { return port::Original<int()>{"xmen", 0x45cd90, port::Convention::Cdecl}(); }
+// 32 entries that the chunk "SDRD" of a level fills. What they are is not known yet.
+inline int start_sdrd_entries() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
+inline void forget_sdrd_entries() { port::Original<void()>{"xmen", 0x4b01f0, port::Convention::Cdecl}(); }
 inline int visit_graphic_objects(addr visit, void* context) { return port::Original<int(addr, void*)>{"xmen", 0x4430d0, port::Convention::Cdecl}(visit, context); }
 inline void find_bodies(void* list, uint32_t a, uint32_t b) { port::Original<void(void*, uint32_t, uint32_t)>{"xmen", 0x435160, port::Convention::Cdecl}(list, a, b); }
 inline void forget_bodies(void* list) { port::Original<void(void*)>{"xmen", 0x435230, port::Convention::Cdecl}(list); }

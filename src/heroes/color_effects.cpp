@@ -7,11 +7,11 @@ namespace {
 uint32_t camera() { return skeleton(the_camera()->model()); }
 // What `f` does counts for the part of the picture that the effect has chosen.
 template <class F> void with_choice(const ColorEffect* e, F&& f) {
-    unknown_45df70(camera(), e->unknown_choice);
-    unknown_45df80(camera(), e->unknown_flag);
+    choose_drawing_section(camera(), e->drawing_section);
+    set_section_flag(camera(), e->section_flag);
     f();
-    unknown_45df70(camera(), 0);
-    unknown_45df80(camera(), 0);
+    choose_drawing_section(camera(), 0);
+    set_section_flag(camera(), 0);
 }
 template <class T> void append(PhysicsArray<Ptr<T>>* to, T* what) {
     if (uint32_t(to->count) == to->most()) grow_array(to, sizeof(Ptr<T>));
@@ -21,7 +21,7 @@ template <class T> void append(PhysicsArray<Ptr<T>>* to, T* what) {
 ColorEffect* ColorEffect::create() {
     table = kColorEffectTable;
     kind = Once;
-    runs = unknown_flag = unknown_choice = 0;
+    runs = section_flag = drawing_section = 0;
     name = next = usual_next = effect = 0;
     set = last_set = {};
     seconds = usual_seconds = time = blend_seconds = usual_blend_seconds = varies = 0;
@@ -104,8 +104,8 @@ void add_color_effect(const ColorEffectDefinition* d) {
     auto* const e = static_cast<ColorEffect*>(zge::operator_new(sizeof(ColorEffect)));
     if (e) e->create();
     e->name = d->name;
-    e->unknown_choice = d->unknown_20;
-    e->unknown_flag = d->unknown_21 & 1;
+    e->drawing_section = d->drawing_section;
+    e->section_flag = d->section_flag & 1;
     e->next = d->next;
     e->kind = ColorEffect::Kind(d->kind);
     e->seconds = d->seconds;

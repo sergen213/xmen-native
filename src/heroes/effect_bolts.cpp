@@ -32,7 +32,7 @@ struct LightningDefinition : ElementDefinition {
     uint8_t flags;                                 // 34
     uint32_t target;
     float seconds_vary;                            // 3c
-    uint32_t unknown_40, unknown_44, unknown_48, repeats;
+    uint32_t texture, columns, rows, repeats;
     float width, width_varies, color[4];           // 50
     float pulse_strength, pulse_frequency;         // 68
     uint32_t steps;
@@ -113,7 +113,7 @@ uint32_t add_target_in_reach(EffectElement* e, TargetQuery* q) {
 }
 uint32_t add_effect_in_reach(EffectOfElement* e, TargetQuery* q) {
     if (e->holder && !port::virtual_call<uint32_t>(e->holder.get(), 7)) return 1;
-    if (!e->unknown_108 || e->users <= 0) return 1;
+    if (!e->is_ready || e->users <= 0) return 1;
     return add_target_in_reach(e->root->element.get(), q);
 }
 
@@ -165,7 +165,7 @@ uint32_t ActionElement::act_on(Entity* e) {
     if (!(part_of_one() <= chance)) return 0;
     const StackObject<PictureRequest> r;
     request_picture(r.get(), effect_name, port::virtual_call<uint32_t>(e, 6));
-    r->unknown_8c = definition;
+    r->definition = definition;
     show_and_forget(r.get());
     return 1;
 }
@@ -411,8 +411,8 @@ void BeamElement::update(float seconds) {
             constexpr uint32_t kShared = 3;
             const addr shared = modifier_of_part(targets[i].get(), kShared);
             if (!shared) continue;
-            unknown_44e890(pictures[i].get());
-            unknown_44e8b0(pictures[i].get(), guest::ref<uint32_t>(shared + 0x10));
+            forget_mask(pictures[i].get());
+            set_mask_definition(pictures[i].get(), guest::ref<uint32_t>(shared + 0x10));
         }
     }
     const StackObject<Vector> from, to;
@@ -530,7 +530,7 @@ void LightningElement::take_note_back() {
         const addr parts = guest::ref<addr>(guest::to_guest(f) + 0x4d0);
         if (parts) effects = guest::ref<Ptr<CharacterEffects>>(parts + 0x854).get();
     }
-    if (effects) effects->unknown_2c = 0;
+    if (effects) effects->playing = 0;
 }
 void LightningElement::stop() {
     flags |= Stopping;
@@ -554,7 +554,7 @@ uint32_t LightningElement::find_ends(const void* definition, LightningStrip* s, 
     const auto add = [](Vector* to, const Vector& a, const Vector& b) { put(to, {float(x87(a.x) + b.x), float(x87(a.y) + b.y), float(x87(a.z) + b.z), 0}); };
     if (static_cast<const LightningDefinition*>(definition)->flags & LightningDefinition::kBones) {
         uint32_t from, to;
-        s->get_unknown_80(&from, &to);
+        s->get_owner_values(&from, &to);
         if (!from || !to) return 0;
         const uint32_t model = port::virtual_call<uint32_t>(effect()->holder.get(), 11);
         if (!model) return 1;
@@ -627,7 +627,7 @@ LightningStrip* LightningElement::start_bolt(const void* definition, uint32_t pi
         constexpr uint32_t kAll = 100;
         const uint32_t kinds = next_random() % kAll < d->pictures_percent ? d->pictures : 1;
         s = new_lightning_strip();
-        if (s) s = s->create(uint16_t(d->steps + 1), d->unknown_40, d->unknown_44, d->unknown_48, d->repeats, kinds, pictures_, std::bit_cast<float>(d->spread), d->pool);
+        if (s) s = s->create(uint16_t(d->steps + 1), d->texture, d->columns, d->rows, d->repeats, kinds, pictures_, std::bit_cast<float>(d->spread), d->pool);
     }
     s->set_width(float(around_zero() * d->width_varies + d->width));
     s->set_size(size[0], size[1]);
@@ -686,7 +686,7 @@ LightningStrip* LightningElement::start_bolt(const void* definition, uint32_t pi
     const x87 lasts = around_zero() * d->seconds_vary + d->seconds;
     s->lasts = lasts < kShortest ? kShortest : float(lasts);
     push_back(&bolts, s);
-    s->set_unknown_80(from, to);
+    s->set_owner_values(from, to);
     if (d->flags & D::Unfolds) s->flags |= LightningStrip::Unfolds;
     ++bolt_count;
     flags |= HadBolts;

@@ -3,12 +3,13 @@
 // into the pose on the screen; without strength they fall freely and the bones follow them.
 #include "zge/bodies.h"
 #include "zge/entity.h"
+#include "zge/poses.h"
 
 namespace xmn::zge {
 struct Ragdoll : BodyLink {
-    Ptr<original::Skeleton> skeleton;                    // of the model
-    Ptr<original::Skeleton> body_skeleton;               // one bone for each body
-    Ptr<original::Mapper> to_bodies, from_bodies;
+    Ptr<Skeleton> skeleton;                    // of the model
+    Ptr<Skeleton> body_skeleton;               // one bone for each body
+    Ptr<Mapper> to_bodies, from_bodies;
     Ptr<original::RagdollBodies> bodies;
     Ptr<original::RagdollPull> pull;
     PhysicsArray<Ptr<ModelPart>> bones;                  // +24, in the order of `skeleton`
@@ -22,11 +23,11 @@ struct Ragdoll : BodyLink {
     int make(SceneObject*, uint32_t layer);              // 0: the geometry has no joints that fit
     int make_bodies(PhysicsArray<Ptr<RigidBody>>*, PhysicsArray<AnyPtr>* joints, uint32_t layer);
     int make_skeleton();
-    int add_bone(original::Skeleton*, ModelPart*, uint16_t* count, int16_t parent);
+    int add_bone(Skeleton*, ModelPart*, uint16_t* count, int16_t parent);
     void make_mappers();
 
     void pose(const Ptr<ModelPart>* parts, const Matrix* places); // the bodies stand there at once, and enter the world
-    void bone_places(original::BonePlace* to, uint32_t space) const; // of the model as it is; space: see bone_matrix()
+    void bone_places(BonePlace* to, uint32_t space) const; // of the model as it is; space: see bone_matrix()
     void follow(float seconds);                          // pulls the bodies into the pose of the model
     void lead();                                         // the pose of the bodies becomes that of the model
     void leave();
@@ -36,9 +37,9 @@ struct Ragdoll : BodyLink {
     ModelPart* bone_of_body(const RigidBody*) const;
     int body_number(const RigidBody*) const;             // or -1
 private:
-    void body_pose(original::BonePlace* to) const;
-    void model_pose(original::BonePlace* to) const;
-    void start_pose(const Ptr<ModelPart>* parts, const Matrix* places, original::BonePlace* to, original::BonePlace* root) const;
+    void body_pose(BonePlace* to) const;
+    void model_pose(BonePlace* to) const;
+    void start_pose(const Ptr<ModelPart>* parts, const Matrix* places, BonePlace* to, BonePlace* root) const;
     bool in_world() const;
 };
 static_assert(sizeof(Ragdoll) == 0x3c);

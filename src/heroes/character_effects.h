@@ -15,12 +15,12 @@ struct SoundRequest {
 struct PictureRequest {
     uint32_t table;
     uint8_t unknown_04[0x1c];
-    zge::HashEntry unknown_20;
+    zge::HashEntry entry;
     uint8_t unknown_30[0x10];
     Matrix place;                                  // 40
-    uint32_t unknown_80, name;
+    uint32_t always_0_at_80, name;
     Ptr<uint32_t> holder;                          // 88: of the thing the picture moves with
-    uint32_t unknown_8c;
+    uint32_t definition;
     uint16_t flags;                                // 90
     uint8_t unknown_92[0xe];
     PictureRequest* begin();                       // nothing special: no name, no holder, no place
@@ -33,9 +33,9 @@ struct CharacterEvent : zge::HashEntry { uint32_t picture, sound; };
 struct CharacterEffects : zge::HashEntry {
     uint32_t combat, event_scenes, scope;          // 10: names made of the character's
     Ptr<uint8_t> last_picture;
-    uint32_t unknown_20;
+    uint32_t set_only_20;
     zge::HashTable events;                         // 24
-    uint32_t unknown_2c;
+    uint32_t playing;
     CharacterEffects* create(uint32_t name, const char* file);
     void destroy();
     uint32_t find_sounds(uint32_t name) const;     // of an attack

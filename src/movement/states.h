@@ -1,6 +1,5 @@
 #pragma once
-// What a character does at the moment: it stands, jumps, falls. The states themselves belong to the game; here is what holds them. Also what
-// moves a body to a place.
+// What a character does at the moment: it stands, jumps, falls. The states themselves belong to the game; here is what holds them.
 #include "movement/world.h"
 
 namespace xmn::movement {
@@ -21,7 +20,7 @@ struct InAirState : State {
 };
 struct OnGroundState : State {
     float gain, most_acceleration;
-    uint8_t follows_ground, unknown_11, unknown_12;
+    uint8_t follows_ground, set_only_11, set_only_12;
     OnGroundState* construct();
 };
 struct States : Counted {
@@ -51,5 +50,4 @@ struct MassOfShape {
 };
 uint32_t mass_of_sphere(float radius, float mass, MassOfShape*); // 1: there is none
 // Gives a body the speed that brings it to a place within one step.
-void pull_body(const Vector* place, const Quaternion* turn, float per_second, Body*);
 } // namespace xmn::movement

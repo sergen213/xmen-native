@@ -52,7 +52,7 @@ struct AlkNCD : Mission {
     ClockPointer clock;                                                             // 2c
     uint32_t help_timer, damage_timer;
     float colossus_health, next_damage;                                             // 38, in percent
-    uint32_t unknown_40, removed_sentinels, sentinel_spawned;
+    uint32_t first_attempt, removed_sentinels, sentinel_spawned;
     uint32_t watch_first_damage, watch_shoulder, teleporting;                       // 4c
     uint32_t said_75_percent, said_50_percent, said_25_percent, colossus_dead, sentinels_dead; // 58
 
@@ -98,7 +98,7 @@ struct AlkWOB : Mission {
         Ptr<Director> head_damage[4];
         uint32_t dead_waves, destroyed, switched_off;                               // 20
         float off_since, clock;                                                     // 2c
-        uint32_t destroyed_in_time, unknown_90, warned, room_a_open, room_b_open, first_wave_dead, unknown_a4, started, taunt_waiting;
+        uint32_t destroyed_in_time, cleared_90, warned, room_a_open, room_b_open, first_wave_dead, cleared_a4, started, taunt_waiting;
     };
     static_assert(sizeof(Progress) == 0x58);
     struct Settings {
@@ -113,7 +113,7 @@ private:
 
 struct AlkWOC : Mission {
     struct Progress {
-        uint32_t dead_groups, unknown_04, members_dead, unknown_0c, in_block_b, in_corridor_b;
+        uint32_t dead_groups, cleared_04, members_dead, cleared_0c, in_block_b, in_corridor_b;
         uint32_t room_a_dead, room_b_dead, block_two_waves_dead, block_two_waves_dead_too, rooms_reported; // 18
         uint32_t cell_three_dead, cell_four_dead, reinforced, block_b_reported, first_block_waves, second_block_waves; // 2c
         uint32_t cell_two_dead, block_one_reported, coming_through, control_room_dead, checkpoint, failed; // 44
@@ -128,7 +128,7 @@ private:
 struct AlkWOD : Mission {
     struct Progress {
         Ptr<Vortex> vortex;
-        uint32_t spawned, unknown_08, storm_help_said;
+        uint32_t spawned, cleared_08, storm_help_said;
         float help_since, clock, help_after;
         uint32_t deathstrike;                                                       // name
         uint32_t flying, hint_given;
@@ -181,7 +181,7 @@ struct StatueB : Mission {
     };
     Ptr<Wolverine> hero;
     Ptr<Group> group;
-    uint32_t hits, unknown_2c;                                                      // 28
+    uint32_t hits, set_only_2c;                                                      // 28
     Ptr<uint32_t> spawn_listener;
     uint32_t attack_said, block_said, fury_fill_said;                               // 34
     uint32_t attack_hints, block_hints, heal_hints, fury_hints;                     // 40
@@ -272,9 +272,9 @@ static_assert(offsetof(Bomb, spawns) == 0x28 && sizeof(Bomb) == 0x64);
 struct BridgeA : Mission {
     static constexpr uint32_t kBombs = 10;
     struct Progress {
-        uint32_t unknown_00[6];                                                     // these four: by wave
+        uint32_t cleared_00[6];                                                     // these four: by wave
         uint32_t almost_said[6], activated[6], times_up[6];
-        uint32_t hero_dead, unknown_64;
+        uint32_t hero_dead, cleared_64;
         Ptr<Hero> hero;
         uint32_t taunt_timer, timer_shown, shown_timer;
         uint32_t last_group;                                                        // name; it speaks
@@ -282,7 +282,7 @@ struct BridgeA : Mission {
         Ptr<Director> explosions_scene;
     };
     Ptr<Bomb> bombs[kBombs];
-    uint32_t exploded, disarmed, unknown_50;                                        // disarmed: in this wave, exploded ones too
+    uint32_t exploded, disarmed, cleared_50;                                        // disarmed: in this wave, exploded ones too
 
     bool on(int32_t in, const Notice&);
     void start_wave(const Ptr<Bomb>* first, uint32_t count, uint32_t unused);
@@ -313,7 +313,7 @@ struct BridgeB : Mission {
     struct Progress {
         uint32_t place;                                                             // of the next bomb; the Multiple Man sets it
         Ptr<Fighter> multiple_man;                                                  // not a clone
-        uint32_t unknown_08, unknown_0c, unknown_10, bomb_explained, clones_explained, bomb_hint, exhausted_hint;
+        uint32_t cleared_08, cleared_0c, cleared_10, bomb_explained, clones_explained, bomb_hint, exhausted_hint;
         uint32_t taunts, taunts_wanted, shown_timer;                                // 24
         PlacedBomb bombs[4];                                                        // 30
     };
@@ -341,7 +341,7 @@ private:
 
 struct ChaseAB : Mission {
     struct Voices { Voice comment, kill; };
-    uint32_t killed, just_killed, over, unknown_2c, won;                            // 20
+    uint32_t killed, just_killed, over, set_only_2c, won;                            // 20
     float quiet, time_limit;                                                        // seconds; quiet: since the last kill
     bool on(int32_t in, const Notice&);
 private:
@@ -383,8 +383,8 @@ static_assert(offsetof(MMoldNCA, slot) == 0x58 && sizeof(MMoldNCA) == 0x60);
 void start_first_wave();
 
 struct MMoldWOA : Mission {
-    struct Progress { uint32_t dead_waves, unknown_04, unknown_08; };
-    struct Settings { uint32_t stage, unknown_04; float unknown_08; };
+    struct Progress { uint32_t dead_waves, cleared_04, cleared_08; };
+    struct Settings { uint32_t stage, cleared_04; float cleared_08; };
     bool on(int32_t in, const Notice&);
 private:
     void forget_progress();
@@ -435,7 +435,7 @@ struct NuclearB : Mission {
     ClockPointer clock;
     uint32_t warnings[5], leak_hint, raptor_timer, freeze_hint, frozen_hint;        // 44: timers
     uint32_t tunnel_timer, tunnel_warning, flooded, door_warned;                    // 68
-    uint32_t first_frozen, first_said, half_said, door_lost, unknown_88;            // 78
+    uint32_t first_frozen, first_said, half_said, door_lost, door_was_whole;            // 78
     uint32_t leaks, wave, sealed;                                                   // 8c
     Pipe pipes[kPipes];                                                             // 98
 
@@ -456,7 +456,7 @@ struct NuclearD : Mission {
     Cluster clusters[5];
     uint32_t lost, won, first, serpent_dead;                                        // 88
     float radiation;                                                                // percent
-    uint32_t radiation_level, tanks_lost, unknown_a4;                               // 9c
+    uint32_t radiation_level, tanks_lost, cleared_a4;                               // 9c
     uint32_t chosen, stage, dead_flocks, flocks, diving;                            // a8: chosen is a number of a flock
     float dive_clock;
     uint32_t ambient_music, combat_music;

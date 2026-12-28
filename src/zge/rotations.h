@@ -1,10 +1,9 @@
 #pragma once
-// Rotations and turns with a place, as the rules of movement and the ragdolls need them. The order of every sum is part of the rules: it
+// Rotations and turns with a place, as the physics, the rules of movement and the ragdolls need them. The order of every sum is part of the rules: it
 // decides about the last digits, and with them about the course of a mission.
 #include "zge/math.h"
 
-namespace xmn::movement {
-using zge::Matrix, zge::Quaternion, zge::Vector, zge::x87;
+namespace xmn::zge::rotations {
 
 void put(Vector* to, const Vector& v);             // three numbers
 x87 dot_zyx(const Vector& a, const Vector& b);     // (z + y) + x
@@ -74,4 +73,5 @@ struct Sweep {
 static_assert(sizeof(Sweep) == 0x90);
 void set_time(float time, float per_second, Sweep*);
 void move_centre(const Vector* own_centre, Sweep*);
-} // namespace xmn::movement
+} // namespace xmn::zge::rotations
+namespace xmn::zge { using rotations::BonePlace; }

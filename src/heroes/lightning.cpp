@@ -27,7 +27,7 @@ void start_at_locator(uint32_t name) {
     Entity* const locator = storm_locator->get();
     if (!definition || !locator) return;
     Director* const made = new_free_director(definition);
-    made->unknown_3c = 0;
+    made->is_kept = 0;
     made->model = locator->model();
     made->start();
 }
@@ -51,7 +51,7 @@ StormLightning* StormLightning::create() {
     more_targets = 0;
     target = storm = {};
     has_target = is_ordered = 0;
-    since_bolt = unknown_30 = charge = 0;
+    since_bolt = set_only_30 = charge = 0;
     for (uint32_t i = 0; i < kBolts; ++i) ends[i] = strips[i] = {};
     const bool other = *level_number == kMission9;
     bolts = other ? StormTuning::bolts_9 : StormTuning::bolts;
@@ -98,7 +98,7 @@ void StormLightning::strike(Entity* storm_, uint32_t, uint32_t) {
     set_mode(Prepares);
     is_ordered = 0;
     storm = keep(storm_);
-    since_bolt = unknown_30 = unknown_34 = 0;
+    since_bolt = set_only_30 = bolt_time = 0;
     bolt = 1;
     if (target) remove_entity_listener(target.get(), guest::to_guest(this));
     target = {};
@@ -115,7 +115,7 @@ void StormLightning::strike_at(Entity* storm_, uint32_t, Entity* target_) {
     }
     storm = keep(storm_);
     is_ordered = 1;
-    since_bolt = unknown_30 = unknown_34 = 0;
+    since_bolt = set_only_30 = bolt_time = 0;
     bolt = 1;
     if (target) remove_entity_listener(target.get(), guest::to_guest(this));
     target = keep(target_);
@@ -137,15 +137,15 @@ void StormLightning::hurt(const Vector* at_, Entity* attacker) {
     d->attack = {guest::to_guest(attack.get())};
     d->hit = {guest::to_guest(hit.get())};
     attack->impact_sound = {kIdleText};
-    attack->unknown_40 = 1;
+    attack->set_only_40 = 1;
     attack->reaction = "HeavyFinish"_id;
-    attack->unknown_4c = "LightningStrike"_id;
+    attack->attack_name = "LightningStrike"_id;
     put(&hit->place, *at_);
     hit->material = ~0u;
     // The original takes a direction that it has never set, and this one when that is too short. As numbers its garbage is next to nothing.
     const x87 half = kOne / zge::square_root(kSquare) * kHalf;
     const float part = float(half);
-    put(&hit->unknown_30, {part, part, part, 0});
+    put(&hit->normal, {part, part, part, 0});
     const float push = float(x87(part) * d->amount);
     put(&hit->direction, {push, push, push, 0});
     port::virtual_call<void>(victim, 0, d.get(), 0u);
@@ -169,7 +169,7 @@ void StormLightning::update(float seconds) {
         set_mode(Strikes);
         since_bolt = delay;
         *storm_is_ready = 0;
-        unknown_34 = 0;
+        bolt_time = 0;
         if (is_ordered != 1) {
             if (power < kFull) charge = float(x87(charge) - cost);
             else {
@@ -222,14 +222,14 @@ void StormLightning::update(float seconds) {
     }
     if (more_targets) {
         --more_targets;
-        unknown_30 = unknown_34 = 0;
+        set_only_30 = bolt_time = 0;
         bolt = 1;
         if (target) remove_entity_listener(target.get(), guest::to_guest(this));
         target = {};
         has_target = 0;
         return;
     }
-    unknown_34 = float(x87(seconds) + unknown_34);
+    bolt_time = float(x87(seconds) + bolt_time);
     if (is_ordered == 1) set_mode(Ends);
     bolt = 0;
     more_targets = 0;
@@ -241,7 +241,7 @@ ElectricArc* ElectricArc::create(uint32_t index_, const Vector* from_, const Vec
     for (PlayingSlot& s : slots) make_slot(guest::to_guest(&s));
     flags &= 0xfe;
     sounds = end = strip = {};
-    unknown_40 = 0;
+    set_only_40 = 0;
     index = index_;
     from = *from_;
     to = *to_;
@@ -284,8 +284,8 @@ uint8_t ElectricArc::update(float seconds, const Vector* camera, const void* vie
     };
     if (z * z + y * y + x * x > kFar) {
         hide();
-        unknown_1c = 0;
-        unknown_40 = 0;
+        set_only_1c = 0;
+        set_only_40 = 0;
         return 0;
     }
     if (sounds) update_pair(guest::to_guest(this), guest::to_guest(sounds.get()), seconds, &from, 0);

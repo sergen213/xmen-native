@@ -23,7 +23,7 @@ struct PushedBody {
     Vector place, normal;
     float impulse, seconds, speed, inverse_mass;   // 20
     Ptr<Body> body;                                // 30
-    uint32_t unknown_34[3];
+    uint32_t unused[3];
 };
 struct Push { Vector impulse, place; };
 struct Support {
