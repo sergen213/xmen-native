@@ -1,3 +1,4 @@
+#include "world/program.h"
 #include "world/movement_tools.h"
 #include "world/aiming.h"
 #include "zge/entity.h"
@@ -138,7 +139,7 @@ void show_move(MovingHero* h, float dt, uint32_t smooth) {
         *turn = zge::quaternion_of(*engine(&*to));
         h->call<void>(4, &*turn);
     }
-    const auto& level = guest::ref<Level>(guest::ref<addr>(original::game_objects() + 0xc));
+    const auto& level = guest::ref<Level>(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc));
     if (m->place.y > level.bottom && level.kills_below && level.may_respawn) original::respawn_hero(h, original::fell_out_of_level());
 }
 

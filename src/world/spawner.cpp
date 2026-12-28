@@ -1,6 +1,7 @@
 #include "zge/bodies.h"
 #include "world/program.h"
 #include "zge/director.h"
+#include "zge/light.h"
 #include "zge/physics_world.h"
 #include "zge/libraries.h"
 #include "world/attack_files.h"
@@ -27,7 +28,7 @@ namespace {
 namespace old = original;
 enum Kind : int { Bytes = 2, Bits = 1, Numbers = 4, Floats = 5 }; // of properties
 addr properties(Spawner* s) { return s->call<addr>(Spawner::Properties); }
-addr properties(const zge::SceneObject* point) { return old::properties_of_object(point); }
+addr properties(const zge::SceneObject* point) { return zge::extra_of(point); }
 uint32_t bit(addr from, uint32_t number) { return zge::has_property(from, Bits, number) ? 1 : 0; }
 addr new_effect(uint32_t name) {
     const addr definition = name ? old::find_effect(name) : 0;

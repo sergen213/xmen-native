@@ -10,7 +10,7 @@ using zge::NavMap;
 using zge::NavPoint;
 using zge::PointerArray;
 using zge::QueueEntry;
-using zge::SearchQueue;
+using zge::PriorityQueue;
 namespace {
 namespace engine = zge::original;
 constexpr uint32_t kNoStamp = 0xffffffff, kNoDeadline = 0xffffffff;
@@ -111,16 +111,16 @@ int find_nav_node(addr start, const Vec* place, addr* ends, int32_t most_steps) 
     return s->search.found;
 }
 void search_link(LinkSearch* search, const addr* start) {
-    SearchQueue& queue = ref<SearchQueue>(engine::kLinkQueue);
+    PriorityQueue& queue = ref<PriorityQueue>(engine::kLinkQueue);
     const PointerArray* points = zge::nav_points();
     const uint32_t count = points->count;
     const int32_t first = index_of(points, *start);
     for (uint32_t i = 0; i < count; ++i) words(engine::kLinkDepths)[i] = kUnreached;
     words(engine::kLinkDepths)[first] = 0;                 // the links between the node and the start
     queue.used = 0;
-    original::add_to_queue(0, ptr(*start), &queue);
+    queue.add(0, *start);
     while (queue.used) {
-        const addr node = ref<QueueEntry>(original::take_from_queue(&queue)).item;
+        const addr node = queue.take()->item;
         const int32_t index = index_of(zge::nav_points(), node);
         NavPoint& p = node_at(node);
         for (uint32_t i = 0; i < p.link_count; ++i) {
@@ -134,8 +134,8 @@ void search_link(LinkSearch* search, const addr* start) {
             search->ends.get()[1] = next;
             check_link(search);
             if (search->found) return;
-            original::remove_from_queue(ptr(next), &queue);
-            original::add_to_queue(uint32_t(steps), ptr(next), &queue);
+            queue.remove(next);
+            queue.add(uint32_t(steps), next);
         }
         p.search_stamp = search_stamp();
     }
@@ -301,7 +301,7 @@ int way_cost(const NavPoint* from, const NavPoint* to) {
     return int32_t(zge::whole_towards_zero(root(x87(dz) * dz + x87(dy) * dy + x87(dx) * dx) * kTen));
 }
 int run_way_search(Way* way, uint32_t deadline) {
-    SearchQueue& open = ref<SearchQueue>(engine::kOpenPoints);
+    PriorityQueue& open = ref<PriorityQueue>(engine::kOpenPoints);
     const PointerArray* points = zge::nav_points();
     const uint32_t count = points->count;
     if (ref<addr>(engine::kPausedSearch) == guest::to_guest(way)) {
@@ -316,14 +316,14 @@ int run_way_search(Way* way, uint32_t deadline) {
         words(engine::kSearchCosts)[first] = 0;
         words(engine::kSearchSources)[first] = 0;          // over which node each one is reached the cheapest way
         open.used = 0;
-        original::add_to_queue(0, ptr(way->from), &open);
+        open.add(0, way->from);
     }
     while (open.used) {
         if (deadline != kNoDeadline && ref<uint32_t>(engine::kClock) >= deadline) {
             ref<addr>(engine::kPausedSearch) = guest::to_guest(way);
             return 1;
         }
-        const addr node = ref<QueueEntry>(original::take_from_queue(&open)).item;
+        const addr node = open.take()->item;
         points = zge::nav_points();
         const int32_t index = index_of(points, node);
         if (node == way->to) {
@@ -353,9 +353,9 @@ int run_way_search(Way* way, uint32_t deadline) {
             if (words(engine::kSearchCosts)[at] <= cost) continue;
             words(engine::kSearchSources)[at] = int32_t(node);
             words(engine::kSearchCosts)[at] = cost;
-            original::remove_from_queue(ptr(next), &open);
+            open.remove(next);
             const int32_t rest = way->estimate(next, way->to);
-            original::add_to_queue(uint32_t(rest) + uint32_t(words(engine::kSearchCosts)[at]), ptr(next), &open);
+            open.add(uint32_t(rest) + uint32_t(words(engine::kSearchCosts)[at]), next);
         }
     }
     way->count = -1;
@@ -363,7 +363,7 @@ int run_way_search(Way* way, uint32_t deadline) {
 }
 uint32_t run_way_searches(uint32_t budget, addr* finished, uint32_t most, uint32_t lowest) {
     const uint32_t deadline = budget == kNoDeadline ? budget : ref<uint32_t>(engine::kClock) + budget;
-    SearchQueue& waiting = ref<SearchQueue>(engine::kWaitingSearches);
+    PriorityQueue& waiting = ref<PriorityQueue>(engine::kWaitingSearches);
     uint32_t done = 0;
     while (waiting.used) {
         QueueEntry& entry = waiting.entries.get()[1];
@@ -372,7 +372,7 @@ uint32_t run_way_searches(uint32_t budget, addr* finished, uint32_t most, uint32
         if (priority < lowest) break;
         if (priority != 0xffffffff) entry.key = 0xfffffffe; // it stays the first until it is finished
         if (run_way_search(ptr<Way>(way), deadline)) break;
-        original::take_from_queue(&waiting);
+        waiting.take();
         if (finished) finished[done] = way;
         if (++done == most) break;
     }
@@ -380,10 +380,10 @@ uint32_t run_way_searches(uint32_t budget, addr* finished, uint32_t most, uint32
 }
 void search_way(Way* way, uint32_t priority) {
     way->count = -2;
-    original::add_to_queue(priority, way, &ref<SearchQueue>(engine::kWaitingSearches));
+    ref<PriorityQueue>(engine::kWaitingSearches).add(priority, guest::to_guest(way));
 }
 int stop_way_search(Way* way) {
     if (guest::to_guest(way) == ref<addr>(engine::kPausedSearch)) ref<addr>(engine::kPausedSearch) = 0;
-    return original::remove_from_queue(way, &ref<SearchQueue>(engine::kWaitingSearches));
+    return ref<PriorityQueue>(engine::kWaitingSearches).remove(guest::to_guest(way));
 }
 } // namespace xmn::world

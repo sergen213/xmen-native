@@ -49,6 +49,7 @@ bool install(const Settings& settings, const StartOptions& start, std::string& e
     zge::view_options().culling_fits_picture = true; // in a wide window the view volume is as wide as the picture
     plan_menus(plan);
     plan_guards(plan);
+    plan_leftovers(plan);
     if (!plan.apply(error)) { log::error(log::Cat::Compat, "{}", error); return false; }
     interface_update();
     frame_hook_install();

@@ -1,3 +1,4 @@
+#include "zge/animation_player.h"
 #include "zge/director.h"
 #include "zge/physics_world.h"
 #include "zge/libraries.h"
@@ -62,7 +63,7 @@ void FrontEnd::open_level(FrontEnd* f) {
     struct Path { char text[0x80]; };
     Local<Path> path;
     std::snprintf(path->text, sizeof path->text, "%s\\lvlanim.zal", directory);
-    f->animations = old::open_library(path->text);
+    f->animations = xmn::zge::open_library(path->text);
     std::snprintf(path->text, sizeof path->text, "%s\\director.xml", directory);
     old::load_script_file(path->text, name_of_menu_level(), 0, 0);
 }
@@ -72,7 +73,7 @@ void FrontEnd::close_level(FrontEnd* f) {
     old::leave_camera(guest::ptr(camera));
     if (f->has_level) {
         old::forget_script_file(name_of_menu_level());
-        if (f->animations) old::close_library(f->animations);
+        if (f->animations) xmn::zge::close_library(f->animations);
         f->animations = 0;
         old::remove_all_animations();
         old::delete_effect_directors();

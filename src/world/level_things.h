@@ -2,6 +2,7 @@
 // Smaller things of a level: what can be collected, clocks, alarms and their sensors, sounds at a place, and the functions of the scripts.
 #include "world/trigger.h"
 #include "world/anim_object.h"
+#include "zge/priority_queue.h"
 #include <array>
 
 namespace xmn::world {
@@ -40,10 +41,9 @@ void forget_checkpoint_pickups();
 
 // ---- clocks.cpp
 struct Timer { uint32_t counts_up, number, receiver, message, data, is_shown; };
-struct TimerQueue { uint32_t room, count, unknown_08; addr items; }; // sorted by time; from the second place on
 struct Clocks {
     uint32_t now;                                          // milliseconds
-    TimerQueue queue;
+    zge::PriorityQueue queue;                              // of Timer, the one that is due first in front
     uint32_t unknown_14;
     Ptr<Timer> shown;                                      // one is on the screen
     int32_t until, value, start;
