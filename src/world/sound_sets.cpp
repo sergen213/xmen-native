@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/sound_sets.h"
 #include "world/original.h"
 #include "world/xml.h"
@@ -6,8 +7,8 @@ namespace xmn::world {
 namespace {
 namespace old = original;
 using Xml = const zge::XmlDocument*;
-void construct(SoundName& s) { old::construct_speech_sound(guest::to_guest(&s), 0); }
-void destruct(SoundName& s) { old::destruct_speech_sound(guest::to_guest(&s)); }
+void construct(SoundName& s) { xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(&s)), 0); }
+void destruct(SoundName& s) { xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(&s))); }
 void copy(SoundName& to, const SoundName& from) { old::set_sound(guest::to_guest(&to), &from); }
 void inherit(SoundName& to, const SoundName& from) { if (from.is_set() && !to.is_set()) copy(to, from); }
 void read(Xml xml, const char* name, SoundName& to, const char* prefix) { old::read_sound(xml, name, 0, &to, prefix); }

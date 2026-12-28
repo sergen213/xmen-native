@@ -1,3 +1,4 @@
+#include "zge/geometry.h"
 #include "world/sound_slot.h"
 #include "world/figure_cloth.h"
 #include "zge/physics_world.h"
@@ -174,7 +175,7 @@ void set_first_values(AIEntity* e, const EntitySource& source) {
     e->hits = e->time_of_hit = e->vulnerable = 0;
     e->speaker = original::kSpeakerTable;
     at<uint32_t>(e, 0x56c) = 0;
-    original::construct_speech_sound(guest::to_guest(e) + 0x570, 0);
+    xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(e) + 0x570), 0);
     xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
     at<uint32_t>(e, 0x580) = 0;
     at<uint8_t>(e, 0x584) &= ~1;
@@ -353,7 +354,7 @@ void let_go(addr* effect) {
 }
 void delete_bone_bodies(AIEntity* e) {
     const addr look = original::look_of(e);
-    const addr shapes = guest::ref<addr>(original::part_of_asset(guest::ref<addr>(look + 0xc), 0) + 0xc);
+    const addr shapes = guest::ref<addr>(guest::to_guest(xmn::zge::detail_of(guest::ptr<const zge::Geometry>(guest::ref<addr>(look + 0xc)), 0) + 0xc));
     const addr* const bodies = e->bone_bodies.get();
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
         port::Temporary<uint32_t> result;
@@ -438,17 +439,17 @@ void destruct_entity(AIEntity* e) {
             }
         zge::destroy(e->cloth->array());
     }
-    original::delete_speech(e->speech.value);
+    xmn::world::delete_speech(guest::ptr<world::VoiceSlot>(e->speech.value));
     let_go(&e->frozen_effect);
     let_go(&e->ambient_effect);
     e->ragdoll_listener.table = original::kNoRagdollListenerTable;
     original::drop_effect(&e->ambient_effect);
     original::drop_effect(&e->frozen_effect);
     e->speaker = original::kSpeakerTable;
-    original::delete_speech(at<addr>(e, 0x56c));
-    original::stop_sound_slot(guest::to_guest(e) + 0x578);
+    xmn::world::delete_speech(guest::ptr<world::VoiceSlot>(at<addr>(e, 0x56c)));
+    xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
     xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
-    original::destruct_speech_sound(guest::to_guest(e) + 0x570);
+    xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(e) + 0x570));
     if (!(e->weapon_room & kForeignMemory)) original::release_physics(e->weapons.value, (e->weapon_room & 0x3fffffff) * 4);
     leave_radar(&e->radar_mark);
     e->watcher = original::kNoWatcherTable;

@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/attack_files.h"
 #include "world/behavior_tree.h"
 #include "world/health_pools.h"
@@ -96,14 +97,14 @@ AttackInfo* construct_attack(AttackInfo* a) {
     a->most_hits = 1;
     a->turns_first = 1;
     a->blend = 0.1f;
-    for (addr s = guest::to_guest(&a->hit_effect_2); s < guest::to_guest(a + 1); s += sizeof(SoundRef)) old::construct_speech_sound(s, 0);
+    for (addr s = guest::to_guest(&a->hit_effect_2); s < guest::to_guest(a + 1); s += sizeof(SoundRef)) xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(s), 0);
     return a;
 }
 void destruct_attack(AttackInfo* a) {
     a->table = old::kAttackTable;
     release({a->impact_animation});
     release({a->death_animation});
-    for (addr s = guest::to_guest(a + 1); s > guest::to_guest(&a->hit_effect_2);) old::destruct_speech_sound(s -= sizeof(SoundRef));
+    for (addr s = guest::to_guest(a + 1); s > guest::to_guest(&a->hit_effect_2);) xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(s -= sizeof(SoundRef)));
 }
 AttackInfo* destroy_attack(AttackInfo* a, uint32_t with_memory) {
     destruct_attack(a);

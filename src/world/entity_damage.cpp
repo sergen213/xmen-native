@@ -1,3 +1,5 @@
+#include "sounds/stream_voices.h"
+#include "world/sound_slot.h"
 #include "world/setters.h"
 #include "world/target.h"
 #include "world/anim_object.h"
@@ -143,7 +145,7 @@ int damage_entity(addr self, Damage* damage, uint32_t result) {
     if (hurt && damage->type == kFrozenDamage && e->frozen_definition && guest::ref<addr>(e->frozen_definition + 0x10)) show_ice(e, damage);
     if (!dead(e)) return hurt;
 
-    if (e->speech) original::stop_speech(e->speech.value);
+    if (e->speech) xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(e->speech.value));
     if (!set) set = find_reactions(e, name_hash(0, "Default"));
     const Reaction* reaction = reaction_at(set, 0);
     if (!reaction->death_animation) reaction = reaction_at(find_reactions(e, name_hash(0, "Default")), 0);
@@ -182,7 +184,7 @@ int react_to_damage(AIEntity* e, ReactionSet* set, const Damage* damage, uint32_
     if (!shown || !e->death_sound) return reacts;
     if (const uint8_t* const speech = e->speech.get()) {
         const uint16_t slot = guest::ref<uint16_t>(e->speech.value);
-        if (slot != 0xffff && speech[2] == 5 && original::speaks_words(slot)) return reacts; // does not interrupt itself
+        if (slot != 0xffff && speech[2] == 5 && xmn::sounds::stream_sounds(slot)) return reacts; // does not interrupt itself
     }
     float part = 1;
     if (port::virtual_call<x87>(&e->damage_interface, 2, 0) != 0) part = damage->amount / port::virtual_call<x87>(&e->damage_interface, 2, 0);

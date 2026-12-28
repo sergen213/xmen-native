@@ -76,8 +76,8 @@ void update_sound(void* slots, addr sound, float, const Vec* where, uint32_t vel
         if (plays(s.second)) old::move_speech(slot(s.second), where, int(velocity), int(sound + 0xc));
         return;
     }
-    old::stop_sound_slot(slot(s.first));
-    old::stop_sound_slot(slot(s.second));
+    xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot(s.first)));
+    xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot(s.second)));
 }
 const Vec* voice_place(void* object, uint32_t bone) {
     AnimObject* const o = static_cast<AnimObject*>(object);
