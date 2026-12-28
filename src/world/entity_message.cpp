@@ -1,4 +1,5 @@
 // Messages of scripts, of animations and of other entities to an enemy.
+#include "zge/animation.h"
 #include "zge/scene.h"
 #include "world/target.h"
 #include "world/anim_object.h"
@@ -104,7 +105,7 @@ uint32_t weapon_mark(AIEntity* e, const Mark* m, uint32_t name) {
 }
 uint32_t start_tracer(AIEntity* e, const Mark* m) {
     struct Tracer { addr model; uint32_t name, figure; };
-    const uint32_t name = original::mark_number(m->fields, name_hash(0, "TracerName")), figure = original::mark_number(m->fields, 0x57a4a0a);
+    const uint32_t name = xmn::zge::event_number(guest::ptr<const zge::AnimationEvent>(m->fields), name_hash(0, "TracerName")), figure = xmn::zge::event_number(guest::ptr<const zge::AnimationEvent>(m->fields), 0x57a4a0a);
     if (!name || !figure) return 1;
     port::Temporary<Tracer> tracer;
     *tracer = {e->model(), name, figure};
@@ -113,7 +114,7 @@ uint32_t start_tracer(AIEntity* e, const Mark* m) {
 }
 uint32_t end_tracer(const Mark* m) {
     struct Tracer { uint32_t unknown_00, name; };
-    const uint32_t name = original::mark_number(m->fields, name_hash(0, "TracerName"));
+    const uint32_t name = xmn::zge::event_number(guest::ptr<const zge::AnimationEvent>(m->fields), name_hash(0, "TracerName"));
     if (!name) return 1;
     port::Temporary<Tracer> tracer;
     tracer->name = name;

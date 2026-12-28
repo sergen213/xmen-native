@@ -368,7 +368,6 @@ inline constexpr auto move_speech = method<void(addr speech, const Vec* where, i
 inline constexpr auto stop_speech = method<void(addr speech)>(0x60a3c0);
 inline constexpr auto speaks_words = plain<int(uint32_t slot)>(0x468030);
 inline constexpr auto play_death_sound = method<void(addr sounds, float part, const Vec* where, int)>(0x607080);
-inline constexpr auto mark_number = plain<uint32_t(addr marks, uint32_t name)>(0x41ae30);
 inline constexpr auto mark_field = plain<const uint8_t*(addr marks, uint32_t name, int otherwise)>(0x41aea0);
 inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
 inline constexpr auto end_tracer = plain<void(const void* tracer)>(0x5b7900);
