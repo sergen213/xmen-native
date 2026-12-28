@@ -253,12 +253,12 @@ void LightElement::update(float seconds) {
     original::update_modifiers(this, seconds);
     frame.next_call(1);
     get_place(&at);
-    if (std::memcmp(&last, &at, sizeof(Vector))) {
+    if (std::memcmp(&last, &at, 12)) {
         if (!(light->flags & kEverywhere)) {
             frame.next_call(2);
             mark_light_area(light.get(), 0);
         }
-        last = at;
+        std::memcpy(&last, &at, 12);
         put(&light->place, at);
         frame.next_call(1);
         place_light(light.get());
