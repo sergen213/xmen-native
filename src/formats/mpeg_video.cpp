@@ -406,6 +406,7 @@ bool MpegVideo::Decoder::read_slice(Bytes data, std::uint32_t row) {
             if (bits.overrun()) return false;
         }
         distance += code;
+        if (distance < 1) return false;                    // no such code
         if (first) block_number += distance - 1;
         else if (distance > 1) {
             forget_means();
@@ -458,7 +459,8 @@ bool MpegVideo::Decoder::read_block(Bits& bits, int which, bool intra) {
         bool negative;
         if (found == kEscape) {
             zeros = int(bits.take(6));
-            amount = std::int8_t(bits.take(8));
+            amount = int(bits.take(8));
+            if (amount > 127) amount -= 256;                  // a signed byte
             if (amount == 0) amount = int(bits.take(8));
             else if (amount == -128) amount = int(bits.take(8)) - 256;
             negative = amount < 0;
@@ -501,7 +503,8 @@ void MpegVideo::Decoder::add_block(int which, bool intra, bool only_mean) {
 // ---- moved parts of other pictures --------------------------------------------------------------------------------------------------------
 void MpegVideo::Decoder::copy_area(const VideoPicture::Plane& from, VideoPicture::Plane& to, int x, int y, int right, int down, int size, bool mixes) {
     const int row = int(from.width);
-    const bool between_columns = right & 1, between_rows = down & 1;
+    // A picture of one block, which only a damaged file has, leaves no room for half points.
+    const bool between_columns = right & 1 && row > size, between_rows = down & 1 && int(from.height) > size;
     const int left = std::clamp(x + (right >> 1), 0, row - size - between_columns), top = std::clamp(y + (down >> 1), 0, int(from.height) - size - between_rows);
     const std::uint8_t* in = &from.points[std::size_t(top) * std::size_t(row) + std::size_t(left)];
     std::uint8_t* out = &to.points[std::size_t(y) * std::size_t(row) + std::size_t(x)];

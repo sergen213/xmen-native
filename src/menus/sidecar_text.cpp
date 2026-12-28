@@ -1,11 +1,12 @@
 #include "menus/sidecar_text.h"
 #include "menus/original_sidecar.h"
+#include "menus/sidecar_map.h"
 #include <algorithm>
 #include <cmath>
 
 namespace xmn::menus::sidecar {
 namespace {
-constexpr Place kNewElement{original::kListSource, 0x57}, kOldElement{original::kListSource, 0x5d}, kFonts{original::kKerningSource, 0x75}, kNewCopy{original::kKerningSource, 0xf2},
+constexpr Place kFonts{original::kKerningSource, 0x75}, kNewCopy{original::kKerningSource, 0xf2},
     kOldCopy{original::kKerningSource, 0x110};
 constexpr char16_t kSpace = u' ', kEscape = 0x1b;           // up to here everything counts as a space
 template <class T> Ptr<T> ptr_to(T* p) { return {guest::to_guest(p)}; }
@@ -16,29 +17,9 @@ template <class T> T* make() {
 }
 int32_t ceiling(double v) { return int32_t(std::ceil(v)); }
 
-template <class K, class V> void destroy_all(typename Map<K, V>::Node* n) {
-    if (!n) return;
-    destroy_all<K, V>(n->less.get());
-    destroy_all<K, V>(n->more.get());
-    if constexpr (!std::is_arithmetic_v<V>) clear(&n->value);
-    release(n, kOldElement);
-}
-// The value of a key; it is made if there is none.
-template <class K, class V> V* value_of(Map<K, V>* m, K key, addr value_table) {
-    using Node = typename Map<K, V>::Node;
-    if (Node* const n = m->find(key)) return &n->value;
-    Node* const made = make<Node>();
-    made->key = key;
-    if constexpr (!std::is_arithmetic_v<V>) made->value.table = value_table;
-    Node* parent = nullptr;
-    for (Node* n = m->root.get(); n; n = (key < n->key ? n->less : n->more).get()) parent = n;
-    made->parent = ptr_to(parent);
-    (!parent ? m->root : key < parent->key ? parent->less : parent->more) = ptr_to(made);
-    return &made->value;
-}
 template <class K, class V> void clear_map(Map<K, V>* m, addr table) {
     m->table = table;
-    destroy_all<K, V>(m->root.get());
+    if (m->root) destroy_nodes(m, m->root.get());
     m->root = {};
 }
 } // namespace
@@ -51,7 +32,10 @@ void Pairs::read(const FontChart* c) {
     if (!c || root) return;
     const auto* const all = c->at<FontChart::Pair>(FontChart::FirstPair);
     for (uint32_t i = 0; i < uint32_t(c->number(FontChart::Pairs)); ++i)
-        *value_of<int32_t, int32_t>(value_of<int32_t, Distances>(this, all[i].first, original::kDistancesTable), all[i].second, 0) = all[i].closer;
+    {
+        const int32_t first = all[i].first, second = all[i].second;
+        *entry(entry(static_cast<Map<int32_t, Distances>*>(this), &first), &second) = all[i].closer;
+    }
 }
 int32_t Pairs::distance(int32_t first, int32_t second) const {
     const Node* const f = find(first);
@@ -61,7 +45,7 @@ int32_t Pairs::distance(int32_t first, int32_t second) const {
 Pairs* pairs_of(Fonts* all, const FontChart* c) {
     const uint32_t key = guest::to_guest(c);
     if (Fonts::Node* const n = all->find(key)) return &n->value;
-    Pairs* const p = value_of(all, key, original::kPairsTable);
+    Pairs* const p = entry(all, &key);
     p->read(c);
     return p;
 }
@@ -186,11 +170,20 @@ void TextLayout::set_format(int32_t a, int32_t d, uint32_t w, int32_t size, floa
     width = size;
     space_scale = 0 < scale ? scale : 1;
 }
+Ptr<Line>* add_line(List<Line>* to, Ptr<Line>* made, const Line* value) {
+    auto* const l = make<Line>();
+    l->y = value->y;
+    l->glyphs = value->glyphs;
+    to->add(l);
+    *made = ptr_to(l);
+    return made;
+}
 void TextLayout::new_line() {
     const int32_t height = chart->number(FontChart::Height);
-    auto* const l = make<Line>();
-    l->y = lines.first ? height + lines.last->y : height;
-    lines.add(l);
+    Line line{};
+    line.y = lines.first ? height + lines.last->y : height;
+    Ptr<Line> made{};
+    add_line(&lines, &made, &line);
 }
 void TextLayout::add_glyphs(const Line& word, uint32_t spaces) {
     if (const Line* const l = lines.last.get(); uint8_t(wraps) && l->glyphs.first) {

@@ -109,7 +109,7 @@ void SpriteStrip::take_vertices() {
     if (!pool) return;
     for (uint32_t i = 0; i < std::size(pooled); ++i) {
         auto* const e = static_cast<VertexPool::Element*>(pool->unused.first.get());
-        if (e) move_first(&pool->unused, &pool->used, e);
+        move_first(&pool->unused, &pool->used, e);          // the pool has two for each strip; the original needs them as well
         pooled[i] = keep(e);
         if (!e->vertices) e->vertices = keep(new_vertices());
         vertices[i] = e->vertices;
@@ -138,7 +138,8 @@ uint32_t SpriteStrip::set_source(const SpriteSource* s, StripPoint* p, uint32_t 
     fade_per_step = float(x87(int32_t(alpha)) / x87(int32_t(steps)));
     source = *s;
     if (!source.repeats) source.repeats = 1;
-    if (kind == Stretched) source.repeats = s->repeats - steps % s->repeats;
+    // Without repeats in the settings it stays 1; the original divides by zero here.
+    if (kind == Stretched && s->repeats) source.repeats = s->repeats - steps % s->repeats;
     return 1;
 }
 uint32_t SpriteStrip::choose_pictures() {
@@ -257,6 +258,7 @@ void SpriteStrip::draw_stretched(uint32_t camera) {
     float* sum = sums.get();
     *sum = 0;
     const uint32_t per_picture = steps / source.repeats;
+    if (!per_picture) return;                              // more repeats than steps: the original divides by zero here
     for (uint32_t i = 1; i <= steps; ++i) {
         *sum = float(x87(lengths.get()[i]) + *sum);
         if (i < steps && i % per_picture == 0) *++sum = 0;

@@ -319,7 +319,8 @@ Slot* read_object(Slot* in, ScriptReader* r) {
                 seen->on_create.forget();
             }
         } else if (t->name == word("ANCHOR_TYPE")) {
-            if (const Token& where = r->next(); where.is_name()) in->set_anchor(where.name);
+            // An OBJECT of an unknown type has nothing to anchor: the original writes through address 0.
+            if (const Token& where = r->next(); where.is_name() && in) in->set_anchor(where.name);
         } else if (t->name == word("COMMAND")) commands::note_event(in, r);
         else {
             --r->position;

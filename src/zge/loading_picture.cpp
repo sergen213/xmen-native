@@ -133,7 +133,7 @@ int show_loading_picture(const char* file, uint32_t width, uint32_t height, uint
     if (length && (file[length - 1] == 'W' || file[length - 1] == 'w')) {
         if (File* const f = open(file, 1)) {
             const uint32_t pixel = bits >> 3, row = pixel * width, total = row * height;
-            auto* const raw = static_cast<uint8_t*>(total ? engine_heap().allocate_high(16, total) : nullptr);
+            auto* const raw = static_cast<uint8_t*>(engine_heap().allocate_high(16, total)); // the only caller asks for 512 x 448 or 512
             read(f, raw, total);
             close(f);
             if (method(ref<addr>(original::kDevice), CreateTexture, width, height, 1u, 0u, kArgb, kManaged, &picture(), 0u) < 0) windows<void>(original::kDebugOutput, original::kTextureFailedText);

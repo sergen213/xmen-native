@@ -243,7 +243,9 @@ void read_parts(ChunkReader* r, ModelInstance* m, uint32_t count, uint32_t bytes
         p.bone = f.bone;
         p.bone_pose = {};
         p.pose->in_parent.row[3] = at;
-        std::strncpy(const_cast<char*>(p.name.get()), f.name, 31);
+        char* const name = const_cast<char*>(p.name.get()); // 31 bytes, filled with zeros; the last one stays as it is
+        std::memset(name, 0, 31);
+        std::memcpy(name, f.name, strnlen(f.name, 31));
         p.place = at;
         uint32_t parent = 0;
         if (f.parent) while (parent < i && parts[parent].number != f.parent_id) ++parent;
@@ -295,6 +297,7 @@ int read_model(ChunkReader* r, void*) {                   // for an object that 
 
 // ---- pose, place and box -----------------------------------------------------------------------------------------------------------------
 void place_parts(ModelInstance* m) {
+    if (!m->parts) return;                               // a model without bones: the original reads through address 0
     ModelPart* waiting[64];
     ModelPart** last = waiting;
     *last++ = m->parts.get();

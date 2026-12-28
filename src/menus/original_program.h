@@ -14,12 +14,20 @@ inline constexpr addr kSetLastError = 0x7aa024, kMessageBox = 0x7aa334, kSetPict
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitFor = 0x7aa10c, kCreateMutex = 0x7aa11c, kLastError = 0x7aa120, kDebugText = 0x7aa12c, kSleep = 0x7aa130, kCounterFrequency = 0x7aa0e0,
     kCounter = 0x7aa13c, kFindFile = 0x7aa02c, kEndFind = 0x7aa028;
 inline constexpr addr kPostQuitMessage = 0x7aa330;
-inline constexpr OriginalText kFolderFunction{0x7d3bf8}, kInstanceName{0x7d3814}, kNoDevices{0x7d37c4};
+inline constexpr OriginalText kNameOfNoSave{0x7d3c54}, kFolderFunction{0x7d3bf8}, kInstanceName{0x7d3814}, kNoDevices{0x7d37c4};
 inline constexpr auto create_direct3d = port::Original<addr(uint32_t version)>{"xmen", 0x66949b, port::Convention::Stdcall};
 inline constexpr auto create_sound = port::Original<int32_t(addr device, addr* sound, addr)>{"xmen", 0x66797b, port::Convention::Stdcall};
 inline constexpr auto c_exit = plain<void(int32_t)>(0x775ae6);
 inline constexpr auto c_make_folder = plain<int32_t(const char*)>(0x7760fe);
 inline constexpr auto c_error = plain<int32_t*()>(0x775df6);
+inline constexpr auto c_wide_length = plain<uint32_t(const char16_t*)>(0x775e14);
+inline constexpr auto c_wide_copy = plain<char16_t*(char16_t*, const char16_t*)>(0x775e4a);
+inline constexpr auto c_widen = plain<uint32_t(char16_t*, const char*, uint32_t)>(0x775e44);
+inline constexpr auto c_narrow = plain<uint32_t(char*, const char16_t*, uint32_t)>(0x775e3e);
+// ---- files of saved games
+inline constexpr addr kFindNextFile = 0x7aa084, kDeleteFile = 0x7aa058, kRemoveDirectory = 0x7aa070;
+inline char* games_folder() { return guest::ptr<char>(0x83b508); } // "My Games\"
+inline char* saves_folder() { return guest::ptr<char>(0x83b610); } // "Save\"
 
 // ---- window
 inline addr& window_of_program() { return guest::ref<addr>(0x8e0b04); }

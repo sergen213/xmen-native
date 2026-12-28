@@ -8,6 +8,7 @@
 namespace xmn::zge {
 struct Camera;
 struct Emitter;
+struct GraphicObject;
 }
 
 namespace xmn::world {
@@ -111,8 +112,11 @@ struct AlphaBlendProcedure : zge::RunningAction {          // fades one part of 
     float begins;                                          // seconds
     Ptr<zge::SceneObject> object;
     float duration, from, to;
-    uint32_t part;                                         // 0: the whole model
-    uint32_t unknown_24;
+    uint32_t part;                                         // 0: the whole model; else the number that its geometry has
+    uint8_t part_opacity, unknown_25[3];                   // part_opacity: nothing sets it, so a part gets what the pool left there
+
+    static int step(AlphaBlendProcedure*, zge::Director*, float time); // 0 when it is over
+    static int set_opacity_of_part(zge::GraphicObject*, AlphaBlendProcedure*); // a visitor; 0 once the part is found
 };
 struct AlphaBlendEvent : SceneEvent {
     static constexpr addr kPool = 0x4ab0910, kTable = 0x7fc3e0;

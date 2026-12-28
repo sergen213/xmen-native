@@ -96,7 +96,7 @@ void Noise::set(uint32_t smooths_, uint32_t dimensions_, uint32_t octaves_, uint
 void Noise::add_octaves() {
     static const float kTwo = 2;
     auto* const layer = static_cast<NoiseLayer*>(zge::operator_new(sizeof(NoiseLayer)));
-    if (layer) layer->create();
+    layer->create();
     for (uint32_t octave = 1; octave < octaves; ++octave) {
         const float exponent = float(octave);
         const uint32_t finer = uint32_t(int64_t(original::power(kTwo, exponent)));

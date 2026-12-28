@@ -1,3 +1,4 @@
+#include "zge/cloth.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
 #include "world/enemies.h"
@@ -205,8 +206,7 @@ void forget_classes(addr registry, addr tasks) {
     }
 }
 void create_objective_manager() {
-    auto* const memory = guest::ptr<ObjectiveManager>(old::allocate(0x90));
-    ObjectiveManager* const m = memory ? ObjectiveManager::construct(memory) : nullptr;
+    ObjectiveManager* const m = ObjectiveManager::construct(guest::ptr<ObjectiveManager>(old::allocate(0x90)));
     old::objective_manager_place() = guest::to_guest(m);
     m->time = 0;
     m->status = name_hash(0, "ACTIVE");
@@ -259,7 +259,8 @@ addr play_script(uint32_t library, uint32_t name, uint32_t value_3c) {
     const addr script = guest::to_guest(zge::find_library_script(library, name));
     if (!script) return 0;
     const addr memory = old::effect_memory(kBytes);
-    const addr director = memory ? old::construct_effect(memory, script, 1) : 0;
+    if (!memory) return 0;                                 // the original writes to address 0x3c then
+    const addr director = old::construct_effect(memory, script, 1);
     guest::ref<uint32_t>(director + 0x3c) = value_3c;
     return director;
 }
@@ -450,7 +451,7 @@ void Level::close(Level* l) {
     old::delete_animation_scripts();
     zge::close_picture_set(guest::ptr<zge::PictureSet>(l->textures[0]));
     for (addr& t : l->textures) t = 0;
-    old::forget_material_changes();
+    zge::forget_cloth_descriptions();
     old::destroy_physics();
     destroy_definitions();
     if (old::hero_kind() == kNightcrawler) old::end_grab_targets();

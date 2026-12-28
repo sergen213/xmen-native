@@ -7,7 +7,6 @@
 #include <array>
 #include <atomic>
 
-namespace xmn::d3d9 { struct Frame; }
 namespace xmn::game {
 // ---- places in Xmen.exe; docs/engine.md ----
 namespace at {
