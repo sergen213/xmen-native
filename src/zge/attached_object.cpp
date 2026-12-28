@@ -41,6 +41,8 @@ SceneObject* create_object(Attached** data) {
 AnyPtr take_extra(uint32_t bytes) { return {guest::to_guest(bytes ? engine_heap().allocate(16, bytes) : nullptr)}; }
 } // namespace
 
+uint32_t extra_name_of(const SceneObject* o) { return data_of(o)->extra_name; }
+addr extra_of(const SceneObject* o) { return data_of(o)->extra.value; }
 bool may_attach() { return ref<uint8_t>(original::kMayAttach) != 0; }
 void list_attached(SceneObject* o) { list_named(o, kAttachedEntry, data_of(o)->name); }
 void unlist_attached(SceneObject* o) { unlist_named(o, kAttachedEntry); }

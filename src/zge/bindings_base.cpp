@@ -5,6 +5,7 @@
 #include "zge/containers.h"
 #include "zge/math.h"
 #include "zge/memory.h"
+#include "zge/priority_queue.h"
 #include "zge/original.h"
 #include "zge/random.h"
 #include "zge/string.h"
@@ -171,6 +172,17 @@ constexpr port::Binding kNumbers[] = {
     function_std<&float_sine>(0x40f850, "zge::float_sine"),
     function_std<&float_cosine>(0x40f860, "zge::float_cosine"),
 };
+int queue_add(uint32_t key, addr item, PriorityQueue* q) { return q->add(key, item); }
+int queue_remove(addr item, PriorityQueue* q) { return q->remove(item); }
+constexpr port::Binding kQueues[] = {
+    function<plain<&PriorityQueue::create>>(0x466500, "zge::PriorityQueue.create"),
+    function<&queue_add>(0x466580, "zge::PriorityQueue.add"),
+    function<plain<&PriorityQueue::take>>(0x466640, "zge::PriorityQueue.take"),
+    function<plain<&PriorityQueue::first>>(0x466740, "zge::PriorityQueue.first"),
+    function<plain<&PriorityQueue::is_empty>>(0x4667a0, "zge::PriorityQueue.is_empty"),
+    function<plain<&PriorityQueue::destroy>>(0x4667b0, "zge::PriorityQueue.destroy"),
+    function<&queue_remove>(0x4667e0, "zge::PriorityQueue.remove"),
+};
 } // namespace
 std::vector<std::span<const port::Binding>> base_bindings() {
     port::compare_device_calls(original::kDevice);
@@ -179,6 +191,6 @@ std::vector<std::span<const port::Binding>> base_bindings() {
     port::watch(0x40bf30, &watch_release);
     port::watch(0x462910, &watch_take);
     port::watch(0x462990, &watch_give_back);
-    return {kContainers, kMemory, kStrings, kNumbers, kAnswers};
+    return {kContainers, kMemory, kStrings, kNumbers, kAnswers, kQueues};
 }
 } // namespace xmn::zge

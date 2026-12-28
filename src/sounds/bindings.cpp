@@ -5,6 +5,24 @@
 namespace xmn::sounds {
 namespace {
 void closest_point(Place* p, const Zone* z) { z->closest(p); }
+// The forms in which the original calls the steps of a voice.
+void end_voice_of(uint32_t, Voice* v, uint32_t why) { end_voice(v, why); } // the number is the voice's own
+float loudness_of(const Falloff* f, const Bus* bus, float distance) { return loudness_at(*f, distance, bus); }
+void pan_of(const Ears* e, const Place* p, float distance, float side, float front, float* pan, float* front_pan) { find_pan(*e, *p, distance, side, front, pan, front_pan); }
+void hear_of(float* pan, float* loudness, uint32_t ears, float distance, const Falloff* f, const Place* p, const Place* velocity, float* front_pan, int16_t* steps, float side, float front, const Bus* bus, float seconds) {
+    hear(uint8_t(ears), distance, f, p, velocity, {loudness, pan, front_pan, steps}, side, front, bus, seconds);
+}
+uint8_t nearest_of(const Place* p, uint32_t fast, float* distance) { return nearest_ears(p, fast != 0, distance); }
+// and of a voice of a stream
+uint32_t take_player_of(StreamVoice* v) { return take_player(v); }
+uint32_t give_player_back_of(StreamVoice* v, uint32_t for_same_stream, uint32_t in_any_case) { return give_player_back(v, for_same_stream != 0, in_any_case != 0); }
+float volume_of(const Stream* s) { return random_volume(*s); }
+int32_t steps_of(const Stream* s) { return random_steps(*s); }
+uint32_t wants_of(Stream* s) { return wants_to_play(s); }
+uint32_t muted_of(const StreamVoice* v) { return is_muted(*v); }
+uint16_t file_number_of(uint32_t bank) { return uint16_t(file_of_bank(uint16_t(bank))); }
+void close_file_number(uint32_t number) { close_file(guest::ptr<StreamFile>(original::kFiles) + uint16_t(number)); }
+void apply_volume_of(const StreamVoice* v) { apply_volume(*v); }
 using port::function;
 void construct_zone(Zone* z, const zge::Vector* size, const zge::Matrix* axes, uint32_t kind) { z->construct(size, axes, kind); }
 constexpr port::Binding kBanksAndBuses[] = {
@@ -51,6 +69,32 @@ constexpr port::Binding kVoicesOfCues[] = {
     function<&update_voices>(0x463ee0, "sounds::update_voices"),
     port::registers<&limit_to_box, port::At::None, port::At::Eax, port::At::Edx, port::At::Stack>(0x468ab0, "sounds::limit_to_box"),
     port::registers<&closest_point, port::At::None, port::At::Eax, port::At::Esi>(0x468bd0, "sounds::Zone::closest"),
+    function<&end_voice_of>(0x464bb0, "sounds::end_voice"),
+    port::registers<&loudness_of, port::At::Xmm0, port::At::Ecx, port::At::Edx, port::At::Xmm0>(0x464dd0, "sounds::loudness_at"),
+    port::registers<&pan_of, port::At::None, port::At::Ecx, port::At::Edx, port::At::Xmm1, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Esi>(0x464e70, "sounds::find_pan"),
+    port::registers<&hear_of, port::At::None, port::At::Ecx, port::At::Edx, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack,
+                    port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack>(0x465050, "sounds::hear"),
+    port::registers<&hear_from, port::At::None, port::At::Esi, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack,
+                    port::At::Stack, port::At::Stack, port::At::Stack>(0x465370, "sounds::hear_from"),
+    port::registers<&nearest_of, port::At::Eax, port::At::Ecx, port::At::Edi, port::At::Stack>(0x465440, "sounds::nearest_ears"),
+    port::registers<&halt_stream, port::At::None, port::At::Edi>(0x466c40, "sounds::halt_stream"),
+    port::registers<&take_player_of, port::At::Eax, port::At::Eax>(0x466c90, "sounds::take_player"),
+    port::registers<&give_player_back_of, port::At::Eax, port::At::Eax, port::At::Stack, port::At::Stack>(0x466d10, "sounds::give_player_back"),
+    port::registers<&choose_element, port::At::Eax, port::At::Eax>(0x466e40, "sounds::choose_element"),
+    port::registers<&next_element, port::At::Eax, port::At::Eax>(0x467040, "sounds::next_element"),
+    port::registers<&volume_of, port::At::Xmm0, port::At::Ecx>(0x4670c0, "sounds::random_volume"),
+    port::registers<&steps_of, port::At::Eax, port::At::Ecx>(0x467170, "sounds::random_steps"),
+    port::registers<&wants_of, port::At::Eax, port::At::Edx>(0x467280, "sounds::wants_to_play"),
+    port::registers<&muted_of, port::At::Eax, port::At::Eax>(0x467340, "sounds::is_muted"),
+    function<&update_file>(0x467360, "sounds::update_file"),
+    port::registers<&file_number_of, port::At::Eax, port::At::Edx>(0x467870, "sounds::file_of_bank"),
+    port::registers<&open_slot, port::At::Eax, port::At::Stack, port::At::Ecx, port::At::Stack, port::At::Stack, port::At::Edi>(0x4678b0, "sounds::open_slot"),
+    port::registers<&close_slot, port::At::None, port::At::Esi>(0x467990, "sounds::close_slot"),
+    port::registers<&load_element, port::At::Eax, port::At::Ebx, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack, port::At::Stack>(0x4679f0, "sounds::load_element"),
+    port::registers<&close_file_number, port::At::None, port::At::Eax>(0x467b90, "sounds::close_file"),
+    function<&close_all_files>(0x467c40, "sounds::close_all_files"),
+    function<&hear_stream>(0x468060, "sounds::hear_stream"),
+    port::registers<&apply_volume_of, port::At::None, port::At::Eax>(0x4683f0, "sounds::apply_volume"),
     function<&stop_all_voices>(0x464540, "sounds::stop_all_voices"),
     function<&play_tone>(0x464610, "sounds::play_tone"),
     function<&play_cue>(0x464620, "sounds::play_cue"),

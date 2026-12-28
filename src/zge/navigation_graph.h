@@ -2,6 +2,7 @@
 // Where characters can go in a level. The navigation graph (chunk SDNP, "znavpt") is a set of points with links between them; the
 // navigation maps (chunk SDNM, "znavmap") are grids of squares that can be walked on. The searches in both are in world/navigation.h.
 #include "zge/containers.h"
+#include "zge/priority_queue.h"
 #include "zge/geometry.h"
 #include "zge/math.h"
 
@@ -37,14 +38,6 @@ struct NavMap {
     uint32_t unused_2c;
 };
 static_assert(sizeof(NavMap) == 0x30);
-
-// A queue of the engine (0x466500), as a binary heap: entry 0 stays empty.
-struct QueueEntry { uint32_t key; addr item; };
-struct SearchQueue {
-    uint32_t capacity, used, largest_first;
-    Ptr<QueueEntry> entries;
-};
-static_assert(sizeof(SearchQueue) == 0x10);
 
 int start_navigation();                                  // the queue of the waiting searches and the readers of the chunks. Always 1
 int end_navigation();                                    // always 1

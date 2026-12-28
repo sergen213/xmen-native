@@ -1,6 +1,7 @@
 #include "heroes/targets.h"
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
+#include "zge/light.h"
 #include "zge/memory.h"
 
 namespace xmn::heroes {
@@ -324,7 +325,7 @@ void IcemanList::score(TargetEntry* e) {
 // ---- places to hold on ------------------------------------------------------------------------------------------------------------------
 namespace {
 constexpr uint32_t kGrabPlace = 0x4c65754;
-bool is_grab_place(const uint32_t* node) { return (*node & 0x1f) == 7 && name_of_node(node) == kGrabPlace; }
+bool is_grab_place(const uint32_t* node) { return (*node & 0x1f) == 7 && zge::extra_name_of(reinterpret_cast<const zge::SceneObject*>(node)) == kGrabPlace; }
 bool hovers(Fighter* f) {
     const uint32_t name = f->definition->name;
     return name == "HovSent"_id || name == "HovSentD"_id;
