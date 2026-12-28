@@ -70,6 +70,7 @@ void set_depth_target(guest::addr surface);
 guest::addr surface_of(guest::addr picture);            // the largest one
 Size size_of(guest::addr picture);
 void set_scissor(const Rectangle&);
+void stretch(guest::addr from, guest::addr to);         // the whole of one surface onto the whole of the other, smoothly
 
 // For the parts of the program that draw without the renderer.
 bool begin_scene();

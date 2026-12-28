@@ -9,7 +9,7 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetRenderTarget = 37, GetRenderTarget = 38, SetDepthStencilSurface = 39, GetDepthStencilSurface = 40, SetTransform = 44, SetScissorRect = 75, SetViewport = 47, GetViewport = 48, SetRenderState = 57, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetRenderTarget = 37, GetRenderTarget = 38, SetDepthStencilSurface = 39, GetDepthStencilSurface = 40, SetTransform = 44, SetScissorRect = 75, SetViewport = 47, GetViewport = 48, SetRenderState = 57, StretchRect = 34, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -138,6 +138,10 @@ guest::addr depth_target() {
     return call(GetDepthStencilSurface, &*surface) >= 0 ? *surface : 0;
 }
 void set_target(guest::addr surface) { call(SetRenderTarget, 0u, surface); }
+void stretch(guest::addr from, guest::addr to) {
+    constexpr uint32_t kLinear = 2;                     // D3DTEXF_LINEAR
+    call(StretchRect, from, 0u, to, 0u, kLinear);
+}
 void set_depth_target(guest::addr surface) { call(SetDepthStencilSurface, surface); }
 guest::addr surface_of(guest::addr picture) {
     constexpr uint32_t kGetSurfaceLevel = 18;

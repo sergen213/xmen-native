@@ -120,6 +120,7 @@ int release_camera_pictures(Camera*);                   // always 1
 void create_screen_pictures(Camera*);                   // the two as large as the screen, if there are none or its width has changed
 void create_bloom_pictures(Camera*);                    // the four of the bloom, each half as large, and one more of the second size
 void create_shadow_pictures(Camera*);                   // of the camera of the world; the others have none
+void copy_picture_for_effects();                        // of the camera that draws: what is drawn so far, for those who read it back
 int forget_sections_of_world_cameras();                 // what comes in the depths of their pictures. Always 1
 int begin_camera_picture(Camera*);                      // hands the device all of it; 0: the device cannot begin
 } // namespace xmn::zge

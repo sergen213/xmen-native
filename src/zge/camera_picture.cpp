@@ -2,8 +2,10 @@
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/library_math.h"
+#include "zge/material.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/render_list.h"
 #include "zge/scene_view.h"
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
@@ -289,6 +291,45 @@ void create_shadow_pictures(Camera* c) {
     create_picture(c->shadow_width, c->shadow_height, 1, kRenderTarget, kColours, 0, &c->shadow_picture);
     start_render_buffers();
     create_depth(c->shadow_width, c->shadow_height, kDepthAndStencil, 0, 0, 1, &c->shadow_depth);
+}
+
+void copy_picture_for_effects() {
+    constexpr uint8_t kSeenThrough = 0x10, kGlows = 0x80; // bits of kPictureNeeds: glass or water is drawn, or something that glows
+    constexpr uint32_t kClamp = 3;                       // D3DTADDRESS_CLAMP
+    Camera* const c = ptr<Camera>(ref<addr>(original::kDrawnCamera));
+    if (c->mirror) return;
+    const uint8_t needs = ref<uint8_t>(original::kPictureNeeds);
+    const bool wanted = (needs & kGlows && ref<Ptr<RenderList>>(original::kRenderLists + RenderList::Bright * 4)->count)
+        || (needs & kSeenThrough && c->kind == Camera::World);
+    uint32_t sections = 0, bloom = 0;
+    for (int i = 0; i < 3; ++i) {
+        sections |= c->solid[i].used | c->solid[i].data[7] | c->unknown_550[i].used | c->unknown_58c[i].used | c->saturation[i].shows;
+        bloom |= c->bloom[i].shows;
+    }
+    if (!wanted && !sections && !bloom) return;
+    create_bloom_pictures(c);
+    set_flat_states();
+    device::set_state(device::AlphaBlend, 0);
+    device::set_state(device::AlphaTest, 0);
+    device::set_state(device::ZEnable, 0);
+    device::set_state(device::ZWrite, 0);
+    device::set_sampler(0, device::AddressU, kClamp);
+    device::set_sampler(0, device::AddressV, kClamp);
+    const addr screen = device::target(), depth = device::depth_target();
+    shader_state()->use_pixel_shader(nullptr);
+    // The bloom alone makes do with the three smaller ones.
+    for (int i = wanted || sections ? 0 : 1; i < 4; ++i) {
+        const addr surface = device::surface_of(c->pictures[i]->picture);
+        device::stretch(screen, surface);
+        ++ref<uint32_t>(original::kPicturesCopied);      // the original makes names of bitmap files with it, but writes none
+        device::release(surface);
+    }
+    if (device::texture(0) || ref<uint8_t>(original::kAlwaysSet)) device::set_texture(0, 0);
+    device::set_target(screen);
+    device::set_depth_target(depth);
+    device::release(screen);
+    device::release(depth);
+    forget_material();
 }
 
 int forget_sections_of_world_cameras() {
