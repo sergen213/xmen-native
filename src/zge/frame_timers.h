@@ -1,5 +1,6 @@
 #pragma once
 // Stopwatches around the parts of a picture. In missions none is ever started; they are only closed and emptied after each picture.
+// Comparisons end where the performance counter is asked, so these are proven by reading and by the course of the missions only.
 #include "zge/math.h"
 #include <cstddef>
 
