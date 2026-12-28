@@ -41,4 +41,25 @@ RigidBody* make_rigid_body(BodyDescription*, uint32_t mirrored);
 // in_tree: for a mesh with its tree, which mirrors what it hands out. A mirrored mesh asks for one of its children this way: then the new
 // shape is made in the given memory and only used for a moment. Without memory only meshes, lists and trees can be made in_tree.
 Shape* mirrored_in_x(Shape*, uint32_t in_tree, addr memory);
+// ---- the classes of the mirrored shapes (mirrored_shapes.cpp). A ray and a box are mirrored on their way to the shape as it was ----
+struct PhysicsRay { Vector from, to; uint32_t filter, shape_filter; uint32_t unused[2]; }; // hkShapeRayCastInput
+struct PhysicsBox { Vector low, high; };
+void box_of_children(const Shape*, const Matrix* place, float tolerance, PhysicsBox* to);
+void box_of_mesh(Shape*, const Matrix* place, float tolerance, PhysicsBox* to);
+Shape* mirrored_child_of_list(Shape*, uint32_t key, void* room);
+Shape* mirrored_child_of_mesh(Shape*, uint32_t key, void* room); // a triangle with its corners mirrored, built in `room`
+Shape* destroy_list_shape(Shape*, uint32_t free);
+Shape* destroy_mesh_shape(Shape*, uint32_t free);
+void destruct_mesh_shape(Shape*);
+Shape* destroy_tree_shape(Shape*, uint32_t free);
+void query_mirrored_box(Shape* tree, const PhysicsBox*, void* collector);
+void cast_mirrored_tree_ray(Shape* tree, const PhysicsRay*, const void* body, void* collector);
+void* cast_mirrored_triangle_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_box_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_shifted_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_placed_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+// Functions that classes without much in common share.
+void ignore_two(void* self, uint32_t, uint32_t);
+void ignore_four(void* self, uint32_t, uint32_t, uint32_t, uint32_t);
+uint8_t answer_yes(void* self);
 } // namespace xmn::zge

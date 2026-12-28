@@ -1,4 +1,5 @@
 // The figure of an enemy: its animations, the way they carry it along, and the head and spine that turn to what it looks at.
+#include "world/animation_names.h"
 #include "zge/library_math.h"
 #include "world/figure_cloth.h"
 #include "world/anim_object.h"
@@ -25,10 +26,10 @@ void set_identity(Matrix* m) {
 uint32_t play_animation(AIEntity* e, const uint32_t* animation, float blend, uint32_t flags, addr done, uint32_t who) {
     if (const addr blends = e->definition->animations.value; blends && guest::ref<uint32_t>(blends + 0xc) & 0x7fffffff) {
         const auto* const before = reinterpret_cast<const uint32_t*>(zge::last_animation(object(e->model())));
-        addr found = before ? original::find_blend(blends, *before, *animation) : 0;
-        if (!found) found = original::find_blend(blends, 0, *animation);
-        if (!found) found = original::find_blend(blends, *animation, 0);
-        if (!found) found = original::find_blend(blends, 0, 0);
+        addr found = before ? xmn::world::AnimationTimes::find(guest::ptr<world::AnimationTimes>(blends), *before, *animation) : 0;
+        if (!found) found = xmn::world::AnimationTimes::find(guest::ptr<world::AnimationTimes>(blends), 0, *animation);
+        if (!found) found = xmn::world::AnimationTimes::find(guest::ptr<world::AnimationTimes>(blends), *animation, 0);
+        if (!found) found = xmn::world::AnimationTimes::find(guest::ptr<world::AnimationTimes>(blends), 0, 0);
         if (found) blend = guest::ref<float>(found + 0x18);
     }
     if (!e->call<int>(0)) {

@@ -61,8 +61,8 @@ void update_turning_sound(Turret* t, float speed) {
         if (voice.first.flags & 1) old::move_speech(guest::to_guest(&voice.first), where, 0, int(now + kTurningSound + 4));
         if (voice.second.flags & 1) old::move_speech(guest::to_guest(&voice.second), where, 0, int(now + kTurningSound + 0xc));
     } else {
-        old::stop_sound_slot(guest::to_guest(&voice.first));
-        old::stop_sound_slot(guest::to_guest(&voice.second));
+        xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(guest::to_guest(&voice.first)));
+        xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(guest::to_guest(&voice.second)));
     }
 }
 void aim(Turret* t, addr from, float dt) {

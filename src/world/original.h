@@ -363,7 +363,6 @@ inline constexpr auto move_speech = method<void(addr speech, const Vec* where, i
 inline constexpr auto stop_speech = method<void(addr speech)>(0x60a3c0);
 inline constexpr auto speaks_words = plain<int(uint32_t slot)>(0x468030);
 inline constexpr auto play_death_sound = method<void(addr sounds, float part, const Vec* where, int)>(0x607080);
-inline constexpr auto mark_number = plain<uint32_t(addr marks, uint32_t name)>(0x41ae30);
 inline constexpr auto mark_field = plain<const uint8_t*(addr marks, uint32_t name, int otherwise)>(0x41aea0);
 inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
 inline constexpr auto end_tracer = plain<void(const void* tracer)>(0x5b7900);
@@ -550,7 +549,6 @@ inline constexpr auto tell_controller_is_missing = plain<void(int)>(0x4d9850);
 inline constexpr auto update_shadows_of_nightcrawler = plain<void(float dt)>(0x5a3340);
 inline constexpr auto move_projectiles = plain<void(float dt)>(0x4db020);
 inline constexpr auto text_is_complete = method<uint8_t(addr display)>(0x617270);
-inline constexpr auto set_frame_time = plain<void(float dt)>(0x424bb0);
 inline constexpr auto update_unknown_440320 = plain<void(float dt)>(0x440320);
 inline constexpr auto step_front_end = plain<void(float slow, float dt)>(0x4ce8c0);
 inline constexpr auto input_of_pad = plain<PadInput*(uint32_t pad)>(0x41f8d0);
@@ -568,7 +566,6 @@ inline constexpr auto lock_corners = method<void(addr corners, uint32_t)>(0x454f
 inline constexpr auto corners_of_line = plain<void(addr mesh, uint32_t line, Ptr<const uint16_t>*)>(0x451bc0);
 inline constexpr auto corners_of_triangle = plain<uint32_t(addr mesh, uint32_t triangle, Ptr<const uint16_t>*)>(0x451990);
 inline constexpr auto read_corner = plain<void(addr mesh, uint32_t corner, Vec*)>(0x451f00);
-inline constexpr auto normal_of_triangle = plain<Vec*(addr mesh, uint32_t triangle, Vec*)>(0x4519b0);
 inline constexpr auto nearest_on_line = plain<void(const Vec* from, const Vec* to, const Vec* direction, const Vec* place, Vec* found)>(0x44cc00);
 inline constexpr auto nearest_on_triangle = plain<void(const Vec* place, const Vec*, const Vec*, const Vec*, Vec* found, float* squared)>(0x44cdf0);
 inline float edge_tolerance() { return guest::ref<float>(0x8c4630); }
@@ -578,8 +575,6 @@ inline float steepest_edge() { return guest::ref<float>(0x8c4690); }
 inline float reach_of_edges() { return guest::ref<float>(0x8c7078); }
 inline const Vec& level_axis() { return guest::ref<Vec>(0x825000); }
 inline constexpr auto properties_of_part = plain<addr(addr object, uint32_t part)>(0x4505f0);
-inline constexpr auto mesh_has_part = plain<int(addr mesh, int)>(0x451e10);
-inline constexpr auto corner_of_face = plain<uint32_t(addr mesh, uint32_t face, uint32_t corner)>(0x451c20);
 inline constexpr auto detail_count = plain<int32_t(addr geometry)>(0x450050);
 inline constexpr auto detail_of = plain<addr(addr geometry, uint32_t)>(0x450030);
 inline constexpr auto shadow_of_detail = plain<addr(addr detail)>(0x44fce0);
@@ -597,8 +592,6 @@ inline uint32_t& storm_does() { return guest::ref<uint32_t>(0x8ce6a4); }
 inline void* storm_beam() { return guest::ptr(guest::ref<addr>(0x8d0dd4)); }
 inline constexpr auto strike_lightning = method<void(void* beam, void* from, float dt, void* target)>(0x5a6780);
 inline constexpr auto clear_list = plain<void(void* list)>(0x403900);
-inline constexpr auto open_library = plain<addr(const char* path)>(0x401580);
-inline constexpr auto close_library = plain<void(addr)>(0x4016d0);
 inline constexpr auto set_bone_name = plain<void(addr skeleton, int, uint32_t name)>(0x45b790);
 
 // ---- missions
@@ -646,7 +639,6 @@ inline void finish_ai_sounds(addr sounds) { // its four virtual tables
     guest::ref<addr>(sounds + 0x48) = 0x7baa48;
 }
 inline constexpr auto construct_voices = method<addr(addr, const char* name, const char* kind)>(0x6036c0);
-inline constexpr auto no_voices = method<bool(addr)>(0x6031c0);
 
 // ---- behaviours
 inline constexpr addr kBehaviorTable = 0x7bac44;           // virtual table of the class AIBehavior itself
@@ -821,7 +813,6 @@ inline constexpr addr kSpawnerTable = 0x7b987c, kSpawnerWatcherTable = 0x7b986c,
     kMobileSpawnerWatcherTable = 0x7b8e78, kAddSpawnPoint = 0x507160;
 inline constexpr addr kFigureLoaderTable = 0x7b7484, kEnemyFigureLoaderTable = 0x7b75a0, kMobileFigureLoaderTable = 0x7b8f6c, kLibraryWasRead = 0x4ee910;
 inline constexpr addr kFarSight = 0x51aa50, kEndlessSight = 0x51a820, kUnlimitedSight = 0x51a970, kNearSight = 0x519df0;
-inline constexpr auto properties_of_object = plain<addr(const zge::SceneObject*)>(0x4664e0);
 inline constexpr auto properties_of_graphic = plain<addr(addr object)>(0x4dc6c0);
 inline constexpr auto text_of_object = plain<const char*(void* graphic)>(0x42e550);
 inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
@@ -925,13 +916,6 @@ inline addr pickup_display() { return guest::ref<addr>(0x8ddb48); }
 inline constexpr auto show_count_of_pickups = method<void(addr display, uint32_t kind, uint32_t count)>(0x619480);
 inline constexpr auto send_to_class = method<void(addr objects, uint32_t type, uint32_t message, void* data)>(0x43adf0);
 inline uint32_t& newest_timer() { return guest::ref<uint32_t>(0x8cb23c); }
-inline constexpr auto construct_timer_queue = plain<void(void*, int, int)>(0x466500);
-inline constexpr auto destruct_timer_queue = plain<void(void*)>(0x4667b0);
-inline constexpr auto add_to_queue = plain<int(uint32_t time, void* item, void* queue)>(0x466580);
-inline constexpr auto remove_from_queue = plain<int(void* item, void* queue)>(0x4667e0);
-inline constexpr auto queue_is_empty = plain<int(void* queue)>(0x4667a0);
-inline constexpr auto first_in_queue = plain<const uint32_t*(void* queue)>(0x466740);
-inline constexpr auto take_from_queue = plain<addr(void* queue)>(0x466640); // time and item, in static memory
 inline addr clock_display() { return guest::ref<addr>(0x8ddb4c); }
 inline constexpr auto show_clock = method<void(addr display, uint32_t)>(0x616ef0);
 inline constexpr auto hide_clock = method<void(addr display, uint32_t)>(0x616f20);

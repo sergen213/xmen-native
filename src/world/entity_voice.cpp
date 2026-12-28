@@ -1,3 +1,4 @@
+#include "world/sound_tasks.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
 #include "world/sights.h"
@@ -27,10 +28,10 @@ void stop_speaking(AIEntity* e) {
     e->voice_task = e->voice_about = e->voice = 0;
 }
 void say(AIEntity* e, uint32_t name) {
-    if (const addr voices = e->definition->voices; voices && e->speech) original::speaker_say(&e->speaker, voices, e->speech.value, voice_place(e), 0, name);
+    if (const addr voices = e->definition->voices; voices && e->speech) xmn::world::TaskSpeaker::say_sighted(reinterpret_cast<world::TaskSpeaker*>(&e->speaker), guest::ptr<const world::TaskVoices>(voices), guest::ptr<world::VoiceSlot>(e->speech.value), voice_place(e), 0, name);
 }
 void say_target_lost(AIEntity* e) {
-    if (const addr voices = e->definition->voices; voices && e->speech) original::speaker_say_target_lost(&e->speaker, voices, e->speech.value, voice_place(e), 0);
+    if (const addr voices = e->definition->voices; voices && e->speech) xmn::world::TaskSpeaker::say_lost(reinterpret_cast<world::TaskSpeaker*>(&e->speaker), guest::ptr<const world::TaskVoices>(voices), guest::ptr<world::VoiceSlot>(e->speech.value), voice_place(e), 0);
 }
 int hears_teleport(AIEntity* e, Entity* who) {
     say(e, name_about(who, e->target.get() == who ? ".bamf" : ".bamfHeard"));

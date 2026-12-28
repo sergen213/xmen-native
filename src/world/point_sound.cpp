@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "world/sound_ears.h"
 #include "world/button.h"
 #include "world/level_things.h"
@@ -17,7 +18,7 @@ void begin(PointSound* s) { start_attached(reinterpret_cast<AttachedSound*>(&s->
 PointSound* PointSound::construct(PointSound* s, const char* name, const void* source) {
     old::construct_entity(s, name, source);
     s->table = old::kPointSoundTable;
-    old::construct_speech_sound(guest::to_guest(s->sound), 0);
+    xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(s->sound)), 0);
     old::construct_attached_sound(&s->source);
     s->flags &= 0xfc;
     s->strength = 1;
@@ -32,7 +33,7 @@ PointSound* PointSound::create(const char* name, const void* source) { return co
 PointSound* PointSound::destroy(PointSound* s, uint32_t with_memory) {
     s->table = old::kPointSoundTable;
     old::destruct_attached_sound(&s->source);
-    old::destruct_speech_sound(guest::to_guest(s->sound));
+    xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(s->sound)));
     s->table = old::kGameEntityTable;
     old::destruct_entity(s);
     if (with_memory & 1) zge::operator_delete(s);

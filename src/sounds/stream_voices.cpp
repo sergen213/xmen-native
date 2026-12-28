@@ -16,15 +16,15 @@ Player* player_of(const StreamSlot& s) { return guest::ptr<Player>(s.player); }
 void tell(const StreamFile& f, uint32_t voice, const Element* e, StreamFile::Change what) {
     if (f.on_change) plain<void(uint32_t, uint32_t, const Element*, uint32_t)>(f.on_change)(f.number(), voice, e, what);
 }
-bool is_muted(const StreamVoice& v) { const Bus* const b = v.stream->bus.get(); return b && b->level == 0; }
 
-void halt(StreamVoice* v) {
+} // namespace
+void halt_stream(StreamVoice* v) {
     if (!runs() || !(v->flags & StreamVoice::Sounds)) return;
     halt_player(player_of(*v->slot));
     if (Bus* const b = v->stream->bus.get()) end_use(b);
     v->flags &= ~StreamVoice::Sounds;
 }
-bool take_slot(StreamVoice* v) {
+bool take_player(StreamVoice* v) {
     if (!runs()) return true;
     Link* const free = &v->file->slots;
     if (free->next.get() == free) return false;
@@ -34,10 +34,10 @@ bool take_slot(StreamVoice* v) {
     link_before(&v->file->slots_in_use, &s->link);
     return true;
 }
-bool give_slot_back(StreamVoice* v, bool for_same_stream, bool in_any_case) {
+bool give_player_back(StreamVoice* v, bool for_same_stream, bool in_any_case) {
     if (!v->slot) return false;
     if (!in_any_case && !(v->flags & StreamVoice::GivesBack) && v->rank == 1) return false;
-    if (!for_same_stream || v->flags & StreamVoice::StopsAtOnce) halt(v);
+    if (!for_same_stream || v->flags & StreamVoice::StopsAtOnce) halt_stream(v);
     StreamSlot* const s = v->slot.get();
     tell(*v->file, v->number(), s->element.get(), StreamFile::HasEnded);
     unlink(&s->link);
@@ -97,26 +97,28 @@ bool wants_to_play(Stream* s) {
     s->next_time = (fraction() * 2 - 1) * s->varies_pause + s->pause + now();
     return true;
 }
+namespace {
 
 // ---- files --------------------------------------------------------------------------------------------------------------------------
+} // namespace
 uint32_t file_of_bank(uint16_t bank) {
     Link* const active = ring(kActiveFiles);
     for (Link* l = active->next.get(); l != active; l = l->next.get()) if (of_link<StreamFile>(l)->bank == bank) return of_link<StreamFile>(l)->number();
     return kNoVoice;
 }
-bool open_slot(uint32_t bank, uint32_t number, uint32_t stays_empty, uint32_t bytes, Link* to) {
+StreamSlot* open_slot(uint32_t bank, uint32_t number, uint32_t stays_empty, uint32_t bytes, Link* to) {
     Link* const free = ring(kFreeStreamSlots);
-    if (free->next.get() == free) return false;
+    if (free->next.get() == free) return nullptr;
     StreamSlot* const s = of_link<StreamSlot>(free->next.get());
     s->element = {};
     const Sample& sample = tables_of(uint16_t(bank)).samples.get()[number];
     s->sample = keep(&sample);
     const FileInfo* const info = file_info(sample, uint16_t(bank));
     s->info = keep(info);
-    if (open_player(&s->player, info, bytes, stays_empty == 0, &sample) || !s->player) return false;
+    if (open_player(&s->player, info, bytes, stays_empty == 0, &sample) || !s->player) return nullptr;
     unlink(&s->link);
     link_before(to, &s->link);
-    return true;
+    return s;
 }
 void close_slot(StreamSlot* s) {
     unlink(&s->link);
@@ -128,18 +130,18 @@ void close_slot(StreamSlot* s) {
     s->info = {};
     s->element = {};
 }
-void load(StreamVoice* v, uint16_t bank, Element* e) {     // the element into the player of the voice
-    StreamSlot* const s = v->slot.get();
-    if (s->sample_number != e->sample) {
-        const Sample& sample = tables_of(bank).samples.get()[e->sample];
+uint32_t load_element(StreamSlot* s, uint16_t bank, uint32_t number, Element* e, uint32_t stays_empty, StreamVoice* v) {
+    if (s->sample_number != number) {
+        const Sample& sample = tables_of(bank).samples.get()[number];
         const FileInfo* const info = file_info(sample, bank);
-        if (player_of(*s)->state != Player::Stopped) halt(v);
-        if (change_file(player_of(*s), info, 1, &sample)) return;
+        if (player_of(*s)->state != Player::Stopped) halt_stream(v);
+        if (change_file(player_of(*s), info, stays_empty == 0, &sample)) return 0;
         s->sample = keep(&sample);
-        s->sample_number = e->sample;
+        s->sample_number = number;
         s->info = keep(info);
     }
     s->element = keep(e);
+    return 1;
 }
 void close_file(StreamFile* f) {
     while (f->voices.next.get() != &f->voices) stop_stream(voice_of(f->voices.next.get())->number());
@@ -149,11 +151,14 @@ void close_file(StreamFile* f) {
     unlink(&f->link);
     link_before(ring(kFreeFiles), &f->link);
 }
+namespace {
 
 // ---- what happens at every update ---------------------------------------------------------------------------------------------------
-void apply(const StreamVoice& v) {
+} // namespace
+void apply_volume(const StreamVoice& v) {
     if (const StreamSlot* const s = v.slot.get()) set_loudness(player_of(*s), v.loudness * v.volume * v.own_volume, s->sample->channels > 1 ? 0 : v.pan);
 }
+namespace {
 uint8_t find_closest_point(StreamVoice* v, float* distance, Place* where) {
     float best = kFar;
     uint8_t ears = kNoEars;
@@ -177,7 +182,8 @@ uint8_t find_closest_point(StreamVoice* v, float* distance, Place* where) {
     *distance = best;
     return ears;
 }
-void update_voice(StreamVoice* v, float seconds) {
+} // namespace
+void hear_stream(StreamVoice* v, float seconds) {
     const Place* place = nullptr;
     Place closest;
     float distance = 0;
@@ -198,6 +204,7 @@ void update_voice(StreamVoice* v, float seconds) {
     const float r = (1 - v->priority) * (1 - quiet) + (1 - l) * quiet;
     v->rank = 1 > r ? r : 1;
 }
+namespace {
 void move_forward(StreamVoice* v, Link* head) {
     Link* at = v->link.previous.get();
     unlink(&v->link);
@@ -209,39 +216,40 @@ void update_silent(StreamVoice* v) {                       // it is not among th
     if (v->slot) {
         Player* const p = player_of(*v->slot);
         if (p->state == Player::Playing) {
-            apply(*v);
+            apply_volume(*v);
             if (v->flags & StreamVoice::Held) return pause_player(p);
         }
     }
     if (now() >= v->until) return stop_stream(v->number());
     if (!(v->flags & (StreamVoice::Wanted | StreamVoice::Held)) && is_muted(*v)) return stop_stream(v->number());
-    if (v->flags & StreamVoice::Wanted) give_slot_back(v, false, false);
+    if (v->flags & StreamVoice::Wanted) give_player_back(v, false, false);
 }
 void update_playing(StreamVoice* v) {
     Player* const p = player_of(*v->slot);
     if (p->state == Player::Paused) return go_on(p);
     if (is_over(*p)) return stop_stream(v->number());
-    apply(*v);
+    apply_volume(*v);
 }
 void begin(StreamVoice* v) {
     Element* const e = next_element(v);
-    if (!e) { give_slot_back(v, false, false); return; }
-    load(v, v->file->bank, e);
+    if (!e) { give_player_back(v, false, false); return; }
+    load_element(v->slot.get(), v->file->bank, e->sample, e, 0, v);
     set_repeats(player_of(*v->slot), e->repeats ? -1 : 0);
-    apply(*v);
+    apply_volume(*v);
     tell(*v->file, v->number(), e, StreamFile::HasBegun);
     if (!runs() || v->flags & StreamVoice::Sounds) return;
     start_player(player_of(*v->slot));
     if (Bus* const b = v->stream->bus.get()) begin_use(b);
     v->flags |= StreamVoice::Sounds;
 }
+} // namespace
 void update_file(StreamFile* f, float seconds) {
     if (!runs()) return;
     Link* const head = &f->voices;
     for (Link* l = head->next.get(); l != head; l = l->next.get()) { // sic: from its new place on, so some come twice
         StreamVoice* const v = voice_of(l);
         Link* const before = l->previous.get();
-        update_voice(v, seconds);
+        hear_stream(v, seconds);
         if (before != head && voice_of(before)->rank > v->rank) move_forward(v, head);
     }
     Link* last = head->previous.get();
@@ -254,7 +262,7 @@ void update_file(StreamFile* f, float seconds) {
         if (v->rank == 1 || !may_play) { update_silent(v); continue; }
         if (v->slot) { update_playing(v); continue; }
         if (now() >= v->until) { stop_stream(v->number()); continue; }
-        if (take_slot(v)) { begin(v); continue; }
+        if (take_player(v)) { begin(v); continue; }
         l = at;                                            // once more, after the least important one has given its player back
         if (last == at) return;
         while (true) {
@@ -265,12 +273,11 @@ void update_file(StreamFile* f, float seconds) {
                 may_play = false;
                 break;
             }
-            const bool given = give_slot_back(quiet, quiet->stream.get() == v->stream.get(), false);
+            const bool given = give_player_back(quiet, quiet->stream.get() == v->stream.get(), false);
             if (last == at) may_play = false;
             if (given || last == at) break;
         }
     }
-}
 }
 void start_stream_voices(addr take, addr give) {
     ref<addr>(kTakeZoneLink) = take;
@@ -281,9 +288,13 @@ void start_stream_voices(addr take, addr give) {
     for (uint32_t i = 0; i < kFileCount; ++i) link_before(ring(kFreeFiles), &file_at(i).link);
     ref<uint32_t>(kStreamVoicesRun) = 1;
 }
-void end_stream_voices() {
+void close_all_files() {
     Link* const active = ring(kActiveFiles);
     while (active->next.get() != active) close_file(of_link<StreamFile>(active->next.get()));
+}
+bool is_muted(const StreamVoice& v) { const Bus* const b = v.stream->bus.get(); return b && b->level == 0; }
+void end_stream_voices() {
+    close_all_files();
     ref<addr>(kTakeZoneLink) = ref<addr>(kGiveZoneLink) = 0;
 }
 void update_stream_voices(float seconds) {
@@ -381,7 +392,7 @@ uint32_t stream_sounds(uint32_t n) { const StreamSlot* const s = voice_at(n).slo
 uint32_t stream_stays(uint32_t n) { return voice_at(n).flags & StreamVoice::Stays; }
 void stop_stream(uint32_t n) {
     StreamVoice* const v = &voice_at(n);
-    give_slot_back(v, false, true);
+    give_player_back(v, false, true);
     unlink(&v->link);
     link_before(ring(kFreeStreamVoices), &v->link);
     v->file = {};
