@@ -1,3 +1,5 @@
+#include "effects/containers.h"
+#include "effects/definitions.h"
 #include "effects/bindings.h"
 #include "effects/effect.h"
 #include "effects/lines.h"
@@ -18,8 +20,8 @@ template <class E, addr kPool> EffectElement* make_element(Definition* d, Making
 }
 template <addr kTable> Definition* release_definition(Definition* d, uint32_t how) {
     d->table = kTable;
-    original::end_definition(d);
-    if (how & 1) original::free_definition(d);
+    xmn::effects::Definition::destruct(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
     return d;
 }
 template <class F, addr kPool> F* make_function(heroes::EffectFunctionDefinition* d, uint32_t a, uint32_t b) {
@@ -27,8 +29,8 @@ template <class F, addr kPool> F* make_function(heroes::EffectFunctionDefinition
 }
 template <addr kTable> FunctionDefinition* release_function(FunctionDefinition* f, uint32_t how) {
     f->table = kTable;
-    original::end_function(f);
-    if (how & 1) original::free_definition(f);
+    FunctionDefinition::destruct(f);
+    if (how & 1) xmn::effects::release_definition_memory(f);
     return f;
 }
 void add_readers() {                                       // for the files of scenes
@@ -131,6 +133,7 @@ void destruct_effect(Effect* e) { e->destruct(); }
 void start_effect(Effect* e) { e->start(); }
 void add_function(Effect* e, FunctionInstance* f) { e->add_function(f); }
 void hold_definition(Definition* d) { d->hold(); }
+void hold_function(FunctionDefinition* f) { f->hold(); }
 void let_go_of_definition(Definition* d) { d->let_go(); }
 constexpr port::Binding kEffects[] = {
     port::registers_std<&construct_effect, port::At::Eax, port::At::Esi, port::At::Stack>(0x44e030, "effects::Effect::construct"),
@@ -178,6 +181,11 @@ constexpr port::Binding kEffects[] = {
     method<&FunctionInstance::step>(0x476a60, "effects::FunctionInstance::step"),
     method<&FunctionInstance::write>(0x476be0, "effects::FunctionInstance::write"),
     method<&Definition::construct>(0x45e190, "effects::Definition::construct"),
+    method<&MovedNumber::construct>(0x4794c0, "effects::MovedNumber::construct"),
+    method<&FunctionDefinition::construct>(0x479520, "effects::FunctionDefinition::construct"),
+    method<&FunctionDefinition::destruct>(0x4795b0, "effects::FunctionDefinition::destruct"),
+    method<&hold_function>(0x4795d0, "effects::FunctionDefinition::hold"),
+    function<&FunctionDefinition::find>(0x4795f0, "effects::FunctionDefinition::find"),
     method<&Definition::destruct>(0x45e220, "effects::Definition::destruct"),
     method<&hold_definition>(0x45e2c0, "effects::Definition::hold"),
     method<&let_go_of_definition>(0x45e2d0, "effects::Definition::let_go"),

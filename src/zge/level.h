@@ -9,6 +9,11 @@ int remove_level(LevelGrid*);                           // with everything in it
 int start_level_parts();
 int end_level_parts();
 int visit_sectors_in_view(VisitItem, void* context);    // those that a box around the view touches
+// A colour and a mode of the level, which the camera of the game sets; the camera that they are asked of is not used.
+int end_sectors();                                      // the level's; always 1
+void set_level_color(uint32_t camera, const uint32_t* color);
+void set_level_mode(uint32_t camera, uint32_t mode);
+uint32_t level_mode(uint32_t camera);
 void set_sector_size(const Vector*);                    // of the next level, instead of the one that create_level() gets
 const Vector* level_box();                              // 0 without a level
 

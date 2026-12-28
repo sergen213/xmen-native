@@ -12,6 +12,7 @@ using port::registers;
 
 constexpr port::Binding kEntries[] = {
     function<&find_library_script>(0x4313d0, "zge::find_library_script"),
+    port::method<&find_script_in>(0x4790d0, "zge::find_script_in"),
     function<&take_library_entry>(0x431530, "zge::take_library_entry"),
     function<&give_back_library_entry>(0x431560, "zge::give_back_library_entry"),
     function<&parse_library_entry>(0x431580, "zge::parse_library_entry"),

@@ -3,6 +3,7 @@
 #include "zge/math.h"
 #include "zge/original.h"
 #include "zge/shader_state.h"
+#include "zge/shapes.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -46,10 +47,8 @@ DrawCommands* create_commands(uint32_t bytes) {
 }
 void prepare(uint32_t texture, const Matrix* place) {
     shader_state()->set_world(const_cast<Matrix*>(place)); // sets its fourth column, and the original does that to the matrix of the caller
-    struct Flags { uint32_t first, second; };
-    const port::Temporary<Flags> flags;
-    *flags = {0, 0x8800};
-    original::use_material(&flags->first, texture ? texture : ref<uint32_t>(original::kNoTexture));
+    const uint32_t pass[2] = {0, 0x8800};
+    use_shape_material(pass, guest::ptr<Material>(texture ? texture : ref<uint32_t>(original::kNoTexture)), 0);
 }
 } // namespace
 void draw(const DrawVertices* v, uint32_t texture, const Matrix* place) {
@@ -81,6 +80,12 @@ void end_draw_heap() {
     heap().close();
     engine_heap().release(heap_memory().get());
     heap_memory() = {};
+}
+int start_draw_lists() {
+    ref<uint32_t>(original::kDrawHeapMemory) = 0;
+    ref<uint32_t>(original::kDrawListsReady) = 1;
+    ref<addr>(original::kDrawLists) = guest::to_guest(create_array(0x200));
+    return 1;
 }
 int end_draw_lists() {
     if (!ref<uint32_t>(original::kDrawListsReady)) return 1;

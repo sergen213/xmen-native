@@ -1,4 +1,5 @@
 // Nightcrawler's blows: one sphere that follows his hands and feet.
+#include "zge/model.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 
@@ -31,7 +32,7 @@ void Nightcrawler::fight(float seconds) {
         frame.next_call(2);
         const uint32_t bone = original::find_bone(bones, name);
         frame.next_call(7);
-        original::bone_point(bones, bone, original::kOrigin, place, 0);
+        xmn::zge::point_of_bone(guest::ptr<const zge::ModelInstance>(bones), guest::ptr<const zge::ModelPart>(bone), guest::ptr<const zge::Vector>(original::kOrigin), place, 0);
         struct Limb { uint32_t name; Ptr<const Vector> place; };
         Limb* const moved = frame.local<Limb>(0xc8);
         *moved = {name, keep<const Vector>(place)};

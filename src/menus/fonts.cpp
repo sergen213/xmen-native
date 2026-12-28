@@ -1,6 +1,7 @@
 #include "menus/fonts.h"
 #include "menus/original_key_page.h"
 #include "zge/renderer.h"
+#include "zge/shapes.h"
 #include "zge/text.h"
 #include <algorithm>
 #include <cctype>
@@ -232,7 +233,7 @@ int32_t measure_text(const Font* f, const TextStyle* style, const char* t, TextB
 void draw_letters() {
     Letters& l = letters();
     constexpr uint32_t kHow = 0xa000004;
-    if (l.count || l.was_command) original::draw_quads_at(&l.place, kHow, l.quads, l.count);
+    if (l.count || l.was_command) zge::draw_quads(&l.place, kHow, reinterpret_cast<zge::QuadShape*>(l.quads), l.count);
     l.count = 0;
     l.was_command = 0;
 }

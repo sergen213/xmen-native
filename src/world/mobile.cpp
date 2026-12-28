@@ -1,3 +1,5 @@
+#include "world/sound_slot.h"
+#include "world/program.h"
 #include "world/character_proxy.h"
 #include "zge/shape_phantom.h"
 #include "zge/physics_world.h"
@@ -84,7 +86,7 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     m->table = old::kMobileTable;
     set_tables(m, true);
     FlyingSound::construct(reinterpret_cast<FlyingSound*>(m->flying_sound));
-    for (SoundSlot& s : m->engine_sound) old::construct_sound_slot(guest::to_guest(&s));
+    for (SoundSlot& s : m->engine_sound) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s)));
     m->engine_flags &= ~1u;
     HealthPools::construct(&m->pools, guest::to_guest(&m->damage_interface));
     m->behavior = m->phantom = m->proxy = 0;
@@ -120,13 +122,13 @@ void Mobile::destruct(Mobile* m) {
     delete_directors(m);
     remove_body(m);
     if (m->behavior) port::virtual_call<void>(mind(m), 4, 1), m->behavior = 0;
-    old::set_visible(guest::to_guest(m->entity()->get_scene_object()), 0);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(guest::to_guest(m->entity()->get_scene_object())), 0);
     if (!(m->parts.room & kForeign)) old::release_physics(m->parts.items.value, (m->parts.room & kRoom) * 4);
     old::drop_effect(&m->effect);
     old::drop_effect(&m->death_effect);
     HealthPools::destruct(&m->pools);
-    old::destruct_sound_slot(guest::to_guest(&m->engine_sound[1]));
-    old::destruct_sound_slot(guest::to_guest(&m->engine_sound[0]));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&m->engine_sound[1])));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&m->engine_sound[0])));
     FlyingSound::destruct(reinterpret_cast<FlyingSound*>(m->flying_sound));
     leave_radar(&m->radar_mark);
     m->contact_listener = old::kNoMobileInnerTables[2];
@@ -350,7 +352,7 @@ void Mobile::set_cruise_speed(Mobile* m, float v) { m->cruise_speed = near_zero(
 void Mobile::enable(Mobile* m, uint32_t on) {
     if (m->is_enabled == on) return;
     m->is_enabled = on;
-    old::set_visible(m->model(), on ? 1 : 0);
+    xmn::zge::hide(guest::ptr<zge::SceneObject>(m->model()), on ? 1 : 0);
     const addr world = guest::to_guest(zge::physics_world());
     if (on) old::add_phantom(world, m->phantom);
     else old::remove_phantom(world, m->phantom);
@@ -565,7 +567,7 @@ int Mobile::step_task(addr inner, float dt) {
         MobileBehavior::next(b, MobileBehavior::OfStep);
         return 1;
     case MobileBehavior::Over:
-        if (!m->definition->respawns) old::leave_update_list(guest::ref<addr>(old::game_registries() + 0xc) + 4, reinterpret_cast<AIEntity*>(m));
+        if (!m->definition->respawns) old::leave_update_list(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 4, reinterpret_cast<AIEntity*>(m));
         return 1;
     default: return 1;
     }

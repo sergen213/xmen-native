@@ -486,7 +486,7 @@ Geometry* copy(Geometry* from, uint32_t flags) {
     std::memcpy(g->box, from->box, sizeof g->box);
     std::strcpy(g->name, from->name);
     g->id_54 = from->id_54;
-    g->id_58 = from->id_58;
+    g->part_name = from->part_name;
     const int32_t count = data<PointerArray>(from->details)->count;
     for (int32_t i = 0; i < count; ++i) {
         Detail* const d = detail_of(from, i);

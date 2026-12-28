@@ -1,3 +1,4 @@
+#include "zge/animation_player.h"
 #include "zge/director.h"
 #include "zge/paths.h"
 #include "zge/libraries.h"
@@ -339,7 +340,7 @@ void SceneInstance::release_object(uint32_t node, uint32_t, uint32_t owns) {
     --Count().present;
     if (owner) remove_object(guest::ref<uint32_t>(guest::to_guest(the_level()) + 0xc) + 4, owner);
     else {
-        original::stop_animation(node);
+        xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(node));
         destroy_model(node);
     }
 }
@@ -371,7 +372,7 @@ void SelectEvent::fire(SceneInstance* s) {
         sum += probability;
         sum = !(sum < 1) ? 1 : sum <= 0 ? 0 : sum;
     }
-    const uint32_t scene = find_in_library(from, chosen->scene);
+    const uint32_t scene = guest::to_guest(zge::find_script_in(guest::ptr<zge::ScriptLibrary>(from), chosen->scene));
     if (!scene) return;
     if (auto* const made = port::virtual_call<SceneInstance*>(s, 8, scene, 1u)) port::virtual_call<void>(made, 3, 0u);
 }

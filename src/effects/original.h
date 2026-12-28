@@ -14,10 +14,9 @@ using heroes::original::plain, heroes::original::method;
 // ---- bases that belong to the engine
 inline constexpr auto create_definition = method<void(void*, uint32_t name)>(0x45e190);
 inline constexpr auto end_definition = method<void(void*)>(0x45e220);
-inline constexpr auto create_function = method<void(void*, uint32_t name)>(0x479520);
-inline constexpr auto end_function = method<void(void*)>(0x4795b0);
-inline constexpr auto function_of_name = plain<void*(uint32_t name)>(0x4795f0); // nullptr: none that is in use
 inline constexpr Global<zge::HashTable> definitions{0x4a48034};
+inline constexpr Global<zge::HashTable> function_definitions{0x4a923d0};
+inline constexpr addr kFunctionDefinitionTable = 0x7fb450;
 inline constexpr auto create_part = method<void(void*, void* effect, const void* definition)>(0x44efc0);
 inline constexpr auto end_part = method<void(void*)>(0x44f070);
 inline constexpr auto make_element_of = method<void(void* part)>(0x44f100);

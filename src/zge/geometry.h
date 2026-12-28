@@ -70,7 +70,7 @@ struct Geometry {                                        // TGEO
     float box[8];
     uint32_t id;
     char name[32];
-    uint32_t id_54, id_58, unknown_5c;
+    uint32_t id_54, part_name, unknown_5c;
 } __attribute__((packed));
 static_assert(sizeof(Geometry) == 0x60);
 

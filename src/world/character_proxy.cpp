@@ -1,3 +1,4 @@
+#include "world/program.h"
 #include "world/character_proxy.h"
 #include "zge/physics_world.h"
 #include "world/aiming.h"
@@ -221,6 +222,6 @@ void ProxyListener::hear_of_push(addr, void* proxy, const old::ProxyPushesBody* 
 }
 void leave_registry(SceneEntity* e) {
     constexpr uint32_t kRegistry = 4;
-    old::leave_update_list(guest::ref<addr>(old::game_registries() + 0xc) + kRegistry, reinterpret_cast<AIEntity*>(e));
+    old::leave_update_list(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + kRegistry, reinterpret_cast<AIEntity*>(e));
 }
 } // namespace xmn::world

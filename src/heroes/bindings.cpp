@@ -1,3 +1,4 @@
+#include "world/mission.h"
 #include "heroes/bindings.h"
 #include "heroes/critical_strikes.h"
 #include "heroes/effects.h"
@@ -31,17 +32,17 @@ template <addr Object> Mission* level() { return guest::ref<Ptr<Mission>>(Object
 // Everything that a level does happens inside these calls, so the stack is as deep there as in the original.
 template <addr Object> void begin() { port::call_at_depth(0); port::virtual_call<void>(level<Object>(), 1); }
 template <addr Object> void end() { port::call_at_depth(0); port::virtual_call<void>(level<Object>(), 2); }
-template <addr Object> uint32_t update(uint32_t, addr seconds) { port::call_at_depth(8); original::update_mission(level<Object>(), seconds); return 1; }
+template <addr Object> uint32_t update(uint32_t, addr seconds) { port::call_at_depth(8); xmn::world::Mission::update(reinterpret_cast<world::Mission*>(level<Object>()), seconds); return 1; }
 template <addr Object> uint32_t reset(uint32_t, uint32_t) { port::call_at_depth(4); original::reset_mission(level<Object>()); return 1; }
 template <addr Object> uint32_t call_by_name(const uint32_t* function, addr data) {
     port::call_at_depth(16);
-    original::send_event(level<Object>(), uint32_t(Event::Call), *function, data);
+    xmn::world::Mission::event(reinterpret_cast<world::Mission*>(level<Object>()), uint32_t(Event::Call), *function, data);
     return 1;
 }
 template <addr Update, addr Reset> void start(Mission* m) {
-    original::start_mission(m);
-    original::provide_update(m, Update);
-    original::provide_reset(m, Reset);
+    xmn::world::Mission::begin(reinterpret_cast<world::Mission*>(m));
+    xmn::world::Mission::provide_update(m, Update);
+    xmn::world::Mission::provide_reset(m, Reset);
 }
 template <addr CallByName> void provide(Mission*, void* function) { original::set_code(function, CallByName); }
 template <class Level> uint32_t event(Level* m, int32_t state, uint32_t event, uint32_t name, addr data) { return m->on(state, {Event(event), name, data}); }

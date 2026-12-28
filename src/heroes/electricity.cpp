@@ -1,6 +1,7 @@
 #include "heroes/electricity.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
+#include "zge/shapes.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -102,7 +103,7 @@ uint32_t draw_electricity() {
         for (const uint32_t side : kSides) {
             const StackObject<CornerStrip> strip;
             *strip = {guest::ref<uint32_t>(b + kMaterial), guest::ref<Ptr<Ptr<TracerCorner>>>(b + side), guest::ref<uint32_t>(b + kPoints) * 2};
-            draw_strips(2, strip.get(), 1, 0);
+            zge::draw_strips(nullptr, 1, zge::Blended, reinterpret_cast<zge::StripShape*>(strip.get()));
         }
     }
     return 1;

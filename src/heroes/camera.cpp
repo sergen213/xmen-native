@@ -1,3 +1,4 @@
+#include "zge/level.h"
 #include "zge/node_looks.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
@@ -301,7 +302,7 @@ void GameCamera::start() {
     const uint32_t c = skeleton(model());
     const StackObject<Colors> colors;
     *colors = {0x18707070, 0x80000000, 0x80202020};
-    uint32_t mode = level_mode(c);
+    uint32_t mode = zge::level_mode(c);
     float far = 1000, fog_near = 170, fog_far = 250, level_number = 1;
     uint8_t level_flag = 1;
     if (const zge::ScenePoint* const globals = zge::find_place("Globals"_id, 0, 0)) {
@@ -335,8 +336,8 @@ void GameCamera::start() {
     set_fog_near(c, fog_near);
     set_fog_far(c, fog_far);
     set_level_flag(c, level_flag);
-    set_level_color(c, &colors->other);
-    set_level_mode(c, mode);
+    zge::set_level_color(c, &colors->other);
+    zge::set_level_mode(c, mode);
     *far_clip = far;
     zge::set_sort_bias_scale(level_number);
     keep_fog(c);

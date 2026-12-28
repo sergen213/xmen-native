@@ -16,13 +16,13 @@ struct ColorEffectDefinition {
     uint32_t kind, name, set, last_set;            // names
     float seconds, blend_seconds;                  // 10
     uint32_t unknown_18, next;
-    uint8_t drawing_section, section_flag;
+    uint8_t drawing_section, clears_depth;
 };
 struct ColorEffect {
     enum Kind : uint32_t { Once, Blends };
     uint32_t table;
     Kind kind;
-    uint32_t runs : 1, section_flag : 1, drawing_section : 30; // 08
+    uint32_t runs : 1, clears_depth : 1, drawing_section : 30; // 08
     uint32_t name, next, usual_next;               // 0c: next: the one that follows
     Ptr<ColorSet> set, last_set;                   // 18
     float seconds, usual_seconds, time, blend_seconds, usual_blend_seconds, varies; // 20: varies: part of the colours, at random

@@ -1,3 +1,9 @@
+#include "world/anim_object.h"
+#include "world/sound_slot.h"
+#include "zge/animation_player.h"
+#include "zge/scene.h"
+#include "world/figure_cloth.h"
+#include "world/movement.h"
 #include "zge/director.h"
 #include "zge/physics_world.h"
 #include "zge/libraries.h"
@@ -114,7 +120,7 @@ void touch(Hero* h, const ContactPoint* contact) {
         velocity = velocity - *its;
     }
     if (!(dot(contact->normal, velocity) <= 0)) return;
-    const uint32_t side = original::side_of_contact(contact);
+    const uint32_t side = xmn::world::ground_kind(reinterpret_cast<const world::original::PlaneOfProxy*>(contact));
     if (side > 1) return;
     met[side] = 1;                                 // 298: below, 29c: at the side
     met[2] = 1;
@@ -220,7 +226,7 @@ void move_capsule(Hero* h, void* world, const void* step) {
         h->put(&m->place);
         return;
     }
-    original::after_move(h, capsule);
+    xmn::world::collect_contacts(reinterpret_cast<world::MovingHero*>(h), guest::to_guest(capsule));
     if (!(h->flags & kFalls)) return;
     const Vector velocity = support.state == Support::kStands ? capsule->velocity - support.velocity : capsule->velocity;
     m->velocity.x = velocity.x;
@@ -304,17 +310,17 @@ void make_cloth(Hero* h) {
     const uint32_t shape = guest::ref<uint32_t>(original::model_of(h) + 0xc);
     if (!shape) return;
     const auto parts = [&] { return guest::ref<uint32_t>(shape + 0x54); };
-    const uint32_t count = original::count_cloths(h->model(), parts());
+    const uint32_t count = xmn::world::count_cloths(h->model(), parts());
     if (count) h->cloth = {original::make_array(count)};
     for (uint32_t i = 0; i < count; ++i) {
         void* const room = zge::operator_new(8);
-        void* const cloth = room ? original::make_cloth(room) : nullptr;
+        void* const cloth = room ? xmn::world::Cloth::construct(static_cast<world::Cloth*>(room)) : nullptr;
         struct Name { char text[256]; };
         const port::Temporary<Name> name;
         static constexpr char kName[] = "PMFigure_AutoCloth";
         std::memcpy(name->text, kName, sizeof kName);
         *std::to_chars(name->text + sizeof kName - 1, name->text + sizeof name->text, i).ptr = 0;
-        original::load_cloth(cloth, name->text, h->model(), parts());
+        xmn::world::Cloth::open(static_cast<world::Cloth*>(cloth), name->text, h->model(), parts());
         original::add_to_array(guest::to_guest(h->cloth.get()), cloth);
     }
     original::set_model_turn(h->model(), &*turned);
@@ -385,15 +391,15 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kMessage2: port::virtual_call<void>(this, 68); return 1;
     case kStep:
     case kStep2: {
-        original::stop_sound(guest::to_guest(step_voice));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(guest::to_guest(step_voice)));
         const uint32_t surface = port::virtual_call<uint32_t>(this, 5);
         return original::play_step(arguments, position(), 0, surface, 0x84a2884, step_voice);
     }
     case kFootfall: {
-        original::stop_sound(guest::to_guest(step_voice));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(guest::to_guest(step_voice)));
         const port::addr ground = guest::to_guest(mover.get()) + 0x2f0;
         const auto word = [&](uint32_t i) { return guest::ref<uint32_t>(ground + i * 4); };
-        const uint32_t sound = word(1) ? original::sound_of_ground(word(1), word(0)) : original::sound_of_ground(word(3), word(2));
+        const uint32_t sound = word(1) ? xmn::world::material_of_ground(word(1), word(0)) : xmn::world::material_of_ground(word(3), word(2));
         const uint32_t surface = port::virtual_call<uint32_t>(this, 5);
         return original::play_footfall(arguments, position(), 0, surface, sound, step_voice);
     }
@@ -446,7 +452,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kHide:
     case kShow: {
         const uint32_t hides = message == kHide;
-        original::hide_model(model(), hides);
+        xmn::zge::hide(guest::ptr<zge::SceneObject>(model()), hides);
         original::freeze_figure(model(), hides);
         return 0;
     }
@@ -455,7 +461,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kFallAsleep: {
         const port::Temporary<uint32_t> state;
         *state = guest::to_guest(arguments);
-        original::time_of(model(), &*state);
+        xmn::zge::time_of(guest::ptr<zge::SceneObject>(model()), reinterpret_cast<float*>(&*state));
         guest::ref<uint32_t>(guest::to_guest(this) + 0x4e8) = 1;
         guest::ref<uint32_t>(guest::to_guest(this) + 0x4ec) = *state;
         return 1;

@@ -1,4 +1,5 @@
 // Does one entity see another one? The answers of the tests stay in the sight manager.
+#include "zge/math.h"
 #include "world/aiming.h"
 #include "zge/physics_world.h"
 #include "world/navigation.h"
@@ -280,7 +281,7 @@ int calm_sight(void* self, void* other, SightReport* report, float dt) {
     Local<Matrix> head, direction, inverse;
     original::bone_matrix(skeleton, original::find_bone(skeleton, kHead), &*head, 0);
     original::look_matrix(&*direction, &report->here, &report->there, 0);
-    original::invert(&*inverse, &*head);
+    xmn::zge::invert_rigid(reinterpret_cast<zge::Matrix*>(&*inverse), reinterpret_cast<const zge::Matrix*>(&*head));
     make_relative(&*direction, *inverse);
     struct Angles { float yaw, pitch, roll; };
     port::Temporary<Angles> angles;
