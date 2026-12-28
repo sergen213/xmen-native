@@ -1,4 +1,5 @@
 #include "world/sound_files.h"
+#include "world/navigation.h"
 #include "world/sound_program.h"
 #include "world/engine_hooks.h"
 #include "world/program.h"
@@ -47,7 +48,7 @@ int step_game(float dt) {
     port::call_at_depth(24);
     const int result = old::plain<int(float)>(g->state->step)(dt);
     if (old::front_end_runs()) return result;
-    old::draw_frame(old::frame_view(), 0, 0, old::frame_target());
+    run_way_searches(old::way_search_budget(), nullptr, 0, old::way_search_lowest_priority());
     finish_level_objects_frame(0);
     old::update_overlay(old::overlay(), dt);
     if (old::asks_for_menu()) {

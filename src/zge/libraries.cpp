@@ -7,6 +7,8 @@
 #include "zge/emitter.h"
 #include "zge/files.h"
 #include "zge/memory.h"
+#include "zge/navigation_graph.h"
+#include "zge/paths.h"
 #include "zge/model.h"
 #include "zge/original.h"
 #include "zge/properties.h"
@@ -163,18 +165,18 @@ int start_libraries(const char* file) {
     if (!parse_library(file ? file : "Scene.Txt")) return 0;
     started() = 1;
     if (!start_scene_points()) return 0;
-    if (!original::start_navigation()) return 0;
+    if (!start_navigation()) return 0;
     fill_bytes(ptr(original::kLoadedNames), 0, 20 * 8);
     add_chunk_handler(chunk_id("SDST"), original::kReadSceneTexts);
     ref<uint32_t>(original::kLastSceneNames) = ~0u;
-    if (!original::start_paths()) return 0;
+    if (!start_paths()) return 0;
     return original::start_clumps() != 0;
 }
 int end_libraries() {
     if (!started()) return 1;
     if (open_sets() && !close_picture_set(&the_set())) return 0;
     release_loaded(1);
-    if (!original::end_clumps() || !end_scene_points() || !original::end_navigation() || !original::end_paths()) return 0;
+    if (!original::end_clumps() || !end_scene_points() || !end_navigation() || !forget_paths()) return 0;
     destroy(loaded_pool().get());
     destroy(entry_pool().get());
     started() = 0;
@@ -335,11 +337,11 @@ int close_picture_set(PictureSet* set) {
     if (!set) return 1;
     --open_sets();
     if (!the_set().current) return 1;
-    original::end_navigation_of_level();
+    end_navigation_of_level();
     close_library(ref<uint32_t>(original::kUnknownLibrary));
     delete_animation_scripts();
     forget_scene_points();
-    original::end_paths();
+    forget_paths();
     release_loaded(0);
     original::forget_clumps();
     original::forget_level_grid(ref<uint32_t>(original::kLevelGrid));

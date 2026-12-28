@@ -51,14 +51,6 @@ inline constexpr auto closest_on_segment = plain<void(Vector* to, const Vector* 
 inline constexpr auto read_place_of = method<uint32_t(void*, Vector* to)>(0x45e380);
 
 // Paths
-inline constexpr auto settings_of_path = plain<addr(void* path)>(0x438f60);
-inline constexpr auto flags_of_path = plain<uint32_t(void* path)>(0x438f40);
-inline constexpr auto length_of_path = plain<x87(void* path)>(0x438f50);
-inline constexpr auto settings_of_point = plain<addr(void* path, uint32_t point)>(0x438f70);
-inline constexpr auto find_on_path = plain<void(void* path, float at, uint32_t* point, float* part)>(0x439600);
-inline constexpr auto nearest_on_path = plain<x87(void* path, const Vector* place)>(0x4391a0);
-inline constexpr auto place_on_path = plain<const Vector*(void* path, float at)>(0x4391c0);
-inline constexpr auto direction_of_path = plain<const Vector*(void* path, float at)>(0x439390);
 inline constexpr auto set_path_precision = plain<void(uint32_t)>(0x44cdd0);
 inline constexpr auto reset_path_precision = plain<void()>(0x44cde0);
 inline constexpr Tuning<float> path_smoothing{0x82e35c}, least_double_distance{0x8d71ec}, double_extra_angle{0x8d7204};

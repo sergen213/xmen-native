@@ -6,10 +6,6 @@
 namespace xmn::world {
 namespace {
 struct NpnxValue { uint32_t unknown_00; movement::Array<uint32_t> lists[2]; };
-struct NpspValue { uint32_t unknown_00; movement::Array<uint8_t[32]> records; movement::Array<uint32_t> list; };
-// A node of NPNX (0x50 bytes). The search of 0x435dc0 takes the word at +40 as the askers that may use it: 0 anyone, else
-// only the askers whose numbers have their bit in it (number 1: bit 0). Only its low byte is written.
-struct PathNode { uint8_t unknown_00[0x40]; uint8_t askers; };
 struct NodeGroup { Ptr<Ptr<PathNode>> nodes; int32_t count; };
 struct NpitValue {
     uint32_t unknown_00;
@@ -29,8 +25,8 @@ template <class T, class Release> void release_all_of(movement::ObjectMap& map, 
 }
 } // namespace
 
-void set_askers(const NodeGroup& group, uint8_t askers) {
-    for (int32_t i = 0; i < group.count; ++i) group.nodes.get()[i]->askers = askers;
+void set_closed(const NodeGroup& group, uint8_t closed) {
+    for (int32_t i = 0; i < group.count; ++i) group.nodes.get()[i]->closed = closed;
 }
 
 uint8_t register_level_object_readers() {
@@ -52,8 +48,8 @@ void open_next_node_groups(LevelObjects* o) {
         if (int32_t(v.open_group) > int32_t(v.lists.count) - 1) v.open_group = 0;
         v.time_left = 100.0f;
         const uint8_t now = v.open_group;
-        set_askers(*guest::ptr<const NodeGroup>(v.lists[before]), 1); // left behind: asker number 1 only
-        set_askers(*guest::ptr<const NodeGroup>(v.lists[now]), 0);
+        set_closed(*guest::ptr<const NodeGroup>(v.lists[before]), 1); // left behind
+        set_closed(*guest::ptr<const NodeGroup>(v.lists[now]), 0);
     }
 }
 int finish_level_objects_frame(int) {
@@ -76,10 +72,10 @@ void release_level_objects(LevelObjects* o) {
         v.lists[1].free();
         v.lists[0].free();
     });
-    release_all_of<NpspValue>(o->npsp, [](NpspValue& v) {
+    release_all_of<FastPath>(o->npsp, [](FastPath& v) {
         original::release_npsp_value(&v);               // empties both arrays and frees its buffer
         v.list.free();
-        v.records.free();
+        v.points.free();
     });
     release_all_of<NpitValue>(o->npit, [](NpitValue& v) {
         original::release_npit_value(guest::to_guest(&v)); // frees the arrays in the list

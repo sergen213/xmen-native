@@ -1,4 +1,6 @@
 #include "world/entity_life.h"
+#include "zge/paths.h"
+#include "world/navigation.h"
 #include "world/behaviors.h"
 #include "world/places.h"
 #include "world/sights.h"
@@ -265,7 +267,7 @@ void flee_start(Behavior* self, BehaviorTree* tree, float dt) {
 }
 
 // ---- flying
-int fly_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) { return original::find_path(tree->owner->path) ? common_condition(tree, s, node) : 0; }
+int fly_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) { return zge::find_path(tree->owner->path) ? common_condition(tree, s, node) : 0; }
 int fly_can_start(Behavior* self, BehaviorTree* tree, float dt) {
     if (self->settings->play_once && self->running() && self->owner->sight()->local_direction.z < 0 && self->owner->sight()->distance > self->settings->leash) return 0;
     return behavior_can_start(self, tree, dt);
@@ -308,7 +310,7 @@ void fly_down_start(Behavior* self, BehaviorTree* tree, float dt) {
     t->number_28 = 1;
     add_task(tasks, Task::FlyDown, t);
 }
-int fly_vreg_condition(BehaviorTree* tree, BehaviorSettings*, uint32_t) { return original::find_path(tree->owner->path) != nullptr; }
+int fly_vreg_condition(BehaviorTree* tree, BehaviorSettings*, uint32_t) { return zge::find_path(tree->owner->path) != nullptr; }
 void fly_vreg_start(Behavior* self, BehaviorTree* tree, float dt) {
     behavior_start(self, tree, dt);
     AIEntity* const owner = self->owner.get();
@@ -383,7 +385,7 @@ void place_in_sector(Behavior* self, int sector, float radius, Vec* at) {
     }
 }
 static addr free_place(AIEntity* owner, Vec& place) {
-    return original::find_nav_node(0, &place, nullptr, 1) ? has_place(owner, &place, 0, owner) : 0;
+    return find_nav_node(0, &place, nullptr, 1) ? has_place(owner, &place, 0, owner) : 0;
 }
 // Tries all eight sectors, beginning with the best one and then to both sides in random order.
 addr choose_guard_place(Behavior* behavior) {
@@ -522,7 +524,7 @@ void move_to_start_end(Behavior* self) {
 // ---- Patrol
 int patrol_can_start(Behavior* self, BehaviorTree* tree, float dt) {
     AIEntity* const owner = self->owner.get();
-    if (!original::find_path(owner->path)) return 0;
+    if (!zge::find_path(owner->path)) return 0;
     if (void* const target = owner->target.get())
         if (target_info(target_manager(), owner, target)->flags & TargetInfo::Unknown2) return 0;
     return behavior_can_start(self, tree, dt);
@@ -572,7 +574,7 @@ void search_start(Behavior* self, BehaviorTree* tree, float dt) {
             *to = owner->sight()->last_place;
             to_is_local = false;
         } else *to = *here;
-        found = original::find_nav_node(0, &*to, nullptr, 1) != 0;
+        found = find_nav_node(0, &*to, nullptr, 1) != 0;
     }
     if (!found) {
         const auto go = [&](const Vec& v) { to->x = v.x, to->y = v.y, to->z = v.z; };
@@ -580,10 +582,11 @@ void search_start(Behavior* self, BehaviorTree* tree, float dt) {
             go(*place);
             occupy_patrol_place(ai_places(), place);
         } else {
-            const addr node = original::nearest_nav_node(&*here);
+            const addr node = nearest_nav_node(&*here);
+            const zge::NavPoint& point = *guest::ptr<zge::NavPoint>(node);
             addr near[10];
             uint32_t count = 0;
-            for (uint32_t i = 0; i < guest::ref<uint8_t>(node + 0x32) && i < 10; ++i) near[count++] = original::nav_neighbour(node, i);
+            for (uint32_t i = 0; i < point.link_count && i < 10; ++i) near[count++] = nav_neighbour(&point, i);
             go(guest::ref<Vec>(count ? near[next_random() % count] : node));
         }
     }
