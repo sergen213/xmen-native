@@ -2,6 +2,7 @@
 #include "havok/objects.h"
 #include "physics/broad_phase.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -35,8 +36,8 @@ std::vector<HavokPair> pairs_since(addr array, int32_t from) {
     return out;
 }
 
-enum Call { kAdd, kAddMany, kRemove, kRemoveMany, kMove, kQuery, kAskAgain, kCalls };
-constexpr const char* kCallNames[kCalls]{"add one", "add many", "remove one", "remove many", "move", "what touches this box", "ask again"};
+enum Call { kAdd, kAddMany, kRemove, kRemoveMany, kMove, kQuery, kAskAgain, kRay, kCast, kCalls };
+constexpr const char* kCallNames[kCalls]{"add one", "add many", "remove one", "remove many", "move", "what touches this box", "ask again", "ray", "box on its way"};
 struct Tally { uint64_t calls = 0, boxes = 0, pairs = 0, equal = 0, order = 0, differ = 0; };
 struct Lists { uint64_t checks = 0, equal = 0, order = 0, differ = 0, entries = 0; };
 
@@ -45,6 +46,15 @@ Lists g_lists;
 std::map<std::string, uint64_t> g_causes;
 std::vector<std::string> g_examples;
 uint64_t g_grids = 0, g_grids_differ = 0, g_cells = 0, g_cells_differ = 0, g_worlds = 0, g_most_boxes = 0;
+// Time spent in the broad phase. Havok's is taken around the original, so it has one crossing into the program and back in it.
+struct Time { uint64_t havok = 0, ours = 0; };
+Time g_time[kCalls];
+uint64_t g_steps = 0, g_havok_bytes = 0, g_our_bytes = 0;
+template <class F> void timed(uint64_t& nanoseconds, F&& f) {
+    const auto before = std::chrono::steady_clock::now();
+    f();
+    nanoseconds += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - before).count());
+}
 void cause(const std::string& what, const std::string& example = {}) {
     if (++g_causes[what] <= 4 && !example.empty()) g_examples.push_back(what + ": " + example);
 }
@@ -271,6 +281,13 @@ void compare_all_lists(Beside& b) {
         if (kind_of(handle) == kPhantomKind && list_of(handle, theirs)) compare_list(handle, b.lists[handle], theirs);
 }
 
+// ---- memory: the object and its arrays of nodes and ends (hkArray: items, count, room)
+void measure(addr havok, const Beside& b) {
+    const auto room = [&](uint32_t at) { return uint64_t(ref<uint32_t>(havok + at) & 0x3fffffff); };
+    g_havok_bytes = std::max(g_havok_bytes, 0x80 + 16 * room(0x48) + 4 * (room(0x54) + room(0x60) + room(0x6c)));
+    g_our_bytes = std::max<uint64_t>(g_our_bytes, b.ours->memory() + sizeof(addr) * b.handle_of.capacity());
+}
+
 // ---- the calls
 Beside* beside(addr havok) {
     const auto found = g_beside.find(havok);
@@ -280,7 +297,7 @@ Beside* beside(addr havok) {
     }
     Beside& b = *found->second;
     compare_lists(b);
-    if (++b.calls % 500 == 0) compare_all_lists(b);
+    if (++b.calls % 500 == 0) compare_all_lists(b), measure(havok, b);
     return &b;
 }
 void made(guest::Call& c) {                                // hk3AxisSweep(least, most, markers)
@@ -296,7 +313,7 @@ void made(guest::Call& c) {                                // hk3AxisSweep(least
 }
 void destroyed(guest::Call& c) {
     const addr havok = c.r.ecx;
-    if (Beside* const b = beside(havok)) compare_all_lists(*b);
+    if (Beside* const b = beside(havok)) compare_all_lists(*b), measure(havok, *b);
     g_beside.erase(havok);
     port::run_original(c);
 }
@@ -305,10 +322,12 @@ void add_one(guest::Call& c) {                             // addObject(handle, 
     const Box at = box(ref<HavokBox>(c.args[1]));
     Beside* const b = beside(havok);
     const int32_t before = ref<Array>(pairs).size;
-    port::run_original(c);
+    timed(g_time[kAdd].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Pair> begin;
-    b->know(handle, b->ours->add(at, begin));
+    Id id = BroadPhase::kNone;
+    timed(g_time[kAdd].ours, [&] { id = b->ours->add(at, begin); });
+    b->know(handle, id);
     const auto ours = b->handles(begin);
     bool same_set = true, same_order = true;
     compare_pairs(kAdd, pairs_since(pairs, before), ours, same_set, same_order);
@@ -327,11 +346,11 @@ void add_many(guest::Call& c) {                            // addObjectBatch(han
     }
     Beside* const b = beside(havok);
     const int32_t before = ref<Array>(pairs).size;
-    port::run_original(c);
+    timed(g_time[kAddMany].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Pair> begin;
     std::vector<Id> ids(handles.size());
-    b->ours->add(at, ids, begin);
+    timed(g_time[kAddMany].ours, [&] { b->ours->add(at, ids, begin); });
     for (size_t i = 0; i < ids.size(); ++i) b->know(handles[i], ids[i]);
     const auto ours = b->handles(begin);
     bool same_set = true, same_order = true;
@@ -348,12 +367,12 @@ void remove_one(guest::Call& c) {                          // removeObject(handl
     const addr havok = c.r.ecx, handle = c.args[0], pairs = c.args[1];
     Beside* const b = beside(havok);
     const int32_t before = ref<Array>(pairs).size;
-    port::run_original(c);
+    timed(g_time[kRemove].havok, [&] { port::run_original(c); });
     if (!b) return;
     const Id id = b->id(handle);
     if (id == BroadPhase::kNone) return cause("a box is taken out that never was put in");
     std::vector<Pair> end;
-    b->ours->remove(id, end);
+    timed(g_time[kRemove].ours, [&] { b->ours->remove(id, end); });
     const auto ours = b->handles(end);
     bool same_set = true, same_order = true;
     compare_pairs(kRemove, pairs_since(pairs, before), ours, same_set, same_order);
@@ -368,14 +387,14 @@ void remove_many(guest::Call& c) {                         // removeObjectBatch(
     for (int32_t i = 0; i < list.size; ++i) handles.push_back(ref<addr>(list.data + 4 * uint32_t(i)));
     Beside* const b = beside(havok);
     const int32_t before = ref<Array>(pairs).size;
-    port::run_original(c);
+    timed(g_time[kRemoveMany].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Id> ids;
     for (const addr h : handles)
         if (const Id id = b->id(h); id != BroadPhase::kNone) ids.push_back(id);
     if (ids.size() != handles.size()) cause("a box is taken out that never was put in");
     std::vector<Pair> end;
-    b->ours->remove(ids, end);
+    timed(g_time[kRemoveMany].ours, [&] { b->ours->remove(ids, end); });
     const auto ours = b->handles(end);
     bool same_set = true, same_order = true;
     compare_pairs(kRemoveMany, pairs_since(pairs, before), ours, same_set, same_order);
@@ -394,7 +413,7 @@ void move(guest::Call& c) {                                // updateAabbs(handle
     }
     Beside* const b = beside(havok);
     const int32_t begins = ref<Array>(begin_pairs).size, ends = ref<Array>(end_pairs).size;
-    port::run_original(c);
+    timed(g_time[kMove].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Id> ids;
     std::vector<Box> known;
@@ -402,7 +421,7 @@ void move(guest::Call& c) {                                // updateAabbs(handle
         if (const Id id = b->id(handles[i]); id != BroadPhase::kNone) ids.push_back(id), known.push_back(at[i]);
     if (ids.size() != handles.size()) cause("a box moves that never was put in");
     std::vector<Pair> begin, end;
-    b->ours->move(ids, known, begin, end);
+    timed(g_time[kMove].ours, [&] { b->ours->move(ids, known, begin, end); });
     bool same_set = true, same_order = true;
     compare_pairs(kMove, pairs_since(begin_pairs, begins), b->handles(begin), same_set, same_order);
     compare_pairs(kMove, pairs_since(end_pairs, ends), b->handles(end), same_set, same_order);
@@ -417,10 +436,10 @@ void what_touches(guest::Call& c) {                        // querySingleAabb(bo
     const Box at = box(ref<HavokBox>(c.args[0]));
     Beside* const b = beside(havok);
     const int32_t before = ref<Array>(pairs).size;
-    port::run_original(c);
+    timed(g_time[kQuery].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Id> found;
-    b->ours->overlaps(at, found);
+    timed(g_time[kQuery].ours, [&] { b->ours->overlaps(at, found); });
     std::vector<HavokPair> ours;
     for (const Id id : found) ours.push_back({kNoHandle, b->handle_of[id]});
     bool same_set = true, same_order = true;
@@ -431,17 +450,94 @@ void ask_again(guest::Call& c) {                           // reQuerySingleObjec
     const addr havok = c.r.ecx, handle = c.args[0], pairs = c.args[1];
     Beside* const b = beside(havok);
     const int32_t before = ref<Array>(pairs).size;
-    port::run_original(c);
+    timed(g_time[kAskAgain].havok, [&] { port::run_original(c); });
     if (!b) return;
     const Id id = b->id(handle);
     if (id == BroadPhase::kNone) return cause("asked again about a box that never was put in");
     std::vector<Pair> found;
-    b->ours->overlaps(id, found);
+    timed(g_time[kAskAgain].ours, [&] { b->ours->overlaps(id, found); });
     const auto ours = b->handles(found);
     bool same_set = true, same_order = true;
     compare_pairs(kAskAgain, pairs_since(pairs, before), ours, same_set, same_order);
     finish_call(kAskAgain, 1, same_set, same_order);
     tell(*b, ours, Change::Asked);
+}
+
+// ---- the walks: rays and boxes on their way. A collector of our own stands between Havok's walk and the game's, and writes down whom the walk
+// named and what the answer was. Ours then walks and gets the same answers, so both can be compared and nothing is asked twice.
+struct Named { addr handle; float answer; };
+struct Recording { addr collector; std::vector<Named>* named; uint64_t asking; };
+Recording g_recording;
+void note(guest::Call& c) {                                // addBroadPhaseHandle(handle, number of the ray)
+    const addr handle = c.args[0];
+    float answer = 0;
+    const Recording mine = g_recording;                    // the collector may ask the world something itself
+    uint64_t spent = 0;
+    timed(spent, [&] { answer = port::virtual_call<float>(guest::ptr(mine.collector), 1, handle, c.args[1]); });
+    g_recording = mine;
+    g_recording.asking += spent;
+    mine.named->push_back({handle, answer});
+    port::detail::push_x87(answer);
+}
+addr recorder() {
+    static const addr object = [] {
+        const addr table[]{guest::make_thunk("havok::record_destroy", &note, 4), guest::make_thunk("havok::record", &note, 8)};
+        const addr made = guest::alloc(4);
+        ref<addr>(made) = guest::make_vtable(table);
+        return made;
+    }();
+    return object;
+}
+// `ours` walks with a function that replays the answers. collector: the argument that names the game's collector.
+template <class F> void walk(guest::Call& c, Call call, F&& ours) {
+    const addr havok = c.r.ecx;
+    Beside* const b = beside(havok);
+    const addr real = c.args[1];
+    std::vector<Named> theirs;
+    const Recording outer = g_recording;
+    g_recording = {real, &theirs, 0};
+    c.args[1] = recorder();
+    uint64_t whole = 0;
+    timed(whole, [&] { port::run_original(c); });
+    c.args[1] = real;
+    g_time[call].havok += whole - std::min(whole, g_recording.asking);
+    g_recording = outer;
+    if (!b) return;
+    std::vector<addr> met;
+    float most = 1;
+    const BroadPhase::Met replay = [&](Id id) {
+        const size_t at = met.size();
+        met.push_back(b->handle_of[id]);
+        if (at < theirs.size()) most = theirs[at].answer;
+        return most;
+    };
+    timed(g_time[call].ours, [&] { ours(*b->ours, replay); });
+    Tally& t = g_tally[call];
+    ++t.calls, ++t.boxes, t.pairs += theirs.size();
+    if (std::ranges::equal(theirs, met, {}, &Named::handle)) ++t.equal;
+    else {
+        std::vector<addr> x, y = met;
+        for (const Named& n : theirs) x.push_back(n.handle);
+        std::string text = std::format("{}: Havok {} ours {}", kCallNames[call], x.size(), y.size());
+        for (size_t i = 0; i < std::max(x.size(), y.size()) && i < 8; ++i) text += std::format(" H {:x} o {:x}", i < x.size() ? x[i] : 0, i < y.size() ? y[i] : 0);
+        std::ranges::sort(x), std::ranges::sort(y);
+        if (x == y) ++t.order, cause("a walk names the same in another order", text);
+        else ++t.differ, cause("a walk names others", text);
+    }
+}
+struct RayInput { float from[4]; int32_t rays; addr to; int32_t to_stride; addr cache; };
+struct BoxWay { float from[4], to[4], half_size[4]; addr cache; };
+Vec3 vec3(const float (&v)[4]) { return {v[0], v[1], v[2]}; }
+void ray(guest::Call& c) {                                 // castRay(input, collectors, their stride)
+    const RayInput in = ref<RayInput>(c.args[0]);
+    if (in.rays != 1 || in.cache) cause("several rays at once, or lists of the caller's");
+    const Vec3 to = vec(in.to);
+    walk(c, kRay, [&](const BroadPhase& phase, const BroadPhase::Met& met) { phase.ray(vec3(in.from), to, met); });
+}
+void box_on_its_way(guest::Call& c) {                      // castAabb(input, collector)
+    const BoxWay in = ref<BoxWay>(c.args[0]);
+    if (in.cache) cause("a box on its way with lists of the caller's");
+    walk(c, kCast, [&](const BroadPhase& phase, const BroadPhase::Met& met) { phase.cast(vec3(in.from), vec3(in.to), vec3(in.half_size), met); });
 }
 
 constexpr port::Binding method(addr at, const char* name, guest::Handler run, uint8_t arguments) {
@@ -460,10 +556,13 @@ constexpr port::Binding kTable[] = {
     method(0x7563f0, "havok::boxes_moved", &move, 5),
     method(0x757cc0, "havok::box_asked", &what_touches, 2),
     method(0x757180, "havok::box_asked_again", &ask_again, 2),
+    method(0x7584f0, "havok::box_ray", &ray, 3),
+    method(0x759020, "havok::box_way", &box_on_its_way, 2),
 };
 } // namespace
 
 std::span<const port::Binding> box_bindings() { return kTable; }
+void count_step() { ++g_steps; }
 
 void report_boxes(std::ostream& out) {
     for (auto& [havok, b] : g_beside) compare_lists(*b), compare_all_lists(*b);
@@ -473,6 +572,8 @@ void report_boxes(std::ostream& out) {
         out << std::format("{}: {} calls, {} boxes, {} pairs | equal {}, same pairs in another order {}, other pairs {}\n", kCallNames[i], t.calls, t.boxes, t.pairs, t.equal, t.order, t.differ);
     }
     out << std::format("grids: {} compared, {} differ\nboxes on the grid: {} compared, {} differ\n", g_grids, g_grids_differ, g_cells, g_cells_differ);
+    for (uint32_t i = 0; i < kCalls; ++i) out << std::format("nanoseconds of {}: Havok {} ours {}\n", kCallNames[i], g_time[i].havok, g_time[i].ours);
+    out << std::format("steps of the world: {}\nmost bytes held by one: Havok {} ours {}\n", g_steps, g_havok_bytes, g_our_bytes);
     out << std::format("lists of phantoms: {} compared, {} entries | equal {}, same entries in another order {}, other entries {}\n", g_lists.checks, g_lists.entries, g_lists.equal, g_lists.order, g_lists.differ);
     for (const auto& [what, count] : g_causes) out << std::format("cause: {}: {}\n", what, count);
     for (const std::string& e : g_examples) out << "  " << e << "\n";

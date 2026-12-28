@@ -6,5 +6,6 @@
 
 namespace xmn::havok {
 std::span<const port::Binding> box_bindings();             // Havok answers; every call is compared
+void count_step();                                         // for the time of the broad phase in each step of the world
 void report_boxes(std::ostream&);
 } // namespace xmn::havok
