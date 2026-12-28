@@ -136,7 +136,7 @@ Trigger* Trigger::construct(Trigger* t, const char* name, const void* source) {
     t->inside = {{}, 0, 0x80000000};
     t->leaving = {{}, 0, 0x80000000};
     t->entering = {{}, 0, 0x80000000};
-    old::construct_speech_sound(guest::to_guest(t->sound), 0);
+    xmn::world::NamedSound::construct(guest::ptr<world::NamedSound>(guest::to_guest(t->sound)), 0);
     xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(t->sound_slot)));
     std::memset(t->zone, 0, sizeof(Trigger) - offsetof(Trigger, zone));
     const addr from = properties(t);
@@ -183,7 +183,7 @@ void Trigger::destruct(Trigger* t) {
         t->shape_callback = 0;
     }
     xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(t->sound_slot)));
-    old::destruct_speech_sound(guest::to_guest(t->sound));
+    xmn::world::NamedSound::destruct(guest::ptr<world::NamedSound>(guest::to_guest(t->sound)));
     t->entering.release();
     t->leaving.release();
     t->inside.release();
@@ -244,12 +244,12 @@ void Trigger::switch_sound(Trigger* t, uint8_t on) {
     const addr slot = guest::to_guest(t->sound_slot);
     if (on == (t->sound_slot[1] & 1)) return;
     if (on) return play_sound(t, t->sound);
-    if ((t->sound[1] & 7) != kStream) return old::stop_sound_slot(slot);
+    if ((t->sound[1] & 7) != kStream) return xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot));
     if (!t->has_zone) return;
     const uint32_t stream = old::stream_of(t->sound[0]);
     if (uint16_t(stream) == 0xffff || !old::has_zone(stream, t->zone)) return;
     old::remove_zone(stream, t->zone);
-    if (!old::count_zones(stream)) old::stop_sound_slot(slot);
+    if (!old::count_zones(stream)) xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(slot));
 }
 
 // ---- who is inside

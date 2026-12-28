@@ -10,7 +10,7 @@ using zge::name_hash;
 namespace {
 namespace old = original;
 constexpr uint32_t kExecute = name_hash(0, "execute");
-struct Due { uint32_t time; Ptr<Timer> timer; };
+Timer* timer_of(const zge::QueueEntry& due) { return guest::ptr<Timer>(due.item); }
 int32_t milliseconds(x87 seconds) { return int32_t(float(seconds * 1000)); }
 int tell(void* who, uint32_t message, uint32_t data) { return port::virtual_call<int>(who, 8, message, data); }
 void tell_receiver(const Timer& t) { if (void* const who = find_object(t.receiver, 0)) tell(who, t.message, t.data); }
@@ -29,7 +29,7 @@ Clocks* clocks() {
     Ptr<Clocks>& all = old::all_clocks();
     if (!all) {
         Clocks* const c = guest::ptr<Clocks>(old::allocate(sizeof(Clocks)));
-        old::construct_timer_queue(&c->queue, 0, 0x14);
+        c->queue.create(0, 0x14);
         c->now = 0;
         c->shown = {};
         all = to_ptr(c);
@@ -40,7 +40,7 @@ void delete_clocks() {
     Ptr<Clocks>& all = old::all_clocks();
     if (!all) return;
     Clocks::clear(all.get());
-    old::destruct_timer_queue(&all->queue);
+    all->queue.destroy();
     zge::operator_delete(all.get());
     all = {};
 }
@@ -49,13 +49,13 @@ Timer* Clocks::find(Clocks* c, uint32_t number) {
     if (!number) return nullptr;
     if (c->shown && c->shown->number == number) return c->shown.get();
     Timer* found = nullptr;
-    const Due* const due = guest::ptr<Due>(c->queue.items);
-    for (int32_t i = 1; i <= int32_t(c->queue.count); ++i) if (due[i].timer->number == number) found = due[i].timer.get();
+    const zge::QueueEntry* const due = c->queue.entries.get();
+    for (int32_t i = 1; i <= c->queue.used; ++i) if (timer_of(due[i])->number == number) found = timer_of(due[i]);
     return found;
 }
 uint32_t Clocks::add(Clocks* c, float seconds, uint32_t receiver, uint32_t message, uint32_t data) {
     Timer* const t = new_timer(0, receiver, message, data, 0);
-    old::add_to_queue(c->now - uint32_t(int32_t(float(seconds * x87(-1000)))), t, &c->queue);
+    c->queue.add(c->now - uint32_t(int32_t(float(seconds * x87(-1000)))), guest::to_guest(t));
     return t->number;
 }
 uint32_t Clocks::show(Clocks* c, float seconds, uint32_t receiver, uint32_t message, uint32_t data, uint32_t counts_up, uint32_t tells_nobody) {
@@ -74,7 +74,7 @@ int Clocks::stop(Clocks* c, uint32_t number) {
     }
     Timer* const t = find(c, number);
     if (!t) return 0;
-    const int result = old::remove_from_queue(t, &c->queue);
+    const int result = c->queue.remove(guest::to_guest(t));
     zge::operator_delete(t);
     return result;
 }
@@ -91,19 +91,19 @@ void Clocks::update(Clocks* c, float dt) {
             hide(c);
         }
     }
-    while (!old::queue_is_empty(&c->queue)) {
-        const uint32_t* const first = old::first_in_queue(&c->queue);
-        if (!first || c->now < *first) return;
-        Timer* const t = guest::ptr<Due>(old::take_from_queue(&c->queue))->timer.get();
+    while (!c->queue.is_empty()) {
+        const zge::QueueEntry* const first = c->queue.first();
+        if (!first || c->now < first->key) return;
+        Timer* const t = timer_of(*c->queue.take());
         tell_receiver(*t);
         zge::operator_delete(t);
     }
 }
 void Clocks::clear(Clocks* c) {
-    while (!old::queue_is_empty(&c->queue)) {
-        Due* const due = guest::ptr<Due>(old::take_from_queue(&c->queue));
-        zge::operator_delete(due->timer.get());
-        due->timer = {};
+    while (!c->queue.is_empty()) {
+        zge::QueueEntry* const due = c->queue.take();
+        zge::operator_delete(timer_of(*due));
+        due->item = 0;
     }
     if (c->shown) hide(c);
     c->now = 0;

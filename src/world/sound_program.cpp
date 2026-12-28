@@ -97,7 +97,7 @@ void set_level_of_buses(Ptr<Bus>* buses, int32_t count, float level, const void*
         buses[i]->level = level;
     }
     if (changed && *hear) {
-        if (!NamedSound::is_same(guest::ptr<NamedSound>(old::kAuditionSound), static_cast<const NamedSound*>(audition))) old::stop_sound_slot(old::kAuditionSlot);
+        if (!NamedSound::is_same(guest::ptr<NamedSound>(old::kAuditionSound), static_cast<const NamedSound*>(audition))) xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(old::kAuditionSlot));
         old::audition_time() = old::sound_time() + x87(kDelay);
         old::set_sound(old::kAuditionSound, audition);
         old::audition_volume() = level;
