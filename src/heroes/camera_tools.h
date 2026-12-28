@@ -1,5 +1,6 @@
 #pragma once
 // What several cameras need to compute.
+#include "world/pads.h"
 #include "heroes/camera.h"
 #include "heroes/commands.h"
 #include "heroes/geometry.h"
@@ -18,7 +19,7 @@ inline float degrees_of(int32_t steps) { return float(x87(int32_t(int16_t(steps)
 inline float degrees_of_cosine(x87 cosine) { // it may be a little outside of -1 to 1
     return degrees_of(int32_t(original::angle_of_cosine(cosine < kOne ? cosine > kMinus ? float(cosine) : -1.f : 1.f)));
 }
-inline bool is_held(Commands& c, uint32_t button) { return original::is_held_down(c.mask_of(button), c.pad); }
+inline bool is_held(Commands& c, uint32_t button) { return xmn::world::is_held(c.mask_of(button), c.pad); }
 inline Targetable* chosen_target(Hero* h) { return port::virtual_call<Targetable*>(h, 49); }
 // Places the sphere's phantom in the world.
 PhysicsObject* make_sphere_phantom(float radius);

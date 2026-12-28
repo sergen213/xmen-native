@@ -4,6 +4,7 @@
 #include "zge/memory.h"
 #include "zge/model.h"
 #include "zge/original.h"
+#include "zge/physics_world.h"
 #include "zge/shape_file.h"
 #include <algorithm>
 
@@ -12,7 +13,7 @@ using guest::ptr;
 using guest::ref;
 using namespace original;
 namespace {
-constexpr addr kRagdollTable = 0x7fb118, kBodyLinkTable = 0x7fa1a0, kNoName = 0x7fb138, kActiveRagdolls = 0x4aaf698, kSameName = 0x407650, kStillPlace = 0x4aaf480;
+constexpr addr kRagdollTable = 0x7fb118, kBodyLinkTable = 0x7fa1a0, kNoName = 0x7fb138, kActiveRagdolls = 0x4aaf698, kSameName = 0x407650, kStillPlace = 0x4aaf480, kCollectBoneName = 0x469060;
 constexpr float kNoTime = 1e-05f;
 uint32_t pose_bytes(int32_t bones) { return uint32_t(bones) * sizeof(BonePlace); }
 struct RagdollList { uint32_t unknown_00; PhysicsArray<Ptr<Ragdoll>> items; }; // all that are in the world
@@ -47,7 +48,24 @@ void start(SkeletonPairs& p) {
 }
 } // namespace
 
-bool may_be_ragdoll(const SceneObject* o) { return o && o->kind() == SceneObject::Model && !static_cast<ModelInstance*>(o->target.get())->root()->body; }
+int collect_bone_name(ModelInstance* model, ModelPart* part, PhysicsArray<Ptr<const char>>* to) {
+    to->add(part ? part->name : model->text);
+    return 1;
+}
+bool may_be_ragdoll(const SceneObject* o) {
+    if (!o || o->kind() != SceneObject::Model) return false;
+    auto* const model = static_cast<ModelInstance*>(o->target.get());
+    if (model->root()->body) return false;
+    // The original gathers the names of the bones here and does nothing with them. The visit is a callback of the game, so the list of
+    // them lies where the game can reach it.
+    const port::Temporary<PhysicsArray<Ptr<const char>>> names;
+    void* const room = take_scratch((model->count * 4 + 16) & ~15u);
+    *names = {{guest::to_guest(room)}, 0, model->count | PhysicsArray<Ptr<const char>>::kForeign};
+    visit_parts(model, VisitPart{kCollectBoneName}, &*names);
+    return_scratch(room);
+    names->free();                                         // of a list that had to grow
+    return true;
+}
 Vector place_in_model(const ModelPart* p) {
     if (!p->parent) return p->place;
     const Vector v = place_in_model(p->parent.get());
@@ -213,7 +231,7 @@ int Ragdoll::make(SceneObject* o, uint32_t layer) {
     return good;
 }
 Ragdoll* Ragdoll::create(SceneObject* o, uint32_t layer) {
-    unknown_04 = unknown_08 = 1;
+    unknown_04 = leads = 1;
     table = kRagdollTable;
     skeleton = body_skeleton = {};
     to_bodies = from_bodies = {};

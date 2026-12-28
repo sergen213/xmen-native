@@ -1,4 +1,9 @@
+#include "world/sound_play.h"
+#include "world/sound_slot.h"
+#include "world/game_state.h"
 #include "world/sound_files.h"
+#include "world/ai_task.h"
+#include "zge/physics_world.h"
 #include "world/sound_program.h"
 #include "world/setters.h"
 #include "world/anim_object.h"
@@ -51,7 +56,7 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
                 event->other = {guest::to_guest(entity)};
                 runner_event(w->owner->tasks.get(), w->owner.get(), &*event);
                 found->material = port::virtual_call<uint32_t>(entity, 5);
-                original::destruct_event(&*event);
+                end_event(reinterpret_cast<Event*>(&*event));
             } else found->material = port::virtual_call<uint32_t>(entity, 5);
             return true;
         } else if (tells && entity) continue;
@@ -59,7 +64,7 @@ bool first_hit(RayWeapon* w, CastRay& line, uint32_t filter, bool tells, Found* 
         const addr ground = original::owner_of(h.body);
         if (!ground) continue;
         Local<uint32_t> number;
-        found->material = original::ground_kind(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? material_of_kind(*number) : 0;
+        found->material = xmn::world::surface_of_part(guest::ref<addr>(ground + 0x14), std::bit_cast<uint32_t>(h.unknown_10), &*number) ? material_of_kind(*number) : 0;
         return true;
     }
     return false;
@@ -133,7 +138,7 @@ bool growing_end(RayWeapon* w, Vec* end) {
 }
 void go_on_with_scorch(RayWeapon* w, const Vec& end) {
     if (!w->scorch) return;
-    if (!effect_runs(w->scorch)) original::pause_effect(w->scorch, 1);
+    if (!effect_runs(w->scorch)) original::turn_effect(w->scorch, 1);
     original::tell_effect(w->scorch, 0xa030981, &w->from);
     set_effect_place(w->scorch, &end);
 }
@@ -143,7 +148,7 @@ void move_sound(FlyingSound* s, addr sound, float dt, const Vec* end) {
     for (const uint32_t at : {0x4c, 0x6c}) port::garbage(guest::ptr(guest::to_guest(s) + at), 4);
 }
 void update_burning(RayWeapon* w, float dt) {
-    if (w->aim_end && effect_runs(w->aim_end)) original::pause_effect(w->aim_end, 0);
+    if (w->aim_end && effect_runs(w->aim_end)) original::turn_effect(w->aim_end, 0);
     const RayProperties* const p = w->properties.get();
     if (p->scanning_sounds) original::end_flying_sound(&w->aim_sound, sound_in(p->scanning_sounds), &w->goal, 0, 0, 1, 0);
     w->find_start();
@@ -169,7 +174,7 @@ void update_burning(RayWeapon* w, float dt) {
     set_effect_place(w->end, &*end);
     go_on_with_scorch(w, *end);
     if (p->projectile_sounds) {
-        original::start_flying_sound_at(&w->beam_sound, sound_in(p->projectile_sounds), &w->from);
+        xmn::world::PassingPlayer::note_start(reinterpret_cast<world::PassingPlayer*>(&w->beam_sound), guest::ptr<const world::PlacedSoundSet>(sound_in(p->projectile_sounds)), &w->from);
         move_sound(&w->beam_sound, sound_in(p->projectile_sounds), dt, &*end);
     }
     if (p->sounds) {
@@ -184,11 +189,11 @@ void update_aiming(RayWeapon* w, float dt) {
     const RayProperties* const p = w->properties.get();
     AIEntity* const entity = w->entity.get();
     if (port::virtual_call<int>(&entity->damage_interface, 5) || entity->tasks->current == 0x1e) {
-        if (w->aim_end && effect_runs(w->aim_end)) original::pause_effect(w->aim_end, 0);
+        if (w->aim_end && effect_runs(w->aim_end)) original::turn_effect(w->aim_end, 0);
         if (p->scanning_sounds) original::end_flying_sound(&w->aim_sound, sound_in(p->scanning_sounds), &w->goal, 0, 0, 1, 0);
         return;
     }
-    if (w->aim_end && !effect_runs(w->aim_end)) original::pause_effect(w->aim_end, 1);
+    if (w->aim_end && !effect_runs(w->aim_end)) original::turn_effect(w->aim_end, 1);
     w->find_start();
     set_effect_place(w->aim_beam, &w->from);
     original::start_flying_sound(&w->aim_sound, sound_in(p->scanning_sounds), &w->from, 0);
@@ -218,10 +223,10 @@ void update_aiming(RayWeapon* w, float dt) {
     }
     set_effect_place(w->aim_end, &*end);
     if (p->scanning_sounds) {
-        original::start_flying_sound_at(&w->aim_sound, sound_in(p->scanning_sounds), &w->from);
+        xmn::world::PassingPlayer::note_start(reinterpret_cast<world::PassingPlayer*>(&w->aim_sound), guest::ptr<const world::PlacedSoundSet>(sound_in(p->scanning_sounds)), &w->from);
         move_sound(&w->aim_sound, sound_in(p->scanning_sounds), dt, &*end);
     }
-    if (w->scorch && effect_runs(w->scorch)) original::pause_effect(w->scorch, 0);
+    if (w->scorch && effect_runs(w->scorch)) original::turn_effect(w->scorch, 0);
 }
 }
 
@@ -283,8 +288,8 @@ void set_sound_strength(FlyingSound* s, addr sound, float part) {
     } else part = 0;
     const float strength = (1 - x87(part)) * guest::ref<float>(sound + 0x3c) + part;
     const addr slots = guest::to_guest(s);
-    if (guest::ref<uint8_t>(slots + 4) & 1) original::set_slot_strength(slots, strength);
-    if (guest::ref<uint8_t>(slots + 0xc) & 1) original::set_slot_strength(slots + 8, strength);
+    if (guest::ref<uint8_t>(slots + 4) & 1) xmn::world::VoiceSlot::set_pitch(guest::ptr<world::VoiceSlot>(slots), strength);
+    if (guest::ref<uint8_t>(slots + 0xc) & 1) xmn::world::VoiceSlot::set_pitch(guest::ptr<world::VoiceSlot>(slots + 8), strength);
 }
 
 // ---- the component
@@ -341,29 +346,29 @@ void attach_ray_weapon(RayWeapon* w, AIEntity* owner) {
     w->owner = w->entity = to_ptr(owner);
     w->figure = original::find_child(owner->model(), w->bone_name);
     if (!w->figure) w->bone = original::find_bone(original::skeleton_of(owner->model()), w->bone_name);
-    w->world = guest::to_guest(original::physics_world());
+    w->world = guest::to_guest(zge::physics_world());
     const auto make = [](addr* effect, const char* name) { original::hold_effect(effect, effect_named(name)); };
     if (!w->end) {
         make(&w->end, w->end_name);
-        original::pause_effect(w->end, 0);
+        original::turn_effect(w->end, 0);
     }
     if (!w->beam) {
         make(&w->beam, w->beam_name);
         original::end_effect_at(w->beam, w->end);
-        original::pause_effect(w->beam, 0);
+        original::turn_effect(w->beam, 0);
     }
     if (!w->aim_end && w->aim_name[0]) {
         make(&w->aim_end, w->end_name);
-        original::pause_effect(w->aim_end, 0);
+        original::turn_effect(w->aim_end, 0);
     }
     if (!w->aim_beam && w->aim_name[0]) {
         make(&w->aim_beam, w->aim_name);
         original::end_effect_at(w->aim_beam, w->aim_end);
-        original::pause_effect(w->aim_beam, 1);
+        original::turn_effect(w->aim_beam, 1);
     }
     if (!w->scorch && w->scorch_name[0]) {
         make(&w->scorch, w->scorch_name);
-        original::pause_effect(w->scorch, 0);
+        original::turn_effect(w->scorch, 0);
     }
 }
 void detach_ray_weapon(RayWeapon* w) {
@@ -410,8 +415,8 @@ void switch_ray_sounds(RayWeapon* w, uint8_t on) {
     switch_sound_at(&w->sound, sound_in(p->sounds), &w->from, on);
 }
 void run_ray_weapon(RayWeapon* w, int on) {
-    if (w->end) original::pause_effect(w->end, on);
-    if (w->beam) original::pause_effect(w->beam, on);
+    if (w->end) original::turn_effect(w->end, on);
+    if (w->beam) original::turn_effect(w->beam, on);
     if (w->warning) original::end_effect(w->warning);
     switch_ray_sounds(w, on != 0);
 }
@@ -465,8 +470,8 @@ void update_ray_weapon(RayWeapon* w, float dt) {
 
 // ---- a sound that flies with something
 FlyingSound* FlyingSound::construct(FlyingSound* s) {
-    for (SoundSlot& slot : s->slots) original::construct_sound_slot(guest::to_guest(&slot));
-    for (SoundSlot& slot : s->more) original::construct_sound_slot(guest::to_guest(&slot));
+    for (SoundSlot& slot : s->slots) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
+    for (SoundSlot& slot : s->more) xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
     s->slot_flags &= ~1;
     s->fade_flags &= ~3;
     s->flags &= ~3;
@@ -482,8 +487,8 @@ void FlyingSound::destruct(FlyingSound* s) {
         previous->next = to_ptr(next);
         link.next = link.previous = to_ptr(&link);
     }
-    for (SoundSlot& slot : s->more) original::end_sound_slot(guest::to_guest(&slot));
-    for (uint32_t i = 3; i--;) original::destruct_sound_slot(guest::to_guest(&s->more[i]));
-    for (uint32_t i = 2; i--;) original::destruct_sound_slot(guest::to_guest(&s->slots[i]));
+    for (SoundSlot& slot : s->more) xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
+    for (uint32_t i = 3; i--;) xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s->more[i])));
+    for (uint32_t i = 2; i--;) xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(&s->slots[i])));
 }
 } // namespace xmn::world

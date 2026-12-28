@@ -5,6 +5,9 @@
 #include "zge/camera.h"
 #include "zge/shadow.h"
 #include "zge/frame.h"
+#include "zge/frame_timers.h"
+#include "zge/mirrors.h"
+#include "zge/zgd_chunks.h"
 #include "zge/original.h"
 #include "zge/scene.h"
 #include "zge/text.h"
@@ -128,6 +131,19 @@ constexpr port::Binding kCameras[] = {
     registers<&create_shadow_sides, At::None, At::Edi>(0x4ab730, "zge::create_shadow_sides"),
     registers<&draw_shadow_volume, At::None, At::Eax, At::Ecx, At::Stack>(0x4ab770, "zge::draw_shadow_volume"),
     function<&create_shadow_shader>(0x4ac050, "zge::create_shadow_shader"),
+    function<&draw_shadow_volume_from>(0x4ac180, "zge::draw_shadow_volume_from"),
+    function<&draw_shadows>(0x4ad240, "zge::draw_shadows"),
+    function<&start_mirrors>(0x4b0150, "zge::start_mirrors"),
+    function<&forget_mirrors>(0x4b01f0, "zge::forget_mirrors"),
+    function<&visit_due_mirrors>(0x4b0220, "zge::visit_due_mirrors"),
+    function<&count_down_mirrors>(0x4b02f0, "zge::count_down_mirrors"),
+    function<&milliseconds_of>(0x4b03b0, "zge::milliseconds_of"),
+    registers<&close_timer, At::Eax, At::Esi>(0x4afdf0, "zge::close_timer"),
+    registers<&end_frame_timers, At::None, At::Eax>(0x4afec0, "zge::end_frame_timers"),
+    function<&start_zgd_chunks>(0x4b6d40, "zge::start_zgd_chunks"),
+    function<&end_zgd_chunks>(0x4b6e60, "zge::end_zgd_chunks"),
+    function<&read_zgdf_chunk>(0x4b65b0, "zge::read_zgdf_chunk"),
+    function<&read_zgdh_chunk>(0x4b65d0, "zge::read_zgdh_chunk"),
     registers<&clip_to_volume, At::Eax, At::Eax, At::Ecx, At::Stack>(0x45b9a0, "zge::clip_to_volume"),
     function<&create_blur_vertex_shader>(0x4a8a60, "zge::create_blur_vertex_shader"),
     function<&forget_sections_of_world_cameras>(0x45cd90, "zge::forget_sections_of_world_cameras"),

@@ -1,4 +1,5 @@
 #include "world/destructible.h"
+#include "zge/physics_world.h"
 #include "world/original.h"
 #include "zge/bodies.h"
 #include "zge/original.h"
@@ -59,18 +60,18 @@ Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
             }
             const addr body = create_body(p);
             if (!owner) {
-                old::delete_body_owner(guest::to_guest(c->entity()->object()));
+                zge::destroy_body_of(c->entity()->object());
                 old::add_user(body);
                 const addr memory = old::allocate(0xc0);
                 owner = guest::to_guest(guest::ptr<zge::SingleBody>(memory)->create(c->entity()->object(), guest::ptr<zge::RigidBody>(body), guest::ptr<const zge::Matrix>(old::kBodyOwnerPlace)));
                 Local<Vec> place;
                 *place = {p->place.x, p->place.y, p->place.z, 0};
                 old::set_place_of_free_body(body, &*place);
-                old::set_air_speed(owner, 0);
+                guest::ptr<zge::SingleBody>(owner)->leads = 0; // the object does not go with its bodies
             } else old::set_body_property(body, kOwner, owner, 0);
             old::mark_property_padding(body);
             old::remove_user(old::shape_of(body));
-            old::add_body(old::physics_world(), body, 1);
+            old::add_body(zge::physics_world(), body, 1);
             p->body = body;
         }
     }
@@ -101,7 +102,7 @@ void Curtain::destruct(Curtain* c) {
             old::remove_user(body);
             p->body = 0;
         }
-        old::delete_body_owner(guest::to_guest(c->entity()->object()));
+        zge::destroy_body_of(c->entity()->object());
         zge::destroy_cloth(figure);
         c->figure = {};
     }

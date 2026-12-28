@@ -12,6 +12,7 @@ struct GraphicObject;
 }
 
 namespace xmn::world {
+zge::SceneObject* object_of(const SceneEvent*, const zge::Director*); // the object of the event's track, or 0
 struct LoopEvent : SceneEvent {                            // SetLoop: whether the animation that runs begins again
     static constexpr addr kPool = 0x4ab0cdc, kTable = 0x7fc180;
     uint32_t loops;

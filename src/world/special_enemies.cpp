@@ -1,4 +1,5 @@
 #include "world/special_enemies.h"
+#include "zge/physics_world.h"
 #include "world/behavior_tree.h"
 #include "world/bosses.h"
 #include "world/destructible.h"
@@ -264,7 +265,7 @@ void GiantSentinel::set_up(GiantSentinel* e) {
     for (const uint32_t name : {name_hash(0, "TDestructibleDef_TargetPointA"), name_hash(0, "TDestructibleDef_TargetPointB"), name_hash(0, "TDestructibleDef_TargetPointC"),
              name_hash(0, "TDestructibleDef_TargetPointD"), name_hash(0, "TDestructibleDef_TargetPointE"), name_hash(0, "TDestructibleDef_TargetPointF")}) arm(e, name);
     guest::ref<uint32_t>(e->physics_body + 0x30) = 0x12;
-    old::refilter_body(old::physics_world(), e->physics_body, 0);
+    old::refilter_body(zge::physics_world(), e->physics_body, 0);
 }
 void GiantSentinel::arm(GiantSentinel* e, uint32_t part) {
     const float factor = old::sentinel_part_health(difficulty());

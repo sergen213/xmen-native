@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/bloom.h"
+#include "zge/level.h"
 #include "zge/material.h"
 #include "zge/math.h"
 #include "zge/particle.h"
@@ -49,6 +50,14 @@ constexpr port::Binding kParticles[] = {
 };
 constexpr port::Binding kPicture[] = {
     registers<&set_section, At::None, At::Eax, At::Ecx>(0x45dd20, "zge::set_section"),
+    function<&set_section>(0x45df70, "zge::set_section"),
+    function<&set_clears_depth>(0x45df80, "zge::set_clears_depth"),
+    function<&end_dormant_effect>(0x45dfa0, "zge::end_dormant_effect"),
+    function<&forget_dormant_effect>(0x45e020, "zge::forget_dormant_effect"),
+    function<&end_sectors>(0x475ea0, "zge::end_sectors"),
+    function<&set_level_color>(0x476c20, "zge::set_level_color"),
+    function<&set_level_mode>(0x476c30, "zge::set_level_mode"),
+    function<&level_mode>(0x476c40, "zge::level_mode"),
     function<&set_picture_curve>(0x46cfe0, "zge::set_picture_curve"),
     function<&set_saturation_colour>(0x473690, "zge::set_saturation_colour"),
     function<&set_saturation_alpha>(0x4736a0, "zge::set_saturation_alpha"),

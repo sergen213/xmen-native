@@ -1,4 +1,5 @@
 #include "zge/director.h"
+#include "zge/physics_world.h"
 #include "zge/libraries.h"
 #include "world/front_end.h"
 #include "world/cut_scene.h"
@@ -52,11 +53,11 @@ void FrontEnd::set_has_level(FrontEnd* f, uint32_t v) { f->has_level = v; }
 void FrontEnd::open_level(FrontEnd* f) {
     constexpr uint32_t kMenuLevel = 0x20;
     if (!f->has_level) return;
-    old::start_physics();
+    zge::start_physics();
     f->pictures = guest::to_guest(zge::create_picture_set());
     f->pictures_of_level = guest::to_guest(zge::add_picture_file(guest::ptr<zge::PictureSet>(f->pictures), text::kFes));
     zge::finish_picture_set(guest::ptr<zge::PictureSet>(f->pictures));
-    old::create_physics(old::kChooseCollisions);
+    zge::create_physics_world(old::kChooseCollisions);
     const char* const directory = LevelNames::directory(old::level_names(), kMenuLevel);
     struct Path { char text[0x80]; };
     Local<Path> path;
@@ -75,12 +76,12 @@ void FrontEnd::close_level(FrontEnd* f) {
         f->animations = 0;
         old::remove_all_animations();
         old::delete_effect_directors();
-        old::forget_physics_of_menu();
+        zge::stop_physics();
     }
     zge::close_picture_set(zge::picture_set());
     if (f->has_level) {
-        old::destroy_physics();
-        old::end_physics();
+        zge::destroy_physics_world();
+        zge::end_physics();
     }
     old::close_film(f->film);
     old::close_pictures_of_menu();

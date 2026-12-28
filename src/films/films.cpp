@@ -3,6 +3,7 @@
 #include "films/player.h"
 #include "films/screen.h"
 #include "win32/host.h"
+#include "zge/shapes.h"
 #include <cmath>
 #include <cstring>
 
@@ -224,7 +225,7 @@ uint32_t draw_film() {
         }
         room->quad.material = material;
         for (uint32_t i = 0; i < 4; ++i) reinterpret_cast<float*>(&room->turn)[i * 5] = 1;
-        draw_quads(kOverEverything, &room->quad, 1, &room->turn);
+        zge::draw_quads(&room->turn, kOverEverything, reinterpret_cast<zge::QuadShape*>(&room->quad), 1);
     };
     draw(0, 0, 0, width, height, 0, 0);
     if (!f.material) return 1;

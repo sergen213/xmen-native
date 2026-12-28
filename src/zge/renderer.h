@@ -21,5 +21,9 @@ uint32_t clock_time();                                  // milliseconds
 struct Camera;
 // Calls draw(argument) for the sections of a camera that have something in this list, each with the stencil test that keeps it to its depth.
 void set_section(Camera*, uint32_t section);
+void set_clears_depth(Camera*, uint32_t);                // of the section that is drawn now
+// A part of the engine that the PC never starts (bit 0 of its flags is never set); flying along a spline sets its switch (0x45e0f0).
+int end_dormant_effect();                               // 0 if its font cannot be ended; else 1
+void forget_dormant_effect();                           // its two blocks of memory and two materials
 void draw_sections(Camera*, uint32_t draw, const void* list, uint32_t stride, uint32_t argument);
 } // namespace xmn::zge

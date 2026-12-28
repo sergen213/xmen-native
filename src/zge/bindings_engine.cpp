@@ -8,6 +8,7 @@
 #include "zge/entity.h"
 #include "zge/math.h"
 #include "zge/scene_effects.h"
+#include "zge/shapes.h"
 
 namespace xmn::zge {
 void start_lens_flares();
@@ -73,7 +74,24 @@ constexpr port::Binding kEngine[] = {
 };
 
 void draw_shape(const Matrix* m, uint32_t count, uint32_t texture, uint32_t shape, const DrawVertex* v) { draw(shape, v, count, texture, m); }
+// The same with the arguments on the stack, as the game calls them.
+void triangles_placed(uint32_t flags, TriangleShape* shapes, uint32_t count, const Matrix* world) { draw_triangles(world, flags, shapes, count); }
+void strips_placed(uint32_t flags, StripShape* shapes, uint32_t count, const Matrix* world) { draw_strips(world, count, flags, shapes); }
+void quads_placed(uint32_t flags, QuadShape* shapes, uint32_t count, const Matrix* world) { draw_quads(world, flags, shapes, count); }
 constexpr port::Binding kDrawing[] = {
+    registers<&copy_line, At::None, At::Eax, At::Esi>(0x44afb0, "zge::copy_line"),
+    registers<&copy_triangle, At::None, At::Eax, At::Esi>(0x44b040, "zge::copy_triangle"),
+    port::registers_std<&copy_strip, At::None, At::Stack, At::Edi>(0x44b110, "zge::copy_strip"),
+    registers<&copy_quad, At::None, At::Eax, At::Esi>(0x44b1e0, "zge::copy_quad"),
+    registers<&use_shape_material, At::None, At::Eax, At::Ecx, At::Stack>(0x44b300, "zge::use_shape_material"),
+    function<&triangles_placed>(0x44b430, "zge::draw_triangles_placed"),
+    function<&strips_placed>(0x44b450, "zge::draw_strips_placed"),
+    function<&quads_placed>(0x44b470, "zge::draw_quads_placed"),
+    function<&start_draw_lists>(0x44b490, "zge::start_draw_lists"),
+    registers<&draw_lines, At::None, At::Edx, At::Stack, At::Stack, At::Stack>(0x44b4c0, "zge::draw_lines"),
+    registers<&draw_triangles, At::None, At::Edx, At::Stack, At::Stack, At::Stack>(0x44b840, "zge::draw_triangles"),
+    registers<&draw_strips, At::None, At::Ecx, At::Eax, At::Stack, At::Stack>(0x44bbe0, "zge::draw_strips"),
+    registers<&draw_quads, At::None, At::Edx, At::Stack, At::Stack, At::Stack>(0x44bcc0, "zge::draw_quads"),
     function<&end_draw_lists>(0x424f40, "zge::end_draw_lists"),
     registers<&draw_shape, At::None, At::Eax, At::Ecx, At::Edx, At::Stack, At::Stack>(0x424ff0, "zge::draw_shape"),
     function<&set_draw_heap_size>(0x425290, "zge::set_draw_heap_size"),

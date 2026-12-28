@@ -1,4 +1,5 @@
 #include "world/aiming.h"
+#include "zge/physics_world.h"
 #include "world/paths.h"
 #include "world/entity.h"
 #include "world/entity_life.h"
@@ -232,7 +233,7 @@ x87 follow_path(addr path, const Vec* place, uint32_t* segment, Vec* last_place,
 // ---- what is there
 void* entity_of_place(addr at) {
     const auto& place = guest::ref<BodyPlace>(at);
-    if (place.kind != BodyPlace::OfPhantom || !place.owner()) return original::entity_of_ground(at);
+    if (place.kind != BodyPlace::OfPhantom || !place.owner()) return zge::entity_behind(guest::ptr<void>(at));
     const int kind = original::kind_of_phantom(place.owner());
     return kind == original::PhantomOfEntity || kind == original::ProxyPhantom ? original::entity_of_phantom(place.owner()) : nullptr;
 }
@@ -245,7 +246,7 @@ class Touching {
 public:
     explicit Touching(const void* box) {
         *pairs_ = {{}, 0, 0x80000000};
-        original::find_in_box(guest::to_guest(original::physics_world()), box, &*pairs_);
+        original::find_in_box(guest::to_guest(zge::physics_world()), box, &*pairs_);
     }
     ~Touching() { if (!(pairs_->room & 0x80000000)) original::release_physics(pairs_->items.value, (pairs_->room & 0x3fffffff) * sizeof(original::PlacePair)); }
     int32_t count() const { return pairs_->count; }
@@ -374,7 +375,7 @@ void* nearest_enemy_in_view(void* viewer, const Vec* place, float radius, float 
     return found;
 }
 int room_in_physics(const void* box, uint32_t filter, uint32_t by_shape, const void* shape_place, void* without) {
-    const addr world = guest::to_guest(original::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     const Touching touching(box);
     void* const layers = original::dynamic_cast_to(guest::ptr(original::filter_of_world(world)), 0, original::kCollisionFilterType, original::kGroupFilterType, 0);
     for (int32_t i = 0, count = touching.count(); i < count; ++i) {

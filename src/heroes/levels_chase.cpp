@@ -1,5 +1,6 @@
 // Iceman after the Sentinels: finding their base (A), against the clock (AB), against the giant ones (BB). MMoldWOA: Wolverine in the
 // Master Mould.
+#include "world/level_things.h"
 #include "heroes/levels.h"
 #include "heroes/original.h"
 
@@ -157,7 +158,7 @@ void ChaseAB::update(float seconds) {
     ++killed;
     just_killed = 0;
     quiet = 0;
-    original::restart_countdown(the_clock());
+    xmn::world::Clocks::restart(reinterpret_cast<world::Clocks*>(the_clock()));
 }
 bool ChaseAB::always(const Notice& n) {
     switch (n.event) {
@@ -202,7 +203,7 @@ bool ChaseAB::on(int32_t in, const Notice& n) {
         won = 0;
         hud::show_boss(true);
         hud::boss_picture("INGAME.HUD_BossImg_Harvest");
-        *original::chase_ab_timer = original::start_countdown(the_clock(), time_limit, "TimerUp"_id, "execute"_id, 0, 0, 0);
+        *original::chase_ab_timer = xmn::world::Clocks::show(reinterpret_cast<world::Clocks*>(the_clock()), time_limit, "TimerUp"_id, "execute"_id, 0, 0, 0);
         play("LevelStart"_id);
         return true;
     case Event::Report:

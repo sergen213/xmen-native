@@ -1,4 +1,6 @@
+#include "zge/animation_player.h"
 #include "world/target.h"
+#include "zge/physics_world.h"
 #include "world/navigation.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
@@ -84,7 +86,7 @@ void blend_second_animation(AIEntity* e) {
     if (!(e->flags_510 & 2)) {
         const addr model = e->model();
         port::Temporary<float> start;
-        original::playing_time(model, &*at);
+        xmn::zge::time_of(guest::ptr<zge::SceneObject>(model), &*at);
         original::start_of_animation(model, &*start);
         *at = *at - x87(*start);
     }
@@ -172,7 +174,7 @@ void update_physics_orders(AIEntity* e, float dt) {
         if (bodies.count) {
             Local<Vec> place;
             *place = original::middle_of_body(bodies.items.get()[0]);
-            if (!original::is_inside_world(&*place)) e->flags_50c &= ~AIEntity::Ragdoll;
+            if (!zge::is_inside_world(reinterpret_cast<const zge::Vector*>(&*place))) e->flags_50c &= ~AIEntity::Ragdoll;
         }
     }
     if (e->flags_50c & AIEntity::Thrown) {
@@ -233,7 +235,7 @@ void despawn_entity(AIEntity* e, int now) {
     }
     if (void* const hero = original::cast<void>(e->target.get(), original::kCharacterType)) original::forget_attacker(hero, e);
     if (original::hides_figures()) original::show_instance(original::look_of(e), 0, 1);
-    original::stop_animations(e->model());
+    xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(e->model()));
     original::leave_update_list(guest::ref<addr>(original::game_objects() + 0xc) + 4, e);
 }
 

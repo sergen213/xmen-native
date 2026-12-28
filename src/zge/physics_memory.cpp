@@ -1,4 +1,5 @@
 #include "zge/physics_original.h"
+#include "zge/memory.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -44,5 +45,57 @@ void PhysicsMemory::set_pile(addr start, uint32_t bytes) {
     const uint32_t beside = start & 15;
     next = beside ? start - beside + 16 : start;
     end = next - beside + bytes;                         // right only for 0 and 8
+}
+
+namespace {
+constexpr int32_t kPieceSizes[FreeListMemory::kSizes] = {8, 0x10, 0x20, 0x30, 0x40, 0x60, 0x80, 0x90, 0xa0, 0xc0, 0xd0, 0xf0,
+    0x100, 0x110, 0x120, 0x140, 0x200, 0x300, 0x400, 0x600, 0x800, 0x808, 0x1000, 0x2000};
+constexpr uint32_t kFreeListTable = 0x7fb014;
+constexpr uint32_t kPooled = 0xff000000;                  // in the word 8 bytes in front of a piece, over the number of its size
+} // namespace
+
+int32_t FreeListMemory::size_index(int32_t bytes) {
+    for (int32_t i = 0; i < kSizes; ++i) if (bytes <= kPieceSizes[i]) return i;
+    return -1;
+}
+int32_t FreeListMemory::size_of_index(uint32_t index) { return index < kSizes ? kPieceSizes[index] : -1; }
+void* FreeListMemory::allocate(int32_t bytes, uint32_t) {
+    const int32_t index = size_index(bytes);
+    if (index < 0) {
+        void* const piece = engine_heap().allocate(16, uint32_t(bytes));
+        append(large.get(), piece);
+        return piece;
+    }
+    constexpr int32_t kBig = 0x200;                       // of these a chunk holds exactly 4, of smaller ones 32
+    if (!pools[index]) pools[index] = ptr_to(create_pool(uint32_t(size_of_index(uint32_t(index))), bytes < kBig ? 0x20 : Pool::kExact | 4, 0, 0, 0));
+    void* const piece = take(pools[index].get());
+    guest::ref<uint32_t>(guest::to_guest(piece) - 8) = uint32_t(index) | kPooled;
+    return piece;
+}
+void FreeListMemory::release(void* piece) {
+    if (!piece) return;
+    PointerArray* const all = large.get();
+    if (const int32_t at = index_of(all, piece); at >= 0) {
+        remove_at(all, at);
+        engine_heap().release(piece);
+    } else zge::give_back(pools[guest::ref<uint32_t>(guest::to_guest(piece) - 8) & ~kPooled].get(), piece);
+}
+void* FreeListMemory::allocate_chunk(int32_t bytes, uint32_t use) { return port::virtual_call<void*>(this, 0, bytes, use); }
+void FreeListMemory::release_chunk(void* piece, int32_t, uint32_t) { port::virtual_call<void>(this, 1, piece); }
+void FreeListMemory::destruct() {
+    head.table = kFreeListTable;
+    for (void* piece = first_of(large.get()); piece; piece = next_of(large.get())) engine_heap().release(piece);
+    zge::destroy(large.get());
+    large = {};
+    for (Ptr<Pool>& p : pools) if (p) {
+        zge::destroy(p.get());
+        p = {};
+    }
+    head.table = original::kMemoryTable;
+}
+FreeListMemory* FreeListMemory::destroy(uint32_t free) {
+    destruct();
+    if (free & 1) operator_delete(this);
+    return this;
 }
 } // namespace xmn::zge

@@ -44,7 +44,6 @@ inline bool shows_game_subtitles() { return guest::ref<uint32_t>(profile_options
 inline constexpr addr kCollectedLetters = 0x4a9cf00;
 inline int32_t* widths_of_lines() { return guest::ptr<int32_t>(0x4abff40); }
 inline constexpr OriginalText kTextSource{0x7fb7b8};
-inline constexpr auto draw_quads_at = port::OriginalAt<void(const zge::Matrix*, uint32_t flags, const void* quads, uint32_t count), port::At::None, port::At::Edx>{0x44bcc0};
 inline uint32_t level_number() { return guest::ref<uint32_t>(0x49cdea8); }
 inline uint32_t wanted_languages() { return guest::ref<uint32_t>(0x49ce0d8); }  // a bit for each
 inline addr* texts_of_scenes() { return guest::ptr<addr>(0x49ce038); }          // two languages for each level
@@ -103,7 +102,6 @@ inline float far_mark_size() { return guest::ref<float>(0x8ddf94); }
 inline bool disk_is_on() { return guest::ref<uint8_t>(0x8ddfdc) != 0; }
 inline constexpr auto leave_radar = method<void(RadarMark*)>(0x4f4610);
 inline constexpr auto always_draws_elements = plain<bool()>(0x4d73b0);
-inline constexpr auto draw_quads = plain<int(uint32_t flags, const void* quads, uint32_t count, const Matrix*)>(0x44b470);
 inline constexpr auto set_material_state = plain<void(addr material, uint32_t stage, uint32_t state, uint32_t value)>(0x46c7a0);
 inline constexpr auto set_viewport_of_camera = plain<void(const float* area)>(0x47fc20); // 0: the whole one
 template <class... A> void call_device(uint32_t method, A... args) { // Direct3D 9, without what the renderer remembers of its state
@@ -206,8 +204,6 @@ inline uint32_t& white_materials() { return guest::ref<uint32_t>(0x4aaf5fc); }
 inline constexpr auto make_texture = port::OriginalAt<addr(addr name, addr image), port::At::Eax, port::At::Eax>{0x480390};
 inline zge::Pool* pool_of_images() { return guest::ref<Ptr<zge::Pool>>(0x4a9ce88).get(); }
 // ---- drawing ----
-inline constexpr auto draw_triangles = port::OriginalAt<void(const zge::Matrix*, uint32_t flags, const void* triangles, uint32_t count), port::At::None, port::At::Edx>{0x44b840};
-inline constexpr auto draw_lines = port::OriginalAt<void(const zge::Matrix*, uint32_t flags, const void* lines, uint32_t count), port::At::None, port::At::Edx>{0x44b4c0};
 // ---- frame ----
 inline constexpr addr kKeyLess = 0x4043d0;                  // order of a tree
 inline int32_t* screen_size() { return guest::ptr<int32_t>(0x85cd9c); }

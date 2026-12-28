@@ -1,4 +1,5 @@
 #include "heroes/effect_elements.h"
+#include "zge/physics_world.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
@@ -350,7 +351,7 @@ void ModelElement::update(float seconds) {
         const StackObject<Quaternion> rotation;
         const StackObject<Vector> body_place, body_rotation, speed;
         turn_of_matrix(rotation.get(), &m);
-        to_physics(body_place.get(), &last_place);
+        zge::copy_to_physics(reinterpret_cast<zge::Vector*>(body_place.get()), reinterpret_cast<const zge::Vector*>(&last_place));
         rotation_to_physics(body_rotation.get(), rotation.get());
         Vector way = geometry::between(place, last_place);
         const x87 exact_z = x87(last_place.z) - place.z;

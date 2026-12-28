@@ -43,7 +43,7 @@ struct EmitterReading {                                  // what the chunks of a
     AnyPtr material;
     Ptr<Buffer> values;
     EmitterSettings settings;
-    uint32_t unknown_198, name, kind, unknown_1a4, unknown_1a8;
+    uint32_t unknown_198, name, kind, model, model_part;
     float place[3];
     Quaternion turn;
     uint32_t unknown_1c8[8];
@@ -101,6 +101,7 @@ struct EmitterKind {
 static_assert(sizeof(EmitterKind) == 0x410 && offsetof(EmitterKind, plane_count) == 0x130 && offsetof(EmitterKind, first) == 0x154 && offsetof(EmitterKind, values) == 0x1a0 && offsetof(EmitterKind, settings) == 0x1b8);
 static_assert(offsetof(EmitterKind, colours) == 0x350 && offsetof(EmitterKind, corners) == 0x400 && offsetof(EmitterKind, fade_in) == 0x3c);
 
+void show_kind(EmitterKind*, uint32_t visible);
 int start_emitters();                                    // always 1, like the next two
 int end_emitters();
 int clear_emitters();                                    // at the end of a level

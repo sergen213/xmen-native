@@ -318,7 +318,6 @@ inline constexpr auto set_name = method<void(Hero*, const char*)>(0x4122d0);
 inline constexpr auto make_mover = method<Mover*(void*, Hero*)>(0x4cca10);
 inline constexpr auto nearest_place = plain<Entity*(const Vector*, uint32_t)>(0x4da7d0);
 inline constexpr auto add_to_scene = method<void(uint8_t*, Hero*)>(0x43a440);
-inline constexpr auto collision_groups = plain<addr()>(0x41d840);
 inline constexpr auto add_to_senses = method<void(uint8_t*, Hero*, uint32_t, uint32_t, uint32_t, uint32_t)>(0x518aa0);
 inline constexpr auto make_shadow = plain<uint32_t*(uint32_t)>(0x5ff5d0);
 inline constexpr auto turn_of = plain<const Quaternion*(uint32_t)>(0x40d510);
@@ -416,7 +415,6 @@ inline constexpr addr kHairBones = 0x82e7e8, kHandBones = 0x82e6f0, kUp = 0x8252
 inline constexpr auto type_of_text = plain<uint32_t(uint32_t, const char*)>(0x407690);
 inline constexpr auto step_mover = plain<void(Hero*, float)>(0x4cc350);
 inline constexpr auto speed_of_time = plain<zge::x87()>(0x424bd0);
-inline constexpr auto switch_4aaf3a8 = plain<uint32_t()>(0x41d460);
 inline constexpr auto is_seen = method<uint32_t(uint8_t*, Hero*)>(0x519140);
 inline constexpr auto shown_hint = method<bool(uint8_t*, uint32_t*)>(0x617330);
 inline constexpr auto show_teleport_ready = method<void(uint8_t*, uint32_t)>(0x618300);
@@ -619,7 +617,6 @@ inline constexpr auto end_flying_sound = method<void(uint8_t*, uint8_t*, const V
 inline constexpr auto set_sound_strength = method<void(uint8_t*, uint8_t*, float)>(0x53b890);
 inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
 inline constexpr auto material_number = plain<uint32_t(Collidable*, uint32_t part)>(0x4578d0);
-inline constexpr auto body_of = plain<addr(Collidable*)>(0x41e3d0);
 inline constexpr auto meeting_place = plain<uint32_t(Vector*, const Vector* from, float speed, const Vector* target, const Vector* its_velocity)>(0x4e1260);
 inline constexpr auto turn_about = plain<void(Vector*, const Vector*, const Vector* axis, float degrees)>(0x4e1720);
 inline constexpr auto matrix_along = plain<void(Matrix*, const Vector*)>(0x5b2700);
@@ -687,7 +684,6 @@ inline constexpr Global<MarkerTriangle> marker_triangle{0x8d1110};
 inline constexpr Global<ScreenPoint[3]> marker_corners{0x8d10b0};
 inline constexpr auto angle_of_camera = plain<uint32_t(uint32_t)>(0x40eda0);
 inline constexpr auto place_on_screen = plain<void(uint32_t camera, const Vector*, Vector* to, uint32_t)>(0x45de30);
-inline constexpr auto draw_triangles = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b430);
 // Small effects
 inline constexpr Global<PhysicsArray<Ptr<PictureFade>>> picture_fades{0x82d990};
 inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> all_beams{0x82d950};
@@ -779,7 +775,6 @@ inline constexpr auto place_light = plain<void(void*)>(0x4617c0), destroy_light 
 inline constexpr auto mark_light_area = plain<void(void*, uint32_t)>(0x476550);
 inline constexpr auto restart_changes_of = plain<void(uint32_t)>(0x43ee30);
 inline constexpr auto set_draw_phase = plain<void(uint32_t, uint32_t)>(0x42f210);
-inline constexpr auto to_physics = plain<void(Vector*, const Vector*)>(0x41d8a0);
 inline constexpr auto rotation_to_physics = plain<void(Vector*, const Quaternion*)>(0x46b6b0);
 inline constexpr auto place_body = method<void(addr, const Vector*, const Vector*)>(0x6fadd0);
 inline constexpr auto find_object_of_level = plain<addr(uint32_t scene, uint32_t name, uint32_t*, uint32_t*, uint32_t)>(0x5e5660);
@@ -813,7 +808,6 @@ inline constexpr Global<Vector> usual_light{0x82da20};
 inline constexpr Global<Ptr<SilverSamurai>> silver_samurai{0x8d5a48};
 inline constexpr Global<PhysicsArray<Ptr<SamuraiTeleport>>> samurai_teleports{0x82da34};
 inline constexpr Global<PhysicsArray<uint32_t>> cleared_with_tracers{0x82da68};
-inline constexpr auto draw_strips = plain<void(uint32_t, const void*, uint32_t, uint32_t)>(0x44b450);
 inline constexpr auto allocate_block = plain<void*(uint32_t)>(0x4096e0);
 inline constexpr auto free_block_of = plain<void(void*, uint32_t)>(0x405ca0);
 inline constexpr auto find_child = plain<uint32_t(uint32_t, uint32_t)>(0x40db80);
@@ -836,7 +830,6 @@ inline constexpr auto update_bolt = method<uint32_t(uint8_t*, float*)>(0x5a8190)
 inline constexpr auto make_screen_effect = plain<uint32_t(uint32_t name, const void*)>(0x423310);
 inline constexpr auto change_screen_effect = plain<void(uint32_t, const void*)>(0x4233d0);
 inline constexpr auto remove_screen_effect = plain<void(uint32_t)>(0x423410);
-inline constexpr auto choose_drawing_section = plain<void(uint32_t camera, uint32_t)>(0x45df70), set_section_flag = plain<void(uint32_t camera, uint32_t)>(0x45df80);
 inline constexpr auto end_second_screen_effect = plain<void()>(0x475500), reset_view_angle = plain<void()>(0x4cb480), reset_view_fade = plain<void()>(0x4cb4e0), stop_view_angle = plain<void()>(0x4cb470), stop_view_fade = plain<void()>(0x4cb4d0);
 inline constexpr auto update_view_angle = plain<void(float)>(0x4cb550), update_view_fade = plain<void(float)>(0x4cb780);
 // Lightning
@@ -855,7 +848,6 @@ inline constexpr auto show_storm_power = plain<void(float)>(0x6174e0);
 inline constexpr auto is_out_of_view = plain<uint32_t(const void* view, const Vector* sphere)>(0x45c850);
 inline constexpr auto find_sounds = plain<uint32_t(addr library, uint32_t name)>(0x5ea660);
 inline constexpr auto find_node = plain<uint32_t(uint32_t name)>(0x42d580);
-inline constexpr auto owner_of_body = plain<void*(addr)>(0x41e450);
 // The times of finishing moves
 inline constexpr addr kCriticalSectionTable = 0x7c4154, kCriticalSetTable = 0x7c415c, kCriticalTimesTable = 0x7c41b0;
 // Tuning values
