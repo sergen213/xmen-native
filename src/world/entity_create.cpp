@@ -354,7 +354,7 @@ void let_go(addr* effect) {
 }
 void delete_bone_bodies(AIEntity* e) {
     const addr look = original::look_of(e);
-    const addr shapes = guest::ref<addr>(guest::to_guest(xmn::zge::detail_of(guest::ptr<const zge::Geometry>(guest::ref<addr>(look + 0xc)), 0) + 0xc));
+    const addr shapes = guest::ref<addr>(guest::to_guest(xmn::zge::detail_of(guest::ptr<const zge::Geometry>(guest::ref<addr>(look + 0xc)), 0)) + 0xc);
     const addr* const bodies = e->bone_bodies.get();
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
         port::Temporary<uint32_t> result;
