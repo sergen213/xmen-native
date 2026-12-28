@@ -35,6 +35,7 @@ Pose* main_pose(const SceneObject* o) {
 bool posed(const SceneObject* o) { return (o->flags & (SceneObject::PoseMoves | SceneObject::PoseStill)) == SceneObject::PoseMoves; }
 
 enum Keep : uint8_t { KeepPlace = 1, KeepTurn = 2 };    // of the pose
+} // namespace
 // The camera of an object that stands at `local`. With a pose its first bone moves the camera within the object.
 void place_camera(const Matrix* local, SceneObject* o, uint8_t keep) {
     if (!posed(o)) { set_world(camera_of(o), local); return; }
@@ -55,7 +56,6 @@ void place_camera(const Matrix* local, SceneObject* o, uint8_t keep) {
     }
     set_world(camera_of(o), &world);
 }
-} // namespace
 
 // ---- life ------------------------------------------------------------------------------------------------------------------
 Camera* create_camera(uint32_t kind, SceneObject* object, uint32_t target) {
@@ -130,7 +130,7 @@ int draw_frame() {
     set_area(c, screen());
     auto& drawing = ref<Ptr<Camera>>(original::kDrawingCamera);
     drawing = ptr_to(c);
-    ref<uint32_t>(original::kNotCurrentCamera) = c != ref<Ptr<Camera>>(original::kCurrentCamera).get();
+    ref<uint32_t>(original::kLookIndex) = c != ref<Ptr<Camera>>(original::kCurrentCamera).get();
     original::draw_camera(c);
     for (const uint32_t list : {FrameList::Drawn, FrameList::BeforeOverlay, FrameList::Overlay}) run_frame_list(list);
     if (main.get() != drawing.get()) original::draw_overlay(); // one of the calls has switched to another camera

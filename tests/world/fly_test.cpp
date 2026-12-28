@@ -6,6 +6,7 @@
 #include "runtime/sync.h"
 #include "world/actions.h"
 #include "world/sights.h"
+#include "zge/navigation_graph.h"
 #include <functional>
 #include <gtest/gtest.h>
 #include <sys/mman.h>
@@ -22,8 +23,6 @@ addr code(std::initializer_list<uint8_t> bytes) {
     return a;
 }
 addr gives(addr value) { return code({0xb8, uint8_t(value), uint8_t(value >> 8), uint8_t(value >> 16), uint8_t(value >> 24), 0xc3}); } // mov eax, value; ret
-int height_of(const Vec* place) { return std::bit_cast<int>(place->y); } // in the place of "is there room": which height is it asked about?
-constexpr port::Binding kStandIns[] = {port::function<&height_of>(0x438990, "height of")};
 class Flying : public testing::Test {
 protected:
     static void SetUpTestSuite() {
@@ -48,12 +47,23 @@ protected:
     }
 };
 TEST_F(Flying, LooksForRoomTwoThirteenthsOfItsSpeedAhead) {
-    port::provide(kStandIns);
+    ASSERT_EQ(mprotect(guest::ptr(0x49ce000), 0x1000, PROT_READ | PROT_WRITE), 0);
+    // Room is one square of a navigation map, around the height 36 only.
+    auto& map = guest::ref<zge::NavMap>(guest::alloc(sizeof(zge::NavMap)));
+    const addr bits = guest::alloc(4), items = guest::alloc(4);
+    guest::ref<uint32_t>(bits) = 1;
+    map = {{0, 35.5f, 2, 0}, {2, 36.5f, 4, 0}, 2, 4, {bits}, 0};
+    guest::ref<addr>(items) = guest::to_guest(&map);
+    auto& maps = guest::ref<zge::PointerArray>(guest::alloc(sizeof(zge::PointerArray)));
+    maps = {{items}, -1, 1, 1, 0, 0};
+    guest::ref<addr>(0x49ce1bc) = guest::to_guest(&maps);
     on_guest([] {
         AIEntity& e = entity_at({1, 10, 3, 0});
         Local<Vec> velocity;
         *velocity = {0, 13, 0, 0};
-        EXPECT_FLOAT_EQ(std::bit_cast<float>(can_fly(&e, &*velocity, 0.1f)), 10 + 13 * 2); // the way grows with the square of the speed
+        EXPECT_EQ(can_fly(&e, &*velocity, 0.1f), 1);       // at 10 + 13 * 2: the way grows with the square of the speed
+        *velocity = {0, 12, 0, 0};
+        EXPECT_EQ(can_fly(&e, &*velocity, 0.1f), 0);
         *velocity = {0, 0, 0.000001f, 0};
         EXPECT_EQ(can_fly(&e, &*velocity, 0.1f), 1);       // it hardly moves: does not ask
     });

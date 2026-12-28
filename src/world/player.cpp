@@ -40,7 +40,7 @@ PlayerSpawn* PlayerSpawn::create(const char* name, const zge::EntitySource* sour
     old::construct_entity(s, name, source);
     s->entity.table = old::kPlayerSpawnTable;
     s->is_on = 0;
-    s->is_on = old::flag_property(old::properties_of(s), kFlags, kIsOn) != 0;
+    s->is_on = zge::has_property(old::properties_of(s), kFlags, kIsOn) != 0;
     return s;
 }
 uint32_t PlayerSpawn::message(PlayerSpawn* s, uint32_t name, void*) {

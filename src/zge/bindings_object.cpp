@@ -14,16 +14,13 @@ void set_parent(GraphicObject*, GraphicObject*);
 void set_extra(GraphicObject*, void*);
 int find_world_of_child(GraphicObject*, const PartPose*);
 int update_moved(void*);
-void* bring_up_to_date_for_camera(GraphicObject*);
 void thicken(Box*);
 int set_visible(GraphicObject*, uint32_t);
 uint32_t is_visible(const GraphicObject*);
 const char* text_of(const GraphicObject*);
 uint32_t exchange_default_mode(uint32_t);
-void set_mode_of(GraphicObject*, uint32_t);
 void set_bit_18(GraphicObject*, uint32_t);
 void set_kind_15(GraphicObject*, uint32_t);
-void set_kind_15_to(GraphicObject*, uint32_t);
 namespace {
 using port::At;
 using port::function;

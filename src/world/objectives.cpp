@@ -17,7 +17,6 @@ using zge::name_hash;
 namespace {
 namespace old = original;
 using namespace objective;
-constexpr uint32_t kMessageBytes = sizeof(ScreenText);
 addr start_effect(uint32_t name, uint32_t stays) {
     const addr definition = old::find_effect(name);
     if (!definition) return 0;
@@ -169,8 +168,8 @@ ObjectiveMark* ObjectiveMark::destroy(ObjectiveMark* m, uint32_t with_memory) {
 }
 int ObjectiveMark::is_on_radar(ObjectiveMark* m) { return m->objective->status == Active && m->is_shown && port::virtual_call<bool>(m, 6); }
 void ObjectiveMark::get_place(ObjectiveMark* m, float* to) {
-    const float* const p = old::find_placed(name_hash(0, "OBJECTIVE"), m->place, 0);
-    to[0] = p[0], to[1] = p[1], to[2] = p[2];
+    const zge::Vector& p = zge::find_place(name_hash(0, "OBJECTIVE"), m->place, 0)->place;
+    to[0] = p.x, to[1] = p.y, to[2] = p.z;
 }
 
 // ---- reading

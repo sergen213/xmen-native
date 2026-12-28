@@ -134,16 +134,5 @@ void plan_view(Plan& plan) {
     // 0x45bb00 multiplies the half sizes of the culling volume by aspect * 0.75, which is 1 only at 4:3.
     plan.operand(0x45bb62, "d905accd8500", at::one);
     plan.operand(0x45bb6b, "d80d90098000", at::one);
-
-    // Two places compare the distance of an object with those of its levels of detail: movss xmm1, [eax + 8].
-    const auto scaled_distance = [](guest::addr back, std::string_view rest) {
-        const guest::addr code = place_code(std::string("f30f104808 f30f590d00000000") + std::string(rest) + " e900000000");
-        const auto end = guest::addr(code + 13 + rest.size() / 2 + 5);
-        global<uint32_t>(code + 9) = address(cells().detail_scale);
-        global<uint32_t>(end - 4) = back - end;
-        return code;
-    };
-    plan.jump(0x44fbb0, "f30f1048080fb64201", scaled_distance(0x44fbb9, "0fb64201"));
-    plan.jump(0x4aa152, "f30f104808", scaled_distance(0x4aa157, ""));
 }
 } // namespace xmn::game

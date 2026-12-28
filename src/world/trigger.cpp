@@ -1,4 +1,5 @@
 #include "world/spline_camera.h"
+#include "zge/paths.h"
 #include "world/level_things.h"
 #include "world/trigger.h"
 #include "world/aiming.h"
@@ -22,8 +23,8 @@ void* as_hero(void* who) { return cast<void>(who, old::kCharacterType); }
 uint32_t name_of(const void* who) { return static_cast<const AIEntity*>(who)->name; }
 uint32_t type_of(void* who) { return port::virtual_call<uint32_t>(who, 10); }
 void* find(uint32_t name, uint32_t type) { return find_object(name, type); }
-uint32_t number(Trigger* t, uint32_t at) { return old::number_property(Trigger::properties(t), Numbers, at); }
-uint32_t own_number(Trigger* t, uint32_t at) { return old::number_property(t->call<addr>(Trigger::OtherProperties), Numbers, at); }
+uint32_t number(Trigger* t, uint32_t at) { return zge::whole_property(Trigger::properties(t), Numbers, at); }
+uint32_t own_number(Trigger* t, uint32_t at) { return zge::whole_property(t->call<addr>(Trigger::OtherProperties), Numbers, at); }
 addr new_effect(uint32_t name) {
     const addr definition = name ? old::find_effect(name) : 0;
     if (!definition) return 0;
@@ -135,10 +136,10 @@ Trigger* Trigger::construct(Trigger* t, const char* name, const void* source) {
     old::construct_sound_slot(guest::to_guest(t->sound_slot));
     std::memset(t->zone, 0, sizeof(Trigger) - offsetof(Trigger, zone));
     const addr from = properties(t);
-    const auto bit = [&](uint32_t n) { return uint32_t(old::flag_property(from, Bits, n)); };
-    t->is_visible = old::byte_property(from, Bytes, 0);
-    t->is_box = old::byte_property(from, Bytes, 1);
-    t->leave_order = old::byte_property(from, Bytes, 2);
+    const auto bit = [&](uint32_t n) { return uint32_t(zge::has_property(from, Bits, n)); };
+    t->is_visible = zge::flag_property(from, Bytes, 0);
+    t->is_box = zge::flag_property(from, Bytes, 1);
+    t->leave_order = zge::flag_property(from, Bytes, 2);
     t->only_once = bit(0x62);
     t->resets_itself = bit(0x61);
     t->sees_heroes = bit(0x63);
@@ -349,7 +350,7 @@ void Trigger::step(Trigger* t, float dt) {
         t->entering.remove(0);
     }
     t->was_switched = 0;
-    const float patience = old::float_property(properties(t), Floats, 0x10);
+    const float patience = zge::number_property(properties(t), Floats, 0x10);
     for (int32_t i = 0; i < t->leaving.count;) {
         t->leaving[i].time = dt + x87(t->leaving[i].time);
         if (!(t->leaving[i].time > patience)) { ++i; continue; }
@@ -401,8 +402,8 @@ void SplineTrigger::enters(SplineTrigger* t, void* who) {
         port::Temporary<Name> name;
         const addr from = t->call<addr>(OtherProperties);
         const auto path = [&](uint32_t at) {
-            old::text_property(from, Texts, at, name->text);
-            return guest::to_guest(old::find_path(name_hash(0, name->text)));
+            zge::text_property(from, Texts, at, name->text);
+            return guest::to_guest(zge::find_path(name_hash(0, name->text)));
         };
         t->path = path(0x20);
         if (t->path) t->look_path = path(0x40);
@@ -414,7 +415,7 @@ void SplineTrigger::enters(SplineTrigger* t, void* who) {
 namespace {
 bool door_minds(DoorTrigger* t, void* who, bool leaves) {
     const addr from = t->call<addr>(Trigger::OtherProperties);
-    const uint8_t kind = old::byte_property(from, Bytes, 0x24);
+    const uint8_t kind = zge::flag_property(from, Bytes, 0x24);
     const uint32_t name = own_number(t, 0x30), item = own_number(t, 0x34);
     const auto has_name = [&](const void* e) { return !name || name_of(e) == name; };
     switch (kind) {
@@ -486,7 +487,7 @@ void forget_absent(const Trigger* t, Victims& v) {
     }
 }
 template <class F> void repeat(Trigger* t, Victims& v, F act) {
-    const float pause = old::float_property(Trigger::properties(t), Floats, 0x38);
+    const float pause = zge::number_property(Trigger::properties(t), Floats, 0x38);
     if (!(pause > 0)) return;
     for (int32_t i = 0; i < v.list.count; ++i) {
         void* const who = find(v.list[i].name, v.list[i].type);
@@ -533,12 +534,12 @@ void HurtTrigger::hurt(HurtTrigger* t, void* who) {
     AIEntity* const enemy = as_enemy(who);
     void* const target = cast<void>(who, old::kDamageableType);
     const addr from = properties(t);
-    const auto value = [&](uint32_t at) { return old::float_property(from, Floats, at); };
+    const auto value = [&](uint32_t at) { return zge::number_property(from, Floats, at); };
     const float amount = value(hero ? 0x28 : 0x2c);
     if (!(amount > 0)) return;
     port::Temporary<Damage> damage;
     damage->amount = amount;
-    damage->type = old::byte_property(from, Bytes, 0x24);
+    damage->type = zge::flag_property(from, Bytes, 0x24);
     damage->from = {guest::to_guest(who)};
     damage->numbers_04[0] = std::bit_cast<uint32_t>(value(0x20));
     damage->numbers_04[1] = std::bit_cast<uint32_t>(value(0x30));
@@ -557,7 +558,7 @@ void HurtTrigger::hurt(HurtTrigger* t, void* who) {
         damage->push = guest::to_guest(&*push);
     }
     const int was_hurt = port::virtual_call<int>(target, 0, &*damage, 0);
-    const uint32_t effect = old::number_property(from, Numbers, 0x3c);
+    const uint32_t effect = zge::whole_property(from, Numbers, 0x3c);
     if (effect && !t->is_ending && was_hurt) show_on(t, effect, who);
 }
 Impact* construct_impact(Impact* i) {
@@ -574,8 +575,8 @@ TeleportTrigger* TeleportTrigger::construct(TeleportTrigger* t, const char* name
     t->victims = {0, {{}, 0, 0x80000000}};
     const addr from = properties(t);
     for (int i = 0; i < kPlaces; ++i) {
-        const uint32_t place = old::number_property(from, Numbers, old::teleport_places(i));
-        t->places[i] = {place ? guest::to_guest(old::place_of_name(kPlaceType, place)) : 0};
+        const uint32_t place = zge::whole_property(from, Numbers, old::teleport_places(i));
+        t->places[i] = {place ? guest::to_guest(zge::place_of_name(kPlaceType, place)) : 0};
     }
     return t;
 }
@@ -615,7 +616,7 @@ void TeleportTrigger::teleport(TeleportTrigger* t, void* who) {
     enum : uint32_t { MovesHeroes = 0x66, MovesEnemies };
     const addr from = properties(t);
     if (is_seen_enemy(t, who)) {
-        if (!old::flag_property(from, Bits, MovesEnemies)) return;
+        if (!zge::has_property(from, Bits, MovesEnemies)) return;
         Vec* const place = free_place(t, 1);
         if (!place) return;
         AIEntity* const enemy = as_enemy(who);
@@ -624,7 +625,7 @@ void TeleportTrigger::teleport(TeleportTrigger* t, void* who) {
         enemy->call<int>(4, place + 1);
         show(t, who);
     } else if (is_seen_hero(t, who)) {
-        if (!old::flag_property(from, Bits, MovesHeroes)) return;
+        if (!zge::has_property(from, Bits, MovesHeroes)) return;
         Vec* const place = free_place(t, 0);
         if (!place) return;
         void* const hero = as_hero(who);

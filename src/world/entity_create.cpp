@@ -207,8 +207,8 @@ void create_sounds(AIEntity* e) {
     speak(e, name_hash(0, "Action_Spawn"), 0, 0);
 }
 void find_home(AIEntity* e, uint32_t name) {
-    if (const Vec* const p = name ? original::place_of_name(0xea778d4, name) : nullptr) {
-        e->home_place.x = p->x, e->home_place.y = p->y, e->home_place.z = p->z;
+    if (const zge::ScenePoint* const p = name ? zge::place_of_name(0xea778d4, name) : nullptr) {
+        e->home_place.x = p->place.x, e->home_place.y = p->place.y, e->home_place.z = p->place.z;
     } else e->home_place = {};
 }
 void clear_velocities(AIEntity* e) {

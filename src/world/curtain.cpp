@@ -190,7 +190,7 @@ int Curtain::hurt(addr inner, const Damage*, HealthPools::Result*) {
         }
         old::play_death_sound(sounds, part, voice_place(c, c->voice_bone), 0);
     }
-    const uint32_t name = old::number_property(from, 4, kEffects[c->hits]);
+    const uint32_t name = zge::whole_property(from, 4, kEffects[c->hits]);
     ++c->hits;
     const addr definition = name ? old::find_effect(name) : 0;
     if (!definition) return 1;

@@ -1,6 +1,7 @@
 #include "zge/emitter.h"
 #include "zge/graphic_object.h"
 #include "zge/entity.h"
+#include "zge/libraries.h"
 #include "zge/bodies.h"
 #include "zge/light.h"
 #include "zge/animation_player.h"
@@ -77,7 +78,7 @@ void Entity::destroy() {
         target = 0;
     }
     if (SceneObject* const o = scene_object.get()) {
-        if (o->target) original::forget_target(0, 1, o, 0);
+        if (o->target) forget_loaded(nullptr, LoadedObject::ModelObject, guest::to_guest(o), 0);
         take_out(o);
         visit_children(o, {original::kRemoveSceneObject}, nullptr);
         zge::destroy(o);
@@ -100,7 +101,7 @@ int remove_scene_object(SceneObject* o, void*) {
         return 1;
     }
     if (o->target) {
-        original::forget_target(0, 1, o, 0);
+        forget_loaded(nullptr, LoadedObject::ModelObject, guest::to_guest(o), 0);
         visit_children(o, {original::kRemoveSceneObject}, nullptr);
     }
     take_out(o);

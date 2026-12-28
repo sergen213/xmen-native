@@ -19,7 +19,7 @@ constexpr port::Binding kZoneFiles[] = {
     function<&read_zone>(0x477260, "zge::read_zone"),
     function<&start_zones>(0x4776e0, "zge::start_zones"),
     function<&remove_zones>(0x477760, "zge::remove_zones"),
-    function<&find_neighbours>(0x477980, "zge::find_neighbours"),
+    function<&find_unseen_zones>(0x477980, "zge::find_unseen_zones"),
 };
 constexpr port::Binding kObjectLights[] = {
     registers<&create_lights, At::None, At::Esi>(0x475520, "zge::create_lights"),

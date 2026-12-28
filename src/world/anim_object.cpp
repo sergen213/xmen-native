@@ -39,8 +39,8 @@ AnimObject* begin(AnimObject* o) {
     const addr properties = guest::to_guest(o->entity()->unknown_12());
     zge::GraphicObject* const object = o->entity()->object();
     if (!properties || !object) return o;
-    uint32_t layers = old::flag_property(properties, 1, 1) ? 1 : 0;
-    if (old::flag_property(properties, 1, 2)) layers |= 2;
+    uint32_t layers = zge::has_property(properties, 1, 1) ? 1 : 0;
+    if (zge::has_property(properties, 1, 2)) layers |= 2;
     old::set_layers(object, layers);
     return o;
 }

@@ -1,5 +1,6 @@
 // Tasks that walk: over the navigation mesh to a place, and along paths of the level.
 #include "world/aiming.h"
+#include "world/paths.h"
 #include "world/sights.h"
 #include "world/actions.h"
 
@@ -7,23 +8,17 @@ namespace xmn::world {
 using zge::name_hash;
 namespace {
 constexpr float kStep = 0.25f;                             // of the test whether a straight way is free
-bool may_walk(const Vec& from, const Vec& way, float length) {
-    Local<Vec> start, direction;
-    *start = from;
-    *direction = way;
-    return original::is_way_free(&*start, &*direction, length, kStep) != 0;
-}
-Vec closest_point(addr nav_node, const Vec& from) {
-    Local<Vec> to, near;
-    *near = from;
-    original::closest_point(nav_node, &*to, &*near);
-    return *to;
+bool may_walk(const Vec& from, const Vec& way, float length) { return is_way_free(&from, &way, length, kStep) != 0; }
+Vec closest_in_node(addr nav_node, const Vec& from) {
+    Vec to;
+    closest_point(guest::ptr<zge::NavPoint>(nav_node), &to, &from);
+    return to;
 }
 const Vec& middle_of_node(addr nav_node) { return guest::ref<Vec>(nav_node); }
 bool is_node_at(const Vec& place) {
     Local<Vec> p;
     *p = place;
-    return original::find_nav_node(0, &*p, nullptr, 1) != 0;
+    return find_nav_node(0, &*p, nullptr, 1) != 0;
 }
 Vec moved_apart(addr nav_node, const Vec& place, addr start_node) {
     Local<Vec> p;
@@ -146,7 +141,7 @@ int WalkAction::end(WalkAction*, AIEntity* entity) {
 // ---- MoveToPoint: searches a way and walks it, one part after the other
 void MoveToPointAction::prepare() {
     state = 0, at = 0, has_from = has_to = 0;
-    way = {0, 0, guest::to_guest(&way_nodes), 32, original::kWayCost, original::kWayCost, -1};
+    way = {0, 0, guest::to_guest(&way_nodes), 32, {original::kWayCost}, {original::kWayCost}, -1};
     for (addr& n : way_nodes) n = 0;
     animation = wait_animation = waits = 0;
     turn = 0;
@@ -157,24 +152,24 @@ void MoveToPointAction::prepare() {
 }
 void MoveToPointAction::set_from(MoveToPointAction* self, const Vec* place) {
     copy_xyz(self->from, *place);
-    if (self->way.count == -2) original::stop_way_search(&self->way);
+    if (self->way.count == -2) stop_way_search(&self->way);
     struct Pair { addr first, second; };
     port::Temporary<Pair> nodes;
-    if (original::find_nav_node(0, place, &nodes->first, 0x10)) { // between two of them: the one nearer to the end
+    if (find_nav_node(0, place, &nodes->first, 0x10)) { // between two of them: the one nearer to the end
         const Vec &a = middle_of_node(nodes->first), &b = middle_of_node(nodes->second), &to = self->to;
         const x87 from_a = squared_zyx(a.x - x87(to.x), a.y - x87(to.y), a.z - x87(to.z));
         const x87 from_b = squared_zyx(b.x - x87(to.x), b.y - x87(to.y), b.z - x87(to.z));
         self->has_from = 1;
         self->way.from = !(from_b >= from_a) ? nodes->second : nodes->first; // `to` is still what the block held before, perhaps no number
     } else {
-        self->way.from = original::nearest_nav_node(place);
+        self->way.from = nearest_nav_node(place);
         self->has_from = 1;
     }
 }
 uint8_t MoveToPointAction::next_is_straight(MoveToPointAction* self, AIEntity* entity) {
     const int32_t next = self->at + 1;
     const Vec here = entity->position();
-    const Vec place = next == self->way.count ? self->to : closest_point(guest::ref<addr>(self->way.nodes + next * 4), here);
+    const Vec place = next == self->way.count ? self->to : closest_in_node(guest::ref<addr>(self->way.nodes + next * 4), here);
     if (!entity->flies() && absolute(place.y - x87(here.y)) > 1) return 0;
     const Vec way = difference(place, here);
     const float length = length_zyx(way);
@@ -183,7 +178,7 @@ uint8_t MoveToPointAction::next_is_straight(MoveToPointAction* self, AIEntity* e
 int MoveToPointAction::start(MoveToPointAction* self, AIEntity* entity, MoveTask* data) {
     self->data = to_ptr(data);
     set_from(self, &data->from);
-    self->way.to = original::nearest_nav_node(&data->to);
+    self->way.to = nearest_nav_node(&data->to);
     self->to.x = data->to.x, self->to.y = data->to.y, self->to.z = data->to.z;
     self->has_to = 1;
     if (!entity->flies()) spread_out(0, self->to, self->way.from);
@@ -195,7 +190,7 @@ int MoveToPointAction::start(MoveToPointAction* self, AIEntity* entity, MoveTask
     entity->flags_50c |= AIEntity::FollowsWay;
     self->follows_way = 1;
     if (entity->flies()) entity->flags_50c |= AIEntity::FollowsSpline;
-    if (self->way.count != -2) original::search_way(&self->way, 5000);
+    if (self->way.count != -2) search_way(&self->way, 5000);
     self->state = Starts;
     return 1;
 }
@@ -207,7 +202,7 @@ int cut_corner(const Vec* here, const Vec* node, const Vec* next, Vec* to) {
     const x87 middle_to_next = root(squared_zyx(back.x, back.y, back.z));
     uint32_t& kind = original::corner_kind();              // for developers
     if (middle_to_next < next_to_here) {
-        original::closest_point(guest::to_guest(node), to, here);
+        closest_point(guest::ptr<zge::NavPoint>(guest::to_guest(node)), to, here);
         if (here->x == to->x && here->z == to->z) {
             copy_place(*to, middle);
             kind = 1;
@@ -316,19 +311,19 @@ int MoveToPointAction::update(MoveToPointAction* self, AIEntity* entity, float) 
         original::corner_kind() = found = 99;
         Local<Vec> place;
         if (self->at == self->way.count) *place = apart(0, self->to);
-        else if (self->at != -1) *place = apart(node(self->at), closest_point(node(self->at), here));
+        else if (self->at != -1) *place = apart(node(self->at), closest_in_node(node(self->at), here));
         else if (!is_node_at(here)) {
             ++self->at;
             if (self->way.count) {
-                *place = apart(node(0), closest_point(node(0), here));
+                *place = apart(node(0), closest_in_node(node(0), here));
                 found = 1;
             } else {
-                *place = apart(self->way.to, closest_point(self->way.to, self->to));
+                *place = apart(self->way.to, closest_in_node(self->way.to, self->to));
                 found = 2;
             }
         } else if (!self->way.count) {
             ++self->at;
-            *place = apart(self->way.from, closest_point(self->way.from, self->to));
+            *place = apart(self->way.from, closest_in_node(self->way.from, self->to));
             found = 3;
         } else {
             Local<Vec> next, from;
@@ -379,7 +374,7 @@ int MoveToPointAction::update(MoveToPointAction* self, AIEntity* entity, float) 
                 normalize(ahead);
                 ahead = scaled(ahead, 1.5f);
             }
-            place = apart(node(self->at), closest_point(node(self->at), sum(ahead, here)));
+            place = apart(node(self->at), closest_in_node(node(self->at), sum(ahead, here)));
         }
         if (!arrived(difference(self->to, here))) {
             walk_to(self, entity, tasks, place);
@@ -394,7 +389,7 @@ int MoveToPointAction::update(MoveToPointAction* self, AIEntity* entity, float) 
 }
 int MoveToPointAction::end(MoveToPointAction* self, AIEntity* entity) {
     entity->flags_50c &= ~AIEntity::Moves;
-    if (self->way.count == -2) original::stop_way_search(&self->way);
+    if (self->way.count == -2) stop_way_search(&self->way);
     if (self->follows_way) entity->flags_50c &= ~AIEntity::FollowsWay;
     entity->flags_50c &= ~AIEntity::FollowsSpline;
     entity->tasks->clear_movers();
@@ -449,9 +444,9 @@ int PatrolAction::start(PatrolAction* self, AIEntity* entity, PlayTask* data) {
     self->at = 0;
     self->forward = 1;
     self->pause = 2;
-    self->path = guest::to_guest(original::find_path(std::bit_cast<uint32_t>(data->duration)));
-    if (self->path) self->loops = original::path_flags(self->path) & 1;
-    if (self->path) self->segment = original::nearest_segment(self->path, &entity->position());
+    self->path = guest::to_guest(zge::find_path(std::bit_cast<uint32_t>(data->duration)));
+    if (self->path) self->loops = zge::flags_of_path(path_at(self->path)) & 1;
+    if (self->path) self->segment = nearest_segment(path_at(self->path), &entity->position());
     if (void* const animation = patrol_animation(self, entity)) entity->play(animation, 0.15f, 0x11);
     const addr model = entity->model();                    // not all of them in step
     const x87 length = original::playing_length(model);
@@ -476,7 +471,7 @@ int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
     Local<Vec> here;
     *here = entity->position();
     const float t = follow_path(self->path, &*here, &self->segment, reinterpret_cast<Vec*>(self->last_path_place), 10);
-    const Vec way = difference(*original::last_path_place(self->path, t), *here);
+    const Vec way = difference(path_place(self->path, t), *here);
     const bool near = squared_zyx(way.x, way.y, way.z) <= 1;
     if (!self->on_path && near) {
         self->on_path = 1;
@@ -492,7 +487,7 @@ int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
                 if (to < 0) to = self->at_before + x87(0.100000001f);
             }
         }
-        Vec direction = difference(*original::last_path_place(self->path, to), *here);
+        Vec direction = difference(path_place(self->path, to), *here);
         across(&direction, &entity->up, &direction);
         look_along(entity, direction);
         return 0;
@@ -515,7 +510,7 @@ int PatrolAction::update(PatrolAction* self, AIEntity* entity, float dt) {
         if (t <= 0.00999999978f && self->pause <= 0) self->forward = !self->forward, self->pause = 2;
         if (t >= 0.99000001f && self->pause <= 0) self->forward = !self->forward, self->pause = 2;
     }
-    Vec* const direction = original::path_direction(self->path, self->at);
+    Vec* const direction = &path_direction(self->path, self->at);
     if (!self->forward) original::rotate_about_y(direction, direction, -0x8000);
     look_along(entity, *direction);
     return 0;

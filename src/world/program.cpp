@@ -1,3 +1,4 @@
+#include "zge/loading_picture.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
 #include "world/engine_hooks.h"
@@ -133,7 +134,7 @@ int step_first_picture(float dt) {
     if (!(now > kSeconds)) return 1;
     if (old::loading_picture_shown()) {
         old::set_loading_picture_shown(0);
-        old::hide_first_picture();
+        zge::end_loading_picture();
     }
     if (old::level_kind()) {
         old::hero_kind() = hero_of_spawn(old::hero_kind());

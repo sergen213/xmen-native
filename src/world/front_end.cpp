@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "world/front_end.h"
 #include "world/cut_scene.h"
 #include "world/level.h"
@@ -51,9 +53,9 @@ void FrontEnd::open_level(FrontEnd* f) {
     constexpr uint32_t kMenuLevel = 0x20;
     if (!f->has_level) return;
     old::start_physics();
-    f->pictures = old::create_picture_set();
-    f->pictures_of_level = old::add_picture_file(f->pictures, text::kFes);
-    old::finish_picture_set(f->pictures);
+    f->pictures = guest::to_guest(zge::create_picture_set());
+    f->pictures_of_level = guest::to_guest(zge::add_picture_file(guest::ptr<zge::PictureSet>(f->pictures), text::kFes));
+    zge::finish_picture_set(guest::ptr<zge::PictureSet>(f->pictures));
     old::create_physics(old::kChooseCollisions);
     const char* const directory = LevelNames::directory(old::level_names(), kMenuLevel);
     struct Path { char text[0x80]; };
@@ -75,7 +77,7 @@ void FrontEnd::close_level(FrontEnd* f) {
         old::delete_effect_directors();
         old::forget_physics_of_menu();
     }
-    old::close_picture_set(old::picture_set_of_menu());
+    zge::close_picture_set(zge::picture_set());
     if (f->has_level) {
         old::destroy_physics();
         old::end_physics();

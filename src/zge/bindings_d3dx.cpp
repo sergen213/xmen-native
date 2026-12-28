@@ -44,5 +44,5 @@ constexpr port::Binding kLibrary[] = {
     method<&prepare_font>(0x486040, "zge::BitmapFont::prepare"),
 };
 }
-std::vector<std::span<const port::Binding>> library_bindings() { return {kLibrary}; }
+std::vector<std::span<const port::Binding>> d3dx_bindings() { return {kLibrary}; }
 } // namespace xmn::zge

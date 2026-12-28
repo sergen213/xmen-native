@@ -12,7 +12,7 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr addr kGeometryRead = 0x49cf14c, kPictures = 0x4a453f8, kPictureCount = 0x4aaf4c4, kStripBytes = 0x4a47488, kWaiting = 0x49cf150, kGeometryPool = 0x4a453ec;
+constexpr addr kGeometryRead = 0x49cf14c, kPictures = 0x4a453f8, kPictureCount = 0x4aaf4c4, kWaiting = 0x49cf150, kGeometryPool = 0x4a453ec;
 constexpr uint32_t kMostPictures = 32;
 Mesh* mesh(const GeometryReading* r) { return r->mesh.get(); }
 void* temporary(uint32_t bytes) { return bytes ? engine_heap().allocate_high(16, bytes) : nullptr; }

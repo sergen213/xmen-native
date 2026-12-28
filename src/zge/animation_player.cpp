@@ -1,5 +1,6 @@
 #include "zge/animation_player.h"
 #include "zge/model.h"
+#include "zge/node_looks.h"
 #include "zge/original.h"
 #include "zge/random.h"
 #include "zge/text.h"
@@ -45,6 +46,13 @@ AnimationLayer* add_layer(AnimatedObject* a) {
     push_back(&a->layers, l);
     return l;
 }
+GraphicObject* seen_part(const SceneObject* o) {        // of a model
+    if (o->kind() != SceneObject::Model || !o->target) return nullptr;
+    return static_cast<const ModelInstance*>(o->target.get())->root();
+}
+constexpr StepDone kDone{original::kStepDone};
+} // namespace
+
 void drop_requests(AnimatedObject* a, const AnimationLayer* l) {
     each<AnimationRequest>(a->requests, [&](AnimationRequest* r) {
         if (r->pose.value != l->pose.value) return;
@@ -57,12 +65,6 @@ void drop_overlays(AnimatedObject* a) {
     each<AnimationOverlay>(a->overlays, [](AnimationOverlay* o) { give_to(original::kOverlayPool, o); });
     a->overlays = {};
 }
-GraphicObject* seen_part(const SceneObject* o) {        // of a model
-    if (o->kind() != SceneObject::Model || !o->target) return nullptr;
-    return static_cast<const ModelInstance*>(o->target.get())->root();
-}
-constexpr StepDone kDone{original::kStepDone};
-} // namespace
 
 Tree& animated_objects() { return ref<Tree>(original::kAnimatedObjects); }
 AnimatedObject* find_animated(SceneObject* o) { return find<AnimatedObject>(animated_objects(), guest::to_guest(o)); }
@@ -71,7 +73,7 @@ int play(SceneObject* o, uint32_t pose, Animation* animation, float blend, uint3
     AnimatedObject* a = find_animated(o);
     if ((ref<uint8_t>(original::kNeverBlend) & PlayWhenSeen) && !(flags & PlayAlways)) flags |= PlayWhenSeen;
     if (flags & PlayWhenSeen) {
-        if (GraphicObject* const part = seen_part(o); part && original::can_be_seen(part)) {
+        if (GraphicObject* const part = seen_part(o); part && is_unseen(part)) {
             stop_animations(o);
             a = nullptr;
         }
@@ -173,7 +175,7 @@ int update(AnimatedObject* a, float seconds) {
     if (a->still) return 1;
     SceneObject* const o = a->object();
     if (!a->always) {
-        if (GraphicObject* const part = seen_part(o); part && original::can_be_seen(part)) {
+        if (GraphicObject* const part = seen_part(o); part && is_unseen(part)) {
             float sum = 0;                              // new animations still show their first picture
             for (const AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) sum = l->time + sum;
             if (!(1e-5f > __builtin_fabsf(sum))) return 1;
