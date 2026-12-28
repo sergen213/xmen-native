@@ -20,7 +20,7 @@ constexpr addr kReadZgdf = 0x4b65b0, kReadZgdh = 0x4b65d0, kReadZgdi = 0x4b66c0,
 constexpr uint32_t tag(const char (&t)[5]) { return uint32_t(t[0]) | uint32_t(t[1]) << 8 | uint32_t(t[2]) << 16 | uint32_t(t[3]) << 24; }
 } // namespace
 
-int start_zgd_chunks() {
+int start_clumps() {
     ref<uint32_t>(kStarted) = 1;
     add_chunk_handler(tag("ZGDF"), kReadZgdf);
     add_chunk_handler(tag("ZGDH"), kReadZgdh);
@@ -42,7 +42,7 @@ int start_zgd_chunks() {
     return 1;
 }
 
-int end_zgd_chunks() {
+int end_clumps() {
     if (!ref<uint32_t>(kStarted)) return 1;
     for (const addr pool : {kItems, kBoxes, kEmitterItems, kObjectItems}) destroy(ref<Ptr<Pool>>(pool).get());
     destroy(ref<Ptr<PointerArray>>(kList).get());

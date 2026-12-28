@@ -11,6 +11,7 @@
 #include "zge/paths.h"
 #include "zge/model.h"
 #include "zge/original.h"
+#include "zge/zgd_chunks.h"
 #include "zge/properties.h"
 #include "zge/scene.h"
 #include "zge/text.h"
@@ -171,13 +172,13 @@ int start_libraries(const char* file) {
     add_chunk_handler(chunk_id("SDST"), original::kReadSceneTexts);
     ref<uint32_t>(original::kLastSceneNames) = ~0u;
     if (!start_paths()) return 0;
-    return original::start_clumps() != 0;
+    return start_clumps() != 0;
 }
 int end_libraries() {
     if (!started()) return 1;
     if (open_sets() && !close_picture_set(&the_set())) return 0;
     release_loaded(1);
-    if (!original::end_clumps() || !end_scene_points() || !end_navigation() || !forget_paths()) return 0;
+    if (!end_clumps() || !end_scene_points() || !end_navigation() || !forget_paths()) return 0;
     destroy(loaded_pool().get());
     destroy(entry_pool().get());
     started() = 0;
