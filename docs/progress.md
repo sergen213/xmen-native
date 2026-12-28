@@ -1,6 +1,6 @@
 # Progress
 
-State of 25 December 2026. **The original `Xmen.exe` still runs**; the rewrite as native source has begun
+State of 28 December 2026. **The original `Xmen.exe` still runs**; about three quarters of the code in use are rewritten
 ([port-status.md](port-status.md)).
 
 PASS: done and checked as described. PARTIAL: part of it. NOT TESTED: exists, nobody has checked it. OPEN: not finished.
@@ -14,7 +14,7 @@ All hardware results are from one computer: GTX 1080 Ti, driver 580.196.11, shar
 | Same behaviour as the original | PASS for the first mission of each character | Player, camera, health and all objects bit-equal to Wine for 2999 steps; [parity.md](parity.md) |
 | Picture, Classic | PASS there | At most 0.13 % of pixels differ by more than 16/255 in those runs, on software OpenGL |
 | Speed of the game at any picture rate | PASS | 30.23 to 30.30 steps per second at 30, 60, 90, 120, 144, 165 and 240 pictures per second and without a limit (681 per second over 40 s) |
-| Films | PARTIAL | They play; one compared picture was probably one film picture early or late |
+| Films | PARTIAL | Decoders of our own: all 43 decode; pictures differ by 0.12 of 255 on average, 8 at most; the sound of the intro equals an independent decoder. Never seen or heard on a real device |
 | Random input without a crash | PASS | 42 runs of 1200 inputs, all levels and the menu; without pictures and films |
 | Sound | PARTIAL | Loudness of one mission within 0.1 dB of the original, intro film within 1.1 dB; never judged by ear on a real device |
 | Menus, new profile, saving | PASS | Bit-equal run from the menu into the first mission |
@@ -52,6 +52,6 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 | Tests | PASS | 420 of 422 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. The rewrite as native source: [port-status.md](port-status.md). It has begun; the original still runs.
+1. The rewrite as native source: [port-status.md](port-status.md). The original still runs.
 2. Jolt Physics in place of Havok: [physics.md](physics.md).
 3. Paused: missions 25 to 28 (25 is half scripted), and longer runs with the user's graphics settings on the card (97 seconds on 26 December 2026: PASS).
