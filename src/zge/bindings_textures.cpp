@@ -29,7 +29,7 @@ constexpr port::Binding kTextures[] = {
     function<&create_texture>(0x480450, "zge::create_texture"),
     function<&fill_texture>(0x4804e0, "zge::fill_texture"),
     function<&start_texture_files>(0x480530, "zge::start_texture_files"),
-    registers<&release_picture, At::None, At::Esi>(0x4805a0, "zge::release_picture"),
+    registers<&release_card_picture, At::None, At::Esi>(0x4805a0, "zge::release_card_picture"),
     registers<&forget_bound_texture, At::None, At::Edx>(0x480a70, "zge::forget_bound_texture"),
     registers<&make_card_picture, At::Eax, At::Ecx, At::Eax, At::Stack>(0x480ac0, "zge::make_card_picture"),
     registers<&fill_surface, At::None, At::Eax, At::Stack>(0x480c00, "zge::fill_surface"),

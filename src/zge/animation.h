@@ -180,6 +180,7 @@ int keep_loaded(Animation*, Ptr<Animation>* to);           // for a hook: one mo
 void destroy(Animation*);
 struct ChunkReader;
 Animation* load(ChunkReader*);                          // the chunk "ANIM"; 0 if the reader cannot enter it
+void release_work_animation(Animation*);                  // gives the tracks of the one being read back to their pools
 int start_animations();                                 // always 1
 void end_loading();                                     // the pools of the loader go
 struct BonePairs { uint32_t name, count; Ptr<uint32_t[2]> pairs; uint32_t bytes; };
