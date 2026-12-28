@@ -281,6 +281,14 @@ inline constexpr addr kPathTree = 0x49ce210, kPathSlots = 0x49ce220, kPathPlace 
 inline constexpr addr kLoadPath = 0x439b60, kDeletePath = 0x43a100;                 // reader of the chunk, visitor of the tree
 // the length of a Bezier curve, halved until each half is nearly straight (effects::curve_length, not in this branch)
 inline x87 curve_length(const Vector* four, float precision) { return port::Original<x87(const Vector*, float)>{"xmen", 0x44c0f0, port::Convention::Cdecl}(four, precision); }
+// ---- cloth (cloth*.cpp) ----
+inline constexpr addr kClothPool = 0x49cd8f8, kClothDescription = 0x4aaf44c, kClothReadersRegistered = 0x4aaf450; // kClothDescription: the one that is read
+inline constexpr addr kClothInStep = 0x49cd8f4, kClothSeconds = 0x49cd8f0, kClothPasses = 0x85ce04; // of the step; kClothPasses: 4
+inline constexpr addr kReadClothDescription = 0x42bdd0, kReadClothHeader = 0x42b180, kReadClothPoint = 0x42b240, kReadClothBone = 0x42b5d0, kReadClothConstraint = 0x42b720;
+inline constexpr addr kReadClothHull = 0x42b9d0, kReadClothBlock = 0x42bd60, kReadClothExemptions = 0x42bc70, kDeleteClothDescription = 0x427390;
+// ---- fast paths (fast_paths.cpp) ----
+inline constexpr addr kFastPathsRead = 0x49cd8fc, kFastPathPointsRead = 0x49cd900, kFastPathRoom = 0x49cd904, kFastPaths = 0x49cd908, kFastPathPoints = 0x49cd90c;
+inline constexpr addr kReadFastPathHeader = 0x42cba0, kReadFastPath = 0x42cd00, kReadFastPathValues = 0x42cfb0;
 // ---- effect orders and holders ----
 inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
 inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }

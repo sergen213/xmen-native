@@ -1,5 +1,6 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
 #include "zge/director.h"
+#include "zge/fast_paths.h"
 #include "zge/paths.h"
 #include "zge/libraries.h"
 #include "world/level_objects.h"
@@ -205,7 +206,7 @@ void end_level() {
     shared_target_list();
     destroy_shared_targets();
     zge::forget_paths();
-    old::forget_effect_places();
+    zge::forget_fast_paths();
     step();
     if (Level* const level = guest::ptr<Level>(game->level)) {
         Level::close(level);

@@ -33,6 +33,7 @@ std::vector<std::span<const port::Binding>> property_bindings();
 std::vector<std::span<const port::Binding>> path_bindings();
 std::vector<std::span<const port::Binding>> token_bindings();
 std::vector<std::span<const port::Binding>> octree_bindings();
+std::vector<std::span<const port::Binding>> cloth_bindings();
 std::vector<std::span<const port::Binding>> library_bindings();
 std::vector<std::span<const port::Binding>> loading_bindings();
 std::vector<std::span<const port::Binding>> d3dx_bindings();

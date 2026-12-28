@@ -32,5 +32,4 @@ uint32_t read_thread(uint32_t);
 uint32_t delete_thread(uint32_t);
 uint32_t format_thread(uint32_t);
 
-void set_save_folder(const char* folder, const char* name); // 0x62ef70
 } // namespace xmn::menus::save_library

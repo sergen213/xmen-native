@@ -2,6 +2,7 @@
 // What the physics move and what the player can break: crates, barrels, walls, glass; also curtains.
 #include "world/anim_object.h"
 #include "world/health_pools.h"
+#include "zge/cloth.h"
 
 namespace xmn::world {
 struct BodyTouch { addr first, second; uint32_t unknown_08; addr other; uint32_t surface, unknown_14; float strength; uint32_t is_wanted; }; // two bodies touch; first and second: their "collidables"
@@ -132,24 +133,10 @@ struct ForceArea {
 };
 static_assert(sizeof(ForceArea) == 0xe0 && offsetof(ForceArea, force) == 0xc0);
 
-struct ClothPoint {
-    uint8_t unknown_00[0x10];
-    uint32_t is_fixed;
-    float radius, mass;
-    uint32_t unknown_1c;
-    Vec place;                                             // 20
-    uint32_t unknown_30[4];
-    Vec velocity;                                          // 40
-    uint8_t unknown_50[0xbc - 0x50];
-    addr body;
-    Ptr<ClothPoint> next;
-};
-static_assert(offsetof(ClothPoint, body) == 0xbc);
-struct ClothFigure { uint32_t unknown_00[2]; Ptr<ClothPoint> points; };
 struct Curtain : AnimObject {                              // xmenCloth: a cloth with a body for each point
     addr damage_interface, sounds, sounds_of_damage;
     uint32_t moves, was_moved, has_bodies;
-    Ptr<ClothFigure> figure;
+    Ptr<zge::Cloth> figure;
     float lowest;                                          // height of its fixed points
     uint32_t hits;
     addr effect;

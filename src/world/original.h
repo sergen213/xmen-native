@@ -61,7 +61,6 @@ struct Emitter;
 struct StepTimer;
 struct StepLog;
 struct Globals;
-struct ClothFigure;
 struct AttackInfo;
 struct ReactionSet;
 
@@ -977,12 +976,6 @@ inline constexpr auto follow_figure = method<void(addr body_owner)>(0x457240);
 inline zge::List& step_timers() { return guest::ref<zge::List>(0x8ca85c); }
 inline Ptr<StepTimer>& next_step_timer() { return guest::ref<Ptr<StepTimer>>(0x8ca858); }
 inline constexpr auto let_move = plain<int(addr model)>(0x402840);
-inline constexpr auto create_cloth = plain<ClothFigure*(void* figure, addr description)>(0x42c530);
-inline constexpr auto prepare_cloth = plain<void(ClothFigure*)>(0x42b0c0);
-inline constexpr auto settle_cloth = plain<void(ClothFigure*)>(0x42af90);
-inline constexpr auto set_cloth_time = plain<void(ClothFigure*, float)>(0x42cb90);
-inline constexpr auto simulate_cloth = plain<void(ClothFigure*, float seconds, uint32_t, uint32_t)>(0x42a5c0);
-inline constexpr auto destroy_cloth = plain<void(ClothFigure*)>(0x429260);
 inline constexpr auto create_curtain_bodies = method<void(void* curtain)>(0x4f58f0);
 inline constexpr auto play_moving_sound = method<void(float* time, addr sounds, const Vec* where, uint32_t, float speed, uint32_t)>(0x606ec0);
 inline Ptr<zge::Pool>& emitter_pool() { return guest::ref<Ptr<zge::Pool>>(0x8ca940); }
@@ -1108,7 +1101,6 @@ inline void set_registry_of_gui(addr registry, addr hub) { guest::ref<addr>(0x4a
 inline constexpr auto remove_all_animations = plain<void()>(0x401530), close_animation_libraries = plain<void()>(0x4014b0);
 inline constexpr auto delete_effect_directors = plain<void()>(0x40a560), reset_directors = plain<void()>(0x40a340);
 inline constexpr auto delete_animation_scripts = plain<void()>(0x423d60);
-inline constexpr auto forget_material_changes = plain<int()>(0x42bee0);
 inline constexpr auto end_grab_targets = plain<void()>(0x5e36a0);
 inline constexpr auto destroy_task_list = method<void(void*)>(0x442260);
 
@@ -1160,7 +1152,6 @@ inline constexpr auto apply_picture_tuning = plain<void()>(0x5a9910);
 inline constexpr auto release_file_buffer = plain<int()>(0x41f990);
 inline addr picture_of_loading() { return guest::ref<addr>(0x8bdd4c); }
 inline constexpr auto destroy_all_character_effects = plain<void()>(0x5a5170), end_all_projectiles = plain<void()>(0x4dadb0), destroy_projectile_pools = plain<void()>(0x5a02a0), destroy_projectiles = plain<void()>(0x4dafb0), destroy_target_register = plain<void()>(0x5e30b0);
-inline constexpr auto forget_effect_places = plain<int()>(0x42d0c0);
 inline constexpr auto uncover_overlay = method<void(void*)>(0x61a0f0);
 inline constexpr auto set_next_front_end = plain<void(int32_t)>(0x611ca0);
 inline void go_to_front_end() {                             // INFERENCE
@@ -1199,7 +1190,6 @@ inline constexpr addr kUpdateEffectPictures = 0x4cdde0, kCoreFile = 0x7abb20;
 inline constexpr auto update_effect_pictures = plain<void(float)>(0x420010);
 inline constexpr auto exchange_default_mode = plain<uint32_t(uint32_t)>(0x42d880);
 inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0), start_players = plain<void()>(0x4012a0), start_design_readers = plain<void()>(0x4256f0);
-inline constexpr auto read_effect_chunks = plain<int()>(0x42d070), read_material_chunks = plain<int()>(0x42be40);
 inline constexpr auto start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
 inline constexpr auto load_tuning = method<int(void* table, const char* path, uint32_t*)>(0x426d60);
 inline void* tuning_of_program() { return guest::ptr(0x8bddb0); }
@@ -1267,10 +1257,6 @@ inline bool picture_is_wide() { return guest::ref<uint32_t>(0x85cdb0) != 0; }
 inline constexpr addr kShowLoading = 0x4d79e0;
 
 // ---- cloth that hangs on a figure, made by the files of the figure
-inline constexpr auto create_figure_cloth = plain<ClothFigure*(addr model, addr asset, uint32_t name)>(0x42bfe0);
-inline constexpr auto cloth_by_name = plain<addr(addr asset, uint32_t name)>(0x42bfa0);
-inline constexpr auto place_cloth_point = plain<void(ClothFigure*, addr point)>(0x4285b0);
-inline constexpr auto set_cloth_stiffness = plain<void(ClothFigure*, float)>(0x42cb90);
 inline constexpr auto update_model = plain<void(addr model)>(0x4589d0);
 
 // ---- the way that an animation walks

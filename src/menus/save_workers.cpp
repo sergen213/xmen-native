@@ -328,8 +328,4 @@ uint32_t format_thread(uint32_t word) {
     return 0;
 }
 
-void set_save_folder(const char* folder, const char* name) {
-    std::strcpy(guest::ptr<char>(old::kSaveFolderName), folder);
-    std::strcpy(guest::ptr<char>(old::kGameName), name);
-}
 } // namespace xmn::menus::save_library
