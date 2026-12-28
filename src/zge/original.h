@@ -191,7 +191,6 @@ inline void transform_place(void* to, const void* from, const Matrix* m) { port:
 inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
-inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
 inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step
@@ -233,7 +232,6 @@ inline constexpr addr kEverywhere = 0x4aa9a24, kWithoutEverywhere = 0x85cdd0;   
 inline constexpr addr kChooseDetailMesh = 0x42f0c0;
 // Of one object for the picture: its mesh and materials for this level of detail. 0: it has no mesh there.
 inline int choose_detail_mesh(GraphicObject* o, uint32_t level) { return port::Original<int(GraphicObject*, uint32_t)>{"xmen", kChooseDetailMesh, port::Convention::Cdecl}(o, level); }
-inline void put_into_lists(GraphicObject* o, int32_t level, uint32_t outside) { port::Original<void(GraphicObject*, int32_t, uint32_t)>{"xmen", 0x411d40, port::Convention::Cdecl}(o, level, outside); }
 // The third kind of thing in a sector, which no mission puts there.
 inline void set_third_kind_seen(PointerArray* a, uint32_t seen) { port::OriginalAt<void(uint32_t, PointerArray*), port::At::None, port::At::Stack, port::At::Edi>{0x4b7660}(seen, a); }
 inline void draw_third_kind(PointerArray* a) { port::OriginalAt<void(PointerArray*), port::At::None, port::At::Ebx>{0x4b76d0}(a); }

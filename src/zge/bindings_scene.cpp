@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/bloom.h"
+#include "zge/graphic_object.h"
 #include "zge/level.h"
 #include "zge/material.h"
 #include "zge/math.h"
@@ -37,6 +38,16 @@ constexpr port::Binding kObjects[] = {
     function<&draw_sorted_kinds>(0x4730b0, "zge::draw_sorted_kinds"),
     function<&draw_sorted_groups>(0x4733c0, "zge::draw_sorted_groups"),
     function<&start_mask>(0x621d30, "zge::start_mask"),
+    function<&power_of>(0x410a60, "zge::power_of"),
+    registers<&draw_sky, At::None, At::Ecx, At::Stack, At::Stack, At::Stack>(0x410ae0, "zge::draw_sky"),
+    function<&use_matrix_of>(0x410e80, "zge::use_matrix_of"),
+    registers<&renew_drawable, At::None, At::Eax>(0x4117e0, "zge::renew_drawable"),
+    registers<&is_see_through, At::Eax, At::Eax>(0x411840, "zge::is_see_through"),
+    registers<&list_jointed, At::None, At::Ebx, At::Stack>(0x411890, "zge::list_jointed"),
+    registers<&list_plain, At::None, At::Esi, At::Stack>(0x411a00, "zge::list_plain"),
+    registers<&list_object, At::None, At::Eax>(0x411b30, "zge::list_object"),
+    function<&put_into_lists>(0x411d40, "zge::put_into_lists"),
+    function<&set_opacity>(0x411f40, "zge::set_opacity"),
     function<&add_lights_to_key>(0x475610, "zge::add_lights_to_key"),
     function<&add_material_to_key>(0x475720, "zge::add_material_to_key"),
 };

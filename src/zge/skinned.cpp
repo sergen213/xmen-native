@@ -293,7 +293,7 @@ void draw_skinned_mesh(GraphicObject* o) {
     start_mask();
     const port::Temporary<ShaderKey> key;
     *key = {0, kSkinnedKey | (d->form & 0x3f) << 9};
-    original::use_matrix_of(o, &o->world);
+    use_matrix_of(o, &o->world);
     add_lights_to_key(o, &*key);
     const bool own_bones = !part_of(mesh, Mesh::Bones);
     if (own_bones) follow_all(d, mesh, o, false);
@@ -329,7 +329,7 @@ void draw_sled(GraphicObject* o) {
     if (d) {
         const port::Temporary<ShaderKey> key;
         *key = {0, kSkinnedKey | (d->form & 0x3f) << 9};
-        original::use_matrix_of(o, &o->world);
+        use_matrix_of(o, &o->world);
         add_lights_to_key(o, &*key);
         const auto each_group = [&](const auto& what) {
             for (uint32_t i = 0; i < d->group_count; ++i) {
