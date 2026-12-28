@@ -30,6 +30,7 @@ struct Entry {
     bool wrong_stack = false;                              // it removes another number of arguments than the binding says
     uint32_t running = 0;                                  // how often the original is on the stack
     uint64_t calls = 0, compared = 0, outside = 0, foreign = 0, different = 0, garbage = 0, device_calls = 0, sound_calls = 0;
+    uint64_t depth = 0;                                    // bytes that the original writes the same when it runs a little deeper
     std::string first_outside;
     uint64_t answers = 0, yes = 0, no = 0;                 // only without a declared result: runs of the original, and al after them
     uint32_t changed = 0;                                  // registers that the original changed although they are no declared result; bits as in At
@@ -41,6 +42,7 @@ std::unordered_set<addr> g_bound;
 std::unordered_map<addr, Watch> g_watches;                 // by address in the program
 std::unordered_set<const char*> g_names;                   // Call::name of our own entries
 enum class Phase : uint8_t { None, Original, Native };
+bool g_first_run = false;                                  // of the original in this comparison
 Phase g_phase = Phase::None;                               // only the thread that checks changes it
 std::atomic<Thread*> g_checking{nullptr};
 struct Comparison {
@@ -68,9 +70,14 @@ Entry& entry_of(const Call& c) { return *reinterpret_cast<Entry*>(const_cast<cha
 constexpr uint32_t kUndefined = 0x7fedcba9;                // a quiet NaN: arithmetic hands it on as it is
 
 // Host calls that change nothing but guest memory and the heap, which a comparison restores.
+// The condition for a name in this list: our version of the call gives a constant or writes only guest memory, which the journal sees and takes back.
 bool harmless(std::string_view name) {
     static constexpr std::string_view kNames[] = {"EnterCriticalSection", "LeaveCriticalSection", "HeapAlloc", "HeapFree", "HeapReAlloc", "HeapSize", "GetLastError",
-        "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange", "IsBadReadPtr", "GetACP", "GetOEMCP", "GetCPInfo"};
+        "SetLastError", "TlsGetValue", "TlsSetValue", "GetCurrentThreadId", "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange",
+        "IsBadReadPtr", "GetACP", "GetOEMCP", "GetCPInfo", "InterlockedCompareExchange", "InitializeCriticalSection", "DeleteCriticalSection", "HeapCreate",
+        "HeapDestroy", "IsProcessorFeaturePresent", "GetModuleHandleA", "GetVersion", "GetVersionExA", "InterlockedExchangeAdd", "GetCurrentProcess",
+        "GetProcAddress", "LoadLibraryA", "FreeLibrary", "GetSystemInfo",
+        "obj_add_ref", "obj_release", "device_add_ref", "t_GetLevelDesc", "t_GetSurfaceLevel", "s_GetDesc" /* on_host_event() sees when they do more */};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 // A function may begin with a jump of its own, but that stays inside the module. Hooks and patches jump to our code.
@@ -91,6 +98,18 @@ void on_host_call(const char* name) {
     sound_calls::finish();
     g_checking = nullptr;                                  // the function goes on, perhaps to the end of the game; what it calls can be compared
 }
+// Only the first run of the original may do such a thing, and it ends the comparison. Afterwards the journal puts the guest's side back, and what
+// stands on the host's side would no longer fit.
+bool on_host_event(const char* name) {
+    if (g_checking.load(std::memory_order_relaxed) != current() || g_phase == Phase::None) return true;
+    if (g_first_run) { on_host_call(name); return true; }
+    if (!g_comparison->extra) g_comparison->extra = name;
+    return false;
+}
+
+} // namespace
+void device_calls::end_comparison(const char* name) { on_host_call(name); }
+namespace {
 
 // What a caller sees: the declared result. Registers that hold no result are compared with nothing.
 struct Outcome { uint32_t eax = 0, edx = 0; long double st0 = 0; float xmm = 0; };
@@ -220,6 +239,7 @@ void check(Call& c) {
     Comparison comparison;
     g_comparison = &comparison;
     g_phase = Phase::Original;
+    g_first_run = true;
     constexpr uint32_t kOldStack = 0x8000;                 // what earlier calls left there is part of the state, too
     static uint8_t old_stack[kOldStack], first_stack[kOldStack];
     const uint32_t old_bytes = std::min(kOldStack, unused.last - unused.first);
@@ -246,6 +266,7 @@ void check(Call& c) {
     device_calls::second();
     sound_calls::second();
     g_phase = Phase::Native;
+    g_first_run = false;
     run_native(st0);
     const Outcome second = outcome(e.binding, c.r, c.xmm, e.binding.gives == At::St0 ? detail::pop_x87() : 0);
     g_phase = Phase::None;
@@ -286,6 +307,28 @@ void check(Call& c) {
             g_garbage += std::erase_if(memory, [&](const Difference& d) { return words.contains(d.at / 4); }) + device_calls::excuse() + sound_calls::excuse();
             device = calls_differ();
         } else unsteady |= !words.empty();
+    }
+    // A word may also depend on one particular leftover, which no filling imitates. The new function is entered at another depth and so
+    // finds other leftovers. Excused only if the original, a little deeper above the same leftovers, writes exactly what the new one wrote.
+    for (uint32_t shift = 4; !memory.empty() && !device && shift <= 0x200; shift += 4) {
+        Journal::restart();
+        restore_heap(heap);
+        std::memcpy(&c.r, &before.r, offsetof(Regs, esp));
+        std::memcpy(c.xmm, before.xmm, sizeof before.xmm);
+        std::memcpy(ptr(unused.last - old_bytes), old_stack, old_bytes);
+        push_stack(shift);
+        device_calls::again();
+        sound_calls::again();
+        g_phase = Phase::Original;
+        f = before;
+        run_original(e, c, f, st0);
+        g_phase = Phase::None;
+        if (e.binding.gives == At::St0) detail::pop_x87();
+        pop_stack(shift);
+        if (!std::ranges::all_of(memory, [](const Difference& d) { return ref<uint8_t>(d.at) == d.native; })) continue;
+        if (!e.depth) log::info(log::Cat::Compat, "{}, call {}: the original writes {} bytes as the new function does when it runs {:#x} bytes deeper", e.name.data(), e.calls, memory.size(), shift);
+        e.depth += memory.size();
+        memory.clear();
     }
     unsteady &= !memory.empty();
     Journal::finish();
@@ -404,7 +447,10 @@ void install(std::span<const Binding> table, Mode mode) {
         std::memcpy(e.jump.data() + 1, &distance, 4);
         std::memcpy(ptr(where), e.jump.data(), 5);
     }
-    if (mode == Mode::Check) set_host_call_observer(&on_host_call);
+    if (mode == Mode::Check) {
+        set_host_call_observer(&on_host_call);
+        set_host_event_filter(&on_host_event);
+    }
 }
 Total report() {
     Total t;
@@ -412,9 +458,9 @@ Total report() {
     std::FILE* const f = path ? std::fopen(path, "w") : nullptr;
     for (const Entry& e : g_entries) {
         if (e.original_only) continue;
-        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s device=%llu sound=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
+        if (f) std::fprintf(f, "%s %08x %s library=%d calls=%llu compared=%llu different=%llu outside=%llu foreign=%llu garbage=%llu changed=%s device=%llu sound=%llu depth=%llu %s\n", e.binding.module ? e.binding.module : "-", e.binding.at, e.name.data(), int(e.binding.library),
             static_cast<unsigned long long>(e.calls), static_cast<unsigned long long>(e.compared), static_cast<unsigned long long>(e.different),
-            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), static_cast<unsigned long long>(e.device_calls), static_cast<unsigned long long>(e.sound_calls), e.first_outside.c_str());
+            static_cast<unsigned long long>(e.outside), static_cast<unsigned long long>(e.foreign), static_cast<unsigned long long>(e.garbage), places_of(e.changed).c_str(), static_cast<unsigned long long>(e.device_calls), static_cast<unsigned long long>(e.sound_calls), static_cast<unsigned long long>(e.depth), e.first_outside.c_str());
         if (e.binding.library) { ++t.library; continue; }
         ++t.functions;
         t.compared += e.compared > 0;

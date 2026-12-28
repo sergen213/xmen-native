@@ -1,5 +1,6 @@
 // What all parts of an effect have in common.
 #include "effects/effect.h"
+#include "port/frame.h"
 #include "zge/memory.h"
 
 namespace xmn::effects {
@@ -58,14 +59,19 @@ Part* release_part(Part* p, uint32_t how) {
 }
 Modifier* modifier_of_part(Part* p, uint32_t kind) { return reinterpret_cast<Effect*>(p->effect.get())->find(kind); }
 void make_element(Part* p) {
-    const port::Temporary<Order> order;
+    // Models that are created here keep words of the stack. They come from calls of their loader, so it has to run as deep as in the original.
+    const port::Frame frame = port::Frame::aligned(0xc0, 32);
+    Order* const order = frame.local<Order>(0x20);
     order->table = old::kOrderTable;
     order->copy(reinterpret_cast<const Order*>(p->effect.get()));
     order->part = heroes::keep(p);
     order->definition = p->definition;
-    p->element = {port::virtual_call<addr>(p->definition.get(), MakeElement, &*order)};
+    frame.next_call(1);
+    p->element = {port::virtual_call<addr>(p->definition.get(), MakeElement, order)};
     order->table = old::kOrderTable;
-    if (order->holder) port::virtual_call<void>(order->holder.get(), 0, 1u);
+    if (!order->holder) return;
+    frame.next_call(1);
+    port::virtual_call<void>(order->holder.get(), 0, 1u);
 }
 uint32_t update_part(Part* p, float seconds) {
     const Definition& d = *p->definition;

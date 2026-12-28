@@ -59,7 +59,8 @@ name is searched for "GeForce3", "GeForce4", "RADEON 8500/9000/9200/9250" (reduc
 
 ## Command line
 The engine keeps a parser (0x4cad50, table 0x7ab070 of name and handler), but the PC version hands it an empty text: 0x4496b0 pushes
-a zeroed 256-byte buffer to the tokenizer 0x448c30. A host can hook 0x448c30 and replace its stack argument with a writable text.
+a zeroed 256-byte buffer to the tokenizer 0x448c30. The rewritten start takes the text from
+`menus::program::host_options()`.
 Tokens are separated by blank, comma, tab or newline, at most 127 characters and 15 tokens.
 Syntax: `-Name=Value` or `/Name=Value`, without regard to case.
 
@@ -235,6 +236,32 @@ In memory the interface uses a property tree, not these bytes: `Saves/Profile%i/
 | start picture | 0x42fe20 | only if the picture in `assets\loading` opens; shares the device through the semaphore 0x4aaf464 |
 | loading group | 0x4c0ac0 | only for groups named `ls_...`; draws from its own thread |
 
+## How a picture is put together
+
+`src/zge/scene_objects.*`, `particles_drawing.cpp`, `bloom.*` and `xbox_material.*` hold the details.
+
+- **Sections.** A camera draws up to three depths of the picture, near to far, kept apart by the stencil (value = section x 2, 0x20 more for some materials). Each
+  has its own bloom, saturation and clearing of the depth (`Camera::section`).
+- **Lists.** Every object is looked at once for each section (`sort_groups`). The kind of a group's first material decides: glass, haze and ripples, see-through
+  things and lines go into one of fourteen lists, there with the function that draws them; all others are collected in one array, sorted by material and drawn in one go.
+- **Distance.** An item is ordered by 16 bits of its distance, from behind for what lets the picture through.
+- **Bloom** is an effect ("Bloom") that a director event `SetBloomEvent` starts, changes, saves for a section and brings back. With a duration it fades.
+  `clearZ` of the event lets the objects of that section wait for the last list.
+- **Saturation** is the game's name for the overlay that mixes the blurred picture into the sharp one, with three constants for the pixel shader.
+- **Iceman's sled** ("Skin_IcemanSled") is only drawn after a figure called "Skin_Object_Bobby", "...BobbyComic" or "...BobbySC", and the processor moves its vertices.
+- **Emitters** are drawn as meshes, as lines from here to the place in the next picture, or as squares whose corners the vertex shader moves by itself: it gets the
+  force, the speeds and up to eight colours and sizes over the life of a particle.
+- **Pictures and steps.** Materials take their time and random numbers from the picture (`set_material_clock`), not from the simulation. No recorded mission has a
+  material that needs random numbers. With two pictures for each step seven of eight missions keep their course.
+  **Open:** 04-AlkNCE leaves it at step 1464, with the original's functions alone in the same way. So something drawn there changes the simulation; it matters for
+  smooth pictures.
+
+### Mistakes of the original that are kept
+
+- A mesh emitter whose particles are turned once (type 5) stretches the third axis by a number that nobody set.
+- The library's transposition of a matrix changes a signalling NaN in seven of the sixteen places. Some matrices have garbage in the fourth column, so this shows.
+- `0x85d220` is written before each sorted list and never read.
+
 ## Suspicious code (candidates for the reported random crashes)
 None of these is proven to be a crash players see.
 
@@ -277,21 +304,21 @@ executable that differs. Every value that instructions read now is a cell in gue
 
 | Address | Change | Why |
 |---|---|---|
-| 0x448c30 | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
+| 0x4496b8 and `menus::program::host_options()` | gets our text instead of an empty one | options `-Level`, `-noMovies`, ... |
 | 0x4cb0cc | an unknown level name, or `Fes.Fes`, becomes level 0, which starts the menu | level -1 would index tables (5); level 32 has no character (7) |
 | `menus::sidecar::FrontEnd` | `Fes` chosen in the list of levels opens the list again (state 1 is entered once more) | the same (7); after a choice the list accepts no input |
 | 0x40cb10 | nothing is deleted from the scene when the program ends | objects of a heap that is gone (8) |
 | 0x4b7b0c, 0x4b7b15 | the film decoder always gets 640x480 as the largest picture | small windows (9) |
-| 0x449ec0 | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
+| 0x62429e and `menus::program::host_options()` | before the program ends it answers the save thread and waits for it | the save is finished, and nothing is freed under the thread (10, 11) |
 | 0x47f5a4 | `Data.Dat` is not deleted before a save | the host writes beside it and replaces it in one step, so a complete file is always there (11) |
 | 0x4d5d7d | a character other than 0, 2 and 7 becomes Wolverine | the same (7), for levels of others |
-| 0x449875 | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
-| 0x449a29 | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
+| 0x449875 and `menus::program::host_options()` | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
+| 0x449a29 and `menus::program::host_options()` | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
 | 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
 | 0x44fbb0, 0x4aa152 | distance for the level of detail divided by the draw distance | setting |
-| `menus::options()` | canvas in the shape of the window; the front end in a 4:3 area | `docs/camera-analysis.md` |
-| 0x623d20, 0x42fbd1 | mouse and start picture in a 4:3 area | the same |
+| `menus::options()` | canvas in the shape of the window; the front end and its mouse in a 4:3 area | `docs/camera-analysis.md` |
+| 0x42fbd1 | start picture in a 4:3 area | the same |
 | 0x44af10, 0x4d895c, 0x4d897b | films keep their shape | the same |
 | 0x4d85e0 | the film `intro` can be left out | setting |
 | 0x4d85bf and `menus::options()` | subtitles can be forced on or off without a change of the profile | setting |

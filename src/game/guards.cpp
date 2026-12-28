@@ -1,6 +1,7 @@
 // Protection against faults of the original; docs/engine.md, "Suspicious code".
 #include "core/log.h"
 #include "game/internal.h"
+#include "menus/program.h"
 #include "runtime/sync.h"
 #include <cstring>
 
@@ -45,7 +46,7 @@ void check_character(guest::Call& c) {
 // The program ends. A thread of its own saves, loads and deletes the saved game and then waits for the answer to its last message.
 // The original frees the save data and the queues of messages under it, so it could fail, or stop in the middle of a save.
 // 0x47eac0 answers a message like a player who goes on; -1 never repeats an attempt that failed.
-void end_game(guest::Call& c) {
+void end_saving() {
     if (const guest::addr thread = global<guest::addr>(0x4a9ce78)) {
         const auto object = guest::handles().as<guest::ThreadObject>(thread);
         while (object && !object->signaled()) {
@@ -54,7 +55,10 @@ void end_game(guest::Call& c) {
             guest::call(global<guest::addr>(0x7aa130), {1}); // Sleep
         }
     }
-    c.r.eax = guest::call(0x4d7ee0);
+}
+void end_engine(guest::Call& c) {
+    end_saving();
+    c.r.eax = guest::call(0x449ec0);
 }
 // Deletes every object of the scene when the program ends. Objects of a menu may lie in a heap that is gone already: the window
 // closed during the film before a mission. The process ends next, so nothing is deleted.
@@ -68,7 +72,8 @@ void plan_guards(Plan& plan) {
     plan.operand(0x48fa16, "68c0ed4800", place_code("c20c00"));
     plan.before(0x47f6e1, "8b1d14a17a00", "size of the saved game", &check_save_size);
     plan.before(0x4cb0cc, "a3fcd98b00", "level option", &check_level);
-    plan.call(0x449ec0, 0x4d7ee0, "end of the game", &end_game, 0);
+    menus::program::host_options().before_end = &end_saving;
+    plan.call(0x62429e, 0x449ec0, "end of the game", &end_engine, 0); // for the original
     // A light of an effect is entered into its sectors again when it has moved. The original also compares a fourth number of its place, which nobody sets.
     plan.patch(0x5bb9a3, "7466", "eb66");
     plan.patch(0x5bb9d9, "89562c", "909090");

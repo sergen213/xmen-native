@@ -20,7 +20,7 @@ struct Attached {                                       // SceneObject::unknown_
     uint32_t name, parent_name, parent_bone, unknown_2c;
     Vector pose_place;
     Quaternion pose_turn;
-    uint32_t unknown_50;
+    uint32_t extra_name;
     uint32_t changed : 2, extra_bytes : 30;
     AnyPtr extra;
     uint32_t unknown_5c;
@@ -29,13 +29,13 @@ static_assert(sizeof(Attached) == 0x60);
 struct AttachedRecord { uint32_t bytes, name, parent_name, parent_bone; float place[3]; Quaternion turn; };
 static_assert(sizeof(AttachedRecord) == 0x2c);
 
-Attached* data_of(const SceneObject* o) { return ptr<Attached>(o->unknown_44); }
+Attached* data_of(const SceneObject* o) { return ptr<Attached>(o->own_data); }
 void put(Vector* to, const Vector& v) { to->x = v.x; to->y = v.y; to->z = v.z; }
 SceneObject* create_object(Attached** data) {
     SceneObject* const o = create_scene_object(kAttachedEntry);
     *data = static_cast<Attached*>(engine_heap().allocate(16, sizeof(Attached)));
     o->type = {original::kAttachedType};
-    o->unknown_44 = guest::to_guest(*data);
+    o->own_data = guest::to_guest(*data);
     return o;
 }
 AnyPtr take_extra(uint32_t bytes) { return {guest::to_guest(bytes ? engine_heap().allocate(16, bytes) : nullptr)}; }
@@ -69,7 +69,7 @@ int read_attached_object(ChunkReader* r, void*) {
     o->name = c.name;
     const uint32_t bytes = r->level->child_bytes;
     if (bytes != c.bytes) {
-        r->read(&a->unknown_50);
+        r->read(&a->extra_name);
         if (const uint32_t extra = bytes - c.bytes - 4) {
             a->extra = take_extra(extra);
             a->extra_bytes = extra & 0x3fffffff;

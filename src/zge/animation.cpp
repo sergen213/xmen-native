@@ -361,8 +361,8 @@ Playing* add_playing(Pose* pose, const Animation* a, float start) {
         if (channel) use(channel).channel = channel;
     }
     if (p) {
-        p->remove_at = p->unknown_14 = p->end + 10000.0f;
-        p->unknown_18 = p->remove_at + 1.0f;
+        p->remove_at = p->out_from = p->end + 10000.0f;
+        p->out_to = p->remove_at + 1.0f;
         p->weight = 1;
         p->blend_from = p->start;
         p->id = ref<uint32_t>(original::kLastRun);

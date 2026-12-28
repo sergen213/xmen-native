@@ -84,6 +84,12 @@ page_lock:
     movl %ecx, (%edx)
     xorl %eax, %eax
     ret $20
+.globl page_desc
+page_desc:                            # GetDesc: only the size, for the comparison of device calls
+    movl 8(%esp), %edx
+    movl $0x4000, 16(%edx)
+    xorl %eax, %eax
+    ret $8
 .globl page_text
 page_text:                            # draw_text of the window, thiscall: letters, place, colour, alignment, scale
     movl 8(%ecx), %eax
@@ -105,7 +111,7 @@ page_code_end:
 )");
 #define PAGE_CODE(name) extern "C" const uint8_t page_##name[];
 PAGE_CODE(code) PAGE_CODE(code_end) PAGE_CODE(simple) PAGE_CODE(begin) PAGE_CODE(end) PAGE_CODE(state) PAGE_CODE(texture) PAGE_CODE(stage) PAGE_CODE(sampler) PAGE_CODE(draw) PAGE_CODE(format)
-PAGE_CODE(stream) PAGE_CODE(shader) PAGE_CODE(strip) PAGE_CODE(create) PAGE_CODE(lock) PAGE_CODE(text)
+PAGE_CODE(stream) PAGE_CODE(shader) PAGE_CODE(strip) PAGE_CODE(create) PAGE_CODE(lock) PAGE_CODE(desc) PAGE_CODE(text)
 #undef PAGE_CODE
 
 namespace {
@@ -133,7 +139,7 @@ void make_card() {
     card = object({{26, page_create}, {41, page_begin}, {42, page_end}, {57, page_state}, {65, page_texture}, {67, page_stage}, {69, page_sampler}, {81, page_draw}, {83, page_strip}, {89, page_format},
         {100, page_stream}, {107, page_shader}});
     for (int i = 0; i < 8; ++i) {
-        vertices[i] = object({{2, page_simple}, {11, page_lock}, {12, page_simple}});
+        vertices[i] = object({{2, page_simple}, {11, page_lock}, {12, page_simple}, {13, page_desc}});
         memory[i] = room<uint8_t>(kBuffer);
         vertices[i]->gives = guest::to_guest(memory[i]);
     }

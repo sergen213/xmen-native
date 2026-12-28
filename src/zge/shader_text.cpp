@@ -13,7 +13,7 @@ void add_at(addr p) { append(ptr<ShaderPiece>(p)); }
 void ShaderWriter::start(const Material* m, const ShaderKey* k) {
     material = {guest::to_guest(m)};
     key = {guest::to_guest(k)};
-    unknown = matrices = 0;
+    traits = matrices = 0;
     lit = (k->vertices & ShaderKey::FirstLight) != 0;
     moves_first = m && m->matrices[0];
     moves_second = m && m->matrices[1];
@@ -21,7 +21,7 @@ void ShaderWriter::start(const Material* m, const ShaderKey* k) {
     start_shader(*k);
 }
 void ShaderWriter::add(addr place) { add_at(ref<addr>(place)); }
-int ShaderWriter::store() { return store_shader(state.get(), matrices, unknown); }
+int ShaderWriter::store() { return store_shader(state.get(), matrices, traits); }
 void ShaderWriter::need_place() {
     matrices |= 1u << ShaderState::WorldToScreen;
     if (lit) matrices |= 1u << ShaderState::World | 1u << ShaderState::Camera;
@@ -31,7 +31,7 @@ void ShaderWriter::need_place() {
 void ShaderWriter::add_place() {
     enum : uint32_t { StiffPass = 2, SkinnedPass = 3 };
     add(pass() == SkinnedPass ? piece::vertex_2 : piece::vertex_0);
-    if (pass() == StiffPass) unknown |= 2;
+    if (pass() == StiffPass) traits |= 2;
 }
 void ShaderWriter::add_normal() {
     if (!lit) return;
@@ -42,7 +42,7 @@ void ShaderWriter::add_lights(uint32_t count, uint8_t kinds) {
     const auto type = [&](uint32_t n) { const uint32_t t = key->vertices >> (22 + n * 2) & 3; return kinds >> t & 1 ? t : 0; };
     const uint32_t first = count ? type(0) : 0;
     if (!first) { add(piece::postlight_copy); return; }
-    unknown |= 4;
+    traits |= 4;
     add_at(tables().light1[first]);
     if (const uint32_t second = type(1)) {
         add_at(tables().light2[second]);
@@ -54,7 +54,7 @@ void ShaderWriter::add_lights(uint32_t count, uint8_t kinds) {
     add(piece::postlight_diffuse);
 }
 void ShaderWriter::add_colour() {
-    unknown |= 4;
+    traits |= 4;
     add_at(tables().prelight[key->kind >> 24 & 1]);       // only the light, or the colour of the vertex, too
 }
 void ShaderWriter::add_texture() {

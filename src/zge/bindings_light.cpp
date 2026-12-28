@@ -8,11 +8,43 @@
 #include "zge/render_list.h"
 #include "zge/renderer.h"
 #include "zge/camera.h"
+#include "zge/geometry.h"
+#include "zge/geometry_file.h"
 #include "zge/xml_loader.h"
 
 namespace xmn::zge {
 struct LightSearch;
 int find_zone_of_object(GraphicObject*, void*);
+struct SectorContents;
+struct Material;
+struct Texture;
+void measure(LevelGrid*);
+int take_out_of_sector(Sector*, SectorContents*);
+int put_back_into_sectors(SectorContents*);
+void enlarge_level(LevelGrid*, const Box*);
+int start_everywhere();
+int end_everywhere();
+int drawn_before(const Ptr<GraphicObject>*, const Ptr<GraphicObject>*);
+void sort_everywhere(Camera*);
+// Readers of chunks, which only the table of handlers knows.
+void make_room_for_materials(GeometryReading*, uint32_t);
+void release_materials_of_level();
+int read_level(ChunkReader*, void*);
+int release_geometry_of(GraphicObject*, void*);
+int read_model(ChunkReader*, addr*);
+int read_level_header(ChunkReader*, GeometryReading*);
+int read_other_file(ChunkReader*, void*);
+int read_material_list(ChunkReader*, GeometryReading*);
+int read_material_count(ChunkReader*, GeometryReading*);
+int read_material_numbers(ChunkReader*, GeometryReading*);
+int note_material(Material*, GeometryReading*);
+int read_materials_of_mesh(ChunkReader*, GeometryReading*);
+int read_bone_names_of_mesh(ChunkReader*, GeometryReading*);
+int note_texture(Texture*, const uint32_t*);
+int read_packed(ChunkReader*, void*);
+int read_object_values(ChunkReader*, GeometryReading*);
+int read_object(ChunkReader*, GeometryReading*);
+int start_level_files();
 void draw_bucket(RenderBucket*, uint32_t, uint32_t);
 void draw_shadowed_bucket(RenderBucket*, uint32_t, uint32_t);
 int find_light(Light*, LightSearch*);
@@ -140,6 +172,21 @@ constexpr port::Binding kLevel[] = {
     method<plain<&TaskList::run>>(0x442340, "zge::TaskList.run"),
     function<&find_zone_of_object>(0x442390, "zge::find_zone_of_object"),
     registers<&create_level, At::Eax, At::Eax, At::Stack>(0x442a20, "zge::create_level"),
+    registers<&measure, At::None, At::Esi>(0x442690, "zge::measure"),
+    function<&take_out_of_sector>(0x4427f0, "zge::take_out_of_sector"),
+    registers<&put_back_into_sectors, At::Eax, At::Edi>(0x4428c0, "zge::put_back_into_sectors"),
+    registers<&remove_level, At::Eax, At::Eax>(0x442b70, "zge::remove_level"),
+    registers<&enlarge_level, At::None, At::Eax, At::Stack>(0x442ca0, "zge::enlarge_level"),
+    function<&finish_level>(0x442e70, "zge::finish_level"),
+    function<&visit_sectors_in_view>(0x442f00, "zge::visit_sectors_in_view"),
+    function<&start_level_parts>(0x442550, "zge::start_level_parts"),
+    function<&end_level_parts>(0x4425e0, "zge::end_level_parts"),
+    function<&start_everywhere>(0x4aa8c0, "zge::start_everywhere"),
+    function<&end_everywhere>(0x4aa920, "zge::end_everywhere"),
+    function<&drawn_before>(0x4aa2d0, "zge::drawn_before"),
+    registers<&sort_everywhere, At::None, At::Ecx>(0x4aa3d0, "zge::sort_everywhere"),
+    registers<&add_everywhere, At::None, At::Esi>(0x4aa220, "zge::add_everywhere"),
+    registers<&remove_everywhere, At::None, At::Edi>(0x4aa290, "zge::remove_everywhere"),
     function<&set_sector_size>(0x442e30, "zge::set_sector_size"),
     function<&visit_geometries>(0x443050, "zge::visit_geometries"),
     function<pick<int(VisitItem, void*)>(&visit_objects)>(0x4430d0, "zge::visit_graphic_objects"),
@@ -149,6 +196,27 @@ constexpr port::Binding kLevel[] = {
     registers<&add_to_level, At::None, At::Eax>(0x443240, "zge::add_to_level"),
     registers<&remove_from_level, At::None, At::Eax>(0x4432b0, "zge::remove_from_level"),
     registers<&find_graphic_object, At::Eax, At::Ecx, At::Edx, At::Stack>(0x443330, "zge::find_graphic_object"),
+};
+constexpr port::Binding kLevelFiles[] = {
+    registers<&make_room_for_materials, At::None, At::Edi, At::Ebx>(0x446370, "zge::make_room_for_materials"),
+    function<&release_materials_of_level>(0x4463f0, "zge::release_materials_of_level"),
+    function<&read_level>(0x446600, "zge::read_level"),
+    function<&release_geometry_of>(0x446690, "zge::release_geometry_of"),
+    function<&read_model>(0x4466b0, "zge::read_model"),
+    function<&read_level_header>(0x446750, "zge::read_level_header"),
+    function<&read_other_file>(0x446850, "zge::read_other_file_chunk"),
+    function<&read_material_list>(0x446870, "zge::read_material_list"),
+    function<&read_material_count>(0x4468c0, "zge::read_material_count"),
+    function<&read_material_numbers>(0x446920, "zge::read_material_numbers"),
+    function<&note_material>(0x446b70, "zge::note_material"),
+    function<&read_materials_of_mesh>(0x446b90, "zge::read_materials_of_mesh"),
+    function<&read_bone_names_of_mesh>(0x446ce0, "zge::read_bone_names_of_mesh"),
+    function<&note_texture>(0x446f10, "zge::note_texture"),
+    function<&read_packed>(0x446f60, "zge::read_packed_chunk"),
+    function<&read_object_values>(0x446f80, "zge::read_object_values"),
+    function<&read_object>(0x447010, "zge::read_object"),
+    function<&start_level_files>(0x4488d0, "zge::start_level_files"),
+    registers<&read_buffer, At::Eax, At::Eax>(0x448b80, "zge::read_buffer"),
 };
 constexpr port::Binding kRenderer[] = {
     function<&release_all_thrown>(0x421e80, "zge::release_all_thrown"),
@@ -165,12 +233,12 @@ void watch_light(const guest::Call& c, bool after) {    // see light_updated()
     const auto& o = guest::ref<SceneObject>(c.args[0]);
     if (!after) {
         const Pose* const pose = main_pose(&o);
-        turned = guest::ref<TargetPlace>(o.unknown_44).turned || (pose && pose->changed & BonePose::Turned);
+        turned = guest::ref<TargetPlace>(o.own_data).turned || (pose && pose->changed & BonePose::Turned);
     } else if (turned) port::garbage(&light_of(&o)->direction, 12);
 }
 } // namespace
 std::vector<std::span<const port::Binding>> light_bindings() {
     port::watch(0x460ed0, &watch_light);
-    return {kLights, kAttached, kGrid, kRenderer, kPassed, kTurns, kLoaders, kLevel};
+    return {kLights, kAttached, kGrid, kRenderer, kPassed, kTurns, kLoaders, kLevel, kLevelFiles};
 }
 } // namespace xmn::zge

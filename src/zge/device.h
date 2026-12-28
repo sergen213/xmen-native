@@ -25,6 +25,7 @@ bool set_texture(uint32_t n, guest::addr);              // always tells the devi
 bool clear(uint32_t targets, uint32_t colour);          // the whole target; depth 1, stencil 0
 bool show();                                            // the finished picture
 void end_scene();
+void set_brightness(const uint16_t (&curves)[3][256]);  // of red, green and blue on the screen
 void set_viewport(const Viewport&);
 Viewport viewport();
 void set_transform(uint32_t type, const Matrix*);      // of the fixed pipeline; the matrix lies in guest memory
@@ -37,16 +38,39 @@ void set_vertex_declaration(guest::addr);
 void set_pixel_constants(uint32_t first, const Vector*, uint32_t count);
 void set_vertex_constants(uint32_t first, const Vector*, uint32_t count);
 void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
+enum Primitive : uint32_t { Lines = 2, Triangles = 4, Strip = 5, Fan = 6 };
+void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count); // count: of primitives
+void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count);
+void draw_indexed_from(uint32_t primitive, uint32_t vertices, uint32_t count, const uint16_t* indices, const void* data, uint32_t stride); // everything from memory
+void set_vertex_format(uint32_t);                        // D3DFVF, without a shader's declaration
+void use_vertices(guest::addr buffer, uint32_t stride);
+void use_indices(guest::addr buffer);
+// ---- buffers and pictures; a negative result: it failed ----
+int32_t create_vertices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer);
+int32_t create_indices(uint32_t bytes, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* buffer);
+int32_t create_texture(uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, guest::addr* texture);
+int32_t create_depth(uint32_t width, uint32_t height, uint32_t format, uint32_t samples, uint32_t quality, uint32_t discard, guest::addr* surface);
+int32_t copy_simple_mesh(guest::addr mesh, guest::addr* to);
+void* lock(guest::addr buffer, uint32_t bytes = 0);     // from its start; 0: all
+void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags = 0);
+void unlock(guest::addr buffer);
+uint32_t add_user(guest::addr object);
+uint32_t release(guest::addr object);                   // how many users are left
+
+// ---- what is drawn into. Whoever gets a surface releases it ----
+struct Size { uint32_t width, height; };
+struct Rectangle { int32_t left, top, right, bottom; };
+guest::addr target();
+guest::addr depth_target();                             // 0: there is none
+void set_target(guest::addr surface);
+void set_depth_target(guest::addr surface);
+guest::addr surface_of(guest::addr picture);            // the largest one
+Size size_of(guest::addr picture);
+void set_scissor(const Rectangle&);
 
 // For the parts of the program that draw without the renderer.
 bool begin_scene();
 void put_texture(uint32_t stage, guest::addr);          // set_texture() without remembering it, as this part does
-void set_vertex_format(uint32_t);
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer); // unchanged if it fails; lies in guest memory
-void* lock(guest::addr buffer, uint32_t bytes);
-void unlock(guest::addr buffer);
-void release(guest::addr object);
-void set_vertices(guest::addr buffer, uint32_t stride);
-void draw_buffer(uint32_t primitive, uint32_t count);
 } // namespace device
 } // namespace xmn::zge

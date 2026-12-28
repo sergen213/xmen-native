@@ -22,7 +22,7 @@ x87 seconds_now() { return x87(call_windows<uint32_t>(original::kTicks)) * 0.001
 struct Corners {
     addr buffer;
     Vertex* v;
-    explicit Corners(addr b) : buffer(b), v(static_cast<Vertex*>(device::lock(b, 4 * sizeof(Vertex)))) {}
+    explicit Corners(addr b) : buffer(b), v(static_cast<Vertex*>(device::lock(b, 0, 4 * sizeof(Vertex)))) {}
     Corners(const Corners&) = delete;
     ~Corners() { device::unlock(buffer); }
     void put(float left, float top, float right, float bottom) const {
@@ -64,8 +64,9 @@ bool contains(const Area& a, int32_t x, int32_t y) { return x >= a.left && x < a
 void place_on_screen(Vertex& v) {
     const auto [x, y, width, height] = sidecar::placement();
     if (width == float(original::window_width()) && height == float(original::window_height())) return;
-    v.x = x + v.x * width / float(original::window_width());
-    v.y = y + v.y * height / float(original::window_height());
+    constexpr float kHalf = 0.5f;                           // Direct3D 9 has the middle of a pixel at a whole number: its edges are scaled
+    v.x = x + (v.x + kHalf) * (width / float(original::window_width())) - kHalf;
+    v.y = y + (v.y + kHalf) * (height / float(original::window_height())) - kHalf;
 }
 void use_picture(addr picture, bool is_smooth, bool ends_stages) {
     enum Stage : uint32_t { ColourOperation = 1, ColourFirst = 2, AlphaOperation = 4, AlphaFirst = 5 };
@@ -87,8 +88,8 @@ void use_picture(addr picture, bool is_smooth, bool ends_stages) {
     device::set_vertex_format(kFormat);
 }
 void draw_corners(addr corners) {
-    device::set_vertices(corners, sizeof(Vertex));
-    device::draw_buffer(kStrip, 2);
+    device::use_vertices(corners, sizeof(Vertex));
+    device::draw_vertices(kStrip, 0, 2);
 }
 
 // ---- what all parts share ---------------------------------------------------------------------------------------------------------------
@@ -345,7 +346,12 @@ void Pointer::place(int32_t x, int32_t y, int32_t width, int32_t height) {
 }
 void Pointer::draw() {
     use_picture(picture, true, false);
+    const auto [x, y, width, height] = sidecar::placement();
+    if (width == float(original::window_width()) && height == float(original::window_height())) return draw_corners(corners);
+    const device::Viewport whole = device::viewport();      // the bars beside the picture cut it off like the edge of the screen
+    device::set_viewport({uint32_t(x), uint32_t(y), uint32_t(width), uint32_t(height), whole.near, whole.far});
     draw_corners(corners);
+    device::set_viewport(whole);
 }
 
 // ---- window -----------------------------------------------------------------------------------------------------------------------------
@@ -441,10 +447,9 @@ void Window::draw_text(const char* text, Area a, uint32_t colour, uint32_t align
     if (alignment <= 2) style->y = float(half + a.top);
     else if (alignment == 3 || alignment == 4) style->alignment |= Unknown10, style->y = float(half + a.bottom);
     else if (alignment >= 6 && alignment <= 8) style->y = float(a.bottom);
-    Vertex corner{};
-    corner.x = style->x, corner.y = style->y;
-    place_on_screen(corner);
-    style->x = corner.x, style->y = corner.y;
+    const auto [place_x, place_y, width, height] = sidecar::placement();
+    style->x = place_x + style->x * width / float(original::window_width()); // letters bring their half pixel along
+    style->y = place_y + style->y * height / float(original::window_height());
 
     open_library();
     load_library_file(original::menu_library(), original::kFontLibrary, original::kPromptLibraryPath, nullptr, original::kReadLibrary);
@@ -552,6 +557,17 @@ bool Window::hear_menus(uint32_t message, uint32_t, uint32_t place) {
     p->set_picture(original::pointer_pictures()[kind]);
     return false;
 }
+namespace { constexpr Area kNowhere{9999, 9999, 0, 0}; }
+void forget_areas() {
+    original::options_areas().all[0] = original::options_areas().all[7] = original::options_areas().all[8] = kNowhere;
+    for (original::CountedAreas4* const a : {&original::pause_areas(), &original::more_pause_areas()}) a->all[4] = a->all[5] = kNowhere;
+    original::areas_11().all[9] = original::areas_11().all[10] = kNowhere;
+    original::areas_8().all[6] = original::areas_8().all[7] = kNowhere;
+    original::areas_after_11() = original::areas_after_8() = {kNowhere, kNowhere};
+    const float sx = float(original::window_width()) * (1 / 640.0f), sy = float(original::window_height()) * (1 / 480.0f);
+    const auto area = [&](float left, float right) { return Area{int32_t(sx * left), int32_t(sy * 274.0f), int32_t(sx * right), int32_t(sy * 288.0f)}; };
+    original::areas_of_answers() = {area(275, 346), area(357, 422)};
+}
 void Window::set_pointer(Pointer* p) {
     if (Pointer* const old = pointer.get()) port::virtual_call<void>(old, 0, 1u);
     pointer = zge::ptr_to(p);
@@ -563,7 +579,6 @@ void Window::set_pointer(Pointer* p) {
         p->place(inside.x, inside.y, int32_t(x87(sx) * 32.0f), int32_t(x87(sy) * 32.0f));
     }
     // Where the menus of the game take the mouse.
-    constexpr Area kNowhere{9999, 9999, 0, 0};
     constexpr int32_t kTops[] = {34, 68, 102, 136}, kBottoms[] = {67, 101, 135, 169}, kLeft = 53, kRight = 582;
     const auto line = [&](int32_t left, int32_t row, int32_t right) { return Area{left, kTops[row], right, kBottoms[row]}; };
     original::options_areas() = {{kNowhere, line(kLeft, 0, kRight), line(kLeft, 1, kRight), line(kLeft, 2, kRight), line(345, 0, 523), line(345, 1, 523), line(345, 2, 523), kNowhere, kNowhere}, 3, 3};

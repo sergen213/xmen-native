@@ -1,4 +1,6 @@
+#include "zge/level.h"
 #include "zge/renderer.h"
+#include "zge/material.h"
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/draw_list.h"
@@ -34,7 +36,7 @@ int release_thrown() {
         void* const what = t->what.get();
         switch (t->kind) {
         case Thrown::Object: delete_object(static_cast<GraphicObject*>(what)); break;
-        case Thrown::Material: original::delete_material(what); break;
+        case Thrown::Material: delete_material(static_cast<Material*>(what)); break;
         case Thrown::OldLight: {
             auto* const light = static_cast<Light*>(what);
             if (light->extra) engine_heap().release(light->extra.get());
@@ -51,6 +53,21 @@ int release_thrown() {
 }
 void release_all_thrown() { while (release_thrown()) {} }
 
+// The desktop's own settings are not known, so this is a curve around the middle: contrast, brightness and gamma of the game, the player and the level.
+void send_brightness() {
+    constexpr float kHalf = 32767, kMost = 65535;
+    static const float kPart = 1.0f / 255;
+    const auto product = [](uint32_t i) { return ref<float>(original::kPictureOfLevel + i * 4) * ref<float>(original::kPicture + i * 4) * ref<float>(original::kPictureTuning + i * 4); };
+    const float brighter = (product(0) - 1.0f) * kHalf, contrast = product(1), power = 1.0f / product(2);
+    uint16_t curves[3][256];
+    for (int32_t i = 0; i < 256; ++i) {
+        const float bent = float(int32_t(original::power(x87(i) * kPart, power) * kMost));
+        const float v = (bent - kHalf) * contrast + kHalf + brighter;
+        const float in_range = v > 0 ? v < kMost ? v : kMost : 0;
+        curves[0][i] = curves[1][i] = curves[2][i] = uint16_t(int32_t(in_range));
+    }
+    device::set_brightness(curves);
+}
 int start_renderer() {
     fill_bytes(ptr(original::kRendererState), 0, 0xc4);
     ref<uint32_t>(original::kRendererState) |= 5;
@@ -61,9 +78,9 @@ int start_renderer() {
     ref<uint32_t>(original::kClearColour) = ref<uint32_t>(original::kWantedClearColour);
     for (uint32_t i = 2; i < 6; ++i) set(original::kScreenNumbers + i * 4, 1);
     set_numbers(original::kPicture, 1);
-    original::show_picture();
+    send_brightness();
     set_numbers(original::kPictureOfLevel, 1);
-    original::show_picture();
+    send_brightness();
     ref<uint32_t>(original::kPassesOn) = 1;
     create_frame_lists();
     for (uint32_t i = 0; i < 2; ++i) thrown(i) = ptr_to(create_pool(sizeof(ThrownThing), 900, 0, 0, 0));
@@ -77,7 +94,7 @@ int start_renderer() {
 int end_renderer() {
     ref<uint32_t>(original::kRendererState) &= ~1u;
     ref<uint32_t>(original::kDebugTextOn) = 0;
-    if (!original::end_scene_parts() || !end_emitters()) return 0;
+    if (!end_level_parts() || !end_emitters()) return 0;
     end_draw_lists();
     if (!end_lights()) return 0;
     if (ref<uint32_t>(original::kModelsReady + 4) & 1) {
@@ -107,11 +124,25 @@ void set_picture(float brightness, float contrast, float gamma) {
     set(original::kPicture, brightness);
     set(original::kPicture + 4, contrast);
     set(original::kPicture + 8, gamma);
-    original::show_picture();
+    send_brightness();
+}
+void set_picture_curve(float brightness, float contrast, float gamma) {
+    set(original::kPictureTuning, brightness);
+    set(original::kPictureTuning + 4, contrast);
+    set(original::kPictureTuning + 8, gamma);
+    send_brightness();
+}
+void set_section(Camera* c, uint32_t i) {
+    c->section_550 = {guest::to_guest(&c->unknown_550[i])};
+    c->section_saturation = {guest::to_guest(&c->saturation[i])};
+    c->section_58c = {guest::to_guest(&c->unknown_58c[i])};
+    c->section_solid = {guest::to_guest(&c->solid[i])};
+    c->section_bloom = {guest::to_guest(&c->bloom[i])};
+    c->section = uint8_t(i);
 }
 void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, uint32_t argument) {
     if (!ref<uint32_t>(original::kPassesOn)) return;
-    const uint32_t mask = draw == original::kColourVolume ? 0xff : ~0x20u;
+    const uint32_t mask = draw == original::kDrawBloom ? 0xff : ~0x20u;
     for (uint32_t i = 0; i < 3; ++i) {
         if (!*reinterpret_cast<const uint32_t*>(static_cast<const char*>(list) + i * stride)) continue;
         ref<uint8_t>(original::kPictureFlags + 2) |= 4;
@@ -120,12 +151,7 @@ void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, 
         device::set_state(device::StencilFunction, 3);  // equal
         device::set_state(device::StencilMask, mask);
         for (const device::State s : {device::StencilFail, device::StencilZFail, device::StencilPass}) device::set_state(s, 1); // keep
-        c->section_550 = {guest::to_guest(&c->unknown_550[i])};
-        c->section_5ec = {guest::to_guest(&c->unknown_5ec[i])};
-        c->section_58c = {guest::to_guest(&c->unknown_58c[i])};
-        c->section_solid = {guest::to_guest(&c->solid[i])};
-        c->section_volumes = {guest::to_guest(&c->volumes[i])};
-        c->section = uint8_t(i);
+        set_section(c, i);
         original::cdecl_call<void>(draw, argument);
     }
     if (device::state(device::StencilEnable)) device::set_state(device::StencilEnable, 0);

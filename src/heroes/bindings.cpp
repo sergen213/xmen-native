@@ -1726,7 +1726,6 @@ constexpr port::Binding kEffectElements[] = {
     method<zge::plain<&MarkElement::create>>(0x5bdf00, "heroes::MarkElement::create"),
     method<zge::plain<&MarkElement::update>>(0x5bdf50, "heroes::MarkElement::update"),
     method<zge::plain<&MarkElement::release>>(0x5be2d0, "heroes::MarkElement::release"),
-    method<&update_slide_sound>(0x5be300, "heroes::update_slide_sound"),
     method<zge::plain<&SoundElement::update>>(0x5be370, "heroes::SoundElement::update"),
     method<zge::plain<&SoundElement::create>>(0x5be420, "heroes::SoundElement::create"),
     method<zge::plain<&SoundElement::destroy>>(0x5be520, "heroes::SoundElement::destroy"),

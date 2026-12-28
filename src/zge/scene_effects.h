@@ -4,13 +4,15 @@
 #include "zge/containers.h"
 
 namespace xmn::zge {
+struct Camera;
 struct EffectKind;
 struct RunningEffect {
     enum Flag : uint32_t { Updated = 1, Drawn = 2, Removed = 4 }; // Removed: when the update of all is over
     Ptr<EffectKind> kind;
     uint32_t flags;
     uint16_t unknown_08, unknown_0a;
-    uint32_t unknown_0c[3];
+    Ptr<Camera> camera;                                 // of a bloom
+    uint32_t unknown_10[2];
 };
 static_assert(sizeof(RunningEffect) == 0x18);
 struct EffectKind : TreeNode {                          // the key is the hash of the name
