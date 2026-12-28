@@ -591,6 +591,25 @@ TEST_F(Compare, OneLeftoverIsAnExcuseOnlyForWhatTheOriginalWritesWithIt) {
 }
 
 int fill_undefined(int* self) { self[0] = 5; ref<float>(to_guest(self + 1)) = port::undefined_number() * 2.0f + 1.0f; return 1; }
+int set_always(int* self) { self[0] = 5; return 1; }
+int add_nothing_at_all(int*) { return 1; }
+int set_wrong(int* self) { self[0] = 6; return 1; }
+TEST_F(Compare, WhatOnlyHappensWithAnEmptyStackIsGarbage) {
+    // sub esp,64; cmp dword [esp+16],0; jne end; mov dword [ecx],5; end: add esp,64; mov eax,1; ret
+    const auto original = [] { return code({0x83, 0xec, 0x40, 0x83, 0x7c, 0x24, 0x10, 0x00, 0x75, 0x06, 0xc7, 0x01, 0x05, 0, 0, 0, 0x83, 0xc4, 0x40, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
+    const auto use = [](uint8_t old) {
+        return [old](addr f) {
+            const addr object = alloc(64), end = port::push_stack(0);
+            std::memset(ptr(end - 256), old, 256);         // what earlier calls left
+            thiscall(f, object);
+        };
+    };
+    EXPECT_EQ(compare<&set_always>(original(), use(0x11)).different, 0u);
+    EXPECT_EQ(compare<&set_always>(original(), use(0)).different, 0u);
+    EXPECT_EQ(compare<&add_nothing_at_all>(original(), use(0)).different, 0u); // nobody can say which of both is meant
+    const auto never = code({0xb8, 0x01, 0, 0, 0, 0xc3});  // mov eax,1; ret
+    EXPECT_EQ(compare<&set_wrong>(never, use(0)).different, 1u);
+}
 TEST_F(Compare, UndefinedNumbersAreGarbage) {
     // mov dword [ecx],5; mov dword [ecx+4],7; mov eax,1; ret
     const auto original = [] { return code({0xc7, 0x01, 0x05, 0, 0, 0, 0xc7, 0x41, 0x04, 0x07, 0, 0, 0, 0xb8, 0x01, 0, 0, 0, 0xc3}); };
@@ -1176,5 +1195,77 @@ TEST_F(Compare, PagesOfMemory) {
     EXPECT_EQ((compare<&uses_pages<7, 0x20000>>(as_original<&pages_original<7>>(), use).different), 1u);
     EXPECT_EQ(g_page_calls[0], 3);
     EXPECT_EQ(g_page_calls[1], 3);
+}
+
+// ---- objects of the device: their users are counted in guest memory, the object itself stands outside ----
+bool g_object_lives;
+addr releases() {
+    static const addr t = make_thunk("obj_release", +[](Call& c) {
+        c.r.eax = --ref<uint32_t>(c.args[0]);
+        if (!c.r.eax && host_event("last release")) g_object_lives = false;
+    }, 4);
+    return t;
+}
+template <uint32_t Times> int leaves_object(int* o) {
+    for (uint32_t i = 0; i < Times; ++i) o[1] = port::Original<int(addr)>::call(releases(), Convention::Stdcall, addr(o[0]));
+    return 1;
+}
+template <uint32_t Times> void leaves_original(int* o) { leaves_object<Times>(o); }
+struct ObjectWithUsers {
+    addr users = alloc(4), user = alloc(64);
+    explicit ObjectWithUsers(uint32_t n) { ref<uint32_t>(users) = n; ref<addr>(user) = users; g_object_lives = true; }
+    auto use() const { return [at = user](addr f) { thiscall(f, at); }; }
+};
+TEST_F(Compare, UsersOfAnObject) {
+    const ObjectWithUsers o(3);
+    const Counts n = compare<&leaves_object<1>>(as_original<&leaves_original<1>>(), o.use());
+    EXPECT_EQ(n.compared, 1u);
+    EXPECT_EQ(n.different, 0u);
+    EXPECT_EQ(ref<uint32_t>(o.users), 2u);                 // counted once, not twice
+    EXPECT_TRUE(g_object_lives);
+}
+TEST_F(Compare, LastUserOfAnObjectEndsTheComparison) {
+    const ObjectWithUsers o(1);
+    const Counts n = compare<&leaves_object<1>>(as_original<&leaves_original<1>>(), o.use());
+    EXPECT_EQ(n.compared, 0u);
+    EXPECT_EQ(ref<uint32_t>(o.users), 0u);
+    EXPECT_FALSE(g_object_lives);
+}
+TEST_F(Compare, OnlyTheNewFunctionIsTheLastUser) {
+    const ObjectWithUsers o(2);
+    const Counts n = compare<&leaves_object<2>>(as_original<&leaves_original<1>>(), o.use());
+    EXPECT_EQ(n.compared, 1u);
+    EXPECT_EQ(n.different, 1u);
+    EXPECT_EQ(ref<uint32_t>(o.users), 1u);                 // as the original left it
+    EXPECT_TRUE(g_object_lives);
+}
+addr make_surface() {
+    static const addr table = make_vtable(std::array{make_thunk("Unexpected", &real_call<0>, 4), make_thunk("obj_add_ref", +[](Call& c) { c.r.eax = ++ref<ComObject>(c.args[0]).refs; }, 4)});
+    return make_com_object(table, nullptr);
+}
+template <uint32_t Which> int draws_into(int* o) {         // o[0], o[1]: surfaces
+    tell_device(37, 0u, uint32_t(o[Which]));
+    tell_device(38, 0u, to_guest(o + 4));
+    return 1;
+}
+template <uint32_t Which> void into_original(int* o) { draws_into<Which>(o); }
+TEST_F(Compare, RenderTargets) {
+    const Shaders d;
+    static uint32_t targets;
+    targets = 0;
+    ref<addr>(d.table + 37 * 4) = make_thunk("RealSetRenderTarget", +[](Call& c) { ++targets; c.r.eax = 0; }, 12);
+    const addr o = alloc(64), first = make_surface(), second = make_surface();
+    ref<addr>(o) = first;
+    ref<addr>(o + 4) = second;
+    const auto use = [o](addr f) { thiscall(f, o); };
+    const Counts same = compare<&draws_into<0>>(as_original<&into_original<0>>(), use);
+    EXPECT_EQ(same.compared, 1u);
+    EXPECT_EQ(same.different, 0u);
+    EXPECT_EQ(ref<addr>(o + 16), first);                   // what was set a moment ago, though the device has not heard of it
+    EXPECT_EQ(ref<ComObject>(first).refs, 2u);
+    EXPECT_EQ(compare<&draws_into<1>>(as_original<&into_original<0>>(), use).different, 1u);
+    EXPECT_EQ(ref<ComObject>(first).refs, 3u);
+    EXPECT_EQ(ref<ComObject>(second).refs, 1u);
+    EXPECT_EQ(targets, 2u);                                // once for each comparison
 }
 } // namespace

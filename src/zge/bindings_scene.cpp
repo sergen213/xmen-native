@@ -18,6 +18,9 @@ using port::registers_std;
 int set_saturation_in(Camera* c, uint32_t shows, uint32_t mode, uint32_t adds, uint32_t unknown, uint32_t only_blurred, uint32_t first, uint32_t second, uint32_t colour, uint32_t passes) {
     return set_saturation(c, shows, mode, adds, unknown, only_blurred, first, second, colour, uint8_t(passes));
 }
+int blur_with(addr target, uint32_t by_alpha, addr from, uint32_t count, const BlurPoint* points, float x, float y, const device::Rectangle* to, const device::Rectangle* area, uint32_t first_replaces) {
+    return blur(target, uint8_t(by_alpha), from, count, points, x, y, to, area, uint8_t(first_replaces));
+}
 void set_state_of_layer(Material* m, uint32_t layer, uint32_t state, uint32_t value) { set_material_state(m, state, value, uint8_t(layer)); }
 void run_bloom_event(BloomEvent* e, Director* d) { e->run(d); }
 BloomEvent* destroy_bloom_event(BloomEvent* e, uint32_t with_memory) { return e->destroy(with_memory); }
@@ -57,6 +60,8 @@ constexpr port::Binding kPicture[] = {
     function<&set_bloom_strength>(0x4743c0, "zge::set_bloom_strength"),
     function<&set_bloom_extreme>(0x4743d0, "zge::set_bloom_extreme"),
     function<&set_bloom_light>(0x4743e0, "zge::set_bloom_light"),
+    function<&draw_bloom>(0x4744b0, "zge::draw_bloom"),
+    registers<&blur_with, At::Eax, At::Ecx, At::Eax>(0x4a8b10, "zge::blur"),
     function<&create_bloom>(0x4743f0, "zge::create_bloom"),
     method<&destroy_bloom_event>(0x474ce0, "zge::BloomEvent.destroy"),
     function<&read_bloom_event>(0x474d00, "zge::read_bloom_event"),

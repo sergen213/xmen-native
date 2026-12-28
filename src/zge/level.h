@@ -4,6 +4,11 @@
 
 namespace xmn::zge {
 LevelGrid* create_level(const Box*, const Vector* sector_size); // if there is one already it only grows
+int finish_level();                                     // when its files have been read; always 1
+int remove_level(LevelGrid*);                           // with everything in it; always 1
+int start_level_parts();
+int end_level_parts();
+int visit_sectors_in_view(VisitItem, void* context);    // those that a box around the view touches
 void set_sector_size(const Vector*);                    // of the next level, instead of the one that create_level() gets
 const Vector* level_box();                              // 0 without a level
 
@@ -14,6 +19,8 @@ void* find_geometry(uint32_t name);
 void remove_geometry(const void*);
 void add_to_level(GraphicObject*);
 void remove_from_level(GraphicObject*);
+void add_everywhere(GraphicObject*);                    // it is drawn wherever the view is
+void remove_everywhere(GraphicObject*);
 
 // ---- tasks that the game registers by name ----
 struct Task;

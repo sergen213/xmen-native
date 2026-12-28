@@ -40,7 +40,7 @@ uint32_t obj_release(ComObject* c) {
     Object* o = owner_of(object<Object>(c));
     if (!o->com->refs) { log::warn(Cat::Direct3D, "Release of an object without references from {}", guest::describe(guest::caller_address())); return 0; }
     const uint32_t n = --o->com->refs;
-    if (!n) check_alive(o);
+    if (!n && (o->private_refs || guest::host_event("last release"))) check_alive(o);
     return n;
 }
 uint32_t query_interface(ComObject* c, const uint32_t* iid, addr* out) {
@@ -268,7 +268,11 @@ uint32_t surface_of(Texture* t, uint32_t level, uint32_t layer, addr* out) {
     *out = 0;
     if (level >= t->levels || layer >= t->layers) return D3DERR_INVALIDCALL;
     SubResource& s = t->sub(level, layer);
-    if (!s.view) { s.view = new Surface(t, level, layer); s.view->com->refs = 0; }
+    if (!s.view) {
+        if (!guest::host_event("new surface")) return D3DERR_INVALIDCALL;
+        s.view = new Surface(t, level, layer);
+        s.view->com->refs = 0;
+    }
     ++t->com->refs;
     *out = s.view->guest();
     return D3D_OK;

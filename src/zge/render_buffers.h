@@ -31,6 +31,11 @@ uint32_t release_indices(RenderBuffer*);
 uint32_t release_picture(RenderPicture*);
 uint32_t release_depth(DepthPicture*);
 void keep_copy(RenderBuffer*, const void* from, uint32_t offset = 0, int32_t bytes = -1); // of what it holds from there on; -1: up to the end
+uint32_t bits_of(uint32_t format);                       // of a pixel
+bool buffers_are_released();
+void release_all_buffers();                              // all resources, not what is known of them
+void create_all_buffers();                               // again, with the copies that were kept
+void end_render_buffers();
 
 struct ResourceNode { Ptr<ResourceNode> next, previous; addr resource; };
 struct ResourceList {                                    // std::list

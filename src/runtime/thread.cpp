@@ -330,6 +330,9 @@ uint32_t open_current_thread() { if (!t_thread) return 0; t_thread->object->reta
 void set_x87_control(uint16_t word) { if (t_thread) t_thread->guest_cw = word; }
 void set_page_observer(void (*)(const char*)); // memory.cpp
 void set_host_call_observer(void (*o)(const char*)) { g_call_observer = o; set_page_observer(o); }
+bool (*g_event_filter)(const char*) = nullptr;
+void set_host_event_filter(bool (*f)(const char*)) { g_event_filter = f; }
+bool host_event(const char* name) { return !g_event_filter || g_event_filter(name); }
 void set_write_filter(bool (*f)(uint64_t, ucontext_t*)) { g_write_filter = f; }
 void allow_protection_keys() { g_protection_keys = true; }
 void set_trap_filter(bool (*f)(ucontext_t*)) { g_trap_filter = f; }

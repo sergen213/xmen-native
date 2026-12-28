@@ -107,6 +107,7 @@ uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args = 
 struct ComObject { addr vtable; uint32_t refs; uint64_t host; };
 static_assert(sizeof(ComObject) == 16);
 addr make_vtable(std::span<const addr> methods);
+bool host_event(const char* name);                   // before something outside guest memory changes for good. false: leave it as it is
 addr make_com_object(addr vtable, void* host);        // refs = 1
 template <class T> T* host_of(addr object) { return reinterpret_cast<T*>(ref<ComObject>(object).host); }
 
