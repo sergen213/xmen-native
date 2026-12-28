@@ -1,5 +1,6 @@
 #include "world/director_events.h"
 #include "world/definitions.h"
+#include "world/original.h"
 #include "world/event_attributes.h"
 #include "world/original_director_events.h"
 #include "world/physics_original.h"
@@ -339,6 +340,27 @@ void AlphaBlendEvent::fire(AlphaBlendEvent* e, zge::Director* d) {
     p->duration = e->duration;
     zge::push_back(&d->running, &p->link);
     last_until(d, e->duration + e->frame);
+}
+
+int AlphaBlendProcedure::step(AlphaBlendProcedure* p, zge::Director*, float time) {
+    SceneObject* const object = p->object.get();
+    if (!object || object->kind() != SceneObject::Model || 0 >= p->duration) return 0;
+    float t = (time - p->begins) / p->duration;
+    if (0 > t) t = 0;
+    else if (t > 1) t = 1;
+    if (!p->part) {
+        if (const zge::GraphicObject* const g = model_of(object)->root()) {
+            static const float kOne = 1.0f, kMost = 255.0f;
+            const int32_t opacity = int32_t(float(((zge::x87(kOne) - t) * p->from + zge::x87(t) * p->to) * kMost));
+            old::set_opacity(guest::to_guest(g), opacity);
+        }
+    } else zge::visit_tree(model_of(object)->root(), {old::kSetOpacityOfPart}, p);
+    return t != 1 ? 1 : 0;
+}
+int AlphaBlendProcedure::set_opacity_of_part(zge::GraphicObject* g, AlphaBlendProcedure* p) {
+    if (!g->geometry || g->geometry->id_58 != p->part) return 1;
+    g->look = (g->look & 0xf00fffff) | uint32_t(p->part_opacity) << 20;
+    return 0;
 }
 
 // ---- Impulse
