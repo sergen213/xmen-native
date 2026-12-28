@@ -77,11 +77,11 @@ std::string describe(const Seen& s) {
 }
 std::string difference(const Seen& a, const Seen& b) {
     if (a.result != b.result) return std::format("result {:#x} against {:#x}", b.result, a.result);
-    if (a.result) return a.left != b.left ? "what is left in the place of the texture" : std::memcmp(&a.info, &b.info, sizeof a.info) ? "what is told about the file" : "";
-    if (std::memcmp(&a.info, &b.info, sizeof a.info)) return "what is told about the file";
+    if (a.result) return a.left != b.left ? "what is left in the place of the texture" : std::memcmp(&a.info, &b.info, sizeof a.info) != 0 ? "what is told about the file" : "";
+    if (std::memcmp(&a.info, &b.info, sizeof a.info) != 0) return "what is told about the file";
     if (a.levels.size() != b.levels.size()) return "number of levels";
     for (size_t i = 0; i < a.levels.size(); ++i) {
-        if (std::memcmp(&a.levels[i], &b.levels[i], sizeof(LevelDesc))) return std::format("how level {} was made", i);
+        if (std::memcmp(&a.levels[i], &b.levels[i], sizeof(LevelDesc)) != 0) return std::format("how level {} was made", i);
         if (a.bytes[i] != b.bytes[i]) {
             size_t n = 0, first = ~size_t(0);
             for (size_t k = 0; k < a.bytes[i].size(); ++k) if (a.bytes[i][k] != b.bytes[i][k]) ++n, first = std::min(first, k);
