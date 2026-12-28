@@ -20,7 +20,7 @@ using zge::name_hash;
 namespace {
 namespace old = original;
 constexpr uint32_t kStart = 0x4000, kAccept = 0x80;
-Game* game() { return guest::ptr<Game>(old::game_objects()); }
+Game* game() { return guest::ptr<Game>(xmn::world::objects_of_mode()); }
 ObjectiveManager* objectives() { return static_cast<ObjectiveManager*>(old::objective_manager()); }
 bool still(uint32_t state) { return !old::front_end_runs() && game()->state->number == state; }
 bool was_pressed(uint32_t mask) { return is_held(mask, 0) && has_changed(mask, 0); }

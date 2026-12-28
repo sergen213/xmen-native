@@ -15,7 +15,7 @@ constexpr float kSkin = 0.0399999991f;
 constexpr uint32_t kBodies = 0x31;                         // kinds of physics memory
 zge::Matrix* engine(Matrix* m) { return reinterpret_cast<zge::Matrix*>(m); }
 template <class T> T& at(addr object, uint32_t offset) { return guest::ref<T>(object + offset); }
-addr shapes_of(addr look) { return at<addr>(original::part_of_asset(at<addr>(look, 0xc), 0), 0xc); }
+addr shapes_of(addr look) { return at<addr>(guest::to_guest(xmn::zge::detail_of(guest::ptr<const zge::Geometry>(at<addr>(look, 0xc)), 0)), 0xc); }
 void tell_components(AIEntity* e, News::Kind kind) {
     port::Temporary<News> news;
     news->kind = kind;

@@ -1,3 +1,4 @@
+#include "world/program.h"
 #include "zge/cloth.h"
 #include "zge/director.h"
 #include "zge/libraries.h"
@@ -246,7 +247,7 @@ void pass_event_on(addr object, uint32_t, uint32_t context, uint32_t event) {
     *w = {context, event};
     port::virtual_call<int>(entity, 8, old::name_of_event(event), &*w);
 }
-addr spawned_player() { return guest::ref<Level>(guest::ref<addr>(old::game_objects() + 0xc)).player; }
+addr spawned_player() { return guest::ref<Level>(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc)).player; }
 
 // ---- it opens and closes
 namespace {

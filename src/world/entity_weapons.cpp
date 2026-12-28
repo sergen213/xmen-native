@@ -1,3 +1,4 @@
+#include "world/weapons_melee.h"
 #include "world/entity.h"
 
 namespace xmn::world {
@@ -53,7 +54,7 @@ void stop_attacks(AIEntity* entity, uint32_t bone) {
 void show_weapons(AIEntity* entity, uint8_t on, uint32_t place) {
     Slots{entity}.each([&](const WeaponSlot* w) {
         if (!w->is(place)) return;
-        if (w->kind == kMelee) original::show_melee(w->component, on);
+        if (w->kind == kMelee) xmn::world::show_melee_figure(guest::ptr<world::MeleeWeapon>(w->component), on);
         else if (w->kind == kRanged) original::show_gun(w->component, on);
     });
 }
