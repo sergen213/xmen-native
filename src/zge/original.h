@@ -20,6 +20,7 @@ struct Mesh;
 struct ShaderKey;
 struct ModelInstance;
 struct ModelPart;
+struct PointerArray;
 struct Pose;
 struct Quaternion;
 struct SceneObject;
@@ -114,7 +115,7 @@ inline constexpr addr kNamedEntries = 0x49cdf04, kNamesReady = 0x49cdefc, kBodyO
 // ---- lights, things tied to a bone ----
 inline constexpr addr kLightFlags = 0x4a48040, kFirstLight = 0x4a48044, kLastLight = 0x4a48048, kLightCount = 0x4a4804c, kLightPool = 0x4a48050, kLightCall = 0x4a48054, kUnknownLight = 0x4a48058;
 inline constexpr addr kLightNumbers = 0x4a48060, kLightSearch = 0x4a48074, kLightObjectType = 0x85cfd4, kAttachedType = 0x85d1a8, kLevelNumber = 0x49cdea8, kMayAttach = 0x4aaf4ec;
-inline constexpr addr kReadSpotLight = 0x4b6ae0, kReadLight = 0x4617e0, kForgetFoundLights = 0x475780, kFindLight = 0x461e90, kFindLightsIn = 0x461fa0;
+inline constexpr addr kReadInnerChunk = 0x4b6ae0, kReadLight = 0x4617e0, kForgetFoundLights = 0x475780, kFindLight = 0x461e90, kFindLightsIn = 0x461fa0;
 inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_t type) { return port::OriginalAt<GraphicObject*(uint32_t, uint32_t, uint32_t), port::At::Eax, port::At::Ecx, port::At::Edx, port::At::Stack>{0x443330}(name, index, type); }
 // ---- what is thrown away: it lives for two more frames ----
 inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
@@ -222,6 +223,14 @@ inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Conv
 inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kSortBiasScale = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
 inline constexpr addr kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
 inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4a912a4;
+inline constexpr addr kEverywhere = 0x4aa9a24, kWithoutEverywhere = 0x85cdd0;   // PointerArray of objects in no sector; set while they are not to be drawn
+inline constexpr addr kChooseDetailMesh = 0x42f0c0;
+// Of one object for the picture: its mesh and materials for this level of detail. 0: it has no mesh there.
+inline int choose_detail_mesh(GraphicObject* o, uint32_t level) { return port::Original<int(GraphicObject*, uint32_t)>{"xmen", kChooseDetailMesh, port::Convention::Cdecl}(o, level); }
+inline void put_into_lists(GraphicObject* o, int32_t level, uint32_t outside) { port::Original<void(GraphicObject*, int32_t, uint32_t)>{"xmen", 0x411d40, port::Convention::Cdecl}(o, level, outside); }
+// The third kind of thing in a sector, which no mission puts there.
+inline void set_third_kind_seen(PointerArray* a, uint32_t seen) { port::OriginalAt<void(uint32_t, PointerArray*), port::At::None, port::At::Stack, port::At::Edi>{0x4b7660}(seen, a); }
+inline void draw_third_kind(PointerArray* a) { port::OriginalAt<void(PointerArray*), port::At::None, port::At::Ebx>{0x4b76d0}(a); }
 // ---- components ----
 inline constexpr addr kNothing = 0x594ff0, kFirstWord = 0x41a480, kByFirstWord = 0x43a190, kVisitEntry = 0x43a1b0, kVisitClass = 0x43a1e0, kSortClass = 0x43a210;
 inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearchClass = 0x43a2b0, kDeliver = 0x43a2e0, kMakeForObject = 0x41dba0, kEndComponent = 0x41dbe0;
@@ -300,7 +309,7 @@ inline void end_effect(void* e) { port::Original<void(void*)>{"xmen", 0x44e950, 
 // ---- calls in every frame ----
 inline constexpr addr kFrameCallPool = 0x49c5694, kFrameLists = 0x49c55e4;
 // ---- cameras ----
-inline constexpr addr kCameraPool = 0x49b50fc, kCamerasReady = 0x49b50f8, kMainCamera = 0x49b5104, kCurrentCamera = 0x49b5100, kDrawingCamera = 0x4bdf408, kNotCurrentCamera = 0x4bdf404;
+inline constexpr addr kCameraPool = 0x49b50fc, kCamerasReady = 0x49b50f8, kMainCamera = 0x49b5104, kCurrentCamera = 0x49b5100, kDrawingCamera = 0x4bdf408, kLookIndex = 0x4bdf404;
 inline constexpr addr kWorldCameras = 0x4bdf400, kScreenWidth = 0x85cd9c, kScreenHeight = 0x85cda0, kLensNumbers = 0x85cda8, kOldClip = 0x49b50e8;
 inline constexpr addr kCameraType = 0x85cc84, kFirstEye = 0x85ccc0, kFirstView = 0x4aaf310, kDestroyCamera = 0x40ed70;
 inline void create_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45ce30}(c); }

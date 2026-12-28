@@ -47,11 +47,15 @@ bool has_direct3d();                                        // its files are the
 void name_keys();
 void set_default_controls();
 void start_sound(addr window);
+int start_input();                                          // always 1
 void end_devices();
 int32_t start_state();
 int start_engine(const char* arguments, uint32_t width, uint32_t height, uint32_t);
 void end_engine();
 int run_pass();                                             // one step or one picture; always 1
+// How many there are a second, anew every 30 pictures and every 60 steps. now: milliseconds since the start.
+void measure_picture_rate(float now);
+void measure_step_rate(float now);
 void run();
 int split_arguments(char (*to)[128], uint32_t* count, char* text); // text is changed; always 1
 

@@ -40,5 +40,6 @@ GraphicObject* find_any_object(uint32_t name);           // also one outside of 
 
 uint32_t show(GraphicObject*, uint32_t visible, uint32_t with_children); // what it was
 void set_detail(GraphicObject*, uint8_t);                // which of the levels of detail it shows
+uint32_t bring_up_to_date_for_camera(GraphicObject*);    // and where it stands in the view of the camera that draws, see sphere_in_view()
 void mirror_x(Matrix* to, const Matrix* from);           // the x of every row; `to` may be the same
 } // namespace xmn::zge

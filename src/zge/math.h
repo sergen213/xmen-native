@@ -64,6 +64,11 @@ void make_orthogonal(Matrix* to, const Matrix* from);    // keeps the direction 
 void mirror_x_axis(Matrix* to, const Matrix* from);      // `to` may be the same
 Matrix* invert_rigid(Matrix* to, const Matrix* from);    // of a rotation and a place
 void multiply(Matrix* to, const Matrix&, const Matrix& by); // without the fourth columns; `to` may be the first one
+// The place v by the matrix, all four numbers, in the order of the original's sums.
+inline Vector transform(const Matrix& m, const Vector& v) {
+    const auto one = [&](float Vector::*c) { return (m.row[0].*c * v.x + m.row[1].*c * v.y) + (m.row[2].*c * v.z + m.row[3].*c); };
+    return {one(&Vector::x), one(&Vector::y), one(&Vector::z), one(&Vector::w)};
+}
 void box_around(Box* to, const Matrix*, const Box*);    // axis-parallel box around the transformed one
 void random_vector(Vector* to);                         // each number between -1 and 1
 Quaternion quaternion_of(const Matrix&);

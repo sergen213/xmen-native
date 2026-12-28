@@ -192,7 +192,7 @@ void draw_as_lines(Emitter* e) {                         // from where a particl
         if (!k->alive || !k->oldest) continue;
         for (const Particle* p = ptr<const Particle>(k->oldest); p; p = next(k, p)) {
             place_now(p, k, &*place, &*velocity);
-            *place = carried(to_view, *place);
+            *place = transform(to_view, *place);
             const Age age(k, p);
             if (age.over()) continue;
             Vector c;
