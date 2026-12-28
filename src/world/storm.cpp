@@ -1,3 +1,4 @@
+#include "zge/animation_player.h"
 #include "zge/scene.h"
 #include "world/figures.h"
 #include "world/character_proxy.h"
@@ -142,7 +143,7 @@ Storm* Storm::construct(Storm* s, const char* name, const void* source) {
     s->first_place = {};
     s->first_axes = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     create_body(s);
-    s->library = old::open_library(text::kStormAnimations);
+    s->library = xmn::zge::open_library(text::kStormAnimations);
     reset(s);
     if (const addr definition = old::find_effect(name_hash(0, "Storm_aura"))) {
         const addr memory = old::effect_memory(0xb0);
@@ -162,7 +163,7 @@ Storm* Storm::create(const char* name, const void* source) {
 void Storm::destruct(Storm* s) {
     set_tables(s);
     if (s->library) {
-        old::close_library(s->library);
+        xmn::zge::close_library(s->library);
         s->library = 0;
     }
     remove_body(s);

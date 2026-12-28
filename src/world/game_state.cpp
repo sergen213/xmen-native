@@ -1,3 +1,6 @@
+#include "zge/drawable.h"
+#include "zge/geometry.h"
+#include "zge/engine.h"
 #include "world/sound_files.h"
 #include "world/navigation.h"
 #include "world/sound_program.h"
@@ -195,7 +198,7 @@ int step_time(float dt) {
     const x87 step = old::tuned_time_speed() * x87(dt) * t.factor;
     t.step = step;
     const float slow = t.speed * step;
-    old::set_frame_time(slow);
+    xmn::zge::set_frame_time(slow);
     old::update_unknown_440320(t.step);
     old::step_front_end(slow, t.step);
     return 1;
@@ -345,13 +348,13 @@ int visit_shadows(addr geometry, addr visitor, uint32_t context) {
 }
 int number_faces(addr mesh, uint32_t) {
     enum : uint32_t { OwnNumber = 4, FaceOfCorner = 8, NumberOfFace = 0xc };
-    if (!mesh || !old::mesh_has_part(mesh, 1)) return 1;
+    if (!mesh || !xmn::zge::has_part(guest::ptr<const zge::Mesh>(mesh), 1)) return 1;
     const addr faces = unaligned(mesh + 0x5f), corners = unaligned(mesh + 0x67);
     const uint32_t count = guest::ref<uint16_t>(mesh + 0x44);
     const auto note = [](addr properties, uint32_t at, uint32_t value) { if (properties) zge::set_number_property(properties, 4, at, value); };
     if (faces || corners)
         for (uint32_t i = 0; i < count; ++i) {
-            if (corners) for (uint32_t c = 0; c < 3; ++c) note(zge::properties_numbered(corners, old::corner_of_face(mesh, i, c)), FaceOfCorner, i);
+            if (corners) for (uint32_t c = 0; c < 3; ++c) note(zge::properties_numbered(corners, xmn::zge::edge_number(mesh, i, c)), FaceOfCorner, i);
             if (faces) note(zge::properties_numbered(faces, i), NumberOfFace, i);
         }
     if (const addr all = unaligned(mesh + 0x67)) for (uint32_t i = 0; i < count * 3; ++i) note(zge::properties_numbered(all, i), OwnNumber, i);

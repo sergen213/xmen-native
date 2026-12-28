@@ -1,3 +1,4 @@
+#include "zge/animation_player.h"
 #include "world/program.h"
 #include "zge/cloth.h"
 #include "zge/director.h"
@@ -362,7 +363,7 @@ void Level::open(Level* l) {
     show_loading_step();
     {
         Local<Path> path;
-        old::level_animations() = file_is_there("%s\\lvlanim.zal", LevelNames::directory(names, l->number), &*path) ? old::open_library(path->text) : 0;
+        old::level_animations() = file_is_there("%s\\lvlanim.zal", LevelNames::directory(names, l->number), &*path) ? xmn::zge::open_library(path->text) : 0;
     }
     show_loading_step();
     load_scripts(l);
@@ -441,7 +442,7 @@ void Level::close(Level* l) {
     l->player = 0;
     forget_scripts(l);
     if (old::level_animations()) {
-        old::close_library(old::level_animations());
+        xmn::zge::close_library(old::level_animations());
         old::level_animations() = 0;
     }
     old::delete_effect_directors();
