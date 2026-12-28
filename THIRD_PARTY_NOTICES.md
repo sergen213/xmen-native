@@ -17,6 +17,7 @@ owner.
 | [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) (sharpening only) | MIT, © Advanced Micro Devices, Inc. |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) 5.6.0 | MIT, © Jorrit Rouwe |
 | [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) | MIT, © Advanced Micro Devices, Inc. |
+| [Lua](https://www.lua.org/) 5.0 (`src/lua`: the game's script machine, rewritten after its source to the game's memory layout) | MIT, © 1994-2003 Tecgraf, PUC-Rio |
 
 The full texts are in `packaging/licences/compiled-in`.
 

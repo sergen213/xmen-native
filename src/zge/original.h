@@ -258,8 +258,6 @@ inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kO
 inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
 inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
-inline int start_clumps() { return cdecl_int(0x4b6d40); }
-inline int end_clumps() { return cdecl_int(0x4b6e60); }
 inline void forget_clumps() { cdecl_int(0x4b6ec0); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }

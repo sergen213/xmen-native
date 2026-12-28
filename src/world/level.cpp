@@ -1,3 +1,5 @@
+#include "zge/animation_player.h"
+#include "world/program.h"
 #include "zge/cloth.h"
 #include "zge/physics_world.h"
 #include "zge/director.h"
@@ -247,7 +249,7 @@ void pass_event_on(addr object, uint32_t, uint32_t context, uint32_t event) {
     *w = {context, event};
     port::virtual_call<int>(entity, 8, old::name_of_event(event), &*w);
 }
-addr spawned_player() { return guest::ref<Level>(guest::ref<addr>(old::game_objects() + 0xc)).player; }
+addr spawned_player() { return guest::ref<Level>(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc)).player; }
 
 // ---- it opens and closes
 namespace {
@@ -362,7 +364,7 @@ void Level::open(Level* l) {
     show_loading_step();
     {
         Local<Path> path;
-        old::level_animations() = file_is_there("%s\\lvlanim.zal", LevelNames::directory(names, l->number), &*path) ? old::open_library(path->text) : 0;
+        old::level_animations() = file_is_there("%s\\lvlanim.zal", LevelNames::directory(names, l->number), &*path) ? xmn::zge::open_library(path->text) : 0;
     }
     show_loading_step();
     load_scripts(l);
@@ -441,7 +443,7 @@ void Level::close(Level* l) {
     l->player = 0;
     forget_scripts(l);
     if (old::level_animations()) {
-        old::close_library(old::level_animations());
+        xmn::zge::close_library(old::level_animations());
         old::level_animations() = 0;
     }
     old::delete_effect_directors();

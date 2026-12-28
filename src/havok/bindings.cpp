@@ -1,5 +1,6 @@
 #include "havok/bindings.h"
 #include "core/log.h"
+#include "havok/boxes.h"
 #include "havok/compare.h"
 #include "havok/objects.h"
 #include "havok/twin.h"
@@ -8,6 +9,8 @@
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
+#include <fstream>
+#include <sstream>
 #include <string_view>
 
 namespace xmn::havok {
@@ -28,6 +31,7 @@ struct Collector { addr table; float until; };
 bool g_bodies = false;                                     // Jolt also moves the loose bodies
 bool g_compare = false, g_doubt = false, g_asking = false; // doubt: Jolt answers, and Havok is asked for the report. asking: a question of
                                                            // the comparison itself, which Havok alone answers
+bool g_boxes = false;                                      // Havok's broad phase is compared with ours
 
 // ---- rays
 bool sooner(const Hit& a, const Hit& b);
@@ -298,11 +302,24 @@ constexpr port::Binding kTable[] = {
 void install() {
     const char* const v = std::getenv("XMN_PHYSICS");
     const std::string_view wish = v ? v : "";
-    if (wish != "jolt" && wish != "bodies" && wish != "compare") return;
+    if (wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes") return;
+    g_boxes = wish == "compare" || wish == "boxes";
+    if (g_boxes) port::install(box_bindings(), port::Mode::Native);
+    if (wish == "boxes") {
+        log::info(log::Cat::App, "Havok answers, and our broad phase gets the same calls");
+        return;
+    }
     g_compare = wish == "compare", g_bodies = wish == "bodies";
     g_doubt = !g_compare && std::getenv("XMN_PHYSICS_REPORT");
     log::info(log::Cat::App, "{}", g_compare ? "Jolt gets the questions of the game to Havok, too" : "Jolt answers for Havok where it can already; recordings of other runs do not fit");
     port::install(kTable, port::Mode::Native);
 }
-void report() { if (g_compare || g_doubt) report_comparison(); }
+void report() {
+    if (g_compare || g_doubt) report_comparison();
+    if (!g_boxes) return;
+    std::ostringstream text;
+    report_boxes(text);
+    if (const char* const path = std::getenv("XMN_PHYSICS_REPORT")) std::ofstream(path, g_compare ? std::ios::app : std::ios::trunc) << text.str();
+    else log::info(log::Cat::App, "Our broad phase against Havok's\n{}", text.str());
+}
 } // namespace xmn::havok

@@ -1,3 +1,4 @@
+#include "world/program.h"
 #include "zge/animation_player.h"
 #include "world/target.h"
 #include "zge/physics_world.h"
@@ -236,7 +237,7 @@ void despawn_entity(AIEntity* e, int now) {
     if (void* const hero = original::cast<void>(e->target.get(), original::kCharacterType)) original::forget_attacker(hero, e);
     if (original::hides_figures()) original::show_instance(original::look_of(e), 0, 1);
     xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(e->model()));
-    original::leave_update_list(guest::ref<addr>(original::game_objects() + 0xc) + 4, e);
+    original::leave_update_list(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 4, e);
 }
 
 // ---- small ones

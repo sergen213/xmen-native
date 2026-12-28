@@ -11,6 +11,7 @@ is the only door to it. **State: the game runs on the original Havok code. As a 
 | `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for areas, contact events and sleep |
 | `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. |
 | `jolt` | Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies, areas and joints stay with Havok |
+| `boxes` | Havok answers, and our broad phase (`src/physics/broad_phase.h`) gets the same calls; `compare` does this too. See "The broad phase" below |
 
 ## Playing with Jolt's answers
 Missions 1 to 24 with the autopilot, 26 December 2026. Its scripts were written for the course that Havok gives, so a lost fight proves no fault
@@ -165,7 +166,7 @@ runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e
 | Shapes, convex points | 24 | own small objects; `src/physics` builds them already (`shapes.cpp` reads Havok's) |
 | Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
 | World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
-| Areas | 11 | boxes in Jolt's broad phase, own lists, and the triggers that casts tell (see docs/physics.md) |
+| Areas | 11 | our own broad phase (below), own lists, and the triggers that casts tell |
 | Questions to the world | 4 | done: Jolt answers all four |
 | Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
 | Filter, collectors, rotations | 14 | small |
@@ -183,5 +184,70 @@ Order: 1. what recordings can prove while Havok still runs: characters, rotation
 - While the world is locked (+0x88, +0x8c) the change is put into a queue and made afterwards. That order is behaviour.
 - A ray through an area (0x6fb480) asks every shape on the list, from the first to the last.
 - So our own version needs no shapes of Jolt, but the same boxes, the same pairs and the same order of the list.
-- First step: compute the overlaps ourselves beside Havok, after every call of 0x6f5b90, and compare the lists of all missions. Open: how Havok rounds the
-  boxes in its broad phase, and when the boxes of bodies are brought up to date in a step.
+- A list is changed only by these calls: a new pair appends the other one at the end, unless it is there already; a pair that ends moves the last entry into
+  its place. Who is taken in is the phantom's own rule, after the filter: its listeners can refuse (0x6f9cf0), the ice beam (0x59ea30) and Iceman's wall
+  (0x5d0700) take only some, and something without a shape never gets in.
+
+### The broad phase (read on 28 December 2026)
+One object of the class `hk3AxisSweep`, at +0x64 of the world, made with the world (0x759f70, from the pointer at 0x85c7d0) for the world box: the bounds of
+the level and 10 m around. Everybody reaches it through its table (0x7f7694); no code outside of it reads its fields.
+
+| Slot | | Arguments | Called by |
+|---|---|---|---|
+| +0x08 | add one (0x7572f0) | handle, box, pairs that begin | 0x6ffa40, 0x6ffb60 |
+| +0x0c | add many (0x75b780) | list of handles, list of boxes, begin | 0x6f7ef0 |
+| +0x10 | remove one (0x757870) | handle, pairs that end | 0x6ffc60, 0x6ffd40, 0x6fac60 |
+| +0x14 | remove many (0x75bf20) | list of handles, end | 0x6f8400 |
+| +0x18 | move (0x7563f0) | handles, boxes, count, begin, end | 0x6f5b90, the step (0x7530f0, 0x701610) |
+| +0x28 | what touches this box (0x757cc0) | box, pairs whose first is null | 0x6f9060, 0x6f9210 |
+| +0x2c | ask again (0x757180) | handle, pairs | 0x6f78b0, 0x6f7ae0 (a filter changed) |
+| +0x38, +0x44 | ray, moving box | | 0x6f5f20, 0x6f6620: in mode `jolt` Jolt answers and they are not called |
+
+Slot 0 destroys it. The other slots are never called in missions 1 to 24.
+
+- **Handle**: at +0x14 of a collidable: a number that the broad phase keeps (+0), the kind (+4: 1 body, 2 phantom) and the way back to the collidable
+  (+5). A **pair** is two handles. Answers are appended to lists that grow; nothing is cut off (world +0x298, 512, is only their first size). Numbers inside
+  are 16 bits, so at most 32,766 boxes; above 16,384 its own tests would wrap around. The most seen in a mission are a few hundred.
+- **Rounding**: a 16-bit sweep along three axes. A corner becomes `(corner + shift) * scale`, held within 0 to 65,532, rounded to 1/128 (it is added to
+  65,536 as a float) and cut to a whole number; lower corners then go down to an even number, upper ones up to an odd one. `scale` is 65,532 / size of the
+  world box; the shift of lower corners is -least, of upper ones -least + size / 65,532, one step more. So a lower and an upper end are never equal, and two
+  boxes are a pair when on all three axes each begins before the other ends. The broad phase adds no margin of its own: the callers widen the boxes.
+- **Never paired**: nothing, except its own first node, which stands for the world. Bodies with bodies and phantoms, phantoms with phantoms, things that
+  cannot move with each other: all are named. What becomes of a pair is decided afterwards: the filter (world +0x78) is asked about pairs that begin, not
+  about those that end; the table of kinds (world +0x68) sends body-body pairs to the contact agents and everything with a phantom to its lists.
+- **Order**. Every box has a place in a list of boxes: added ones at the end; removing one moves the last into the gap.
+  - Add one, remove one, ask again, what touches: the others in the order of that list. A pair is {the box asked about, the other}.
+  - Add many: the new ends are sorted (a quicksort, so equal ends come out in an order that depends on the input) and merged in front of equal old
+    ones; then one sweep along x over everything, with a list of the boxes open there. Remove many makes the same sweep, then fills the gaps from the back.
+  - Move: box after box, and for each the x, y and z axis; on an axis the lower end goes down, the upper end up, the upper end down, the lower end up. A
+    pair is named when an end passes one of the other kind and the other two axes overlap **at that moment**, so one call can name a pair both as
+    beginning and as ending. The world takes out what both lists name (0x774680; above 31 entries in both it does so in another way, which orders them
+    differently), then tells the ends, then the beginnings.
+- **When the boxes of moving bodies are brought up to date.** A step (0x6f5e80 to 0x755080) first solves and moves the bodies (0x701130), then collides
+  (0x754550): for each island that is awake, the boxes of all its bodies are computed at once (0x7530f0) and handed to one move, and the pairs are told
+  before the contacts are looked for. Such a box is the box of the shape at its new place, wider by half the contact distance and by how far a turn can
+  carry a corner, cut to the box of a ball around the centre, and then stretched back along the way of the centre in this step. Phantoms and bodies that the
+  game places are updated at once, one at a time (0x6f5b90); while the world is locked, this is queued.
+
+Ours is `physics::BroadPhase` (`src/physics/broad_phase.h`): the same grid, a sweep and prune with the same order, plain data, no addresses in any order. A
+box that is added or removed alone costs a look at every other one; a move costs as many steps as it passes ends. With 3,000 boxes of which 300 move, a
+step of moves takes about 0.04 ms.
+
+**Against Havok's**, 28 December 2026: `XMN_PHYSICS=boxes`, missions 1 to 24 with their recorded course (all 24 equal to it, step by step). Every call
+was compared: the pairs that begin and end, in their order; after a move also the box on the grid.
+
+| Call | Calls | Boxes | Pairs | Other pairs or another order |
+|---|---:|---:|---:|---:|
+| Add one | 125,487 | 125,487 | 705,386 | 0 |
+| Add many | 734 | 9,706 | 63,627 | 0 |
+| Remove one | 125,487 | 125,487 | 648,458 | 0 |
+| Remove many | 734 | 9,706 | 52,886 | 0 |
+| Move | 7,796,749 | 8,530,583 | 1,574,241 | 0 |
+| What touches this box | 94,630 | 94,630 | 11,235,370 | 0 |
+| Ask again | 72,314 | 72,314 | 165,248 | 0 |
+
+Grids: 120, boxes on the grid: 8,665,776, none differs. At most 1,424 boxes in one broad phase.
+
+**Lists of phantoms**: 1,739,739 comparisons with 4,367,350 entries, all the same entries in the same order. This proves that Havok's lists follow from our
+pairs; it does not prove the rules by which a phantom takes somebody in, which were read from Havok's list: of the new pairs that did not get in, the
+filter kept out 400,342, having no shape 60,428, the class or a listener 68,425. A list is compared after the call that changes it, and now and then all.

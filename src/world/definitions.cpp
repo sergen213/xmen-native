@@ -1,3 +1,4 @@
+#include "world/sound_tasks.h"
 #include "world/attack_files.h"
 #include "world/sound_sets.h"
 #include "world/aiming.h"
@@ -589,7 +590,7 @@ static void read_sounds(const Document& xml, AIDefinition* d, const char* kind, 
         read_scopes(xml, path);
         old::sounds_are_inherited() = 0;
     }
-    if (old::no_voices(d->voices)) {
+    if (xmn::world::TaskVoices::is_empty(guest::ptr<const world::TaskVoices>(d->voices))) {
         destroy_object(d->voices);
         d->voices = 0;
     }
