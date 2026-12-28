@@ -53,6 +53,7 @@ void plan_menus(Plan&);
 void films_update();                              // in interface_update()
 void plan_state(Plan&);
 void plan_guards(Plan&);
+void plan_leftovers(Plan&);
 
 struct ViewForPicture {
     explicit ViewForPicture(double elapsed_ms);   // since the last picture

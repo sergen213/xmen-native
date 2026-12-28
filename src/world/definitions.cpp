@@ -129,6 +129,7 @@ Setting* setting_named(const AIDefinition* d, uint32_t name) {
 
 AIDefinition* construct_definition(AIDefinition* d) {
     d->loaded = 0;
+    d->looks_around = 1;                                   // the original never sets it where no file does, and mostly finds it not 0
     d->voice = d->figure = 0;
     d->height = d->radius = d->phantom_offset = d->body_angles[0] = d->body_angles[1] = 0;
     d->body_shape = 0;

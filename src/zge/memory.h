@@ -10,6 +10,8 @@ namespace xmn::zge {
 // the menus' memory and the menu scripts' small blocks, in the original's code (hook_heap_fill) and in ours. -1: off.
 extern int engine_heap_fill;
 inline void fill_unset(void* p, uint32_t bytes) { if (engine_heap_fill >= 0) std::memset(p, engine_heap_fill, bytes); }
+struct ClassPool;
+void fill_element(const ClassPool&, void* element);     // the test fill of a class pool's element: not its link, not its kept fields
 void hook_heap_fill();                                  // the original's allocators; does nothing when off
 // ---- heap -------------------------------------------------------------------------------------------------------
 struct FreeBlock : TreeNode { Ptr<FreeBlock> next, previous; }; // at the start of the free memory; the key is the size
@@ -111,7 +113,7 @@ struct ClassPool {
         if (!unused) grow();
         void* const p = unused.get();
         unused = *static_cast<AnyPtr*>(p);
-        fill_unset(static_cast<char*>(p) + 4, stride - 4);
+        fill_element(*this, p);
         return p;
     }
     void give_back(void* p) { *static_cast<AnyPtr*>(p) = unused; unused = {guest::to_guest(p)}; }

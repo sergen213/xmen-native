@@ -48,6 +48,7 @@ bool install(const Settings& settings, const StartOptions& start, std::string& e
     plan_view(plan);
     plan_menus(plan);
     plan_guards(plan);
+    plan_leftovers(plan);
     if (!plan.apply(error)) { log::error(log::Cat::Compat, "{}", error); return false; }
     interface_update();
     frame_hook_install();

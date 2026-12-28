@@ -113,6 +113,7 @@ IceBeam* IceBeam::construct_for(Iceman* i) {
     range = 0;
     sphere = phantom = {};
     since_ice = 0;
+    last_ice.x = last_ice.y = last_ice.z = 0;              // "no ice yet"; the original never sets it
     victims = 0;
     keep_picture(&picture, make_beam_picture("IceAttackBeam").get());
     keep_picture(&target_picture, make_beam_picture("IceAttackTarget").get());

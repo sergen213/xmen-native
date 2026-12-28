@@ -1,0 +1,59 @@
+// Words that the original reads before it sets them (docs/parity.md). The rewritten functions set each one in their constructor; here
+// the original's own code does the same, for XMN_PORT=original and check. All of it is code in the guest, not a call to us, so that a
+// comparison can follow a function through it.
+#include "game/internal.h"
+#include <string>
+
+namespace xmn::game {
+namespace {
+std::string dword(uint32_t v) {
+    constexpr char kDigits[] = "0123456789abcdef";
+    std::string s;
+    for (int i = 0; i < 4; ++i, v >>= 8) s += {kDigits[v >> 4 & 15], kDigits[v & 15]};
+    return s;
+}
+// mov [reg + at], value; reg: the second byte of the instruction (0x80 eax, 0x81 ecx, 0x86 esi)
+std::string set(const char* reg, uint32_t at, uint32_t value) { return std::string("c7") + reg + dword(at) + dword(value); }
+// The bytes at `where` become a jump to `before` + those bytes + a jump back.
+void add_before(Plan& plan, guest::addr where, std::string_view expected, const std::string& before, bool returns = false) {
+    const std::string code = before + std::string(expected) + (returns ? "" : "e900000000");
+    const guest::addr stub = place_code(code);
+    if (!returns) {
+        const guest::addr end = stub + guest::addr(code.size() / 2);
+        guest::ref<uint32_t>(end - 4) = where + guest::addr(expected.size() / 2) - end;
+    }
+    plan.jump(where, expected, stub);
+}
+} // namespace
+
+void plan_leftovers(Plan& plan) {
+    // sounds::Bus::level: the smallest number that is not 0 (eax: the new bus).
+    add_before(plan, 0x479b0c, "f30f100544098000", set("80", 0x04, 0x00800000));
+    // menus::MessageDisplay::input_pause = 115 (esi).
+    add_before(plan, 0x61af18, "c706a0267d00", "c6864000000073");
+    // world::AIDefinition::looks_around = 1 (esi).
+    add_before(plan, 0x511ce7, "bf01000000", set("86", 0x3b0, 1));
+    // world::IdleAction: limited = 1, time = 0 (eax: the new action; the bytes end with the return).
+    add_before(plan, 0x4d537e, "c7003cdc7a00c3", set("80", 0x08, 1) + set("80", 0x04, 0), true);
+    // world::Mobile: the place of the flying sound = 0 (eax: the new memory).
+    add_before(plan, 0x4fe4a1, "8b4c24088b542404", set("80", 0xf0, 0) + set("80", 0xf4, 0) + set("80", 0xf8, 0));
+    // heroes::IceBeam::last_ice = 0 (ecx).
+    add_before(plan, 0x59ef41, "8bf1894610", set("81", 0x60, 0) + set("81", 0x64, 0) + set("81", 0x68, 0));
+    // The heroes' flags_504 = 0 (ecx).
+    add_before(plan, 0x5d48d6, "68bc07800050", set("81", 0x504, 0));
+    add_before(plan, 0x5d8686, "6850b27a0050", set("81", 0x504, 0));
+    add_before(plan, 0x5dcb26, "6860b27a0050", set("81", 0x504, 0));
+    // The Iceman's frozen pose: all rotation keys 0 (esi: the Iceman, edi: how many, 8 bytes each).
+    // pushad; mov ebx,[esi+0x13fc]; mov ecx,edi; do { mov [ebx],0; mov [ebx+4],0; add ebx,8 } while (--ecx); popad
+    add_before(plan, 0x5d46ab, "8d8e08140000", "608b9efc13000089f9c70300000000c743040000000083c3084975ed61");
+    // Kept fields of two class pools start at 0 in a new chunk (esi: the pool, eax: the chunk, after the list is linked).
+    // mov [edx],0 comes first; then for pool 0x8cca30 the three numbers at +0x20 of every element, for 0x8cca9c the one at +0x38.
+    const std::string start = "608b58040fb74e120fb75614";   // pushad; ebx: first element, ecx: how many, edx: from one to the next
+    const std::string to = "81fe30ca8c00" "751c" "c7432000000000" "c7432400000000" "c7432800000000" "01d3" "49" "75e6" "eb14";
+    const std::string at = "81fe9cca8c00" "750c" "c7433800000000" "01d3" "49" "75f4";
+    const guest::addr stub = place_code("c70200000000" + start + to + at + "61e900000000");
+    const guest::addr end = stub + guest::addr((6 + start.size() / 2 + to.size() / 2 + at.size() / 2 + 6));
+    guest::ref<uint32_t>(end - 4) = 0x4098be - end;
+    plan.jump(0x4098b8, "c70200000000", stub);
+}
+} // namespace xmn::game

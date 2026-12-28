@@ -68,3 +68,21 @@ does not draw, and black objects on llvmpipe. They are described in [reference-b
   differ by more than 16 of 255 was 0.007 % for Wolverine, 0.010 % for Nightcrawler (9 pictures each) and 0.31 % in the menus (C).
 - The Vulkan renderer and Enhanced mode were not compared here.
 - The sound recordings are single runs on a loaded machine (load average about 90).
+
+## Words that are read before they are set
+
+The original takes memory from its engine's heap and pools and reads these words before anything set them, so what the last user left
+there decides. Both versions now set them when the object is made (ours in the constructor, the original's in `src/game/leftovers.cpp`).
+The values are what the original usually finds, sampled in 24 missions and 24 restarts without any change.
+
+| Word | We set | What the original mostly finds |
+|---|---|---|
+| `sounds::Bus::level` | `FLT_MIN` | a stale pointer, about 1e-36, in 4,800 of 4,800 |
+| `menus::MessageDisplay::input_pause` | 115 | 115 in 71 of 72 |
+| `world::AIDefinition::looks_around` | 1 | not 0 in 85 % of later uses, 50 % of first uses |
+| `world::IdleAction::limited`, `time` | 1, 0 | not 0 in 99 %, the time run out: the action ends at once |
+| `world::MoveToPointAction::to`, `world::PatrolAction::at_before` | kept from the pool element's last owner, 0 in a new one | the last owner's value |
+| `world::Mobile` flying sound, +0x60..0x6b | 0 | 0 or about 0 in most |
+| `heroes::IceBeam::last_ice` | 0 | 0 or junk; both mean "far away" |
+| Iceman's frozen pose, rotation keys | 0 | 0 in 18 of 21 |
+| hero's `flags_504` | 0 | bit 0x10 clear in 71 % |

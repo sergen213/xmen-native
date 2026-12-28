@@ -453,6 +453,17 @@ void ClassPool::create(Heap* h, uint32_t source_line, uint32_t bytes, uint32_t c
     file = to(source);
     kind = 2;
 }
+void fill_element(const ClassPool& pool, void* element) {
+    if (engine_heap_fill < 0) return;
+    auto* const e = static_cast<char*>(element);
+    char kept[16];
+    const original::KeptField* field = nullptr;
+    for (const original::KeptField& k : original::kKeptFields)
+        if (k.pool == to_guest(&pool)) field = &k;
+    if (field) std::memcpy(kept, e + field->offset, field->bytes);
+    std::memset(e + 4, engine_heap_fill, pool.stride - 4);
+    if (field) std::memcpy(e + field->offset, kept, field->bytes);
+}
 void ClassPool::grow() {
     auto* const chunk = static_cast<AnyPtr*>(heap->allocate(alignment, chunk_bytes));
     chunk[0] = chunks;
@@ -463,6 +474,10 @@ void ClassPool::grow() {
     for (uint32_t i = 1; i < per_chunk; ++i, element += stride) ref<addr>(element) = element + stride;
     ref<addr>(element) = 0;
     unused = chunk[1];
+    // A new element has no last owner: what is kept from one starts at 0 (the original reads what the heap held there).
+    for (const original::KeptField& k : original::kKeptFields)
+        if (k.pool == to_guest(this))
+            for (uint32_t i = 0; i < per_chunk; ++i) std::memset(ptr(chunk[1].value + i * stride + k.offset), 0, k.bytes);
 }
 void ClassPool::release() {
     if (kind == 0) return;

@@ -20,6 +20,7 @@ template <uint32_t N> struct Characters { char text[N]; };
 MessageDisplay* MessageDisplay::construct(MessageDisplay* d) {
     Display::construct(d);
     d->table = original::kMessageDisplayTable;
+    d->input_pause = 115;                                  // the original never sets it and mostly finds 115: input waits that many steps
     d->visible = slot_on_screen("HUD.INFOPOPUP.Visible");
     d->enabled = d->visible->whole() != 0;
     d->text = slot_on_screen("HUD.INFOPOPUP.Popup_Text.text");

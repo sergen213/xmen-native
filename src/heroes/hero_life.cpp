@@ -168,7 +168,10 @@ void make_shape_of_nightcrawler(Hero* h, addr* phantom, addr* shape, Vector* off
 }
 
 // ---- Wolverine -----------------------------------------------------------------------------------------------------------------------
+// The original only ever sets and clears single bits of a hero's flags_504 and never the whole word; they start at 0 here.
+static void clear_flags_504(void* hero) { guest::ref<uint32_t>(guest::to_guest(hero) + 0x504) = 0; }
 Wolverine* construct_wolverine(Wolverine* w, Player* player) {
+    clear_flags_504(w);
     construct(w, Who::Wolverine, player, kWolverineText);
     make_wolverine_sounds(guest::to_guest(w) + 0xda4, kWolverineText, kDestructibleText);
     make_wolverine_playing(guest::to_guest(w) + 0xe78);
@@ -253,6 +256,7 @@ void end_wolverine_camera(addr behaviour) {
 
 // ---- Nightcrawler ---------------------------------------------------------------------------------------------------------------------
 Nightcrawler* construct_nightcrawler(Nightcrawler* n, Player* player) {
+    clear_flags_504(n);
     construct(n, Who::Nightcrawler, player, kNightcrawlerText);
     make_nightcrawler_sounds(guest::to_guest(n) + 0xda4, kNightcrawlerText, kNightcrawlerText);
     make_nightcrawler_playing(guest::to_guest(n) + 0xe98);
@@ -449,6 +453,7 @@ void request_teleport_picture(Nightcrawler* n) {
 
 // ---- Iceman ------------------------------------------------------------------------------------------------------------------------------
 Iceman* construct_iceman(Iceman* i, Player* player) {
+    clear_flags_504(i);
     construct(i, Who::Iceman, player, kIcemanText);
     make_iceman_sounds(guest::to_guest(i) + 0xda4, kIcemanText, kIcemanText);
     make_iceman_playing(guest::to_guest(i) + 0x1080);
@@ -556,7 +561,8 @@ void make_layers(Iceman* i) {
     const int32_t bones = count_bones(i->model());
     resize<PoseTrack>(i, 0x13e4, bones);
     resize<PlaceTrack>(i, 0x13f0, bones);
-    resize<Key>(i, 0x13fc, bones * 2);
+    // Rotation keys of the frozen pose. Only the second key of each pair gets one number below; the original mostly finds 0 there.
+    std::memset(resize<Key>(i, 0x13fc, bones * 2), 0, bones * 2 * sizeof(Key));
     resize<Key>(i, 0x1408, bones * 2);
     std::memset(i->frozen_pose, 0, sizeof i->frozen_pose);
     at(i, 0x13b8) = guest::to_guest(i->frozen_pose);

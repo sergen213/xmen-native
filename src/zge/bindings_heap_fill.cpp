@@ -114,7 +114,7 @@ void fill_class_element(const guest::Call& c) {
     const Site& s = *g_sites.find(c.r.eip)->second;
     const addr pool = s.pool ? s.pool : s.at == 0x5a3ea5 ? c.r.ebp : c.r.ebx;
     ClassPool& p = ref<ClassPool>(pool);
-    fill_unset(static_cast<char*>(p.unused.get()) + 4, p.stride - 4); // the first word is the list's
+    fill_element(p, p.unused.get());
 }
 // Both ends of the heap leave with eax at the header of the new block.
 void fill_heap_block(guest::Call& c) {
