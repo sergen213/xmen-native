@@ -1,4 +1,5 @@
 #include "zge/director.h"
+#include "zge/paths.h"
 #include "zge/libraries.h"
 #include "heroes/scenes.h"
 #include "heroes/original_scenes.h"
@@ -385,8 +386,8 @@ void ShakeEvent::fire(SceneInstance*) {
 void SplineEvent::fire(SceneInstance*) {
     void* const camera = the_camera();
     if (!place) {
-        place = find_spline(place_name);
-        if (place) target = find_spline(target_name);
+        place = guest::to_guest(zge::find_path(place_name));
+        if (place) target = guest::to_guest(zge::find_path(target_name));
     }
     switch_splines(camera, place, target);
 }

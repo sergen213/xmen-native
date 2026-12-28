@@ -6,6 +6,7 @@
 #include "zge/math.h"
 #include "zge/original.h"
 #include "zge/particle.h"
+#include "zge/paths.h"
 #include "zge/random.h"
 #include <cmath>
 #include <cstring>
@@ -329,7 +330,7 @@ void axes_now(Matrix* to, const Vector* velocity, const EmitterKind* k, const Pa
     if (axis == 1) {                                     // along its way
         if (!k->emitter) return;
         if (k->named_force) {
-            const Vector* const way = port::Original<const Vector*(addr, float)>{"xmen", 0x439390, port::Convention::Cdecl}(k->named_force, float(x87(age_of(k, p)) / k->lifetime));
+            const Vector* const way = direction_of_path(guest::ptr<Path>(k->named_force), float(x87(age_of(k, p)) / k->lifetime));
             set3(&z, way->x, way->y, way->z);
         } else {
             const Vector& nowhere = ref<Vector>(kNowhere);
@@ -433,7 +434,7 @@ void bounce_within_box(EmitterKind* k, void*) {          // that is, within the 
 }
 void follow_path(EmitterKind* k, void* path) {
     for (Particle* p = oldest(k); p; p = next(k, p)) {
-        const Vector* const at = port::Original<const Vector*(void*, float)>{"xmen", 0x4391c0, port::Convention::Cdecl}(path, float(x87(age_of(k, p)) / k->lifetime));
+        const Vector* const at = place_on_path(static_cast<Path*>(path), float(x87(age_of(k, p)) / k->lifetime));
         std::memcpy(p->place, at, sizeof p->place);
     }
 }

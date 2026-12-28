@@ -32,6 +32,13 @@ constexpr port::Binding kNavigation[] = {
     function<&nearer_point>(0x436310, "zge::nearer_point"),
     function<&nearer_point_of_kind>(0x4363c0, "zge::nearer_point_of_kind"),
     function<&load_navigation_graph>(0x436470, "zge::load_navigation_graph"),
+    function<&free_nav_point>(0x4370e0, "zge::free_nav_point"),
+    function<&start_navigation>(0x437470, "zge::start_navigation"),
+    function<&end_navigation>(0x437570, "zge::end_navigation"),
+    function<&end_navigation_of_level>(0x4375d0, "zge::end_navigation_of_level"),
+    function<&load_nav_maps>(0x438540, "zge::load_nav_maps"),
+    function<&free_nav_map>(0x438820, "zge::free_nav_map"),
+    function<&free_nav_maps>(0x438870, "zge::free_nav_maps"),
 };
 } // namespace
 

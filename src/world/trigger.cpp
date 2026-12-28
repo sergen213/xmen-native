@@ -1,4 +1,5 @@
 #include "world/spline_camera.h"
+#include "zge/paths.h"
 #include "world/level_things.h"
 #include "world/trigger.h"
 #include "world/aiming.h"
@@ -402,7 +403,7 @@ void SplineTrigger::enters(SplineTrigger* t, void* who) {
         const addr from = t->call<addr>(OtherProperties);
         const auto path = [&](uint32_t at) {
             zge::text_property(from, Texts, at, name->text);
-            return guest::to_guest(old::find_path(name_hash(0, name->text)));
+            return guest::to_guest(zge::find_path(name_hash(0, name->text)));
         };
         t->path = path(0x20);
         if (t->path) t->look_path = path(0x40);

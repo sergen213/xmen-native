@@ -1,4 +1,5 @@
 #include "world/places.h"
+#include "world/navigation.h"
 #include "world/sights.h"
 #include <limits>
 
@@ -55,7 +56,7 @@ Ptr<CoverNode>* flying_places(AIPlaces* p) {
 }
 int collect_patrol_place(Vec* node, void*) {
     Places& all = original::places();
-    if (const addr data = guest::ref<addr>(guest::to_guest(node) + 0x34)) {
+    if (const addr data = nav_node_values(guest::ptr<zge::NavPoint>(guest::to_guest(node)))) {
         const uint8_t* const values = guest::ptr<uint8_t>(guest::ref<addr>(data + 0x14));
         if (values[0] & 1 && !values[1]) {
             all.patrol[all.patrol_count] = to_ptr(node);
@@ -67,7 +68,7 @@ int collect_patrol_place(Vec* node, void*) {
 Vec* find_patrol_place(AIPlaces*, const Vec* from, float least, float most) {
     Places& all = original::places();
     if (!all.patrol_collected) {
-        original::for_each_nav_node(original::kCollectPatrolPlace, 0);
+        for_each_nav_node({original::kCollectPatrolPlace}, nullptr);
         all.patrol_collected = 1;
     }
     Vec* found = nullptr;

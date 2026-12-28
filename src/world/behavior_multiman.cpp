@@ -1,5 +1,6 @@
 // MultiMan makes copies of himself ("phantoms") and takes them back.
 #include "world/setters.h"
+#include "world/navigation.h"
 #include "port/frame.h"
 #include "world/level_things.h"
 #include "world/behaviors.h"
@@ -90,7 +91,7 @@ void place_of_copy(AIEntity* self, int around, int split, uint32_t index, Vec* t
     original::add_scaled(to, &middle->position(), &*aside, distance);
     to->y = to->y - x87(0.0500000007f);
 }
-bool on_mesh(const Vec* place) { return original::find_nav_node(0, place, nullptr, 1) != 0; }
+bool on_mesh(const Vec* place) { return find_nav_node(0, place, nullptr, 1) != 0; }
 
 struct Copies { uint32_t spawner, count; int around, split; uint32_t mask; };
 bool copies_for(AIEntity* self, uint32_t kind, Copies* c) {

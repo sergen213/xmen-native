@@ -1,4 +1,5 @@
 #include "world/aiming.h"
+#include "world/paths.h"
 #include "world/entity.h"
 #include "world/entity_life.h"
 #include "world/sights.h"
@@ -217,15 +218,15 @@ x87 follow_path(addr path, const Vec* place, uint32_t* segment, Vec* last_place,
     const x87 x = place->x - x87(last_place->x), y = place->y - x87(last_place->y), z = place->z - x87(last_place->z);
     put(*last_place, *place);
     const bool jumped = root(z * z + x * x + y * y) > jump;
-    if (jumped) *segment = original::nearest_segment(path, place);
-    const float at = original::progress_near(path, place, segment);
+    if (jumped) *segment = nearest_segment(path_at(path), place);
+    const float at = progress_near(path_at(path), place, segment);
     if (jumped) return at;
-    const Vec& there = *original::last_path_place(path, at);
+    const Vec& there = path_place(path, at);
     const float dx = there.x - x87(place->x);
     const x87 dy = there.y - x87(place->y), dz = there.z - x87(place->z);
     if (!(root(dz * dz + dy * dy + dx * x87(dx)) > jump)) return at;
-    *segment = original::nearest_segment(path, place);
-    return original::progress_near(path, place, segment);
+    *segment = nearest_segment(path_at(path), place);
+    return progress_near(path_at(path), place, segment);
 }
 
 // ---- what is there

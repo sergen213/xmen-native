@@ -1,4 +1,5 @@
 #include "world/character_proxy.h"
+#include "world/paths.h"
 #include "world/target.h"
 #include "world/mobile.h"
 #include "world/weapons_ray.h"
@@ -219,8 +220,8 @@ void Mobile::init(Mobile* m, const MobileOrder* order) {
     using Navigator = MobileDefinition::Navigator;
     m->moves = d->navigator.model;
     if (m->moves == Navigator::FollowsPath) {
-        if (m->path_name) m->path = guest::to_guest(old::find_path(m->path_name));
-        if (m->path_name && m->path) m->path_segment = old::nearest_segment(m->path, m->call<const Vec*>(Place));
+        if (m->path_name) m->path = guest::to_guest(zge::find_path(m->path_name));
+        if (m->path_name && m->path) m->path_segment = nearest_segment(path_at(m->path), m->call<const Vec*>(Place));
         else m->moves = 0;
     }
     m->sight_cosine = zge::cosine(x87(float(angle_steps(d->navigator.vision_angle * x87(kStepsPerDegree)) * x87(kRadiansPerStep))));
@@ -665,16 +666,16 @@ void Mobile::chase(Mobile* m, float dt) {
 }
 namespace {
 Vec way_to(const Mobile* m, float part) {
-    const Vec& there = *old::last_path_place(m->path, part);
+    const Vec& there = path_place(m->path, part);
     return {float(there.x - x87(m->place.x)), float(there.y - x87(m->place.y)), float(there.z - x87(m->place.z)), 0};
 }
 // Asks its behaviour for the path after this one.
 bool take_next_path(Mobile* m) {
     port::Temporary<uint32_t> name;
-    *name = zge::whole_property(old::properties_of_path(m->path), 4, 0);
+    *name = zge::whole_property(guest::to_guest(zge::settings_of_path(path_at(m->path))), 4, 0);
     if (ask(m, kNextPath, guest::to_guest(&*name)) == 1) return false; // it goes on by itself
     m->path_name = *name;
-    m->path = guest::to_guest(old::find_path(*name));
+    m->path = guest::to_guest(zge::find_path(*name));
     return m->path;
 }
 void change_speed_on_path(Mobile* m, float part, float length, float dt) {
@@ -699,7 +700,7 @@ void Mobile::go_along_path(Mobile* m, float dt) {
     if (m->path_is_over) return m->call<void>(Drift, dt);
     const float part = follow_path(m->path, &m->place, &m->path_segment, &m->path_last_place, kJump);
     Local<Vec> way;
-    const Vec& there = *old::last_path_place(m->path, part);
+    const Vec& there = path_place(m->path, part);
     *way = {float(there.x - x87(m->place.x)), float(there.y - x87(m->place.y)), 0, 0};
     const x87 z = there.z - x87(m->place.z);
     way->z = z;
@@ -715,8 +716,8 @@ void Mobile::go_along_path(Mobile* m, float dt) {
         m->on_path = 1;
         m->path_part = part;
     }
-    look_along(m, old::path_direction(m->path, part));
-    const float length = old::path_length(m->path);
+    look_along(m, &path_direction(m->path, part));
+    const float length = zge::length_of_path(path_at(m->path));
     change_speed_on_path(m, part, length, dt);
     const x87 exact = dt * x87(m->speed) / length + m->path_part;
     const float next = exact;

@@ -14,6 +14,8 @@ struct AIEntity;
 struct Behavior;
 struct Action;
 struct TaskRunner;
+struct FastPath;
+struct FastPathPlace;
 struct ReactionSet;
 struct BehaviorKind;
 struct BehaviorTree;
@@ -91,29 +93,22 @@ inline constexpr auto matrix_to_physics = plain<void(Matrix* to, const Matrix* f
 inline constexpr auto find_animation = plain<void*(uint32_t name)>(0x4017b0);
 inline constexpr auto animation_length = plain<x87(void* animation)>(0x41af20);
 inline constexpr auto animation_finished = plain<int(addr model)>(0x4018d0);
-inline constexpr auto find_path = plain<void*(uint32_t name)>(0x438f20);
 
 // ---- navigation mesh
-inline constexpr auto find_nav_node = plain<addr(addr start, const Vec* place, addr* two_nodes, int)>(0x437890);
-inline constexpr auto nearest_nav_node = plain<addr(const Vec* place)>(0x437760);
-inline constexpr auto nav_neighbour = plain<addr(addr node, uint32_t)>(0x437e40);
 
-inline constexpr auto closest_point = plain<void(addr node, Vec* to, const Vec* from)>(0x437a30);
-inline constexpr auto is_way_free = plain<int(const Vec* from, const Vec* way, float length, float step)>(0x438a00);
-inline constexpr auto search_way = plain<void(void* way, uint32_t)>(0x437eb0);
-inline constexpr auto stop_way_search = plain<void(void* way)>(0x437f60);
-inline constexpr addr kWayCost = 0x437f90, kWalkTable = 0x7bc728;
+inline constexpr addr kWayCost = 0x437f90, kWalkTable = 0x7bc728; // kWayCost: world::way_cost, which a Way holds as cost and estimate
+// ---- paths (paths.cpp)
+// effects::nearest_on_curve, not in this branch: how far along the Bezier curve the place nearest to `to` is, 0 to 1
+inline constexpr port::OriginalAt<float(const zge::Vector* four, uint32_t steps, const Vec* to, float* distance), port::At::Xmm0, port::At::Eax, port::At::Edx, port::At::Esi, port::At::Ebx> nearest_on_curve{0x44c430};
+inline uint32_t curve_steps() { return guest::ref<uint32_t>(0x4aaf4c0); } // of that search; 0: ten
+inline constexpr port::OriginalAt<FastPathPlace*(const FastPath*, const Vec* place, FastPathPlace* to), port::At::Eax, port::At::Eax, port::At::Edi, port::At::Stack> nearest_on_fast_path{0x45f650};
+inline Vec* fast_path_position(const FastPathPlace* place, Vec* to) { return port::Original<Vec*(const FastPathPlace*, Vec*)>{"xmen", 0x45faa0, port::Convention::Thiscall}(place, to); }
 inline uint32_t& corner_kind() { return guest::ref<uint32_t>(0x827d28); }
 inline uint32_t& way_kind() { return guest::ref<uint32_t>(0x827d2c); }
 inline Pool& walk_pool() { return guest::ref<Pool>(0x8ccdf0); }
 inline float& flying_walk_speed() { return guest::ref<float>(0x827f88); }
 
 // ---- paths of the level
-inline constexpr auto path_flags = plain<uint32_t(addr path)>(0x438f40);
-inline constexpr auto path_length = plain<x87(addr path)>(0x438f50);
-inline constexpr auto nearest_segment = plain<uint32_t(addr path, const Vec* place)>(0x438fa0);
-inline constexpr auto last_path_place = plain<const Vec*(addr path, float at)>(0x4391c0);
-inline constexpr auto path_direction = plain<Vec*(addr path, float at)>(0x439390);
 inline float& spline_approach_speed() { return guest::ref<float>(0x827b70); }
 inline float& spline_braking() { return guest::ref<float>(0x827b74); }
 inline float& spline_acceleration() { return guest::ref<float>(0x827b78); }
@@ -129,9 +124,6 @@ inline int32_t& alarm_level() { return guest::ref<int32_t>(0x8cb478); }
 
 inline Places& places() { return guest::ref<Places>(0x8cb2c0); }
 inline Ptr<AIPlaces>& ai_places() { return guest::ref<Ptr<AIPlaces>>(0x8cb488); }
-inline constexpr auto for_each_nav_node = plain<void(addr visit, uint32_t)>(0x437de0);
-inline constexpr auto nav_node_near = plain<const Vec*(const Vec* place, uint8_t kind)>(0x4377b0);
-inline constexpr auto nav_node_at = plain<const Vec*(const Vec* place)>(0x437760);
 inline constexpr addr kCollectPatrolPlace = 0x516a30, kLookOut = 0x519d90;
 
 // ---- targets and teams
@@ -158,7 +150,6 @@ inline constexpr auto physics_world = plain<void*()>(0x41d7e0);
 inline constexpr auto entity_of_ground = plain<void*(addr body)>(0x41e4f0);
 // Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
 inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
-inline constexpr auto can_stand = plain<int(const Vec* place)>(0x438990);
 inline constexpr auto target_speed_factor = plain<float(AIEntity*)>(0x52c0b0);
 inline constexpr auto player_character = plain<void*(uint32_t)>(0x5cd600);
 inline constexpr auto player_object = plain<addr(uint32_t)>(0x4da660);
@@ -552,11 +543,10 @@ inline uint8_t& controller_is_missing() { return guest::ref<uint8_t>(0x8bdd58); 
 inline uint32_t& asks_for_menu() { return guest::ref<uint32_t>(0x8c15e0); }
 inline addr& following_camera() { return guest::ref<addr>(0x8c15dc); }
 inline void* overlay() { return guest::ptr(guest::ref<addr>(0x8ddb54)); }
-inline uint32_t frame_view() { return guest::ref<uint32_t>(0x8c1710); }
-inline uint32_t frame_target() { return guest::ref<uint32_t>(0x8c1728); }
+inline uint32_t way_search_budget() { return guest::ref<uint32_t>(0x8c1710); }  // of the clock, in each step
+inline uint32_t way_search_lowest_priority() { return guest::ref<uint32_t>(0x8c1728); }
 inline void* score() { return guest::ptr(0x8dde6c); }
 inline constexpr auto update_target_register = plain<void()>(0x5e2e30);
-inline constexpr auto draw_frame = plain<void(uint32_t view, int, int, uint32_t target)>(0x437ed0);
 inline constexpr auto update_overlay = method<void(void*, float dt)>(0x619f90);
 inline constexpr auto director_speed = plain<float()>(0x43e020);
 inline constexpr auto set_director_speed = plain<void(float)>(0x43e010);
@@ -726,7 +716,6 @@ inline float& victim_height() { return guest::ref<float>(0x8c8228); }
 inline constexpr auto is_blocked = plain<uint8_t(const Vec* from, const Vec* direction, float length, uint32_t phantoms_too, Vec* to, void* entity)>(0x4e1560);
 inline constexpr addr kDestructibleType = 0x82510c, kButtonType = 0x8250f0, kTriggerType = 0x825154;
 inline constexpr auto on_screen_place = plain<int(void* camera, const Vec* place, float* to, int kind)>(0x45de30);
-inline constexpr auto progress_near = plain<x87(addr path, const Vec* place, uint32_t* segment)>(0x439170);
 // ---- movement of the heroes
 enum HeroSetting : addr { kRunSpeed = 0x8c8958, kWalkSpeed = 0x8c8880, kAirAcceleration = 0x8c8478, kHeroGravity = 0x8c8430, kAirTurnSpeed = 0x8c84c0, kWallTapCutoff = 0x8c83d0 };
 inline float hero_setting(HeroSetting which, int32_t hero) { return guest::ref<float>(which + uint32_t(hero) * 0x18); } // Wolverine, Nightcrawler, Iceman
@@ -837,7 +826,6 @@ inline constexpr auto scale_figure = plain<void(addr model, const Vec*)>(0x40d43
 struct MobileBehaviorKind { uint32_t name; addr create; };
 inline const MobileBehaviorKind (&mobile_behavior_kinds())[3] { return guest::ref<MobileBehaviorKind[3]>(0x8259b4); }
 inline uint8_t& mobile_warned() { return guest::ref<uint8_t>(0x8ca968); }
-inline constexpr auto properties_of_path = plain<addr(addr path)>(0x438f60);
 inline constexpr auto construct_simple_phantom = method<addr(addr memory, void* entity, addr shape, const Matrix* place, uint32_t filter)>(0x463550);
 // ---- spawners
 inline constexpr addr kSpawnerTable = 0x7b987c, kSpawnerWatcherTable = 0x7b986c, kEnemySpawnerTable = 0x7b749c, kEnemySpawnerWatcherTable = 0x7b7490, kMobileSpawnerTable = 0x7b8e84,
@@ -1172,7 +1160,7 @@ inline constexpr auto apply_picture_tuning = plain<void()>(0x5a9910);
 inline constexpr auto release_file_buffer = plain<int()>(0x41f990);
 inline addr picture_of_loading() { return guest::ref<addr>(0x8bdd4c); }
 inline constexpr auto destroy_all_character_effects = plain<void()>(0x5a5170), end_all_projectiles = plain<void()>(0x4dadb0), destroy_projectile_pools = plain<void()>(0x5a02a0), destroy_projectiles = plain<void()>(0x4dafb0), destroy_target_register = plain<void()>(0x5e30b0);
-inline constexpr auto forget_object_names = plain<int()>(0x438cc0), forget_effect_places = plain<int()>(0x42d0c0);
+inline constexpr auto forget_effect_places = plain<int()>(0x42d0c0);
 inline constexpr auto uncover_overlay = method<void(void*)>(0x61a0f0);
 inline constexpr auto set_next_front_end = plain<void(int32_t)>(0x611ca0);
 inline void go_to_front_end() {                             // INFERENCE

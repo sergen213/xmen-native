@@ -1,6 +1,7 @@
 #pragma once
 // Places in the original program that the engine still needs: variables whose readers are original code, and functions not yet rewritten.
 #include "port/port.h"
+#include "zge/math.h"
 
 namespace xmn::zge {
 struct LoadedBank;
@@ -248,11 +249,6 @@ inline int next_token(char* to, uint32_t room) { return port::Original<int(char*
 inline int next_number(uint32_t* to) { return port::OriginalAt<int(uint32_t*), port::At::Eax, port::At::Esi>{0x4b61e0}(to); }
 inline int expect_token(char* word) { return port::OriginalAt<int(char*), port::At::Eax, port::At::Eax>{0x4b6290}(word); } // raises `word` to capitals
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
-inline int start_navigation() { return cdecl_int(0x437470); }
-inline int end_navigation() { return cdecl_int(0x437570); }
-inline void end_navigation_of_level() { cdecl_int(0x4375d0); }
-inline int start_paths() { return cdecl_int(0x438c60); }
-inline int end_paths() { return cdecl_int(0x438cc0); }
 inline int start_clumps() { return cdecl_int(0x4b6d40); }
 inline int end_clumps() { return cdecl_int(0x4b6e60); }
 inline void forget_clumps() { cdecl_int(0x4b6ec0); }
@@ -273,7 +269,15 @@ inline constexpr addr kCreateThread = 0x7aa0f0, kCreateSemaphore = 0x7aa0f4, kCu
 inline int create_texture_from_file(addr device, const char* path, addr* texture) { return port::Original<int(addr, const char*, addr*)>{"xmen", 0x66fd35, port::Convention::Stdcall}(device, path, texture); }
 // ---- the navigation graph (navigation_graph.cpp) ----
 inline constexpr addr kNavPointPool = 0x49ce184, kNavPoints = 0x49ce188, kNavLinks = 0x49ce18c, kNavSecondLinks = 0x49ce190, kNavLinkCount = 0x49ce198, kNavSecondLinkCount = 0x49ce19a;
-inline constexpr addr kNavSearchUnknown = 0x49ce1b4, kNavFirstHeap = 0x49ce1c0, kNavFirstWords = 0x49ce1d0, kNavSecondWords = 0x49ce1d4, kNavSecondHeap = 0x49ce1d8, kNavThirdWords = 0x49ce1e8;
+inline constexpr addr kNavigationStarted = 0x49ce180, kNavUnused = 0x49ce194;       // the latter is only set to 0
+inline constexpr addr kSearchStamp = 0x49ce1a0, kWaitingSearches = 0x49ce1a4, kPausedSearch = 0x49ce1b4, kNavMapPool = 0x49ce1b8, kNavMaps = 0x49ce1bc;
+inline constexpr addr kOpenPoints = 0x49ce1c0, kSearchCosts = 0x49ce1d0, kSearchSources = 0x49ce1d4, kLinkQueue = 0x49ce1d8, kLinkDepths = 0x49ce1e8;
+inline constexpr addr kLoadNavigationGraph = 0x436470, kLoadNavMaps = 0x438540;     // readers of chunks
+// ---- paths (paths.cpp) ----
+inline constexpr addr kPathTree = 0x49ce210, kPathSlots = 0x49ce220, kPathPlace = 0x49ce200, kPathDirection = 0x49ce1f0;
+inline constexpr addr kLoadPath = 0x439b60, kDeletePath = 0x43a100;                 // reader of the chunk, visitor of the tree
+// the length of a Bezier curve, halved until each half is nearly straight (effects::curve_length, not in this branch)
+inline x87 curve_length(const Vector* four, float precision) { return port::Original<x87(const Vector*, float)>{"xmen", 0x44c0f0, port::Convention::Cdecl}(four, precision); }
 // ---- effect orders and holders ----
 inline constexpr addr kEffectOrderTable = 0x7bb1a4, kObjectHolderTable = 0x7bb16c, kHolderPool = 0x4ab12b4;
 inline void construct_holder(void* holder, addr object, addr moved, void* context) { port::Original<void*(void*, addr, addr, void*)>{"xmen", 0x46b830, port::Convention::Thiscall}(holder, object, moved, context); }
