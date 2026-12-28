@@ -101,6 +101,12 @@ bool has_module(std::string_view dll);
 // Only valid on a guest thread. Arguments are pushed right to left; works for stdcall and cdecl.
 uint32_t call(addr fn, std::initializer_list<uint32_t> args = {});
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args = {});
+// A way out of nested calls, for errors that leave with longjmp in the original (Lua). Take host_level() before a guest call();
+// end_host_level(that), from any handler at any depth above that call, makes the call return at once. Everything above it, guest and
+// host, is dropped without running destructors, and what it changed in the guest (registers, the chain of exception handlers) is the
+// caller's to restore. Only after such an end does call() return without the guest function having returned.
+uint64_t host_level();
+[[noreturn]] void end_host_level(uint64_t level);
 
 // ---- COM --------------------------------------------------------------------------------------------
 // A guest object whose first word points at a shared vtable built from thunks. Host state hangs off `host`.

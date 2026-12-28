@@ -357,8 +357,20 @@ void run_guest(addr fn, CpuState& f, std::span<const uint32_t> args) {
     uint16_t word;
     asm volatile("fnstcw %0" : "=m"(word));
     const bool as_game = word == t->guest_cw;
+    const uint64_t base = t->base_rsp;
     xmn_enter(t, &f);
+    t->base_rsp = base;                                    // end_host_level() came this way
     if (as_game) asm volatile("fldcw %0" : : "m"(t->guest_cw));
+}
+uint64_t host_level() { return t_thread->host_rsp; }
+void end_host_level(uint64_t level) {
+    Thread* t = t_thread;
+    // The frame of the call made at that level: it saved the level as the one before its own, 16 bytes above (see xmn_enter).
+    uint64_t rsp = t->host_rsp;
+    while (rsp && *reinterpret_cast<const uint64_t*>(rsp + 16) != level) rsp = *reinterpret_cast<const uint64_t*>(rsp + 16);
+    if (!rsp || rsp == level) std::abort();                // no call was made at that level
+    t->base_rsp = rsp;
+    xmn_abandon(t);
 }
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
     CpuState f{};
