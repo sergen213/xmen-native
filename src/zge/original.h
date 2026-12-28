@@ -345,4 +345,20 @@ inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
 inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
     port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
 }
+// ---- textures and pictures in memory (textures.h, images.h) ----
+inline constexpr addr kImagesStarted = 0x4a9ce80, kImagePool = 0x4a9ce88, kImageFormats = 0x4a9ce8c, kImageChunksStarted = 0x4aaeda0, kTgaChunksStarted = 0x4aaeda4;
+inline constexpr addr kBmpFormat = 0x8ba750, kZmpFormat = 0x8ba758, kTgaFormat = 0x8ba760, kReadBmpChunk = 0x4ba990, kReadZmpChunk = 0x4ba9b0, kReadTgaChunk = 0x4baba0, kReleaseImage = 0x47feb0;
+inline constexpr addr kTexturesStarted = 0x4a9cea0, kTexturePool = 0x4a9cea4, kTextureHook = 0x4a9cea8, kTexturesRead = 0x4a9ceb4, kTextureFilesStarted = 0x4a9ced0;
+inline constexpr addr kProceduralTextures = 0x4aaf5fc, kXboxProceduralTextures = 0x4ab6b78, kLastPalette = 0x4abfac8, kCubeFailedText = 0x7fe2a4, kDebugBreakImport = 0x7aa05c;
+inline constexpr addr kDropTexture = 0x480350, kReadTextureChunk = 0x4800d0, kReadTextureHeader = 0x480170, kReadDdsTexture = 0x481280, kReadXboxTexture = 0x4813e0;
+inline void release_texture_stores() { port::Original<void()>{"xmen", 0x4a8090, port::Convention::Cdecl}(); } // the three stores of textures by name, and the targets
+inline void print_for_debugger(addr text) { port::Original<void(addr)>::call(guest::ref<addr>(kDebugOutput), port::Convention::Stdcall, text); }
+inline void break_into_debugger() { port::Original<void()>::call(guest::ref<addr>(kDebugBreakImport), port::Convention::Stdcall); }
+// Two functions of the runtime library that stand for the Xbox's memory for pictures.
+inline constexpr port::Original<addr(uint32_t bytes, uint32_t, uint32_t, uint32_t)> allocate_for_library{"xmen", 0x62e950, port::Convention::Cdecl};
+inline constexpr port::Original<void(addr)> free_for_library{"xmen", 0x62e960, port::Convention::Cdecl};
+// D3DXCreateTextureFromFileInMemoryEx and D3DXCreateCubeTextureFromFileInMemory.
+inline constexpr port::Original<int32_t(addr device, addr file, uint32_t bytes, uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, uint32_t filter, uint32_t mip_filter, uint32_t transparent, uint32_t info, uint32_t palette, addr* texture)> create_texture_from_memory{"xmen", 0x66f873, port::Convention::Stdcall};
+inline constexpr port::Original<int32_t(addr device, addr file, uint32_t bytes, addr* texture)> create_cube_from_memory{"xmen", 0x66fd06, port::Convention::Stdcall};
+
 } // namespace xmn::zge::original

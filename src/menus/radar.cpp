@@ -1,6 +1,8 @@
 #include "menus/radar.h"
 #include "menus/displays.h"
 #include "menus/original.h"
+#include "zge/camera.h"
+#include "zge/textures.h"
 #include "zge/device.h"
 #include "zge/files.h"
 #include "zge/frame.h"
@@ -338,7 +340,7 @@ void Radar::draw() {
     draw_disk();
     draw_glass();
     for (uint32_t kind = kMarkKinds; kind--;) draw_marks(&marks[kind], 0);
-    original::set_viewport_of_camera(nullptr);
+    zge::set_viewport_to(nullptr);
     original::call_device(kSetRenderState, kScissorTest, 0u);
 }
 
@@ -356,21 +358,21 @@ addr load_picture(const char* path) {
     void* const data = zge::operator_new(*bytes);
     if (!data) return 0;
     zge::read(file, data, *bytes);
-    const addr image = original::create_image();
+    zge::Image* const image = zge::create_image();
     enum Format : uint32_t { Bmp = 1, Tga, Zmp, Dds };
     for (const auto& [end, format] : {std::pair(".bmp", Bmp), std::pair(".zmp", Zmp), std::pair(".tga", Tga), std::pair(".dds", Dds)}) {
         if (!ends_with(path, end)) continue;
-        original::read_image(image, data, format);
+        zge::read_image(image, data, format);
         break;
     }
     const addr material = original::create_material();
     if (!material) return 0;
     for (const auto& [state, value] : {std::pair(0xcu, 1u), std::pair(4u, 0u), std::pair(5u, 0u), std::pair(0x10u, 1u), std::pair(0xbu, 2u), std::pair(0u, 1u), std::pair(6u, 4u)})
         original::set_material_state(material, 0, state, value);
-    const addr texture = original::create_texture(image);
-    original::add_texture(material, texture);
-    original::release_texture(texture);
-    original::release_image(image);
+    zge::Texture* const texture = zge::create_texture(image);
+    original::add_texture(material, guest::to_guest(texture));
+    zge::drop_texture(texture);
+    zge::release_image(image);
     zge::operator_delete(data);
     zge::close(file);
     return material;
