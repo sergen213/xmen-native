@@ -12,6 +12,7 @@
 #include "zge/model.h"
 #include "zge/original.h"
 #include "zge/properties.h"
+#include "zge/renderer.h"
 #include "zge/scene.h"
 #include "zge/text.h"
 #include "zge/tokens.h"
@@ -354,7 +355,7 @@ int close_picture_set(PictureSet* set) {
     }
     the_set().current = {};
     release_spare_particles();
-    original::forget_shaders();
+    forget_dormant_effect();
     original::drop_empty_pool_chunks();
     return 1;
 }

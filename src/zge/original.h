@@ -216,12 +216,16 @@ inline int start_menus() { return port::Original<int()>{"xmen", 0x41f760, port::
 inline int end_menus() { return port::Original<int()>{"xmen", 0x41f7a0, port::Convention::Cdecl}(); }
 inline int start_levels() { return port::Original<int()>{"xmen", 0x4b3750, port::Convention::Cdecl}(); }
 inline int end_scene_objects() { return port::Original<int()>{"xmen", 0x40cb10, port::Convention::Cdecl}(); }
-inline int end_models() { return port::Original<int()>{"xmen", 0x45dfa0, port::Convention::Cdecl}(); }
-inline void forget_models() { port::Original<void()>{"xmen", 0x45e020, port::Convention::Cdecl}(); }
 inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
 // ---- space of the level ----
 inline constexpr addr kLevelMade = 0x49cf0c4, kSectorSize = 0x49cf0d0, kSectorSizeWanted = 0x49cf0e0, kSortBiasScale = 0x49cdd48, kNotesObjects = 0x49cf0c8, kNotedObjects = 0x49cf0cc;
 inline constexpr addr kVisitObject = 0x42e790, kCountObject = 0x443300, kTaskPool = 0x4aaf4b4, kTaskLists = 0x4aaf4b8;
+// ---- the part that the PC never starts (renderer.cpp) ----
+inline constexpr addr kDormantFlags = 0x4a477f0, kDormantUpdate = 0x4a477f8, kDormantDraw = 0x4a477fc, kDormantPool = 0x4a48030;
+inline constexpr addr kDormantBlocks[] = {0x4a48014, 0x4a48018}, kDormantMaterials[] = {0x4a4801c, 0x4a48028};
+inline int end_dormant_font() { return port::Original<int()>{"xmen", 0x4b9380, port::Convention::Cdecl}(); } // releases a BitmapFont; 0: there is none
+// ---- the level ----
+inline constexpr addr kLevelColour = 0x4a91294, kLevelMode = 0x4a91298; // that the camera of the game gives for the level
 inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4a912a4;
 inline constexpr addr kEverywhere = 0x4aa9a24, kWithoutEverywhere = 0x85cdd0;   // PointerArray of objects in no sector; set while they are not to be drawn
 inline constexpr addr kChooseDetailMesh = 0x42f0c0;
@@ -236,7 +240,6 @@ inline constexpr addr kNothing = 0x594ff0, kFirstWord = 0x41a480, kByFirstWord =
 inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearchClass = 0x43a2b0, kDeliver = 0x43a2e0, kMakeForObject = 0x41dba0, kEndComponent = 0x41dbe0;
 inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline void put_third_kind_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
-inline int end_sectors() { return port::Original<int()>{"xmen", 0x475ea0, port::Convention::Cdecl}(); }
 inline int forget_sections_of_world_cameras() { return port::Original<int()>{"xmen", 0x45cd90, port::Convention::Cdecl}(); }
 // 32 entries that the chunk "SDRD" of a level fills. What they are is not known yet.
 inline int start_sdrd_entries() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
@@ -258,7 +261,6 @@ inline void forget_clumps() { cdecl_int(0x4b6ec0); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
 inline void prepare_materials() { cdecl_int(0x4634d0); }
-inline void forget_shaders() { cdecl_int(0x45e020); }
 inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
 inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
 inline void bind_model_physics(addr object, addr description) { port::OriginalAt<void(addr, addr), port::At::None, port::At::Eax, port::At::Ecx>{0x463500}(object, description); }

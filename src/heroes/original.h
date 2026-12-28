@@ -846,7 +846,6 @@ inline constexpr auto update_bolt = method<uint32_t(uint8_t*, float*)>(0x5a8190)
 inline constexpr auto make_screen_effect = plain<uint32_t(uint32_t name, const void*)>(0x423310);
 inline constexpr auto change_screen_effect = plain<void(uint32_t, const void*)>(0x4233d0);
 inline constexpr auto remove_screen_effect = plain<void(uint32_t)>(0x423410);
-inline constexpr auto choose_drawing_section = plain<void(uint32_t camera, uint32_t)>(0x45df70), set_section_flag = plain<void(uint32_t camera, uint32_t)>(0x45df80);
 inline constexpr auto end_second_screen_effect = plain<void()>(0x475500), reset_view_angle = plain<void()>(0x4cb480), reset_view_fade = plain<void()>(0x4cb4e0), stop_view_angle = plain<void()>(0x4cb470), stop_view_fade = plain<void()>(0x4cb4d0);
 inline constexpr auto update_view_angle = plain<void(float)>(0x4cb550), update_view_fade = plain<void(float)>(0x4cb780);
 // Lightning

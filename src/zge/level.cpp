@@ -106,6 +106,14 @@ void release_sectors(LevelGrid* g) {
     visit_sectors(g, VisitItem{kDestroySector});
     engine_heap().release(g->sectors.get());
 }
+int end_sectors() {
+    uint32_t& ready = ref<uint32_t>(kSectorsReady);
+    if (ready) {
+        if (LevelGrid* const g = level_grid()) release_sectors(g);
+        ready = 0;
+    }
+    return 1;
+}
 void enlarge_level(LevelGrid* g, const Box* box) {
     if (box->low.x >= g->low.x && g->high.x >= box->high.x && box->low.y >= g->low.y && g->high.y >= box->high.y && box->low.z >= g->low.z && g->high.z >= box->high.z) return;
     const port::Temporary<SectorContents> all;
@@ -229,7 +237,7 @@ int end_level_parts() {
         ref<uint32_t>(kZonesReady) = 0;
     }
     ref<uint32_t>(kLevelFilesReady) = 0;
-    for (int (*const end)() : {end_everywhere, end_objects, original::end_sectors, end_geometries, end_details, end_mesh_uses, end_meshes}) if (!end()) return 0;
+    for (int (*const end)() : {end_everywhere, end_objects, end_sectors, end_geometries, end_details, end_mesh_uses, end_meshes}) if (!end()) return 0;
     original::forget_sdrd_entries();
     ref<uint32_t>(kSceneReady) = 0;
     return 1;
@@ -412,4 +420,7 @@ uint32_t TaskList::run(uint32_t name_hash, const char*) {
     auto* const t = find<Task>(*this, name_hash);
     return t ? original::cdecl_call<uint32_t>(t->run) : 0; // the original makes a message here that nobody reads
 }
+void set_level_color(uint32_t, const uint32_t* color) { ref<uint32_t>(original::kLevelColour) = *color; }
+void set_level_mode(uint32_t, uint32_t mode) { ref<uint32_t>(original::kLevelMode) = mode; }
+uint32_t level_mode(uint32_t) { return ref<uint32_t>(original::kLevelMode); }
 } // namespace xmn::zge
