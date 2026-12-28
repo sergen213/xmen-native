@@ -187,8 +187,6 @@ inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { po
 inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
-inline void transform_place(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669d7d, port::Convention::Stdcall}(to, from, m); }
-inline void transform_normal(void* to, const void* from, const Matrix* m) { port::Original<void(void*, const void*, const Matrix*)>{"xmen", 0x669e90, port::Convention::Stdcall}(to, from, m); }
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline void draw_flat_shadow(GraphicObject* o) { port::OriginalAt<void(GraphicObject*), port::At::None, port::At::Eax>{0x4ab7e0}(o); }
 inline void use_matrix_of(GraphicObject* o, const Matrix* world) { port::Original<void(GraphicObject*, const Matrix*)>{"xmen", 0x410e80, port::Convention::Cdecl}(o, world); }
@@ -318,8 +316,6 @@ inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          /
 inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
 inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
 inline constexpr addr kScreenPictureWidth = 0x4ab6ba8, kPictureWidth = 0x838578, kPictureHeight = 0x83857c; // of the screen; the width for which the camera's pictures were made
-inline void plane_from_point_normal(Vector* to, const Vector* point, const Vector* normal) { port::Original<void(Vector*, const Vector*, const Vector*)>{"xmen", 0x66c924, port::Convention::Stdcall}(to, point, normal); }
-inline void reflect_about(Matrix* to, const Vector* plane) { port::Original<void(Matrix*, const Vector*)>{"xmen", 0x66bf1d, port::Convention::Stdcall}(to, plane); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;

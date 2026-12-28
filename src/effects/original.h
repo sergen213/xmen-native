@@ -46,7 +46,6 @@ inline uint32_t& path_precision() { return guest::ref<uint32_t>(0x4aaf4c0); }
 inline uint32_t screen_width() { return guest::ref<uint32_t>(0x85cd9c); }
 inline uint32_t screen_height() { return guest::ref<uint32_t>(0x85cda0); }
 inline const heroes::Matrix* projection(const zge::Camera* c) { return guest::ptr<const heroes::Matrix>(guest::to_guest(c) + 0x3a0); }
-inline constexpr port::Original<addr(heroes::Vector* to, const heroes::Vector*, const heroes::Matrix*)> transform_by{"xmen", 0x66a3d8, port::Convention::Stdcall}; // of the library of Direct3D
 
 // ---- memory
 inline constexpr auto allocate_definition = plain<void*(uint32_t bytes, uint32_t line, addr text)>(0x46bd10);

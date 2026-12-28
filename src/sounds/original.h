@@ -35,7 +35,10 @@ inline constexpr auto shrink_block = plain<void(void*, uint32_t bytes)>(0x462480
 inline constexpr addr kSlotOfTone = 0x4a92428, kSlots = 0x4a92638, kCached = 0x4a92968, kLibraryRuns = 0x4aaf550, kInUse = 0x4aaf554, kNextSlot = 0x4aaf558, kNextTone = 0x4aaf55c;
 inline constexpr addr kPrimaryBuffer = 0x4aaf560, kListener = 0x4aaf564, kUpdates = 0x4aaf568, kDirectSound = 0x4aaf56c, kIn3d = 0x85d384, kSoundingSlots = 0x4aaf544;
 inline constexpr addr kPitchOfOctave = 0x85d3d0, kPitchOfCent = 0x85d420, kLoudnessOfVolume = 0x85d4e8, kNoVirtualization = 0x7f8f20, kBuffer3dName = 0x7f8f30, kListenerName = 0x7f8f40;
-inline constexpr auto create_direct_sound = port::Original<int32_t(addr, addr* object, addr)>{"xmen", 0x66797b, port::Convention::Stdcall};
+// DirectSoundCreate8, which the original calls through a jump of its own.
+inline int32_t create_direct_sound(addr device, addr* object, addr outer) {
+    return port::Original<int32_t(addr, addr*, addr)>::call(guest::find_export("dsound", "DirectSoundCreate8"), port::Convention::Stdcall, device, object, outer);
+}
 // ---- sequences
 inline constexpr addr kSequences = 0x4a96580, kNotes = 0x4a93d70, kNextNote = 0x4a93d6c, kNoNotes = 0x4a93d68, kSequenceCount = 0x4a96570, kNextSequence = 0x4a96574, kSequencesStarted = 0x4aaf570, kSequencesInUse = 0x4aaf574;
 // ---- streams

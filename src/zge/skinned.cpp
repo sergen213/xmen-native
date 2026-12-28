@@ -1,5 +1,6 @@
 // Meshes that follow bones, as their shadows are drawn, and how a drawable puts its triangles on the screen.
 #include "zge/drawable.h"
+#include "zge/library_math.h"
 #include "zge/material.h"
 #include "zge/math.h"
 #include "zge/original.h"
@@ -118,10 +119,10 @@ void Drawable::skin(const DrawGroup* g) {
         for (uint32_t k = 0; k < 4 && (!k || v->weights[k]); ++k) {
             const Matrix* const m = bone_of_constant(v->bones[k], const_cast<DrawGroup*>(g));
             const float weight = float(v->weights[k]) / 255.0f;
-            original::transform_place(k ? static_cast<void*>(&*part) : to->place, v->place, m);
+            library::transform_point(k ? &*part : reinterpret_cast<Vector*>(to->place), reinterpret_cast<const Vector*>(v->place), m); // three numbers each
             if (!k) {
                 for (float& f : to->place) f *= weight;
-                original::transform_normal(to->normal, v->normal, m); // the first bone alone turns it
+                library::transform_direction(reinterpret_cast<Vector*>(to->normal), reinterpret_cast<const Vector*>(v->normal), m); // the first bone alone turns it
             } else {
                 to->place[0] += part->x * weight;
                 to->place[1] += part->y * weight;

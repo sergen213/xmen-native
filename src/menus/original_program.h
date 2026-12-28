@@ -15,8 +15,11 @@ inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitFor = 0x7aa10c, kCreate
     kCounter = 0x7aa13c, kFindFile = 0x7aa02c, kEndFind = 0x7aa028;
 inline constexpr addr kPostQuitMessage = 0x7aa330;
 inline constexpr OriginalText kNameOfNoSave{0x7d3c54}, kFolderFunction{0x7d3bf8}, kInstanceName{0x7d3814}, kNoDevices{0x7d37c4};
-inline constexpr auto create_direct3d = port::Original<addr(uint32_t version)>{"xmen", 0x66949b, port::Convention::Stdcall};
-inline constexpr auto create_sound = port::Original<int32_t(addr device, addr* sound, addr)>{"xmen", 0x66797b, port::Convention::Stdcall};
+// Direct3DCreate9 and DirectSoundCreate8, which the original calls through jumps of its own.
+inline addr create_direct3d(uint32_t version) { return port::Original<addr(uint32_t)>::call(guest::find_export("d3d9", "Direct3DCreate9"), port::Convention::Stdcall, version); }
+inline int32_t create_sound(addr device, addr* sound, addr outer) {
+    return port::Original<int32_t(addr, addr*, addr)>::call(guest::find_export("dsound", "DirectSoundCreate8"), port::Convention::Stdcall, device, sound, outer);
+}
 inline constexpr auto c_exit = plain<void(int32_t)>(0x775ae6);
 inline constexpr auto c_make_folder = plain<int32_t(const char*)>(0x7760fe);
 inline constexpr auto c_error = plain<int32_t*()>(0x775df6);
