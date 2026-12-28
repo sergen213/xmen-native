@@ -1,3 +1,8 @@
+#include "world/sound_slot.h"
+#include "zge/animation.h"
+#include "world/movement.h"
+#include "zge/model.h"
+#include "zge/animation_player.h"
 #include "heroes/hero_body.h"
 #include "port/frame.h"
 #include "heroes/mission.h"
@@ -21,7 +26,7 @@ uint8_t upgrade_of(Who w, uint32_t which) { return original::profile()->upgrades
 // ---- places on the body -----------------------------------------------------------------------------------------
 void read_bone_place(Entity* e, uint32_t bone, Vector* to) {
     const uint32_t skeleton = original::skeleton(e->model());
-    original::bone_point(skeleton, original::find_bone(skeleton, bone), original::kOrigin, to, 0);
+    xmn::zge::point_of_bone(guest::ptr<const zge::ModelInstance>(skeleton), guest::ptr<const zge::ModelPart>(original::find_bone(skeleton, bone)), guest::ptr<const zge::Vector>(original::kOrigin), to, 0);
 }
 void read_bone_matrix(Entity* e, uint32_t bone, Matrix* to) {
     const uint32_t skeleton = original::skeleton(e->model());
@@ -157,10 +162,10 @@ void Hero::put(const Vector* v) {
 }
 void Hero::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     original::send_to_all(original::scene_objects(), 0x8fc405b, this);
-    original::stop_animation(model());
+    xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(model()));
     put(place);
     turn(axes);
-    original::place_mover(mover.get(), place, axes);
+    xmn::world::Movement::place_at(reinterpret_cast<world::Movement*>(mover.get()), reinterpret_cast<const world::Vec*>(place), reinterpret_cast<const world::Matrix*>(axes));
     original::set_mover_state(this, 2);
     commands->reset();
     blow_state.get()[4] = 0;
@@ -214,11 +219,11 @@ void Hero::obey(const Frame& frame, float seconds) {
     frame.inside(1, [&] { advance_animation(seconds); });
     std::memset(static_cast<void*>(&blow), 0, sizeof blow);
     frame.next_call(5);
-    original::step_mover(this, seconds);
+    xmn::world::step_move(reinterpret_cast<world::MovingHero*>(this), seconds);
 }
 void Hero::look(const Frame& frame, uint32_t matrix, float seconds) {
     frame.next_call(8);
-    original::show_move(this, seconds, 1);
+    xmn::world::show_move(reinterpret_cast<world::MovingHero*>(this), seconds, 1);
     frame.next_call(1);
     port::virtual_call<void>(this, 90, seconds);
     frame.inside(1, [&] { refresh_animation(seconds); });
@@ -254,7 +259,7 @@ void Hero::move(const Frame& frame, uint32_t room, float seconds) {
 uint32_t Hero::play_animation(const uint32_t* animation, float blend, uint32_t mode, uint32_t stepped, uint32_t context, uint32_t layer, float skip) {
     constexpr uint32_t kMainLayer = 0xcc2d324;
     const uint32_t m = model();
-    if (layer != kMainLayer && !original::find_layer(m, layer)) original::add_layer(m, layer);
+    if (layer != kMainLayer && !original::find_layer(m, layer)) xmn::zge::add_pose(guest::ptr<zge::SceneObject>(m), layer);
     const uint32_t* const running = original::running_animation(m);
     if (who != Who::Wolverine || !*original::raw_animations) {
         const auto blend_between = [&](uint32_t from, uint32_t to) { return original::find_transition(transitions.get(), from, to); };
@@ -267,21 +272,21 @@ uint32_t Hero::play_animation(const uint32_t* animation, float blend, uint32_t m
     const uint32_t started = original::start_animation(m, layer, animation, blend, mode | 8, stepped, context);
     if (skip > 0) {
         const uint32_t track = original::track_of_layer(m, layer);
-        original::skip_animation(m, original::find_layer(m, layer), track, skip);
+        xmn::zge::shift_times(guest::ptr<zge::SceneObject>(m), guest::ptr<zge::Pose>(original::find_layer(m, layer)), track, skip);
     }
     return started;
 }
-void stop_animation(Hero* h) { original::stop_animation(h->model()); }
+void stop_animation(Hero* h) { xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(h->model())); }
 uint32_t Hero::advance_animation(float seconds) {
     const uint32_t m = model();
     Frame::plain(12).next_call(2);
-    const uint32_t result = original::advance_animation(m, seconds);
+    const uint32_t result = xmn::zge::update_animations(guest::ptr<zge::SceneObject>(m), seconds);
     if (original::animation_finished(m)) animation_done |= 1;
     return result;
 }
 void Hero::stop_moving() {
-    original::stop_with_blend(this);
-    original::nudge(model());
+    xmn::world::stop_with_blend(reinterpret_cast<world::MovingHero*>(this));
+    xmn::zge::nudge(guest::ptr<zge::SceneObject>(model()));
 }
 void Hero::read_bones() { bone_pairs = original::pair_bones(model(), original::kBonePairs); }
 void Hero::forget_hits() {
@@ -362,14 +367,14 @@ void remember_direction(Hero* h, const Vector* v) {
 void Hero::restart_steps(bool alive) {
     const Vector* const place = position();
     const port::addr steps = guest::to_guest(this) + 0x80;
-    if (alive) original::stop_sound(steps + 0x14);
+    if (alive) xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x14));
     else {
-        original::stop_sound(steps + 0x1c);
-        original::stop_sound(steps + 0x24);
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x1c));
+        xmn::world::VoiceSlot::forget(guest::ptr<world::VoiceSlot>(steps + 0x24));
     }
     original::update_steps(steps, guest::to_guest(this) + 0x4c, alive, place, 0, 0, 1, steps + 0x14, steps + 0x1c, steps + 0x24, 0, 1, 0);
 }
-void Hero::refresh_animation(float) { original::refresh_layers(model()); }
+void Hero::refresh_animation(float) { xmn::zge::mix_poses(guest::ptr<zge::SceneObject>(model())); }
 bool Hero::supported() {
     constexpr uint32_t kStands = 2;
     const port::addr m = guest::to_guest(mover.get());

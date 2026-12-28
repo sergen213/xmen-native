@@ -1,3 +1,5 @@
+#include "world/sound_slot.h"
+#include "world/game_state.h"
 #include "world/sound_files.h"
 #include "world/sound_program.h"
 #include "world/sound_sets.h"
@@ -26,9 +28,9 @@ void play_mark(addr sound, const Vec* where, uint32_t velocity, uint32_t voice, 
     else old::play_sound(guest::ptr(sound), where, int(velocity), int(voice), 1);
 }
 AnimObject* begin(AnimObject* o) {
-    old::construct_sound_slot(slot(o->sound.first));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(slot(o->sound.first)));
     o->table = old::kGameEntityTable;
-    old::construct_sound_slot(slot(o->sound.second));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(slot(o->sound.second)));
     o->sound.flags &= 0xfe;
     o->sound.sound = 0;
     o->flags = (o->flags & ~(AnimObject::PlayFlags | AnimObject::HiddenByScene)) | AnimObject::Animated | AnimObject::Enabled | AnimObject::WasAnimated;
@@ -115,7 +117,7 @@ void* named_voice(void* sound, uint32_t name, uint32_t otherwise) {
 }
 uint32_t material_of_ground(addr ground, uint32_t part) {
     port::Temporary<uint32_t> kind;
-    return material_of_kind(old::ground_kind(ground, part, &*kind) ? *kind : 0);
+    return material_of_kind(xmn::world::surface_of_part(ground, part, &*kind) ? *kind : 0);
 }
 uint32_t sound_mark(const AnimationMark* mark, const Vec* where, uint32_t velocity, uint32_t voice, uint32_t name, addr to) {
     if (const addr sound = field(mark, name)) play_mark(sound, where, velocity, voice, to);
@@ -146,9 +148,9 @@ AnimObject* construct_unnamed_object(AnimObject* o) {
 }
 void destruct_anim_object(AnimObject* o) {
     o->table = old::kAnimObjectTable;
-    if (o->scene_object) old::stop_animations(guest::to_guest(o->entity()->get_scene_object()));
-    old::destruct_sound_slot(slot(o->sound.second));
-    old::destruct_sound_slot(slot(o->sound.first));
+    if (o->scene_object) xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(guest::to_guest(o->entity()->get_scene_object())));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(slot(o->sound.second)));
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(slot(o->sound.first)));
     o->table = old::kGameEntityTable;
     old::destruct_entity(o);
 }

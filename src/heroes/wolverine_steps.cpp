@@ -1,4 +1,5 @@
 // Wolverine: messages, damage, and what happens in every step.
+#include "world/anim_object.h"
 #include "port/frame.h"
 #include "heroes/hero_body.h"
 #include "heroes/mission.h"
@@ -92,7 +93,7 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
     case kFootfall:
         if (in_fury) {
             const port::addr ground = guest::to_guest(mover.get()) + 0x2f0;
-            const uint32_t sound = original::sound_of_ground(guest::ref<uint32_t>(ground + 4), guest::ref<uint32_t>(ground));
+            const uint32_t sound = xmn::world::material_of_ground(guest::ref<uint32_t>(ground + 4), guest::ref<uint32_t>(ground));
             original::play_footfall(arguments, position(), 0, *original::surface_of_fury, sound, nullptr);
         }
         break;

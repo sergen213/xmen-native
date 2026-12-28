@@ -57,7 +57,7 @@ int read_geometry(ChunkReader* r, GeometryReading* g) {
     return result;
 }
 int read_geometry_header(ChunkReader* r, GeometryReading* reading) {
-    struct Header { float low[3], high[3]; uint32_t id; char name[32]; uint32_t id_54, id_58; };
+    struct Header { float low[3], high[3]; uint32_t id; char name[32]; uint32_t id_54, part_name; };
     Geometry* const g = create_geometry();
     if (!g) return 0;
     const port::Temporary<Header> h;
@@ -69,7 +69,7 @@ int read_geometry_header(ChunkReader* r, GeometryReading* reading) {
     g->id = h->id;
     g->id_54 = h->id_54;
     std::strncpy(g->name, h->name, sizeof g->name);
-    g->id_58 = h->id_58;
+    g->part_name = h->part_name;
     reading->geometry = ptr_to(g);
     return 1;
 }

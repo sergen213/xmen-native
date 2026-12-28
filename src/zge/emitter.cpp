@@ -532,8 +532,8 @@ int read_emitter(ChunkReader* c, void*) {
     move_emitter(e, &m);
     // Its matrix is at esp + 0x20, and nothing writes the fourth column before the call at 0x440247.
     for (const Vector& row : e->matrix.row) port::garbage(&row.w, 4);
-    at<uint32_t>(e, 0xb0) = r->unknown_1a4;
-    at<uint32_t>(e, 0xb4) = r->unknown_1a8;
+    e->model = r->model;
+    e->model_part = r->model_part;
     e->name = r->name;
     if (const Callback<void(Emitter*, uint32_t)> read{ref<addr>(kEmitterRead)}) read(e, 0u);
     return 1;

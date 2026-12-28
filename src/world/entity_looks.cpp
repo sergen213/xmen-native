@@ -1,4 +1,5 @@
 // The figure of an enemy: its animations, the way they carry it along, and the head and spine that turn to what it looks at.
+#include "zge/library_math.h"
 #include "world/figure_cloth.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
@@ -43,7 +44,7 @@ uint32_t play_animation(AIEntity* e, const uint32_t* animation, float blend, uin
     }
     if (!(e->flags_50c & AIEntity::FollowsSpline)) e->stop();
     const uint32_t run = start_animation(anim(e), guest::to_guest(animation), blend, flags, done, who);
-    original::playing_time(e->model(), &e->animation_start);
+    xmn::zge::time_of(guest::ptr<zge::SceneObject>(e->model()), &e->animation_start);
     e->root_time = e->animation_time = e->animation_start;
     port::Temporary<News> news;
     news->kind = News::Animated;
@@ -95,7 +96,7 @@ void move_with_animation(AIEntity* e, addr model, uint32_t, uint32_t run, float 
     if (root->rotation) {
         zge::sample_turn(&*root, float(time - x87(e->animation_start)), engine(&*turn));
         if (root->rotation_key) {
-            original::conjugate(&*step, &e->root_turn);
+            xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*step), reinterpret_cast<const zge::Quaternion*>(&e->root_turn));
             original::multiply_rotations(&*step, &*turn, &*step);
             e->root_turn = *turn;
             original::multiply_rotations(&*rotation, &*step, &*rotation);
@@ -118,7 +119,7 @@ void move_with_animation(AIEntity* e, addr model, uint32_t, uint32_t run, float 
         Local<Vec> back;
         zge::sample_turn(&*root, float(time - x87(e->animation_start)), engine(&*back));
         if (root->rotation_key) {
-            original::conjugate(&*back, &*back);
+            xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*back), reinterpret_cast<const zge::Quaternion*>(&*back));
             original::rotate_by(&*step, &*back, &*step);
         }
     }
@@ -184,12 +185,12 @@ void turn_bone(AIEntity* e, uint32_t name, float most_yaw, float most_pitch, con
         zge::find_tracks(guest::ptr<zge::Animation>(playing), &*tracks, name);
         if (tracks->rotation) {
             port::Temporary<float> now, start;
-            original::playing_time(e->model(), &*now);
+            xmn::zge::time_of(guest::ptr<zge::SceneObject>(e->model()), &*now);
             original::start_of_animation(e->model(), &*start);
             if (*now < *start) original::identity_rotation(&e->turned);
             Local<Vec> animated, step;
             zge::sample_turn(&*tracks, float(*now - x87(*start)), engine(&*animated));
-            original::conjugate(&*step, &e->turned);
+            xmn::zge::invert(reinterpret_cast<zge::Quaternion*>(&*step), reinterpret_cast<const zge::Quaternion*>(&e->turned));
             original::multiply_rotations(&*step, &*animated, &*step);
             e->turned = *animated;
             original::multiply_rotations(turn, turn, &*step);

@@ -1,4 +1,5 @@
 // What all parts of an effect have in common.
+#include "effects/containers.h"
 #include "effects/effect.h"
 #include "port/frame.h"
 #include "zge/memory.h"
@@ -49,8 +50,8 @@ void destruct_part(Part* p) {
     p->table = old::kPart.part;
     p->place.table = old::kPart.place;
     if (p->element) port::virtual_call<void>(p->element.get(), Delete, 1u);
-    old::end_place_giver(&p->place);
-    old::end_holder_link(p);
+    xmn::effects::destruct_place_giver(&p->place);
+    xmn::effects::destruct_link(reinterpret_cast<effects::HolderLink*>(p));
 }
 Part* release_part(Part* p, uint32_t how) {
     destruct_part(p);

@@ -1,4 +1,11 @@
 // Wolverine's blows: spheres on his hands and feet, and what they meet.
+#include "world/game_state.h"
+#include "world/anim_object.h"
+#include "world/ai_task.h"
+#include "world/aiming.h"
+#include "world/entity.h"
+#include "world/health_pools.h"
+#include "zge/model.h"
 #include "heroes/hero_body.h"
 #include "heroes/mission.h"
 #include "heroes/hero_parts.h"
@@ -85,7 +92,7 @@ void Wolverine::fight(float seconds) {
         PhysicsObject* const sphere = present_sphere == kNone ? nullptr : hit_spheres[present_sphere].get();
         const uint32_t name = guest::ref<uint32_t>(original::kLimbs + limb * 4);
         const StackObject<Vector> place;
-        original::bone_point(skeleton, original::find_bone(skeleton, name), original::kOrigin, place.get(), 0);
+        xmn::zge::point_of_bone(guest::ptr<const zge::ModelInstance>(skeleton), guest::ptr<const zge::ModelPart>(original::find_bone(skeleton, name)), guest::ptr<const zge::Vector>(original::kOrigin), place.get(), 0);
         struct Limb { uint32_t name; Ptr<const Vector> place; };
         const port::Temporary<Limb> moved;
         *moved = {name, {guest::to_guest(place.get())}};
@@ -101,7 +108,7 @@ void Wolverine::fight(float seconds) {
         Vector direction = three(*front);
         if (FightTuning::along_arms && (name == kHandL || name == kHandR)) {
             const StackObject<Vector> elbow;
-            original::bone_point(skeleton, original::find_bone(skeleton, name == kHandR ? "LowArm_R"_id : "LowArm_L"_id), original::kOrigin, elbow.get(), 0);
+            xmn::zge::point_of_bone(guest::ptr<const zge::ModelInstance>(skeleton), guest::ptr<const zge::ModelPart>(original::find_bone(skeleton, name == kHandR ? "LowArm_R"_id : "LowArm_L"_id)), guest::ptr<const zge::Vector>(original::kOrigin), elbow.get(), 0);
             set(direction, x87(place->x) - elbow->x, x87(place->y) - elbow->y, x87(place->z) - elbow->z);
             const x87 part = kOne / zge::square_root(x87(direction.x) * direction.x + x87(direction.z) * direction.z + x87(direction.y) * direction.y);
             set(direction, direction.x * part, direction.y * part, part * direction.z);
@@ -149,9 +156,9 @@ void Wolverine::meet(Contact& c) {
     if (!found) {
         if (other->kind != Collidable::Body || !other->owner()) return;
         c.body = other->owner();
-        c.group = original::group_of_body(c.body);
+        c.group = original::object_behind(c.body);
         const port::Temporary<uint32_t> sound;
-        original::read_material(other->shape, p.part, &*sound);
+        xmn::world::surface_of_part(other->shape, p.part, &*sound);
         c.shallow = !*sound;
         who = original::entity_of_group(c.group);
     }
@@ -195,14 +202,14 @@ void Wolverine::meet(Contact& c) {
 }
 // Some enemies hold something in front of them, and it must be in the way.
 bool Wolverine::blocks(Fighter* fighter) {
-    const uint32_t sides = original::blocked_sides(&fighter->damage_filter, 0);
+    const uint32_t sides = xmn::world::HealthPools::is_protected(reinterpret_cast<world::HealthPools*>(&fighter->damage_filter), 0);
     if (!sides) return false;
     const StackObject<Vector> his, mine;
     read_position(fighter, his.get());
     read_position(this, mine.get());
     const StackMatrix axes;
     fighter->read_orientation(axes.get());
-    if (!(sides & original::side_between(his.get(), axes.get(), mine.get()))) return false;
+    if (!(sides & xmn::world::direction_from(reinterpret_cast<const world::Vec*>(his.get()), reinterpret_cast<const world::Matrix*>(axes.get()), reinterpret_cast<const world::Vec*>(mine.get())))) return false;
     port::virtual_call<void>(fighter, 81);
     return true;
 }
@@ -264,7 +271,7 @@ void Wolverine::hit_fighter(Contact& c, Fighter* fighter, uint32_t object) {
         play_hit(c, fighter, attack_sound(c.attack), 0, 1);
         cry_of_fury();
     }
-    original::turn_towards(guest::ptr<Entity>(object), &mover->place, 1);
+    xmn::world::face(guest::ptr<Entity>(object), reinterpret_cast<const world::Vec*>(&mover->place), 1);
     guest::ref<Ptr<Fighter>>(guest::to_guest(this) + 0xf48) = keep(fighter);
     uint32_t points = points_of_class(rank_of(blow_damage));
     if (fighter->health.current() <= 0) points += points_of(fighter->definition->name);
@@ -335,7 +342,7 @@ void Wolverine::throw_away(Fighter* fighter) {
     const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(fighter->definition.get()));
     void* const behaviour = room ? original::make_throw(room, t.get(), definition.ragdoll_touches) : nullptr;
     original::start_behaviour(fighter->actions.get(), kThrown, behaviour);
-    original::release_behaviour(behaviour);
+    xmn::world::release_task(static_cast<world::TaskData*>(behaviour));
 }
 
 // ---- things and walls ---------------------------------------------------------------------------------------------------------------
@@ -372,7 +379,7 @@ void Wolverine::hit_thing(Contact& c, uint32_t object, Health* damageable) {
 }
 uint32_t Wolverine::ground_sound() {
     const port::addr ground = guest::to_guest(mover.get()) + 0x280;
-    return original::sound_of_ground(guest::ref<uint32_t>(ground + 0x7c), guest::ref<uint32_t>(ground + 0x78));
+    return xmn::world::material_of_ground(guest::ref<uint32_t>(ground + 0x7c), guest::ref<uint32_t>(ground + 0x78));
 }
 // Walls sound and spark; the floor only when it has a sound of its own.
 void Wolverine::hit_wall(Contact& c) {

@@ -5,6 +5,7 @@
 #include "zge/files.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
+#include "zge/shapes.h"
 #include "zge/text.h"
 #include "world/game_state.h"
 #include "zge/graphic_object.h"
@@ -132,7 +133,7 @@ void draw_turned(float x, float y, float width, float height, addr material, Col
         v.colour = colour;
         room->order.vertex[i] = {guest::to_guest(&v)};
     }
-    original::draw_quads(flags, &room->order, 1, nullptr);
+    zge::draw_quads(nullptr, flags, reinterpret_cast<zge::QuadShape*>(&room->order), 1);
 }
 }
 void draw_picture(float x, float y, float width, float height, addr material, Colour colour, uint32_t angle, float from, float until, uint32_t in_front) {

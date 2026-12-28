@@ -1,4 +1,5 @@
 // How the heroes are made and how they end.
+#include "zge/animation_player.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
@@ -577,7 +578,7 @@ void make_layers(Iceman* i) {
     }
     const uint32_t flying = find_animation_by_hash("fly.normal.slow.straight"_id);
     for (const uint32_t k : {1u, 0u, 2u, 3u, 4u, 5u}) port::virtual_call<void>(i, 27, flying, 0u, 0u, 0u, 0u, i->weight_places[k].layer, 0u);
-    original::advance_animation(i->model(), 2);
+    xmn::zge::update_animations(guest::ptr<zge::SceneObject>(i->model()), 2);
     refresh_layers(i->model());
     mark_changed(i->model());
     refresh_pose(i->model());

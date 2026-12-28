@@ -1,3 +1,4 @@
+#include "world/program.h"
 #include "world/behavior.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
@@ -12,7 +13,7 @@ constexpr uint32_t kWhereToAim = 0x17b87cc;                // question to a targ
 // The class name of a task: looked up for messages for developers, and the C library remembers it.
 void name_class(Action* action) { original::type_name(original::runtime_type(action)); }
 Action* new_action(uint32_t task) {
-    return original::create_task(guest::ref<addr>(original::game_registries() + 0xc) + 0x9c, original::task_kind(task).name, 0);
+    return original::create_task(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 0x9c, original::task_kind(task).name, 0);
 }
 bool aim_point(AIEntity* entity, Vec& to) {
     Local<Vec> place;
@@ -197,7 +198,7 @@ int runner_event(TaskRunner* runner, AIEntity* entity, Event* e) {
         break;
     case zge::name_hash(0, "LostSightOfPlayer"): say_target_lost(entity); break;
     case zge::name_hash(0, "SightedPlayer"): {
-        original::tell_alarm(original::watch_player(), 1);
+        xmn::world::set_alarm(xmn::world::ai_places(), 1);
         void* const seen = static_cast<EntityEvent*>(e)->other.get();
         if (target_distance(target_manager(), entity, seen) < original::startle_distance()) {
             const uint32_t startle = zge::name_hash(entity->definition->animation_set, ".startle");

@@ -1,4 +1,6 @@
+#include "world/sound_slot.h"
 #include "world/figure_cloth.h"
+#include "zge/physics_world.h"
 #include "world/target.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
@@ -93,9 +95,9 @@ void create_lights(WeaponSlot* slot, const WeaponProperties* p, addr figure) {
     }
     original::hold_effect(&slot->lights[0], effect_at(p->ambient_effect, figure));
     original::hold_effect(&slot->lights[1], effect_at(p->charge_effect, figure));
-    if (slot->lights[1]) original::pause_effect(slot->lights[1], 0);
+    if (slot->lights[1]) original::turn_effect(slot->lights[1], 0);
     original::hold_effect(&slot->lights[2], effect_at(p->shot_effect, figure));
-    if (slot->lights[2]) original::pause_effect(slot->lights[1], 0); // the third was probably meant
+    if (slot->lights[2]) original::turn_effect(slot->lights[1], 0); // the third was probably meant
 }
 }
 void create_weapons(AIEntity* e, void* list) {
@@ -173,7 +175,7 @@ void set_first_values(AIEntity* e, const EntitySource& source) {
     e->speaker = original::kSpeakerTable;
     at<uint32_t>(e, 0x56c) = 0;
     original::construct_speech_sound(guest::to_guest(e) + 0x570, 0);
-    original::construct_sound_slot(guest::to_guest(e) + 0x578);
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
     at<uint32_t>(e, 0x580) = 0;
     at<uint8_t>(e, 0x584) &= ~1;
     e->frozen_effect = e->ambient_effect = 0;
@@ -301,8 +303,8 @@ AIEntity* construct_entity(AIEntity* e, const char* name, const void* source_at)
     if (d->effects) original::start_figure_effect(d->effects, name_hash(0, "CREATE"), e->model(), nullptr, 0);
     guest::ref<uint32_t>(original::look_of(e) + 0x1c) |= 0x10000;
     find_home(e, source.way);
-    e->physics_world = guest::to_guest(original::physics_world());
-    e->collision_group = ++guest::ref<uint32_t>(original::collision_groups() + 0x18);
+    e->physics_world = guest::to_guest(zge::physics_world());
+    e->collision_group = ++guest::ref<uint32_t>(zge::collision_filter() + 0x18);
     clear_velocities(e);
     start_moving(e);
     collect_bones(e);
@@ -355,9 +357,9 @@ void delete_bone_bodies(AIEntity* e) {
     const addr* const bodies = e->bone_bodies.get();
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
         port::Temporary<uint32_t> result;
-        if (original::is_in_world(bodies[i])) original::remove_body(original::physics_world(), &*result, bodies[i]);
+        if (original::is_in_world(bodies[i])) original::remove_body(zge::physics_world(), &*result, bodies[i]);
     }
-    original::delete_body_owner(look);
+    zge::destroy_body_of(guest::ptr<zge::GraphicObject>(look));
     for (uint32_t i = 0; i < original::count_shapes(shapes); ++i) {
         struct Property { uint32_t key, unknown_04[3]; };
         const auto& properties = guest::ref<Array<Property>>(bodies[i] + 0x44);
@@ -445,7 +447,7 @@ void destruct_entity(AIEntity* e) {
     e->speaker = original::kSpeakerTable;
     original::delete_speech(at<addr>(e, 0x56c));
     original::stop_sound_slot(guest::to_guest(e) + 0x578);
-    original::destruct_sound_slot(guest::to_guest(e) + 0x578);
+    xmn::world::VoiceSlot::destruct(guest::ptr<world::VoiceSlot>(guest::to_guest(e) + 0x578));
     original::destruct_speech_sound(guest::to_guest(e) + 0x570);
     if (!(e->weapon_room & kForeignMemory)) original::release_physics(e->weapons.value, (e->weapon_room & 0x3fffffff) * 4);
     leave_radar(&e->radar_mark);

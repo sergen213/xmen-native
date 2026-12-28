@@ -1,4 +1,8 @@
+#include "zge/bodies.h"
+#include "zge/scene.h"
+#include "world/program.h"
 #include "world/destructible.h"
+#include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/original.h"
 #include "world/sights.h"
@@ -85,7 +89,7 @@ Destructible* Destructible::construct(Destructible* d, const char* name, const v
         refuse(0x132, 0, {0xf});
     }
     for (addr& effect : d->effects) effect = 0;
-    if (guest::ref<uint8_t>(guest::ref<addr>(old::game_registries() + 0xc) + 0xb8)) restart(d);
+    if (guest::ref<uint8_t>(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 0xb8)) restart(d);
     if (zge::has_property(properties(d), 1, 0x121)) register_pools(guest::to_guest(d->entity()->get_scene_object()), pools);
     return d;
 }
@@ -158,9 +162,9 @@ void Destructible::step(Destructible* d, float dt) {
         if (const addr last = d->effects[d->pools.pools[0].limit_count + 1]; last && !port::virtual_call<bool>(guest::ptr(last), 18)) return;
         d->call<void>(EndEffects);
         const addr object = object_of(d);
-        if (d->call<int>(0)) old::set_visible(d->model(), 0);
+        if (d->call<int>(0)) xmn::zge::hide(guest::ptr<zge::SceneObject>(d->model()), 0);
         else if (object) old::show_instance(object, 0, 1);
-        if (object) old::prepare_instance(object, 0, 1);
+        if (object) xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(object), 0, 1);
         d->is_gone = 1;
         return;
     }
@@ -214,7 +218,7 @@ void Destructible::step(Destructible* d, float dt) {
                     info->high = {place->x + kHalf, place->y + kHalf, place->z + kHalf, 0};
                 }
                 const addr area = guest::to_guest(ForceArea::construct(guest::ptr<ForceArea>(old::allocate_counted(sizeof(ForceArea), 0x2e)), &*info));
-                old::add_phantom(guest::to_guest(old::physics_world()), area);
+                old::add_phantom(guest::to_guest(zge::physics_world()), area);
                 old::remove_user(area);
             } else push_body(body, &*force, &*place, float(d->call<x87>(MostPush)));
         }
@@ -262,7 +266,7 @@ void Destructible::start_effects(Destructible* d) {
         return start(effect);
     }
     const addr object = object_of(d);
-    if (d->call<int>(0)) old::set_visible(d->model(), 1);
+    if (d->call<int>(0)) xmn::zge::hide(guest::ptr<zge::SceneObject>(d->model()), 1);
     if (!object) return;
     old::show_instance(object, 1, 1);
     d->call<void>(SetInWorld, 1);

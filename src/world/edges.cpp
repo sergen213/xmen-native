@@ -1,3 +1,4 @@
+#include "zge/library_math.h"
 #include "world/edges.h"
 #include "world/aiming.h"
 #include "world/movement_tools.h"
@@ -26,7 +27,7 @@ void scale_or_ones(Vec& v, x87 length) {                   // to the length 1; a
         Local<Vec> to, ones;
         *ones = kOnes;
         *to = v;
-        old::normalized_ones(&*to, &*ones);
+        xmn::zge::normalize(reinterpret_cast<zge::Vector*>(&*to), reinterpret_cast<const zge::Vector*>(&*ones));
         v = *to;
         return;
     }

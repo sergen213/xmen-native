@@ -1,4 +1,5 @@
 #include "heroes/effects.h"
+#include "zge/physics_world.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/wall_pictures.h"
@@ -227,7 +228,7 @@ IceBoulder* IceBoulder::construct_boulder(uint32_t name_, uint32_t source) {
         }
         for (Ptr<IceBoulder>& b : armed()) b = {};
         const addr body = body_of_entity(this);
-        *ice_boulder_group = ++guest::ref<uint32_t>(collision_groups() + 0x18);
+        *ice_boulder_group = ++guest::ref<uint32_t>(zge::collision_filter() + 0x18);
         *ice_boulder_layer = guest::ref<Collidable>(collidable_in(guest::ptr<void>(body))).filter & 0xffff;
     }
     listener_argument = 0;

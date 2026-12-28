@@ -141,6 +141,9 @@ constexpr port::Binding kBodies[] = {
     function<&body_name>(0x4632a0, "zge::body_name"),
     function<&body_bone_names>(0x4632b0, "zge::body_bone_names"),
     function<&create_emitter_object>(0x4632d0, "zge::create_emitter_object"),
+    function<&attach_emitter_to_model>(0x4633d0, "zge::attach_emitter_to_model"),
+    function<&attach_emitters>(0x4634d0, "zge::attach_emitters"),
+    registers<&attach_emitters_of_model, At::None, At::Eax, At::Ecx>(0x463500, "zge::attach_emitters_of_model"),
     function<&zone_at>(0x4779f0, "zge::zone_at"),
 };
 // The same garbage as in body_updated(), when the original runs inside another comparison.

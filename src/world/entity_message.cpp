@@ -1,5 +1,7 @@
 // Messages of scripts, of animations and of other entities to an enemy.
+#include "zge/scene.h"
 #include "world/target.h"
+#include "world/ai_task.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/entity_life.h"
@@ -32,11 +34,11 @@ template <class E> void tell_task(AIEntity* e, addr table, E event) {
     *at = event;
     at->table = table;
     runner_event(e->tasks.get(), e, &*at);
-    original::destruct_event(&*at);
+    end_event(reinterpret_cast<Event*>(&*at));
 }
 void pause_lights(AIEntity* e, int runs) {
     for (int32_t i = 0; i < e->weapon_count; ++i)
-        if (const addr light = e->weapons.get()[i]->lights[0]) original::pause_effect(light, runs);
+        if (const addr light = e->weapons.get()[i]->lights[0]) original::turn_effect(light, runs);
 }
 struct Limb { uint32_t bone; uint8_t on, unused[3]; };
 template <class F> uint32_t with_limb(AIEntity* e, const Mark* m, F f) {
@@ -169,7 +171,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
     case name_hash(0, "IGC_Enable"):
         if (e->play_flags & AIEntity::HiddenByScene) {
             e->play_flags &= ~AIEntity::HiddenByScene;
-            original::set_visible(e->model(), 1);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(e->model()), 1);
             pause_lights(e, 1);
             original::freeze_figure(e->model(), 1);
         }
@@ -177,7 +179,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
     case name_hash(0, "IGC_disable"):
         if (guest::ref<uint32_t>(e->model()) >> 5 & 1) {
             e->play_flags |= AIEntity::HiddenByScene;
-            original::set_visible(e->model(), 0);
+            xmn::zge::hide(guest::ptr<zge::SceneObject>(e->model()), 0);
             pause_lights(e, 0);
             original::freeze_figure(e->model(), 0);
         }

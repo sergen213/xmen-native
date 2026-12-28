@@ -285,7 +285,7 @@ void IceBeam::update(float seconds) {
                 put(&last_ice, *to);
                 const auto is_icy = [&] {
                     frame.next_call(1);
-                    const uint32_t group = user_data_of(hit->what.get());
+                    const uint32_t group = object_behind(hit->what.get());
                     if (!group) return true;
                     frame.next_call(1);
                     const uint32_t properties = properties_of_group(group);

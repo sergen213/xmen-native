@@ -140,6 +140,33 @@ void set_section(Camera* c, uint32_t i) {
     c->section_bloom = {guest::to_guest(&c->bloom[i])};
     c->section = uint8_t(i);
 }
+void set_clears_depth(Camera* c, uint32_t clears) { c->clears_depth[c->section] = clears; }
+
+int end_dormant_effect() {
+    uint32_t& flags = ref<uint32_t>(original::kDormantFlags);
+    if (!(flags & 1)) return 1;
+    if (!original::end_dormant_font()) return 0;
+    addr& pool = ref<addr>(original::kDormantPool);
+    destroy(guest::ptr<Pool>(pool));
+    pool = 0;
+    for (const addr call : {original::kDormantUpdate, original::kDormantDraw}) if (ref<addr>(call)) {
+        remove_frame_call(guest::ptr<FrameCall>(ref<addr>(call)));
+        ref<addr>(call) = 0;
+    }
+    forget_dormant_effect();
+    flags &= ~1u;
+    return 1;
+}
+void forget_dormant_effect() {
+    for (const addr at : original::kDormantBlocks) if (ref<addr>(at)) {
+        engine_heap().release(guest::ptr(ref<addr>(at)));
+        ref<addr>(at) = 0;
+    }
+    for (const addr at : original::kDormantMaterials) if (ref<addr>(at)) {
+        release(guest::ptr<Material>(ref<addr>(at)));
+        ref<addr>(at) = 0;
+    }
+}
 void draw_sections(Camera* c, uint32_t draw, const void* list, uint32_t stride, uint32_t argument) {
     if (!ref<uint32_t>(original::kPassesOn)) return;
     const uint32_t mask = draw == original::kDrawBloom ? 0xff : ~0x20u;

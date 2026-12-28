@@ -4,6 +4,8 @@
 #include "sounds/voices.h"
 
 namespace xmn::sounds {
+// Each number that lies outside of -size to size goes onto the nearest of the two, or to 0 when it is next to nothing.
+void limit_to_box(float* to, const float* v, const zge::Vector* size);
 struct Zone {                                              // a sound that comes from everywhere within
     enum Kind : uint32_t { Sphere = 1, RoughSphere, Box, UprightBox = 6 };
     zge::Vector size;                                      // half of it; a sphere has its radius in w

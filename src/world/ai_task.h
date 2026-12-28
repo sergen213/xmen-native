@@ -107,6 +107,7 @@ struct Event {
     uint32_t unknown_4;
     uint32_t name() { return port::virtual_call<uint32_t>(this, 2); }
 };
+void end_event(Event*);                                    // puts back the table of the base class (zAIBrainEvent)
 struct EntityEvent : Event { Ptr<Entity> other; };         // somebody was seen, hit, ...
 struct AnimationEvent : Event { uint8_t kind; };           // "AnimAttackCheck": 0 to 9, even numbers begin something, odd ones end it, and others
 struct CollisionEvent : Event {

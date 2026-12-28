@@ -49,7 +49,6 @@ struct Thrown { addr what; uint32_t kind; static constexpr uint32_t kMaterial = 
 struct ScreenPoint { float x, y, z; uint32_t unused_0c; float u, v; uint8_t color[4]; uint32_t unused_1c; };
 struct ScreenQuad { addr material; port::Ptr<ScreenPoint> points[4]; };
 static_assert(sizeof(ScreenPoint) == 0x20 && sizeof(ScreenQuad) == 0x14);
-inline constexpr auto draw_quads = plain<int(uint32_t flags, const ScreenQuad*, uint32_t count, const zge::Matrix*)>(0x44b470);
 inline constexpr uint32_t kOverEverything = 0x2000000;
 inline int32_t window_width() { return at<int32_t>(0x838578); }
 inline int32_t window_height() { return at<int32_t>(0x83857c); }
