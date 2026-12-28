@@ -38,7 +38,7 @@ void use(const Drawable* d) {
 void begin(GraphicObject* o, const Drawable* d, ShaderKey* key) {
     constexpr uint32_t kNotSkinned = 0x40;
     *key = {0, ((d->form & 0x3f) | kNotSkinned) << 9};
-    original::use_matrix_of(o, &o->world);
+    use_matrix_of(o, &o->world);
     add_lights_to_key(o, key);
 }
 void mark_section(const GraphicObject* o, const Material* m) { // in the stencil: which section of the picture it belongs to

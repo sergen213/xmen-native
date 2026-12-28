@@ -149,6 +149,18 @@ const ScreenMode* ScreenModes::mode(int32_t i) const {
     if (all && i >= 0 && i < count) return all.get() + i;
     return original::no_screen_mode();
 }
+int32_t ScreenModes::push(const ScreenMode& mode) {
+    if (!all) return -1;
+    if (count == room) {
+        room += step;
+        auto* const more = static_cast<ScreenMode*>(zge::original::c_malloc(uint32_t(room) * sizeof(ScreenMode)));
+        std::copy_n(all.get(), count, more);
+        zge::original::c_free(all.get());
+        all = zge::ptr_to(more);
+    }
+    all.get()[count] = mode;
+    return count++;
+}
 void show_resolutions(Listener* l) {
     char now[32];
     std::snprintf(now, sizeof now, "%dx%d", original::window_width(), original::window_height());

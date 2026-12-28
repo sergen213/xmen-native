@@ -26,13 +26,9 @@ addr new_data(uint32_t kind) {
         if (data) NamedSound::construct(guest::ptr<NamedSound>(data), 0);
         return data;
     }
-    const int count = kind == MatrixElement::Attack ? 3 : 1;
-    const addr data = allocate_sound(count * sizeof(SoundWithEffect));
-    if (data) for (int i = 0; i < count; ++i) {
-        SoundWithEffect& e = guest::ptr<SoundWithEffect>(data)[i];
-        NamedSound::construct(&e.sound, 0);
-        e.effect = 0;
-    }
+    const bool attack = kind == MatrixElement::Attack;
+    const addr data = allocate_sound((attack ? 3 : 1) * sizeof(SoundWithEffect));
+    if (data) (attack ? SoundWithEffect::construct_attack : SoundWithEffect::construct)(guest::ptr<SoundWithEffect>(data));
     return data;
 }
 void release_data(addr data, uint32_t kind) {
@@ -42,6 +38,24 @@ void release_data(addr data, uint32_t kind) {
 }
 }
 // ---- elements
+SoundWithEffect* SoundWithEffect::construct(SoundWithEffect* e) {
+    NamedSound::construct(&e->sound, 0);
+    e->effect = 0;
+    return e;
+}
+SoundWithEffect* SoundWithEffect::assign(SoundWithEffect* e, const SoundWithEffect* from) {
+    NamedSound::assign(&e->sound, &from->sound);
+    e->effect = from->effect;
+    return e;
+}
+SoundWithEffect* SoundWithEffect::construct_attack(SoundWithEffect* three) {
+    for (int i = 0; i < 3; ++i) construct(three + i);
+    return three;
+}
+SoundWithEffect* SoundWithEffect::assign_attack(SoundWithEffect* three, const SoundWithEffect* from) {
+    for (int i = 0; i < 3; ++i) assign(three + i, from + i);
+    return three;
+}
 void MatrixElement::release(MatrixElement* e) {
     if (e->kind >= Sound && e->kind <= Attack) release_data(e->data, e->kind);
     e->data = 0;
@@ -66,10 +80,8 @@ MatrixElement* MatrixElement::set(MatrixElement* e, const MatrixElement* from) {
         release(e);
         if (known) {
             e->data = new_data(from->kind);
-            for (int i = 0; i < from->count(); ++i) {
-                NamedSound::assign(&e->effects()[i].sound, &from->effects()[i].sound);
-                if (has_effect(*from)) e->effects()[i].effect = from->effects()[i].effect;
-            }
+            if (from->kind == Sound) NamedSound::assign(&e->effects()->sound, &from->effects()->sound);
+            else (from->kind == Attack ? SoundWithEffect::assign_attack : SoundWithEffect::assign)(e->effects(), from->effects());
         }
         if (e->data) e->key = from->key;
         e->kind = e->data ? from->kind : uint8_t(None);

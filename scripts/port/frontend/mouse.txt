@@ -1,0 +1,114 @@
+# The mouse in the menus: hovering over lines, places and sliders, clicking them and the buttons below, answering a question.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 200
+key Return
+wait_steps 90
+mouse 40% 45%
+wait_steps 20
+mouse 40% 52%
+wait_steps 20
+mouse 40% 59%
+wait_steps 20
+mouse 90% 95%
+wait_steps 20
+click 70% 86%
+wait_steps 60
+mouse 30% 73%
+wait_steps 20
+mouse 48% 58%
+wait_steps 20
+mouse 61% 58%
+wait_steps 20
+click 75% 73%
+wait_steps 60
+click 40% 44%
+wait_steps 90
+mouse 40% 37%
+wait_steps 20
+mouse 40% 70%
+wait_steps 20
+# video: brightness, the subtitles, away without keeping them
+click 40% 62%
+wait_steps 90
+mouse 25% 45%
+wait_steps 20
+click 58% 37%
+wait_steps 30
+click 72% 37%
+wait_steps 30
+click 80% 37%
+wait_steps 30
+click 75% 45%
+wait_steps 30
+click 61% 45%
+wait_steps 30
+click 75% 54%
+wait_steps 30
+click 75% 86%
+wait_steps 90
+# audio: the three volumes and the kind of sound, kept
+click 40% 70%
+wait_steps 90
+click 60% 37%
+wait_steps 30
+click 77% 45%
+wait_steps 30
+click 67% 53%
+wait_steps 30
+click 75% 62%
+wait_steps 30
+click 61% 62%
+wait_steps 30
+mouse 55% 37%
+wait_steps 20
+mouse 82% 53%
+wait_steps 20
+click 47% 86%
+wait_steps 90
+# gameplay: switches and the slider of the mouse
+click 40% 37%
+wait_steps 90
+click 75% 37%
+wait_steps 30
+click 61% 45%
+wait_steps 30
+click 75% 53%
+wait_steps 30
+click 61% 62%
+wait_steps 30
+click 73% 70%
+wait_steps 30
+click 56% 70%
+wait_steps 30
+click 75% 86%
+wait_steps 90
+# character: the arrows of both lines
+click 40% 45%
+wait_steps 90
+click 40% 40%
+wait_steps 30
+click 37% 40%
+wait_steps 30
+click 20% 40%
+wait_steps 30
+click 30% 58%
+wait_steps 30
+click 37% 58%
+wait_steps 30
+click 75% 86%
+wait_steps 90
+click 81% 86%
+wait_steps 90
+# the missions, and back
+click 40% 37%
+wait_steps 120
+mouse 50% 40%
+wait_steps 20
+click 77% 86%
+wait_steps 120
+click 70% 86%
+wait_steps 60
+click 75% 73%
+wait_steps 60

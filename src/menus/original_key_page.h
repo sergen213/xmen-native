@@ -33,10 +33,8 @@ inline uint8_t& moves_on_update() { return guest::ref<uint8_t>(0x8e0414); }
 inline constexpr addr kPointerPlace = 0x7aa34c, kToClient = 0x7aa348, kValidate = 0x7aa358, kPostQuit = 0x7aa330; // functions of Windows
 struct KeyPageControls { Ptr<input::Controls> of_page, unknown_04[7], kept; };
 inline KeyPageControls& key_page_controls() { return guest::ref<KeyPageControls>(0x8e0310); }
-inline const uint8_t* is_over_buttons() { return guest::ptr<const uint8_t>(0x8e0344); } // 7
-inline int32_t& line_under_mouse() { return guest::ref<int32_t>(0x8e0350); }
-inline constexpr auto forget_buttons = plain<void()>(0x61f990), click_buttons = plain<void()>(0x61fa50), turn_lines = plain<void()>(0x61fa10);
-inline constexpr auto look_for_buttons = plain<void(int32_t x, int32_t y)>(0x61fef0), drag = plain<void(int32_t x, int32_t y)>(0x6204b0);
+inline uint32_t mouse_layout() { return guest::ref<uint32_t>(0x8e0340); }   // of the page of the menus that shows, 0: none
+inline uint8_t* over_buttons() { return guest::ptr<uint8_t>(0x8e0344); }    // 7
 // Areas of the menus that take the mouse, in the pixels of a picture of 640x480; a mission has other ones than the pause.
 template <uint32_t N> using Areas = std::array<Area, N>;
 struct CountedAreas4 { Areas<6> all; int32_t rows; };

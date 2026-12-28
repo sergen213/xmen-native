@@ -107,7 +107,7 @@ private:
     void play_whole(uint32_t animation, float blend);
     uint32_t play_with_way(uint32_t animation);
     bool begins_block();
-    void cry(uint32_t voice, uint32_t group);
+    void cry(uint32_t voice, uint32_t severity);             // of the damage: 0 light to 2 heavy, -1: none
     void show_waves(), slow_down_at_wall();
     void set_wave(uint32_t which, float strength);
 };
@@ -118,5 +118,6 @@ static_assert(offsetof(IcemanCommands, stall_time) == 0xacc);
 void compose(Matrix* to, const Matrix& a, const Matrix& b); // first a, then b; leaves the fourth column of `to`
 void angles_of(Vector* direction, float* yaw, float* pitch); // degrees; levels the direction
 uint32_t run_show_aim(IcemanCommands*);
+uint32_t damage_cry_line(uint32_t severity);             // the name of the line that he cries
 void play_one_of_two(port::addr group, port::addr sound, uint32_t second, const Vector* place, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 } // namespace xmn::heroes

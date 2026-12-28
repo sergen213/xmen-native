@@ -149,7 +149,6 @@ inline constexpr addr kAddDrone = 0x56a0b0, kListenToMobSpawn = 0x56a070, kIgnor
 inline constexpr addr kDroneTrackerTable = 0x7c1b30, kDroneTrackerEntityTable = 0x7c1b24, kEntityListenerTable = 0x7b9848;
 inline constexpr auto add_entity_listener = method<void(Entity*, addr)>(0x4139b0), remove_entity_listener = method<void(Entity*, addr)>(0x413a10);
 inline constexpr auto bone_place = method<const Vector*(Fighter*, uint32_t)>(0x4ef5d0);
-inline constexpr auto speak = plain<void(Fighter*, uint32_t, const Vector*, uint32_t, float, uint32_t, uint32_t)>(0x60b850);
 inline constexpr addr kObjectives = 0x8cad90;
 inline constexpr auto find_objective = method<Objective*(void*, uint32_t)>(0x500cd0);
 
@@ -353,7 +352,8 @@ inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
 inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
 inline constexpr auto make_back_camera = method<CameraBehaviour*(void*, GameCamera*, Hero*)>(0x5c6cd0);
 inline constexpr auto is_on_screen = plain<uint32_t(const Vector*)>(0x4e11f0);
-inline constexpr auto line_of_group = plain<uint32_t(uint32_t)>(0x606cb0);
+struct DamageCry { uint32_t line; addr text; };          // "lightDamage", "mediumDamage", "heavyDamage"
+inline const DamageCry* damage_cries() { return guest::ptr<const DamageCry>(0x7d0038); }
 inline constexpr auto playing_length = plain<zge::x87(uint32_t)>(0x403290);
 inline constexpr auto rotate_about_x = plain<void(Matrix*, const Matrix*, int32_t)>(0x40feb0), rotate_about_y = plain<void(Matrix*, const Matrix*, int32_t)>(0x410000);
 inline constexpr auto end_finishing_scene = method<void(Iceman*)>(0x5d0500);
@@ -452,7 +452,6 @@ inline constexpr auto show_move = plain<void(Hero*, float, uint32_t)>(0x4cc4a0);
 inline constexpr auto update_ice_sound = method<void(addr, uint8_t*, float, const Vector*, const Matrix*, uint32_t, uint32_t)>(0x6095c0);
 
 inline constexpr auto make_iceman_commands = method<Commands*(void*, Player*, Hero*)>(0x589290);
-inline constexpr auto power = plain<zge::x87(float, float)>(0x410a60);
 inline constexpr addr kIceTrailType = 0x828ad0;
 inline constexpr auto forget_picture = method<void(Ptr<uint8_t>*)>(0x44f790);
 inline constexpr auto show_picture = method<void(uint8_t*, uint32_t)>(0x44e8d0);
@@ -640,7 +639,6 @@ inline constexpr auto destructible_message = method<uint32_t(Destructible*, uint
 inline constexpr auto show_node = plain<void(uint32_t, uint32_t on, uint32_t)>(0x42f180), enable_node = plain<void(uint32_t, uint32_t on, uint32_t)>(0x457670);
 inline constexpr auto make_orthogonal = plain<void(Matrix*, const Matrix*)>(0x434460);
 inline constexpr auto scale_model = plain<void(uint32_t, const Vector*)>(0x40d430);
-inline constexpr auto set_model_opacity = plain<void(uint32_t, uint32_t)>(0x411f40);
 inline constexpr auto update_node_figure = plain<void(uint32_t, uint32_t, uint32_t)>(0x457130);
 inline void tell_ice_boulder_listener(addr function, uint32_t argument) { port::Original<void(uint32_t)>{"xmen", function, port::Convention::Cdecl}(argument); }
 // Where Nightcrawler vanishes

@@ -534,24 +534,25 @@ bool Window::hear(uint32_t message, uint32_t keys, uint32_t place) {
 bool Window::hear_menus(uint32_t message, uint32_t, uint32_t place) {
     enum Picture : uint32_t { Arrow, OverSomething, Pressed };
     uint32_t& kind = original::pointer_kind();
-    original::line_under_mouse() = 0;
+    int32_t& line_under_mouse = menus::original::page_of_mouse().line_under_mouse;
+    line_under_mouse = 0;
     if (original::mode_of_main_program()) kind = Arrow;
     int32_t x_ = low(place), y_ = high(place);
-    original::forget_buttons();
-    original::look_for_buttons(x_, y_);
+    forget_buttons();
+    look_for_buttons(x_, y_);
     const auto follow = [&] {
         const Place p = keep_inside(x_, y_);
         move_pointer(p.x, p.y);
-        original::turn_lines();
-        const uint8_t* const over = original::is_over_buttons();
-        if (original::line_under_mouse() > 0 || std::any_of(over, over + 7, [](uint8_t v) { return v != 0; }) || original::is_over_key_page()) kind = OverSomething;
+        turn_lines();
+        const uint8_t* const over = original::over_buttons();
+        if (line_under_mouse > 0 || std::any_of(over, over + 7, [](uint8_t v) { return v != 0; }) || original::is_over_key_page()) kind = OverSomething;
     };
     if (message == LeftDown) {
         kind = Pressed;
-        original::click_buttons();
-        original::drag(x_, y_);
+        click_buttons();
+        click_places(x_, y_);
     }
-    if (message == LeftDown || message == LeftUp) original::look_for_buttons(x_, y_);
+    if (message == LeftDown || message == LeftUp) look_for_buttons(x_, y_);
     if (message == LeftDown || message == LeftUp || message == MouseMove) follow();
     Pointer* const p = original::pointer();
     p->set_picture(original::pointer_pictures()[kind]);

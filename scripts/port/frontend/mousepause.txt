@@ -1,0 +1,93 @@
+# The mouse in the pause menu: its lines, both questions answered with no, the places left and right of the pages of its options.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return
+wait_state play
+wait_steps 300
+key Escape
+wait_steps 90
+mouse 30% 19%
+wait_steps 20
+mouse 30% 33%
+wait_steps 20
+mouse 30% 26%
+wait_steps 20
+mouse 37% 63%
+wait_steps 20
+click 30% 19%
+wait_steps 90
+mouse 37% 63%
+wait_steps 20
+mouse 48% 58%
+wait_steps 20
+click 65% 63%
+wait_steps 90
+click 30% 33%
+wait_steps 90
+mouse 61% 58%
+wait_steps 20
+click 65% 63%
+wait_steps 90
+# options: gameplay, audio, video
+click 30% 26%
+wait_steps 90
+mouse 30% 19%
+wait_steps 20
+click 30% 12%
+wait_steps 90
+click 60% 12%
+wait_steps 30
+click 75% 19%
+wait_steps 30
+click 75% 12%
+wait_steps 30
+click 60% 26%
+wait_steps 30
+click 73% 33%
+wait_steps 30
+click 55% 33%
+wait_steps 30
+mouse 92% 12%
+wait_steps 20
+click 50% 90%
+wait_steps 90
+click 30% 26%
+wait_steps 90
+click 70% 12%
+wait_steps 30
+click 57% 19%
+wait_steps 30
+click 80% 26%
+wait_steps 30
+click 75% 33%
+wait_steps 30
+click 60% 33%
+wait_steps 30
+click 50% 90%
+wait_steps 90
+click 30% 33%
+wait_steps 90
+click 70% 12%
+wait_steps 30
+click 75% 19%
+wait_steps 30
+click 60% 26%
+wait_steps 30
+click 75% 26%
+wait_steps 30
+click 50% 90%
+wait_steps 90
+click 50% 90%
+wait_steps 90
+click 30% 12%
+wait_steps 120

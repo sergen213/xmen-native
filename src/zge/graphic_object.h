@@ -44,4 +44,5 @@ uint32_t bring_up_to_date_for_camera(GraphicObject*);    // and where it stands 
 void mirror_x(Matrix* to, const Matrix* from);           // the x of every row; `to` may be the same
 void set_mode_of(GraphicObject*, uint32_t mode);         // 0: not drawn at all
 void set_kind_15_to(GraphicObject*, uint32_t layer);     // the render layer, in bits 15 to 17 of draw_flags; 3 sets more
+void set_opacity(GraphicObject*, uint32_t opacity);      // 0 to 255, of the whole object; bits 20 to 27 of look
 } // namespace xmn::zge

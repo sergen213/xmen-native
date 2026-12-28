@@ -39,6 +39,7 @@ inline float inverse_root_estimate(float v) { return _mm_cvtss_f32(_mm_rsqrt_ss(
 // ---- vectors and matrices -----------------------------------------------------------------------------------
 // The fourth number is padding unless a function says otherwise. Rows are the axes, row 3 the place: point * matrix.
 struct Vector { float x, y, z, w; };
+x87 power_of(float base, float exponent);                // as the C library of the original rounds it
 struct Quaternion { float x, y, z, w; };
 struct Matrix { Vector row[4]; };
 struct Box { Vector low, high; };

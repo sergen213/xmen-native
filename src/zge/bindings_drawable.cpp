@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/drawable.h"
+#include "zge/original.h"
 
 namespace xmn::zge {
 namespace {
@@ -58,7 +59,13 @@ constexpr port::Binding kDrawable[] = {
     method<plain<&Drawable::set_bones>>(0x455d10, "zge::Drawable.set_bones"),
     method<plain<&Drawable::draw>>(0x456010, "zge::Drawable.draw"),
     registers_std<&skin, At::None>(0x4561a0, "zge::Drawable.skin"),
+    function<&insert_two>(0x621190, "zge::insert_two"),
+    function<&SkinParts::construct_copies>(0x621360, "zge::SkinParts.construct_copies"),
+    method<&SkinParts::fill>(0x6213e0, "zge::SkinParts.fill"),
+    method<&SkinParts::insert_copies>(0x621410, "zge::SkinParts.insert_copies"),
+    method<&SkinParts::insert>(0x6216e0, "zge::SkinParts.insert"),
     method<plain<&SkinParts::add>>(0x621750, "zge::SkinParts.add"),
+    port::bind_library<&original::c_free, port::Convention::Cdecl>("xmen", 0x62e960, "zge::free_memory"), // a jump to free(); 0x4816e0 and the unwinding of the two above lead here
     function<plain<&Drawable::draw_part>>(0x621280, "zge::Drawable.draw_part"),
     function<plain<&Drawable::split_shadow>>(0x6217e0, "zge::Drawable.split_shadow"),
     function<plain<&Drawable::draw_shadow>>(0x621b20, "zge::Drawable.draw_shadow"),
