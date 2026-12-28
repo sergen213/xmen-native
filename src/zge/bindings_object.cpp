@@ -19,10 +19,8 @@ int set_visible(GraphicObject*, uint32_t);
 uint32_t is_visible(const GraphicObject*);
 const char* text_of(const GraphicObject*);
 uint32_t exchange_default_mode(uint32_t);
-void set_mode_of(GraphicObject*, uint32_t);
 void set_bit_18(GraphicObject*, uint32_t);
 void set_kind_15(GraphicObject*, uint32_t);
-void set_kind_15_to(GraphicObject*, uint32_t);
 namespace {
 using port::At;
 using port::function;

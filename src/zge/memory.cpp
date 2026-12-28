@@ -190,6 +190,13 @@ void Heap::reset() {
     first = to(&end);
     blocks = 0;
 }
+void Heap::close() {
+    memory = memory_end = size = 0;
+    start_free(&space, this, 0, 0);
+    self = to(this);
+    first = to(&end);
+    blocks = 0;
+}
 // For comparisons: everything but the FreeBlock that will stand in front.
 void tell_released(const UsedBlock* b) { port::block_released(b->region + sizeof(FreeBlock), b->size - sizeof(FreeBlock)); }
 void tell_taken(const UsedBlock* b) { port::block_taken(b->region, b->size); }

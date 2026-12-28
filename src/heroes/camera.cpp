@@ -1,3 +1,6 @@
+#include "zge/node_looks.h"
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "heroes/camera.h"
 #include "heroes/geometry.h"
 #include "heroes/hero_parts.h"
@@ -239,7 +242,7 @@ GameCamera* GameCamera::construct(Entity* follows_) {
     depth_number_74 = 0;
     depth_color = 0xffffffff;
     since_teleport = 0;
-    set_model(reinterpret_cast<Hero*>(this), make_camera_object(1));
+    set_model(reinterpret_cast<Hero*>(this), guest::to_guest(zge::make_camera_object(1)));
     restart_poses(scene_object_of(this));
     set_position(&*origin);
     set_orientation(guest::ptr<const Matrix>(kIdentity));
@@ -261,7 +264,7 @@ void GameCamera::destroy_camera() {
         const uint32_t o = scene_object_of(this);
         set_model(reinterpret_cast<Hero*>(this), 0);
         delete_poses(o);
-        free_camera_object(o);
+        zge::destroy_loaded<zge::LoadedObject::CameraObject>(guest::ptr<zge::SceneObject>(o));
     }
     table = kCameraEntityTable;
     destroy_entity(reinterpret_cast<Hero*>(this));
@@ -301,29 +304,29 @@ void GameCamera::start() {
     uint32_t mode = level_mode(c);
     float far = 1000, fog_near = 170, fog_far = 250, level_number = 1;
     uint8_t level_flag = 1;
-    if (const Vector* const globals = find_place("Globals"_id, 0, 0)) {
-        const uint32_t p = guest::ref<uint32_t>(guest::to_guest(globals) + 0x38);
-        color_property(p, kColors, 4, &colors->background);
-        color_property(p, kColors, 8, &colors->fog);
-        color_property(p, kColors, 0x64, &colors->other);
-        mode = flag_property(p, kBytes, 0x68);
-        fog_near = float(number_property(p, kNumbers, 0x10));
-        fog_far = float(number_property(p, kNumbers, 0x14));
-        far = float(number_property(p, kNumbers, 0x18));
-        level_number = float(number_property(p, kNumbers, 0x7c));
-        level_flag = has_property(p, kBits, 0x2e0);
-        reinterpret_cast<uint8_t*>(&colors->fog)[3] = uint8_t(whole(number_property(p, kNumbers, 0xc)));
+    if (const zge::ScenePoint* const globals = zge::find_place("Globals"_id, 0, 0)) {
+        const uint32_t p = globals->values;
+        zge::color_property(p, kColors, 4, &colors->background);
+        zge::color_property(p, kColors, 8, &colors->fog);
+        zge::color_property(p, kColors, 0x64, &colors->other);
+        mode = zge::flag_property(p, kBytes, 0x68);
+        fog_near = float(zge::number_property(p, kNumbers, 0x10));
+        fog_far = float(zge::number_property(p, kNumbers, 0x14));
+        far = float(zge::number_property(p, kNumbers, 0x18));
+        level_number = float(zge::number_property(p, kNumbers, 0x7c));
+        level_flag = zge::has_property(p, kBits, 0x2e0);
+        reinterpret_cast<uint8_t*>(&colors->fog)[3] = uint8_t(whole(zge::number_property(p, kNumbers, 0xc)));
         if (depth_of_field) {
             remove_screen_effect(depth_of_field);
             depth_of_field = 0;
         }
-        const x87 depth = number_property(p, kNumbers, 0x6c);
+        const x87 depth = zge::number_property(p, kNumbers, 0x6c);
         depth_part = float(depth);
         depth_part = depth < kOne ? depth > kZero ? float(depth) : 0 : 1;
-        depth_number_70 = float(number_property(p, kNumbers, 0x70));
-        depth_number_74 = float(number_property(p, kNumbers, 0x74));
-        color_property(p, kColors, 0x78, &depth_color);
-        if (has_property(p, kBits, 0x2e1)) start_depth_of_field(this);
+        depth_number_70 = float(zge::number_property(p, kNumbers, 0x70));
+        depth_number_74 = float(zge::number_property(p, kNumbers, 0x74));
+        zge::color_property(p, kColors, 0x78, &depth_color);
+        if (zge::has_property(p, kBits, 0x2e1)) start_depth_of_field(this);
     }
     if (mode > 2) mode = 1;
     set_background_color(c, &colors->background);
@@ -335,7 +338,7 @@ void GameCamera::start() {
     set_level_color(c, &colors->other);
     set_level_mode(c, mode);
     *far_clip = far;
-    set_level_number(level_number);
+    zge::set_sort_bias_scale(level_number);
     keep_fog(c);
     if (!caster) caster = {allocate_named(0x1e0, 0x701, kCasterText)};
     if (caster) caster = keep(construct_camera_caster(caster.get(), 0, 6));

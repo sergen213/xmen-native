@@ -124,7 +124,7 @@ void face_along_wall(Hero* h) { turn_along_wall(h, false); }
 // ---- walls -------------------------------------------------------------------------------------------------------------------------------
 uint32_t is_wall_smooth(Hero* h) {
     constexpr uint32_t kSmooth = 0x64;
-    return has_property(properties_of_place(at(h->mover.get(), 0x460), at(h->mover.get(), 0x450)), 1, kSmooth);
+    return zge::has_property(properties_of_place(at(h->mover.get(), 0x460), at(h->mover.get(), 0x450)), 1, kSmooth);
 }
 uint32_t looks_along_next_wall(Hero* h) {
     static const float kDegrees = 0.00549316406f, kRight = 90;

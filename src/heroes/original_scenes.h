@@ -55,10 +55,8 @@ inline constexpr auto copy_model = plain<uint32_t(uint32_t, uint32_t)>(0x40ceb0)
 inline constexpr auto find_mesh = plain<addr(uint32_t)>(0x4431b0);
 inline constexpr auto use_mesh = plain<addr(addr, uint32_t)>(0x42d8f0);
 inline constexpr auto model_of_mesh = plain<uint32_t(addr, uint32_t)>(0x458500);
-inline constexpr auto find_model_file = plain<uint32_t(uint32_t, uint32_t)>(0x431ab0);
 inline constexpr auto set_in_world = plain<void(addr, uint32_t, uint32_t)>(0x457670);
 inline constexpr auto find_figure = plain<addr(uint32_t)>(0x440d30), skin_of_figure = plain<addr(uint32_t)>(0x440da0), properties_of_figure = plain<addr(uint32_t)>(0x440db0);
-inline constexpr auto kind_of_properties = plain<uint32_t(uint32_t)>(0x434930);
 inline constexpr auto name_of_model = plain<addr(uint32_t)>(0x40d5d0);
 inline constexpr auto copy_part_of_text = plain<void(char*, addr, uint32_t)>(0x407520);
 inline constexpr auto find_character = plain<char*(char*, uint32_t)>(0x407590);
@@ -66,12 +64,10 @@ inline constexpr auto print_text = plain<void(char*, addr, addr)>(0x4075f0);
 inline constexpr auto print_clone = plain<void(char*, addr, uint32_t, uint32_t, uint32_t)>(0x4075f0);
 inline constexpr auto add_object = method<uint32_t(addr, uint32_t, const char*, void*, int32_t)>(0x41df40);
 inline constexpr auto remove_object = method<void(addr, Entity*)>(0x41dfb0);
-inline constexpr auto request_scene_picture = method<void(PictureRequest*, uint32_t, uint32_t)>(0x43b140);
 
 // Events
 inline constexpr auto find_scene_library = plain<addr(uint32_t)>(0x409ae0);
 inline constexpr auto find_in_library = method<uint32_t(addr, uint32_t)>(0x4790d0);
-inline constexpr auto find_spline = plain<uint32_t(uint32_t)>(0x438f20);
 inline constexpr auto switch_splines = plain<void(void*, uint32_t, uint32_t)>(0x4f8c90);
 inline constexpr auto health_state_of = plain<HealthState*(uint32_t)>(0x4cf250);
 inline constexpr auto make_tracker = method<void(addr)>(0x60b0d0), destroy_tracker = method<void(addr)>(0x60b100);

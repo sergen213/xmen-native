@@ -38,7 +38,7 @@ Dynamic* Dynamic::construct(Dynamic* d, const char* name, const void* source) {
     const addr same_body = body_of(d);
     old::add_contact_listener(same_body, listener);
     old::add_end_listener(same_body, &listener->inner_table);
-    d->resets_with_hero = old::flag_property(from, 1, 0xa) ? 1 : 0;
+    d->resets_with_hero = zge::has_property(from, 1, 0xa) ? 1 : 0;
     if (old::is_in_world(body)) d->state |= InWorld;
     else d->state &= ~InWorld;
     return d;
@@ -100,18 +100,18 @@ void Dynamic::hit_by(Dynamic* d, float strength, void* who) {
     if (!victim) return;
     if (strength < 0) strength = -strength;
     const addr from = d->call<addr>(12);
-    const float least = old::float_property(from, 5, 0xc);
+    const float least = zge::number_property(from, 5, 0xc);
     if (strength < least) return;
     port::Temporary<Damage> damage;
     damage->type = kOfThing;
     damage->from = {guest::to_guest(d)};
-    damage->amount = old::float_property(from, 5, 0x10);
+    damage->amount = zge::number_property(from, 5, 0x10);
     if (!(damage->amount > 0)) return;
     const Vec& v = old::velocity_of_motion(body_of(d));
     if (least * x87(least) > squared_zyx(v.x, v.y, v.z)) return;
     port::virtual_call<void>(victim, 0, &*damage, 0);
 }
-x87 Dynamic::most_push(Dynamic* d) { return old::float_property(d->call<addr>(12), 5, 8); }
+x87 Dynamic::most_push(Dynamic* d) { return zge::number_property(d->call<addr>(12), 5, 8); }
 void Dynamic::collided(Dynamic* d, const BodyTouch* touch) {
     if (d->sounds) {
         bool is_heard = !d->touches;                       // the first touch, or a fast one

@@ -253,12 +253,12 @@ void LightElement::update(float seconds) {
     original::update_modifiers(this, seconds);
     frame.next_call(1);
     get_place(&at);
-    if (std::memcmp(&last, &at, sizeof(Vector))) {
+    if (std::memcmp(&last, &at, 12)) {
         if (!(light->flags & kEverywhere)) {
             frame.next_call(2);
             mark_light_area(light.get(), 0);
         }
-        last = at;
+        std::memcpy(&last, &at, 12);
         put(&light->place, at);
         frame.next_call(1);
         place_light(light.get());
@@ -402,7 +402,7 @@ TransformElement* TransformElement::create(const void* from) {
         *groups = *light_flags = 0;
         if (const addr o = find_object_of_level(0, d.object, groups.get(), light_flags.get(), 0)) {
             uint32_t* const h = take_holder();
-            holder = zge::AnyPtr{h ? guest::to_guest(make_object_holder(h, guest::ptr<void>(o), kStopEffectOf, this)) : 0};
+            holder = zge::AnyPtr{h ? guest::to_guest(reinterpret_cast<zge::ObjectHolder*>(h)->construct(o, kStopEffectOf, this)) : 0};
             flags |= OwnsHolder;
             made = holder;
         }

@@ -21,7 +21,7 @@ void set_tables(Button* b) {
     b->blip.table = old::kButtonBlipTable;
 }
 void show_effect(Button* b, uint32_t at, const char* end) {
-    uint32_t name = old::number_property(own_properties(b), 4, at);
+    uint32_t name = zge::whole_property(own_properties(b), 4, at);
     if (!name) name = name_hash(guest::ref<uint32_t>(guest::to_guest(b) + 0xc), end);
     if (name) start_effect_on(name, 1, b->model());
 }
@@ -43,8 +43,8 @@ Button* Button::construct(Button* b, const char* name, const void* source) {
     add_radar_mark(old::radar(), &*mark);
     set_tables(b);
     b->listeners = {{}, 0, kUnowned};
-    const uint32_t point = old::number_property(guest::to_guest(b->entity()->unknown_11()), 4, 0x18);
-    b->point = {point ? guest::to_guest(old::find_placed(kPoints, point, 0)) : 0};
+    const uint32_t point = zge::whole_property(guest::to_guest(b->entity()->unknown_11()), 4, 0x18);
+    b->point = {point ? guest::to_guest(zge::find_place(kPoints, point, 0)) : 0};
     return b;
 }
 Button* Button::create(const char* name, const void* source) { return construct(guest::ptr<Button>(old::allocate(sizeof(Button))), name, source); }
@@ -80,8 +80,8 @@ void Button::remove_listener(Button* b, addr listener) {
     --b->listeners.count;
     b->listeners.items.get()[i] = b->listeners.items.get()[b->listeners.count];
 }
-uint8_t Button::kind(addr p, uint32_t) { return old::byte_property(own_properties(of_use(p)), 2, 8); }
-uint32_t Button::animation(addr p, uint32_t) { return old::number_property(own_properties(of_use(p)), 4, 0x1c); }
+uint8_t Button::kind(addr p, uint32_t) { return zge::flag_property(own_properties(of_use(p)), 2, 8); }
+uint32_t Button::animation(addr p, uint32_t) { return zge::whole_property(own_properties(of_use(p)), 4, 0x1c); }
 void Button::begin(addr p) {
     Button* const b = of_use(p);
     for_listeners(b, [b](void* l) { port::virtual_call<void>(l, 1, b); });
@@ -108,9 +108,9 @@ void Button::radar_place(addr p, float* to) {
 }
 uint32_t Button::is_on_radar(addr p) {
     Button* const b = of_blip(p);
-    return b->is_enabled && old::flag_property(own_properties(b), 1, 0xb);
+    return b->is_enabled && zge::has_property(own_properties(b), 1, 0xb);
 }
-uint32_t Button::radar_kind(addr p) { return old::byte_property(own_properties(of_blip(p)), 2, 8) == 3 ? 4 : 3; }
+uint32_t Button::radar_kind(addr p) { return zge::flag_property(own_properties(of_blip(p)), 2, 8) == 3 ? 4 : 3; }
 
 // ---- emitters
 void start_attached(AttachedSound* s, const uint32_t* sound, const Vec* where, uint32_t a, uint32_t voice, uint32_t b, uint32_t c) {
@@ -172,7 +172,7 @@ Emitter* Emitter::construct(Emitter* e, const char* name, zge::Emitter* body) {
     e->entity()->set_name(name);
     e->entity()->set_emitter(body);
     e->entity()->get_scene_object()->type = {old::kEmitterSceneType};
-    const bool runs = old::byte_property(guest::to_guest(e->entity()->unknown_11()), 2, 0) != 0;
+    const bool runs = zge::flag_property(guest::to_guest(e->entity()->unknown_11()), 2, 0) != 0;
     uint8_t& flags = e->entity()->emitter()->flags;
     flags = uint8_t((flags & ~Runs) | (runs ? Runs : 0));
     e->is_heard &= 0xfe;
@@ -241,7 +241,6 @@ void create_emitter_pool() {
 }
 void destroy_emitter_pool() {
     if (!old::emitter_pool()) return;
-    old::release_all(old::emitter_pool().get());
     zge::destroy(old::emitter_pool().get());
     old::emitter_pool() = {};
 }

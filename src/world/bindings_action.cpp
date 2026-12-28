@@ -24,7 +24,7 @@ template <const ActionClass& C> Action* delete_teleport(TeleportAction* self, ui
     return delete_action<C>(self, free);
 }
 template <const ActionClass& C> Action* delete_move(MoveToPointAction* self, uint32_t free) {
-    if (self->way.count == -2) original::stop_way_search(&self->way);
+    if (self->way.count == -2) stop_way_search(&self->way);
     return delete_action<C>(self, free);
 }
 void destruct_teleport(TeleportAction* self) {

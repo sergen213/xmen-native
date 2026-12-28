@@ -183,6 +183,7 @@ void delete_steps(SceneObject* o, Pose* p) {
         s = next;
     }
 }
+} // namespace
 void delete_playing(Pose* pose, Playing* p, Playing* newer) {
     while (PlayingTrack* const t = p->tracks.get()) {
         p->tracks = t->next;
@@ -191,7 +192,6 @@ void delete_playing(Pose* pose, Playing* p, Playing* newer) {
     (newer ? newer->next : pose->playing) = p->next;
     give_back(ptr<Pool>(ref<addr>(original::kPlayingPool)), p);
 }
-} // namespace
 Pose* create_pose(SceneObject* o) {
     const uint32_t count = bone_count(o), bytes = count * sizeof(BonePose) + sizeof(Pose);
     auto* const pose = static_cast<Pose*>(engine_heap().allocate(16, bytes));

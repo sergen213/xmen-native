@@ -153,7 +153,7 @@ LevelGrid* create_level(const Box* box, const Vector* size) {
     g->sector_pool = {guest::to_guest(create_pool(0x60, 1024, 0, 0, 0))};
     ref<Ptr<LevelGrid>>(original::kLevelGrid) = ptr_to(g);
     create_sectors(g);
-    ref<float>(original::kUnknownOfLevel) = 1;
+    ref<float>(original::kSortBiasScale) = 1;
     for (uint32_t i = 0; i < 3; ++i) ref<float>(original::kPictureOfLevel + i * 4) = 1;
     send_brightness();
     ref<uint32_t>(original::kPassesOn) = 1;

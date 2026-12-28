@@ -51,6 +51,9 @@ covered by the pictures.
   pictures of missions 1, 3, 5, 7, 17, 19 and 21 with 15,384 draws, original against rewritten functions in software rendering. Apart from these numbers all
   draws are equal, and so is every finished picture, byte by byte. Do not compare runs that draw at different steps (`--picture-every`): the game itself then
   takes another course, also with the original functions.
+- **Lights of effects.** The original compares four numbers of a light's place with those of the last step and enters the light into its sectors again when one
+  differs; nobody sets the fourth, so what lay on the stack decided it, and with it the order in the lists of lights. Both versions now look at the three real
+  numbers only (two patches in `src/game/guards.cpp`, 0x5BB9A3 and 0x5BB9D9), because any rewritten function changes what lies on the stack.
 - **Alpha test.** `xmen-native` rounds alpha to 8 bits before the test, Wine does not. No visible effect was found.
 
 Three differences were faults of the reference, not of `xmen-native`: Wine's own C runtime, resting particles that Wine

@@ -4,6 +4,10 @@
 #include "zge/bindings.h"
 
 namespace xmn::zge {
+void drop_requests(AnimatedObject*, const AnimationLayer*);
+void drop_overlays(AnimatedObject*);
+void* level_memory(uint32_t bytes);
+void delete_playing(Pose*, Playing*, Playing* newer);
 namespace {
 using port::At;
 using port::function;
@@ -30,6 +34,8 @@ constexpr port::Binding kAnimation[] = {
     function<&create_pose>(0x417500, "zge::create_pose"),
     function<&add_pose>(0x417850, "zge::add_pose"),
     function<&restart_poses>(0x4178a0, "zge::restart_poses"),
+    only_new_callers(registers<&level_memory, At::Eax, At::Eax>(0x413ba0, "zge::level_memory")),
+    only_new_callers(registers<&delete_playing, At::None, At::Stack, At::Esi, At::Ebx>(0x413cc0, "zge::delete_playing")),
     function<&delete_poses>(0x417a20, "zge::delete_poses"),
     function<pick<uint32_t(SceneObject*, Pose*, Animation*, float)>(&play)>(0x417bf0, "zge::play"),
     registers<&play_blended, At::Eax, At::Ecx, At::Eax, At::Stack, At::Stack, At::Stack>(0x417fc0, "zge::play_blended"),
@@ -78,6 +84,8 @@ int update_visited(AnimatedObject* a, const float* seconds) { return a->outside 
 int start_of_main(SceneObject* o, float* to) { return start_of_last(o, to, Pose::kMain); }
 
 constexpr port::Binding kPlayers[] = {
+    only_new_callers(function<&drop_requests>(0x402d50, "zge::drop_requests")),
+    only_new_callers(registers<&drop_overlays, At::None, At::Ebx>(0x402ef0, "zge::drop_overlays")),
     function<pick<void(AnimatedObject*)>(&remove)>(0x4011e0, "zge::AnimatedObject.remove"),
     function<&end_players>(0x4013d0, "zge::end_players"),
     function<&close_libraries>(0x4014b0, "zge::close_libraries"),

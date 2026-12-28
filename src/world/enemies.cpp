@@ -61,8 +61,8 @@ int update_enemy_poses() {
 // ---- areas
 EnemyArea* EnemyArea::construct(EnemyArea* a, addr properties, const Vec* middle) {
     a->table = old::kEnemyAreaTable;
-    old::place_property(properties, 8, 0x20, &a->low);
-    old::place_property(properties, 8, 0x2c, &a->high);
+    zge::place_property(properties, 8, 0x20, reinterpret_cast<zge::Vector*>(&a->low));
+    zge::place_property(properties, 8, 0x2c, reinterpret_cast<zge::Vector*>(&a->high));
     for (Vec* v : {&a->low, &a->high}) v->x = v->x + x87(middle->x), v->y = v->y + x87(middle->y), v->z = v->z + x87(middle->z);
     return a;
 }
@@ -71,10 +71,10 @@ void create_enemy_areas() {
     struct Found : zge::Link { Ptr<zge::Pool> unknown; addr object; };
     Local<zge::List> areas;
     zge::clear(&*areas);
-    old::collect_objects(&*areas, kArea, 0);
+    zge::collect_objects(&*areas, kArea, 0);
     for (const zge::Link* at = areas->first.get(); at; at = at->next.get()) {
         const addr object = guest::ref<addr>(guest::to_guest(at) + 8), properties = guest::ref<addr>(object + 0x38);
-        const uint32_t name = old::number_property(properties, 4, kNameOfSpawner);
+        const uint32_t name = zge::whole_property(properties, 4, kNameOfSpawner);
         if (!name) continue;
         void* const spawner = old::cast<void>(guest::ptr(old::find_named(old::named_objects(), name)), old::kSpawnerType);
         if (!spawner) continue;
@@ -82,6 +82,6 @@ void create_enemy_areas() {
         EnemyArea::construct(area, properties, &guest::ref<Vec>(object));
         old::add_area_to_spawner(spawner, area);
     }
-    old::forget_objects(&*areas);
+    zge::forget_objects(&*areas);
 }
 } // namespace xmn::world

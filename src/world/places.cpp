@@ -1,4 +1,5 @@
 #include "world/places.h"
+#include "world/navigation.h"
 #include "world/sights.h"
 #include <limits>
 
@@ -21,16 +22,16 @@ AIPlaces* construct_places(AIPlaces* p) {
     *p = {};
     all.patrol_count = all.patrol_collected = all.alarm = all.alarm_time = 0;
     all.teleport = {};
-    original::collect_objects(&all.teleport, kTeleportPlaceType, 0);
+    zge::collect_objects(reinterpret_cast<zge::List*>(&all.teleport), kTeleportPlaceType, 0);
     return p;
 }
 void destruct_places(AIPlaces* p) {
     Places& all = original::places();
-    original::forget_objects(&all.cover);
+    zge::forget_objects(reinterpret_cast<zge::List*>(&all.cover));
     *p = {};
-    original::forget_objects(&all.flying);
+    zge::forget_objects(reinterpret_cast<zge::List*>(&all.flying));
     all.patrol_count = all.patrol_collected = 0;
-    original::forget_objects(&all.teleport);
+    zge::forget_objects(reinterpret_cast<zge::List*>(&all.teleport));
     all.alarm = all.alarm_time = 0;
     original::ai_places() = {};
 }
@@ -38,7 +39,7 @@ Ptr<CoverNode>* cover_places(AIPlaces* p) {
     if (p->cover) return &p->cover->first;
     NodeList& cover = original::places().cover;
     cover = {};
-    original::collect_objects(&cover, kCoverPlaceType, 0);
+    zge::collect_objects(reinterpret_cast<zge::List*>(&cover), kCoverPlaceType, 0);
     p->cover = to_ptr(&cover);
     for (const CoverNode* n = cover.first.get(); n; n = n->next.get()) n->place->properties.get()[5] = 0;
     return &cover.first;
@@ -48,14 +49,14 @@ Ptr<CoverNode>* flying_places(AIPlaces* p) {
     constexpr uint32_t kFlyingPlaceType = 0x9710a64;
     NodeList& list = original::places().flying;
     original::clear_list(&list);
-    original::collect_objects(&list, kFlyingPlaceType, 0);
+    zge::collect_objects(reinterpret_cast<zge::List*>(&list), kFlyingPlaceType, 0);
     p->flying = to_ptr(&list);
     for (const CoverNode* n = list.first.get(); n; n = n->next.get()) n->place->properties.get()[0] = 0;
     return &p->flying->first;
 }
 int collect_patrol_place(Vec* node, void*) {
     Places& all = original::places();
-    if (const addr data = guest::ref<addr>(guest::to_guest(node) + 0x34)) {
+    if (const addr data = nav_node_values(guest::ptr<zge::NavPoint>(guest::to_guest(node)))) {
         const uint8_t* const values = guest::ptr<uint8_t>(guest::ref<addr>(data + 0x14));
         if (values[0] & 1 && !values[1]) {
             all.patrol[all.patrol_count] = to_ptr(node);
@@ -67,7 +68,7 @@ int collect_patrol_place(Vec* node, void*) {
 Vec* find_patrol_place(AIPlaces*, const Vec* from, float least, float most) {
     Places& all = original::places();
     if (!all.patrol_collected) {
-        original::for_each_nav_node(original::kCollectPatrolPlace, 0);
+        for_each_nav_node({original::kCollectPatrolPlace}, nullptr);
         all.patrol_collected = 1;
     }
     Vec* found = nullptr;

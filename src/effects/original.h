@@ -3,6 +3,8 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "zge/camera.h"
+#include "zge/frame.h"
+#include "zge/memory.h"
 
 namespace xmn::effects::original {
 using port::addr;
@@ -20,6 +22,32 @@ inline constexpr auto create_part = method<void(void*, void* effect, const void*
 inline constexpr auto end_part = method<void(void*)>(0x44f070);
 inline constexpr auto make_element_of = method<void(void* part)>(0x44f100);
 inline constexpr auto draw_part = method<void(void*, uint32_t)>(0x44f160);
+
+// ---- running effects
+inline constexpr auto end_place_giver = method<void(void*)>(0x46b7c0), end_holder_link = method<void(void*)>(0x46b740);
+inline constexpr Global<zge::HashTable> effects{0x4a453d8};
+inline constexpr Global<zge::Heap> effect_heap{0x4a56800};
+inline constexpr Global<zge::FrameList> frame_list{0x49c55f4};
+inline float effect_speed() { return guest::ref<float>(0x85cd2c); }
+inline bool effects_start_at_once() { return guest::ref<uint8_t>(0x4aaf3bc) & 1; }
+inline uint32_t no_name() { return guest::ref<uint32_t>(0x49c5240); }
+inline constexpr addr kNameBetween = 0x7fa6d0, kEffectFile = 0x7fad20, kReadsByte = 0x59e378;
+inline constexpr addr kDrawEffect = 0x44dfa0, kHolderIsGone = 0x44dff0; // what effects tell others to call
+inline constexpr addr kUpdateChild = 0x44de50, kDrawChild = 0x44de70, kDropPicturesOfChild = 0x44dea0, kStopChild = 0x44deb0, kRestartChild = 0x44def0, kLetGoOfChild = 0x44df10;
+inline constexpr addr kFinishChild = 0x44df30, kBeginChild = 0x44df50, kAskChild = 0x44df70, kCollectFromChild = 0x44df80, kVectorChanged = 0x44de80;
+inline constexpr Global<zge::ClassPool> effect_pool{0x4ab1128}, parts{0x4ab1248}, vector_values{0x4ab10e0}, vector_sets{0x4ab1194}, tags{0x4ab1200}, targets{0x4ab126c}, containers{0x4ab12b4};
+template <class T> void give_back(T* object, zge::ClassPool& pool) {
+    *reinterpret_cast<zge::AnyPtr*>(object) = pool.unused;
+    pool.unused = {guest::to_guest(object)};
+}
+
+// ---- lines and screens
+inline const heroes::Vector& world_up() { return guest::ref<heroes::Vector>(0x85cf60); }
+inline uint32_t& path_precision() { return guest::ref<uint32_t>(0x4aaf4c0); }
+inline uint32_t screen_width() { return guest::ref<uint32_t>(0x85cd9c); }
+inline uint32_t screen_height() { return guest::ref<uint32_t>(0x85cda0); }
+inline const heroes::Matrix* projection(const zge::Camera* c) { return guest::ptr<const heroes::Matrix>(guest::to_guest(c) + 0x3a0); }
+inline constexpr port::Original<addr(heroes::Vector* to, const heroes::Vector*, const heroes::Matrix*)> transform_by{"xmen", 0x66a3d8, port::Convention::Stdcall}; // of the library of Direct3D
 
 // ---- memory
 inline constexpr auto allocate_definition = plain<void*(uint32_t bytes, uint32_t line, addr text)>(0x46bd10);
@@ -39,7 +67,10 @@ inline constexpr addr kEmitterTable = 0x7c62a0, kGroupTable = 0x7ce67c, kBeamTab
 inline constexpr addr kSoundSetTable = 0x7ceb90, kSoundSetBaseTable = 0x7ac244;
 inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74;
 struct PartTables { addr part, place; };                   // a part is also something that gives a place
-inline constexpr PartTables kTransformPart{0x7ceadc, 0x7ceaa4}, kGroupPart{0x7ceb40, 0x7ceb08}, kTargetPart{0x7ce798, 0x7ce760};
+inline constexpr PartTables kTransformPart{0x7ceadc, 0x7ceaa4}, kGroupPart{0x7ceb40, 0x7ceb08}, kTargetPart{0x7ce798, 0x7ce760}, kPart{0x7facb0, 0x7fac78};
+inline constexpr PartTables kBaseTables{0x7fb17c, 0x7fb144}, kEffectTables{0x7fac0c, 0x7fabd4}; // of the link to what it hangs on, and as a giver of places
+inline constexpr addr kEffectTable = 0x7fac1c, kOrderTable = 0x7bb1a4, kDefinitionTable = 0x7faf38, kFunctionInstanceTable = 0x7fb420;
+inline constexpr addr kTargetsTable = 0x7facf8, kTagTable = 0x7fac48, kMaskTable = 0x7fac38, kVectorsTable = 0x7fac58, kModifierTable = 0x7fac68, kVectorValueTable = 0x7face0, kValueTable = 0x7fad08;
 
 // ---- pictures and running effects
 inline constexpr auto find_texture = plain<addr(const char* path)>(0x420270);

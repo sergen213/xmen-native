@@ -16,6 +16,8 @@
 #include <strings.h>
 
 namespace xmn::zge {
+void place_camera(const Matrix* local, SceneObject*, uint8_t keep);
+void read_tuning_variable(TuningTable*, XmlDocument*, const String& group);
 namespace {
 using port::At;
 using port::function;
@@ -91,6 +93,7 @@ constexpr port::Binding kTuning[] = {
     method<&set_signed>(0x41cd10, "zge::SignedTuning.set"),
     method<&set_bool>(0x41cd60, "zge::BoolTuning.set"),
     method<&read_group>(0x4264a0, "zge::TuningTable.read_group"),
+    only_new_callers(registers<plain<&read_tuning_variable>, At::None, At::Edx, At::Ecx, At::Eax>(0x426780, "zge::read_tuning_variable")),
     registers<pick<void(TuningTable*, TuningVariable*)>(&add), At::None, At::Eax, At::Ebx>(0x426ba0, "zge::TuningTable.add"),
     registers_std<pick<TuningVariable*(TuningTable*, const char*)>(&find), At::Eax, At::Esi, At::Stack>(0x426c80, "zge::TuningTable.find"),
     method<pick<int(TuningTable*, const char*, uint32_t*)>(&load)>(0x426d60, "zge::TuningTable.load"),
@@ -129,6 +132,7 @@ constexpr port::Binding kCameras[] = {
     registers<&begin_camera_picture, At::Eax, At::Ebx>(0x45d2d0, "zge::begin_camera_picture"),
     function<&release_camera>(0x40e010, "zge::release_camera"),
     function<&camera_place>(0x40e410, "zge::camera_place"),
+    only_new_callers(registers<&place_camera, At::None, At::Eax, At::Esi, At::Stack>(0x40e050, "zge::place_camera")),
     function<&camera_updated>(0x40e470, "zge::camera_updated"),
     function<&camera_moved>(0x40e5f0, "zge::camera_moved"),
     function<&camera_turned>(0x40e630, "zge::camera_turned"),

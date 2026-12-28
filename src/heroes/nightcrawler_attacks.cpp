@@ -11,7 +11,7 @@ namespace xmn::heroes {
 using namespace original;
 namespace {
 using port::addr;
-constexpr uint32_t kMainLayer = 0xcc2d324, kInAir = 1; // the usual animation of falling
+constexpr uint32_t kInAir = 1; // the usual animation of falling
 constexpr uint8_t kToOnePlace = 0x32, kLands = 0xb;
 const float kNothing = 9.99999975e-06f, kLessThanNothing = -9.99999975e-06f, kShort = 0.200000003f, kPerDegree = 182.044449f, kSlow = 0.100000001f;
 constexpr Tuning<float> kSpringBlend{0x8c8250}, kFlightBlend{0x8c8268}, kHighJumpTime{0x8c7b10}, kVaultDamage{0x8c7bb8}, kTapSide{0x8c7984}, kTapUp{0x8c799c}, kWallAngle{0x8c7924}, kWallSide{0x8c7954}, kWallUp{0x8c796c},
