@@ -4,12 +4,19 @@
 
 namespace xmn::zge {
 struct Texture {
+    static constexpr uint8_t kType = 6;
+    enum Kind : uint8_t { Flat = 0, Cube = 1 };
+    enum Flag : uint16_t { NeedsMaterial = 1, Unknown2 = 2 };
     uint8_t type, unknown_01[3];
-    uint16_t flags;                                      // 1: needs a material of its own
+    uint16_t flags;
     uint16_t users;
-    uint32_t name, unknown_0c;
-    uint16_t unknown_10, width, height, unknown_16;
-    uint32_t unknown_18[9];
+    uint32_t name;                                       // name_hash of the text below
+    uint8_t kind, unknown_0d[3];
+    uint16_t unknown_10, width, height;
+    uint8_t bits;                                        // of a point; 0 if Direct3D's library read the file
+    uint8_t levels : 4, unknown_17 : 4;                  // levels: how often it got a picture, or how many levels the file has; 0: none yet. unknown_17: kept from the file, read by nothing
+    char text[32];                                       // its name
+    uint32_t faces_loaded;                               // for a cube the face that comes next
     uint32_t wanted;                                     // +3c: bits that are noted when it is used
     addr picture;                                        // IDirect3DTexture9*
     uint32_t keeps_edges;                                // the picture does not repeat, whatever the material says
@@ -167,5 +174,5 @@ void set_added_particles(float);                         // of flat pictures, by
 void set_subtracted_particles(float);
 void set_merged_particles(float);
 void set_flat_states();
-void drop_texture(void*);                                // one user less
+
 } // namespace xmn::zge

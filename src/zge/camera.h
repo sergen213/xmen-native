@@ -90,6 +90,8 @@ struct Camera {
     AnyPtr section_solid, section_58c, section_saturation, section_550, section_bloom;
     uint32_t unknown_768[6];
 };
+// The viewport becomes the area (x, y, width, height in picture points); without one, or without size, the area of the camera that draws.
+void set_viewport_to(const float* area);
 static_assert(sizeof(Camera) == 0x780 && offsetof(Camera, near) == 0x40 && offsetof(Camera, matrices) == 0x80 && offsetof(Camera, derived) == 0x180);
 static_assert(offsetof(Camera, picture_distance) == 0x1a0 && offsetof(Camera, in_view) == 0x1c0 && offsetof(Camera, in_world) == 0x2b0 && offsetof(Camera, projection) == 0x3a0 && offsetof(Camera, solid) == 0x4a8);
 static_assert(offsetof(Camera, scene_picture) == 0x6f4 && offsetof(Camera, composed_picture) == 0x728 && offsetof(Camera, clears_depth) == 0x744);

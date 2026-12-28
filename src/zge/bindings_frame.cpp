@@ -122,6 +122,7 @@ constexpr port::Binding kCameras[] = {
     registers<&build_view_volume, At::None, At::Esi>(0x45bb00, "zge::build_view_volume"),
     registers<&perspective, At::None, At::Eax, At::Stack, At::Stack, At::Xmm0, At::Xmm2>(0x45cb90, "zge::perspective"),
     registers<&init_camera_views, At::Eax, At::Esi>(0x45ce30, "zge::init_camera_views"),
+    function<&set_viewport_to>(0x47fc20, "zge::set_viewport_to"),
     registers<&release_camera_pictures, At::Eax, At::Esi>(0x45d130, "zge::release_camera_pictures"),
     registers<&create_shadow_pictures, At::None, At::Eax>(0x45d240, "zge::create_shadow_pictures"),
     registers<&create_screen_pictures, At::None, At::Eax>(0x4ad1c0, "zge::create_screen_pictures"),

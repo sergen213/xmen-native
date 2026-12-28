@@ -4,6 +4,8 @@
 #include "menus/pictures.h"
 #include "menus/sidecar_behavior.h"
 #include "world/base.h"
+#include "zge/camera.h"
+#include "zge/textures.h"
 #include "zge/random.h"
 #include "zge/shapes.h"
 #include "zge/text.h"
@@ -29,9 +31,8 @@ float x_of(const Matrix& m, float x, float y) { return float(x87(x) * m.m[0][0] 
 float y_of(const Matrix& m, float x, float y) { return float(x87(x) * m.m[1][0] + x87(y) * m.m[1][1] + m.m[1][3]); }
 
 void set_view_of(const Area& a) {
-    const port::Temporary<Area> rectangle;                  // x, y, width, height
-    *rectangle = {a.left, a.top, a.right - a.left, a.bottom - a.top};
-    original::set_viewport_of_camera(&rectangle->left);
+    const float rectangle[4] = {a.left, a.top, a.right - a.left, a.bottom - a.top}; // x, y, width, height
+    zge::set_viewport_to(rectangle);
 }
 } // namespace
 
@@ -122,26 +123,27 @@ bool RenderContext::load(Resource* r) {
     const auto& d = *r->call<const PictureData*>(Resource::Data);
     Texture t{0, 0, d.number(PictureData::Width), d.number(PictureData::Height)};
     const uint32_t bits = d.number(PictureData::Bits);
-    if (bits == 32) t.texture = original::make_plain_texture(d.at(PictureData::Pixels), t.width, t.height, 0, 0);
+    if (bits == 32) t.texture = guest::to_guest(zge::make_plain_texture(guest::ptr<const uint32_t>(d.at(PictureData::Pixels)), t.width, t.height, 0, 0));
     else {
         const uint32_t for_two = bits == 4 ? 1 : 0;         // pixels in one byte
-        const addr image = original::create_image();
-        auto& i = guest::ref<original::ImageHeader>(image);
-        i.width = t.width;
-        i.height = t.height;
-        i.row_bytes = t.width >> for_two;
-        i.pixels = d.at(PictureData::Pixels);
-        i.bytes = (t.width * t.height) >> for_two;
-        i.bits = uint8_t(bits);
-        i.colours = bits == 4 ? 16 : 256;
-        i.palette = d.at(PictureData::Palette);
-        t.texture = original::new_texture();
-        const port::Temporary<std::array<char, 20>> name;
-        for (uint32_t n = 0; n < 16; ++n) (*name)[n] = char('a' + zge::next_random() % 26);
-        original::prepare_texture(t.texture, i.width, i.height, i.bits, zge::name_hash(0, name->data()), 0, name->data(), 0);
-        original::fill_texture(t.texture, image);
-        i.pixels = i.palette = 0;
-        original::release_image(image);
+        zge::Image* const image = zge::create_image();
+        image->width = t.width;
+        image->height = t.height;
+        image->row_bytes = t.width >> for_two;
+        image->pixels = d.at(PictureData::Pixels);
+        image->bytes = (t.width * t.height) >> for_two;
+        image->bits = uint8_t(bits);
+        image->colours = bits == 4 ? 16 : 256;
+        image->palette = {d.at(PictureData::Palette)};
+        zge::Texture* const made = zge::new_texture();
+        t.texture = guest::to_guest(made);
+        std::array<char, 20> name{};
+        for (uint32_t n = 0; n < 16; ++n) name[n] = char('a' + zge::next_random() % 26);
+        zge::prepare_texture(made, image->width, image->height, image->bits, zge::name_hash(0, name.data()), zge::Texture::Flat, name.data(), 0);
+        zge::fill_texture(made, image);
+        image->pixels = 0;
+        image->palette = {};
+        zge::release_image(image);
     }
     t.material = original::create_material();
     original::add_texture(t.material, t.texture);
@@ -154,7 +156,7 @@ bool RenderContext::load(Resource* r) {
 void RenderContext::unload(Resource* r) {
     Textures::Node* const n = textures.find(key_of(r));
     original::release_material(n->value.material);
-    original::release_texture(n->value.texture);
+    zge::drop_texture(guest::ptr<zge::Texture>(n->value.texture));
     n->value.texture = n->value.material = 0;
     textures.remove(n);
     --original::loaded_textures();
@@ -180,7 +182,7 @@ void RenderContext::destruct() {
     for (Textures::Node* n = Textures::first(textures.root.get()); n; n = Textures::after(n)) {
         ++original::freed_textures();
         original::release_material(n->value.material);
-        original::release_texture(n->value.texture);
+        zge::drop_texture(guest::ptr<zge::Texture>(n->value.texture));
     }
     used.table = textures.table = original::kTexturesTable;
     used.clear();

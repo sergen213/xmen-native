@@ -1,4 +1,5 @@
 // Materials come and go, and what others set on them.
+#include "zge/textures.h"
 #include "zge/chunk_file.h"
 #include "zge/device.h"
 #include "zge/geometry.h"

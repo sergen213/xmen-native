@@ -1,4 +1,5 @@
 // What moves on a material: pictures that follow each other, textures that slide or turn, waves and blinking.
+#include "zge/textures.h"
 #include "zge/bodies.h"
 #include "zge/engine.h"
 #include "zge/graphic_object.h"
@@ -44,12 +45,6 @@ Texture* find_texture(uint32_t name) {
         return t;
     }
     return nullptr;
-}
-void drop_texture(void* t) {
-    if (--ref<uint16_t>(guest::to_guest(t) + 6)) return;
-    port::OriginalAt<void(void*), port::At::None, port::At::Esi>{0x4805a0}(t);
-    ref<uint8_t>(guest::to_guest(t)) = 0;
-    give_back(pool(kTextures), t);
 }
 void set_texture(Material* m, uint32_t layer, Texture* t) {
     constexpr uint8_t kSetIsOld = 8;

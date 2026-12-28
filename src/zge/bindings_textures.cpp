@@ -1,0 +1,43 @@
+#include "zge/bind.h"
+#include "zge/bindings.h"
+#include "zge/textures.h"
+
+namespace xmn::zge {
+namespace {
+using port::At;
+using port::function;
+using port::registers;
+
+constexpr port::Binding kImages[] = {
+    registers<&allocate_pixels, At::Eax, At::Eax, At::Ecx>(0x47fcd0, "zge::allocate_pixels"),
+    registers<&release_image_data, At::Eax, At::Edi>(0x47fd30, "zge::release_image_data"),
+    function<&start_images>(0x47fd90, "zge::start_images"),
+    function<&end_images>(0x47fe20, "zge::end_images"),
+    function<&create_image>(0x47fe70, "zge::create_image"),
+    function<&release_image>(0x47feb0, "zge::release_image"),
+    function<&read_image>(0x47fed0, "zge::read_image"),
+};
+constexpr port::Binding kTextures[] = {
+    function<&prepare_texture>(0x480070, "zge::prepare_texture"),
+    function<&read_texture_chunk>(0x4800d0, "zge::read_texture_chunk"),
+    function<&read_texture_header>(0x480170, "zge::read_texture_header"),
+    function<&start_textures>(0x480270, "zge::start_textures"),
+    function<&end_textures>(0x4802d0, "zge::end_textures"),
+    function<&new_texture>(0x480320, "zge::new_texture"),
+    function<&drop_texture>(0x480350, "zge::drop_texture"),
+    registers<&make_texture, At::Eax, At::Eax, At::Stack>(0x480390, "zge::make_texture"),
+    function<&create_texture>(0x480450, "zge::create_texture"),
+    function<&fill_texture>(0x4804e0, "zge::fill_texture"),
+    function<&start_texture_files>(0x480530, "zge::start_texture_files"),
+    registers<&release_picture, At::None, At::Esi>(0x4805a0, "zge::release_picture"),
+    registers<&forget_bound_texture, At::None, At::Edx>(0x480a70, "zge::forget_bound_texture"),
+    registers<&make_card_picture, At::Eax, At::Ecx, At::Eax, At::Stack>(0x480ac0, "zge::make_card_picture"),
+    registers<&fill_surface, At::None, At::Eax, At::Stack>(0x480c00, "zge::fill_surface"),
+    registers<&upload_image, At::Eax, At::Esi, At::Ebx>(0x4810e0, "zge::upload_image"),
+    function<&read_dds_texture>(0x481280, "zge::read_dds_texture"),
+    function<&read_xbox_texture>(0x4813e0, "zge::read_xbox_texture"),
+    function<&make_plain_texture>(0x481810, "zge::make_plain_texture"),
+};
+} // namespace
+std::vector<std::span<const port::Binding>> texture_bindings() { return {kImages, kTextures}; }
+} // namespace xmn::zge

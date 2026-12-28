@@ -60,6 +60,18 @@ void* lock(guest::addr buffer, uint32_t bytes = 0);     // from its start; 0: al
 void* lock(guest::addr buffer, uint32_t offset, uint32_t bytes, uint32_t flags = 0);
 void unlock(guest::addr buffer);
 uint32_t add_user(guest::addr object);
+// ---- textures as their loaders make them, with the device of the engine -----
+struct Description { uint32_t format, type, usage, pool, samples, quality, width, height; }; // D3DSURFACE_DESC
+int32_t create_picture(uint32_t width, uint32_t height, uint32_t levels, uint32_t format, guest::addr* texture); // one that survives a lost device
+int32_t create_cube_picture(uint32_t edge, uint32_t format, guest::addr* texture); // one level
+guest::addr bound_texture(uint32_t stage);              // asks the card; counts as one more user; 0: none
+guest::addr level_surface(guest::addr texture, uint32_t level); // one more user; 0 if there is none
+guest::addr face_surface(guest::addr cube, uint32_t face);      // its largest level
+Description describe_surface(guest::addr surface);      // all 0 if it cannot say
+Description describe_level(guest::addr texture, uint32_t level);
+uint32_t level_count(guest::addr texture);
+bool lock_surface(guest::addr surface, Rows*);          // the rows lie in guest memory
+void unlock_surface(guest::addr surface);
 uint32_t release(guest::addr object);                   // how many users are left
 
 // ---- what is drawn into. Whoever gets a surface releases it ----
