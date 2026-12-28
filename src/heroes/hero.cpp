@@ -373,7 +373,7 @@ void Hero::restart_steps(bool alive) {
     }
     original::update_steps(steps, guest::to_guest(this) + 0x4c, alive, place, 0, 0, 1, steps + 0x14, steps + 0x1c, steps + 0x24, 0, 1, 0);
 }
-void Hero::refresh_animation(float) { original::refresh_layers(model()); }
+void Hero::refresh_animation(float) { xmn::zge::mix_poses(guest::ptr<zge::SceneObject>(model())); }
 bool Hero::supported() {
     constexpr uint32_t kStands = 2;
     const port::addr m = guest::to_guest(mover.get());
