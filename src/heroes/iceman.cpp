@@ -1,3 +1,4 @@
+#include "zge/animation_player.h"
 #include "heroes/iceman_commands.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
@@ -49,7 +50,7 @@ uint32_t Iceman::read_aim(uint32_t which, Vector* place, Vector* direction) {
 void Iceman::play_flight() {
     constexpr uint32_t kMainLayer = 0xcc2d324;
     port::virtual_call<uint32_t>(this, 27, find_animation("fly.normal.slow.straight"), 0.15f, 1u, 0u, 0u, kMainLayer, 0u);
-    original::nudge(model());
+    xmn::zge::nudge(guest::ptr<zge::SceneObject>(model()));
 }
 void Iceman::hide_target_pictures() {
     static_cast<IcemanCommands*>(own_commands.get())->target_picture.hide();

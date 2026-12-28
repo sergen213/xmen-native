@@ -1,3 +1,4 @@
+#include "world/sound_slot.h"
 #include "heroes/nightcrawler.h"
 #include "port/frame.h"
 #include "heroes/mission.h"
@@ -362,7 +363,7 @@ void Nightcrawler::reset_parts() {
     constexpr uint32_t kSilence = 0x53a0c;
     const port::Temporary<Voice> silence;
     original::make_voice(&*silence, 0);
-    original::load_voice(&*silence, kSilence, 0, 1);
+    xmn::world::NamedSound::set(reinterpret_cast<world::NamedSound*>(&*silence), kSilence, 0, 1);
     original::set_voice(guest::to_guest(this) + 0x50, &*silence);
     original::set_voice(guest::to_guest(this) + 0x58, &*silence);
     tail_state = coat_state = Cloth::Starts;

@@ -1,4 +1,5 @@
 // Wolverine's blows: spheres on his hands and feet, and what they meet.
+#include "zge/model.h"
 #include "heroes/hero_body.h"
 #include "heroes/mission.h"
 #include "heroes/hero_parts.h"
@@ -85,7 +86,7 @@ void Wolverine::fight(float seconds) {
         PhysicsObject* const sphere = present_sphere == kNone ? nullptr : hit_spheres[present_sphere].get();
         const uint32_t name = guest::ref<uint32_t>(original::kLimbs + limb * 4);
         const StackObject<Vector> place;
-        original::bone_point(skeleton, original::find_bone(skeleton, name), original::kOrigin, place.get(), 0);
+        xmn::zge::point_of_bone(guest::ptr<const zge::ModelInstance>(skeleton), guest::ptr<const zge::ModelPart>(original::find_bone(skeleton, name)), guest::ptr<const zge::Vector>(original::kOrigin), place.get(), 0);
         struct Limb { uint32_t name; Ptr<const Vector> place; };
         const port::Temporary<Limb> moved;
         *moved = {name, {guest::to_guest(place.get())}};
@@ -101,7 +102,7 @@ void Wolverine::fight(float seconds) {
         Vector direction = three(*front);
         if (FightTuning::along_arms && (name == kHandL || name == kHandR)) {
             const StackObject<Vector> elbow;
-            original::bone_point(skeleton, original::find_bone(skeleton, name == kHandR ? "LowArm_R"_id : "LowArm_L"_id), original::kOrigin, elbow.get(), 0);
+            xmn::zge::point_of_bone(guest::ptr<const zge::ModelInstance>(skeleton), guest::ptr<const zge::ModelPart>(original::find_bone(skeleton, name == kHandR ? "LowArm_R"_id : "LowArm_L"_id)), guest::ptr<const zge::Vector>(original::kOrigin), elbow.get(), 0);
             set(direction, x87(place->x) - elbow->x, x87(place->y) - elbow->y, x87(place->z) - elbow->z);
             const x87 part = kOne / zge::square_root(x87(direction.x) * direction.x + x87(direction.z) * direction.z + x87(direction.y) * direction.y);
             set(direction, direction.x * part, direction.y * part, part * direction.z);

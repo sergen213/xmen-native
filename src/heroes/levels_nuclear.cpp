@@ -1,4 +1,6 @@
 // Iceman at the power station: against Pyro (A), inside the reactor (B), against the fire serpent (D).
+#include "zge/animation_player.h"
+#include "world/health_pools.h"
 #include "heroes/levels.h"
 #include "heroes/original.h"
 #include <algorithm>
@@ -325,19 +327,19 @@ void NuclearB::prepare() {
     hero = keep(the_hero());
     // Pipes take damage only from the cold and from what is thrown at them.
     port::Temporary<DamageRule> cold, thrown, rest;
-    original::make_damage_rule(&*cold, 1, 5, ReactorTuning::pipe_freezing, -1, -1);
+    xmn::world::make_filter(reinterpret_cast<world::HealthPools::Filter*>(&*cold), 1, 5, ReactorTuning::pipe_freezing, -1, -1);
     cold->output = 1;
-    original::make_damage_rule(&*thrown, 1, 6, ReactorTuning::pipe_projectiles, 2, 1);
-    original::make_damage_rule(&*rest, 0, -1, 0.0f, -1, -1);
+    xmn::world::make_filter(reinterpret_cast<world::HealthPools::Filter*>(&*thrown), 1, 6, ReactorTuning::pipe_projectiles, 2, 1);
+    xmn::world::make_filter(reinterpret_cast<world::HealthPools::Filter*>(&*rest), 0, -1, 0.0f, -1, -1);
     for (uint32_t i = 0; i < kPipes; ++i) {
         char name[32];
         std::snprintf(name, sizeof name, "TDestructible_CoolPipe%02u", i + 1);
         pipes[i] = {keep(require_target(zge::name_hash(0, name))), 0};
         Health& health = pipes[i].pipe->health;
         health.state()->clear_rules();
-        original::add_damage_rule(health.state(), &*cold);
-        original::add_damage_rule(health.state(), &*thrown);
-        original::add_damage_rule(health.state(), &*rest);
+        xmn::world::HealthPools::append_filter(reinterpret_cast<world::HealthPools*>(health.state()), reinterpret_cast<const world::HealthPools::Filter*>(&*cold));
+        xmn::world::HealthPools::append_filter(reinterpret_cast<world::HealthPools*>(health.state()), reinterpret_cast<const world::HealthPools::Filter*>(&*thrown));
+        xmn::world::HealthPools::append_filter(reinterpret_cast<world::HealthPools*>(health.state()), reinterpret_cast<const world::HealthPools::Filter*>(&*rest));
     }
     raptor_doors[0] = keep(require_entity("AISpawn_RaptorR2DoorAB"_id, Kind::Spawn));
     raptor_doors[1] = keep(require_entity("AISpawn_RaptorR2DoorCD"_id, Kind::Spawn));
@@ -395,7 +397,7 @@ bool NuclearB::leaks_room(const Notice& n) {
     }
     case "NucB_RoomOneSuccess"_id:
         if (flooded) return true;
-        for (const uint32_t liquid : liquids) original::stop_animation(liquid);
+        for (const uint32_t liquid : liquids) xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(liquid));
         cancel_warnings();
         play("Room1_Complete"_id);
         return true;

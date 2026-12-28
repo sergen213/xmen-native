@@ -1,5 +1,6 @@
 // MMoldNCA: Nightcrawler in the Master Mould. A Sentinel guards the way; then three power nodes have to be destroyed while drones come
 // out of the bays in turn.
+#include "world/sound_slot.h"
 #include "heroes/levels.h"
 #include "heroes/original.h"
 
@@ -68,7 +69,7 @@ MMoldNCA* MMoldNCA::construct() {
     *original::mold_nca_mission = keep<Mission>(this);
     table = original::kMMoldNCATable;
     for (Voice* const v : {&sentinel_spawn, &sentinel_half, &sentinel_hurt_again, &first_drone, &first_sentinel_dead}) original::make_voice(v, 0);
-    original::make_slot(guest::to_guest(&slot));
+    xmn::world::VoiceSlot::construct(guest::ptr<world::VoiceSlot>(guest::to_guest(&slot)));
     return this;
 }
 bool MMoldNCA::on(int32_t in, const Notice& n) {

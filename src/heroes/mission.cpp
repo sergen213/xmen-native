@@ -1,3 +1,6 @@
+#include "world/health_pools.h"
+#include "world/destructible.h"
+#include "world/sound_slot.h"
 #include "world/level_things.h"
 #include "zge/director.h"
 #include "world/mission.h"
@@ -45,17 +48,17 @@ void cancel_if_set(uint32_t& timer) {
     cancel(timer);
     timer = 0;
 }
-void set_objective(uint32_t change, uint32_t objective) { original::set_objective(change, objective); }
-void show_hint(uint32_t text) { original::show_hint(text, 0); }
-void keep_collected_items() { original::keep_collected_items(); }
-void drop_collected_items() { original::drop_collected_items(); }
+void set_objective(uint32_t change, uint32_t objective) { xmn::world::tell_objectives(change, objective); }
+void show_hint(uint32_t text) { xmn::world::show_objective_text(text, 0); }
+void keep_collected_items() { xmn::world::collect_checkpoint_pickups(); }
+void drop_collected_items() { xmn::world::forget_checkpoint_pickups(); }
 void say(uint32_t group, uint32_t line) {
     if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) f->speak(line);
 }
 void say_nearby(uint32_t group, uint32_t line) {
     if (Fighter* const f = living_member(static_cast<Group*>(require_entity(group, Kind::Group)), 0)) original::speak(f, line, nullptr, 0, 30.0f, 0, 0);
 }
-Difficulty difficulty() { return Difficulty(original::difficulty()); }
+Difficulty difficulty() { return Difficulty(xmn::world::difficulty()); }
 
 namespace hud {
 void show_ally(bool on) { original::show_ally(on); }
@@ -103,10 +106,10 @@ void Fighter::order(uint32_t what, uint32_t argument) {
 }
 void hurt_protected(Fighter* f, float amount, uint32_t kind) {
     port::Temporary<Damage> damage;
-    original::make_damage(&*damage, amount, kind, 0);
-    original::let_damage_pass(&f->damage_filter, 0, 0);
+    xmn::world::make_damage(reinterpret_cast<world::Damage*>(&*damage), amount, kind, 0);
+    xmn::world::HealthPools::protect(reinterpret_cast<world::HealthPools*>(&f->damage_filter), 0, 0);
     port::virtual_call<void>(&f->health, 0, &*damage, 0u);
-    original::let_damage_pass(&f->damage_filter, 1, 0);
+    xmn::world::HealthPools::protect(reinterpret_cast<world::HealthPools*>(&f->damage_filter), 1, 0);
 }
 bool read_position(Entity* e, Vector* to) {
     const Vector* const p = e->position();
@@ -143,7 +146,7 @@ Marker* new_marker(uint32_t place, uint32_t objective) {
     return m;
 }
 
-void Voice::load(uint32_t name) { original::load_voice(this, name, 0, 1); }
+void Voice::load(uint32_t name) { xmn::world::NamedSound::set(reinterpret_cast<world::NamedSound*>(this), name, 0, 1); }
 void Voice::play() { original::play_voice(this, 0, 0, 0, 1.0f); }
 
 uint32_t random_below(uint32_t count) { return count ? next_random() % count : 0; }

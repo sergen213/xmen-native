@@ -1,3 +1,4 @@
+#include "zge/animation_player.h"
 #include "zge/director.h"
 #include "zge/paths.h"
 #include "zge/libraries.h"
@@ -339,7 +340,7 @@ void SceneInstance::release_object(uint32_t node, uint32_t, uint32_t owns) {
     --Count().present;
     if (owner) remove_object(guest::ref<uint32_t>(guest::to_guest(the_level()) + 0xc) + 4, owner);
     else {
-        original::stop_animation(node);
+        xmn::zge::stop_animations(guest::ptr<zge::SceneObject>(node));
         destroy_model(node);
     }
 }

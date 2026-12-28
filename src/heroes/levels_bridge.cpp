@@ -1,4 +1,7 @@
 // Nightcrawler on the bridge. A: he makes the bombs of the Multiple Man harmless while Storm holds the bridge. B: the fight against him.
+#include "world/behavior_tree.h"
+#include "world/aiming.h"
+#include "world/mission.h"
 #include "world/level_things.h"
 #include "zge/director.h"
 #include "heroes/levels.h"
@@ -121,7 +124,7 @@ void Bomb::explode() {
     const Vector* const at = button->position();
     const StackVector place(at ? Vector{at->x, at->y, at->z, 0} : Vector{});
     port::garbage(&place.get()->w, 4);
-    original::blast(place.get(), BridgeTuning::radius, &*damage, BridgeTuning::impulse, 1, 1, 1);
+    xmn::world::explode(reinterpret_cast<const world::Vec*>(place.get()), BridgeTuning::radius, reinterpret_cast<world::Damage*>(&*damage), BridgeTuning::impulse, 1, 1, 1);
 }
 void Bomb::become(uint32_t next, bool spoken) {
     if (state == next) return;
@@ -163,7 +166,7 @@ void BridgeA::start_wave(const Ptr<Bomb>* first, uint32_t count, uint32_t) {
     progress().timer_shown = 0;
     for (uint32_t i = 0; i < count; ++i) {
         Bomb* const b = first[i].get();
-        original::listen_to_button(this, b->button->name);
+        xmn::world::Mission::listen_to_button(reinterpret_cast<world::Mission*>(this), b->button->name);
         stop(b->timer);
         b->timer = xmn::world::Clocks::add(reinterpret_cast<world::Clocks*>(the_clock()), BridgeTuning::wave_delay, kTimeUp, "execute"_id, guest::to_guest(b));
     }
@@ -383,7 +386,7 @@ bool BridgeA::on(int32_t in, const Notice& n) {
     }
     case Event::Leave:
         for (uint32_t i = 0; i < wave.bombs; ++i) {
-            original::ignore_button(this, first[i]->button->name);
+            xmn::world::Mission::ignore_button(reinterpret_cast<world::Mission*>(this), first[i]->button->name);
             if (in == 1 && first[i]->timer) cancel(first[i]->timer);
         }
         return true;
@@ -409,7 +412,7 @@ void tell_timer_over(Fighter* multiple_man) {
     port::Temporary<Message> message;
     *entry = {"PlaceBombTimer"_id, 2};
     *message = {"Tail_Brace"_id, guest::to_guest(&*entry)};
-    original::tell_behaviour(multiple_man->behaviour.get(), "BehaviorMessage"_id, &*message);
+    xmn::world::tree_message(reinterpret_cast<world::BehaviorTree*>(multiple_man->behaviour.get()), "BehaviorMessage"_id, &*message);
 }
 void alternate(uint32_t& which, uint32_t first, uint32_t second) {
     if (which == 0) show_hint(first);
@@ -436,7 +439,7 @@ void PlacedBomb::explode() {
     const Vector* const at = object->position();
     const StackVector place({at->x, at->y, at->z, 0});
     port::garbage(&place.get()->w, 4);
-    original::blast(place.get(), FightTuning::radius, &*damage, FightTuning::impulse, 1, 1, 1);
+    xmn::world::explode(reinterpret_cast<const world::Vec*>(place.get()), FightTuning::radius, reinterpret_cast<world::Damage*>(&*damage), FightTuning::impulse, 1, 1, 1);
 }
 void PlacedBomb::close() {
     button->receive("Disable"_id);
@@ -522,7 +525,7 @@ bool BridgeB::always(const Notice& n) {
     switch (n.event) {
     case Event::Enter:
         provide({"bombplaced", "TimeUp", "ScriptMessageManager", "DisplayEvadeHint", "DisplayEnergyHint", "DisplayExhaustedHint", "DisplayBombHint"});
-        for (const uint32_t button : kButtonNames) original::listen_to_button(this, button);
+        for (const uint32_t button : kButtonNames) xmn::world::Mission::listen_to_button(reinterpret_cast<world::Mission*>(this), button);
         listen_to_group(kMultipleMan);
         exploded = 0;
         hud::show_ally(true);
@@ -538,7 +541,7 @@ bool BridgeB::always(const Notice& n) {
     case Event::Leave:
         forget_progress();
         withdraw({"bombplaced", "TimeUp", "ScriptMessageManager", "DisplayEvadeHint", "DisplayEnergyHint", "DisplayExhaustedHint", "DisplayBombHint"});
-        for (const uint32_t button : kButtonNames) original::ignore_button(this, button);
+        for (const uint32_t button : kButtonNames) xmn::world::Mission::ignore_button(reinterpret_cast<world::Mission*>(this), button);
         ignore_group(kMultipleMan);
         for (PlacedBomb& b : p.bombs) {
             for (auto& scene : std::span(b.scenes).subspan(1)) end(scene);

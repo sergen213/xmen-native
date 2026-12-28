@@ -1,4 +1,5 @@
 // Iceman: what happens in every step, the pictures of ice, and the pose in which he flies.
+#include "world/movement.h"
 #include "port/frame.h"
 #include "heroes/hero_body.h"
 #include "heroes/iceman.h"
@@ -287,7 +288,7 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     stop_animation(this);
     Hero::put(place);
     Hero::turn(axes);
-    original::place_mover(mover.get(), place, axes);
+    xmn::world::Movement::place_at(reinterpret_cast<world::Movement*>(mover.get()), reinterpret_cast<const world::Vec*>(place), reinterpret_cast<const world::Matrix*>(axes));
     original::set_mover_state(this, kStarts);
     if (guest::ref<uint32_t>(guest::to_guest(this) + 0x1280)) {
         original::set_mover_state(this, kOnRails);
