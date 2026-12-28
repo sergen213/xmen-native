@@ -54,6 +54,12 @@ x87 logarithm(float);                                      // by a table, up to 
 uint8_t nearest_ears(const Place*, bool fast, float* distance);
 struct Heard { float *loudness, *pan, *front_pan; int16_t* steps; }; // what is nullptr is not worked out
 void hear(uint8_t ears, float distance, const Falloff*, const Place*, const Place* velocity, const Heard&, float side, float front, const Bus*, float seconds);
+// Steps of the functions above that the original has as functions of their own.
+float loudness_at(const Falloff&, float distance, const Bus*); // 0: too far to be heard
+void find_pan(const Ears&, const Place&, float distance, float side, float front, float* pan, float* front_pan);
+// hear() by the ears that are nearest to the place.
+void hear_from(const Place*, const Falloff*, const Place* velocity, float* loudness, float* pan, float* front_pan, int16_t* steps, float side, float front, const Bus*, float seconds);
+void end_voice(Voice*, uint32_t why);                     // why: 1: another one needs its place
 void set_doppler_factor(float);
 x87 doppler_factor();
 void set_distance_factor(float);

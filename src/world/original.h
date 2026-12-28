@@ -820,7 +820,6 @@ inline constexpr addr kSpawnerTable = 0x7b987c, kSpawnerWatcherTable = 0x7b986c,
     kMobileSpawnerWatcherTable = 0x7b8e78, kAddSpawnPoint = 0x507160;
 inline constexpr addr kFigureLoaderTable = 0x7b7484, kEnemyFigureLoaderTable = 0x7b75a0, kMobileFigureLoaderTable = 0x7b8f6c, kLibraryWasRead = 0x4ee910;
 inline constexpr addr kFarSight = 0x51aa50, kEndlessSight = 0x51a820, kUnlimitedSight = 0x51a970, kNearSight = 0x519df0;
-inline constexpr auto properties_of_object = plain<addr(const zge::SceneObject*)>(0x4664e0);
 inline constexpr auto properties_of_graphic = plain<addr(addr object)>(0x4dc6c0);
 inline constexpr auto text_of_object = plain<const char*(void* graphic)>(0x42e550);
 inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
@@ -924,13 +923,6 @@ inline addr pickup_display() { return guest::ref<addr>(0x8ddb48); }
 inline constexpr auto show_count_of_pickups = method<void(addr display, uint32_t kind, uint32_t count)>(0x619480);
 inline constexpr auto send_to_class = method<void(addr objects, uint32_t type, uint32_t message, void* data)>(0x43adf0);
 inline uint32_t& newest_timer() { return guest::ref<uint32_t>(0x8cb23c); }
-inline constexpr auto construct_timer_queue = plain<void(void*, int, int)>(0x466500);
-inline constexpr auto destruct_timer_queue = plain<void(void*)>(0x4667b0);
-inline constexpr auto add_to_queue = plain<int(uint32_t time, void* item, void* queue)>(0x466580);
-inline constexpr auto remove_from_queue = plain<int(void* item, void* queue)>(0x4667e0);
-inline constexpr auto queue_is_empty = plain<int(void* queue)>(0x4667a0);
-inline constexpr auto first_in_queue = plain<const uint32_t*(void* queue)>(0x466740);
-inline constexpr auto take_from_queue = plain<addr(void* queue)>(0x466640); // time and item, in static memory
 inline addr clock_display() { return guest::ref<addr>(0x8ddb4c); }
 inline constexpr auto show_clock = method<void(addr display, uint32_t)>(0x616ef0);
 inline constexpr auto hide_clock = method<void(addr display, uint32_t)>(0x616f20);

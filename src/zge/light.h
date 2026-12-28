@@ -29,6 +29,8 @@ struct AttachRequest { Ptr<SceneObject> object; uint32_t name; }; // name: of th
 SceneObject* create_attached_object();
 int read_attached_object(ChunkReader*, void*);          // the chunk SDDA; always 1
 int attach_if_there(SceneObject*, const AttachRequest*); // always 1. object 0: searched by its name
+uint32_t extra_name_of(const SceneObject*);              // of such an object: what kind of thing it stands for
+addr extra_of(const SceneObject*);                       // and the properties that came with it, 0: none
 
 // ---- the place of a light, an emitter: the object, and its first bone within it ----
 struct TargetPlace {

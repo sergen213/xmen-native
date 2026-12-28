@@ -23,7 +23,7 @@ constexpr uint32_t kRecordBytes = 0x34;
 
 addr allocate(uint32_t bytes) { return bytes ? guest::to_guest(engine_heap().allocate(16, bytes)) : 0; }
 // The open points of a search: the smallest key comes first.
-void start_queue(SearchQueue& queue, uint32_t capacity) {
+void start_queue(PriorityQueue& queue, uint32_t capacity) {
     const addr entries = allocate(capacity * 8 + 8);
     queue.entries = {entries};
     queue.capacity = capacity;
@@ -102,10 +102,10 @@ int load_navigation_graph(ChunkReader* r) {
     // What the searches need: two queues and three words for each point.
     const uint32_t points = header->points, capacity = points < 10 ? 10 : points;
     ref<addr>(original::kPausedSearch) = 0;
-    start_queue(ref<SearchQueue>(original::kOpenPoints), capacity);
+    start_queue(ref<PriorityQueue>(original::kOpenPoints), capacity);
     ref<addr>(original::kSearchCosts) = allocate(points * 4);
     ref<addr>(original::kSearchSources) = allocate(points * 4);
-    start_queue(ref<SearchQueue>(original::kLinkQueue), capacity);
+    start_queue(ref<PriorityQueue>(original::kLinkQueue), capacity);
     ref<addr>(original::kLinkDepths) = allocate(points * 4);
     return 1;
 }
@@ -120,7 +120,7 @@ int start_navigation() {
     ref<addr>(original::kPausedSearch) = 0;
 
     // The searches that wait for their turn: the largest priority first. Entry 0 is larger than all.
-    auto& waiting = ref<SearchQueue>(original::kWaitingSearches);
+    auto& waiting = ref<PriorityQueue>(original::kWaitingSearches);
     constexpr uint32_t kRoom = 0x80;
     waiting.entries = {allocate(kRoom * 8 + 8)};
     waiting.capacity = kRoom;
@@ -140,7 +140,7 @@ int end_navigation() {
     end_navigation_of_level();
     if (const addr pool = ref<addr>(original::kNavPointPool)) destroy(ptr<Pool>(pool));
     ref<addr>(original::kNavPointPool) = 0;
-    auto& waiting = ref<SearchQueue>(original::kWaitingSearches);
+    auto& waiting = ref<PriorityQueue>(original::kWaitingSearches);
     if (waiting.entries) {
         engine_heap().release(waiting.entries.get());
         waiting.entries = {};
@@ -165,18 +165,18 @@ void end_navigation_of_level() {
     }
     ref<addr>(original::kNavPoints) = 0;
     ref<uint32_t>(original::kNavUnused) = 0;
-    ref<SearchQueue>(original::kWaitingSearches).used = 0;
+    ref<PriorityQueue>(original::kWaitingSearches).used = 0;
     const auto release_and_forget = [&](addr at) {
         if (!ref<addr>(at)) return;
         release(at);
         ref<addr>(at) = 0;
     };
-    release_and_forget(original::kOpenPoints + offsetof(SearchQueue, entries));
+    release_and_forget(original::kOpenPoints + offsetof(PriorityQueue, entries));
     release(original::kSearchCosts);
     release(original::kSearchSources);
     ref<addr>(original::kSearchCosts) = 0;
     ref<addr>(original::kSearchSources) = 0;
-    release_and_forget(original::kLinkQueue + offsetof(SearchQueue, entries));
+    release_and_forget(original::kLinkQueue + offsetof(PriorityQueue, entries));
     release_and_forget(original::kLinkDepths);
     free_nav_maps();
 }

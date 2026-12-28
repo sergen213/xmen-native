@@ -113,6 +113,8 @@ constexpr port::Binding kAttached[] = {
     function<&attached_name>(0x465e40, "zge::attached_name"),
     function<&read_attached_object>(0x465e50, "zge::read_attached_object"),
     function<&create_attached_object>(0x466070, "zge::create_attached_object"),
+    function<&extra_of>(0x4664e0, "zge::extra_of"),
+    function<&extra_name_of>(0x4664f0, "zge::extra_name_of"),
     function<&attach_if_there>(0x4660d0, "zge::attach_if_there"),
 };
 constexpr port::Binding kGrid[] = {
