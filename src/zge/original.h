@@ -239,8 +239,6 @@ inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoad
 inline void put_third_kind_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
 inline int end_sectors() { return port::Original<int()>{"xmen", 0x475ea0, port::Convention::Cdecl}(); }
 // 32 entries that the chunk "SDRD" of a level fills. What they are is not known yet.
-inline int start_sdrd_entries() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
-inline void forget_sdrd_entries() { port::Original<void()>{"xmen", 0x4b01f0, port::Convention::Cdecl}(); }
 inline int visit_graphic_objects(addr visit, void* context) { return port::Original<int(addr, void*)>{"xmen", 0x4430d0, port::Convention::Cdecl}(visit, context); }
 // ---- scene points, chunks "SDPT" and "SDTD" (properties.cpp) ----
 inline constexpr addr kScenePointHeap = 0x49ce0e0, kScenePointHeapMemory = 0x4aaf4a0, kScenePointCall = 0x49ce160, kScenePointUnknown = 0x49ce164;

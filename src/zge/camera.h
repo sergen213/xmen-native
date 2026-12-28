@@ -15,12 +15,22 @@ struct ViewVolume {                                     // what a camera sees
     Vector corners[8];                                  // of the near face, then of the far one: (-x, -y), (x, -y), (x, y), (-x, y)
 };
 static_assert(sizeof(ViewVolume) == 0xf0);
-struct Mirror {                                         // an entry of the chunk "SDRD" that a camera sees the level in; only what it reads
-    uint32_t unknown_00[8];
+struct GraphicObject;
+struct Mirror {                                         // one of 32, made by the chunk "SDRD", that a camera can see the level in
+    uint32_t unknown_00;
+    uint32_t name;                                      // of the object it sits on, 0: none
+    uint8_t group, rate, countdown, unknown_0b;         // countdown: 1 it is due; low four bits of rate: where it starts again
+    uint32_t unknown_0c;
+    uint32_t flags;                                     // bits 0 to 4: its number, 6: passed on to who is visited, 7: taken
+    uint32_t unknown_14[3];
     Vector place;                                       // +20
-    uint32_t unknown_30[4];
+    Vector offset;                                      // from the object
     Quaternion turn;                                    // +40, of the plane, which faces -y without it
+    uint32_t unknown_50[12];
+    Ptr<GraphicObject> object;                          // +80, found at the first visit
+    uint32_t unknown_84[3];
 };
+static_assert(sizeof(Mirror) == 0x90);
 struct Camera {
     enum Kind : uint32_t { World = 0, Target = 1, Main = 2 };
     enum Flag : uint32_t { Draws = 1, WithPictures = 4, Moved = 0x80, NewLens = 0x100, NewFog = 0x200 };
