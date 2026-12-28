@@ -192,7 +192,7 @@ int remove_level(LevelGrid* g) {
     while (release_thrown()) {}
     ref<uint32_t>(kSortedKindsCount) = 0;
     ref<uint32_t>(kSortedCount) = 0;
-    original::forget_views_of_target_cameras();
+    original::forget_sections_of_world_cameras();
     auto* const tuning = ptr<float>(original::kPictureTuning);
     tuning[0] = 0.9f;
     tuning[1] = 1;
@@ -200,7 +200,7 @@ int remove_level(LevelGrid* g) {
     send_brightness();
     remove_zones();
     clear_emitters();
-    original::forget_light_beams();
+    original::forget_sdrd_entries();
     release_models(level_grid());
     release_objects(level_grid());
     release_geometries(level_grid());
@@ -217,7 +217,7 @@ int remove_level(LevelGrid* g) {
     return 1;
 }
 int start_level_parts() {
-    if (!original::start_light_beams() || !start_everywhere()) return 0;
+    if (!original::start_sdrd_entries() || !start_everywhere()) return 0;
     ref<uint32_t>(kSectorsReady) = 1;
     for (int (*const start)() : {start_geometries, start_objects, start_details, start_mesh_uses, start_meshes, start_level_files, start_zones}) if (!start()) return 0;
     auto& noted = ref<addr>(original::kNotedObjects);
@@ -235,7 +235,7 @@ int end_level_parts() {
     }
     ref<uint32_t>(kLevelFilesReady) = 0;
     for (int (*const end)() : {end_everywhere, end_objects, original::end_sectors, end_geometries, end_details, end_mesh_uses, end_meshes}) if (!end()) return 0;
-    original::forget_light_beams();
+    original::forget_sdrd_entries();
     ref<uint32_t>(kSceneReady) = 0;
     return 1;
 }

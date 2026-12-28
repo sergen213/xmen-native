@@ -202,7 +202,7 @@ constexpr port::Binding kLevelFiles[] = {
     function<&release_materials_of_level>(0x4463f0, "zge::release_materials_of_level"),
     function<&read_level>(0x446600, "zge::read_level"),
     function<&release_geometry_of>(0x446690, "zge::release_geometry_of"),
-    function<&read_model>(0x4466b0, "zge::read_model"),
+    function<&read_model>(0x4466b0, "zge::read_model_chunk"),
     function<&read_level_header>(0x446750, "zge::read_level_header"),
     function<&read_other_file>(0x446850, "zge::read_other_file_chunk"),
     function<&read_material_list>(0x446870, "zge::read_material_list"),
