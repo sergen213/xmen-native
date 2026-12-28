@@ -168,7 +168,7 @@ void TeleportList::prepare() {
     const StackObject<zge::Box> box;
     box->low = {float(x87(q.place.x) - reach), float(x87(q.place.y) - reach), float(x87(q.place.z) - reach), 0};
     box->high = {float(x87(reach) + q.place.x), float(x87(reach) + q.place.y), float(x87(reach) + q.place.z), 0};
-    const uint32_t count = find_in_tree(tree.get(), box.get(), &room->work[0], &room->edges[0], kMostEdges);
+    const uint32_t count = tree->find(reinterpret_cast<const zge::OctreeBox*>(box.get()), reinterpret_cast<uint32_t*>(&room->work[0]), reinterpret_cast<uint32_t*>(&room->edges[0]), kMostEdges);
     choose_edges(&q, &room->edges[0], count, &found);
 }
 
@@ -199,17 +199,17 @@ TeleportList* TeleportList::construct_for(Nightcrawler* n) {
     chosen = {};
     set_only_b0 = 0;
     guest::ref<uint32_t>(kEdgeListener) = add_level_listener(1, kLevelChanged, this, 0x3f, kTeleportFile, 0x3f);
-    void* const room = zge::operator_new(0x124);
-    tree = keep(room ? construct_tree(room) : nullptr);
+    auto* const room = static_cast<zge::Octree*>(zge::operator_new(sizeof(zge::Octree)));
+    tree = keep(room ? room->construct() : nullptr);
     const float* const level = size_of_level();
     const float larger = level[1] > level[2] ? level[1] : level[2], smaller = level[1] < level[2] ? level[1] : level[2];
-    start_tree(tree.get(), smaller > level[4] ? level[4] : smaller, larger < level[4] ? level[4] : larger, 0.3f, 6, 0x800);
+    tree->create(smaller > level[4] ? level[4] : smaller, larger < level[4] ? level[4] : larger, 0.3f, 6, 0x800);
     return this;
 }
 void TeleportList::end() {
     table = kTeleportListTable;
-    if (uint8_t* const t = tree.get()) {
-        destroy_tree(t);
+    if (zge::Octree* const t = tree.get()) {
+        t->end();
         zge::operator_delete(t);
     }
     tree = {};
@@ -223,8 +223,7 @@ TeleportList* TeleportList::delete_list(uint32_t release) {
     return this;
 }
 void TeleportList::add(const void* box, Edge* e) {
-    Frame::plain(0).next_call(3);
-    add_to_tree(tree.get(), box, 0, e);
+    tree->add(static_cast<const zge::OctreeBox*>(box), 0, guest::to_guest(e));
 }
 
 // ---- the level ------------------------------------------------------------------------------------------------------------------------------
