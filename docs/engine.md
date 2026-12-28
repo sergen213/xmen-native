@@ -324,7 +324,7 @@ executable that differs. Every value that instructions read now is a cell in gue
 | 0x449875 and `menus::program::host_options()` | the time of the main loop is computed in 64 bit; waiting instead of drawing a step twice, when asked | clock, see `docs/simulation-analysis.md` |
 | 0x449a29 and `menus::program::host_options()` | our function around the drawing of a picture | field of view, place of the camera, draw distance, materials |
 | 0x43e080, 0x43e0e6 | material animation with the time since the last picture and with random numbers of its own | pictures must not change the simulation |
-| 0x45bb62, 0x45bb6b | factor 1 instead of aspect * 0.75 | culling volume equals the picture |
+| `zge::view_options()` | the view volume without the factor aspect * 0.75 (in `zge::build_view_volume`) | culling volume equals the picture |
 | `zge::view_options()` | distance for the level of detail divided by the draw distance (in `zge::detail_for_distance` and `zge::draw_everywhere`) | setting |
 | `menus::options()` | canvas in the shape of the window; the front end and its mouse in a 4:3 area | `docs/camera-analysis.md` |
 | 0x42fbd1 | start picture in a 4:3 area | the same |

@@ -129,10 +129,4 @@ ViewForPicture::~ViewForPicture() {
     if (moved) set_place(view, place);
 }
 void frame_hook_install() { d3d9::set_frame_hook(&describe_frame); }
-
-void plan_view(Plan& plan) {
-    // 0x45bb00 multiplies the half sizes of the culling volume by aspect * 0.75, which is 1 only at 4:3.
-    plan.operand(0x45bb62, "d905accd8500", at::one);
-    plan.operand(0x45bb6b, "d80d90098000", at::one);
-}
 } // namespace xmn::game

@@ -111,6 +111,13 @@ uint32_t zone_of_camera(const Camera* c) { return c->zone.value; }
 struct Solid { uint32_t unknown_00[28]; Vector corners[8]; };
 Box* bounds_of(Box* to, const Solid* s) { bounds(to, s->corners); return to; } // the caller goes on with the register
 constexpr port::Binding kCameras[] = {
+    registers<&build_view_volume, At::None, At::Esi>(0x45bb00, "zge::build_view_volume"),
+    registers<&perspective, At::None, At::Eax, At::Stack, At::Stack, At::Xmm0, At::Xmm2>(0x45cb90, "zge::perspective"),
+    registers<&init_camera_views, At::Eax, At::Esi>(0x45ce30, "zge::init_camera_views"),
+    registers<&release_camera_pictures, At::Eax, At::Esi>(0x45d130, "zge::release_camera_pictures"),
+    registers<&create_shadow_pictures, At::None, At::Eax>(0x45d240, "zge::create_shadow_pictures"),
+    function<&forget_sections_of_world_cameras>(0x45cd90, "zge::forget_sections_of_world_cameras"),
+    registers<&begin_camera_picture, At::Eax, At::Ebx>(0x45d2d0, "zge::begin_camera_picture"),
     function<&release_camera>(0x40e010, "zge::release_camera"),
     function<&camera_place>(0x40e410, "zge::camera_place"),
     function<&camera_updated>(0x40e470, "zge::camera_updated"),

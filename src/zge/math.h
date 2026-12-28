@@ -13,6 +13,7 @@ using x87 = long double;
 // The instructions themselves. The functions of the C library give other last digits.
 inline x87 sine(x87 v) { asm volatile("fsin" : "+t"(v) : : "fpsr"); return v; }
 inline x87 cosine(x87 v) { asm volatile("fcos" : "+t"(v) : : "fpsr"); return v; }
+inline x87 tangent(x87 v) { asm volatile("fptan; fstp %%st(0)" : "+t"(v) : : "fpsr", "st(1)"); return v; } // fptan, then the 1 it pushes is dropped
 inline x87 square_root(x87 v) { asm volatile("fsqrt" : "+t"(v) : : "fpsr"); return v; }
 inline x87 arc_tangent(x87 y, x87 x) { asm volatile("fpatan" : "+t"(x) : "u"(y) : "st(1)", "fpsr"); return x; } // of y / x, by quadrant
 inline x87 absolute(x87 v) { asm volatile("fabs" : "+t"(v)); return v; }
@@ -39,6 +40,7 @@ void start_box(Box*, const Vector*);                    // around this place alo
 struct Angles { int16_t x, y, z; };                     // a full turn is 65536
 static_assert(sizeof(Matrix) == 64);
 
+inline const float kRadiansPerUnit = 9.58738019107841e-05f; // of one unit of an angle; a full turn has 65536
 struct Turn { float sine, cosine; };
 Turn turn(int16_t angle);
 float normalize(Vector* to, const Vector* from);        // returns the length; a zero vector becomes the direction (1, 1, 1)

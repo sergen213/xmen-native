@@ -5,7 +5,6 @@
 
 namespace xmn::zge {
 namespace {
-const float kRadians = 9.58738019107841e-05f;             // of one angle unit
 const float kUnits = 10430.3779296875f;                   // of one radian
 const float kSmall = 1e-5f, kOne = 1, kMinusOne = -1, kZero = 0;
 
@@ -24,7 +23,7 @@ Vector cross(const Vector& a, const Vector& b) { return {a.y * b.z - b.y * a.z, 
 } // namespace
 
 Turn turn(int16_t angle) {
-    const float radians = float(x87(angle) * kRadians);
+    const float radians = float(x87(angle) * kRadiansPerUnit);
     const float c = float(cosine(radians)), s = float(sine(radians));
     return {s, c};
 }
@@ -121,13 +120,13 @@ Quaternion quaternion_of(const Matrix& m) {
     }
 }
 Quaternion quaternion_of(const Angles& angles) {
-    const auto half = [](int16_t a) { return turn(int16_t(int32_t(float(a) * kRadians * 0.5f * kUnits))); };
+    const auto half = [](int16_t a) { return turn(int16_t(int32_t(float(a) * kRadiansPerUnit * 0.5f * kUnits))); };
     const Turn x = half(angles.x), y = half(angles.y), z = half(angles.z);
     const float cc = z.cosine * x.cosine, sc = z.sine * x.cosine, cs = z.cosine * x.sine, ss = z.sine * x.sine;
     return {cs * y.cosine - sc * y.sine, ss * y.cosine + cc * y.sine, sc * y.cosine - cs * y.sine, ss * y.sine + cc * y.cosine};
 }
 Quaternion quaternion_around(const Vector& axis, int16_t angle) {
-    const float half = float(x87(int16_t(angle / 2)) * kRadians);
+    const float half = float(x87(int16_t(angle / 2)) * kRadiansPerUnit);
     const float w = float(cosine(half));
     const x87 s = sine(half);
     return {float(s * axis.x), float(s * axis.y), float(s * axis.z), w};

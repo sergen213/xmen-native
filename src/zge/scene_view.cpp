@@ -27,9 +27,9 @@ uint32_t sphere_in_view(const Camera* c, const Vector* s) {
     const float radius = s->w, outside = 0.0f - radius;
     float distance[6];
     for (int i = 0; i < 6; ++i) {
-        const Vector& p = c->planes[i + 1];
+        const Vector& p = c->in_world.planes[i];
         distance[i] = ((p.z * s->z + p.y * s->y) + p.x * s->x) - p.w;
-        if (outside > distance[i]) return i == 1 ? kOutsideView | kBehindSecondPlane : kOutsideView;
+        if (outside > distance[i]) return i == 1 ? kOutsideView | kBeyondFarPlane : kOutsideView;
     }
     for (const float d : distance) if (radius > d) return kAcrossView;
     return kInsideView;
@@ -134,7 +134,7 @@ void draw_everywhere() {
         } else {
             if (o->zone && from && is_left_out(ptr<const Zone>(o->zone))) continue;
             const uint32_t in = sphere_in_view(camera, &o->middle);
-            if (in & kOutsideView && !(in & kBehindSecondPlane)) continue;
+            if (in & kOutsideView && !(in & kBeyondFarPlane)) continue;
         }
         const Detail* const detail = o->detail.get();
         if (detail->count() > 1) {

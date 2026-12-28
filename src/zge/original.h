@@ -239,7 +239,6 @@ inline constexpr addr kSearchEntry = 0x43a240, kSearchNumber = 0x43a270, kSearch
 inline constexpr addr kEmitters = 0x49cf084, kLightsWithExtra = 0x4a48044, kLoadedNames = 0x49ce038;
 inline void put_third_kind_into_sectors(void* o, uint32_t add) { port::Original<void(void*, uint32_t)>{"xmen", 0x476730, port::Convention::Cdecl}(o, add); }
 inline int end_sectors() { return port::Original<int()>{"xmen", 0x475ea0, port::Convention::Cdecl}(); }
-inline int forget_sections_of_world_cameras() { return port::Original<int()>{"xmen", 0x45cd90, port::Convention::Cdecl}(); }
 // 32 entries that the chunk "SDRD" of a level fills. What they are is not known yet.
 inline int start_sdrd_entries() { return port::Original<int()>{"xmen", 0x4b0150, port::Convention::Cdecl}(); }
 inline void forget_sdrd_entries() { port::Original<void()>{"xmen", 0x4b01f0, port::Convention::Cdecl}(); }
@@ -270,9 +269,16 @@ inline constexpr addr kFrameCallPool = 0x49c5694, kFrameLists = 0x49c55e4;
 inline constexpr addr kCameraPool = 0x49b50fc, kCamerasReady = 0x49b50f8, kMainCamera = 0x49b5104, kCurrentCamera = 0x49b5100, kDrawingCamera = 0x4bdf408, kLookIndex = 0x4bdf404;
 inline constexpr addr kWorldCameras = 0x4bdf400, kScreenWidth = 0x85cd9c, kScreenHeight = 0x85cda0, kLensNumbers = 0x85cda8, kOldClip = 0x49b50e8;
 inline constexpr addr kCameraType = 0x85cc84, kFirstEye = 0x85ccc0, kFirstView = 0x4aaf310, kDestroyCamera = 0x40ed70;
-inline void create_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45ce30}(c); }
-inline void release_views(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Esi>{0x45d130}(c); }
-inline void draw_camera(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Ebx>{0x45d2d0}(c); }
+// ---- what a picture needs of its camera ----
+inline constexpr addr kPictureCamera = 0x49c5304, kDrawnNear = 0x49c5308, kDrawnFar = 0x49c530c; // copies of the camera that is being drawn
+inline constexpr addr kViewProjection = 0x49c5320, kInScene = 0x49c5360, kZeroedEachPicture = 0x4a474ac, kPictureStates = 0x49c537a; // kPictureStates: bit 0: with fog
+inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          // the part of the screen of the picture before
+inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
+inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
+inline void create_screen_pictures(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Eax>{0x4ad1c0}(c); }
+inline void create_bloom_pictures(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Edi>{0x4ab340}(c); }
+inline void plane_from_point_normal(Vector* to, const Vector* point, const Vector* normal) { port::Original<void(Vector*, const Vector*, const Vector*)>{"xmen", 0x66c924, port::Convention::Stdcall}(to, point, normal); }
+inline void reflect_about(Matrix* to, const Vector* plane) { port::Original<void(Matrix*, const Vector*)>{"xmen", 0x66bf1d, port::Convention::Stdcall}(to, plane); }
 inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;
