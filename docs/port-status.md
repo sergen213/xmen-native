@@ -5,9 +5,9 @@
 | Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 1133 | 233 | 96.0 % | 138 |
-| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 1432 | 343 | 90.7 % | 274 |
-| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2301 | 427 | 99.2 % | 103 |
-| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 1638 | 421 | 100.0 % | 111 |
+| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 1442 | 346 | 91.4 % | 283 |
+| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2301 | 427 | 99.2 % | 99 |
+| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 1638 | 421 | 100.0 % | 110 |
 | Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 1180 | 236 | 99.9 % | 333 |
 | Library for films (CRI) | 1727 | 201 | 215 | 14 | 0 | 0 | 0.0 % | 0 |
 | Direct3D helpers (D3DX) | 1304 | 346 | 297 | 74 | 25 | 3 | 2.5 % | 8 |
@@ -17,7 +17,7 @@
 | Packages and elements of menus (Sidecar) | 436 | 49 | 255 | 35 | 0 | 0 | 0.0 % | 0 |
 | Havok, second part | 332 | 225 | 201 | 140 | 2 | 1 | 1.3 % | 0 |
 | Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
-| **Together** | 20869 | 3481 | 13545 | 2267 | 12074 | 1867 | 79.1 % | 1001 |
+| **Together** | 20869 | 3481 | 13545 | 2267 | 12084 | 1870 | 79.2 % | 1005 |
 
 Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
 code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
