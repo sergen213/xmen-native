@@ -1,11 +1,14 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
+#include "zge/texture_stores.h"
 #include "zge/textures.h"
 
 namespace xmn::zge {
 namespace {
 using port::At;
 using port::function;
+using port::function_std;
+using port::registers_std;
 using port::registers;
 
 constexpr port::Binding kImages[] = {
@@ -37,6 +40,18 @@ constexpr port::Binding kTextures[] = {
     function<&read_xbox_texture>(0x4813e0, "zge::read_xbox_texture"),
     function<&make_plain_texture>(0x481810, "zge::make_plain_texture"),
 };
+constexpr port::Binding kStores[] = {
+    function_std<&destroy_texture_store>(0x4a7b00, "zge::destroy_texture_store"),
+    registers_std<&add_to_store, At::Eax, At::Edi, At::Esi, At::Stack>(0x4a7cb0, "zge::add_to_store"),
+    registers<&texture_from_file, At::Eax, At::Eax>(0x4a7d60, "zge::texture_from_file"),
+    registers<&find_or_load_texture, At::Eax, At::Eax, At::Ecx>(0x4a7e40, "zge::find_or_load_texture"),
+    function<&release_texture_stores>(0x4a8090, "zge::release_texture_stores"),
+    function<&read_zmp>(0x4ba5d0, "zge::read_zmp"),
+    function<&read_bmp>(0x4ba5e0, "zge::read_bmp"),
+    registers<&read_picture_chunk, At::Eax, At::Eax, At::Stack, At::Stack>(0x47ff20, "zge::read_picture_chunk"),
+    function<&read_bmp_chunk>(0x4ba990, "zge::read_bmp_chunk"),
+    function<&read_zmp_chunk>(0x4ba9b0, "zge::read_zmp_chunk"),
+};
 } // namespace
-std::vector<std::span<const port::Binding>> texture_bindings() { return {kImages, kTextures}; }
+std::vector<std::span<const port::Binding>> texture_bindings() { return {kImages, kTextures, kStores}; }
 } // namespace xmn::zge
