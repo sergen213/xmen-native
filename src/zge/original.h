@@ -255,11 +255,9 @@ inline int end_clumps() { return cdecl_int(0x4b6e60); }
 inline void forget_clumps() { cdecl_int(0x4b6ec0); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
-inline void prepare_materials() { cdecl_int(0x4634d0); }
 inline void forget_shaders() { cdecl_int(0x45e020); }
 inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
 inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
-inline void bind_model_physics(addr object, addr description) { port::OriginalAt<void(addr, addr), port::At::None, port::At::Eax, port::At::Ecx>{0x463500}(object, description); }
 // ---- the loading picture (loading_picture.cpp) ----
 inline constexpr addr kPictureThread = 0x49cdd4c, kPictureThreadRuns = 0x49cdd50, kPictureUnknown = 0x49cdd68, kPictureSeconds = 0x49cdd6c, kPictureTexture = 0x49cdd70, kPictureGone = 0x49cf1ac;
 inline constexpr addr kDeviceSemaphore = 0x4aaf464, kTexturesLost = 0x8e0400, kPictureStreamSet = 0x4ab6b14, kPictureStreamOwner = 0x8a6f64, kBackWidth = 0x838578, kBackHeight = 0x83857c;

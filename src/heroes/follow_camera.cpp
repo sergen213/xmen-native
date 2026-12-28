@@ -412,7 +412,7 @@ void FollowCamera::avoid_walls(float seconds, Vector* p, Matrix* m, int16_t*) {
     const StackObject<Vector> way, whole_way;
     const auto is_wall = [&](const RayHits::Hit& hit) {
         Collidable* const what = hit.what.get();
-        const uint32_t data = user_data_of(what);
+        const uint32_t data = object_behind(what);
         const bool solid = !data || !lets_camera_through(data);
         if (what) {
             const auto* const e = guest::ptr<Entity>(entity_of(what));
@@ -450,7 +450,7 @@ uint32_t FollowCamera::push_out_of_walls(float, Vector* p, Matrix* m) {
     const auto length = [](x87 x, x87 y, x87 z) { return zge::square_root(x * x + z * z + y * y); };
     for (uint32_t i = 0; i < count; ++i) {
         const ContactPoint& c = w->contacts.found.data.get()[i];
-        const uint32_t data = user_data_of(c.other.get());
+        const uint32_t data = object_behind(c.other.get());
         if (!data || lets_camera_through(data)) continue;
         if (camera->follows(guest::ptr<Entity>(entity_of(c.other.get())))) continue;
         const float x = float(x87(c.place.x) - middle.x), least = least_wall_distance;
@@ -574,7 +574,7 @@ void FlightCamera::avoid_walls(float) {
         const uint32_t count = uint32_t(w->contacts.found.count);
         for (uint32_t i = 0; i < count; ++i) {
             const ContactPoint& c = w->contacts.found.data.get()[i];
-            const uint32_t data = user_data_of(c.other.get());
+            const uint32_t data = object_behind(c.other.get());
             if (!data || lets_camera_through(data)) continue;
             if (guest::ptr<Entity>(entity_of(c.other.get())) == camera->target(0)) continue;
             const auto free = [&](float Vector::* k) { return kSphereOfFlight * c.normal.*k + c.place.*k; };

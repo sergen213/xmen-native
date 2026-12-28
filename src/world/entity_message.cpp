@@ -1,5 +1,6 @@
 // Messages of scripts, of animations and of other entities to an enemy.
 #include "world/target.h"
+#include "world/ai_task.h"
 #include "world/anim_object.h"
 #include "world/behavior_tree.h"
 #include "world/entity_life.h"
@@ -32,7 +33,7 @@ template <class E> void tell_task(AIEntity* e, addr table, E event) {
     *at = event;
     at->table = table;
     runner_event(e->tasks.get(), e, &*at);
-    original::destruct_event(&*at);
+    end_event(reinterpret_cast<Event*>(&*at));
 }
 void pause_lights(AIEntity* e, int runs) {
     for (int32_t i = 0; i < e->weapon_count; ++i)

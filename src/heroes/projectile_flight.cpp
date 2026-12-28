@@ -252,9 +252,9 @@ struct Flight {
                 struck.entity = e;
                 struck.figure = model_of(e);
             } else {
-                struck.body = body_of(h.what.get());
+                struck.body = body_behind(h.what.get());
                 if (!struck.body) continue;
-                struck.figure = group_of_body(struck.body);
+                struck.figure = object_behind(struck.body);
             }
             take(h);
             return;
@@ -266,12 +266,12 @@ struct Flight {
         for (int32_t i = 0; i < on_ray->found.count; ++i) {
             const RayHits::Hit& h = on_ray->found.data.get()[i];
             if (h.what->kind == Collidable::Phantom || entity_of(h.what.get())) continue;
-            const addr body = body_of(h.what.get());
+            const addr body = body_behind(h.what.get());
             if (!body) continue;
             part = h.hit.distance;
             take(h);
             struck.body = body;
-            struck.figure = group_of_body(body);
+            struck.figure = object_behind(body);
             break;
         }
         // The part of the ray should count for the way of this step, but the original takes it for metres.
@@ -296,7 +296,7 @@ struct Flight {
                 hit->read_contact(&c);
                 read_contact_hit(place, &c);
                 struck.push = _mm_xor_ps(load(c.normal), _mm_set1_ps(-0.0f));
-                struck.body = body_of(c.other.get());
+                struck.body = body_behind(c.other.get());
                 struck.part = c.part;
                 break;
             }

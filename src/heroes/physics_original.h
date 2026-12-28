@@ -12,6 +12,7 @@
 //   everything in a box                      hero_targets.cpp (aim_throw)
 #include "heroes/objects.h"
 #include "movement/proxy.h"
+#include "zge/physics_world.h"
 
 namespace xmn::heroes {
 struct Hero;
@@ -252,9 +253,7 @@ inline constexpr auto refresh_filter = method<void(void* world, addr body, uint3
 
 // ---- functions of the game around it -----------------------------------------------------------------------------------------------
 inline constexpr auto entity_of = plain<addr(Collidable*)>(0x4e0630);
-inline constexpr auto user_data_of = plain<uint32_t(Collidable*)>(0x41e490);
 inline constexpr auto collidable_of = plain<addr(addr)>(0x4578f0);
-inline constexpr auto group_of_body = plain<uint32_t(addr)>(0x41e4d0);
 inline constexpr auto read_material = plain<uint32_t(uint32_t, uint32_t, uint32_t*)>(0x4dc070);
 inline constexpr auto make_hero_phantom = method<PhysicsObject*(PhysicsObject*, Hero*, PhysicsObject*, const Matrix*, uint32_t)>(0x46be40);
 inline constexpr auto make_ray_hits = method<void(void*)>(0x52c180);
@@ -264,7 +263,11 @@ inline constexpr auto make_capsule = method<Capsule*(void*, const CapsuleSetting
 inline constexpr auto look_below = method<void(Capsule*, const Vector*, Support*)>(0x4ccc30);
 inline constexpr auto velocity_at = method<void(uint8_t*, const ContactPoint*, Vector*)>(0x4cd6d0);
 inline constexpr auto side_of_contact = plain<uint32_t(const ContactPoint*)>(0x4cc700);
-inline constexpr auto physics = plain<Physics*()>(0x41d7e0);
+inline Physics* physics() { return static_cast<Physics*>(zge::physics_world()); } // 0 without a level
+// What stands behind the things the physics names, as addresses; 0: nothing.
+inline port::addr object_behind(Collidable* c) { return guest::to_guest(zge::object_behind(c)); }
+inline port::addr object_behind(port::addr body) { return guest::to_guest(zge::object_behind_body(guest::ptr<zge::RigidBody>(body))); }
+inline port::addr body_behind(Collidable* c) { return guest::to_guest(zge::body_of_collidable(c)); }
 } // namespace original
 
 inline void RayHits::end() {

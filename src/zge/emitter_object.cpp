@@ -2,6 +2,8 @@
 #include "zge/animation.h"
 #include "zge/emitter.h"
 #include "zge/entity.h"
+#include "zge/level.h"
+#include "zge/model.h"
 #include "zge/level_grid.h"
 #include "zge/light.h"
 #include "zge/memory.h"
@@ -166,5 +168,50 @@ SceneObject* create_emitter_object(Emitter* b, uint32_t listed) {
     p->turn = p->pose_turn = {0, 0, 0, 1};
     p->place = p->pose_place = {0, 0, 0, 0};
     return o;
+}
+
+namespace {
+void each_emitter(const ModelLoaded* only) {
+    const Pool* const all = ref<Ptr<Pool>>(original::kEmitters).get();
+    if (!all) return;
+    for (Link* at = all->used.first.get(); at;) {
+        Link* const node = at;
+        at = at->next.get();                             // the header of an element of the pool is 16 bytes
+        if (!attach_emitter_to_model(reinterpret_cast<Emitter*>(reinterpret_cast<uint8_t*>(node) + 0x10), only)) return;
+    }
+}
+} // namespace
+int attach_emitter_to_model(Emitter* e, const ModelLoaded* only) {
+    const uint32_t number = e->model_part, model = e->model;
+    if (!model) {
+        if (!only) create_emitter_object(e, 1);
+        return 1;
+    }
+    if (only && model != only->name) return 1;
+    SceneObject* on = only ? only->object.get() : nullptr;
+    if (!on) on = find_scene_object(model, 0, nullptr);
+    if (!on) {
+        GraphicObject* const found = find_graphic_object(model, 0, 0);
+        if (!found) return 1;
+        on = model_object_of(found, 1);
+        if (!on) return 1;
+    }
+    SceneObject* const o = create_emitter_object(e, 1);
+    if (!o) return 1;
+    ModelPart* part = nullptr;
+    const auto* const instance = guest::ptr<ModelInstance>(on->target.value);
+    if (number)
+        for (uint32_t i = 0; i < instance->count && !part; ++i)
+            if (instance->parts.get()[i].number == number) part = &instance->parts.get()[i];
+    if (!part) part = instance->parts.get();
+    attach(o, on, part);
+    move(o, reinterpret_cast<const Vector*>(&e->matrix.row[3]));
+    o->turn = quaternion_of(e->matrix);
+    return 1;
+}
+void attach_emitters() { each_emitter(nullptr); }
+void attach_emitters_of_model(SceneObject* object, uint32_t name) {
+    const ModelLoaded only{ptr_to(object), name};
+    each_emitter(&only);
 }
 } // namespace xmn::zge

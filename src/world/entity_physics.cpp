@@ -1,5 +1,7 @@
 // An enemy in the physics world: the capsule that walks (a proxy), its phantom, the bodies of its bones and the ragdoll it becomes.
 #include "world/character_proxy.h"
+#include "world/ai_task.h"
+#include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/definitions.h"
 #include "world/entity_life.h"
@@ -19,7 +21,7 @@ void tell_collision(AIEntity* e, const float* normal, addr other) {
     event->other = {other};
     runner_event(e->tasks.get(), e, &*event);
     event->table = original::kCollisionEvent;
-    original::destruct_event(&*event);
+    end_event(reinterpret_cast<Event*>(&*event));
 }
 void append(void* array, addr body) { static_cast<Array<addr>*>(array)->push_back(body); }
 }
@@ -28,7 +30,7 @@ void append(void* array, addr body) { static_cast<Array<addr>*>(array)->push_bac
 void collides_with_ground(addr listener, const void* contact) {
     AIEntity* const e = listening(listener, kProxyListener);
     const auto c = *static_cast<const original::ProxyTouchesBody*>(contact);
-    void* const other = original::entity_of_ground(c.body);
+    void* const other = zge::entity_behind(guest::ptr<void>(c.body));
     if (other && original::cast<void>(other, original::kCharacterType)) return;
     tell_collision(e, c.normal, guest::to_guest(other));
 }
@@ -52,7 +54,7 @@ void collides_with_other(addr listener, addr mine, void* other, const void*) {
 }
 void velocity_for_ground(addr listener, addr, const void* contact, Vec* to) {
     const addr body = static_cast<const original::ProxyPushesBody*>(contact)->body;
-    if (!body || original::owner_behind_body(body)) return;
+    if (!body || zge::entity_behind_body(guest::ptr<zge::RigidBody>(body))) return;
     const Vec& v = listening(listener, kProxyListener)->velocity_wanted;
     *to = {v.x, v.y, v.z, 0};
 }
@@ -128,7 +130,7 @@ void set_entity_velocity(AIEntity* e, const Vec* v, uint8_t at_once, uint8_t kee
 void set_fixed(AIEntity* e, uint32_t moves) {
     const uint32_t is_fixed = e->flags_50c & AIEntity::Fixed ? 1 : 0;
     if (is_fixed != moves) return;
-    const addr world = guest::to_guest(original::physics_world());
+    const addr world = guest::to_guest(zge::physics_world());
     if (moves) {
         original::add_phantom(world, e->physics_body);
         e->flags_50c &= ~AIEntity::Fixed;

@@ -149,7 +149,7 @@ void Wolverine::meet(Contact& c) {
     if (!found) {
         if (other->kind != Collidable::Body || !other->owner()) return;
         c.body = other->owner();
-        c.group = original::group_of_body(c.body);
+        c.group = original::object_behind(c.body);
         const port::Temporary<uint32_t> sound;
         original::read_material(other->shape, p.part, &*sound);
         c.shallow = !*sound;

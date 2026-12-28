@@ -263,6 +263,7 @@ void stop_all_voices(uint32_t with_ears) {
     Link* const active = ring(kActiveEars);
     while (active->next.get() != active) switch_ears(number_of(ears_of(active->next.get()), kEars), 0);
 }
+void update_one_voice(Voice* v, float seconds, uint32_t only_loudness, float per_second) { update_voice(v, seconds, only_loudness != 0, per_second); }
 void update_voices(float seconds) {
     const float per_second = seconds == 0 ? 0 : 1 / seconds;
     if (!ref<uint32_t>(kVoicesRun)) return;

@@ -1,4 +1,5 @@
 #include "world/destructible.h"
+#include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/original.h"
 #include "world/sights.h"
@@ -214,7 +215,7 @@ void Destructible::step(Destructible* d, float dt) {
                     info->high = {place->x + kHalf, place->y + kHalf, place->z + kHalf, 0};
                 }
                 const addr area = guest::to_guest(ForceArea::construct(guest::ptr<ForceArea>(old::allocate_counted(sizeof(ForceArea), 0x2e)), &*info));
-                old::add_phantom(guest::to_guest(old::physics_world()), area);
+                old::add_phantom(guest::to_guest(zge::physics_world()), area);
                 old::remove_user(area);
             } else push_body(body, &*force, &*place, float(d->call<x87>(MostPush)));
         }

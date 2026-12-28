@@ -1,4 +1,5 @@
 #include "world/character_proxy.h"
+#include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/movement.h"
 #include <algorithm>
@@ -160,7 +161,7 @@ int CharacterProxy::ground_lies_below(CharacterProxy* p, float distance) {
     input->start_distance = p->keep_distance + x87(0.100000001f);
     begin_collector(&*found, guest::to_guest(p));
     port::call_at_depth(port::AlignedFrame(16, 0x200).depth(16));
-    old::cast_shape(old::physics_world(), old::shape_place_of(p->phantom), &*input, &*found, 0);
+    old::cast_shape(zge::physics_world(), old::shape_place_of(p->phantom), &*input, &*found, 0);
     const bool lies = std::any_of(found->items.get(), found->items.get() + std::max(found->count, 0), [](const PlaneOfProxy& f) { return ground_kind(&f) != kNoGround; });
     end_collector(&*found);
     return lies;
@@ -213,7 +214,7 @@ void ProxyListener::hear_of_planes(addr self, const Planes* planes, const old::P
     }
 }
 void ProxyListener::hear_of_push(addr, void* proxy, const old::ProxyPushesBody* push, void*) {
-    auto* const pushed = guest::ptr<SceneEntity>(old::owner_behind_body(push->body));
+    auto* const pushed = reinterpret_cast<SceneEntity*>(zge::entity_behind_body(guest::ptr<zge::RigidBody>(push->body)));
     if (!pushed) return;
     const auto* const by = static_cast<const CharacterProxy*>(old::dynamic_cast_to(proxy, 0, old::kPlainProxyType, old::kCharacterProxyType, 0));
     tell_touched(pushed, push->speed, by ? by->entity.get() : nullptr);

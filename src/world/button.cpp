@@ -254,7 +254,7 @@ int emitter_removed(zge::SceneObject* object) {
     const addr registry = old::registry_of_game();
     old::forget_component(registry, e);
     old::leave_hub(registry + 0x34, e);
-    old::forget_entity(registry, e, 0);
+    guest::ptr<zge::ComponentRegistry>(registry)->cancel_end(reinterpret_cast<zge::Component*>(e));
     delete_emitter(e);
     return 0;
 }

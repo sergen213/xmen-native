@@ -103,4 +103,6 @@ Buffer* read_buffer(ChunkReader*);                       // a name, then one row
 Pool* mesh_uses();
 Pool* meshes();
 Pool* details();
+void start_pictures();                                  // the buffers that all geometry draws through
+void end_pictures();
 } // namespace xmn::zge

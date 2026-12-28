@@ -9,7 +9,8 @@ struct GraphicObject;
 struct BodyLink {                                        // zhkSingleBodyInterface when it is a SingleBody
     enum Slot : uint32_t { Destroy, Object, Follow, Lead, IsRagdoll, Enter, Leave };
     addr table;
-    uint32_t unknown_04, unknown_08;                     // both 1
+    uint32_t unknown_04;                                 // 1
+    uint32_t leads;                                      // after a step the object goes where the body is (0x495a30)
 
     bool is_ragdoll() { return port::virtual_call<uint32_t>(this, IsRagdoll); }
 };
@@ -42,7 +43,19 @@ SingleBody* create_body(GraphicObject*);                 // from its geometry; 0
 int create_bodies(GraphicObject*);                       // and of its children. Always 1
 void bodies_follow(SceneObject*, uint32_t as_movement, uint32_t children);
 void set_in_world(GraphicObject*, uint32_t in, uint32_t children); // ragdolls stay as they are
+// ---- by a body: its owner is the property 1, a ragdoll as well ----
+struct PropertyValue { AnyPtr first; uint32_t second; }; // hkpPropertyValue
+PropertyValue* property_of(RigidBody*, PropertyValue* to, uint32_t key); // all 0 without it
+BodyLink* owner_of_body(RigidBody*);
+GraphicObject* object_behind_body(RigidBody*);
+Entity* entity_behind_body(RigidBody*);
+void destroy_body_of(GraphicObject*);                    // its BodyLink, if it has one
+void set_data(ShapeUser*, uint32_t);                     // the word behind the count of users
 // ---- by what the physics found: the place of a shape in a body ----
+RigidBody* body_of_collidable(void* collidable);         // 0: it is no body
+GraphicObject* object_behind(void* collidable);
+Entity* entity_behind(void* collidable);
+// The same, but a ragdoll does not count.
 GraphicObject* object_of(void* collidable);
 Entity* entity_of(void* collidable);
 } // namespace xmn::zge

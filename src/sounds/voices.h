@@ -36,6 +36,8 @@ void end_voices();
 void forget_movement();                                    // the ears have jumped
 void stop_all_voices(uint32_t with_ears);
 void update_voices(float seconds);
+// One voice, as update_voices() does it: first how loud it is heard, later the rest.
+void update_one_voice(Voice*, float seconds, uint32_t only_loudness, float per_second);
 uint16_t play(uint32_t sound, const Place*, uint32_t flags, addr ended, addr context); // kNoVoice: too quiet or too soon
 uint16_t play_cue(uint32_t cue, const Place*, uint32_t flags, addr ended, addr context);
 uint16_t play_tone(uint32_t tone, const Place*, uint32_t flags, addr ended, addr context);
