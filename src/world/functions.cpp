@@ -10,7 +10,6 @@ void Function::create_memory() {
 void Function::destroy_memory() {
     Ptr<zge::Pool>& memory = old::function_memory();
     if (!memory) return;
-    old::release_all(memory.get());
     zge::destroy(memory.get());
     memory = {};
 }
@@ -51,10 +50,10 @@ void Globals::destroy(Globals* g) {
 void Globals::read() {
     // Nobody looks at the text that this reads.
     struct Text { char letters[0x40]; };
-    if (const addr object = old::find_level_object(zge::name_hash(0, "Globals"), 0, 0)) {
+    if (const zge::ScenePoint* const object = zge::find_place(zge::name_hash(0, "Globals"), 0, 0)) {
         Local<Text> text;
         *text = {};
-        old::text_property(guest::ref<addr>(object + 0x38), 6, 0x3c, text->letters);
+        zge::text_property(object->values, 6, 0x3c, text->letters);
     }
 }
 } // namespace xmn::world

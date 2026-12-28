@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "world/figures.h"
 #include "zge/animation.h"
 #include "zge/chunk_file.h"
@@ -19,7 +21,7 @@ addr load_figure(const char* path, uint32_t name, uint32_t new_name, int kind) {
     const uint32_t alignment = old::alignment_of_selected(pack), size = old::size_of_selected(pack);
     const addr memory = old::allocate_high(alignment, (size + alignment - 1) / alignment * alignment, kFigureMemory, path);
     zge::read_selected(pack, guest::ptr(memory), 0);
-    const addr figure = old::figure_from_memory(kind, new_name, memory, size);
+    const addr figure = guest::to_guest(zge::figure_from_memory(kind, new_name, guest::ptr<void>(memory), size));
     old::release_memory(guest::ptr(memory));
     zge::close(pack);
     return figure;

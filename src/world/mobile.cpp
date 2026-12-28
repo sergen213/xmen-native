@@ -178,8 +178,8 @@ void Mobile::init(Mobile* m, const MobileOrder* order) {
     if (order) std::strcpy(name->text, order->definition.get());
     else {
         const addr properties = m->call<addr>(Properties);
-        old::text_property(properties, 6, 4, name->text);
-        m->path_name = old::number_property(properties, 4, 0x24);
+        zge::text_property(properties, 6, 4, name->text);
+        m->path_name = zge::whole_property(properties, 4, 0x24);
     }
     MobileDefinition* const d = mobile_definition(mobile_definitions(), name->text);
     m->definition = to_ptr(d);
@@ -671,7 +671,7 @@ Vec way_to(const Mobile* m, float part) {
 // Asks its behaviour for the path after this one.
 bool take_next_path(Mobile* m) {
     port::Temporary<uint32_t> name;
-    *name = old::number_property(old::properties_of_path(m->path), 4, 0);
+    *name = zge::whole_property(old::properties_of_path(m->path), 4, 0);
     if (ask(m, kNextPath, guest::to_guest(&*name)) == 1) return false; // it goes on by itself
     m->path_name = *name;
     m->path = guest::to_guest(old::find_path(*name));

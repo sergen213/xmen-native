@@ -83,7 +83,7 @@ void Iceman::plough(float seconds) {
         if (!breaks) continue;
         const auto property_of = [&](uint32_t which) {
             frame.next_call(3);
-            return number_property(properties, 5, which);
+            return zge::number_property(properties, 5, which);
         };
         if (properties && property_of(kSpeed) > at<float>(mover.get(), 0x440)) continue;
 

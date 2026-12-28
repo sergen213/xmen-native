@@ -18,6 +18,7 @@ using VisitComponent = Callback<int(Component*, void*)>; // 0: go no further wit
 
 struct ComponentEntry { uint32_t number; Ptr<Component> component; uint32_t revision; };
 struct ComponentClass { uint32_t name; Ptr<PointerArray> entries; }; // sorted by number
+struct ComponentSearch;                                 // for the class of one component
 struct ComponentHub {
     Ptr<PointerArray> classes;                          // sorted by name
     Ptr<Pool> class_pool, entry_pool;
@@ -49,6 +50,10 @@ struct ComponentHub {
     void visit_all(addr visit, void* context);
     void send_to(uint32_t class_name, uint32_t message, void* data);
     void send(uint32_t message, void* data);
+    // Steps that the original keeps as functions of their own.
+    void search_classes(ComponentSearch*);              // all classes, for the one that holds the component
+    void apply_removals();                              // what waited while a walk went on
+    void apply_additions();
 private:
     ComponentClass* find_class(uint32_t name) const;
     Component* find_waiting(uint32_t number) const;

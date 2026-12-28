@@ -35,6 +35,7 @@ Pose* main_pose(const SceneObject* o) {
 bool posed(const SceneObject* o) { return (o->flags & (SceneObject::PoseMoves | SceneObject::PoseStill)) == SceneObject::PoseMoves; }
 
 enum Keep : uint8_t { KeepPlace = 1, KeepTurn = 2 };    // of the pose
+} // namespace
 // The camera of an object that stands at `local`. With a pose its first bone moves the camera within the object.
 void place_camera(const Matrix* local, SceneObject* o, uint8_t keep) {
     if (!posed(o)) { set_world(camera_of(o), local); return; }
@@ -55,7 +56,6 @@ void place_camera(const Matrix* local, SceneObject* o, uint8_t keep) {
     }
     set_world(camera_of(o), &world);
 }
-} // namespace
 
 // ---- life ------------------------------------------------------------------------------------------------------------------
 Camera* create_camera(uint32_t kind, SceneObject* object, uint32_t target) {

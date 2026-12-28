@@ -262,7 +262,7 @@ addr effect_named(const char* name) {
 }
 addr effect_without_place(uint32_t name, addr owner) {
     Local<EffectOrder> order;
-    original::construct_effect_order(&*order, name, owner);
+    reinterpret_cast<zge::EffectOrder*>(&*order)->construct(name, owner);
     return create_and_forget(*order);
 }
 addr effect_at(uint32_t name, addr model) {
@@ -274,7 +274,7 @@ addr effect_at(uint32_t name, addr model) {
         guest::ref<addr>(owner + 0x1c) = model;
     }
     Local<EffectOrder> order;
-    original::construct_effect_order(&*order, name, owner);
+    reinterpret_cast<zge::EffectOrder*>(&*order)->construct(name, owner);
     return create_and_forget(*order);
 }
 void set_sound_strength(FlyingSound* s, addr sound, float part) {

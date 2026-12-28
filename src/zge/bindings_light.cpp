@@ -63,6 +63,7 @@ int attached_removed(SceneObject*);
 SceneObject* copy_attached(SceneObject*, uint32_t);
 int attached_moved(SceneObject*, const Vector*);
 int attached_turned(SceneObject*, const Quaternion*);
+void create_frame_lists();
 uint32_t attached_name(SceneObject*);
 int attached_updated(SceneObject*);
 namespace {
@@ -221,6 +222,7 @@ constexpr port::Binding kLevelFiles[] = {
 constexpr port::Binding kRenderer[] = {
     function<&release_all_thrown>(0x421e80, "zge::release_all_thrown"),
     function<&release_thrown>(0x4229e0, "zge::release_thrown"),
+    only_new_callers(function<&create_frame_lists>(0x4229a0, "zge::create_frame_lists")),
     function<&start_renderer>(0x422b00, "zge::start_renderer"),
     function<&end_renderer>(0x422c80, "zge::end_renderer"),
     function<&clock_time>(0x422ef0, "zge::clock_time"),

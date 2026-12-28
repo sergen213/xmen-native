@@ -22,8 +22,8 @@ void blend(uint8_t (&to)[4], const uint8_t (&a)[4], const uint8_t (&b)[4], x87 p
 }
 x87 at_most_one(x87 v) { return kOne < v ? x87(kOne) : v; }
 uint32_t properties_of(Entity* o) { return port::virtual_call<uint32_t>(o, 11); }
-float number_of(Entity* o, uint32_t at) { return float(number_property(properties_of(o), 5, at)); }
-uint32_t whole_of(Entity* o, uint32_t at) { return uint32_t(whole_property(properties_of(o), 4, at)); }
+float number_of(Entity* o, uint32_t at) { return float(zge::number_property(properties_of(o), 5, at)); }
+uint32_t whole_of(Entity* o, uint32_t at) { return uint32_t(zge::whole_property(properties_of(o), 4, at)); }
 Entity* tracer_object(uint32_t name) {
     Entity* const o = scene_object(name);
     return o ? static_cast<Entity*>(dynamic_cast_(o, 0, kEntityType, kTracerObjectType, 0)) : nullptr;
@@ -81,7 +81,7 @@ bool Tracer::set_up(const TracerRequest* r, float distance) {
         constexpr uint8_t kBlood[3][4] = {{0xff, 0xd2, 0xd2, 0}, {0xff, 0x55, 0x55, 0x40}, {0xd2, 0x1e, 0x1e, 0x80}};
         std::memcpy(color, kBlood, sizeof(color));
     } else {
-        for (uint32_t i = 0; i < 3; ++i) color_property(properties_of(o), 7, 0x38 + i * 4, color[i]);
+        for (uint32_t i = 0; i < 3; ++i) zge::color_property(properties_of(o), 7, 0x38 + i * 4, reinterpret_cast<uint32_t*>(color[i]));
     }
     first_seconds = number_of(o, 0x50);
     second_seconds = number_of(o, 0x54);
@@ -462,7 +462,7 @@ uint32_t tracer_object_type() { return *tracer_type; }
 Entity* make_tracer_object(uint32_t, const void* source) {
     struct Name { char text[0x100]; };
     const StackObject<Name> name;
-    text_property(guest::ref<uint32_t>(guest::ref<uint32_t>(guest::to_guest(source) + 8) + 0x38), 6, 0, name->text);
+    zge::text_property(guest::ref<uint32_t>(guest::ref<uint32_t>(guest::to_guest(source) + 8) + 0x38), 6, 0, name->text);
     auto* const o = static_cast<Entity*>(zge::operator_new(0x28));
     if (!o) return nullptr;
     create_entity_from(o, name->text, source);

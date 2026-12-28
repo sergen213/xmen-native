@@ -32,8 +32,6 @@ inline constexpr auto start_depth_of_field = method<void(GameCamera*)>(0x5c16b0)
 inline constexpr auto can_fade = plain<uint32_t(addr object)>(0x4dc6e0);   // a flag of its definition
 inline constexpr auto fades_not_in_hero_view = plain<uint32_t()>(0x4cb4c0), keeps_angle = plain<uint32_t()>(0x4cb460);
 inline constexpr auto set_alpha = plain<void(addr object, addr alphas, uint32_t alpha, uint32_t which)>(0x411f70);
-inline constexpr auto make_camera_object = plain<uint32_t(uint32_t)>(0x432e70);
-inline constexpr auto free_camera_object = plain<void(uint32_t)>(0x432ed0);
 inline constexpr auto scene_object_of = method<uint32_t(void*)>(0x4127a0);
 inline constexpr auto restart_poses = plain<void(uint32_t)>(0x4178a0), delete_poses = plain<void(uint32_t)>(0x417a20);
 inline constexpr auto enter_game_state = plain<void(uint32_t)>(0x4d13e0);
@@ -48,7 +46,6 @@ inline constexpr auto keep_fog = plain<void(uint32_t camera)>(0x40f810);
 inline constexpr auto level_mode = plain<uint32_t(uint32_t camera)>(0x476c40);
 inline constexpr auto set_level_color = plain<void(uint32_t camera, const uint32_t*)>(0x476c20);
 inline constexpr auto set_level_mode = plain<void(uint32_t camera, uint32_t)>(0x476c30);
-inline constexpr auto set_level_number = plain<void(float)>(0x42f440);
 inline constexpr auto sample_track = plain<uint32_t(float* to, uint32_t track, uint32_t channel, float time)>(0x414ae0);
 inline constexpr auto closest_on_segment = plain<void(Vector* to, const Vector* from, const Vector* until, const Vector* place)>(0x44ca90);
 inline constexpr auto read_place_of = method<uint32_t(void*, Vector* to)>(0x45e380);

@@ -6,6 +6,7 @@
 namespace xmn::world {
 std::vector<std::span<const port::Binding>> bindings();    // one table for each group of functions: objects, spawning and AI
 std::vector<std::span<const port::Binding>> behavior_bindings();
+std::vector<std::span<const port::Binding>> level_object_bindings();
 std::vector<std::span<const port::Binding>> pool_bindings();
 std::vector<std::span<const port::Binding>> task_bindings();
 std::vector<std::span<const port::Binding>> action_bindings();

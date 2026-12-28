@@ -1,3 +1,5 @@
+#include "zge/director.h"
+#include "zge/libraries.h"
 #include "heroes/tracers.h"
 #include "heroes/hero_body.h"
 #include "port/frame.h"
@@ -249,7 +251,7 @@ void create(Hero* h) {
     h->listed_count = 0;
     std::memset(h->listed, 0, sizeof h->listed);
     port::virtual_call<void>(h, 82);
-    const uint32_t costume = load_model(1, h->costume());
+    const uint32_t costume = guest::to_guest(zge::load_model_by_name(1, guest::ptr<char>(h->costume())));
     set_model(h, costume);
     change_model(h, mesh_of_model(costume));
     struct Name { char text[32]; };
@@ -267,7 +269,7 @@ void create(Hero* h) {
     std::memset(guest::ptr<void>(guest::to_guest(h->mover.get()) + 0x300), 0, 0x40);
     *index_of_present_hero = index_of(h->who);
     h->set_health(float(h->health.maximum()));
-    if (const Vector* const start = find_place("Spawn"_id, h->start_place, 0)) h->respawn_with(start, reinterpret_cast<const Quaternion*>(start + 1), 0);
+    if (const zge::ScenePoint* const start = zge::find_place("Spawn"_id, h->start_place, 0)) h->respawn_with(&start->place, &start->turn, 0);
     else port::virtual_call<void>(h, 81, kOrigin, kIdentity, 0u);
     add_to_scene(scene_objects(), h);
     h->remembered_axes = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
@@ -317,7 +319,7 @@ void make_cloth(Hero* h) {
     original::set_model_turn(h->model(), &*turned);
 }
 void respawn_at(Hero* h, uint32_t place, uint32_t reason) {
-    if (const Vector* const at = original::find_place("Spawn"_id, place ? place : h->start_place, 0)) h->respawn_with(at, reinterpret_cast<const Quaternion*>(at + 1), reason);
+    if (const zge::ScenePoint* const at = zge::find_place("Spawn"_id, place ? place : h->start_place, 0)) h->respawn_with(&at->place, &at->turn, reason);
     else port::virtual_call<void>(h, 81, original::kOrigin, original::kIdentity, reason);
 }
 void respawn_near(Hero* h, uint32_t reason) {
@@ -357,16 +359,16 @@ void shoot_beams(Hero* h, uint32_t name) {         // the objects are a list: ea
         const auto data = [&] { return port::virtual_call<uint32_t>(o, 11); };
         const port::Temporary<Beam> b;
         b->model = h->model();
-        b->whole_4 = original::whole_property(data(), 4, 4);
-        b->whole_0 = original::whole_property(data(), 4, 0);
-        b->first_flag = original::flag_property(data(), 2, 8);
-        b->second_flag = original::flag_property(data(), 2, 9);
-        b->third_flag = original::flag_property(data(), 2, 10);
-        b->number_c = float(original::number_property(data(), 5, 0xc));
-        b->number_10 = float(original::number_property(data(), 5, 0x10));
-        b->number_14 = float(original::number_property(data(), 5, 0x14));
+        b->whole_4 = zge::whole_property(data(), 4, 4);
+        b->whole_0 = zge::whole_property(data(), 4, 0);
+        b->first_flag = zge::flag_property(data(), 2, 8);
+        b->second_flag = zge::flag_property(data(), 2, 9);
+        b->third_flag = zge::flag_property(data(), 2, 10);
+        b->number_c = float(zge::number_property(data(), 5, 0xc));
+        b->number_10 = float(zge::number_property(data(), 5, 0x10));
+        b->number_14 = float(zge::number_property(data(), 5, 0x14));
         original::shoot_beam(&*b);
-        name = uint32_t(original::whole_property(data(), 4, 0x18));
+        name = uint32_t(zge::whole_property(data(), 4, 0x18));
     }
 }
 }

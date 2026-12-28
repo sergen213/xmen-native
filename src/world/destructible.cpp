@@ -58,12 +58,12 @@ Destructible* Destructible::construct(Destructible* d, const char* name, const v
     d->last_damage = 0;
     d->is_gone = 0;
     d->force = d->force_place = {};
-    port::virtual_call<void>(pools, 4, float(old::float_property(properties(d), 5, 0x14)), 0);
+    port::virtual_call<void>(pools, 4, float(zge::number_property(properties(d), 5, 0x14)), 0);
     port::virtual_call<void>(pools, 3, pools->pools[0].most, 0);
     if (const addr from = properties(d)) {
         // What the level does not allow to hurt it: sources and types of damage.
         const auto refuse = [&](uint32_t bit, int32_t of_source, std::initializer_list<int32_t> kinds) {
-            if (old::flag_property(from, 1, bit)) return;
+            if (zge::has_property(from, 1, bit)) return;
             for (const int32_t kind : kinds) port::virtual_call<int>(pools, 5, of_source ? kind : 0, of_source ? -1 : kind, 0.0f, -1);
         };
         refuse(0x122, 1, {1});
@@ -86,7 +86,7 @@ Destructible* Destructible::construct(Destructible* d, const char* name, const v
     }
     for (addr& effect : d->effects) effect = 0;
     if (guest::ref<uint8_t>(guest::ref<addr>(old::game_registries() + 0xc) + 0xb8)) restart(d);
-    if (old::flag_property(properties(d), 1, 0x121)) register_pools(guest::to_guest(d->entity()->get_scene_object()), pools);
+    if (zge::has_property(properties(d), 1, 0x121)) register_pools(guest::to_guest(d->entity()->get_scene_object()), pools);
     return d;
 }
 Destructible* Destructible::create(const char* name, const void* source) { return construct(guest::ptr<Destructible>(old::allocate(sizeof(Destructible))), name, source); }
@@ -122,9 +122,9 @@ void Destructible::reset(Destructible* d) {
 void Destructible::hit_by(Destructible* d, float strength, void* who) {
     constexpr uint32_t kOfThing = 8;                       // damage type
     const addr from = d->call<addr>(12);
-    const float most_damage = old::float_property(from, 5, 0x18);
-    const float least = old::float_property(from, 5, 0x1c);
-    float most = old::float_property(from, 5, 0x20);
+    const float most_damage = zge::number_property(from, 5, 0x18);
+    const float least = zge::number_property(from, 5, 0x1c);
+    float most = zge::number_property(from, 5, 0x20);
     if (!(most > least)) most = least + x87(1);
     if (strength < 0) strength = -strength;
     if (!(strength < least)) {
@@ -280,7 +280,7 @@ void Destructible::restart(Destructible* d) {
 }
 uint32_t Destructible::stays(Destructible* d) {
     const addr from = d->call<addr>(12);
-    return from ? old::flag_property(from, 1, 0x120) : 0;
+    return from ? zge::has_property(from, 1, 0x120) : 0;
 }
 int Destructible::hurt(addr inner, const Damage* damage, HealthPools::Result* to) {
     Destructible* const d = guest::ptr<Destructible>(inner - offsetof(Destructible, damage_interface));
@@ -329,14 +329,14 @@ TargetableDestructible* TargetableDestructible::construct(TargetableDestructible
     show_on_radar(d, true);
     set_tables(d);
     d->can_be_targeted = 1;
-    d->has_kind = old::flag_property(properties(d), 1, 0x134);
-    d->off_radar = old::flag_property(properties(d), 1, 0x136) == 0;
+    d->has_kind = zge::has_property(properties(d), 1, 0x134);
+    d->off_radar = zge::has_property(properties(d), 1, 0x136) == 0;
     if (d->off_radar) show_on_radar(d, false);
-    d->kind = d->has_kind ? old::byte_property(properties(d), 2, 0x28) : 0;
+    d->kind = d->has_kind ? zge::flag_property(properties(d), 2, 0x28) : 0;
     if (d->has_kind && (d->kind <= 0 || d->kind > 3)) d->kind = 2;
     HealthPools::set_kind(&d->pools, d->kind);
-    if (old::flag_property(properties(d), 1, kIsSensed)) {
-        const uint32_t side = old::byte_property(properties(d), 2, 0x27);
+    if (zge::has_property(properties(d), 1, kIsSensed)) {
+        const uint32_t side = zge::flag_property(properties(d), 2, 0x27);
         add_member(target_manager(), d, side, 0, 0, 1);
     }
     return d;
@@ -346,7 +346,7 @@ TargetableDestructible* TargetableDestructible::create(const char* name, const v
 }
 void TargetableDestructible::destruct(TargetableDestructible* d) {
     set_tables(d);
-    if (old::flag_property(properties(d), 1, kIsSensed)) remove_member(target_manager(), d);
+    if (zge::has_property(properties(d), 1, kIsSensed)) remove_member(target_manager(), d);
     d->blip.table = old::kNoBlipTable;
     show_on_radar(d, false);
     d->watcher = old::kNoTargetWatcherTable;
@@ -366,7 +366,7 @@ void TargetableDestructible::restart(TargetableDestructible* d) {
 int TargetableDestructible::message(TargetableDestructible* d, uint32_t name, void* data) {
     constexpr uint32_t kWhatIsIt = 0x17b87cd;
     switch (name) {
-    case kWhatIsIt: *static_cast<uint32_t*>(data) = old::byte_property(d->call<addr>(12), 2, 0x27); return 1;
+    case kWhatIsIt: *static_cast<uint32_t*>(data) = zge::flag_property(d->call<addr>(12), 2, 0x27); return 1;
     case name_hash(0, "EnableRadar"):
         d->off_radar = 0;
         show_on_radar(d, true);

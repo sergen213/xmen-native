@@ -206,16 +206,16 @@ void Director::place_effect(ScriptObject* o) {
             void* container = nullptr;
             if (part && o->relative_part) {
                 if ((container = original::take_part_container())) {
-                    original::create_container(container, p, original::kContainerMoved, effect);
+                    original::construct_holder(container, guest::to_guest(p), original::kContainerMoved, effect);
                     ref<addr>(guest::to_guest(container)) = original::kPartContainerTable;
                     ref<Ptr<ModelPart>>(guest::to_guest(container) + 0x28) = ptr_to(part);
                     ref<Ptr<SceneObject>>(guest::to_guest(container) + 0x1c) = ptr_to(p);
                 }
             } else {
                 SceneObject* const child = o->relative_part ? find_child(p, o->relative_part) : nullptr;
-                if ((container = original::take_container())) original::create_object_container(container, child ? child : p, original::kContainerMoved, effect);
+                if ((container = original::take_container())) static_cast<ObjectHolder*>(container)->construct(guest::to_guest(child ? child : p), original::kContainerMoved, effect);
             }
-            original::add_container(container, &effect->containers);
+            static_cast<ObjectHolder*>(container)->hang(&effect->held);
         }
     }
     original::effect_moved(effect);
@@ -606,5 +606,14 @@ int reset_directors() {
     create(&watches(), original::kKeyLess, 1);
     create(&ref<Tree>(original::kTrackers), original::kKeyLess, 0);
     return 1;
+}
+TreeNode* find_library_script(uint32_t library, uint32_t name) {
+    if (!library) return nullptr;
+    const port::Temporary<uint32_t> key;
+    *key = library;
+    auto* const found = static_cast<ScriptLibrary*>(find(&ref<Tree>(original::kScriptLibraries), &*key));
+    if (!found) return nullptr;
+    *key = name;
+    return find(&found->scripts, &*key);
 }
 } // namespace xmn::zge

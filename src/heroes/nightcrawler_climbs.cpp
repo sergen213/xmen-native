@@ -338,7 +338,7 @@ uint32_t NightcrawlerCommands::sit_in_corner() {
             return 0;
         }
         const Mover* const now = hero->mover.get();
-        if (has_property(properties_of_place(at(now, 0x460), at(now, 0x450)), 1, kCanMove) && !(across_wall < kSteep)) {
+        if (zge::has_property(properties_of_place(at(now, 0x460), at(now, 0x450)), 1, kCanMove) && !(across_wall < kSteep)) {
             change(1, MovesAlongEdge);
             return 0;
         }

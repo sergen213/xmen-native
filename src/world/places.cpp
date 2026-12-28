@@ -21,16 +21,16 @@ AIPlaces* construct_places(AIPlaces* p) {
     *p = {};
     all.patrol_count = all.patrol_collected = all.alarm = all.alarm_time = 0;
     all.teleport = {};
-    original::collect_objects(&all.teleport, kTeleportPlaceType, 0);
+    zge::collect_objects(reinterpret_cast<zge::List*>(&all.teleport), kTeleportPlaceType, 0);
     return p;
 }
 void destruct_places(AIPlaces* p) {
     Places& all = original::places();
-    original::forget_objects(&all.cover);
+    zge::forget_objects(reinterpret_cast<zge::List*>(&all.cover));
     *p = {};
-    original::forget_objects(&all.flying);
+    zge::forget_objects(reinterpret_cast<zge::List*>(&all.flying));
     all.patrol_count = all.patrol_collected = 0;
-    original::forget_objects(&all.teleport);
+    zge::forget_objects(reinterpret_cast<zge::List*>(&all.teleport));
     all.alarm = all.alarm_time = 0;
     original::ai_places() = {};
 }
@@ -38,7 +38,7 @@ Ptr<CoverNode>* cover_places(AIPlaces* p) {
     if (p->cover) return &p->cover->first;
     NodeList& cover = original::places().cover;
     cover = {};
-    original::collect_objects(&cover, kCoverPlaceType, 0);
+    zge::collect_objects(reinterpret_cast<zge::List*>(&cover), kCoverPlaceType, 0);
     p->cover = to_ptr(&cover);
     for (const CoverNode* n = cover.first.get(); n; n = n->next.get()) n->place->properties.get()[5] = 0;
     return &cover.first;
@@ -48,7 +48,7 @@ Ptr<CoverNode>* flying_places(AIPlaces* p) {
     constexpr uint32_t kFlyingPlaceType = 0x9710a64;
     NodeList& list = original::places().flying;
     original::clear_list(&list);
-    original::collect_objects(&list, kFlyingPlaceType, 0);
+    zge::collect_objects(reinterpret_cast<zge::List*>(&list), kFlyingPlaceType, 0);
     p->flying = to_ptr(&list);
     for (const CoverNode* n = list.first.get(); n; n = n->next.get()) n->place->properties.get()[0] = 0;
     return &p->flying->first;

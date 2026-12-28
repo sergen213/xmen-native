@@ -291,7 +291,7 @@ void IceBeam::update(float seconds) {
                     const uint32_t properties = properties_of_group(group);
                     if (!properties) return true;
                     frame.next_call(3);
-                    return !has_property(properties, 1, kNeverIcy);
+                    return !zge::has_property(properties, 1, kNeverIcy);
                 };
                 if (is_icy()) frame.inside(3, [&] { leave_ice(to, normal, &ahead); });
             }
