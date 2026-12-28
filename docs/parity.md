@@ -100,3 +100,11 @@ and restarts). Open:
 
 The blow direction of Nightcrawler's attack (`heroes::NightcrawlerCommands::attack_step`, 0x58e690) is read from the stack of the call
 before (first read at 0x58b3a1); the rewritten function hands it on (`take_blow_direction`).
+
+Read before they are set, too, but left alone, because nothing but a picture or a sound depends on them:
+- **Angle of flames** (`zge::start_plain`, 0x4445b0): the original takes what the last particle left on the stack, ours takes another leftover. Seen in mission 13: the fire
+  in the glow of the phoenix is turned otherwise; a few hundred points of the picture differ. The course is equal.
+
+## Kept different on purpose
+- `Speech::speak`, when all 256 speeches are in use: the original leaves an object of its stack in the list of free ones. Ours takes it out. No recorded course gets there.
+- `renew_drawable` leaves out the instruction `wbinvd`, which no Windows program may execute.

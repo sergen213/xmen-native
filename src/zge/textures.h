@@ -30,6 +30,5 @@ void fill_surface(const Image*, guest::addr surface);
 // ---- readers of chunks; context: the address of the variable with the texture ----
 int read_texture_chunk(ChunkReader*, void* context);    // "TXRC": a texture with all it holds; the context goes on to the game's hook
 int read_texture_header(ChunkReader*, port::Ptr<Texture>* texture); // "TXRH": 0 and another texture if one of this name is there
-int read_dds_texture(ChunkReader*, port::Ptr<Texture>* texture);    // "TDDS": a picture file for Direct3D's library
 int read_xbox_texture(ChunkReader*, port::Ptr<Texture>* texture);   // "TXPR": a texture as the Xbox keeps it, "XPR0"
 } // namespace xmn::zge

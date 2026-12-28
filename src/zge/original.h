@@ -355,7 +355,5 @@ inline void break_into_debugger() { port::Original<void()>::call(guest::ref<addr
 inline constexpr port::Original<addr(uint32_t bytes, uint32_t, uint32_t, uint32_t)> allocate_for_library{"xmen", 0x62e950, port::Convention::Cdecl};
 inline constexpr port::Original<void(addr)> free_for_library{"xmen", 0x62e960, port::Convention::Cdecl};
 // D3DXCreateTextureFromFileInMemoryEx and D3DXCreateCubeTextureFromFileInMemory.
-inline constexpr port::Original<int32_t(addr device, addr file, uint32_t bytes, uint32_t width, uint32_t height, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, uint32_t filter, uint32_t mip_filter, uint32_t transparent, uint32_t info, uint32_t palette, addr* texture)> create_texture_from_memory{"xmen", 0x66f873, port::Convention::Stdcall};
-inline constexpr port::Original<int32_t(addr device, addr file, uint32_t bytes, addr* texture)> create_cube_from_memory{"xmen", 0x66fd06, port::Convention::Stdcall};
 
 } // namespace xmn::zge::original
