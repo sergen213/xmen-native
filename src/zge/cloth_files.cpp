@@ -129,7 +129,7 @@ int read_cloth_exemptions(ChunkReader* r) {
     auto* const exempt = bytes ? static_cast<ClothExempt*>(engine_heap().allocate(16, bytes)) : nullptr;
     current().exempt_count = *count;
     current().exempt = ptr_to(exempt);
-    for (uint32_t i = 0; i < *count * 2; ++i) r->read(reinterpret_cast<uint32_t*>(exempt) + i, 4);
+    if (exempt) for (uint32_t i = 0; i < *count * 2; ++i) r->read(reinterpret_cast<uint32_t*>(exempt) + i, 4);
     return 1;
 }
 int read_cloth_block(ChunkReader* r) {
