@@ -399,7 +399,7 @@ int Mobile::axes_of(Mobile* m, Matrix* to) {
     return 1;
 }
 int Mobile::turn_of(Mobile* m, Vec* to) {
-    if (m->call<int>(0)) return m->entity()->turn(static_cast<zge::Quaternion*>(static_cast<void*>(to)));
+    if (m->call<int>(0)) return m->entity()->turn(reinterpret_cast<zge::Quaternion*>(to));
     if (!m->phantom) return 0;
     Local<Matrix> axes;
     old::matrix_from_physics(&*axes, &old::transform_of_phantom(m->phantom));

@@ -334,7 +334,7 @@ void make_electric_arcs() {
         uint8_t* s = sounds_named(name);
         if (!s) s = arc_sounds->get();
         auto* a = static_cast<ElectricArc*>(zge::operator_new(sizeof(ElectricArc)));
-        if (a) a->create(*electric_arc_count, from, to, s);
+        a->create(*electric_arc_count, from, to, s);
         (*electric_arcs)[*electric_arc_count] = keep(a);
         a->node = keep(node);
         ++*electric_arc_count;

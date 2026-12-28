@@ -261,5 +261,9 @@ constexpr port::Binding kReaders[] = {
     function<&define_scorch_mark>(0x5fd920, "effects::define_scorch_mark"),
 };
 }
-std::vector<std::span<const port::Binding>> bindings() { return {kParts, kFunctions, kDefinitions, kReaders, kEffects, kTree, kVisitors, kLines}; }
+std::vector<std::span<const port::Binding>> bindings() {
+    std::vector<std::span<const port::Binding>> all{kParts, kFunctions, kDefinitions, kReaders, kEffects, kTree, kVisitors, kLines};
+    for (const auto table : container_bindings()) all.push_back(table);
+    return all;
+}
 } // namespace xmn::effects

@@ -2,6 +2,9 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
+#include "zge/cloth.h"
+#include "zge/entity.h"
+#include "zge/scene.h"
 #include "zge/memory.h"
 #include <algorithm>
 
@@ -283,7 +286,7 @@ void destroy_nightcrawler(Nightcrawler* n) {
     free_block(at(n, 0xf8c));
     at(n, 0xf8c) = 0;
     for (const uint32_t cloth : {0xf94u, 0xf98u, 0xf9cu, 0xfa0u, 0xfa4u, 0xfa8u}) {
-        if (at(n, cloth)) destroy_figure(at(n, cloth));
+        if (at(n, cloth)) zge::destroy_cloth(guest::ptr<zge::Cloth>(at(n, cloth)));
         at(n, cloth) = 0;
     }
     forget_picture(&n->teleport_picture);
@@ -306,67 +309,58 @@ addr make_caster(addr caster, const Vector* low, const Vector* high, uint32_t va
 }
 
 namespace {
-// Clothes are figures of points between planes. A point that stands behind a plane belongs to it.
-struct Plane {
-    uint8_t unknown_00[0x40];
-    Vector normal;                                 // 40
-    float distance;
-    Ptr<Cloth::Point> points[15];                  // 54
-    uint32_t count;                                // 90
-    Ptr<Plane> next;
-};
-struct PlaneGroup { uint8_t unknown_00[4]; Ptr<Plane> planes; Ptr<PlaneGroup> next; };
-static_assert(offsetof(Plane, points) == 0x54 && offsetof(Plane, count) == 0x90);
-Cloth* make_figure_of(Nightcrawler* n, const char* name, uint32_t* state, Ptr<Cloth>* to) {
+zge::Cloth* make_figure_of(Nightcrawler* n, const char* name, uint32_t* state, Ptr<zge::Cloth>* to) {
     const uint32_t mesh = guest::ref<uint32_t>(model_of(n) + 0xc);
     uint32_t kind = 0;
     with_text(name, [&](const char* text) { kind = type_of_text(0, text); });
     const uint32_t bones = guest::ref<uint32_t>(mesh + 0x54);
-    Cloth* const c = make_figure(n->model(), bones, kind);
+    zge::Cloth* const c = zge::make_cloth(guest::ptr<zge::SceneObject>(n->model()), bones, kind);
     *to = keep(c);
     if (c) {
-        *state = Cloth::Starts;
-        prepare_figure(c);
+        *state = zge::Cloth::Starts;
+        zge::prepare_cloth(c);
     }
     return c;
 }
-void sort_points(Cloth* c, Cloth::Point* first, float stretch) {
-    for (Cloth::Point* p = first; p; p = p->next.get()) {
-        if (p->fixed == 1) continue;
-        if (stretch != 0) at<float>(p, 0x54) = float(x87(p->stiffness) * stretch);
-        for (PlaneGroup* g = at<Ptr<PlaneGroup>>(c, 0x20).get(); g; g = g->next.get())
-            for (Plane* plane = g->planes.get(); plane; plane = plane->next.get()) {
-                restart_parts(c, guest::to_guest(plane));
-                const x87 distance = x87(plane->normal.z) * p->place.z + x87(plane->normal.y) * p->place.y + x87(p->place.x) * plane->normal.x - plane->distance;
-                if (distance < 0) plane->points[plane->count++] = keep(p);
+// The points that are behind a side of a hull from the start are not pushed out through it.
+void exempt_points(zge::Cloth* c, zge::ClothPoint* first, float stretch) {
+    for (zge::ClothPoint* point = first; point; point = point->next.get()) {
+        if (point->fixed == 1) continue;
+        if (stretch != 0) point->force.y = float(x87(point->mass) * stretch); // its weight
+        for (zge::ClothHull* h = c->hulls.get(); h; h = h->next.get())
+            for (zge::ClothPlane* plane = h->planes.get(); plane; plane = plane->next.get()) {
+                zge::place_cloth_plane(c, plane);
+                const x87 above = x87(plane->normal.z) * point->place.z + x87(plane->normal.y) * point->place.y + x87(point->place.x) * plane->normal.x - plane->distance;
+                if (above < 0) plane->exempt[plane->exempt_count++] = keep(point);
             }
     }
 }
 // Trousers and coat; `stretch`: 0: as it is
-void make_clothes(Nightcrawler* n, const char* name, uint32_t* state, Ptr<Cloth>* to, float stretch) {
-    Cloth* const c = make_figure_of(n, name, state, to);
+void make_clothes(Nightcrawler* n, const char* name, uint32_t* state, Ptr<zge::Cloth>* to, float stretch) {
+    zge::Cloth* const c = make_figure_of(n, name, state, to);
     if (!c) return;
-    Cloth::Point* const first = c->points.get();
-    settle_cloth(c);
-    sort_points(c, first, stretch);
-    settle_cloth(c);
-    set_figure_time(c, 2);
+    zge::ClothPoint* const first = c->points.get();
+    zge::settle_cloth(c);
+    exempt_points(c, first, stretch);
+    zge::settle_cloth(c);
+    zge::set_cloth_iterations(c, 2);
 }
-void make_sleeve(Nightcrawler* n, const char* name, const char* hand, uint32_t* state, Ptr<Cloth>* to) {
-    Cloth* const c = make_figure_of(n, name, state, to);
+void make_sleeve(Nightcrawler* n, const char* name, const char* hand, uint32_t* state, Ptr<zge::Cloth>* to) {
+    zge::Cloth* const c = make_figure_of(n, name, state, to);
     if (!c) return;
-    Cloth::Point* const first = c->points.get();
-    settle_cloth(c);
-    sort_points(c, first, 0);
+    zge::ClothPoint* const first = c->points.get();
+    zge::settle_cloth(c);
+    exempt_points(c, first, 0);
     const StackObject<Vector> offset;
     for (const float x : {0.0f, 0.03f, -0.03f}) {  // around the wrist
         offset->x = x;
         uint32_t bone = 0;
         with_text(hand, [&](const char* text) { bone = type_of_text(0, text); });
-        add_to_figure(c, make_ball(at(c, 0x30), bone, offset.get(), 0.06f));
+        const zge::ModelInstance* const instance = static_cast<const zge::ModelInstance*>(c->object->target.get());
+        zge::add_ball(c, zge::find_part(instance, bone), offset.get(), 0.06f);
     }
-    settle_cloth(c);
-    set_figure_time(c, 0.25f);
+    zge::settle_cloth(c);
+    zge::set_cloth_iterations(c, 0.25f);
 }
 }
 void create_dressed(Nightcrawler* n) {
@@ -423,9 +417,9 @@ void create_dressed(Nightcrawler* n) {
     refresh_bones(model, guest::ref<uint32_t>(model + 0x48));
     set_model_turn(n->model(), no_turn.get());
     update_places(n->model());
-    if (Cloth* const tail = make_figure_of(n, "PMFigure_Tail", &n->tail_state, &n->tail)) {
-        settle_cloth(tail);
-        set_figure_time(tail, 2);
+    if (zge::Cloth* const tail = make_figure_of(n, "PMFigure_Tail", &n->tail_state, &n->tail)) {
+        zge::settle_cloth(tail);
+        zge::set_cloth_iterations(tail, 2);
     }
     make_sleeve(n, "PMFigure_RightSleeve", "RightHand", &n->clothes_state[1], &n->clothes[0]);
     make_sleeve(n, "PMFigure_LeftSleeve", "LeftHand", &n->clothes_state[0], &n->clothes[1]);
@@ -438,7 +432,7 @@ void create_dressed(Nightcrawler* n) {
 
 void request_teleport_picture(Nightcrawler* n) {
     void* const room = zge::operator_new(0xc);
-    n->picture_request = keep(static_cast<uint8_t*>(room));
+    n->picture_request = keep(static_cast<uint8_t*>(room));  // its constructor has nothing to do
     make_teleport_smoke();
     const StackObject<PictureRequest> r;
     request_picture(r.get(), "NightcrawlerTeleportIndicator"_id, n->model());

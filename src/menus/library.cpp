@@ -139,7 +139,7 @@ void load_library_file(Slot* in, uint32_t name, const char* path, Action* when_d
     }
     const auto make = [&] {
         auto* l = static_cast<Library*>(take(sizeof(Library)));
-        if (l) l->construct(name);
+        l->construct(name);
         l->attach_to(in);
         l->is_loading = 1;
         return l;
@@ -200,7 +200,7 @@ void read_library_image(const Ptr<Library>* of) {
     Library* const l = of->get();
     if (l->is_unwanted) return l->remove();
     auto* const item = static_cast<AssetItem*>(take(sizeof(AssetItem)));
-    if (item) item->construct(nullptr);
+    item->construct(nullptr);
     item->set_name(l->name);
     item->attach_to(l);
     item->object = original::create_material();
@@ -256,7 +256,7 @@ int read_asset_header(zge::ChunkReader* r, Slot* in) {
     const port::Temporary<Header> h;
     r->read_all(&*h);
     auto* const item = static_cast<AssetItem*>(take(sizeof(AssetItem)));
-    if (item) item->construct(h->name);
+    item->construct(h->name);
     loading() = ptr_to(item);
     std::strcpy(item->file, h->file);
     item->attach_to(in);

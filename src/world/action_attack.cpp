@@ -238,7 +238,7 @@ int MeleeAttackAction::update(MeleeAttackAction* self, AIEntity* entity, float d
     if (self->exchange_done) {                             // both played one animation together
         const addr voices = info->hit_effect.get();
         const Vec* const place = world::voice_place(entity, entity->voice_bone);
-        if (voices)
+        if (voices && target)                              // without a target the original calls through address 0
             if (void* const voice = world::named_voice(guest::ptr(voices), port::virtual_call<uint32_t>(target, 10), name_hash(0, "Default"))) original::play_sound(voice, place, 0, 0, 1);
         entity->call<void>(55, self->attack);
         Local<Event> e;

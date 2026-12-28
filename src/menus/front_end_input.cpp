@@ -226,16 +226,15 @@ void SettingsMenu::changed(const char* name, int32_t value) {
         if (value == 1) world::stop_vibrating();
     } else if (set_if(name, names::kInvertX, &Settings::invert_x, on)) original::inverts_x() = on;
     else if (set_if(name, names::kInvertY, &Settings::invert_y, on)) original::inverts_y() = on;
-    else if (set_if(name, names::kInvertPitch, &Settings::invert_pitch, on)) return;
     else if (is(name, names::kDifficulty)) choose_difficulty(value - 1);
     else if (set_if(name, names::kBrightness, &Settings::brightness, value)) zge::set_picture(float(zge::x87(value) * 0.02f), 1, 1);
     else if (set_if(name, names::kFilmSubtitles, &Settings::film_subtitles, on) || set_if(name, names::kGameSubtitles, &Settings::game_subtitles, on)
-        || set_if(name, names::kWideScreen, &Settings::wide_screen, on)) return;
+        || set_if(name, names::kWideScreen, &Settings::wide_screen, on) || set_if(name, names::kInvertPitch, &Settings::invert_pitch, on)) return;
     else if (is(name, names::kResolution)) {
         const char* const mode = original::screen_modes().mode(value - 1)->name;
-        w.chosen_width = std::atoi(mode);
+        w.chosen_width = int32_t(std::strtol(mode, nullptr, 10));
         const char* const height = std::strchr(mode, 'x');
-        w.chosen_height = height ? std::atoi(height + 1) : 0;
+        w.chosen_height = height ? int32_t(std::strtol(height + 1, nullptr, 10)) : 0;
         w.size_is_new = 1;
     } else if (is(name, names::kSampling)) {
         if (value > 0 && original::samplings()[value - 1].works) {

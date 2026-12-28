@@ -119,7 +119,7 @@ void Storage::remove_user() {
 int PackageFactory::create(const char* path, addr* package, void* done) {
     enum Function : uint32_t { ReadFrom = 11 };
     auto* const s = static_cast<Storage*>(sidecar::take(sizeof(Storage), original::kNewStorage));
-    if (s) s->construct();
+    s->construct();
     if (!s->open(path)) {
         tell_done(done, 0, 0);
         return 0;

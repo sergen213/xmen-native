@@ -33,6 +33,7 @@ struct RenderList {
     Ptr<RenderBucket> buckets;
     uint16_t bucket_count, orders_of_bucket;
     uint32_t count;
+    enum Number : uint32_t { Bright = 2, Mixed = 3, Single = 5, Flat = 10, Late = 11, MixedLater = 12, Last = 13 }; // of the lists that are known
 
     RenderList* create(uint32_t bucket_count, addr draw_bucket, uint32_t context);
     void add(GraphicObject*, uint32_t a, uint32_t b, uint32_t order, DrawItem, uint32_t extra0, uint32_t extra1);

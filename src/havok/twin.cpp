@@ -121,7 +121,7 @@ World& Twin::world(addr havok_world) {
             return;
         }
         if (t.body == kNoBody) return;
-        if (std::memcmp(t.transform, transform, sizeof t.transform)) {
+        if (std::memcmp(t.transform, transform, sizeof t.transform) != 0) {
             std::memcpy(t.transform, transform, sizeof t.transform);
             world_->set_place(t.body, place(transform_of(c)));
             changed = true;

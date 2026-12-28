@@ -21,6 +21,7 @@ int object_ends(SceneObject*);
 int time_less(const float*, const float*);
 int event_less(const uint32_t*, const uint32_t*);
 ScriptObject* create_object(ScriptObject*, uint32_t name);
+ScriptObject* destroy_object(ScriptObject*, uint32_t with_memory);
 ScriptObject* need_object(Script*, uint32_t name, uint32_t index, uint32_t kind);
 int delete_object(TreeNode*);
 int delete_action(TreeNode*);
@@ -90,6 +91,7 @@ constexpr port::Binding kScripts[] = {
     registers<&clear_library, At::None, At::Eax>(0x478ff0, "zge::ScriptLibrary.clear"),
     function<&leave_script_node>(0x479070, "zge::leave_script_node"),
     registers<&create_object, At::Eax, At::Eax, At::Ecx>(0x4b5680, "zge::ScriptObject.create"),
+    method<&destroy_object>(0x4b5740, "zge::ScriptObject.destroy"),
 };
 constexpr port::Binding kDirectors[] = {
     method<&create_effect_part>(0x43b2a0, "zge::EffectObject.create"),

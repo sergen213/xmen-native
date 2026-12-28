@@ -1,6 +1,7 @@
 #include "core/log.h"
 #include "d3d9/frame.h"
 #include "game/internal.h"
+#include "zge/scene_view.h"
 #include <mutex>
 
 namespace xmn::game {
@@ -45,7 +46,7 @@ bool install(const Settings& settings, const StartOptions& start, std::string& e
     Plan plan;
     plan_state(plan);
     plan_loop(plan);
-    plan_view(plan);
+    zge::view_options().culling_fits_picture = true; // in a wide window the view volume is as wide as the picture
     plan_menus(plan);
     plan_guards(plan);
     plan_leftovers(plan);

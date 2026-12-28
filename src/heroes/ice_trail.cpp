@@ -349,7 +349,7 @@ bool IceTrail::load() {
     lead = kLead;
     if (pieces || anchors) clear();
     auto* const s = static_cast<IceSled*>(zge::operator_new(sizeof(IceSled)));
-    if (s) s->create();
+    s->create();
     sled = keep(s);
     frame.next_call(2);
     if (const uint32_t skeleton = find_skeleton("Skin_IcemanSled"_id, 0)) {
