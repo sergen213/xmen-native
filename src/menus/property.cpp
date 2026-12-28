@@ -44,8 +44,9 @@ const char* read_whole(const char* from, int32_t* to) {
     if (!from) return nullptr;
     bool minus;
     from = past_sign(from, &minus);
-    for (; is_digit(*from); ++from) *to = *to * 10 + (*from - '0');
-    if (minus) *to = -*to;
+    uint32_t value = 0;                                    // too large a number wraps around
+    for (; is_digit(*from); ++from) value = value * 10 + uint32_t(*from - '0');
+    *to = int32_t(minus ? 0 - value : value);
     return from;
 }
 const char* read_number(const char* from, float* to) {
