@@ -42,7 +42,7 @@ struct Mesh {
     addr positions;
     addr parts_5f[3];
     addr drawable;                                       // XBoxMesh
-    addr unknown_6f;
+    addr shadow_volume;                                  // Drawable of its edges, made at the first shadow
 } __attribute__((packed));
 static_assert(sizeof(Mesh) == 0x73);
 struct MeshUse { uint16_t users; float distance; addr mesh; } __attribute__((packed));

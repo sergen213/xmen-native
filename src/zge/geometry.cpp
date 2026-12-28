@@ -370,8 +370,8 @@ int release(Mesh* m) {
     if (--m->users > 0) return 1;
     if (!m->kind) {
         if (m->drawable) port::virtual_call<void>(ptr(m->drawable), 0, 1u);
-        if (m->unknown_6f) port::virtual_call<void>(ptr(m->unknown_6f), 0, 1u);
-        m->unknown_6f = m->drawable = 0;
+        if (m->shadow_volume) port::virtual_call<void>(ptr(m->shadow_volume), 0, 1u);
+        m->shadow_volume = m->drawable = 0;
     }
     for (uint32_t part = 0; part < Mesh::Parts; ++part)  // the weights before part 9: the heap keeps its free blocks in the order in which they came
         release_part(m, part == Mesh::Part9 ? uint32_t(Mesh::Weights) : part == Mesh::Weights ? uint32_t(Mesh::Part9) : part);

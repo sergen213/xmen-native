@@ -128,6 +128,8 @@ constexpr port::Binding kCameras[] = {
     registers<&create_shadow_sides, At::None, At::Edi>(0x4ab730, "zge::create_shadow_sides"),
     registers<&draw_shadow_volume, At::None, At::Eax, At::Ecx, At::Stack>(0x4ab770, "zge::draw_shadow_volume"),
     function<&create_shadow_shader>(0x4ac050, "zge::create_shadow_shader"),
+    function<&draw_shadow_volume_from>(0x4ac180, "zge::draw_shadow_volume_from"),
+    function<&draw_shadows>(0x4ad240, "zge::draw_shadows"),
     registers<&clip_to_volume, At::Eax, At::Eax, At::Ecx, At::Stack>(0x45b9a0, "zge::clip_to_volume"),
     function<&create_blur_vertex_shader>(0x4a8a60, "zge::create_blur_vertex_shader"),
     function<&forget_sections_of_world_cameras>(0x45cd90, "zge::forget_sections_of_world_cameras"),

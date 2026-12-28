@@ -302,10 +302,10 @@ void create_shadow_pictures(Camera* c) {
 }
 
 void shrink_into_shadow_picture() {
-    constexpr uint8_t kGlowBits = 0xa0;                  // of kPictureNeeds: something glows
+    constexpr uint8_t kShadowsOrGlow = 0xa0;             // of kPictureNeeds: there are shadows (0x20), or something glows (0x80)
     constexpr uint32_t kRenderTarget = 1, kColours = 21, kClamp = 3, kPoint = 1, kDisable = 1, kModulate = 4, kTexture = 2, kDiffuse = 0, kCullNone = 1;
     Camera* const c = ptr<Camera>(ref<addr>(original::kDrawnCamera));
-    uint32_t wanted = (ref<uint8_t>(original::kPictureNeeds) & kGlowBits) != 0;
+    uint32_t wanted = (ref<uint8_t>(original::kPictureNeeds) & kShadowsOrGlow) != 0;
     for (const auto& section : c->unknown_58c) wanted |= section.used;
     if (!wanted) return;
 
