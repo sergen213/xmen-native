@@ -1,5 +1,6 @@
 #include "zge/sound_data.h"
 #include "formats/audio.h"
+#include "sounds/banks.h"
 #include "zge/callback.h"
 #include "zge/original.h"
 #include <algorithm>
@@ -46,9 +47,9 @@ uint32_t read_stream(SoundStream* s, int16_t* to, uint32_t room) {
 
 int add_bank(uint16_t* number, uint32_t has_data, LoadedBank* bank) {
     constexpr uint16_t kNone = 0xffff;
-    *number = original::take_bank_number(has_data);
+    *number = uint16_t(sounds::take_bank_number(has_data));
     original::sound_banks()[*number].bank = ptr_to(bank);
-    original::prepare_bank(*number);
+    sounds::link_bank_tables(*number);
     for (uint32_t i = 0; i < bank->cue_count; ++i) bank->cues.get()[i].bank = *number;
     for (uint32_t i = 0; i < bank->sound_count; ++i) bank->sounds.get()[i].bank = *number;
     if (!has_data) {

@@ -113,7 +113,7 @@ StreamSlot* open_slot(uint32_t bank, uint32_t number, uint32_t stays_empty, uint
     s->element = {};
     const Sample& sample = tables_of(uint16_t(bank)).samples.get()[number];
     s->sample = keep(&sample);
-    const FileInfo* const info = file_info(sample, uint16_t(bank));
+    const FileInfo* const info = file_info(sample.file, uint16_t(bank));
     s->info = keep(info);
     if (open_player(&s->player, info, bytes, stays_empty == 0, &sample) || !s->player) return nullptr;
     unlink(&s->link);
@@ -133,7 +133,7 @@ void close_slot(StreamSlot* s) {
 uint32_t load_element(StreamSlot* s, uint16_t bank, uint32_t number, Element* e, uint32_t stays_empty, StreamVoice* v) {
     if (s->sample_number != number) {
         const Sample& sample = tables_of(bank).samples.get()[number];
-        const FileInfo* const info = file_info(sample, bank);
+        const FileInfo* const info = file_info(sample.file, bank);
         if (player_of(*s)->state != Player::Stopped) halt_stream(v);
         if (change_file(player_of(*s), info, stays_empty == 0, &sample)) return 0;
         s->sample = keep(&sample);
