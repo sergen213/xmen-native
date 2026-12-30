@@ -173,12 +173,9 @@ void Package::load_block(const PackageEntry* table_entry, const PackageEntry* bl
     for (uint32_t i = 0; i < listed->count; ++i) {
         const ResourceEntry& e = listed->entries[i];
         auto* r = static_cast<Resource*>(take(sizeof(Resource), kNewResource));
-        if (r) r->construct();
+        r->construct();
         auto* const parts = reinterpret_cast<ResourceParts*>(static_cast<uint8_t*>(data) + e.begin);
-        if (!r->set(this, int32_t(i), parts, e.end - e.begin, e.kind)) {
-            port::virtual_call<void>(r, Resource::RemoveUser);
-            r = nullptr;
-        } else if (e.kind && original::register_resource(original::kRuntime(), r) != 1) {
+        if (!r->set(this, int32_t(i), parts, e.end - e.begin, e.kind) || (e.kind && original::register_resource(original::kRuntime(), r) != 1)) {
             port::virtual_call<void>(r, Resource::RemoveUser);
             r = nullptr;
         }
@@ -207,8 +204,9 @@ int32_t Package::open(Storage* from, void* callback) {
     for (uint32_t i = 0; i < header->entry_count; ++i) {
         const PackageEntry& block = header->entries[i];
         if (block.type != PackageEntry::Block) continue;
-        const PackageEntry* const listed = block.table < header->entry_count ? &header->entries[block.table] : nullptr;
-        if (block.bytes && listed->type == PackageEntry::ResourceTable) load_block(listed, &block);
+        if (!block.bytes || block.table >= header->entry_count) continue;
+        const PackageEntry& listed = header->entries[block.table];
+        if (listed.type == PackageEntry::ResourceTable) load_block(&listed, &block);
     }
     tell(callback, this, 1u);
     return close(storage.get());

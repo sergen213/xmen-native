@@ -214,7 +214,7 @@ inline constexpr addr kDrawHost = 0x611300, kDoNothing = 0x594ff0;
 inline constexpr addr kTakeWindowsMemory = 0x7aa134, kReleaseWindowsMemory = 0x7aa138; // pointers to functions of Windows
 enum StorageFunction : uint32_t { StorageRemoveUser = 8 };
 inline int32_t& open_storages() { return guest::ref<int32_t>(0x8ddb1c); }
-inline constexpr Place kNewStorage{{0x7d17c0}, 0xd}, kStorageAtEnd{{0x7d1850}, 0x72};
+inline constexpr Place kNewStorage{0x7d17c0, 0xd}, kStorageAtEnd{0x7d1850, 0x72};
 inline constexpr auto place_in_file = plain<int(zge::File*, uint32_t* to, addr done)>(0x406b20);
 inline constexpr auto joined_path = plain<const char*(const char* folder, const char* name)>(0x406e00);
 } // namespace xmn::menus::sidecar::original

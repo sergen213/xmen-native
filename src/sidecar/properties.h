@@ -84,7 +84,7 @@ struct PropertyTree {
     int32_t detach(const char* path, Element*);
     int32_t mount(addr tree);
     int32_t unmount(addr tree);
-    int32_t notify(const char* path, Property*, uint32_t change); // the elements of the property and of its folders
+    int32_t notify(const char* path, Property*, uint32_t change); // the elements attached to that property
 
     // What a package holds, below `folder_number`, as a new tree of properties.
     int32_t load(const uint8_t* package_data, uint32_t folder_number, Ptr<Property>* made);
