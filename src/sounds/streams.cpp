@@ -1,4 +1,5 @@
 #include "sounds/streams.h"
+#include "win32/sound.h"
 #include <algorithm>
 #include <cstring>
 
@@ -21,10 +22,6 @@ void forget_decoder(OpenFile* f) {
     f->read = 0;
     std::memset(f->decoder, 0, sizeof(f->decoder));
 }
-void rewind(OpenFile* f) {
-    seek(*f, f->offset);
-    forget_decoder(f);
-}
 void free_file(OpenFile* f) {
     call_system<uint32_t>(kCloseHandle, f->handle);
     if (f < files() || f >= files() + kOpenFiles) return;
@@ -45,30 +42,6 @@ void describe(OpenFile* f, const FileInfo& info, const Sample& s) {
     f->flags |= 1;
     forget_decoder(f);
 }
-OpenFile* open_file(const FileInfo& info, const Sample& s) {
-    constexpr uint32_t kRead = 0x80000000, kShared = 1, kExisting = 3, kNormal = 0x80, kInOrder = 0x8000000, kAnywhere = 0x10000000;
-    if (!runs()) return nullptr;
-    uint32_t& next = ref<uint32_t>(kNextFile);
-    const uint32_t first = next;
-    uint32_t at = first;
-    while (files()[at].bytes) {
-        at = at + 1 == kOpenFiles ? 0 : at + 1;
-        if (at == first) return nullptr;
-    }
-    next = at + 1 == kOpenFiles ? 0 : at + 1;
-    OpenFile* const f = files() + at;
-    f->handle = call_system<addr>(kCreateFile, info.path.value, kRead, kShared, 0u, kExisting, (info.offset ? kAnywhere : kInOrder) | kNormal, 0u);
-    if (f->handle != ~0u) {
-        if (seek(*f, info.offset) == info.offset) {
-            describe(f, info, s);
-            return f;
-        }
-        call_system<uint32_t>(kCloseHandle, f->handle);
-    }
-    next = at ? at - 1 : kOpenFiles - 1;                   // sic: this one is still free, and the one before it is forgotten
-    files()[next].bytes = 0;
-    return nullptr;
-}
 Player* take_player() {
     const Locked locked;
     uint32_t& next = ref<uint32_t>(kNextStream);
@@ -83,47 +56,11 @@ Player* take_player() {
     players()[at].state = Player::Stopped;
     return players() + at;
 }
-// Reads `bytes` into the ring buffer. What is missing at the end of the file becomes silence; `end` is where that begins.
-uint32_t fill(Player* p, uint32_t bytes, uint32_t* end) {
-    if (!bytes) return 0;
-    const Locked locked;
-    const port::Temporary<addr> memory;
-    const port::Temporary<uint32_t> given;
-    if (call_object(p->buffer, Lock, p->to, bytes, &*memory, &*given, 0u, 0u, 0u)) {
-        call_object(p->buffer, Restore);
-        call_object(p->buffer, Lock, p->to, bytes, &*memory, &*given, 0u, 0u, 0u);
-    }
-    uint8_t* to = guest::ptr<uint8_t>(*memory);
-    uint32_t done = 0;
-    for (uint32_t left = bytes;;) {
-        const uint32_t made = decode(p->part.file.get(), to, left);
-        done += made;
-        to += made;
-        if (made >= left) break;
-        left -= made;
-        if (p->part.repeats) {
-            if (--p->part.repeats) rewind(p->part.file.get());
-            continue;
-        }
-        Part* const next = p->part.next.get();
-        if (!next) break;
-        p->part = *next;
-        free_part(next);
-    }
-    if (done < bytes) {
-        std::memset(to, p->part.file->bits == 16 ? 0 : 0x80, bytes - done);
-        *end = p->to + done;
-    }
-    call_object(p->buffer, Unlock, *memory, *given, 0u, 0u);
-    p->to += bytes;
-    if (p->to >= p->bytes) p->to -= p->bytes;
-    return done;
-}
 void fill_from_start(Player* p) {
-    rewind(p->part.file.get());
+    rewind_file(p->part.file.get());
     p->to = 0;
     uint32_t end;
-    if (fill(p, p->bytes, &end) < p->bytes) {
+    if (fill_ring(p, p->bytes, &end) < p->bytes) {
         p->flags |= Player::Ends;
         p->end = p->left = end;
     } else p->flags &= ~Player::Ends;
@@ -138,18 +75,18 @@ void note_end(Player* p, uint32_t end, uint32_t now) {
 void fill_chunk(Player* p, uint32_t now) {
     uint32_t end;
     if (p->to + p->chunk < p->bytes) {
-        if (fill(p, p->chunk, &end) < p->chunk) note_end(p, end, now);
+        if (fill_ring(p, p->chunk, &end) < p->chunk) note_end(p, end, now);
         return;
     }
     const uint32_t first = p->bytes - p->to, rest = p->chunk - first;
-    if (fill(p, first, &end) < first) {
+    if (fill_ring(p, first, &end) < first) {
         note_end(p, end, now);
         p->to = 0;
-        fill(p, rest, &end);
+        fill_ring(p, rest, &end);
         return;
     }
     p->to = 0;
-    if (rest && fill(p, rest, &end) < rest) note_end(p, end, now);
+    if (rest && fill_ring(p, rest, &end) < rest) note_end(p, end, now);
 }
 void fill_player(Player* p) {
     const port::Temporary<uint32_t> playing, writing;
@@ -172,6 +109,76 @@ void fill_player(Player* p) {
     }
     p->position = now;
 }
+}
+void rewind_file(OpenFile* f) {
+    seek(*f, f->offset);
+    forget_decoder(f);
+}
+OpenFile* open_file(const FileInfo* info, const Sample* s) {
+    constexpr uint32_t kRead = 0x80000000, kShared = 1, kExisting = 3, kNormal = 0x80, kInOrder = 0x8000000, kAnywhere = 0x10000000;
+    if (!runs()) return nullptr;
+    uint32_t& next = ref<uint32_t>(kNextFile);
+    const uint32_t first = next;
+    uint32_t at = first;
+    while (files()[at].bytes) {
+        at = at + 1 == kOpenFiles ? 0 : at + 1;
+        if (at == first) return nullptr;
+    }
+    next = at + 1 == kOpenFiles ? 0 : at + 1;
+    OpenFile* const f = files() + at;
+    f->handle = call_system<addr>(kCreateFile, info->path.value, kRead, kShared, 0u, kExisting, (info->offset ? kAnywhere : kInOrder) | kNormal, 0u);
+    if (f->handle != ~0u) {
+        if (seek(*f, info->offset) == info->offset) {
+            describe(f, *info, *s);
+            return f;
+        }
+        call_system<uint32_t>(kCloseHandle, f->handle);
+    }
+    next = at ? at - 1 : kOpenFiles - 1;                   // sic: this one is still free, and the one before it is forgotten
+    files()[next].bytes = 0;
+    return nullptr;
+}
+// What is missing at the end of the file becomes silence; `end` is where that begins.
+uint32_t fill_ring(Player* p, uint32_t bytes, uint32_t* end) {
+    if (!bytes) return 0;
+    const Locked locked;
+    const port::Temporary<addr> memory;
+    const port::Temporary<uint32_t> given;
+    if (call_object(p->buffer, Lock, p->to, bytes, &*memory, &*given, 0u, 0u, 0u)) {
+        call_object(p->buffer, Restore);
+        call_object(p->buffer, Lock, p->to, bytes, &*memory, &*given, 0u, 0u, 0u);
+    }
+    uint8_t* to = guest::ptr<uint8_t>(*memory);
+    uint32_t done = 0;
+    for (uint32_t left = bytes;;) {
+        const uint32_t made = decode(p->part.file.get(), to, left);
+        done += made;
+        to += made;
+        if (made >= left) break;
+        left -= made;
+        if (p->part.repeats) {
+            if (--p->part.repeats) rewind_file(p->part.file.get());
+            continue;
+        }
+        Part* const next = p->part.next.get();
+        if (!next) break;
+        p->part = *next;
+        free_part(next);
+    }
+    if (done < bytes) {
+        std::memset(to, p->part.file->bits == 16 ? 0 : 0x80, bytes - done);
+        *end = p->to + done;
+    }
+    call_object(p->buffer, Unlock, *memory, *given, 0u, 0u);
+    p->to += bytes;
+    if (p->to >= p->bytes) p->to -= p->bytes;
+    return done;
+}
+void stream_thread() {
+    for (;;) {
+        fill_streams_in_place();
+        call_system<void>(kSleep, 10u);
+    }
 }
 int open_streams() {
     constexpr uint32_t kHighest = 2;
@@ -218,7 +225,7 @@ uint32_t open_player(addr* player, const FileInfo* info, uint32_t bytes, uint32_
     struct Description { uint32_t size, flags, bytes, reserved; Ptr<Format> format; uint32_t algorithm[4]; };
     enum : uint32_t { CreateBuffer = 3, StaysEmpty = 1, kFlat = 0xe0, kUsual = 0x10000 };
     if (!runs()) return 0;
-    OpenFile* const f = open_file(*info, *sample);
+    OpenFile* const f = open_file(info, sample);
     *player = 0;
     if (!f) return NoFile;
     Player* const p = take_player();
@@ -245,15 +252,16 @@ uint32_t open_player(addr* player, const FileInfo* info, uint32_t bytes, uint32_
         d->flags = kFlat;
         d->bytes = p->bytes;
         d->format = keep(&*format);
+        const win32::MakingStreamBuffers stream; // music and speech have volumes of their own
         call_object(ref<addr>(kDirectSound), CreateBuffer, &*d, &p->buffer, 0u);
     }
     p->notify = 0;
-    rewind(f);
+    rewind_file(f);
     p->to = 0;
     if (flags & StaysEmpty) p->flags &= ~(Player::Ends | Player::IsFilled);
     else {
         uint32_t end;
-        if (fill(p, p->bytes, &end) < p->bytes) p->end = p->left = end; // sic: does not note that it ends
+        if (fill_ring(p, p->bytes, &end) < p->bytes) p->end = p->left = end; // sic: does not note that it ends
         else p->flags &= ~Player::Ends;
         p->flags |= Player::IsFilled;
     }
@@ -305,7 +313,7 @@ void set_repeats(Player* p, int32_t repeats) {
     const Locked locked;                                   // the silence at the end is wrong now
     p->to = p->end;
     uint32_t end;
-    const uint32_t made = fill(p, p->bytes - p->end, &end);
+    const uint32_t made = fill_ring(p, p->bytes - p->end, &end);
     if (made < p->bytes - p->end) {
         p->flags |= Player::Ends;
         p->end = p->left = end;

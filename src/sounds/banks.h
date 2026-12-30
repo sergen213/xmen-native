@@ -21,7 +21,8 @@ struct Tone {                                              // a sample as someth
     uint16_t sample, pitch;                                // pitch: 4096 is as it was recorded
     uint8_t volume;                                        // 0 to 127
     int8_t pan;
-    uint8_t unknown_06[16];
+    uint8_t reach;                                         // 06: how far it can be heard
+    uint8_t unknown_07[15];
     uint16_t bank;                                         // 16
 };
 static_assert(sizeof(Tone) == 0x18);
@@ -94,11 +95,15 @@ static_assert(sizeof(Bank) == 0x48);
 inline Bank& bank(uint32_t number) { return guest::ptr<Bank>(original::kBanks)[number]; }
 inline Tables& tables_of(uint32_t number) { return *bank(number).tables; }
 struct FileInfo { Ptr<const char> path; uint32_t offset, bytes; }; // where the samples lie; there is one for all
-FileInfo* file_info(const Sample&, uint32_t bank);
+FileInfo* file_info(uint32_t file, uint16_t bank);         // of the file with the samples; the same object every time
 const Sample* sample_of(const Tone&);                      // nullptr: it has none
 
 uint32_t open_bank(const char* path, uint32_t with_samples, uint16_t* number); // 0, or 1: no file, 2: cannot read it, 3: empty or no memory
 void close_bank(uint32_t number);                          // kAll: every one
+void close_loaded_bank(uint16_t number);
+uint32_t take_bank_number(uint32_t has_samples);           // 0xffff: all are taken
+void link_bank_tables(uint16_t number);                    // the offsets of the file become places, and what is in it is counted
+void uncount_bank(uint16_t number);                        // and its number is free again
 Stream* find_stream(uint32_t bank, uint32_t name);
 Tone* find_tone(uint32_t bank, uint32_t name);
 uint32_t name_of_sample(uint32_t bank, uint32_t index);
@@ -129,6 +134,8 @@ static_assert(sizeof(Bus) == 0x4c);
 Bus* master_bus();
 Bus* find_bus(uint32_t name, Bus* within);
 float level_of_fade(const Fade*);
+void connect_bus(Bus*, BusData*);                          // below the parent that the data names
+Bus* create_bus(BusData*);
 void connect_buses();                                      // when banks have been loaded
 void forget_buses();
 void release_bus(Bus*, uint32_t with_memory);

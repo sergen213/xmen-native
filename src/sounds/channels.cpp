@@ -38,38 +38,13 @@ uint32_t status(addr buffer, uint32_t* failed = nullptr) {
     if (failed) *failed = uint32_t(result);
     return *s;
 }
-void clear_slot(Slot* s) {
-    s->state = Slot::Free;
-    if (s->buffer) {
-        while (status(s->buffer) & kIsPlaying) call_system<void>(kSleep, 1u);
-        s->buffer = s->buffer_3d = 0;
-        s->cached->is_used = 0;
-    }
-    tone(s->tone_number).slot = 0xff;
-    if (s->flags & Slot::FreesTone) tone(s->tone_number).is_used = 0;
-}
 uint32_t frequency(uint32_t rate, uint32_t pitch) { return uint32_t(std::clamp(int32_t(rate * pitch >> 12), 100, 200000)); }
-addr find_listener() {
-    const port::Temporary<Description> d;
-    const port::Temporary<addr> buffer, listener;
-    constexpr uint32_t kPrimary = 1, k3d = 0x10;
-    d->size = sizeof(Description);
-    d->flags = kPrimary | k3d;
-    if (call_object(ref<addr>(kDirectSound), CreateBuffer, &*d, &*buffer, 0u)) return 0;
-    const int32_t result = call_object(*buffer, Query, kListenerName, &*listener);
-    if (*buffer) call_object(*buffer, Release);
-    return result < 0 ? 0 : *listener;
-}
-void flatten_listener() {                                  // the library works out distance and Doppler itself
-    struct All { uint32_t size; float place[3], velocity[3], front[3], top[3], metres, rolloff, doppler; };
-    static_assert(sizeof(All) == 0x40);
-    const port::Temporary<All> all;
-    const addr listener = ref<addr>(kListener);
-    all->size = sizeof(All);                               // the original sets it after the first call, which then depends on what lies on the stack
-    call_object(listener, GetAll, &*all);
-    all->doppler = all->rolloff = 0;
-    std::ranges::fill(all->velocity, 0.0f);
-    call_object(listener, SetAll, &*all, 0u);
+// The base ten logarithm as the original computes it (fldlg2, fyl2x); the C library takes another way near 1.
+x87 log10_of(x87 v) {
+    x87 two, result;
+    asm("fldlg2" : "=t"(two));
+    asm("fyl2x" : "=t"(result) : "0"(v), "u"(two) : "st(1)");
+    return result;
 }
 void describe(Description* d, Format* f, const Sample& s, bool as_3d) {
     f->tag = 1;
@@ -107,9 +82,16 @@ void set_first_values(addr buffer, const Tone& t, const Sample& s, int32_t volum
     if (s.channels == 1 && !in_3d()) call_object(buffer, SetPan, pan);
 }
 constexpr int32_t kPanStep = 78;                           // hundredths of a decibel; 127 of them are nearly 10000
+void stop_all_tones() { for (uint32_t i = 0; i < kTones; ++i) if (tone(uint8_t(i)).is_used) stop_tone(uint8_t(i)); }
+}
+Cached* idle_buffer_of(const Sample* s) {
+    Cached* const all = cached();
+    Cached* const c = std::find_if(all, all + kCachedCount, [&](const Cached& e) { return e.sample.get() == s && !e.is_used && e.buffer; });
+    return c == all + kCachedCount ? nullptr : c;
+}
 bool give_buffer(Slot* slot, const Tone* t, const Sample* s) {
     Cached* const all = cached();
-    if (Cached* const c = std::find_if(all, all + kCachedCount, [&](const Cached& e) { return e.sample.get() == s && !e.is_used && e.buffer; }); c != all + kCachedCount) {
+    if (Cached* const c = idle_buffer_of(s)) {
         slot->cached = keep(c);
         slot->buffer = c->buffer;
         slot->buffer_3d = c->buffer_3d;
@@ -138,6 +120,18 @@ bool give_buffer(Slot* slot, const Tone* t, const Sample* s) {
     c->buffer_3d = slot->buffer_3d;
     return true;
 }
+void clear_slot(Slot* s) {
+    s->state = Slot::Free;
+    if (s->buffer) {
+        const port::Temporary<uint32_t> now;
+        // sic: what the call answers is looked at, not the status it writes, so this never waits
+        while (call_object(s->buffer, GetStatus, &*now) & kIsPlaying) call_system<void>(kSleep, 1u);
+        s->buffer = s->buffer_3d = 0;
+        s->cached->is_used = 0;
+    }
+    tone(s->tone_number).slot = 0xff;
+    if (s->flags & Slot::FreesTone) tone(s->tone_number).is_used = 0;
+}
 void count_slots() {
     uint32_t n = 0;
     for (uint32_t i = 0; i < kSlotCount; ++i) n += slots()[i].buffer != 0;
@@ -152,14 +146,42 @@ void forget_old_buffers() {
         drop(c.buffer);
     }
 }
-void stop_all_tones() { for (uint32_t i = 0; i < kTones; ++i) if (tone(uint8_t(i)).is_used) stop_tone(uint8_t(i)); }
-}
 bool is_in_3d() { return in_3d() != 0; }
 int32_t decibels(float volume) {
     static const float kSilent = 9.99999975e-06f, kHundredths = 2000;
     if (volume < kSilent) return -10000;
-    const auto v = int16_t(whole(float(std::log10(x87(volume)) * kHundredths)));
+    const auto v = int16_t(int64_t(log10_of(volume) * kHundredths));
     return v > 0 ? 0 : v;
+}
+addr find_listener() {
+    const port::Temporary<Description> d;
+    const port::Temporary<addr> buffer, listener;
+    constexpr uint32_t kPrimary = 1, k3d = 0x10;
+    d->size = sizeof(Description);
+    d->flags = kPrimary | k3d;
+    if (call_object(ref<addr>(kDirectSound), CreateBuffer, &*d, &*buffer, 0u)) return 0;
+    const int32_t result = call_object(*buffer, Query, kListenerName, &*listener);
+    if (*buffer) call_object(*buffer, Release);
+    return result < 0 ? 0 : *listener;
+}
+void flatten_listener(const addr* listener) {
+    struct All { uint32_t size; float place[3], velocity[3], front[3], top[3], metres, rolloff, doppler; };
+    static_assert(sizeof(All) == 0x40);
+    const port::Temporary<All> all;
+    all->size = sizeof(All);                               // the original sets it after the first call, which then depends on what lies on the stack
+    call_object(*listener, GetAll, &*all);
+    all->doppler = all->rolloff = 0;
+    std::ranges::fill(all->velocity, 0.0f);
+    call_object(*listener, SetAll, &*all, 0u);
+}
+void reset_tones_and_slots() {
+    for (uint32_t i = 0; i < kTones + 1; ++i) guest::ptr<ToneSlot>(kSlotOfTone)[i] = {0, 0xff};
+    for (uint32_t i = 0; i < kSlotCount; ++i) {
+        Slot& s = slots()[i];
+        s.state = Slot::Free;
+        s.cached = {};
+        s.buffer = s.buffer_3d = 0;
+    }
 }
 
 // ---- the library --------------------------------------------------------------------------------------------------------------------
@@ -197,22 +219,16 @@ int open_sound_library(addr* settings) {
     drop(primary);
     if (in_3d()) {
         ref<addr>(kListener) = find_listener();
-        flatten_listener();
+        flatten_listener(&ref<addr>(kListener));
     }
-    for (uint32_t i = 0; i < kTones + 1; ++i) guest::ptr<ToneSlot>(kSlotOfTone)[i] = {0, 0xff};
-    for (uint32_t i = 0; i < kSlotCount; ++i) {
-        Slot& s = slots()[i];
-        s.state = Slot::Free;
-        s.cached = {};
-        s.buffer = s.buffer_3d = 0;
-    }
+    reset_tones_and_slots();
     for (uint32_t i = 0; i < kCachedCount; ++i) {
         Cached& c = cached()[i];
         c.sample = {};
         c.is_used = 0;
         c.last_used = c.buffer = c.buffer_3d = 0;
     }
-    if (in_3d()) flatten_listener();
+    if (in_3d()) flatten_listener(&ref<addr>(kListener));
     ref<uint32_t>(kLibraryRuns) = 1;
     return 0;
 }
@@ -263,7 +279,7 @@ void set_in_3d(uint32_t on) {                              // every buffer that 
     if (!runs() || !ref<addr>(kDirectSound) || in_3d() == on) return;
     in_3d() = on;
     if (!on) drop(ref<addr>(kListener));
-    else if ((ref<addr>(kListener) = find_listener())) flatten_listener();
+    else if ((ref<addr>(kListener) = find_listener())) flatten_listener(&ref<addr>(kListener));
     for (uint32_t i = 0; i < kSlotCount; ++i) {
         Slot& s = slots()[i];
         if (!s.buffer || !s.state) continue;
@@ -299,7 +315,7 @@ uint8_t new_tone(const Tone* t, uint8_t priority) {
     if (t) {
         const Sample* const s = sample_of(*t);
         if (!s || s->file == 0xffff) return kNoTone;
-        file_info(*s, t->bank);
+        file_info(s->file, t->bank);
     }
     const InUse use;
     uint32_t& next = ref<uint32_t>(kNextTone);
@@ -365,11 +381,12 @@ void stop_slots_of(const Tone* t) {
     for (uint32_t i = 0; i < kSlotCount; ++i) if (slots()[i].state && slots()[i].tone.get() == t) stop_tone(slots()[i].tone_number);
 }
 uint8_t state_of_tone(uint8_t number) { const Slot* const s = slot_of(number); return s ? s->state : uint8_t(Slot::Playing); }
-void set_volume(uint8_t number, float volume) {
+uint32_t set_volume(uint8_t number, float volume) {
     static const float kUnit = 0.00787401572f;             // 1 / 127
-    if (!runs()) return;
+    if (!runs()) return 0;
     const InUse use;
     if (const Slot* const s = slot_of(number)) call_object(s->buffer, SetVolume, decibels(float(s->tone->volume) * kUnit * volume));
+    return 0;
 }
 void set_pan(uint8_t number, float pan) {
     static const float kUnit = 0.00787401572f;
@@ -395,17 +412,18 @@ void set_pitch(uint8_t number, int16_t cents) {
     }
     if (s->buffer) call_object(s->buffer, SetFrequency, f);
 }
-void set_place(uint8_t number, const Place* p) {
-    if (!runs() || !in_3d()) return;
+uint32_t set_place(uint8_t number, const Place* p) {
+    if (!runs() || !in_3d()) return 0;
     const InUse use;
     const Slot* const s = slot_of(number);
     if (s && s->buffer_3d) call_object(s->buffer_3d, SetPlace, p->x, p->y, p->z, kDeferred);
+    return 0;
 }
 void place_listener(const Place* where, const Place* front, const Place* top) {
     if (!runs()) return;
     const addr listener = ref<addr>(kListener);
-    call_object(listener, SetListenerPlace, where->x, where->y, where->z, kDeferred);
-    call_object(listener, SetTurn, front->x * -1.0f, front->y * -1.0f, front->z * -1.0f, top->x, top->y, top->z, kDeferred);
+    if (where) call_object(listener, SetListenerPlace, where->x, where->y, where->z, kDeferred);
+    if (front && top) call_object(listener, SetTurn, front->x * -1.0f, front->y * -1.0f, front->z * -1.0f, top->x, top->y, top->z, kDeferred);
     call_object(listener, Commit);
 }
 } // namespace xmn::sounds

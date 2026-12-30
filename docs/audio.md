@@ -50,9 +50,10 @@ sequence-checked cells (`seqcell.h`).
 - **Headphones** (off by default): spherical-head model with time difference and head shadow. The game itself asks for no
   virtualization, so this differs from the original.
 - **Groups**: effects, music, speech and films have their own volume, on top of the game's own sliders. Streams are told apart by
-  the code that creates the buffer and by the channel count: stereo is music, mono is speech. In the supplied files all 189 stereo
-  streams are outside the speech banks (`v*.zss`), whose 2684 entries are all mono. One mono ambience, in `iceslide.zss`, counts as
-  speech.
+  the code that creates the buffer and by the channel count: stereo is music, mono is speech. The stream library in `src/sounds`
+  says so itself (`win32::MakingStreamBuffers`); the original's (`XMN_PORT=original`) is known by its addresses. In the supplied
+  files all 189 stereo streams are outside the speech banks (`v*.zss`), whose 2684 entries are all mono. One mono ambience, in
+  `iceslide.zss`, counts as speech.
 - **Devices**: SDL follows the system default. A chosen device that disappears is replaced by the default one, and used again when it
   comes back.
 - `Mixer::statistics()` reports driver, underruns (late callbacks, an estimate), clipped samples and load.
@@ -61,6 +62,8 @@ sequence-checked cells (`seqcell.h`).
 
 `tests/audio`: `test_audio` uses synthetic waves and a manual clock (pitch, loops, cursors, distance, cone and Doppler formulas,
 speakers, notifications, allocations, threads). `test_dsound` makes the COM calls of the game through 32-bit code without a device.
+
+`tests/sounds`: the game's sound library (`src/sounds`) on made-up banks, tracks and stream files, with our DirectSound.
 
 With the real game (offline output, no window), the recorded output was compared with the decoded files:
 

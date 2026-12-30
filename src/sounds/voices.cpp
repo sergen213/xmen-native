@@ -8,7 +8,6 @@ namespace xmn::sounds {
 using namespace original;
 namespace {
 constexpr uint32_t kVoicesInAll = 256, kMostHeard = 100;
-constexpr uint32_t kIsTone = 1, kIsSequence = 2;
 constexpr float kLeastRatio = 0.00999999978f, kMostRatio = 3.95000005f, kCentsPerLog = 3986.31372f; // of frequencies
 Ears& ears_at(uint32_t n) { return guest::ptr<Ears>(kEars)[uint8_t(n)]; }
 Ears* ears_of(Link* l) { return reinterpret_cast<Ears*>(reinterpret_cast<uint8_t*>(l) - offsetof(Ears, link)); }
@@ -135,16 +134,15 @@ void apply(const Voice& v, int16_t wanted_steps) {
     constexpr int16_t kMost = 4800;                        // four octaves
     const int16_t steps = wanted_steps >= kMost ? kMost : wanted_steps <= -kMost ? int16_t(-kMost) : wanted_steps;
     const float volume = v.own_volume * v.volume * v.loudness;
+    if (is_in_3d()) return move_sound(v.handle, &v.place, steps, volume);
     const auto number = uint8_t(v.handle >> 2);
     if ((v.handle & 3) == kIsTone) {
-        if (is_in_3d()) set_place(number, reinterpret_cast<const Place*>(&v.place));
-        else set_pan(number, v.pan);
+        set_pan(number, v.pan);
         set_volume(number, volume);
         set_pitch(number, steps);
         return;
     }
-    if (is_in_3d()) set_sequence_place(number, volume, &v.place);
-    else set_sequence_pan(number, volume, v.pan, v.front_pan);
+    set_sequence_pan(number, volume, v.pan, v.front_pan);
     set_sequence_steps(number, steps);
     set_sequence_speed(number, 1);
 }

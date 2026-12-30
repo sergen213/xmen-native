@@ -29,7 +29,7 @@ inline constexpr auto c_free = plain<void(addr)>(0x775a9e);
 inline constexpr addr kMasterBus = 0x4a923d8, kMasterBusData = 0x85d368, kBusesAreConnected = 0x4aaf53c;
 // ---- banks
 inline constexpr addr kBanks = 0x4a9b968, kCounts = 0x4aaf58c, kFileInfo = 0x4abf9a0, kToneShape = 0x85d6dc;
-inline constexpr auto prepare_bank = port::OriginalAt<uint32_t(uint16_t* number, uint32_t with_samples, void* tables), port::At::Eax, port::At::Eax, port::At::Ecx, port::At::Stack>{0x47e320}; // belongs to src/menus, like the decoders
+inline constexpr auto prepare_bank = port::OriginalAt<uint32_t(uint16_t* number, uint32_t with_samples, void* tables), port::At::Eax, port::At::Eax, port::At::Ecx, port::At::Stack>{0x47e320}; // zge::add_bank
 inline constexpr auto shrink_block = plain<void(void*, uint32_t bytes)>(0x462480);
 // ---- channels: what DirectSound plays from memory
 inline constexpr addr kSlotOfTone = 0x4a92428, kSlots = 0x4a92638, kCached = 0x4a92968, kLibraryRuns = 0x4aaf550, kInUse = 0x4aaf554, kNextSlot = 0x4aaf558, kNextTone = 0x4aaf55c;
@@ -41,10 +41,15 @@ inline int32_t create_direct_sound(addr device, addr* object, addr outer) {
 }
 // ---- sequences
 inline constexpr addr kSequences = 0x4a96580, kNotes = 0x4a93d70, kNextNote = 0x4a93d6c, kNoNotes = 0x4a93d68, kSequenceCount = 0x4a96570, kNextSequence = 0x4a96574, kSequencesStarted = 0x4aaf570, kSequencesInUse = 0x4aaf574;
+// What handles each command of a track: the reading of a command writes one of these places into it.
+inline constexpr addr kPlayNote = 0x47c230, kSetValue = 0x47c4a0, kMark = 0x47c660, kSetRegister = 0x47c6b0, kJump = 0x47c6d0, kSetContinue = 0x47c6f0, kWaitMore = 0x47c710, kSkipSome = 0x47c730,
+                      kSkipByChance = 0x47c7c0, kLimitCount = 0x47c860, kSetRange = 0x47c950, kSetSide = 0x47c970, kRepeat = 0x47c9a0, kPlayCue = 0x47c9d0, kStopNotes = 0x47ca60, kSetPriority = 0x47ca90;
 // ---- streams
 inline constexpr addr kStreams = 0x4a9a580, kStreamFiles = 0x4a9ad48, kStreamQueue = 0x4a9aa48, kNextStream = 0x4a9b960, kNextFile = 0x4a9aa44, kNextInQueue = 0x4a9aa40, kLock = 0x4a9b948;
 inline constexpr addr kStreamsRun = 0x4aaf57c, kStreamCounter = 0x4aaf580, kRestarts = 0x4aaf588, kThread = 0x4ab12dc, kThreadNumber = 0x4ab12e0, kFillStreams = 0x47cd60;
-inline constexpr auto decode = port::OriginalAt<uint32_t(void* file, void* to, uint32_t bytes), port::At::Eax, port::At::Esi, port::At::Ecx, port::At::Stack>{0x47d9f0}; // belongs to src/menus; how many bytes it made
+inline constexpr auto decode = port::OriginalAt<uint32_t(void* file, void* to, uint32_t bytes), port::At::Eax, port::At::Esi, port::At::Ecx, port::At::Stack>{0x47d9f0}; // zge::read_stream; how many bytes it made
+// The sound thread reaches its work through the program's address, so that check mode compares it there, too.
+inline constexpr auto fill_streams_in_place = plain<void()>(0x47cd80);
 // ---- voices of cues
 inline constexpr addr kEars = 0x4a4c0a0, kActiveEars = 0x85d03c, kEarsCount = 0x4aaf4ec, kDoppler = 0x85d044, kVoices = 0x4a4c2a0, kPlaying = 0x85d058, kFreeVoices = 0x85d060, kVoicesRun = 0x4aaf4e4, kVoiceCount = 0x4aaf4e8;
 inline constexpr addr kSoundingVoices = 0x4aaf4f0, kVoiceClock = 0x4aaf4f4, kLogarithms = 0x85d068;
