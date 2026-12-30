@@ -57,7 +57,9 @@ Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of sc
 | `goto X Y Z`, `goto NAME`, `goto objective` | walks or flies there; `objective` is the game's radar mark |
 | `jump X Y Z` | jumps there; `run N` runs N steps first |
 | `hop X Y Z` | Nightcrawler: goes to a place at any height by teleports, jumps and on foot |
-| `survey` | Nightcrawler: logs the places that he can teleport to from here |
+| `survey` | Nightcrawler: logs the places that he can teleport to from here, each with the `yaw` and `pitch` that show it |
+| `lure` | Nightcrawler: wakes seeker drones and lets them blow up beside the Sentinel |
+| `blast NAME` | Nightcrawler: lets them blow up beside an object, until it is destroyed; `within M` is how far from it he waits for them |
 | `teleport X Y Z` | Nightcrawler: turns the camera until the game offers a target within `within` metres of the place |
 | `look X Y Z` | turns the camera |
 | `use NAME` | goes to a button and presses it |
@@ -75,6 +77,9 @@ Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of sc
 | `steps N` | the most that the order may take (1800, a minute); after that the run fails |
 | `with XXY` | buttons of the attack, `.` is a pause |
 | `leap M`, `hunt M` | Nightcrawler: teleports to enemies up to M metres away; hops after those up to M metres away |
+| `yaw N`, `pitch N` | Nightcrawler `teleport`: where to look beside the place, in hundredths of a radian; `survey` and every teleport log them |
+| `air N` | Nightcrawler `teleport`: N steps of run-up towards the place, a jump, and the teleport in the air |
+| `fuse N` | Nightcrawler `lure`, `blast`: he leaves a drone that has stood still for N steps (25) |
 | `guard P` | Wolverine: blocks below P percent of health (70) |
 | `fighting` | deals with enemies on the way |
 | `until C` | `won`, `step N`, `active NAME`, `complete NAME`, `dead NAME`, `alive NAME`, `state S`, `health N`, `enemies N`. Several may be given; the first one ends the order |

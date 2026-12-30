@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 #include <map>
+#include <numeric>
 
 namespace xmn::app::autopilot {
 namespace {
@@ -51,9 +52,12 @@ private:
     void own_order() override {
         if (order.verb == "heal") hide();
         else if (order.verb == "survey") {
-            auto places = survey(36);
-            std::ranges::sort(places, {}, &Vec::y);
-            for (const Vec v : places) log(std::format("a teleport goes to {}, {:.1f} m away", text_of(v), length(v - w.player.position)));
+            std::vector<std::string> views;
+            const auto places = survey(36, &views);
+            std::vector<size_t> order_of(places.size());
+            std::ranges::iota(order_of, size_t{0});
+            std::ranges::sort(order_of, {}, [&](size_t i) { return places[i].y; });
+            for (const size_t i : order_of) log(std::format("a teleport goes to {}, {:.1f} m away; aim {}", text_of(places[i]), length(places[i] - w.player.position), views[i]));
         }
         else if (order.verb == "explore") explore(order.given_place());
         else if (order.verb == "lure" || order.verb == "blast") lure();
@@ -74,8 +78,8 @@ private:
             if (w.player.health < best - 1) { log("somebody broke the healing off"); break; }
         }
     }
-    // Looks around: the places that the game offers for a teleport from here.
-    std::vector<Vec> survey(int directions) {
+    // Looks around: the places that the game offers for a teleport from here. "seen": the view in which each was offered first.
+    std::vector<Vec> survey(int directions, std::vector<std::string>* views = nullptr) {
         plan = "looking for places to teleport to";
         std::vector<Vec> seen;
         for (const float pitch : {0.9f, 0.6f, 0.35f, 0.1f, -0.15f, -0.4f, -0.7f}) for (int i = 0; i < directions; ++i) {
@@ -83,7 +87,10 @@ private:
             for (int patience = 0; patience < 40; ++patience) {
                 const bool there = look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
                 step();
-                if (w.can_teleport && std::ranges::none_of(seen, [&](Vec v) { return length(v - w.teleport_to) < 1.5f; })) seen.push_back(w.teleport_to);
+                if (w.can_teleport && std::ranges::none_of(seen, [&](Vec v) { return length(v - w.teleport_to) < 1.5f; })) {
+                    seen.push_back(w.teleport_to);
+                    if (views) views->push_back(offset(w.teleport_to));
+                }
                 if (there) break;
             }
         }
@@ -249,9 +256,9 @@ private:
             bool armed = false, stopped = false, set = false;
             for (const Thing& t : w.things) {
                 if (!t.is("xmenMobile") || t.dead || t.health <= 0) continue;
-                Drone& d = drones.try_emplace(t.address, Drone{t.position}).first->second;
+                Drone& d = drones.try_emplace(t.serial, Drone{t.position}).first->second;
                 const float moved = length(t.position - d.place), distance = length(t.position - here);
-                if (moved > 5) d = {t.position};  // another one in the same place of the memory
+                if (moved > 5) d = {t.position};  // set back to its start: it sleeps again
                 d.moving = moved > 0.03f ? d.moving + 1 : 0;
                 d.still = moved > 0.03f ? 0 : d.still + 1;
                 d.awake |= d.moving > 10;
@@ -274,8 +281,9 @@ private:
                 if (rest > 240) { healing = false; rest = 0; }
             }
             else if (sentinel && here.y < sentinel->position.y - 3 && flat_distance(here, sentinel->position) < 4) { plan = "waiting on the Sentinel"; tries = 0; escape = 0; }
+            // No drone is on its way to the object: he wakes one.
+            else if (asleep && (!chaser || (object && length(chaser->position - here) > 30))) { escape = 0; seek(asleep->position); }
             else if (object && std::abs(here.y - object->position.y) < 4 && flat_distance(here, object->position) < order.within) { plan = "waiting beside " + order.target; escape = 0; }
-            else if (!chaser && asleep) { escape = 0; seek(asleep->position); }
             else if (object) { plan = "going to " + order.target; seek(object->position); }
             else if (sentinel) {
                 plan = "going to the Sentinel";

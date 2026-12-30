@@ -44,7 +44,7 @@ missions='
 22-ChaseAB  continue       next-mission-healing     Chase.ChaseBB
 23-ChaseBB  continue       next-mission-rest-left   MMold.MMoldWOA
 24-MMoldWOA continue-left  next-mission             MMold.MMoldNCA
-25-MMoldNCA continue       next-mission             MMold.MMoldIMA
+25-MMoldNCA continue       next-mission-all-round   MMold.MMoldIMA
 26-MMoldIMA continue       next-mission             MMold.MMoldNCB
 27-MMoldNCB continue       next-mission             MMold.MMoldWOB
 28-MMoldWOB continue       credits                  -
