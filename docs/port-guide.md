@@ -40,6 +40,22 @@ function directly and the entry disappears.
    (`changed=` in `XMN_PORT_REPORT`); mostly garbage, but look at what callers read after the call.
 5. **Prove** it (below), commit, take the next group.
 
+## Live: the original under x64dbg
+
+Reading does not tell who writes a word, which of two paths runs, or what a pointer leads to. The debugger does, in a minute. In the shell of the bash tool:
+
+```sh
+. scripts/port/live.sh; xmen_level NAME Statue.StatueB "what I want to find out"    # sets ID; stopped before the level loads
+mcp-x64dbg execute_command $ID "bphws 41c230, x"; mcp-x64dbg go $ID                     # the level plays about 40 s later
+mcp-x64dbg terminate_session $ID "what came out"                                        # always, also after a failure
+```
+
+- The program feeds its developer command line from an empty buffer; the function writes `-noMovies -Level=...` there (0x4496c7).
+- Rewritten functions carry our names (`tools/x64dbg_names.py`, by the lead after each merge). A call that shows only `xmen.4B84F0` is not rewritten yet.
+- Good for: who writes a variable (`bphws ADDRESS, w, 4`), order of calls, arguments, which virtual function is behind a slot, what a caller reads from a
+  register afterwards, code that no recorded mission enters.
+- No proof: it runs in real time, not in lockstep, and perhaps with Wine's C library, so numbers differ from the recordings. Bits are compared by `check` only.
+
 ## Rules that save time
 
 - **Objects** keep the layout of the original until no original code uses them. One header per class; `static_assert` its size and the offsets

@@ -3,8 +3,8 @@
 Native Linux x86-64 host for the user's own copy of *X-Men: The Official Game* (PC, 2006, Z-Axis; PC port by Beenox). No Wine
 or Proton at run time, no game files in the repository. `goal.md` is the specification.
 
-**Order of work, changed by the user on 25 December 2026:** the rewrite of the game as native source code (`goal.md` section 0) comes first, with at
-most three agents at a time. Packaging and missions 25 to 28 wait. Until no original code runs any more, every document says plainly that the original
+**Order of work, changed by the user on 30 December 2026:** the rewrite of the game as native source code (`goal.md` section 0) and missions 25 to 28,
+with at most five agents at a time. Packaging waits. Until no original code runs any more, every document says plainly that the original
 program still runs. [docs/port-guide.md](docs/port-guide.md) is the working method, [docs/port-status.md](docs/port-status.md) the count. Changes of
 direction come from the user through the lead, not from other sessions.
 
@@ -85,6 +85,8 @@ cannot, for example an invariant or the address of original behaviour. Documents
   `Xmen.exe.idx` is the function list. The files are large: search first, then read ranges.
 - zword (eval namespace `zword`, or `mcp-zword` in bash) with `path: xmen/Xmen.exe`, and `dsm`, for instruction bytes, cross
   references and strings. Trust bytes over pseudocode.
+- x64dbg (`mcp-x64dbg`, skill `debug-windows-exe-with-x64dbg`) runs the original live under Wine, several sessions at once, with our names of all rewritten
+  functions; findings are shared between agents. How to get into a level: "Live" in docs/port-guide.md.
 - `.local/game/X-Men/assets/**/*.xml` and `shaders/*.txt` are plain text and name most engine concepts. `.local/strings.txt`
   holds the strings of the executable.
 - Sibling projects in `../*` (read-only) solve many of the same problems.
