@@ -22,9 +22,6 @@ using Id = BroadPhase::Id;
 using Pair = BroadPhase::Pair;
 
 constexpr addr kMake = 0x75b680, kGrow = 0x6d2430;         // the factory that the world calls; hkArrayUtil, one more entry
-struct HavokBox { float least[4], most[4]; };
-struct Array { addr items; int32_t count; uint32_t room; };
-struct HavokPair { addr first, second; };
 // hkReferencedObject: whoever releases the last use calls slot 0. The arrays are those of hk3AxisSweep: nodes of 16 bytes, ends of 4 on x, y, z.
 struct Object {
     addr table;
@@ -46,12 +43,16 @@ struct Areas {
     std::vector<Id> ids;
     std::vector<Box> boxes;
     std::vector<Pair> begin, end;
+    std::vector<HandlePair> began, ended;                  // of a call through the table
     explicit Areas(const BoxGrid& grid) : phase(grid) {}
 
     void keep(Id id, addr handle) {
         if (handles.size() <= id) handles.resize(id + 1);
         handles[id] = handle;
         ref<uint32_t>(handle) = phase.place_of(id);
+    }
+    void name(const std::vector<Pair>& pairs, std::vector<HandlePair>& out) const {
+        for (const Pair& p : pairs) out.push_back({handles[p.first], handles[p.second]});
     }
 };
 std::unordered_map<addr, std::unique_ptr<Areas>> g_areas;  // by our object
@@ -71,17 +72,13 @@ Id id_of(const Areas& a, addr handle) {
     if (id == BroadPhase::kNone || a.handles[id] != handle) give_up("asked about a box that it does not have");
     return id;
 }
-Box box(addr at) {
-    const HavokBox& b = ref<HavokBox>(at);
-    return {{b.least[0], b.least[1], b.least[2]}, {b.most[0], b.most[1], b.most[2]}};
-}
-void append(addr list, addr first, addr second) {
+void append(addr list, HandlePair pair) {
     Array& a = ref<Array>(list);
-    if (uint32_t(a.count) == (a.room & 0x3fffffff)) guest::call(kGrow, {list, sizeof(HavokPair)});
-    ref<HavokPair>(a.items + sizeof(HavokPair) * uint32_t(a.count++)) = {first, second};
+    if (uint32_t(a.count) == (a.room & 0x3fffffff)) guest::call(kGrow, {list, sizeof(HandlePair)});
+    ref<HandlePair>(a.items + sizeof(HandlePair) * uint32_t(a.count++)) = pair;
 }
-void append(const Areas& a, addr list, const std::vector<Pair>& pairs) {
-    for (const Pair& p : pairs) append(list, a.handles[p.first], a.handles[p.second]);
+void append(addr list, const std::vector<HandlePair>& pairs) {
+    for (const HandlePair& p : pairs) append(list, p);
 }
 
 // An array of Havok's that must hold this many: at least twice as many as before when it must move.
@@ -110,22 +107,16 @@ void destroy(guest::Call& c) {                             // slot 0: the deleti
 }
 void add_one(guest::Call& c) {                             // (handle, box, begin)
     Areas& a = of(c.r.ecx);
-    Object& memory = ref<Object>(c.r.ecx);
-    if (uint32_t(memory.nodes.count) == (memory.nodes.room & ~kForeign)) guest::call(kGrow, {guest::to_guest(&memory.nodes), kNodeBytes});
-    ++memory.nodes.count;
-    for (Array& ends : memory.ends) take(ends, ends.count + 2, kEndBytes);
-    const addr handle = c.args[0];
-    a.begin.clear();
-    const Id id = a.phase.add(box(c.args[1]), a.begin);
-    a.keep(id, handle);
-    append(a, c.args[2], a.begin);
+    a.began.clear();
+    add_box(c.r.ecx, c.args[0], box_at(c.args[1]), a.began);
+    append(c.args[2], a.began);
 }
 void add_many(guest::Call& c) {                            // (handles, boxes, begin)
     Areas& a = of(c.r.ecx);
     const Array handles = ref<Array>(c.args[0]), boxes = ref<Array>(c.args[1]);
     if (boxes.count <= 0) return;
     a.boxes.clear(), a.begin.clear();
-    for (int32_t i = 0; i < handles.count; ++i) a.boxes.push_back(box(boxes.items + sizeof(HavokBox) * uint32_t(i)));
+    for (int32_t i = 0; i < handles.count; ++i) a.boxes.push_back(box_at(boxes.items + sizeof(HavokBox) * uint32_t(i)));
     Object& memory = ref<Object>(c.r.ecx);
     const auto more = int32_t(a.boxes.size());
     take(memory.nodes, memory.nodes.count + more, kNodeBytes);
@@ -133,17 +124,15 @@ void add_many(guest::Call& c) {                            // (handles, boxes, b
     a.ids.resize(a.boxes.size());
     a.phase.add(a.boxes, a.ids, a.begin);
     for (uint32_t i = 0; i < a.ids.size(); ++i) a.keep(a.ids[i], ref<addr>(handles.items + 4 * i));
-    append(a, c.args[2], a.begin);
+    a.began.clear();
+    a.name(a.begin, a.began);
+    append(c.args[2], a.began);
 }
 void remove_one(guest::Call& c) {                          // (handle, end)
     Areas& a = of(c.r.ecx);
-    const Id id = id_of(a, c.args[0]);
-    const Id last = a.phase.at_place(a.phase.count());     // takes its place
-    a.end.clear();
-    a.phase.remove(id, a.end);
-    shrink(ref<Object>(c.r.ecx), 1);
-    if (last != id) ref<uint32_t>(a.handles[last]) = a.phase.place_of(last);
-    append(a, c.args[1], a.end);
+    a.ended.clear();
+    remove_box(c.r.ecx, c.args[0], a.ended);
+    append(c.args[1], a.ended);
 }
 void remove_many(guest::Call& c) {                         // (handles, end)
     Areas& a = of(c.r.ecx);
@@ -152,7 +141,9 @@ void remove_many(guest::Call& c) {                         // (handles, end)
     for (int32_t i = 0; i < handles.count; ++i) a.ids.push_back(id_of(a, ref<addr>(handles.items + 4 * uint32_t(i))));
     a.phase.remove(a.ids, a.end);
     shrink(ref<Object>(c.r.ecx), int32_t(a.ids.size()));
-    append(a, c.args[1], a.end);
+    a.ended.clear();
+    a.name(a.end, a.ended);
+    append(c.args[1], a.ended);
     for (const Id id : a.ids) ref<uint32_t>(a.handles[id]) = 0;
     for (uint32_t place = 1; place <= a.phase.count(); ++place) ref<uint32_t>(a.handles[a.phase.at_place(place)]) = place;
 }
@@ -163,23 +154,25 @@ void move(guest::Call& c) {                                // (handles, boxes, c
     a.ids.clear(), a.boxes.clear(), a.begin.clear(), a.end.clear();
     for (int32_t i = 0; i < count; ++i) {
         a.ids.push_back(id_of(a, ref<addr>(handles + 4 * uint32_t(i))));
-        a.boxes.push_back(box(boxes + sizeof(HavokBox) * uint32_t(i)));
+        a.boxes.push_back(box_at(boxes + sizeof(HavokBox) * uint32_t(i)));
     }
     a.phase.move(a.ids, a.boxes, a.begin, a.end);
-    append(a, c.args[3], a.begin);
-    append(a, c.args[4], a.end);
+    a.began.clear(), a.ended.clear();
+    a.name(a.begin, a.began), a.name(a.end, a.ended);
+    append(c.args[3], a.began);
+    append(c.args[4], a.ended);
 }
 void what_touches(guest::Call& c) {                        // (box, pairs whose first stays empty)
     Areas& a = of(c.r.ecx);
     a.ids.clear();
-    a.phase.overlaps(box(c.args[0]), a.ids);
-    for (const Id id : a.ids) append(c.args[1], 0, a.handles[id]);
+    a.phase.overlaps(box_at(c.args[0]), a.ids);
+    for (const Id id : a.ids) append(c.args[1], HandlePair{0, a.handles[id]});
 }
 void ask_again(guest::Call& c) {                           // (handle, pairs)
     Areas& a = of(c.r.ecx);
-    a.begin.clear();
-    a.phase.overlaps(id_of(a, c.args[0]), a.begin);
-    append(a, c.args[1], a.begin);
+    a.began.clear();
+    overlaps_of(c.r.ecx, c.args[0], a.began);
+    append(c.args[1], a.began);
 }
 // The walks ask an hkBroadPhaseCastCollector about each box: slot 1 (handle, number of the ray) answers how far the way still matters.
 BroadPhase::Met ask(const Areas& a, addr collector) {
@@ -232,4 +225,38 @@ constexpr port::Binding kTable[] = {{"xmen", kMake, "havok::make_areas", &make, 
 } // namespace
 
 std::span<const port::Binding> area_bindings() { return kTable; }
+
+void add_box(addr object, addr handle, const Box& box, std::vector<HandlePair>& begin) {
+    Areas& a = of(object);
+    Object& memory = ref<Object>(object);
+    if (uint32_t(memory.nodes.count) == (memory.nodes.room & ~kForeign)) guest::call(kGrow, {guest::to_guest(&memory.nodes), kNodeBytes});
+    ++memory.nodes.count;
+    for (Array& ends : memory.ends) take(ends, ends.count + 2, kEndBytes);
+    a.begin.clear();
+    const Id id = a.phase.add(box, a.begin);
+    a.keep(id, handle);
+    a.name(a.begin, begin);
+}
+void remove_box(addr object, addr handle, std::vector<HandlePair>& end) {
+    Areas& a = of(object);
+    const Id id = id_of(a, handle);
+    const Id last = a.phase.at_place(a.phase.count());     // takes its place
+    a.end.clear();
+    a.phase.remove(id, a.end);
+    shrink(ref<Object>(object), 1);
+    if (last != id) ref<uint32_t>(a.handles[last]) = a.phase.place_of(last);
+    a.name(a.end, end);
+}
+void move_box(addr object, addr handle, const Box& box, std::vector<HandlePair>& begin, std::vector<HandlePair>& end) {
+    Areas& a = of(object);
+    a.ids.assign(1, id_of(a, handle)), a.boxes.assign(1, box), a.begin.clear(), a.end.clear();
+    a.phase.move(a.ids, a.boxes, a.begin, a.end);
+    a.name(a.begin, begin), a.name(a.end, end);
+}
+void overlaps_of(addr object, addr handle, std::vector<HandlePair>& pairs) {
+    Areas& a = of(object);
+    a.begin.clear();
+    a.phase.overlaps(id_of(a, handle), a.begin);
+    a.name(a.begin, pairs);
+}
 } // namespace xmn::havok

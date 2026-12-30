@@ -21,18 +21,13 @@ using physics::BroadPhase, physics::Box, physics::BoxGrid, physics::Vec3;
 using Id = BroadPhase::Id;
 using Pair = BroadPhase::Pair;
 
-struct HavokBox { float least[4], most[4]; };
-struct HavokPair { addr first, second; };
-struct Array { addr data; int32_t size; uint32_t capacity; };
 constexpr addr kNoHandle = 0;                              // the first of a pair that a question for a box gives
-constexpr uint32_t kPhantomKind = 2;                       // a body is 1
 uint32_t kind_of(addr handle) { return ref<uint8_t>(handle + 4); }
 addr collidable(addr handle) { return handle + uint32_t(int32_t(ref<int8_t>(handle + 5))); }
-Box box(const HavokBox& b) { return {{b.least[0], b.least[1], b.least[2]}, {b.most[0], b.most[1], b.most[2]}}; }
-std::vector<HavokPair> pairs_since(addr array, int32_t from) {
+std::vector<HandlePair> pairs_since(addr array, int32_t from) {
     const Array& a = ref<Array>(array);
-    std::vector<HavokPair> out;
-    for (int32_t i = from; i < a.size; ++i) out.push_back(ref<HavokPair>(a.data + 8 * uint32_t(i)));
+    std::vector<HandlePair> out;
+    for (int32_t i = from; i < a.count; ++i) out.push_back(ref<HandlePair>(a.items + 8 * uint32_t(i)));
     return out;
 }
 
@@ -80,8 +75,8 @@ struct Beside {                                            // ours beside one br
         handle_of[id] = handle;
         g_most_boxes = std::max<uint64_t>(g_most_boxes, id_of.size());
     }
-    std::vector<HavokPair> handles(const std::vector<Pair>& pairs) const {
-        std::vector<HavokPair> out;
+    std::vector<HandlePair> handles(const std::vector<Pair>& pairs) const {
+        std::vector<HandlePair> out;
         for (const Pair& p : pairs) out.push_back({handle_of[p.first], handle_of[p.second]});
         return out;
     }
@@ -121,12 +116,12 @@ void compare_cell(addr havok, const Beside& b, addr handle) {
 }
 
 // ---- pairs
-void compare_pairs(Call call, const std::vector<HavokPair>& theirs, const std::vector<HavokPair>& ours, bool& same_set, bool& same_order) {
+void compare_pairs(Call call, const std::vector<HandlePair>& theirs, const std::vector<HandlePair>& ours, bool& same_set, bool& same_order) {
     g_tally[call].pairs += theirs.size();
-    if (std::ranges::equal(theirs, ours, [](const HavokPair& a, const HavokPair& b) { return a.first == b.first && a.second == b.second; })) return;
-    const auto sorted = [](const std::vector<HavokPair>& v) {
+    if (std::ranges::equal(theirs, ours, [](const HandlePair& a, const HandlePair& b) { return a.first == b.first && a.second == b.second; })) return;
+    const auto sorted = [](const std::vector<HandlePair>& v) {
         std::vector<std::pair<addr, addr>> s;
-        for (const HavokPair& p : v) s.emplace_back(std::min(p.first, p.second), std::max(p.first, p.second));
+        for (const HandlePair& p : v) s.emplace_back(std::min(p.first, p.second), std::max(p.first, p.second));
         std::ranges::sort(s);
         return s;
     };
@@ -194,8 +189,8 @@ void cancel(std::vector<Pair>& begin, std::vector<Pair>& end) {
         if (!gone[i]) begin[kept++] = begin[i];
     begin.resize(kept);
 }
-void tell(Beside& b, const std::vector<HavokPair>& pairs, Change change) {
-    for (const HavokPair& p : pairs) {
+void tell(Beside& b, const std::vector<HandlePair>& pairs, Change change) {
+    for (const HandlePair& p : pairs) {
         if (kind_of(p.first) == kPhantomKind) b.events.push_back({p.first, p.second, change});
         if (kind_of(p.second) == kPhantomKind) b.events.push_back({p.second, p.first, change});
     }
@@ -319,9 +314,9 @@ void destroyed(guest::Call& c) {
 }
 void add_one(guest::Call& c) {                             // addObject(handle, box, pairs)
     const addr havok = c.r.ecx, handle = c.args[0], pairs = c.args[2];
-    const Box at = box(ref<HavokBox>(c.args[1]));
+    const Box at = box_at(c.args[1]);
     Beside* const b = beside(havok);
-    const int32_t before = ref<Array>(pairs).size;
+    const int32_t before = ref<Array>(pairs).count;
     timed(g_time[kAdd].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Pair> begin;
@@ -340,12 +335,12 @@ void add_many(guest::Call& c) {                            // addObjectBatch(han
     const Array list = ref<Array>(c.args[0]), boxes = ref<Array>(c.args[1]);
     std::vector<addr> handles;
     std::vector<Box> at;
-    for (int32_t i = 0; i < list.size && boxes.size > 0; ++i) {
-        handles.push_back(ref<addr>(list.data + 4 * uint32_t(i)));
-        at.push_back(box(ref<HavokBox>(boxes.data + 32 * uint32_t(i))));
+    for (int32_t i = 0; i < list.count && boxes.count > 0; ++i) {
+        handles.push_back(ref<addr>(list.items + 4 * uint32_t(i)));
+        at.push_back(box_at(boxes.items + 32 * uint32_t(i)));
     }
     Beside* const b = beside(havok);
-    const int32_t before = ref<Array>(pairs).size;
+    const int32_t before = ref<Array>(pairs).count;
     timed(g_time[kAddMany].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Pair> begin;
@@ -366,7 +361,7 @@ void forget(Beside& b, addr handle) {
 void remove_one(guest::Call& c) {                          // removeObject(handle, pairs)
     const addr havok = c.r.ecx, handle = c.args[0], pairs = c.args[1];
     Beside* const b = beside(havok);
-    const int32_t before = ref<Array>(pairs).size;
+    const int32_t before = ref<Array>(pairs).count;
     timed(g_time[kRemove].havok, [&] { port::run_original(c); });
     if (!b) return;
     const Id id = b->id(handle);
@@ -384,9 +379,9 @@ void remove_many(guest::Call& c) {                         // removeObjectBatch(
     const addr havok = c.r.ecx, pairs = c.args[1];
     const Array list = ref<Array>(c.args[0]);
     std::vector<addr> handles;
-    for (int32_t i = 0; i < list.size; ++i) handles.push_back(ref<addr>(list.data + 4 * uint32_t(i)));
+    for (int32_t i = 0; i < list.count; ++i) handles.push_back(ref<addr>(list.items + 4 * uint32_t(i)));
     Beside* const b = beside(havok);
-    const int32_t before = ref<Array>(pairs).size;
+    const int32_t before = ref<Array>(pairs).count;
     timed(g_time[kRemoveMany].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Id> ids;
@@ -409,10 +404,10 @@ void move(guest::Call& c) {                                // updateAabbs(handle
     std::vector<Box> at;
     for (int32_t i = 0; i < count; ++i) {
         handles.push_back(ref<addr>(list + 4 * uint32_t(i)));
-        at.push_back(box(ref<HavokBox>(boxes + 32 * uint32_t(i))));
+        at.push_back(box_at(boxes + 32 * uint32_t(i)));
     }
     Beside* const b = beside(havok);
-    const int32_t begins = ref<Array>(begin_pairs).size, ends = ref<Array>(end_pairs).size;
+    const int32_t begins = ref<Array>(begin_pairs).count, ends = ref<Array>(end_pairs).count;
     timed(g_time[kMove].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Id> ids;
@@ -433,14 +428,14 @@ void move(guest::Call& c) {                                // updateAabbs(handle
 }
 void what_touches(guest::Call& c) {                        // querySingleAabb(box, pairs)
     const addr havok = c.r.ecx, pairs = c.args[1];
-    const Box at = box(ref<HavokBox>(c.args[0]));
+    const Box at = box_at(c.args[0]);
     Beside* const b = beside(havok);
-    const int32_t before = ref<Array>(pairs).size;
+    const int32_t before = ref<Array>(pairs).count;
     timed(g_time[kQuery].havok, [&] { port::run_original(c); });
     if (!b) return;
     std::vector<Id> found;
     timed(g_time[kQuery].ours, [&] { b->ours->overlaps(at, found); });
-    std::vector<HavokPair> ours;
+    std::vector<HandlePair> ours;
     for (const Id id : found) ours.push_back({kNoHandle, b->handle_of[id]});
     bool same_set = true, same_order = true;
     compare_pairs(kQuery, pairs_since(pairs, before), ours, same_set, same_order);
@@ -449,7 +444,7 @@ void what_touches(guest::Call& c) {                        // querySingleAabb(bo
 void ask_again(guest::Call& c) {                           // reQuerySingleObject(handle, pairs)
     const addr havok = c.r.ecx, handle = c.args[0], pairs = c.args[1];
     Beside* const b = beside(havok);
-    const int32_t before = ref<Array>(pairs).size;
+    const int32_t before = ref<Array>(pairs).count;
     timed(g_time[kAskAgain].havok, [&] { port::run_original(c); });
     if (!b) return;
     const Id id = b->id(handle);

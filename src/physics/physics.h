@@ -1,6 +1,7 @@
 #pragma once
 // The physics of the game: bodies, shapes, rays, casts and movement. The rest of the program knows only this header; behind it is Jolt Physics.
 // Lengths are metres, times seconds, angles radians, axes right-handed. No axis is up here: in the game y points down (docs/formats.md).
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -17,6 +18,11 @@ struct Place { Vec3 position; Quat turn; };
 // character, two things touch unless one of them avoids the part number of the other; so without numbers they never do.
 // all: a question for everything, so that only its Accept decides.
 struct Filter { uint8_t layer = 0; uint16_t group = 0; uint8_t part = 0, avoids = 0; bool all = false; };
+// The rule itself; row n of the table has a bit for every layer that layer n touches. `all` plays no part.
+inline bool touches(const std::array<uint32_t, 32>& table, const Filter& a, const Filter& b) {
+    if (a.group && a.group == b.group) return a.part != b.avoids && b.part != a.avoids;
+    return table[a.layer & 31] >> (b.layer & 31) & 1;
+}
 
 class Shape;                                               // shared and unchangeable
 using ShapeRef = std::shared_ptr<const Shape>;

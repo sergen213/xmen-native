@@ -2,9 +2,13 @@
 // Which boxes overlap, with the pairs that begin and end: a sweep and prune along the three axes on a grid of 16 bits, with the order of its answers
 // fixed by the calls alone. What it hands out and in which order: docs/physics.md, "The broad phase".
 #include "physics/physics.h"
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace xmn::physics {
@@ -68,4 +72,46 @@ private:
     std::vector<uint16_t> node_of_;                        // by id
     std::vector<Id> free_;
 };
+
+// A move can name a pair as beginning and as ending at once: it is then neither. A pair is the same two things in either order. Both lists are
+// thinned where they are, and how many are left in each is returned. The order of what is left is behaviour, for lists are built from it, and it
+// depends on how much there is: while one of the two is shorter than 32, each end takes away one beginning, and the last one takes its place. From
+// 32 on, the beginnings also lose all but the first of each pair and keep their order. What lies behind the new ends of the lists, and the `first`
+// of a beginning that is dropped from a long list, are left as the original leaves them.
+constexpr size_t kManyPairs = 32;
+template <class Pair> std::array<size_t, 2> drop_named_in_both(std::span<Pair> begin, std::span<Pair> end) {
+    size_t begins = begin.size(), ends = end.size();
+    if (std::min(begins, ends) < kManyPairs) {
+        for (size_t i = 0; i < ends;) {
+            const Pair gone = end[i];
+            size_t j = 0;
+            while (j < begins && !((begin[j].first == gone.first && begin[j].second == gone.second) || (begin[j].first == gone.second && begin[j].second == gone.first)))
+                ++j;
+            if (j == begins) { ++i; continue; }
+            begin[j] = begin[--begins];
+            end[i] = end[--ends];
+        }
+        return {begins, ends};
+    }
+    const auto key = [](const Pair& p) { return std::minmax(p.first, p.second); };
+    struct Seen { size_t first, times; };
+    std::map<std::pair<decltype(Pair::first), decltype(Pair::first)>, Seen> seen;
+    std::vector<bool> dropped(begins);
+    const auto drop = [&](size_t i) { dropped[i] = true, begin[i].first = {}; };
+    for (size_t i = 0; i < begins; ++i) {
+        const auto [at, fresh] = seen.try_emplace(key(begin[i]), Seen{i, 1});
+        if (!fresh) ++at->second.times, drop(i);
+    }
+    for (size_t i = 0; i < ends;) {
+        const auto at = seen.find(key(end[i]));
+        if (at == seen.end()) { ++i; continue; }
+        if (at->second.times > 1) --at->second.times;
+        else drop(at->second.first), seen.erase(at);
+        end[i] = end[--ends];
+    }
+    size_t kept = 0;
+    for (size_t i = 0; i < begins; ++i)
+        if (!dropped[i]) begin[kept++] = begin[i];
+    return {kept, ends};
+}
 } // namespace xmn::physics

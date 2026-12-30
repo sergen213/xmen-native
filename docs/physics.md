@@ -1,17 +1,18 @@
 # Physics
 
 Jolt Physics 5.6.0 takes the place of Havok (decision 4 in [architecture-decisions.md](architecture-decisions.md)). `src/physics/physics.h`
-is the only door to it. **State: unless asked otherwise, the game runs on the original Havok code. As a test, our own broad phase can take the place of
-Havok's, and Jolt can answer rays and shapes on their way.**
+is the only door to it. **State: areas (which boxes overlap, and the lists of phantoms) are ours; everything else is still the original Havok code. As a
+test, Jolt can answer rays and shapes on their way.**
 
-`src/havok` connects the two while original code is left: it keeps a second copy of Havok's world in Jolt and answers in Havok's format.
+`src/havok` connects the two while original code is left: it answers in Havok's format, and for Jolt it keeps a second copy of Havok's world.
 
 | `XMN_PHYSICS=` | |
 |---|---|
-| not set | Havok only; every recorded course stays as it is |
-| `areas` | Our broad phase (`src/physics/broad_phase.h`) takes the place of Havok's; everything else is Havok's. Recorded courses hold |
-| `jolt` | Our broad phase, and Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies, the lists of areas and joints stay with Havok |
-| `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for areas, contact events and sleep |
+| not set | `areas`; with `XMN_PORT=original` and `XMN_PORT=check` it is `havok` |
+| `areas` | Our broad phase (`src/physics/broad_phase.h`) and our lists of areas (`src/havok/phantoms.cpp`); everything else is Havok's. Recorded courses hold |
+| `havok` | Havok alone, as the original program has it; for comparisons |
+| `jolt` | As `areas`, and Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies and joints stay with Havok |
+| `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for contact events, sleep and the boxes of moving bodies |
 | `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. |
 | `boxes` | Havok answers, and our broad phase (`src/physics/broad_phase.h`) gets the same calls; `compare` does this too. See "The broad phase" below |
 
@@ -167,7 +168,7 @@ Some rays differ by more. The worst six of each probe are logged; what they show
   game then asks for contacts.
 
 ## Still to be done
-The nine missions above, areas, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along
+The nine missions above, constraints and ragdolls, falling bodies measured against the original, the rules by which a character slides along
 surfaces (0x711090, to be rewritten as code of the game), and the change of the game code to `physics.h`.
 
 ## What the game still asks of Havok, 27 December 2026
@@ -180,7 +181,7 @@ runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e
 | Shapes, convex points | 24 | own small objects; `src/physics` builds them already (`shapes.cpp` reads Havok's) |
 | Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
 | World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
-| Areas | 11 | broad phase done (below); own lists and the triggers that casts tell are left |
+| Areas | 11 | done, 30 December 2026 (below) |
 | Questions to the world | 4 | done: Jolt answers all four |
 | Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
 | Filter, collectors, rotations | 14 | small |
@@ -190,17 +191,39 @@ Order: 1. what recordings can prove while Havok still runs: characters, rotation
 2. The lists of areas, on our broad phase. 3. Own shape and body objects, then the step with contact events and sleep.
 4. The twin and `src/havok` go away.
 
-### Areas and lists of phantoms (read on 27 December 2026, nothing written yet)
+### Areas and lists of phantoms (ours since 30 December 2026)
+`src/havok/phantoms.cpp`, on our broad phase. The phantoms, the world, the shapes and the collision agents are still Havok's objects; code of Havok and of
+the game that reads them finds the same fields.
+
 - An area (0x6fb720) and a phantom with a shape (0x6fa350, and the caching kind) keep a list of the things whose boxes overlap theirs. Shapes are not asked:
   only boxes, which the shape gives for its place, wider by half the contact distance (0x6fc490, 0x6fc4f0), and for a cast along the whole way (0x6fd8f0).
-- All of them go through one function, 0x6f5b90: it hands the new box to the broad phase at +0x64 of the world, gets the pairs that begin and end, takes out those
-  that both lists name (0x774680), asks the filter for new pairs (0x774530), then tells the phantom and its listeners.
-- While the world is locked (+0x88, +0x8c) the change is put into a queue and made afterwards. That order is behaviour.
-- A ray through an area (0x6fb480) asks every shape on the list, from the first to the last.
-- So our own version needs no shapes of Jolt, but the same boxes, the same pairs and the same order of the list.
-- A list is changed only by these calls: a new pair appends the other one at the end, unless it is there already; a pair that ends moves the last entry into
-  its place. Who is taken in is the phantom's own rule, after the filter: its listeners can refuse (0x6f9cf0), the ice beam (0x59ea30) and Iceman's wall
-  (0x5d0700) take only some, and something without a shape never gets in.
+- A box goes in (0x6ffa40 body, 0x6ffb60 phantom), moves (0x6f5b90) and goes out (0x6ffc60, 0x6ffd40). The pairs that begin and end are told to the
+  listener for their two kinds (0x774530, 0x7745a0); the filter is asked about those that begin, not about those that end. For a phantom that listener
+  (0x703e50, 0x703eb0) puts the other one into its list or takes it out.
+- A move can name a pair as beginning and as ending: then it is neither (0x774680, `physics::drop_named_in_both`). Ends are told before beginnings.
+- While the world is locked (+0x88, +0x8c) a move waits in Havok's queue, and whoever unlocks last makes it. That order is behaviour.
+- A list is changed only by these calls: a new one is appended at the end (nothing looks whether it is there already); one that leaves is replaced by the
+  last. Who is taken in is the phantom's own rule, after the filter: its listeners can refuse (0x6f9cf0, the last registered asked first), the ice beam
+  (0x59ea30) and Iceman's wall (0x5d0700) take only some, and something without a shape never gets into a phantom with a shape. A caching phantom makes a
+  collision agent of Havok's for each entry.
+- A filter that changed (0x6f78b0 for a phantom; for a body Havok's 0x6f7ae0 still, which comes to the same 0x6f5e00) puts in and takes out as it says now.
+- A ray through an area (0x6fb480) asks every shape on the list, from the first to the last, in the shape's own space.
+- A trigger (a box around a shape) is told by its agent: a cast (0x6f1f00) or a question for the nearest points (0x6f2210) of a caching phantom first
+  asks the box; while it is hit, the agent of the inner shape exists, and making and dropping that one is what the trigger hears.
+
+**Proof**, 30 December 2026. With `areas` as the default, missions 1 to 24 repeat their recorded course step by step, and so does the course with restarts.
+`XMN_PHYSICS=areas XMN_PORT=check` compares what only works on the program's memory with the original: 23 functions were called by themselves in missions
+1, 9, 13, 17, 21 and 24 (the lists, the telling of pairs, the ray, both calls of the trigger agent); all equal but one call of 3,073 of 0x774680. There a
+list had 32 or more pairs: the original counts them in a hash map that it takes from Havok's heap and releases, ours does not, so a free block keeps its
+old bytes.
+
+**Never compared**: what changes our broad phase (0x6f5b90, 0x6ffa40, 0x6ffb60, 0x6ffc60, 0x6ffd40, 0x6f78b0, 0x6fc490, 0x6fc4f0, 0x6fb380), because
+it is not part of the program's memory; the recorded courses prove these. 0x6f9cf0 and 0x6f9d40 are compared only inside their callers.
+
+**What no longer runs** (missions 1 to 24): the 34 functions of `phantoms.cpp` (6,026 bytes), and ten that only they called (1,214 bytes: the hash map,
+and 0x6f5740, which drops listeners that left).
+
+### The broad phase (read on 28 December 2026)
 
 ### The broad phase (read on 28 December 2026)
 One object of the class `hk3AxisSweep`, at +0x64 of the world, made with the world (0x759f70, from the pointer at 0x85c7d0) for the world box: the bounds of
