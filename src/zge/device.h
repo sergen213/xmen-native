@@ -85,6 +85,8 @@ guest::addr surface_of(guest::addr picture);            // the largest one
 Size size_of(guest::addr picture);
 Size size_of_surface(guest::addr surface);
 void set_scissor(const Rectangle&);
+bool clear_area(const Rectangle&, uint32_t targets, uint32_t colour); // that part of the target; depth 1, stencil 0
+bool reset(const void* parameters);                     // D3DPRESENT_PARAMETERS in guest memory
 void stretch(guest::addr from, guest::addr to);         // the whole of one surface onto the whole of the other, smoothly
 
 // For the parts of the program that draw without the renderer.

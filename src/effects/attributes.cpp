@@ -3,6 +3,7 @@
 #include "effects/containers.h"
 #include "effects/definitions.h"
 #include "effects/original.h"
+#include "effects/system.h"
 #include "zge/string.h"
 #include "zge/xml.h"
 #include <array>
@@ -61,10 +62,10 @@ uint32_t read_material(zge::XmlDocument* xml, const char* key, addr usual, addr*
     if (!t) return kMissing;
     const port::Temporary<std::array<char, 256>> path;
     std::snprintf(path->data(), path->size(), "assets/levels/Common/Textures/%s.zmp", t.text());
-    const addr texture = old::find_texture(path->data());
+    zge::Texture* const texture = effect_texture(path->data());
     if (!texture && usual == kMustExist) return kNotFound;
     const addr material = guest::to_guest(xmn::zge::create_material());
-    xmn::zge::add_texture(guest::ptr<zge::Material>(material), guest::ptr<zge::Texture>(texture));
+    xmn::zge::add_texture(guest::ptr<zge::Material>(material), texture);
     constexpr struct { int state, value; } kStates[] = {{8, 1}, {0, 1}, {6, 2}, {5, 0}, {4, 1}};
     for (const auto& s : kStates) old::set_material_state(material, 0, s.state, s.value);
     *to = material;

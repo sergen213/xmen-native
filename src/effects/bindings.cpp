@@ -5,11 +5,12 @@
 #include "effects/lines.h"
 #include "effects/events.h"
 #include "effects/original.h"
+#include "effects/system.h"
 #include "zge/memory.h"
 
 namespace xmn::effects {
 namespace {
-using port::function, port::method, port::addr;
+using port::function, port::function_std, port::method, port::addr;
 namespace hero = heroes::original;
 
 template <class E, addr kPool> EffectElement* make_element(Definition* d, Making* from) {
@@ -268,9 +269,22 @@ constexpr port::Binding kReaders[] = {
     function<&define_sound>(0x5fa6d0, "effects::define_sound"),
     function<&define_scorch_mark>(0x5fd920, "effects::define_scorch_mark"),
 };
+constexpr port::Binding kSystem[] = {
+    function<&start_effects>(0x41fa20, "effects::start_effects"),
+    function<&end_effects>(0x41fad0, "effects::end_effects"),
+    function<&make_definition_vertices>(0x41fb60, "effects::make_definition_vertices"),
+    function<+[] { set_effects_start_at_once(false); }>(0x41fbf0, "effects::hold_new_effects"),
+    function<+[] { set_effects_start_at_once(true); }>(0x41fc00, "effects::start_new_effects_at_once"),
+    function<&release_effects>(0x41fcf0, "effects::release_effects"),
+    function<&update_effects>(0x420010, "effects::update_effects"),
+    function<&effect_texture>(0x420270, "effects::effect_texture"),
+    function<&set_effect_speed>(0x4202d0, "effects::set_effect_speed"),
+    function<&switch_effects_of>(0x4202e0, "effects::switch_effects_of"),
+    function_std<&destroy_listed>(0x420360, "effects::destroy_listed"),
+};
 }
 std::vector<std::span<const port::Binding>> bindings() {
-    std::vector<std::span<const port::Binding>> all{kParts, kFunctions, kDefinitions, kReaders, kEffects, kTree, kVisitors, kLines};
+    std::vector<std::span<const port::Binding>> all{kParts, kFunctions, kDefinitions, kReaders, kEffects, kTree, kVisitors, kLines, kSystem};
     for (const auto table : container_bindings()) all.push_back(table);
     return all;
 }

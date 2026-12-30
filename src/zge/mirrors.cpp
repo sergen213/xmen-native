@@ -10,7 +10,8 @@ using guest::addr;
 using guest::ref;
 constexpr addr kMirrors = 0x4aa9a30, kMade = 0x4aaac30, kSeen = 0x4aaac34, kSeenBefore = 0x4aaac38; // bits by number
 constexpr addr kReadMirror = 0x4aff70;                  // of the chunk "SDRD", original: nothing to read
-constexpr uint32_t kCount = 32, kTaken = 0x80, kChunk = 0x44524453; // "SDRD"
+constexpr addr kBoxOutOfView = 0x45ca10;           // original: no file has a mirror, so no mission reaches it
+constexpr uint32_t kCount = 32, kTaken = 0x80, kPassedOn = 0x40, kChunk = 0x44524453; // "SDRD"
 Mirror& mirror(uint32_t i) { return ref<Mirror>(kMirrors + i * sizeof(Mirror)); }
 } // namespace
 
@@ -45,6 +46,21 @@ void visit_due_mirrors(uint32_t group, uint32_t kind, Callback<void(Mirror*)> vi
         port::call_at_depth(20);
         visit(&m);
         m.countdown = 0;
+    }
+}
+
+void remember_seen_mirrors() {
+    ref<uint32_t>(kSeenBefore) = ref<uint32_t>(kSeen);
+    ref<uint32_t>(kSeen) = 0;
+}
+
+void note_mirrors_in_sight(const Camera* c) {
+    for (uint32_t i = 0; i < kCount; ++i) {
+        const Mirror& m = mirror(i);
+        if (!(m.flags & kTaken) || !(m.flags & kPassedOn) || m.group) continue;
+        // +60: a box that the test of the original takes, with no turn of its own.
+        if (!port::OriginalAt<uint32_t(const void*, addr, const Camera*), port::At::Eax, port::At::Eax, port::At::Edx, port::At::Edi>{kBoxOutOfView}(reinterpret_cast<const char*>(&m) + 0x60, 0, c))
+            ref<uint32_t>(kSeen) |= 1u << i;
     }
 }
 

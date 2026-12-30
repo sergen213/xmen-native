@@ -138,12 +138,8 @@ inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x
 inline constexpr addr kRendererState = 0x49c55e0, kScreenState = 0x85cd90, kDesktopWidth = 0x49cf1c8, kDesktopHeight = 0x49cf1cc, kScreenNumbers = 0x85cdb8, kClearColour = 0x49c52c8, kWantedClearColour = 0x4aaf3e0;
 inline constexpr addr kPicture = 0x85cdd8, kPictureOfLevel = 0x85cde4, kPassesOn = 0x85cdd4, kNamesFlag = 0x49ce0dc, kDebugTextOn = 0x4a91290, kDrawing = 0x85cd98, kFrameNumber = 0x85cda4;
 inline constexpr addr kStartParts[] = {0x480270, 0x46c210, 0x45aa10, 0x461a40, 0x44b490, 0x440640, 0x442550}; // shaders, meshes, models, lights, draw lists, materials, scene
-inline int start_device() { return port::Original<int()>{"xmen", 0x420430, port::Convention::Cdecl}(); }
-inline void set_screen(uint32_t width, uint32_t height, uint32_t a) { port::Original<void(uint32_t, uint32_t, uint32_t)>{"xmen", 0x420920, port::Convention::Cdecl}(width, height, a); }
 inline int end_meshes() { return port::Original<int()>{"xmen", 0x46c2f0, port::Convention::Cdecl}(); }
 inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::Convention::Cdecl}(); }
-inline void end_device() { port::Original<int()>{"xmen", 0x420b80, port::Convention::Cdecl}(); }
-inline int draw_everything() { return port::Original<int()>{"xmen", 0x421a30, port::Convention::Cdecl}(); }
 // ---- effects over the picture ----
 inline constexpr addr kEffectsOn = 0x4aaf3e4, kEffectsUpdated = 0x4aaf3e8, kEffectsRemoved = 0x4aaf3ec, kEffectKinds = 0x4aaf3f0, kEffectPool = 0x4aaf3fc, kEffectCalls = 0x4aaf400, kEffectSource = 0x7fa4a4;
 inline constexpr addr kUpdateEffects = 0x422fb0, kDrawEffects = 0x4230b0, kDeleteEffectKind = 0x422f70;
@@ -312,11 +308,34 @@ inline constexpr addr kCameraType = 0x85cc84, kFirstEye = 0x85ccc0, kFirstView =
 inline constexpr addr kPictureCamera = 0x49c5304, kDrawnNear = 0x49c5308, kDrawnFar = 0x49c530c; // copies of the camera that is being drawn
 inline constexpr addr kViewProjection = 0x49c5320, kInScene = 0x49c5360, kZeroedEachPicture = 0x4a474ac, kPictureStates = 0x49c537a; // kPictureStates: bit 0: with fog
 inline constexpr addr kHasLastArea = 0x8bbac0, kLastArea = 0x4ab6b60;          // the part of the screen of the picture before
-inline constexpr addr kUsualFogStart = 0x49cf1bc;                              // computed with the size of the screen; what a camera starts with at +4a4
-inline void update_listed_materials() { port::Original<void()>{"xmen", 0x420c10, port::Convention::Cdecl}(); }
+inline constexpr addr kPictureStretch = 0x49cf1bc;                             // computed with the size of the screen; what a camera starts with at +4a4
 inline constexpr addr kScreenPictureWidth = 0x4ab6ba8, kPictureWidth = 0x838578, kPictureHeight = 0x83857c; // of the screen; the width for which the camera's pictures were made
-inline void draw_overlay() { port::Original<void()>{"xmen", 0x420c50, port::Convention::Cdecl}(); }
 inline void look_at(Matrix* to, const Vector* from, const Vector* at, uint32_t roll) { port::Original<void(Matrix*, const Vector*, const Vector*, uint32_t)>{"xmen", 0x44c830, port::Convention::Cdecl}(to, from, at, roll); }
+// ---- the device and one whole picture ----
+inline constexpr addr kScreenSizeFloats = 0x49c52c0, kDesktopCopy = 0x49cf1d0, kBitsPerPixel = 0x49cf1d8, kUsualNumbers = 0x49c52cc; // of the last: 0.1, 200, 512; what reads them was not found
+inline constexpr addr kKeepsDevice = 0x8bb283, kVideoModes = 0x85cd38, kVideoMode = 0x49cf1b8, kScreenRate = 0x85cdb4, kListsAreDrawn = 0x49c537b;
+inline constexpr addr kAlertEvent = 0x49c52a4;                                 // never signalled: waiting on it lets finished reads of files arrive
+inline constexpr addr kChangingMaterials = 0x49cf03c;                          // zge::Pool of zge::MaterialChanges
+inline constexpr addr kDropsSorted = 0x4aaf330, kSortedCount = 0x4aaf528, kSortedKindsCount = 0x4aaf52c, kShadowsWanted = 0x8e02d1, kDrawsAlways = 0x4aaf6e0, kNoBloom = 0x4aaf4bd;
+inline constexpr addr kDepthTables = 0x4aa9a10, kDrawByDepth = 0x4707a0, kFrameTimers = 0x4ab1330;
+inline constexpr addr kCameraOfMirrors = 0x49c52a0, kPassedMirrors = 0x85cdd0, kDrawMirror = 0x4213f0, kDrawPassedMirror = 0x421830;
+inline constexpr addr kMirrorModels = 0x49c5388, kMirrorModelCount = 0x49c5488, kMirrorModelShown = 0x49c548c;
+inline constexpr addr kViewsAreOutdated = 0x8e0305, kOldWidth = 0x8e02bc, kOldHeight = 0x8e02c0; // the screen changed its size
+inline constexpr addr kPointerWindow = 0x4aaf3c0, kPointerOfMenus = 0x8dfefc, kKeyPage = 0x8dfe2c, kKeyPageOpen = 0x8e0308, kMenuHasPointer = 0x8e02d6, kInputDevices = 0x8e0470;
+// The draw functions of what the sections of a camera collect.
+inline constexpr addr kDrawSolidSection = 0x4add80, kDrawSection550 = 0x4ae7f0, kDrawSection58c = 0x4af5d0, kDrawSaturation = 0x4736c0;
+// How the buckets of the render lists are drawn.
+inline constexpr addr kDrawBucket = 0x411bf0, kDrawBucketAhead = 0x411c70, kDrawShadowedBucket = 0x411060, kDrawSingleBucket = 0x411630, kDrawFlatBucket = 0x4110d0;
+inline constexpr addr kQueryCounter = 0x7aa13c, kWaitForObjectAlertable = 0x7aa110; // of the imports
+inline void reset_depth_sort() { port::Original<void()>{"xmen", 0x4a9e90, port::Convention::Cdecl}(); }
+inline void step_unseen_emitters() { port::Original<void()>{"xmen", 0x4a9ef0, port::Convention::Cdecl}(); }
+inline void draw_effect_after_cameras() { port::Original<void()>{"xmen", 0x4b04d0, port::Convention::Cdecl}(); } // no mission does it
+inline void save_screenshot() { port::Original<void()>{"xmen", 0x4aa970, port::Convention::Cdecl}(); }
+// The menus lie above the engine: it calls them where the original has them.
+inline void destruct_pointer_window(addr window) { port::Original<void(addr)>{"xmen", 0x625c10, port::Convention::Thiscall}(window); }
+inline void show_pointer_window(addr window) { port::Original<void(addr)>{"xmen", 0x6279d0, port::Convention::Thiscall}(window); }
+inline void show_key_page() { port::Original<void(addr)>{"xmen", 0x61e730, port::Convention::Thiscall}(kKeyPage); }
+inline uint32_t key_is_down(addr devices, uint32_t key) { return port::Original<uint32_t(addr, uint32_t)>{"xmen", 0x62a570, port::Convention::Thiscall}(devices, key) & 0xff; }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;
 inline constexpr addr kMemorySystem = 0x85cbe4, kPathInSystem = 0x49b4f30, kFileError = 0x4bdf46c, kPackDone = 0x564780;
 inline constexpr addr kNameAddress = 0x7f9074, kNameSize = 0x7f906c; // texts "ADDRESS", "SIZE"

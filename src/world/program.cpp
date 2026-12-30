@@ -185,7 +185,7 @@ uint32_t state_of_front_end() { return old::front_end_state(); }
 int update_pictures_of_effects() {
     const auto step = float(time_step());
     port::call_at_depth(8);
-    old::update_effect_pictures(step);
+    old::update_effects(step);
     return 1;
 }
 LevelNames* names_of_levels() { return old::level_names_place().get(); }
@@ -215,7 +215,7 @@ void start_program(uint32_t count, addr words) {
     prepare_pads();
     start_sounds();
     make_subtitle_lines();
-    old::start_effect_pictures();
+    old::start_effects();
     old::frame_call_of_program() = old::add_frame_call(kPictureOrder, old::kUpdateEffectPictures, 0, kPictureKinds, old::kCoreFile, kLine);
     old::create_common_table(old::sound_table(), kSounds);
     old::program_mode() = Mode::None;
@@ -268,7 +268,7 @@ void end_program() {
     xmn::zge::end_scene_effects();
     if (old::frame_call_of_program()) xmn::zge::remove_frame_call(guest::ptr<zge::FrameCall>(old::frame_call_of_program()));
     old::frame_call_of_program() = 0;
-    old::end_effect_pictures();
+    old::end_effects();
 }
 
 // ---- readers of files

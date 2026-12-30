@@ -1,6 +1,7 @@
 #include "zge/chunk_file.h"
 #include "world/loading_screen.h"
 #include "world/pads.h"
+#include "zge/screen.h"
 #include "zge/text.h"
 #include "zge/text_table.h"
 #include <algorithm>
@@ -110,7 +111,7 @@ void LoadingScreen::show(LoadingScreen* s, uint32_t is_done, uint32_t seldom) {
     if (part > 1) part = 1;
     const int32_t width = int32_t(float(x87(uint32_t(s->bar_width)) * part));
     port::virtual_call<void>(screen_property(text::kLoadingBarWidth), 2, width);
-    old::draw_now(old::kDrawGui, old::screen_gui());
+    zge::draw_single_picture(old::kDrawGui, guest::to_guest(old::screen_gui()));
 }
 LoadingOptions& loading_options() {
     static LoadingOptions options;
@@ -140,7 +141,7 @@ int LoadingScreen::begin(LoadingScreen* s, const char* file, const char*, uint32
         s->start = s->last = uint32_t(loading_clock(0));
         s->bar_width = port::virtual_call<int32_t>(screen_property(text::kBarMostWidth), 10);
         port::virtual_call<void>(screen_property(text::kLoadingBarWidth), 2, 0);
-        old::draw_now(old::kDrawGui, old::screen_gui());
+        zge::draw_single_picture(old::kDrawGui, guest::to_guest(old::screen_gui()));
     }
     name_hints();
     old::last_hint() = choose_hint(0);

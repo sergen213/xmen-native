@@ -343,7 +343,7 @@ void Level::open(Level* l) {
     LevelNames* const names = old::level_names();
     zge::ComponentRegistry* const registry = registry_of(l);
     zge::ComponentHub* const hub = &registry->hub;
-    old::stop_quitting();
+    old::hold_new_effects();
     hub->for_listeners = 0;
     LoaderManager::load(old::loader_manager().get(), old::formatted(text::kLoadsOfLevel, LevelNames::short_name(names, l->number)), 0, 1);
     show_loading_step();
@@ -372,7 +372,7 @@ void Level::open(Level* l) {
     load_scripts(l);
     show_loading_step();
     xmn::zge::start_draw_heap();
-    old::wake_skeletons();
+    old::make_definition_vertices();
     start_enemy_updates();
     register_classes(guest::to_guest(registry), guest::to_guest(l->tasks));
     show_loading_step();
@@ -421,7 +421,7 @@ void Level::open(Level* l) {
     show_loading_step();
     old::prepare_score_display();
     old::set_registry_of_gui(guest::to_guest(registry), guest::to_guest(hub));
-    old::allow_quitting();
+    old::start_new_effects_at_once();
 }
 void Level::close(Level* l) {
     constexpr uint32_t kNightcrawler = 2, kEnds = 2;       // a hero; a message

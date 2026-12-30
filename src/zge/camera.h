@@ -48,7 +48,7 @@ struct Camera {
     int16_t angle;                                      // of view; a full turn is 65536
     int16_t unknown_4a;
     float unknown_4c, unknown_50, unknown_54, unknown_58;
-    float unknown_5c;
+    uint32_t background;                                // what a picture is cleared with: red, green, blue in the low three bytes
     uint32_t fog_color;
     float fog_near, fog_far;
     uint32_t unknown_6c, unknown_70;
@@ -68,7 +68,7 @@ struct Camera {
     Matrix flat_projection;                             // +420: without perspective
     Matrix device_view;                                 // +460: the view matrix of Direct3D
     Ptr<Mirror> mirror;                                 // +4a0: 0, or what this picture is seen in
-    float unknown_4a4;
+    float picture_stretch;                              // +4a4: of pictures of the screen; who reads it was not found
     // What comes in three depths of the picture, near to far. Each kind is drawn by drawing_sections().
     struct { uint32_t used, data[13]; } solid[3];       // +4a8
     struct { uint32_t used, data[4]; } unknown_550[3];
@@ -101,6 +101,7 @@ int release_camera(SceneObject*);                       // when its object goes 
 SceneObject* create_camera_object();                    // 0 without memory
 int start_cameras();                                    // always 1
 Camera* find_camera(uint32_t kind);                     // the newest one, which then counts as the current one; 0 if there is none
+Camera* next_of_kind(const Camera*);                    // the next older one of the same kind; 0 if there is none
 int draw_frame();                                       // with the lens of the newest world camera. Always 1
 
 void set_world(Camera*, const Matrix*);                 // and the matrix back to the camera

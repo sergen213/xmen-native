@@ -2,6 +2,7 @@
 #include "menus/original_program.h"
 #include "zge/picture_textures.h"
 #include "zge/render_buffers.h"
+#include "zge/screen.h"
 #include <algorithm>
 #include <bit>
 #include <cstring>
@@ -115,7 +116,7 @@ int32_t reset_device() {
     p.width = width, p.height = height, p.flags = 0;
     p.samples = original::samples()[uint32_t(original::window_state().sampling)].kind;
     const int32_t result = call_object(original::engine().device, Reset, &p);
-    original::set_picture_size(width, height, 0u);
+    zge::set_screen_mode(width, height, 0u);
     zge::start_render_buffers();
     zge::create_all_buffers();
     uint32_t states[0x1d6];

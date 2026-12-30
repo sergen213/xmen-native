@@ -68,7 +68,7 @@ int begin_level() {
     set_pad_input(0, menu_pad());
     old::controller_is_missing() = 0;
     // Left out: with an option on the command line the original wrote "tagfiles/<level>-tag" and "<level>usage.txt" for its developers.
-    old::release_graphics();
+    old::release_effects();
     old::create_common_table(old::effect_table(), 0x1e);
     old::shows_nothing_yet() = 1;
     zge::set_random_state(0xdeadbeef);
@@ -184,7 +184,7 @@ int begin_level() {
     return 1;
 }
 void end_level() {
-    old::release_graphics();
+    old::release_effects();
     old::destroy_all_character_effects();
     const bool shows_bar = !second_text_of_level();
     const auto step = [shows_bar] { if (shows_bar) show_loading_step(); };

@@ -9,7 +9,7 @@
 namespace xmn::zge::device {
 using guest::ref;
 namespace {
-enum Method : uint32_t { Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetRenderTarget = 37, GetRenderTarget = 38, SetDepthStencilSurface = 39, GetDepthStencilSurface = 40, SetTransform = 44, SetScissorRect = 75, SetViewport = 47, GetViewport = 48, SetRenderState = 57, StretchRect = 34, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
+enum Method : uint32_t { Reset = 16, Present = 17, SetGammaRamp = 21, BeginScene = 41, EndScene = 42, Clear = 43, SetRenderTarget = 37, GetRenderTarget = 38, SetDepthStencilSurface = 39, GetDepthStencilSurface = 40, SetTransform = 44, SetScissorRect = 75, SetViewport = 47, GetViewport = 48, SetRenderState = 57, StretchRect = 34, SetTexture = 65, DrawPrimitive = 81, DrawIndexedPrimitive = 82, DrawIndexedPrimitiveUp = 84, SetFvf = 89, SetStreamSource = 100, SetIndices = 104, SetTextureStageState = 67, SetSamplerState = 69, DrawPrimitiveUp = 83, CreateVertexDeclaration = 86, SetVertexDeclaration = 87, CreateVertexShader = 91, SetVertexShader = 92, SetVertexShaderConstantF = 94, CreatePixelShader = 106, SetPixelShader = 107, SetPixelShaderConstantF = 109 }; // places in IDirect3DDevice9
 constexpr uint32_t kRememberedStates = 0x1d6;
 template <class... A> int call(Method m, A... args) {
     const addr device = ref<addr>(original::kDevice);
@@ -218,6 +218,12 @@ void set_scissor(const Rectangle& r) {
     *room = r;
     call(SetScissorRect, &*room);
 }
+bool clear_area(const Rectangle& r, uint32_t targets, uint32_t colour) {
+    const port::Temporary<Rectangle> room;
+    *room = r;
+    return call(Clear, 1u, &*room, targets, colour, 1.0f, 0u) >= 0;
+}
+bool reset(const void* parameters) { return call(Reset, parameters) >= 0; }
 
 // ---- for the parts of the program that draw without the renderer --------------------------------------------------------------------------
 void create_vertex_buffer(uint32_t bytes, uint32_t format, guest::addr* buffer) {

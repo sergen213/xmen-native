@@ -334,7 +334,7 @@ inline constexpr auto play_step = plain<uint32_t(const addr*, const Vector*, uin
 inline constexpr auto play_footfall = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f14e0);
 inline constexpr auto shoot_beam = plain<void(const void*)>(0x5a97d0);
 inline constexpr auto hide_model = plain<void(uint32_t, uint32_t)>(0x40d580);
-inline constexpr auto freeze_figure = plain<void(uint32_t, uint32_t)>(0x4202e0);
+inline constexpr auto switch_effects_of = plain<void(uint32_t model, uint32_t on)>(0x4202e0);
 inline constexpr auto time_of = plain<void(uint32_t, uint32_t*)>(0x402020);
 
 // Wolverine
@@ -687,7 +687,6 @@ inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> all_beams{0x82d950};
 inline constexpr Global<float> added_meshes{0x85d224}, subtracted_meshes{0x85d228};
 inline constexpr auto update_beam = method<void(void*, float)>(0x5a95c0);
 inline constexpr auto find_picture = plain<const void*(uint32_t name)>(0x45e2e0);
-inline constexpr auto show_empty_picture = plain<void(uint32_t, uint32_t)>(0x421930);
 inline constexpr auto set_bloom_strength = plain<void(float)>(0x4743c0), set_bloom_extreme = plain<void(float)>(0x4743d0), set_bloom_light = plain<void(float)>(0x4743e0);
 inline constexpr auto set_saturation_color = plain<void(float)>(0x473690), set_saturation_alpha = plain<void(float)>(0x4736a0), set_saturation_added = plain<void(float)>(0x4736b0);
 inline constexpr auto set_added_particles = plain<void(float)>(0x46d6c0), set_merged_particles = plain<void(float)>(0x46d6d0), set_subtracted_particles = plain<void(float)>(0x46d6e0);
