@@ -4,6 +4,7 @@
 #include "havok/boxes.h"
 #include "havok/compare.h"
 #include "havok/objects.h"
+#include "havok/own_bindings.h"
 #include "havok/phantoms.h"
 #include "havok/twin.h"
 #include <algorithm>
@@ -304,6 +305,7 @@ constexpr port::Binding kTable[] = {
 } // namespace
 
 void install() {
+    port::install(own_bindings(), port::mode_from_environment());
     const char* const v = std::getenv("XMN_PHYSICS");
     const port::Mode mode = port::mode_from_environment();
     // Unless asked otherwise, areas are ours where the rewritten game plays. With the original program, and where both are compared, they stay
