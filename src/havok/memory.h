@@ -12,6 +12,27 @@ inline void release_block(addr block) { port::virtual_call<void>(memory(), 1, bl
 inline addr allocate_chunk(uint32_t bytes, uint32_t of) { return port::virtual_call<addr>(memory(), 4, bytes, of); }
 inline void release_chunk(addr block, uint32_t bytes, uint32_t of) { port::virtual_call<void>(memory(), 5, block, bytes, of); }
 
+// The scratch memory of the thread is a stack: blocks are given back in the opposite order.
+class Scratch {
+public:
+    const addr at;
+    explicit Scratch(uint32_t bytes) : at(take((bytes + 0x10) & ~15u)) {}
+    ~Scratch() {
+        const addr stack = ref<addr>(kMemoryAt), low = ref<addr>(stack + 0x28);
+        ref<addr>(stack + 0x20) = at;
+        if (!low || at == low) port::virtual_call<void>(guest::ptr(stack), 13, at);
+    }
+    Scratch(const Scratch&) = delete;
+    Scratch& operator=(const Scratch&) = delete;
+private:
+    static addr take(uint32_t size) {
+        const addr stack = ref<addr>(kMemoryAt), top = ref<addr>(stack + 0x20);
+        if (top + size > ref<addr>(stack + 0x2c)) return port::virtual_call<addr>(guest::ptr(stack), 12, size);
+        ref<addr>(stack + 0x20) = top + size;
+        return top;
+    }
+};
+
 // The head of every object that is counted (hkReferencedObject). One without a size is not the heap's and is never destroyed.
 struct Counted { addr table; uint16_t bytes, users; };
 static_assert(sizeof(Counted) == 8);

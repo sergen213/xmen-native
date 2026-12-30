@@ -2,6 +2,8 @@
 #include "havok/collectors.h"
 #include "havok/containers.h"
 #include "havok/files.h"
+#include "havok/pose_pull.h"
+#include "havok/ragdoll.h"
 #include "zge/bind.h"
 #include <vector>
 
@@ -41,12 +43,40 @@ constexpr port::Binding kCollectors[] = {
     method<&sort_ray_hits>(0x6d8dc0, "havok::sort_ray_hits"),
     method<&destroy_group_filter>(0x6d6560, "havok::destroy_group_filter"),
 };
+constexpr port::Binding kRagdoll[] = {
+    method<&set_joint_friction>(0x6cddb0, "havok::set_joint_friction"),
+    function<&sine_limit>(0x6cddc0, "havok::sine_limit"),
+    method<&place_ragdoll_joint>(0x6cdec0, "havok::place_ragdoll_joint"),
+    method<&finish_ragdoll_joint_data>(0x6ce450, "havok::finish_ragdoll_joint_data"),
+    method<&place_hinge>(0x6fca20, "havok::place_hinge"),
+    function<&sort_tree>(0x717dc0, "havok::sort_tree"),
+    function<&centre_joints_on_pivots>(0x717cb0, "havok::centre_joints_on_pivots"),
+    function<&set_joint_places>(0x7177c0, "havok::set_joint_places"),
+    function<&sort_ragdoll>(0x7184e0, "havok::sort_ragdoll"),
+    function<&copy_text>(0x6d3d80, "havok::copy_text"),
+    function<&skeleton_of_bodies>(0x7178e0, "havok::skeleton_of_bodies"),
+    method<&get_pose>(0x718720, "havok::get_pose"),
+    method<&set_pose>(0x718780, "havok::set_pose"),
+};
+constexpr port::Binding kPull[] = {
+    method<&start_pull>(0x718640, "havok::start_pull"),
+    method<&set_pulled_bodies>(0x7185d0, "havok::set_pulled_bodies"),
+    method<&end_pull>(0x7186c0, "havok::end_pull"),
+    method<&restart_pull>(0x718520, "havok::restart_pull"),
+    function<&remember_bodies>(0x718fa0, "havok::remember_bodies"),
+    method<&pull_to_pose>(0x718540, "havok::pull_to_pose"),
+    function<&pull_bodies>(0x719490, "havok::pull_bodies"),
+    function<&pose_targets>(0x719100, "havok::pose_targets"),
+    method<&turn_needed>(0x718e80, "havok::turn_needed"),
+    port::registers<&limit_snap, port::At::St0, port::At::Ecx>(0x719070, "havok::limit_snap"),
+};
 } // namespace
 
 std::span<const port::Binding> own_bindings() {
     static const std::vector<port::Binding> all = [] {
         std::vector<port::Binding> v;
-        for (const std::span<const port::Binding> table : {std::span<const port::Binding>(kContainers), std::span<const port::Binding>(kFiles), std::span<const port::Binding>(kCollectors)})
+        for (const std::span<const port::Binding> table : {std::span<const port::Binding>(kContainers), std::span<const port::Binding>(kFiles), std::span<const port::Binding>(kCollectors),
+                 std::span<const port::Binding>(kRagdoll), std::span<const port::Binding>(kPull)})
             v.insert(v.end(), table.begin(), table.end());
         return v;
     }();
