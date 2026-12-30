@@ -56,7 +56,7 @@ private:
             for (const Vec v : places) log(std::format("a teleport goes to {}, {:.1f} m away", text_of(v), length(v - w.player.position)));
         }
         else if (order.verb == "explore") explore(order.given_place());
-        else if (order.verb == "lure") lure();
+        else if (order.verb == "lure" || order.verb == "blast") lure();
         else if (order.verb == "defuse") defuse();
         else if (order.verb == "hop") travel();
         else teleport(order.given_place(), order.within, false);
@@ -226,21 +226,27 @@ private:
     }
     // Sentinels feel no blows. Seeker drones follow him, stop close to him and explode two or three seconds later: he wakes one,
     // teleports onto the Sentinel, waits there until the drone has stopped, and teleports away.
+    // "blast": the same beside the named object, until that is destroyed.
     struct Drone { Vec place; int moving = 0, still = 0; bool awake = false; };
     std::map<uint32_t, Drone> drones;
     void lure() {
         const int fuse = int(order.number("fuse", 25));
         int tries = 0, rest = 0;
-        bool healing = false;
+        bool healing = false, seen = false;
         float health = -1;
         while (!finished()) {
             const Vec here = w.player.position;
-            const Thing* sentinel = nullptr;
-            for (const Thing& t : w.things)
+            const Thing *sentinel = nullptr, *object = nullptr;
+            if (!order.target.empty()) {
+                object = w.find(game::name_hash(order.target));
+                if (!object && !seen) throw Stop{"there is no " + order.target};
+                if (!object || object->dead || object->health <= 0) { log(order.target + " is destroyed"); return; }
+                seen = true;
+            } else for (const Thing& t : w.things)
                 if (t.brain.starts_with("HovSent") && !t.dead && t.health > 0 && (!sentinel || length(t.position - here) < length(sentinel->position - here))) sentinel = &t;
             if (sentinel && sentinel->health != health) { health = sentinel->health; log(std::format("a Sentinel at {} has {:.0f} of {:.0f}, he has {:.0f}", text_of(sentinel->position), health, sentinel->max_health, w.player.health)); }
             const Thing *chaser = nullptr, *asleep = nullptr;
-            bool armed = false, stopped = false;
+            bool armed = false, stopped = false, set = false;
             for (const Thing& t : w.things) {
                 if (!t.is("xmenMobile") || t.dead || t.health <= 0) continue;
                 Drone& d = drones.try_emplace(t.address, Drone{t.position}).first->second;
@@ -251,12 +257,14 @@ private:
                 d.awake |= d.moving > 10;
                 d.place = t.position;
                 if (d.awake && distance < 7 && d.still > 3) (d.still >= fuse ? armed : stopped) = true;
+                set |= object && d.awake && d.still > 3 && length(t.position - object->position) < 6;
                 const Thing*& best = d.awake ? chaser : asleep;
                 if (!best || distance < length(best->position - here)) best = &t;
             }
             if (!playing()) {}
             else if (hop_rest > 0) hop(here);
             else if (armed || stopped) { plan = "getting away from a drone"; flee(armed); }
+            else if (set) { plan = "waiting for the blast"; escape = 0; if (beat % 60 > 3) heal_button(); }
             // In the breaks he heals; once begun, until he is well or something comes.
             else if ((w.player.health < 0.6f * w.player.max_health || (healing && w.player.health < 0.95f * w.player.max_health)) && (!chaser || length(chaser->position - here) > 9)) {
                 plan = "healing";
@@ -266,7 +274,9 @@ private:
                 if (rest > 240) { healing = false; rest = 0; }
             }
             else if (sentinel && here.y < sentinel->position.y - 3 && flat_distance(here, sentinel->position) < 4) { plan = "waiting on the Sentinel"; tries = 0; escape = 0; }
+            else if (object && std::abs(here.y - object->position.y) < 4 && flat_distance(here, object->position) < order.within) { plan = "waiting beside " + order.target; escape = 0; }
             else if (!chaser && asleep) { escape = 0; seek(asleep->position); }
+            else if (object) { plan = "going to " + order.target; seek(object->position); }
             else if (sentinel) {
                 plan = "going to the Sentinel";
                 look(sentinel->position);
@@ -287,42 +297,75 @@ private:
         ++escape;
         look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
     }
+    bool look_beside(Vec place, float yaw, float pitch) {
+        const Vec to = place - w.camera;
+        yaw += std::atan2(to.x, to.z);
+        pitch += std::atan2(-to.y, std::hypot(to.x, to.z));
+        return look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
+    }
+    std::string offset(Vec place) const {         // of the view, as look_beside() takes it
+        const Vec to = place - w.camera, v = w.view.forward;
+        return std::format("yaw {:.0f} pitch {:.0f}", 100 * std::remainder(std::atan2(v.x, v.z) - std::atan2(to.x, to.z), 6.2832f), 100 * (std::atan2(-v.y, std::hypot(v.x, v.z)) - std::atan2(-to.y, std::hypot(to.x, to.z))));
+    }
     // Until the game offers the place. When it does not while he looks straight at it, he looks around it, further off each time.
     // give_up: after a while; otherwise the order's own limit ends it.
     bool aim(Vec place, float within, bool give_up) {
         const auto offered = [&] { return w.can_teleport && length(w.teleport_to - place) < within; };
-        for (int i = 0; i < 40; ++i) { if (offered()) return true; look(place); step(); }
+        // "yaw" and "pitch": where the game showed it before, beside the place, in hundredths of a radian; from the log.
+        const float yaw = order.number("yaw", 0) / 100, pitch = order.number("pitch", 0) / 100;
+        // Without them he looks at the place itself: the angles of look_beside() may round differently and change a course.
+        for (int i = 0; i < 40; ++i) {
+            if (offered()) return true;
+            if (yaw == 0 && pitch == 0) look(place); else look_beside(place, yaw, pitch);
+            step();
+        }
         for (int ring = 1, all = 0; !give_up || all < 5; ring = ring % 5 + 1, ++all) for (int corner = 0; corner < 8; ++corner) {
             const float angle = float(corner) * 0.7854f, off = float(ring) * 0.09f;
             for (int patience = 0; patience < 25; ++patience) {
                 if (offered()) return true;
-                const Vec to = place - w.camera;
-                const float yaw = std::atan2(to.x, to.z) + off * std::cos(angle), pitch = std::atan2(-to.y, std::hypot(to.x, to.z)) + off * std::sin(angle);
-                const bool there = look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
+                const bool there = look_beside(place, yaw + off * std::cos(angle), pitch + off * std::sin(angle));
                 step();
                 if (there) break;
             }
         }
         return false;
     }
+    // "air": for places that are out of reach from the ground. He runs so many steps towards it, jumps, and teleports in the air.
+    bool aim_in_the_air(Vec place, float within) {
+        const auto offered = [&] { return w.can_teleport && length(w.teleport_to - place) < within; };
+        const float yaw = order.number("yaw", 0) / 100, pitch = order.number("pitch", 0) / 100;
+        for (int i = 0; i < 40; ++i) { if (offered()) return true; look_beside(place, yaw, pitch); step(); }
+        const int run = int(order.number("air", 0));
+        for (int i = 0; i < run + 60; ++i) {
+            if (offered()) return true;
+            look_beside(place, yaw, pitch);
+            walk(place - w.player.position);
+            if (i >= run && i < run + 14) press(A);
+            step();
+        }
+        return false;
+    }
     bool teleport(Vec place, float within, bool give_up = true) {
         plan = "aiming a teleport at " + text_of(place);
         Vec to;
+        std::string seen_at;
         for (bool moved = false; !moved;) {       // now and then the game shows a place and does not take him there
-            if (!aim(place, within, give_up)) return false;
+            if (order.number("air", -1) >= 0) { if (!aim_in_the_air(place, within)) return false; }
+            else if (!aim(place, within, give_up)) return false;
             const Vec from = w.player.position;
             to = w.teleport_to;
+            seen_at = offset(place);
             for (int i = 0; i < 60 && (i < 5 || length(w.player.position - from) < 1); ++i) { if (i < 3) press(RB); step(); }
             moved = length(w.player.position - from) >= 1 || length(to - from) < 1.5f;
             if (!moved) log("the teleport to " + text_of(to) + " did not happen");
         }
         for (int i = 0; i < 15; ++i) step();
-        log(std::format("teleported to {}, at {}", text_of(to), text_of(w.player.position)));
+        log(std::format("teleported to {}, at {}; aimed {}", text_of(to), text_of(w.player.position), seen_at));
         return true;
     }
 };
-constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"lure", Takes::Nothing}, {"defuse", Takes::Nothing}, {"hop", Takes::Place}};
-constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse", "storm", "dodge"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still; the team mate is called when so many enemies are near; steps between two dodges
+constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"lure", Takes::Nothing}, {"blast", Takes::Name}, {"defuse", Takes::Nothing}, {"hop", Takes::Place}};
+constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse", "storm", "dodge", "yaw", "pitch", "air"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still; the team mate is called when so many enemies are near; steps between two dodges
 } // namespace
 const Character nightcrawler{2, "Nightcrawler", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Nightcrawler>(s); }};
 } // namespace xmn::app::autopilot
