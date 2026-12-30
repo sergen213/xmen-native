@@ -2,11 +2,12 @@
 // How the front end draws ("SidecarSDK::CRenderContext"): rectangles in units of 640x480 with a stack of matrices, of colours and of areas.
 #include "menus/sidecar.h"
 #include "menus/slot.h"
+#include "sidecar/element.h"
 #include <cstddef>
 
 namespace xmn::menus::sidecar {
 struct Tint { float red, green, blue, alpha; };             // 0 to 1
-struct Area { float left, top, right, bottom; };
+using xmn::sidecar::Area;
 struct Placement { float x, y, width, height; };
 Placement placement();                                     // the 4:3 part of the window where the front end is, in pixels
 struct Matrix { float m[4][4]; };                           // moves with its last column

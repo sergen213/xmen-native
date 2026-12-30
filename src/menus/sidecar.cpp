@@ -5,12 +5,8 @@
 
 namespace xmn::menus::sidecar {
 namespace {
-enum MemoryFunction : uint32_t { Take = 0, Release = 2 };
 constexpr uint32_t kLongestText = 0x200;
-void* memory() { return port::virtual_call<void*>(original::service(original::kMemoryService), 0); }
 }
-void* take(uint32_t bytes, const Place& p) { return port::virtual_call<void*>(memory(), Take, bytes, 0u, static_cast<const char*>(p.file), p.line); }
-void release(void* p, const Place& from) { port::virtual_call<void>(memory(), Release, p, static_cast<const char*>(from.file), from.line); }
 
 uint32_t widen(char16_t* to, const char* from) {
     const char* p = from;

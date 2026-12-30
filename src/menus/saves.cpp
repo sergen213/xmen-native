@@ -166,7 +166,7 @@ void show_resolutions(Listener* l) {
     std::snprintf(now, sizeof now, "%dx%d", original::window_width(), original::window_height());
     const port::Temporary<std::array<char, 0x100>> name;
     zge::copy_text(name->data(), names::kResolutions);
-    l->tree->call(Tree::Clear, name->data());
+    l->tree->call(Tree::Remove, name->data());
     l->add(name->data(), 0);
     const ScreenModes& all = original::screen_modes();
     for (int32_t i = 0, count = all.count; i < count; ++i) {
@@ -183,7 +183,7 @@ void show_samplings(Listener* l) {
     for (int32_t i = 0; i < 3; ++i) {
         if (all[i].works) continue;
         std::snprintf(name->data(), name->size(), "%s%d", static_cast<const char*>(names::kSamplingOfList), i + 1);
-        l->tree->call(Tree::Clear, name->data());
+        l->tree->call(Tree::Remove, name->data());
     }
     const int32_t chosen = original::window_state().sampling;
     l->set(names::kSampling, all[chosen].works ? chosen + 1 : 0);

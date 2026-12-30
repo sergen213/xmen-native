@@ -2,21 +2,13 @@
 // What the parts of a picture of the front end do ("SidecarSDK::C...Behavior"). The library makes one for each part through a factory, and
 // tells it by events when it is drawn, moved or measured.
 #include "menus/sidecar_draw.h"
+#include "sidecar/element.h"
+#include "sidecar/package.h"
 #include "menus/sidecar_text.h"
 
 namespace xmn::menus::sidecar {
-struct Event {
-    enum Code : uint32_t { Draw = 2, SetPlace = 3, GetPlace = 4, SetText = 5, GetText = 6, StartFilm = 12, StopFilm = 13, Measure = 15, SetSize = 16, SetTextNumber = 21 };
-    uint32_t code, bytes;
-    union {
-        Area bounds;
-        struct { float x, y; } place;                       // or a size
-        struct { Ptr<char16_t> text; int32_t length; } text; // length without the 0
-        uint32_t text_number;
-    };
-    Event() : code(0), bytes(0), bounds{} {}
-};
-static_assert(sizeof(Event) == 0x18);
+using Event = xmn::sidecar::ElementEvent;
+using xmn::sidecar::Guid;
 struct Resources {                                          // of the package
     enum Function : uint32_t { Context = 1, TextTable = 4, ResourceOf = 5 };
     addr table;
@@ -86,6 +78,5 @@ struct Factory {
     uint32_t users;
 };
 struct Kind { addr table, factory_table; OriginalText source; uint32_t made_at, deleted_at; }; // of a behavior; the last two are lines
-struct Guid { uint8_t bytes[16]; void read(const char*); }; // "{834F4F07-...}"; the library compares them
 void register_behaviors();
 } // namespace xmn::menus::sidecar
