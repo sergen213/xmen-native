@@ -34,6 +34,11 @@ void destroy_clump(void* item) { port::OriginalAt<void(void*), port::At::None, p
 void measure_clump(Clump* item, addr kind) { port::OriginalAt<void(Clump*, addr), port::At::None, port::At::Esi, port::At::Stack>{0x4c0970}(item, kind); }
 void move_clump_part(addr part) { port::OriginalAt<void(addr), port::At::None, port::At::Edi>{0x4c0880}(part); }
 void draw_clump(Clump* item) { port::OriginalAt<void(Clump*), port::At::None, port::At::Stack>{0x4c0770}(item); }
+uint8_t* first_of_pool(addr where) {
+    const Pool* const pool = ref<Ptr<Pool>>(where).get();
+    PoolLink* const link = pool ? static_cast<PoolLink*>(pool->used.first.get()) : nullptr;
+    return link ? reinterpret_cast<uint8_t*>(link + 1) : nullptr;
+}
 } // namespace
 
 int start_clumps() {
@@ -60,11 +65,10 @@ int start_clumps() {
 
 // Items are never seen: no file of the missions fills the pool, and what destroys and draws one is not rewritten.
 void forget_clumps() {
-    for (Pool* p; (p = ref<Ptr<Pool>>(kItems).get()) && p->used.first;) destroy_clump(static_cast<PoolLink*>(p->used.first.get()) + 1);
-    for (Pool* p; (p = ref<Ptr<Pool>>(kBoxes).get()) && p->used.first;) {
-        auto* const box = reinterpret_cast<uint8_t*>(static_cast<PoolLink*>(p->used.first.get()) + 1);
+    while (auto* const item = first_of_pool(kItems)) destroy_clump(item);
+    while (auto* const box = first_of_pool(kBoxes)) {
         destroy(reinterpret_cast<const Ptr<PointerArray>*>(box + 0x30)->get());
-        give_back(p, box);
+        give_back(ref<Ptr<Pool>>(kBoxes).get(), box);
     }
 }
 int update_clumps(void*) {
