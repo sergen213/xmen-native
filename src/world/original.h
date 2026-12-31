@@ -490,7 +490,7 @@ inline float& saved_camera_angle() { return guest::ref<float>(0x8231a8); }
 inline uint32_t& picture_passes_on() { return guest::ref<uint32_t>(0x85cdd4); }
 inline const Matrix& unit_matrix() { return guest::ref<Matrix>(0x85cee0); }
 inline void* radar_display() { return guest::ptr(guest::ref<addr>(0x8ddb34)); }
-inline constexpr addr kSceneAngleChanges = 0x5c17f0, kSceneBlurChanges = 0x5c1860, kStepDuringScene = 0x4d1ce0, kAnimatedCameraTable = 0x7ac33c, kNullCameraTable = 0x7abff4;
+inline constexpr addr kSceneAngleChanges = 0x5c17f0, kSceneBlurChanges = 0x5c1860, kStepDuringScene = 0x4d1ce0, kAnimatedCameraTable = 0x7ac33c, kNullCameraTable = 0x7abff4, kStillCameraTable = 0x7ae048;
 inline constexpr auto gui_property = method<void*(Gui*, const char* path)>(0x4338d0);
 inline constexpr auto gui_event = method<uint8_t(Gui*, int32_t event)>(0x433c10);
 inline constexpr auto finish_director = method<void(void*)>(0x43de70);
@@ -536,7 +536,6 @@ inline constexpr auto set_particle_speed = plain<void(float)>(0x4417a0);
 inline constexpr auto set_effect_speed = plain<void(float)>(0x4202d0); // effects::, which this layer does not link
 inline constexpr auto update_score = method<void(void*, float dt)>(0x61caa0);
 inline constexpr auto open_menu_page = plain<void(uint32_t)>(0x4d9460);
-inline constexpr auto tell_controller_is_missing = plain<void(int)>(0x4d9850);
 inline constexpr auto update_shadows_of_nightcrawler = plain<void(float dt)>(0x5a3340);
 inline constexpr auto move_projectiles = plain<void(float dt)>(0x4db020);
 inline constexpr auto text_is_complete = method<uint8_t(addr display)>(0x617270);
@@ -854,6 +853,10 @@ inline constexpr auto format_two_texts = plain<const char*(const char* format, c
 inline constexpr auto to_number = plain<int32_t(const char*, int base)>(0x4075a0);
 inline constexpr auto to_double = plain<x87(const char*)>(0x4075c0);
 inline constexpr auto insert_into_array = method<void(void* array, int32_t at, const void* other)>(0x751ed0);
+inline constexpr auto number_of_pad = plain<uint32_t(const void* pad)>(0x41f900);
+// Without the warning the pause menu goes on after a while: how long, and that it is asked to.
+inline float& warning_leaves_in() { return guest::ref<float>(0x8c3b18); }
+inline uint8_t& warning_leaves() { return guest::ref<uint8_t>(0x8c3b1c); }
 inline constexpr auto respawn_for_restart = method<void(void* hero)>(0x5cf230);
 // Parts of the program above the world.
 inline constexpr auto clear_tracers = plain<void()>(0x5b7ea0), restart_displays = plain<void()>(0x61a8b0), let_go_of_all_effects = plain<void()>(0x41fc10);
@@ -1271,6 +1274,8 @@ inline uint32_t& colors_are_locked() { return guest::ref<uint32_t>(0x8d84d0); }
 namespace text {
 inline constexpr OriginalText kNoText{0x7f7c8a};
 inline constexpr OriginalText kNoLevelName{0x7adfec};
+// The warning on the pause menu that a controller is missing, and the menu's properties that it touches.
+inline constexpr OriginalText kPauseWarning{0x7aec40}, kWarningText{0x7aec30}, kWarningLabel{0x7aec20}, kKeySniffer{0x7aec0c}, kVisibleProperty{0x7fa6d4}, kActiveProperty{0x7fd830};
 inline constexpr OriginalText kHintText{0x7ae5c8}, kLoadingBarWidth{0x7ae5a4}, kLoadingScreenFile{0x7ab688}, kGameName{0x7ac1c0}, kInGameFile{0x7ac1b4}, kPauseFile{0x7ac1a8}, kDebugFile{0x7ac19c}, kPauseMenuFile{0x7ac18c},
     kCommonLoads{0x7ac16c}, kHideRadar{0x7ac150}, kShowRadar{0x7ac134}, kCommon{0x7add6c}, kLoadsOfLevel{0x7add74}, kTuningOfLevel{0x7add28}, kObjectivesOfLevel{0x7add14}, kTuningFile{0x7abb44}, kShellLoads{0x7ab66c}, kTimeLog{0x7abb58}, kAnimationTimes{0x7ab038}, kPositionX{0x7ae65c}, kDirectAllocate{0x7ae668}, kDirectAligned{0x7ae684}, kDirectResize{0x7ae6a4}, kDirectZeroed{0x7ae6c0},
     kFrenchPicture{0x7ae6dc}, kSpanishPicture{0x7ae6fc}, kItalianPicture{0x7ae71c}, kAmericanPicture{0x7ae73c}, kEuropeanPicture{0x7ae758}, kScopeLabel{0x7b5b6c}, kBarMostWidth{0x7ae634}, kHintFrameVisible{0x7ae61c}, kHintsVisible{0x7ae60c},

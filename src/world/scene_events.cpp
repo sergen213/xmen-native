@@ -36,6 +36,16 @@ void SceneEvent::prepare_without_name(addr of, float at, addr its_table) {
     key = 0;                                               // the original forgets the frame here, too
 }
 
+ZoomCameraEvent* ZoomCameraEvent::construct(ZoomCameraEvent* e, addr track, float frame, uint32_t name, float goal, float seconds) {
+    e->prepare(track, frame, name, kTable);
+    e->goal = goal, e->seconds = seconds;
+    return e;
+}
+ZoomCameraEvent* ZoomCameraEvent::read(addr track, zge::XmlDocument* xml) {
+    const uint32_t name = name_in(xml, "event");
+    const float frame = number_in(xml, "frame"), goal = number_in(xml, "targetFOV"), seconds = number_in(xml, "duration");
+    return construct(new_event<ZoomCameraEvent>(), track, frame, name, goal, seconds);
+}
 FadeHeroEvent* FadeHeroEvent::construct(FadeHeroEvent* e, addr track, float frame, uint32_t name, float goal, float seconds) {
     e->prepare(track, frame, name, kTable);
     e->seconds = seconds, e->goal = goal;

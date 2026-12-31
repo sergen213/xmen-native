@@ -1,3 +1,4 @@
+#include "world/engine_hooks.h"
 #include "world/loaders.h"
 #include "zge/text.h"
 
@@ -31,6 +32,12 @@ void Loader::destruct(Loader* l) {
     l->table = old::kLoaderTable;
     if (l->flags & IsKnown) LoaderManager::leave(old::loader_manager().get(), l);
 }
+Loader* Loader::destroy(Loader* l, uint32_t with_memory) {
+    destruct(l);
+    if (with_memory & 1) zge::operator_delete(l);
+    return l;
+}
+uint8_t Loader::load_default(Loader*, const char* path, uint32_t bytes) { return port::virtual_call<uint8_t>(scopes(), 2, path, bytes, 1); }
 Loader* Loader::destroy_default(Loader* l, uint32_t with_memory) {
     destruct(l);
     if (with_memory & 1) zge::operator_delete(l);
@@ -73,6 +80,12 @@ LoaderManager* LoaderManager::destroy(LoaderManager* m, uint32_t with_memory) {
 void LoaderManager::join(LoaderManager* m, Loader* l) {
     zge::push_back(&m->loaders, &l->link);
     l->flags |= Loader::IsKnown;
+}
+LoadScope* LoadScope::destroy(LoadScope* s, uint32_t with_memory) {
+    s->table = old::kScopeTable;
+    if (s->flags & 1) zge::remove(s);
+    if (with_memory & 1) hook_release(s);                  // with the XML library's function, not operator delete
+    return s;
 }
 void LoaderManager::leave(LoaderManager* m, Loader* l) {
     zge::remove(&m->loaders, &l->link);

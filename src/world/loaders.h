@@ -14,6 +14,8 @@ struct Loader {                                            // "Loader": knows wh
 
     static Loader* construct(Loader*, uint32_t name, uint32_t joins);
     static void destruct(Loader*);
+    static Loader* destroy(Loader*, uint32_t with_memory);
+    static uint8_t load_default(Loader*, const char* path, uint32_t bytes); // as XML
     static Loader* destroy_default(Loader*, uint32_t with_memory); // LoaderLoader: the file is such a list itself
     uint8_t load(const char* path, void* context) { return port::virtual_call<uint8_t>(this, 1, path, context); }
 };
@@ -33,6 +35,7 @@ struct LoaderManager : zge::XmlScope {
 };
 static_assert(sizeof(LoaderManager) == 0x20);
 struct LoadScope : zge::XmlScope {                         // for elements inside of <Loads>
+    static LoadScope* destroy(LoadScope*, uint32_t with_memory);
     Ptr<LoaderManager> manager;
     static uint8_t read(LoadScope*, zge::XmlDocument*, void* target, void* context);
     static uint8_t read_upgrade(LoadScope*, zge::XmlDocument*, void* target, void* context); // the file depends on what the hero has learnt

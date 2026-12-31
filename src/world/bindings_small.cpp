@@ -110,6 +110,11 @@ addr* destroy_trigger_shape(addr* shape, uint32_t with_memory) {
 // +4 of the object is the list of running behaviours that is asked; the node's number is passed on.
 BehaviorSettings* settings_of_member(const Ptr<RunningBehaviors>* member, int32_t node) { return settings_at(member[1].get(), node); }
 constexpr port::Binding kSmall[] = {
+    method<&ZoomCameraEvent::construct>(0x4cb200, "world::ZoomCameraEvent::construct"),
+    function<&ZoomCameraEvent::read>(0x4cb2c0, "world::ZoomCameraEvent::read"),
+    method<&destroy_event<ZoomCameraEvent>>(0x4cb420, "world::ZoomCameraEvent::destroy"),
+    method<&zoom_camera>(0x4cb1c0, "world::zoom_camera"),
+    function<&ViewAngle::zoom>(0x4cb6d0, "world::ViewAngle::zoom"),
     method<&FadeHeroEvent::construct>(0x4cb260, "world::FadeHeroEvent::construct"),
     function<&FadeHeroEvent::read>(0x4cb370, "world::FadeHeroEvent::read"),
     method<&destroy_event<FadeHeroEvent>>(0x4cb440, "world::FadeHeroEvent::destroy"),
