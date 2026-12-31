@@ -65,13 +65,13 @@ template <uint32_t Pointer, uint32_t Offset> uint32_t field_of(const uint8_t* ob
 template <uint32_t Pointer, uint32_t Offset> zge::x87 number_of(const uint8_t* object) { return guest::ref<float>(field<Pointer>(object) + Offset); }
 
 // A number of the entity of the object, or the usual one without it; `part` lies Part bytes into the object that has the entity.
-constexpr addr kEntityObject = 0x4128d0, kRelease = 0x405ca0, kUsualNumber = 0x80099c;
+constexpr addr kEntityObject = 0x4128d0, kUsualNumber = 0x80099c;
 template <uint32_t Part> zge::x87 entity_number(uint8_t* part) {
     const addr o = port::Original<addr(void*)>{"xmen", kEntityObject, port::Convention::Thiscall}(part - Part);
     return guest::ref<float>(o ? o + 0xcc : kUsualNumber);
 }
-void release(uint32_t what) { if (what) port::Original<void(uint32_t)>{"xmen", kRelease}(what); }
-template <uint32_t Offset> void release_field(const uint8_t* object) { port::Original<void(uint32_t)>{"xmen", kRelease}(field<Offset>(object)); }
+void release(uint32_t what) { if (what) zge::engine_heap().release(guest::ptr(what)); }
+template <uint32_t Offset> void release_field(const uint8_t* object) { zge::engine_heap().release(guest::ptr(field<Offset>(object))); }
 
 // The readers of the sets of sounds in XML: what was read is added to the reader's list, when it is a set of the right kind.
 constexpr addr kSetXml = 0x825b34;                 // its type
