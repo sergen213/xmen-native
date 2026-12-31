@@ -822,15 +822,13 @@ inline constexpr auto set_size = plain<void(uint32_t, const Vector*)>(0x41a550);
 // Electricity, noise and colours
 inline constexpr uint32_t kCurves = 8, kCurveSteps = 32;
 inline constexpr addr kElectricityAgain = 0x5a6490, kElectricitySource = 0x7c58a0, kLocatorText = 0x7c58d8, kColorEffectTable = 0x7c5f10;
-inline constexpr Global<uint32_t> electricity_listener{0x8d0dd0}, bolt_count{0x8d0dcc};
+inline constexpr Global<uint32_t> electricity_listener{0x8d0dd0};
 inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> bolts{0x82d924};
 inline constexpr Global<Ptr<Noise>> noise{0x8d0dc4};
 inline constexpr Global<Ptr<float>[kCurves]> rough_curves{0x8d0da4}, smooth_curves{0x8d0d84};
 inline constexpr Global<PhysicsArray<Ptr<ColorSet>>> color_sets{0x82d9e8};
 inline constexpr Global<PhysicsArray<Ptr<ColorEffect>>> color_effects{0x82d9f4};
 inline constexpr auto destroy_locator = plain<void(Entity*)>(0x50d270);
-inline constexpr auto end_bolt = method<void(uint8_t*)>(0x5a63c0);
-inline constexpr auto update_bolt = method<uint32_t(uint8_t*, float*)>(0x5a8190);
 inline constexpr auto make_screen_effect = plain<uint32_t(uint32_t name, const void*)>(0x423310);
 inline constexpr auto change_screen_effect = plain<void(uint32_t, const void*)>(0x4233d0);
 inline constexpr auto remove_screen_effect = plain<void(uint32_t)>(0x423410);

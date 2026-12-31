@@ -98,7 +98,7 @@ x87 Mobile::wall_ahead(Mobile* m, const Vec* way) {
         const bool entity = entity_of_place(hit.touched) != nullptr;
         if (!body && !entity) continue;
         // The fourth number of the normal is the part of the way up to the point.
-        distance = float(root(squared_xyz(way->x, way->y, way->z)) * hit.normal.w);
+        distance = float(root(squared_zyx(way->x, way->y, way->z)) * hit.normal.w);
         break;
     }
     end_collector(&*found);
@@ -163,8 +163,9 @@ void Mobile::fly(Mobile* m, float dt) {
     v.x = v.x + x87(push.x), v.y = v.y + x87(push.y), v.z = v.z + x87(push.z);
     m->speed = float(root(squared_xyz(v.x, v.y, v.z)));
     m->call<int>(SetVelocityOfBody, &v);
-    // Hovering on one place it turns to what it is meant to face.
-    if (near_zero(x87(v.x)) && near_zero(x87(v.z)) && m->faced && m->always_moves) {
+    // Hovering on one place it turns to what it is meant to face, and keeps its turn when there is nothing.
+    if (near_zero(x87(v.x)) && near_zero(x87(v.z))) {
+        if (!m->faced || !m->always_moves) return;
         Local<Vec> there;
         effects::read_place_of(guest::ptr(m->faced), reinterpret_cast<effects::Vector*>(&*there));
         Local<Vec> way;

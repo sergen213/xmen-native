@@ -12,3 +12,6 @@
 00479140	destructor of the engine's SetEmit event: only the engine's reader would leave its table in an object
 004792f0	destructor of the engine's SetVisible event: only the engine's reader would leave its table in an object
 54c270	BallJointRotationMotionHandler slot 0: its only object is pointed to by 0x8cdff8, which nothing but its start-up registration (0x78ab20) refers to; turrets take the yaw and pitch handlers by their own addresses
+005a6c40	electricity bolt shapes: only the update of the bolt list calls it (0x5a8190), and nothing ever adds a bolt: the list at 0x82d924 and its counter 0x8d0dcc are only used by the level start, end and update
+005a8190	as 0x5a6c40: moves one bolt of the list that nothing fills
+005a63c0	as 0x5a6c40: ends one bolt of the list that nothing fills
