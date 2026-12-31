@@ -23,6 +23,11 @@ Vec PathGrid::centre(const Square& s) const {
     const Grid& g = grids_[size_t(s.grid)];
     return {g.min.x + (float(s.x) + 0.5f) * g.cell, (g.min.y + g.max.y) / 2, g.min.z + (float(s.z) + 0.5f) * g.cell};
 }
+bool PathGrid::floor(Vec v) const {
+    return std::ranges::any_of(grids_, [&](const Grid& g) {
+        return std::max({g.min.y - v.y, v.y - g.max.y, 0.f}) <= 2.5f && walkable(g, int(std::floor((v.x - g.min.x) / g.cell)), int(std::floor((v.z - g.min.z) / g.cell)));
+    });
+}
 // The free square closest to a place, at most three squares away and in a layer at about its height.
 PathGrid::Square PathGrid::nearest(Vec v) const {
     Square best;

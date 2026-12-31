@@ -17,6 +17,7 @@ private:
     int rhythm = 0, since_leap = 0;
     int dodging = 0;
     void attack(const Thing& enemy) override {
+        if (retreat()) return;
         // The team mate strikes everybody around him, when his sign is full.
         const float crowd = order.number("storm", 0);
         if (crowd > 0 && beat % 40 < 3 && std::ranges::count_if(w.things, [&](const Thing& t) { return this->enemy(t) && length(t.position - w.player.position) < 9; }) >= long(crowd)) { pad.z = 32767; return; }
@@ -65,10 +66,72 @@ private:
         else if (order.verb == "hop") travel();
         else teleport(order.given_place(), order.within, false);
     }
-    // Heals until somebody hits him: the shadow is gone then and comes back only after a while.
+    // "retreat": below so many percent of his health he gets away from everybody and heals until he is well; then the order goes
+    // on. It also goes on when his health has not risen for a while: he disappears only when the button is pressed anew, and not
+    // for half a minute after the last time.
+    static constexpr int kPatience = 300, kNotBefore = 600;
+    bool retreating = false;
+    int leaving = 0, unhealed = 0;                // steps since his health rose
+    float healed = 0;
+    uint64_t not_before = 0;
+    void begin_retreat() {
+        retreating = true;
+        falling = unhealed = 0;
+        healed = w.player.health;
+        log(std::format("retreats at {:.0f} health", w.player.health));
+    }
+    bool retreat() {
+        const float below = order.number("retreat", 0) / 100 * w.player.max_health;
+        if (w.player.health >= w.player.max_health - 0.5f) retreating = false;
+        else if (!retreating && w.player.health < below && w.step >= not_before) begin_retreat();
+        if (retreating) recover();
+        return retreating;
+    }
+    // One step of it: heals while nobody is at him, else gets away: on foot, and by teleport to a place with nobody near. The
+    // longer it looks for one, the nearer somebody may be there. The button stays down while his health rises, and else he lets
+    // go of it now and then.
+    void recover() {
+        plan = "getting away to heal";
+        if (w.player.health > healed) unhealed = 0;
+        healed = w.player.health;
+        if (++unhealed > kPatience) {
+            log(std::format("cannot heal now, goes on at {:.0f} health", w.player.health));
+            retreating = false;
+            not_before = w.step + kNotBefore;
+        }
+        if (hop_rest > 0) { hop(w.player.position); return; }
+        const Thing* e = nearest_enemy(4);
+        if (!e) {
+            leaving = 0;
+            if (unhealed < 4 || unhealed % 100 > 4) heal_button();
+            return;
+        }
+        const float near = std::max(2.f, 10 - 0.1f * float(leaving));
+        if (w.can_teleport && length(w.teleport_to - w.player.position) > 5
+            && std::ranges::none_of(w.things, [&](const Thing& t) { return enemy(t) && length(t.position - w.teleport_to) < near; })) {
+            leaving = 0;
+            start_hop();
+            return;
+        }
+        constexpr float kPitches[] = {0.1f, -0.2f, 0.4f, -0.5f, 0.7f};
+        const float yaw = float(leaving) * 0.12f, pitch = kPitches[leaving / 53 % std::size(kPitches)];
+        ++leaving;
+        look(w.camera + Vec{std::sin(yaw) * std::cos(pitch), -std::sin(pitch), std::cos(yaw) * std::cos(pitch)} * 10);
+        walk(w.player.position - e->position);
+    }
+    // Heals until somebody hits him: the shadow is gone then and comes back only after a while. With "retreat" he gets away
+    // instead, and goes on until he is well.
     void hide() {
         plan = "healing";
         const float full = w.player.max_health - 0.5f;
+        if (order.number("retreat", 0) > 0) {
+            if (w.player.health < full) begin_retreat();
+            while (retreating && !finished() && w.player.health < full) {
+                if (playing()) recover();
+                step();
+            }
+            return;
+        }
         for (float best = w.player.health, last = 0; !finished() && w.player.health < full;) {
             // Held down; when nothing happens he lets go and tries again.
             if (playing() && beat % 60 > 3) heal_button();
@@ -149,18 +212,22 @@ private:
         return false;
     }
     // Down from a perch: a jump well away from it, or he would catch hold of it again. Another direction each time, over floor that
-    // is connected with the goal.
+    // is connected with the goal. With "retreat" the place where he lands must be floor too, and where none is, he does not jump: he
+    // would fall out of the level. (Without it the courses that were found so far stay as they are.)
     int falling = 0, falls = 0;
     Vec away{};
     void fall(Vec goal) {
         if (falling == 0) {
-            for (int i = 0; i < 8; ++i) {
+            const bool careful = order.number("retreat", 0) > 0;
+            bool found = false;
+            for (int i = 0; i < 8 && !found; ++i) {
                 const float angle = float(falls++ * 3 % 8) * 0.7854f;
                 away = {std::sin(angle), 0, std::cos(angle)};
                 Vec landing = w.player.position + away * 7;
                 landing.y = goal.y;
-                if (!grid.path(landing, goal).empty()) break;
+                found = (!careful || grid.floor(landing)) && !grid.path(landing, goal).empty();
             }
+            if (careful && !found) { hop_search = 0; return; }
         }
         walk(away);
         if (falling > 1 && falling < 14) press(A);
@@ -187,7 +254,8 @@ private:
             if (hop_rest == 0 && flat_distance(here, goal) < order.within && std::abs(here.y - goal.y) < 2) break;
             const Thing* e = order.fight && playing() && hop_rest == 0 ? nearest_enemy(std::min(order.radius, 25.f)) : nullptr;
             const bool near = std::abs(here.y - goal.y) < 2 && flat_distance(here, goal) < 6;
-            if (e) attack(*e);
+            if (playing() && retreat()) {}
+            else if (e) attack(*e);
             else if (playing() && near && hop_rest == 0) {
                 // From a railing beside it he has to jump.
                 if (++close % 120 < 80) approach(goal, order.within);
@@ -373,7 +441,7 @@ private:
     }
 };
 constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"teleport", Takes::Place}, {"survey", Takes::Nothing}, {"explore", Takes::Place}, {"lure", Takes::Nothing}, {"blast", Takes::Name}, {"defuse", Takes::Nothing}, {"hop", Takes::Place}};
-constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse", "storm", "dodge", "yaw", "pitch", "air"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still; the team mate is called when so many enemies are near; steps between two dodges
+constexpr std::string_view kNumbers[] = {"leap", "hunt", "fuse", "storm", "dodge", "yaw", "pitch", "air", "retreat"}; // how far away enemies may be for the teleport attack; for hopping after them; steps that a drone has stood still; the team mate is called when so many enemies are near; steps between two dodges; percent of health below which he gets away and heals
 } // namespace
 const Character nightcrawler{2, "Nightcrawler", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Nightcrawler>(s); }};
 } // namespace xmn::app::autopilot

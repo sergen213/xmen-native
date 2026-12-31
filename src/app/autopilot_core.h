@@ -26,7 +26,7 @@ struct Order {
     int run_up = 0;                               // steps of running before a jump
     int steps = 1800;                             // a minute; the most that this order may take
     std::vector<Condition> until;                 // any of them ends the order
-    bool fight = false;                           // on the way, deal with enemies nearby
+    bool fight = false, unbroken = false;                           // on the way, deal with enemies nearby
     std::map<std::string, float, std::less<>> numbers; // options that belong to a character
     const Vec& given_place() const { return *place; } // NOLINT(bugprone-unchecked-optional-access): parse() refuses an order that takes a place and has none
     float number(std::string_view name, float otherwise) const { const auto it = numbers.find(name); return it == numbers.end() ? otherwise : it->second; }

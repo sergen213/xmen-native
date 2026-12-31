@@ -12,6 +12,7 @@ public:
     bool add(std::span<const std::byte> nav_file);    // false when it is damaged
     // Corners from one place to another, the goal last. Empty when a place is not on a grid or no way is known.
     std::vector<game::Vec> path(game::Vec from, game::Vec to) const;
+    bool floor(game::Vec at) const;                   // there is a walkable square at this very place, at about its height
     bool empty() const { return grids_.empty(); }
 
 private:
