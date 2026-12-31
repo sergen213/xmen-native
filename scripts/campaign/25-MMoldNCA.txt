@@ -1,0 +1,120 @@
+# Master Mold Interior (Nightcrawler): two consoles in hall A, a Sentinel that only the seeker drones can hurt, two consoles in
+# hall B, then the three power nodes, each destroyed by drones that blow up beside it, and the door out. The yaw and pitch of a
+# teleport are where the game showed the place before; without them the pilot would search for it while Sentinels shoot at him.
+wait_state play
+wait_steps 30
+# Over the first pipe to the ghost of Jason in the entrance, and on foot into hall A.
+auto teleport -191.1 -40.9 288.5 within 2.5 steps 900
+auto teleport -202.2 -44.6 284.9 within 2.5 steps 900
+auto teleport -203 -45.5 274.2 within 2.5 steps 900
+auto goto -204.7 -44 255 within 3 steps 1500
+auto wait until active rewire_hallA steps 900
+auto wait until state play steps 900
+# Two broken circuits at the pipes.
+auto teleport -204.7 -45.4 249.8 within 1.5 steps 900
+auto teleport -204.4 -45.6 246 within 1 steps 900
+auto teleport -202.9 -44.1 236.1 within 2.5 yaw -31 pitch 33 steps 900
+auto use button_HallAPanel1 within 1.5 steps 900
+auto teleport -188.8 -39.7 234.3 within 2.5 steps 900
+# A drone follows him: back, until it is gone.
+auto teleport -202.9 -44.1 236.1 within 2.5 steps 900
+auto teleport -188.8 -39.7 234.3 within 2.5 steps 900
+auto use button_HallAPanel2 within 1.5 steps 900
+auto wait until complete rewire_hallA steps 600
+# Over a bar into the tube, and through the open door.
+auto teleport -184.4 -39.7 231.7 within 2.5 steps 900
+auto teleport -174.4 -46.5 226.4 within 2.5 yaw 3 pitch 20 steps 900
+auto jump -170 -42 231 within 4 steps 400
+auto goto -158 -42 231 within 2.5 steps 900
+auto heal steps 1500
+# Three drones for the Sentinel; its death starts a film and opens the second door.
+auto teleport -144.6 -44 227.5 within 2 steps 900
+auto wait until state cutscene steps 100
+auto wait until state play steps 600
+auto lure fuse 30 until state cutscene steps 5000
+auto wait until state play steps 600
+auto heal steps 1500
+# Over a pole and the top of the tube to the floor in front of the door, and in.
+auto teleport -130.85 -56.2 230.5 within 2.5 yaw 50 pitch -26 steps 900
+auto teleport -124.2 -54 239.7 within 1.5 yaw -7 pitch -17 steps 900
+auto goto -127 -41 240 within 2.5 steps 400
+auto jump -117 -43.3 239 within 4 steps 400
+auto goto -106 -43 239 within 2 steps 600
+auto goto -100 -43 239 within 2 steps 600
+auto teleport -93.7 -42.3 241.2 within 1.5 steps 900
+auto teleport -85 -44.5 242.4 within 1.5 steps 900
+auto teleport -75 -41.2 240.2 within 1.5 steps 900
+auto teleport -79.2 -41.2 237.3 within 1.5 steps 900
+wait_steps 200
+auto teleport -72.2 -41.2 235.9 within 1.5 steps 900
+auto use button_HallBPanel1 within 1.5 steps 900
+auto teleport -68.7 -42.1 225.5 within 2 yaw 47 pitch -16 steps 900
+auto teleport -64.5 -42.1 213.9 within 2 yaw 100 pitch -15 steps 900
+auto jump -69 -41.8 211 within 4 steps 400
+auto goto -77 -43.7 206 within 2 steps 600
+auto goto -77.5 -44 198 within 2 steps 600
+auto heal steps 1500
+auto goto -77 -43.5 192.5 within 1.5 steps 600
+auto teleport -76.5 -43.9 189 within 1.5 steps 900
+auto teleport -81.8 -30.3 179 within 2 steps 900
+auto teleport -90.9 -39.9 172.1 within 2 steps 900
+auto teleport -93.7 -43.6 165.7 within 2 steps 900
+auto use button_HallBPanel2 within 1.5 steps 900
+auto wait until complete rewire_hallB steps 600
+# Into the tube; its door opens slowly. Then a film shows the power nodes.
+auto teleport -103.8 -32.6 173.2 within 2.5 yaw 13 pitch 8 steps 900
+auto goto -101 -30 167.5 within 2 steps 600
+auto goto -100 -31 155 within 2 steps 600
+auto heal steps 1500
+auto goto -101.4 -33 143 within 2 steps 600
+auto wait until active destroy_powernodes steps 400
+auto wait until state play steps 1500
+# Off the end of the tube, and a teleport while he falls, over pipes that carry electricity.
+auto goto -100.5 -30 130.7 within 0.7 steps 400
+auto teleport -102 -22.2 114.5 within 6 steps 900
+auto teleport -107 -16.5 94 within 6 air 0 steps 400
+auto teleport -107 -13.3 68 within 6 air 0 steps 400
+auto teleport -85 -7 55 within 9 air 0 steps 400
+# A cable, two poles, and the ring around the core with the first power node.
+auto teleport -67.3 -8 52.2 within 2 steps 900
+auto teleport -64.5 -7.7 43.1 within 2 steps 900
+auto teleport -77 -4.6 30.6 within 2 steps 900
+auto teleport -83.4 -9.2 23 within 2.5 steps 900
+auto blast Destructible_PowerModuleEgg02 within 7 fuse 25 steps 3000
+auto wait until state play steps 900
+# Node 2: round the ring to the tube with the ghost, up a pole, along the top pipe, down the second pole to the platform.
+auto teleport -78.28 -7.33 12.33 within 2.5 yaw 4 pitch 0 steps 900
+auto teleport -62.64 -6.96 18.47 within 2.5 yaw -14 pitch -10 steps 900
+auto teleport -57.5 -9.19 6.9 within 1.5 yaw 34 pitch 31 steps 900
+auto teleport -40 -13 12 within 3 yaw 8 pitch 7 steps 900
+auto teleport -38.6 -13.08 16.1 within 3 yaw 19 pitch 14 steps 900
+auto teleport -36.4 -18 25.56 within 4 steps 900
+auto teleport -25.21 -29.13 28.16 within 2.5 steps 900
+auto teleport -22.07 -28.18 22.76 within 2.5 steps 900
+auto teleport -19.25 -30.38 10.42 within 1.5 yaw -138 pitch 52 steps 900
+auto goto -19 -0.5 8 within 3 steps 600
+auto goto 8 -2 4 within 2 steps 600
+auto goto -3 -2 -13 within 2 steps 600
+auto blast Destructible_PowerModuleEgg04 within 7 fuse 25 steps 5000
+auto wait until state play steps 900
+# Node 3: across the platform, up the tube with the ghost and along the pipes.
+auto goto 8 -2 12 within 2 steps 900
+auto teleport 24.77 -1.06 17.7 within 2.5 yaw -9 pitch 14 steps 900
+auto teleport 26.33 -3.44 29.59 within 2.5 yaw 0 pitch 21 steps 900
+auto teleport 25.73 -9.3 38.77 within 2.5 yaw 23 pitch 13 steps 900
+auto teleport 30.5 -30 36 within 9 steps 900
+auto teleport 25.73 -25.06 38.77 within 1.2 yaw -70 pitch 35 steps 900
+auto teleport 40.72 -27.43 28.16 within 1.5 yaw 218 pitch 42 steps 900
+auto teleport 36.62 -33.27 20.85 within 1.2 yaw -41 pitch 12 steps 900
+auto teleport 37.44 -48.9 28.1 within 1.5 yaw -185 pitch -57 steps 900
+auto teleport 34.71 -48.9 33.52 within 1.5 yaw 32 pitch 54 steps 900
+auto teleport 26.2 -50.11 40.94 within 1.5 yaw -102 pitch -12 steps 900
+auto teleport 22.07 -50.11 48.31 within 1.5 yaw 36 pitch 44 steps 900
+auto teleport 17.59 -51.46 52.66 within 1.5 yaw -17 pitch 63 steps 900
+auto teleport 8.02 -51.46 60.56 within 1.5 yaw 25 pitch 49 steps 900
+auto teleport -5.2 -56.7 60.43 within 1.5 yaw -82 pitch 39 steps 900
+auto teleport -20.84 -60.74 58.27 within 1.5 yaw -3 pitch -4 steps 900
+auto blast Destructible_PowerModuleEgg03 within 7 fuse 25 steps 3000
+auto wait until state play steps 900
+auto hop -73.4 -65.1 87.8 within 1 until won steps 3000
+auto wait until won
