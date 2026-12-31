@@ -1,3 +1,4 @@
+#include "world/objectives.h"
 #include "heroes/crystals.h"
 #include "heroes/levels.h"
 #include "heroes/original.h"
@@ -165,13 +166,13 @@ MemoryBank* MemoryBank::construct(uint32_t shield_name, uint32_t flame_name, uin
     button_text = keep(static_cast<Trigger*>(require_entity(text_name, Kind::Trigger)));
     hurt = keep(require_hurt(hurt_name));
     if (!shield || !flame || !button || !button_text || !hurt) {
-        original::complain(original::format_three(guest::ptr<const char>(original::kMemoryBankMissing), shield_name, flame_name, button_name), 1);
+        world::show_message(original::format_three(guest::ptr<const char>(original::kMemoryBankMissing), shield_name, flame_name, button_name), 1);
         return this;
     }
     static constexpr uint32_t kEffects[] = {"MemoryCrystal_ACTIVE"_id, "MemoryCrystal_SHIELDED"_id, "MemoryCrystal_EXPOSED"_id, "MemoryCrystal_BUTTONABLE"_id,
         "MemoryCrystal_DESTROYED"_id};
     created = keep(original::play_director("MemoryCrystal_CREATE"_id, 0, shield->model()));
-    if (!created) original::complain(guest::ptr<const char>(original::kMemoryBankNoDirector), 1);
+    if (!created) world::show_message(guest::ptr<const char>(original::kMemoryBankNoDirector), 1);
     else make_effects(effects, kEffects, shield.get(), created);
     state = Destroyed;                              // so that the next call does something
     set_state(Active);

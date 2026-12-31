@@ -217,6 +217,7 @@ int has_teleported(Movement*);
 
 // ---- in the air
 int start_air(MovingHero*);
+void turn_axes_about(Matrix*, const Vec* axis, float degrees);
 void turn_in_air(MovingHero*, float dt);
 void move_in_air(MovingHero*, float dt);
 void move_along_line(MovingHero*, float dt);               // FallSideControl

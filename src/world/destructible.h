@@ -44,8 +44,21 @@ struct BodyListener {                                      // tells it what its 
 void make_inertia_even(addr body, float most);             // no axis has more than `most` times the least
 void push_body(addr body, const Vec* force, const Vec* place, float most); // most: change of speed
 
+// What a hero's blow says to the thing it hits, for slot TakeStrike.
+struct Strike {
+    uint32_t unknown_00;
+    float amount;
+    uint32_t unknown_08[2];
+    Vec place;
+    uint32_t unknown_20;
+    addr from;
+    uint32_t unknown_28[2];
+    Vec force;
+    uint32_t was_pushed;                                   // one push for all that the blow hits
+};
+static_assert(offsetof(Strike, force) == 0x30 && offsetof(Strike, from) == 0x24);
 struct Destructible : Dynamic {
-    enum Slot : uint32_t { EndEffects = 30, ShowPhase, StartEffects, Restart, Stays };
+    enum Slot : uint32_t { TakeDamage = 29, EndEffects, ShowPhase, StartEffects, Restart, Stays, TakeStrike };
     static constexpr uint32_t kEffects = 10;               // the first one for the whole thing, one for each phase
     addr damage_interface, sounds_of_damage;
     uint32_t wants_reset;
@@ -72,6 +85,8 @@ struct Destructible : Dynamic {
     static void start_effects(Destructible*);
     static void restart(Destructible*);
     static uint32_t stays(Destructible*);                  // its remains do not disappear
+    static uint32_t take_damage(Destructible*, const Damage*); // is it broken now?
+    static uint32_t take_strike(Destructible*, Strike*);   // did it do anything to it?
     static int hurt(addr damage_interface, const Damage*, HealthPools::Result*);
     static uint32_t is_broken(addr damage_interface);
     static int is_beaten(addr damage_interface);
@@ -93,6 +108,7 @@ struct TargetableDestructible : Destructible {             // the heroes aim at 
     static TargetableDestructible* destroy(TargetableDestructible*, uint32_t with_memory);
     static void restart(TargetableDestructible*);
     static int message(TargetableDestructible*, uint32_t name, void* data);
+    static uint32_t take_strike(TargetableDestructible*, Strike*); // a broken one is no longer aimed at
     static int hurt(addr damage_interface, const Damage*, HealthPools::Result*);
     static uint32_t is_target(addr watcher);
     static void target_place(addr watcher, float* to);
@@ -146,6 +162,7 @@ struct Curtain : AnimObject {                              // xmenCloth: a cloth
     static Curtain* create(const char* name, const void* source);
     static void destruct(Curtain*);
     static Curtain* destroy(Curtain*, uint32_t with_memory);
+    static void give_bodies(Curtain*);
     static int message(Curtain*, uint32_t name, void* data);
     static int hurt(addr damage_interface, const Damage*, HealthPools::Result*);
 };

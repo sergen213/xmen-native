@@ -17,7 +17,6 @@ constexpr uint32_t kGiveWantedTarget = 1, kStopSpawner = 2, kAskPosition = 0x17b
     kUnknownMark1 = 0x3e68b24, kTeleportMark = 0x44f6dc4, kWeaponMark = 0x55e4cfb, kGunMark = 0x6041e54, kEndTracer = 0x7a3b074, kStepMark = 0x8eb2e90,
     kWeaponMarkOfType = 0x8fc405a, kVulnerableMark = 0x994246b, kLightMark = 0xbd25294, kIgnored1 = 0xdc2d6b7, kIgnored2 = 0xe0dacb4, kUnknownMark2 = 0xe3d6404,
     kContinueCombo = 0xf10e67f, kVoiceMark = 0xf431a44;
-constexpr uint32_t kReactionMessage = 0x463b8bb;
 constexpr uint32_t kDefenceBehaviors = 0xe040;
 
 struct Mark { union { float time; addr first; }; addr fields; }; // of an animation

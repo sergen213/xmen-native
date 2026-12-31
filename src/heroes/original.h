@@ -102,7 +102,6 @@ inline constexpr auto load_voice = method<void(Voice*, uint32_t, uint32_t, uint3
 inline constexpr auto play_voice = method<uint32_t(Voice*, uint32_t, uint32_t, uint32_t, float)>(0x60ab80);
 
 inline constexpr auto format = plain<const char*(const char*, uint32_t, uint32_t)>(0x407610);
-inline constexpr auto complain = plain<void(const char*, uint32_t)>(0x505ed0);
 inline constexpr auto make_marker = method<Marker*(Marker*, uint32_t)>(0x501900);
 inline constexpr addr kCamera = 0x8bdd48;
 inline constexpr auto make_damage = method<void(Damage*, float, uint32_t, uint32_t)>(0x4f6400);
@@ -560,7 +559,6 @@ inline constexpr auto ends_within = plain<uint32_t(uint32_t, float)>(0x401990);
 inline constexpr auto quaternion_around = plain<void(Quaternion*, const Vector*, int32_t)>(0x41bd60);
 inline constexpr auto rotate = plain<void(Vector*, const Quaternion*, const Vector*)>(0x41c810);
 inline constexpr auto time_of_animation = plain<uint32_t(uint32_t, float*)>(0x402020);
-inline constexpr auto turn_back_to_front = plain<void(Hero*)>(0x4ec6b0);
 inline constexpr addr kMirrorPose = 0x4df9a0;
 // The ice beam
 inline constexpr addr kIceBeamTable = 0x7c4210, kIceBeamPhantomTable = 0x7c41c4, kIceMaterials = 0x7c4200, kBeamContactsTable = 0x7c4238;

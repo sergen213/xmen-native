@@ -1,5 +1,6 @@
 #include "world/behaviors.h"
 #include "world/entity.h"
+#include "world/entity_life.h"
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
@@ -577,4 +578,132 @@ void vortex_update(Behavior* behavior, BehaviorTree*, float) {
     default: break;
     }
 }
+
+// ---- attacks that only hand a task on
+namespace {
+constexpr uint32_t kOtherAttack = 0x110abab;               // kind of an attack task
+void start_attack(Behavior* self, BehaviorTree* tree, float dt, uint32_t kind) {
+    behavior_start(self, tree, dt);
+    TaskRunner* const tasks = self->owner->tasks.get();
+    if (!self->task) self->replace(new_attack_task(kind));
+    add_task(tasks, Task::MeleeAttack, self->task.get());
+}
+}
+void attack_start(Behavior* self, BehaviorTree* tree, float dt) { start_attack(self, tree, dt, kOtherAttack); }
+void attack_object_start(Behavior* self, BehaviorTree* tree, float dt) { start_attack(self, tree, dt, kMelee1); }
+void combat_start(Behavior* self, BehaviorTree* tree, float dt) {
+    behavior_start(self, tree, dt);
+    name_text(tree->owner.get());
+}
+int blocking_message(Behavior* self, Message* m) { return m->name == kReactionMessage ? 1 : behavior_message(self, m); }
+
+// ---- JumpTo: to where the one of a message stands
+namespace {
+struct JumpTo : Behavior { uint32_t unknown_34[3]; Vec place; uint32_t has_target; };
+static_assert(offsetof(JumpTo, place) == 0x40 && offsetof(JumpTo, has_target) == 0x50);
+}
+int jump_to_can_start(Behavior* self, BehaviorTree* tree, float dt) {
+    return static_cast<JumpTo*>(self)->has_target ? behavior_can_start(self, tree, dt) : 0;
+}
+void jump_to_reset(Behavior* self) {
+    static_cast<JumpTo*>(self)->has_target = 0;
+    behavior_reset(self);
+}
+int jump_to_place(Behavior* behavior, const Vec* place) {
+    JumpTo* const self = static_cast<JumpTo*>(behavior);
+    AIEntity* const owner = self->owner.get();
+    if (!owner || !has_place(owner, place, 0, owner)) return 0;
+    self->place.x = place->x, self->place.y = place->y, self->place.z = place->z;
+    self->has_target = 1;
+    return 1;
+}
+int jump_to_message(Behavior* self, Message* m) {
+    constexpr uint32_t kJumpTo = 0xc46b490;                // its data: something with the one to jump to at +8
+    if (m->name != kJumpTo) return 0;
+    const addr to = guest::ref<addr>(m->data + 8);
+    if (!to) return 0;
+    Local<Vec> place;
+    *place = {};                                           // the original leaves it unset if there is no place
+    if (const Vec* const at = port::virtual_call<const Vec*>(guest::ptr(to), 13)) place->x = at->x, place->y = at->y, place->z = at->z;
+    return jump_to_place(self, &*place) ? 1 : 0;
+}
+void jump_to_start(Behavior* behavior, BehaviorTree* tree, float dt) {
+    JumpTo* const self = static_cast<JumpTo*>(behavior);
+    behavior_start(self, tree, dt);
+    AIEntity* const owner = self->owner.get();
+    TaskRunner* const tasks = owner->tasks.get();
+    Local<Vec> from;
+    *from = {};
+    if (const Vec* const at = owner->call<Vec*>(13)) from->x = at->x, from->y = at->y, from->z = at->z;
+    release(self->task);
+    self->replace(new_move_task(self->place, false, *from, 0));
+    add_task(tasks, Task::JumpTo, self->task.get());
+}
+
+// ---- melee attacks that count how often they were made
+namespace {
+struct Counter : CountedAttack { uint32_t unknown_3c, again; };
+static_assert(offsetof(Counter, count) == 0x38 && offsetof(Counter, again) == 0x40);
+constexpr float kLongRest = 1.5f;
+bool made_too_often(Behavior* self) {
+    if (static_cast<CountedAttack*>(self)->count <= 3) return false;
+    self->record->delay = kLongRest;
+    return true;
+}
+// The task of an attack of the kind that the owner has for the behaviour's attack data.
+TaskData* counted_task(Behavior* self, uint32_t kind) {
+    AttackTask* const t = new_attack_task(kind);
+    t->behavior = self->name;
+    t->detail = self->settings->ex_data;
+    return t;
+}
+}
+int block_breaker_can_start(Behavior* self, BehaviorTree* tree, float dt) { return made_too_often(self) ? 0 : behavior_can_start(self, tree, dt); }
+void block_breaker_finish(Behavior* self) {
+    self->restart_delay();
+    if (++static_cast<CountedAttack*>(self)->count > 3 && near_zero(self->settings->delay_time)) self->record->delay = kLongRest;
+}
+void block_breaker_start(Behavior* self, BehaviorTree* tree, float dt) {
+    behavior_start(self, tree, dt);
+    AIEntity* const owner = self->owner.get();
+    const uint32_t kind = attack_animation(owner, self->settings->attack_data, kMelee1);
+    name_text(owner);
+    TaskRunner* const tasks = owner->tasks.get();
+    release(self->task);
+    self->replace(counted_task(self, kind));
+    add_task(tasks, Task::MeleeAttack, self->task.get());
+}
+int counter_can_start(Behavior* self, BehaviorTree* tree, float dt) {
+    if (made_too_often(self) || (self->task && self->task->status == Status::Interrupted)) return 0;
+    return behavior_can_start(self, tree, dt);
+}
+void counter_start(Behavior* self, BehaviorTree* tree, float dt) {
+    behavior_start(self, tree, dt);
+    name_text(self->owner.get());
+    TaskRunner* const tasks = self->owner->tasks.get();
+    release(self->task);
+    const uint32_t kind = attack_animation(self->owner.get(), self->settings->attack_data, kMelee1);
+    self->replace(counted_task(self, kind));
+    self->owner->flags_504 &= ~AIEntity::MayMove20;
+    add_task(tasks, Task::MeleeAttack, self->task.get());
+}
+int counter_message(Behavior* self, Message* m) {
+    if (m->name != kReactionMessage) return 0;
+    Counter* const c = static_cast<Counter*>(self);
+    if (self->active) c->again = 1;
+    c->unknown_3c = 1;
+    return 1;
+}
+void counter_update(Behavior* self, BehaviorTree* tree, float dt) {
+    Counter* const c = static_cast<Counter*>(self);
+    if (!c->again) return;
+    c->again = 0;
+    self->call<void>(5, tree, dt);                         // starts again
+}
+void counter_finish(Behavior* self) {
+    self->restart_delay();
+    self->owner->flags_504 |= AIEntity::MayMove20;
+    ++static_cast<CountedAttack*>(self)->count;
+}
+int task_goes_on(Behavior* self) { return self->task && (self->task->status == Status::Running || self->task->status == Status::New); }
 } // namespace xmn::world

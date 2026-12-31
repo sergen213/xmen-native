@@ -1,3 +1,4 @@
+#include "world/objectives.h"
 #include "world/level_things.h"
 #include "world/attack_group.h"
 #include "world/behavior_tree.h"
@@ -78,7 +79,7 @@ AttackGroup* destroy_group(AttackGroup* g, uint32_t free) {
 }
 AttackGroup* required_group(uint32_t name, uint32_t kind) {
     void* const object = find_object(name, uint32_t(kind));
-    if (!original::cast<AttackGroup>(object, original::kSpawnerType)) original::report_missing(original::format_text(text::kNoEntityWithHash, name), 0);
+    if (!original::cast<AttackGroup>(object, original::kSpawnerType)) show_message(original::format_text(text::kNoEntityWithHash, name), 0);
     return static_cast<AttackGroup*>(object);
 }
 uint32_t group_type(AttackGroup*) { return original::attack_group_type(); }

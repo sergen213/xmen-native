@@ -607,7 +607,6 @@ inline constexpr auto construct_entity = method<void(void*, const char* name, co
 inline constexpr auto destruct_entity = method<void(void*)>(0x4121d0);
 inline constexpr auto properties_of = method<addr(void* entity)>(0x412980);
 inline constexpr auto mask_members = method<void(void* group, uint32_t key)>(0x537e50);
-inline constexpr auto report_missing = plain<void(const char* text, int)>(0x505ed0);
 
 // ---- definitions
 inline addr& definitions() { return guest::ref<addr>(0x8cb2bc); }
@@ -646,7 +645,6 @@ inline Ptr<zge::Pool>& pair_memory() { return guest::ref<Ptr<zge::Pool>>(0x8cbee
 inline uint32_t& read_trees() { return guest::ref<uint32_t>(0x8cbee8); }
 inline Ptr<BehaviorLibrary>& behavior_library() { return guest::ref<Ptr<BehaviorLibrary>>(0x8cbeec); }
 inline Ptr<zge::Pool>& library_memory() { return guest::ref<Ptr<zge::Pool>>(0x8cbef0); }
-inline constexpr auto read_times = plain<ActionTimes*(void* xml, const char* tree)>(0x51b790);
 
 // ---- files of the engine
 inline addr allocate(uint32_t bytes) { return guest::to_guest(zge::operator_new(bytes)); }
@@ -685,7 +683,6 @@ template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(zge::
 // ---- aiming
 inline constexpr auto mesh_of_skeleton = plain<addr(addr skeleton)>(0x45b8f0);
 inline float& victim_height() { return guest::ref<float>(0x8c8228); }
-inline constexpr auto is_blocked = plain<uint8_t(const Vec* from, const Vec* direction, float length, uint32_t phantoms_too, Vec* to, void* entity)>(0x4e1560);
 inline constexpr addr kDestructibleType = 0x82510c, kButtonType = 0x8250f0, kTriggerType = 0x825154, kFireRaptorSpawnType = 0x828d28;
 inline constexpr auto on_screen_place = plain<int(void* camera, const Vec* place, float* to, int kind)>(0x45de30);
 // ---- movement of the heroes
@@ -699,7 +696,6 @@ inline constexpr auto index_of_hero = method<int32_t(void* hero)>(0x5cd010);
 inline constexpr auto remember_direction = plain<void(void* hero, const Vec*)>(0x5e1300);
 inline constexpr auto respawn_hero = method<void(void* hero, const char* reason)>(0x5ce0f0);
 inline const char* fell_out_of_level() { return guest::ptr<const char>(0x7ab394); }
-inline constexpr auto turn_axes_about = plain<void(Matrix*, const Vec* axis, float degrees)>(0x4ebe00);
 enum GroundSetting : addr { kGroundTurnSpeed = 0x8c8a60, kGroundAcceleration = 0x8c8aa8, kJogSpeed = 0x8c88c8, kStrafeSpeed = 0x8c8a18, kGravityOnGround = 0x8c8af0, kJumpSpeed = 0x8c82b0 };
 inline float hero_setting(GroundSetting which, int32_t hero) { return guest::ref<float>(which + uint32_t(hero) * 0x18); }
 inline float climb_speed() { return guest::ref<float>(0x8c7288); }
@@ -835,7 +831,6 @@ inline constexpr auto add_zone = plain<void(uint32_t stream, const void* zone)>(
 inline constexpr auto remove_zone = plain<void(uint32_t stream, const void* zone)>(0x468620);
 inline constexpr auto count_zones = plain<int(uint32_t stream)>(0x468690);
 inline constexpr auto place_of_stream = plain<const Vec*(uint32_t stream)>(0x468540);
-inline constexpr auto carries = method<int(addr things, uint32_t name)>(0x4d38e0);
 inline addr camera_of_hero(void* hero) { return guest::ref<addr>(guest::ref<addr>(guest::to_guest(hero) + 0xcc) + 0xd8); }
 inline uint32_t teleport_places(int i) { return guest::ref<uint32_t>(0x7b9f9c + uint32_t(i) * 8); }
 inline void leave_level(uint32_t how) { guest::ref<uint32_t>(0x8c15e0) = 1, guest::ref<uint32_t>(0x823188) = how; }
@@ -864,6 +859,12 @@ inline constexpr auto format_two_texts = plain<const char*(const char* format, c
 inline constexpr auto to_number = plain<int32_t(const char*, int base)>(0x4075a0);
 inline constexpr auto to_double = plain<x87(const char*)>(0x4075c0);
 inline constexpr auto insert_into_array = method<void(void* array, int32_t at, const void* other)>(0x751ed0);
+inline constexpr auto respawn_for_restart = method<void(void* hero)>(0x5cf230);
+// Parts of the program above the world.
+inline constexpr auto clear_tracers = plain<void()>(0x5b7ea0), restart_displays = plain<void()>(0x61a8b0), let_go_of_all_effects = plain<void()>(0x41fc10);
+inline constexpr auto put_hero = method<void(void* hero, const void* place)>(0x5ce220), turn_hero_to = method<void(void* hero, const void* turn)>(0x5cd3b0);
+inline constexpr auto respawn_hero_at = method<void(void* hero, uint32_t place, uint32_t reason)>(0x5ce0a0);
+inline constexpr auto collect_free_memory = method<void(void* memory)>(0x463be0); // of zhkFreeListMemory
 inline constexpr auto cover_screen = plain<void()>(0x61a0c0);
 inline constexpr auto uncover_screen = plain<void()>(0x61a0f0);
 inline constexpr auto show_displays = plain<void()>(0x61a120);
@@ -885,8 +886,6 @@ inline constexpr auto close_result = method<void(addr display)>(0x619d90);
 inline constexpr auto close_victory = plain<void()>(0x617970);
 inline constexpr port::Original<addr()> kInputOfMenu = plain<addr()>(0x4d30e0);
 template <class T> T* input_of_menu() { return guest::ptr<T>(kInputOfMenu()); }
-inline constexpr auto show_all_objectives = method<void(void* manager)>(0x502b60);
-inline constexpr auto restart_objectives = method<void(void* manager)>(0x5031c0);
 // ---- targets, pickups, clocks, alarms, sounds at a place
 inline constexpr addr kTargetTable = 0x7b99e4, kTargetDamageTable = 0x7b99ac, kTargetInnerTable = 0x7b99a4, kTargetWatcherTable = 0x7b9990, kNoTargetWatcherTable = 0x7b8674,
     kPickupTable = 0x7b9544, kPickupListenerTable = 0x7b9530, kRelayTable = 0x7b9654, kAlarmTable = 0x7b96fc, kSensorTable = 0x7b96a4, kPointSoundTable = 0x7b9594, kStateMachineTable = 0x7b9964;
@@ -937,7 +936,6 @@ inline constexpr auto follow_figure = method<void(addr body_owner)>(0x457240);
 inline zge::List& step_timers() { return guest::ref<zge::List>(0x8ca85c); }
 inline Ptr<StepTimer>& next_step_timer() { return guest::ref<Ptr<StepTimer>>(0x8ca858); }
 inline constexpr auto let_move = plain<int(addr model)>(0x402840);
-inline constexpr auto create_curtain_bodies = method<void(void* curtain)>(0x4f58f0);
 inline constexpr auto play_moving_sound = method<void(float* time, addr sounds, const Vec* where, uint32_t, float speed, uint32_t)>(0x606ec0);
 inline Ptr<zge::Pool>& emitter_pool() { return guest::ref<Ptr<zge::Pool>>(0x8ca940); }
 inline constexpr auto find_sounds_of = plain<void(void* emitter, uint32_t)>(0x5eb050);

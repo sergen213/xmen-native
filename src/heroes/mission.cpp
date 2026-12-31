@@ -1,3 +1,4 @@
+#include "world/objectives.h"
 #include "world/health_pools.h"
 #include "world/destructible.h"
 #include "world/sound_slot.h"
@@ -125,7 +126,7 @@ bool read_position(Entity* e, Vector* to) {
 }
 Entity* require_entity(uint32_t name, Kind kind, uint32_t type) {
     Entity* const e = original::find_entity(name, type);
-    if (!cast_entity(e, kind)) with_text("couldn't find entity with hash 0x%08x", [&](const char* text) { original::complain(original::format(text, name, 0), 0); });
+    if (!cast_entity(e, kind)) with_text("couldn't find entity with hash 0x%08x", [&](const char* text) { world::show_message(original::format(text, name, 0), 0); });
     return e;
 }
 Director* new_director(const void* definition) {

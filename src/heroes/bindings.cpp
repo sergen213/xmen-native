@@ -1186,6 +1186,7 @@ constexpr port::Binding kHeroBody[] = {
     method<&push_of>(0x5cd850, "heroes::push_of"),
     method<&push_of_nightcrawler>(0x5d6760, "heroes::push_of_nightcrawler"),
     method<&play_climbing>(0x5d7100, "heroes::play_climbing"),
+    function<&turn_back_to_front>(0x4ec6b0, "heroes::turn_back_to_front"),
 };
 
 constexpr port::Binding kIceman[] = {

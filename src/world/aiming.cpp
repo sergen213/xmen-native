@@ -1,4 +1,5 @@
 #include "world/aiming.h"
+#include "world/rays.h"
 #include "zge/physics_world.h"
 #include "world/paths.h"
 #include "world/entity.h"
@@ -301,6 +302,40 @@ void keep_off_others(AIEntity* e, Vec* push) {
         push->x = from->x + push->x, push->y = from->y + push->y, push->z = from->z + push->z;
     }
 }
+uint8_t is_blocked(const Vec* from, const Vec* direction, float length, uint32_t phantoms_too, Vec* to, const void* entity) {
+    constexpr uint32_t kRayLayer = 4, kPhantom = 2;
+    Vec way{};
+    const x87 size = root(squared_xyz(direction->x, direction->y, direction->z));
+    if (size <= 0) {
+        const Vec ones{1, 1, 1, 1};
+        zge::normalize(reinterpret_cast<zge::Vector*>(&way), reinterpret_cast<const zge::Vector*>(&ones));
+    } else {
+        const x87 factor = 1 / size;
+        way.x = factor * direction->x;
+        way.y = factor * direction->y;
+        way.z = factor * direction->z;
+    }
+    const x87 reach_x = way.x * x87(length);
+    const float reach_y = way.y * x87(length), reach_z = way.z * x87(length);
+    Local<Ray> ray;
+    *ray = {};
+    ray->from = {from->x, from->y, from->z, 0};
+    ray->to = {float(reach_x + from->x), float(reach_y + x87(from->y)), float(reach_z + x87(from->z)), 0};
+    ray->filter = entity ? guest::ref<uint32_t>(guest::to_guest(entity) + 0xd60) << 16 | kRayLayer : 0;
+    Local<RayHit> hit;
+    *hit = {};
+    hit->part = 1;
+    original::cast_ray_nearest(zge::physics_world(), &*ray, &*hit);
+    if (!hit->body || (guest::ptr<original::BodyPlace>(hit->body)->kind == kPhantom && !uint8_t(phantoms_too))) return 0;
+    if (!to) return 1;
+    const x87 x = way.x * x87(hit->part), y = way.y * x87(hit->part);
+    const float z = way.z * x87(hit->part);
+    to->x = x, to->y = y, to->z = z;
+    to->x = x + from->x;
+    to->y = y + from->y;
+    to->z = z + x87(from->z);
+    return 1;
+}
 namespace {
 constexpr float kWorst = -9999, kFar = 1e8f;
 // The two ends of the view, at least `half` apart in every direction.
@@ -358,7 +393,7 @@ void* choose_victim(const Vec* eye, const Vec* direction, float range, float deg
         const float cosine = sum_yxz(part * to.x * direction->x, part * to.y * direction->y, part * to.z * direction->z);
         if (cosine < least_cosine) continue;
         if (refuses(accepts, entity, context)) return entity;
-        if (what & Choice::Seen && original::is_blocked(&*from, direction, range, 0, nullptr, nullptr)) continue;
+        if (what & Choice::Seen && is_blocked(&*from, direction, range, 0, nullptr, nullptr)) continue;
         const auto fits = [&] {
             if (what & Choice::Enemies)
                 if (AIEntity* const enemy = original::cast<AIEntity>(entity, original::kAIEntityType); enemy && !dead(enemy)) return true;

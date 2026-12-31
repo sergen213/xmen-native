@@ -43,6 +43,12 @@ void fire_from_cover_reset(Behavior*); XMN_CONDITION(fire_from_cover); int fire_
 XMN_START(fire_from_cover); void fire_from_cover_end(Behavior*);
 XMN_CAN_START(magic_attack); XMN_START(magic_attack);
 XMN_CONDITION(melee_attack); XMN_START(melee_attack); void melee_attack_end(Behavior*);
+XMN_START(attack); XMN_START(attack_object); XMN_START(combat); int blocking_message(Behavior*, Message*);
+XMN_CAN_START(jump_to); XMN_START(jump_to); void jump_to_reset(Behavior*); int jump_to_message(Behavior*, Message*);
+int jump_to_place(Behavior*, const Vec* place);
+XMN_CAN_START(block_breaker); XMN_START(block_breaker); void block_breaker_finish(Behavior*);
+XMN_CAN_START(counter); XMN_START(counter); int counter_message(Behavior*, Message*); void counter_update(Behavior*, BehaviorTree*, float dt);
+void counter_finish(Behavior*); int task_goes_on(Behavior*);
 XMN_CONDITION(block_breaker); void counted_attack_reset(Behavior*); void named_melee_attack_end(Behavior*);
 XMN_CAN_START(strong_melee); XMN_START(heavy_melee); XMN_START(quick_melee); void heavy_melee_finish(Behavior*);
 void range_attack_reset(Behavior*); XMN_CONDITION(range_attack); int range_attack_running(Behavior*); XMN_CAN_START(range_attack);

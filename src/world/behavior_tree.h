@@ -87,6 +87,7 @@ int update_record(RecordEntry*, uint32_t);
 
 // ---- times
 void reset_times(ActionTimes*);
+ActionTimes* construct_times(ActionTimes*);                // 0x51b530
 ActionTimes* copy_times(ActionTimes*, const ActionTimes*);
 void update_times(ActionTimes*, float dt, uint32_t kind);
 ActionTimes::Kind* times_of(ActionTimes*, uint32_t kind);
@@ -135,6 +136,7 @@ void destroy_library_memory(BehaviorLibrary*);
 void destroy_behavior_library();
 RunningBehaviors* construct_nodes(RunningBehaviors*, const char* name);
 void read_nodes(RunningBehaviors*, const char* name);
+ActionTimes* read_times(void* xml, const char* tree);      // inside "Blackboard"; 0 without a child
 BehaviorNode* add_node(RunningBehaviors*, const char* name);
 BehaviorNode* read_node(RunningBehaviors*, void* xml, BehaviorNode* parent, const char* tree);
 void destruct_nodes(RunningBehaviors*);

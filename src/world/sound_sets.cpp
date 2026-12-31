@@ -35,6 +35,11 @@ void SoundSet::destruct(SoundSet* s) {
     const auto all = sounds_of(s);
     for (uint32_t i = all.size(); i-- > 0;) world::destruct(*all[i]);
 }
+SoundSet* SoundSet::destroy(SoundSet* s, uint32_t with_memory) {
+    destruct(s);
+    if (with_memory & 1) zge::operator_delete(s);
+    return s;
+}
 uint8_t SoundSet::read(SoundSet* s, Xml xml, const char* prefix) {
     const std::array<const char*, 5> names{text::kAmbienceSound, text::kAmbience2Sound, text::kActivateSound, text::kDeactivateSound, text::kDeactivate2Sound};
     const auto all = sounds_of(s);
@@ -261,4 +266,24 @@ uint8_t read_enabled_bone(BoneScope* scope, Xml xml, uint32_t, uint32_t) {
     return 1;
 }
 
+
+// ---- ends with the memory given back
+Cries* destroy_cries(Cries* c, uint32_t with_memory) {
+    c->table = old::kNoCriesTable;
+    destruct(c->damaged);
+    if (with_memory & 1) zge::operator_delete(c);
+    return c;
+}
+CollisionSounds* CollisionSounds::destroy(CollisionSounds* c, uint32_t with_memory) {
+    c->table = old::kNoCollisionSoundsTable;
+    world::destruct(c->sound);
+    if (with_memory & 1) zge::operator_delete(c);
+    return c;
+}
+MobileSoundReader* MobileSoundReader::destroy(MobileSoundReader* r, uint32_t with_memory) {
+    MobileSoundSet::destruct(r ? &r->set : nullptr);
+    r->table = old::kNoMobileSoundsTable;
+    if (with_memory & 1) zge::operator_delete(r);
+    return r;
+}
 } // namespace xmn::world

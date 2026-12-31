@@ -31,6 +31,10 @@ void reset_times(ActionTimes* t) {
     for (uint32_t i = 0; i < 5; ++i) t->kinds[i] = {i, 0, 99.9000015f};
     t->settings = {};
 }
+ActionTimes* construct_times(ActionTimes* t) {
+    reset_times(t);
+    return t;
+}
 ActionTimes* copy_times(ActionTimes* t, const ActionTimes* from) {
     for (uint32_t i = 0; i < 5; ++i) t->kinds[i] = from->kinds[i];
     t->settings = to_ptr(from);

@@ -30,6 +30,7 @@ constexpr port::Binding kMovement[] = {
     method<&Movement::set_axes>(0x4e3640, "world::Movement::set_axes"),
     method<&copy_stick_axes>(0x4e36e0, "world::copy_stick_axes"),
     function<&start_air>(0x4e3780, "world::start_air"),
+    function<&turn_axes_about>(0x4ebe00, "world::turn_axes_about"),
     function<&turn_in_air>(0x4e3a60, "world::turn_in_air"),
     function<&move_in_air>(0x4e3bc0, "world::move_in_air"),
     function<&move_along_line>(0x4e4420, "world::move_along_line"),

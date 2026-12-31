@@ -21,6 +21,7 @@ constexpr port::Binding kAiming[] = {
     function<&is_on_screen>(0x4e11f0, "world::is_on_screen"),
     function<&follow_path>(0x4e13f0, "world::follow_path"),
     function<&rotate_about>(0x4e1720, "world::rotate_about"),
+    function<&is_blocked>(0x4e1560, "world::is_blocked"),
     function<&choose_victim>(0x4e1890, "world::choose_victim"),
     function<&nearest_enemy_in_view>(0x4e1f30, "world::nearest_enemy_in_view"),
     function<&explode>(0x4e2260, "world::explode"),

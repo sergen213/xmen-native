@@ -19,8 +19,8 @@ void switch_sound(Curtain* c, int on) {
     const Vec* const where = voice_place(c, c->voice_bone);
     if (c->sound.sound) old::start_sound(&c->sound, c->sound.sound, on, where, 0, 0, 1, 0, 0, 0, 0, 1, 0);
 }
-addr create_body(zge::ClothPoint* p) {
-    constexpr uint32_t kLayer = 10;
+// `filter` 0: the body keeps the one that a new body description has.
+addr create_body(zge::ClothPoint* p, uint32_t filter) {
     const float radius = p->radius;
     const addr shape = old::construct_sphere(old::allocate_counted(0x10, 0x24), radius);
     Local<old::BodyInfo> info;
@@ -28,7 +28,7 @@ addr create_body(zge::ClothPoint* p) {
     info->place = {p->place.x, p->place.y, p->place.z, 0};
     info->shape = shape;
     info->unknown_98 = info->unknown_94 = 0;
-    info->filter = kLayer;
+    if (filter) info->filter = filter;
     info->motion = 2;
     Local<old::MassOfShape> mass;
     old::mass_of_sphere(radius, p->mass, &*mass);
@@ -36,6 +36,26 @@ addr create_body(zge::ClothPoint* p) {
     info->middle = mass->middle;
     info->mass = mass->mass;
     return old::construct_body(old::allocate_counted(0xc4, 0x2a), &*info);
+}
+// Gives a point that moves its body. The object's body, which all of them belong to, is made with the first one; `place_it` puts that one
+// where the point is.
+void attach_body(Curtain* c, zge::ClothPoint* p, addr body, addr& owner, bool place_it) {
+    if (!owner) {
+        zge::destroy_body_of(c->entity()->object());
+        old::add_user(body);
+        const addr memory = old::allocate(0xc0);
+        owner = guest::to_guest(guest::ptr<zge::SingleBody>(memory)->create(c->entity()->object(), guest::ptr<zge::RigidBody>(body), guest::ptr<const zge::Matrix>(old::kBodyOwnerPlace)));
+        if (place_it) {
+            Local<Vec> place;
+            *place = {p->place.x, p->place.y, p->place.z, 0};
+            old::set_place_of_free_body(body, &*place);
+        }
+        guest::ptr<zge::SingleBody>(owner)->leads = 0; // the object does not go with its bodies
+    } else old::set_body_property(body, kOwner, owner, 0);
+    old::mark_property_padding(body);
+    old::remove_user(old::shape_of(body));
+    old::add_body(zge::physics_world(), body, 1);
+    p->body = body;
 }
 }
 Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
@@ -59,27 +79,25 @@ Curtain* Curtain::construct(Curtain* c, const char* name, const void* source) {
                 if (p->place.y < c->lowest) c->lowest = p->place.y;
                 continue;
             }
-            const addr body = create_body(p);
-            if (!owner) {
-                zge::destroy_body_of(c->entity()->object());
-                old::add_user(body);
-                const addr memory = old::allocate(0xc0);
-                owner = guest::to_guest(guest::ptr<zge::SingleBody>(memory)->create(c->entity()->object(), guest::ptr<zge::RigidBody>(body), guest::ptr<const zge::Matrix>(old::kBodyOwnerPlace)));
-                Local<Vec> place;
-                *place = {p->place.x, p->place.y, p->place.z, 0};
-                old::set_place_of_free_body(body, &*place);
-                guest::ptr<zge::SingleBody>(owner)->leads = 0; // the object does not go with its bodies
-            } else old::set_body_property(body, kOwner, owner, 0);
-            old::mark_property_padding(body);
-            old::remove_user(old::shape_of(body));
-            old::add_body(zge::physics_world(), body, 1);
-            p->body = body;
+            constexpr uint32_t kLayer = 10;
+            attach_body(c, p, create_body(p, kLayer), owner, true);
         }
     }
     c->hits = 0;
     c->effect = 0;
     switch_sound(c, 1);
     return c;
+}
+// A cloth whose bodies were not made with it gets them here; unlike those of the constructor they have no layer and are not put anywhere.
+void Curtain::give_bodies(Curtain* c) {
+    zge::Cloth* const figure = c->figure.get();
+    if (!figure || c->has_bodies) return;
+    addr owner = 0;
+    for (zge::ClothPoint* p = figure->points.get(); p; p = p->next.get()) {
+        if (p->fixed != 1) attach_body(c, p, create_body(p, 0), owner, false);
+        else if (p->place.y < c->lowest) c->lowest = p->place.y;
+    }
+    c->has_bodies = 1;
 }
 Curtain* Curtain::create(const char* name, const void* source) { return construct(guest::ptr<Curtain>(old::allocate(sizeof(Curtain))), name, source); }
 void Curtain::destruct(Curtain* c) {
@@ -171,7 +189,7 @@ int Curtain::message(Curtain* c, uint32_t name, void* data) {
         return 1;
     }
     if (!c->figure) return 1;
-    if (!c->has_bodies) old::create_curtain_bodies(c);
+    if (!c->has_bodies) Curtain::give_bodies(c);
     move_points(c);
     return 1;
 }

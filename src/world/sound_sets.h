@@ -16,6 +16,7 @@ struct SoundSet {
     addr table;
     SoundName goes_on, goes_on_too, starts, ends, ends_too; // AmbienceSound, Ambience2Sound, ActivateSound, DeactivateSound, Deactivate2Sound
     static void destruct(SoundSet*);
+    static SoundSet* destroy(SoundSet*, uint32_t with_memory);
     static uint8_t read(SoundSet*, const zge::XmlDocument*, const char* prefix);
     static void inherit(SoundSet*, const SoundSet* from);  // what it does not have itself
     static void take(SoundSet*, const SoundSet* from);     // all that the other one has
@@ -57,8 +58,10 @@ struct CollisionSounds {
     static uint8_t read(CollisionSounds*, const zge::XmlDocument*, const char* prefix);
     static void inherit(CollisionSounds*, const CollisionSounds* from);
     static void take(CollisionSounds*, const CollisionSounds* from);
+    static CollisionSounds* destroy(CollisionSounds*, uint32_t with_memory);
 };
 struct Cries { addr table; SoundName damaged; float limits[2]; }; // limits: of the health that is left; one cry below each
+Cries* destroy_cries(Cries*, uint32_t with_memory);
 struct AISoundSet : SoundSet {
     CollisionSounds collisions;                            // 2c
     Cries cries;                                           // 44
@@ -76,6 +79,12 @@ struct MobileSoundSet : SoundSet {
     static MobileSoundSet* construct(MobileSoundSet*, const char* name, const char* kind);
     static void destruct(MobileSoundSet*);
     static void take(MobileSoundSet*, const MobileSoundSet* from);
+};
+// What reads such a set from the XML of a mobile; it goes with the set.
+struct MobileSoundReader {
+    addr table;
+    MobileSoundSet set;
+    static MobileSoundReader* destroy(MobileSoundReader*, uint32_t with_memory);
 };
 static_assert(offsetof(MobileSoundSet, near) == 0x6c && sizeof(MobileSoundSet) == 0xb0);
 

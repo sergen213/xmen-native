@@ -55,6 +55,11 @@ template <int32_t Part, uint32_t Slot, class... Arguments> zge::x87 part_number(
     port::call_at_depth(0);
     return port::virtual_call<zge::x87>(object + Part, Slot, a...);
 }
+// The same with a second argument that the slot wants and its caller does not have.
+template <int32_t Part, uint32_t Slot> uint32_t part_slot_without(uint8_t* object, uint32_t a) {
+    port::call_at_depth(0);
+    return port::virtual_call<uint32_t>(object + Part, Slot, a, 0);
+}
 // Fields.
 template <uint32_t Offset, uint32_t Value, class... Arguments> void set_to(uint8_t* object, Arguments...) { guest::ref<uint32_t>(guest::to_guest(object) + Offset) = Value; }
 template <uint32_t Offset> void store(uint8_t* object, uint32_t v) { guest::ref<uint32_t>(guest::to_guest(object) + Offset) = v; }
@@ -154,6 +159,11 @@ constexpr port::Binding kSmall[] = {
     method<&of_whole<0x28, 0x4f4000, uint32_t>>(0x4f40d0, "world::xmenTriggerCamera::slot_2"),
     method<&delete_as<0x7b7f94>>(0x4f4110, "world::xmenButtonInterface::destroy"),
     method<&value<0x82564c>>(0x4f4740, "world::xmenButton::slot_9"),
+    method<&part_slot_without<0xa4, 16>>(0x4f47b0, "world::Target::change_pool"),
+    method<&part_slot_without<0xa4, 4>>(0x4f4860, "world::Target::set_most"),
+    method<&part_slot<0x34, 11, uint32_t>>(0x4f48d0, "world::unnamed::at_4f48d0"),
+    method<&part_slot<0xc, 11, uint32_t>>(0x54f830, "world::unnamed::at_54f830"),
+    method<&part_slot<0xc, 1>>(0x4f63e0, "world::unnamed::at_4f63e0"),
     method<&of_whole<0x78, 0x4f4a30, uint32_t>>(0x4f4760, "world::Button::destroy_from_0x78"),
     method<&of_whole<0x4b0, 0x4f4a30, uint32_t>>(0x4f4770, "world::Button::destroy_from_0x4b0"),
     method<&of_whole<0x4b4, 0x4f4a30, uint32_t>>(0x4f4780, "world::Button::destroy_from_0x4b4"),
