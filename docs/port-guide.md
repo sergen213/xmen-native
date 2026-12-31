@@ -40,6 +40,33 @@ function directly and the entry disappears.
    (`changed=` in `XMN_PORT_REPORT`); mostly garbage, but look at what callers read after the call.
 5. **Prove** it (below), commit, take the next group.
 
+## The start and the end of the process
+
+What runs between the entry point of `Xmen.exe` (0x775ba8, the start code of Visual C++ 7.1) and the first rewritten function, in order. "Falls away":
+nothing of it is needed once the program is not loaded any more.
+
+| Step | Who needs it | Without the program |
+|---|---|---|
+| exception frame (`__SEH_prolog`, 0x7760a0), check of the program's own header | the compiler, C library | falls away |
+| `__set_app_type`, `__p__fmode`, `__p__commode`, `_adjust_fdiv` | msvcr71 | falls away |
+| `__RTC_Initialize` (0x776246) | run-time checks; its table of functions | falls away |
+| 0x7762e6 (returns 0), `__setusermatherr` | msvcr71's math errors | falls away |
+| `__setdefaultprecision` (0x7762d4): `_controlfp`, x87 to 53 bits | **the game**: its x87 sums round so until Direct3D sets 24 bits | the host must set it |
+| `_initterm` of the C initializers: one, 0x6239c0 = `menus::program::start_texts`, rewritten: the first of ours to run | **the game**: loads the texts, ends if another copy runs | the host calls it first |
+| `_atexit(0x77628a)` | run-time checks at the end | falls away |
+| `__getmainargs` | msvcr71 | falls away |
+| `_initterm` of 2,266 C++ constructors (0x81f000 to 0x82136c) | **the game**: tuning values, pools, hashes, single objects. All are rewritten but one of the compiler (`__security_init_cookie`, 0x7761c8, falls away) and six of Havok, which register its classes (0x795f30 to 0x796950) | become static objects and tables of ours, in the order of this list |
+| command line, `GetStartupInfoA`, `GetModuleHandleA` | arguments of `WinMain` | the host passes them |
+| `WinMain` = `menus::program::start` (0x623ef0) | rewritten | |
+| `exit`, `_cexit` | msvcr71 runs what `atexit` noted: the destructors of those objects | destructors of ours |
+
+Our C++ calls msvcr71 only for `_CIpow` (below), `atexit` and `exit`. The rest is `core/c_library.h` (printf, scanf, strtod, qsort, arc functions, "C" locale),
+`zge/runtime_types.h` (dynamic_cast, typeid) and `zge::c_malloc` (the same heap: a block of one may be freed by the other). On 31 December 2026 these were
+compared with msvcr71 inside the running program on many random inputs: no difference in qsort, casts, names, `strtod`, arc functions, `_vsnprintf`.
+Left: `sprintf` rounds the 17th digit of a number that lies exactly between two in another direction (8 of 300,000; the game prints at most 14), and
+`scanf` rounds numbers below 1.2e-38 differently (21 of 200,000). `pow` stays msvcr71's: it takes an SSE2 routine with tables of its own
+(`__use_sse2_mathfunc` is 1), and glibc's `pow` differed in about 1 of 1,000 inputs.
+
 ## Live: the original under x64dbg
 
 Reading does not tell who writes a word, which of two paths runs, or what a pointer leads to. The debugger does, in a minute. In the shell of the bash tool:

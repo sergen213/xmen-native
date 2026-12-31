@@ -7,6 +7,7 @@
 #include "zge/scene_objects.h"
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <cstring>
 #include <string_view>
@@ -128,19 +129,19 @@ void Drawable::draw_skinned(DrawGroup* g) {
     }
     const uint32_t bytes = g->vertices * uint32_t(sizeof(SkinVertex));
     if (!g->index_copy) {
-        g->index_copy = ptr_to(static_cast<uint16_t*>(original::c_malloc(g->indices * 2)));
+        g->index_copy = ptr_to(static_cast<uint16_t*>(c_malloc(g->indices * 2)));
         lock_index_copy(g->first_index, g->indices);
         std::memcpy(g->index_copy.get(), ptr(locked_indices), g->indices * 2);
         unlock_index_copy();
     }
     if (!g->vertex_copy) {
-        g->vertex_copy = ptr_to(static_cast<SkinVertex*>(original::c_malloc(bytes)));
+        g->vertex_copy = ptr_to(static_cast<SkinVertex*>(c_malloc(bytes)));
         lock_vertex_copy(g->first_vertex, g->vertices);
         std::memcpy(g->vertex_copy.get(), ptr(vertex_memory), bytes);
         unlock_vertex_copy();
     }
     const uint16_t* const index = g->index_copy.get();
-    auto* const done = static_cast<uint32_t*>(original::c_malloc(g->vertices * 4));
+    auto* const done = static_cast<uint32_t*>(c_malloc(g->vertices * 4));
     uint32_t first = 0, n = 0;
     for (;;) {
         std::memset(done, 0, g->vertices * 4);
@@ -179,12 +180,12 @@ void Drawable::draw_skinned(DrawGroup* g) {
     }
     if (!first) {
         g->one_part = 1;
-        original::c_free(g->index_copy.get());
+        c_free(g->index_copy.get());
         g->index_copy = {};
-        original::c_free(g->vertex_copy.get());
+        c_free(g->vertex_copy.get());
         g->vertex_copy = {};
     }
-    original::c_free(done);
+    c_free(done);
 }
 
 // ---- shadows -----------------------------------------------------------------------------------------------------------------------------

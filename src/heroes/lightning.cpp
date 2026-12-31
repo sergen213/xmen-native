@@ -4,6 +4,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "port/frame.h"
+#include "zge/runtime_types.h"
 #include <cstdio>
 
 namespace xmn::heroes {
@@ -126,7 +127,7 @@ void StormLightning::hurt(const Vector* at_, Entity* attacker) {
     constexpr uint32_t kLightning = 8;
     static const double kSquare = 0.75;
     static const float kOne = 1;
-    void* const victim = target ? dynamic_cast_(target.get(), 0, kEntityType, kDamageableType, 0) : nullptr;
+    void* const victim = target ? zge::dynamic_cast_to(target.get(), kEntityType, kDamageableType) : nullptr;
     if (!victim) return;
     const StackObject<Damage> d;
     const StackObject<AttackInfo> attack;
@@ -326,7 +327,7 @@ void destroy_electric_arcs() {
 void make_electric_arcs() {
     constexpr uint32_t kReactor = 23, kElectricNodes = 195, kRockNodes = 65, kMovingNodes = 110, kColumns = 5, kDefaultSounds = 0x41ce765;
     static const float kReach = 30;
-    const auto sounds_named = [](uint32_t name) { return static_cast<uint8_t*>(dynamic_cast_(guest::ptr<void>(find_sounds(kSoundLibrary, name)), 0, kSoundsType, kArcSoundsType, 0)); };
+    const auto sounds_named = [](uint32_t name) { return static_cast<uint8_t*>(zge::dynamic_cast_to(guest::ptr<void>(find_sounds(kSoundLibrary, name)), kSoundsType, kArcSoundsType)); };
     *arc_sounds = keep(sounds_named(kDefaultSounds));
     if (*level_number != kReactor) return;
     *electric_arc_count = 0;

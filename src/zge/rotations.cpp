@@ -1,5 +1,6 @@
 #include "zge/rotations.h"
 #include "zge/original.h"
+#include "core/c_library.h"
 #include <bit>
 #include <initializer_list>
 #include <utility>
@@ -84,7 +85,7 @@ void turn_between(Quaternion* to, const Quaternion* p, const Quaternion* q, floa
     }
     x87 first, second;
     if (along < kNearlySame) {
-        const x87 angle = original::arc_cosine(along), k = kOne / zge::square_root(kOne - x87(along) * along), way = angle * part;
+        const x87 angle = c_library::arc_cosine(along), k = kOne / zge::square_root(kOne - x87(along) * along), way = angle * part;
         first = zge::sine(angle - way) * k;
         second = zge::sine(way) * k * sign;
     } else {

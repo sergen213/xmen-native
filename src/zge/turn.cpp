@@ -1,6 +1,7 @@
 // Turns between directions, and between turns.
 #include "zge/math.h"
 #include "zge/original.h"
+#include "core/c_library.h"
 #include <cmath>
 
 namespace xmn::zge {
@@ -19,7 +20,7 @@ float sine_of(float units) { // the angle is cut to 16 bits
 int32_t angle_of_cosine(float c) {
     if (c >= 1) c = 1;
     else if (-1 >= c) c = -1;
-    return int32_t(float(original::arc_cosine(c) * x87(kUnits)));
+    return int32_t(float(c_library::arc_cosine(c) * x87(kUnits)));
 }
 Quaternion* invert(Quaternion* to, const Quaternion* q) {
     to->x = 0 - q->x;

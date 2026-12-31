@@ -3,6 +3,7 @@
 #include "zge/picture_textures.h"
 #include "zge/render_buffers.h"
 #include "zge/screen.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <bit>
 #include <cstring>
@@ -40,7 +41,7 @@ int32_t create_device() {
     const port::Temporary<input::DisplayMode> desktop;
     if (call_object(e.direct3d, GetMode, 0u, &*desktop) < 0) return 0;
     e.mode_count = call_object(e.direct3d, GetModeCount, 0u, uint32_t(FormatX8R8G8B8));
-    e.modes = zge::ptr_to(static_cast<input::DisplayMode*>(zge::original::c_malloc(uint32_t(e.mode_count) * sizeof(input::DisplayMode))));
+    e.modes = zge::ptr_to(static_cast<input::DisplayMode*>(zge::c_malloc(uint32_t(e.mode_count) * sizeof(input::DisplayMode))));
     for (int32_t i = 0; i < e.mode_count; ++i)
         if (call_object(e.direct3d, EnumModes, 0u, uint32_t(FormatX8R8G8B8), uint32_t(i), e.modes.get() + i) < 0) return 0;
 
@@ -100,7 +101,7 @@ int release_device() {
     for (const addr o : {e.device, e.direct3d})
         if (o) call_object(o, original::Release);
     original::has_device() = 0;
-    zge::original::c_free(e.modes.get());
+    zge::c_free(e.modes.get());
     return 1;
 }
 

@@ -7,6 +7,7 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original_cameras.h"
 #include "heroes/original_scenes.h"
+#include "zge/runtime_types.h"
 #include <algorithm>
 
 namespace xmn::heroes {
@@ -94,7 +95,7 @@ void GameCamera::follow(Entity* e, float height) {
     CameraTarget& t = targets[target_count];
     t.entity = keep(e);
     if (!target_count) {
-        const bool is_hero = e && dynamic_cast_(e, 0, kEntityType, type_of(Kind::Character), 0);
+        const bool is_hero = e && zge::dynamic_cast_to(e, kEntityType, type_of(Kind::Character));
         t.is_hero = (t.is_hero & ~1u) | uint32_t(is_hero);
     }
     t.height = height;

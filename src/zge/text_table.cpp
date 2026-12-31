@@ -3,6 +3,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
+#include "core/c_library.h"
 #include <cstring>
 #include <string>
 
@@ -11,7 +12,7 @@ using guest::ptr;
 using guest::ref;
 namespace {
 Ptr<TextTable>& table() { return ref<Ptr<TextTable>>(original::kTexts); }
-bool in_name(char c) { return original::c_isalnum(c) || c == '_' || c == '-'; } // the first use on a thread takes memory for it
+bool in_name(char c) { return c_library::is_letter_or_digit(c) || c == '_' || c == '-'; } // the first use on a thread takes memory for it
 } // namespace
 TextTable* build_texts(TextTable* t, const TextFile* f) {
     constexpr uint32_t kHeader = 16;

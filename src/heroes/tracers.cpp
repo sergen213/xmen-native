@@ -3,6 +3,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "zge/shapes.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -27,10 +28,10 @@ float number_of(Entity* o, uint32_t at) { return float(zge::number_property(prop
 uint32_t whole_of(Entity* o, uint32_t at) { return uint32_t(zge::whole_property(properties_of(o), 4, at)); }
 Entity* tracer_object(uint32_t name) {
     Entity* const o = scene_object(name);
-    return o ? static_cast<Entity*>(dynamic_cast_(o, 0, kEntityType, kTracerObjectType, 0)) : nullptr;
+    return o ? static_cast<Entity*>(zge::dynamic_cast_to(o, kEntityType, kTracerObjectType)) : nullptr;
 }
 bool bleeds(uint32_t model) {                      // these three have claws with a colour of their own, whatever the definition says
-    void* const character = dynamic_cast_(guest::ptr<void>(entity_of_model(model)), 0, kEntityType, type_of(Kind::Fighter), 0);
+    void* const character = zge::dynamic_cast_to(guest::ptr<void>(entity_of_model(model)), kEntityType, type_of(Kind::Fighter));
     if (!character) return false;
     const uint32_t kind = port::virtual_call<uint32_t>(character, 5);
     return kind == 0x627a38 || kind == "BruiserH"_id || kind == "SlicerH"_id;

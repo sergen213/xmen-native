@@ -5,6 +5,7 @@
 #include "world/sound_program.h"
 #include "zge/memory.h"
 #include "zge/text.h"
+#include "zge/runtime_types.h"
 #include <limits>
 #include <optional>
 #include <utility>
@@ -127,7 +128,7 @@ uint8_t TaskVoice::read(TaskVoice* v, zge::XmlDocument* xml, const char* prefix)
     return 1;
 }
 void TaskVoice::inherit(TaskVoice* v, void* other) {
-    const auto* const from = static_cast<const TaskVoice*>(old::dynamic_cast_to(other, 0, old::kSoundSetBaseType, old::kTaskVoiceType, 0));
+    const auto* const from = static_cast<const TaskVoice*>(zge::dynamic_cast_to(other, old::kSoundSetBaseType, old::kTaskVoiceType));
     if (!v->key) v->key = from->key;
     v->is_speech = uint8_t((v->is_speech & 0xfe) | (from->is_speech & 1));
     if (!v->starts) v->starts = from->starts;
@@ -187,7 +188,7 @@ uint8_t TaskVoices::read(TaskVoices* t, zge::XmlDocument* xml, const char* prefi
 }
 void TaskVoices::inherit(TaskVoices* t, void* other) {
     const TaskReaders readers(t);
-    const auto* const from = static_cast<const TaskVoices*>(old::dynamic_cast_to(other, 0, old::kSoundSetBaseType, old::kTaskVoicesType, 0));
+    const auto* const from = static_cast<const TaskVoices*>(zge::dynamic_cast_to(other, old::kSoundSetBaseType, old::kTaskVoicesType));
     for (uint32_t i = 0; i < old::task_count() + 1; ++i) {
         zge::Link& ring = from->rings.get()[i];
         for (zge::Link* l = ring.next.get(); l != &ring; l = l->next.get()) {

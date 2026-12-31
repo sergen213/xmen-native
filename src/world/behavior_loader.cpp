@@ -1,6 +1,7 @@
 // Reads the trees of behaviours (assets/BTrees/*.xml).
 #include "world/behavior_tree.h"
 #include "zge/string.h"
+#include "core/c_library.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -24,11 +25,8 @@ public:
     uint32_t hash() const { return name_hash(0, text()); }
     // Like sscanf: `to` keeps its value when there is no number.
     template <class T> void read(T& to) const {
-        port::Temporary<T> number;
-        *number = to;
-        port::Original<int(const char*, const char*, T*)>::call(original::scan_text(), port::Convention::Cdecl, text(),
-            GuestText(std::is_floating_point_v<T> ? "%f" : std::is_signed_v<T> ? "%d" : "%u"), &*number);
-        to = *number;
+        static_assert(sizeof(T) == 4);
+        c_library::scan(text(), std::is_floating_point_v<T> ? "%f" : std::is_signed_v<T> ? "%d" : "%u", &to);
     }
 };
 template <class T> void read(void* xml, const char* name, T& to) { if (const Attribute a(xml, name); a) a.read(to); }

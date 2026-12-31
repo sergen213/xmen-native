@@ -2,6 +2,7 @@
 #include "world/pads.h"
 #include "world/movement_tools.h"
 #include "world/aiming.h"
+#include "core/c_library.h"
 
 namespace xmn::world {
 using namespace moves;
@@ -186,7 +187,7 @@ void measure_turns(MovingHero* h, float dt) {
     const Movement& m = *h->movement;
     Flight& f = h->movement->flight;
     const Vec &ahead = m.axes.forward, &last = f.last_axes.forward;
-    const auto degrees_down = [](float y) { return angle_steps(original::arc_sine(-x87(y)) * kStepsPerRadian) * x87(kDegreesPerStep); };
+    const auto degrees_down = [](float y) { return angle_steps(c_library::arc_sine(-x87(y)) * kStepsPerRadian) * x87(kDegreesPerStep); };
     const auto level_length = [](const Vec& v) { return v.z * x87(v.z) + v.x * x87(v.x) + v.y * x87(v.y); };
     Vec a{ahead.x, 0, ahead.z, 0}, b{last.x, 0, last.z, 0};
     if (near_zero(float(a.z * x87(a.z) + a.x * x87(a.x))) || near_zero(float(level_length(b)))) return;

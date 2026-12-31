@@ -4,6 +4,7 @@
 #include "heroes/original_scenes.h"
 #include "port/frame.h"
 #include "zge/containers.h"
+#include "zge/runtime_types.h"
 #include <algorithm>
 
 namespace xmn::heroes {
@@ -283,7 +284,7 @@ void throw_projectile(uint32_t number, const Vector* from, const Quaternion* tur
     p.owner = keep(owner);
     p.target = keep(target);
     p.factor = factor;
-    auto* const fighter = static_cast<Fighter*>(dynamic_cast_(owner, 0, kEntityType, type_of(Kind::Fighter), 0));
+    auto* const fighter = static_cast<Fighter*>(zge::dynamic_cast_to(owner, kEntityType, type_of(Kind::Fighter)));
     p.reaction = fighter ? guest::ref<uint32_t>(port::virtual_call<addr>(fighter, 59, number) + 0xc) : 0;
     if (!port::virtual_call<uint32_t>(p.flight.get(), 0, &p, from, turn, velocity)) end_projectile(f);
 }

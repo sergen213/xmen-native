@@ -2,6 +2,7 @@
 #include "zge/model.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -67,7 +68,7 @@ void Nightcrawler::meet(const Frame& frame, uint32_t limb, const ContactPoint* p
     const Vector *const limb_place = frame.local<Vector>(kLimbPlace), *const from = frame.local<Vector>(kFrom), *const to = &frame.local<Way>(kWay)->to;
     const auto cast = [&](Entity* e, addr type) {
         frame.next_call(5);
-        return original::dynamic_cast_(e, 0, original::kEntityType, type, 0);
+        return zge::dynamic_cast_to(e, original::kEntityType, type);
     };
     frame.next_call(1);
     auto* const who = guest::ptr<Entity>(original::entity_of(point->other.get()));

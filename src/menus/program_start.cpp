@@ -15,7 +15,7 @@ const char* text(const char* name) { return original::texts()->find(name); }
 uint32_t show_message(const char* what, uint32_t buttons = 0) {
     return original::call_windows<uint32_t>(original::kMessageBox, 0u, text(what), text("ERROR"), buttons);
 }
-template <class T> T* new_object() { return static_cast<T*>(zge::original::c_malloc(sizeof(T))); }
+template <class T> T* new_object() { return static_cast<T*>(zge::c_malloc(sizeof(T))); }
 bool runs_already() {
     constexpr uint32_t kExists = 183, kDenied = 5;
     original::call_windows<addr>(original::kCreateMutex, 0u, 0u, static_cast<const char*>(original::kInstanceName));
@@ -55,7 +55,7 @@ void make_pointer() {
 }
 void end_controls() {                                       // the set for messages is forgotten, as in the original
     original::ControlSets& c = original::controls();
-    for (auto* const set : {&c.menus, &c.name_entry, &c.nightcrawler, &c.wolverine, &c.iceman, &c.none, &c.never_used}) zge::original::c_free(set->get());
+    for (auto* const set : {&c.menus, &c.name_entry, &c.nightcrawler, &c.wolverine, &c.iceman, &c.none, &c.never_used}) zge::c_free(set->get());
 }
 } // namespace
 
@@ -131,7 +131,7 @@ void end_devices() {
     input::Devices* const d = original::devices();
     if (!d) return;
     d->release();
-    zge::original::c_free(d);
+    zge::c_free(d);
     original::devices_of_program() = {};
 }
 
@@ -228,14 +228,14 @@ int32_t start(addr, addr, addr, int32_t) {
     release_pointer_pictures();
     end_engine();
     input::close_text_file(original::texts().get());
-    zge::original::c_free(original::registry_of_program().get());
+    zge::c_free(original::registry_of_program().get());
     original::registry_of_program() = {};
     end_controls();
     zge::end_render_buffers();
     end_devices();
     end_window();
     input::end_settings();
-    if (const addr m = original::shadow_memory()) zge::original::c_free(guest::ptr(m));
+    if (const addr m = original::shadow_memory()) zge::c_free(guest::ptr(m));
     return 0;
 }
 } // namespace xmn::menus::program

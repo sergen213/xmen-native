@@ -78,8 +78,9 @@ inline constexpr addr kAnimatedObjects = 0x9b4858;         // tree, key: address
 inline constexpr addr kTuningTables[] = {0x7fa048, 0x7fa02c, 0x7fa010, 0x7fa064}, kTuningBaseTable = 0x7ab35c; // virtual, by TuningKind
 inline constexpr addr kXmlDocumentTable = 0x7f91a8, kPlaceArrayTable = 0x7f91a0;
 inline constexpr addr kPreferCompiled = 0x4aaf2e8;         // .xbf even where there is an .xml
+inline constexpr addr kBlockBaseTable = 0x7abf68, kStreamThread = 0x4ab12dc;
+inline constexpr addr kXboxResources = 0x4ab1880, kEndXboxResources = 0x798410;
 inline constexpr addr kCharacterSetsMade = 0x4ac00e0, kSpaces = 0x4ac0090, kSigns = 0x4ac0040, kForgetSpaces = 0x796ac0, kForgetSigns = 0x796a90;
-inline constexpr addr kIntegerFormat = 0x7f92ec, kFloatFormat = 0x7f9538;
 inline constexpr addr kCallName = 0x4abf478, kCallArguments = 0x4abf3e8, kCallArgumentPointers = 0x4abf468;
 // ---- functions that the original calls through pointers ----
 inline constexpr addr kStepDone = 0x402870, kRequestDone = 0x403020, kUpdateAnimated = 0x402cf0, kTellEvent = 0x401f80, kTellChannel = 0x401fd0;
@@ -88,13 +89,7 @@ inline constexpr addr kSetOwner = 0x4122b0, kRemoveSceneObject = 0x412150;
 inline constexpr addr kKeyLess = 0x4043d0;
 inline constexpr addr kAllocateChunk = 0x462410, kAllocateChunkHigh = 0x462450, kRelease = 0x405ca0, kAllocateRingLink = 0x404ec0;
 // ---- C library of the original ----
-inline void* c_malloc(uint32_t bytes) { return port::Original<void*(uint32_t)>{"xmen", 0x775a98, port::Convention::Cdecl}(bytes); }
-inline void c_free(void* p) { port::Original<void(void*)>{"xmen", 0x775a9e, port::Convention::Cdecl}(p); }
-inline void c_qsort(void* first, uint32_t count, uint32_t size, addr compare) { port::Original<void(void*, uint32_t, uint32_t, addr)>{"xmen", 0x775da8, port::Convention::Cdecl}(first, count, size, compare); }
 inline void c_atexit(addr function) { port::Original<int(addr)>{"xmen", 0x7759e6, port::Convention::Cdecl}(function); }
-inline int c_sscanf(const char* text, const char* format, void* to) { return port::Original<int(const char*, const char*, void*)>::call(guest::ref<addr>(0x85cbf0), port::Convention::Cdecl, text, format, to); }
-inline int c_isalnum(int c) { return port::Original<int(int)>{"xmen", 0x775dc6, port::Convention::Cdecl}(c); }
-inline int c_vsprintf(char* to, const char* format, addr values) { return port::Original<int(char*, const char*, addr)>{"xmen", 0x775dae, port::Convention::Cdecl}(to, format, values); }
 // ---- sound banks and streams ----
 inline constexpr addr kReadFile = 0x7aa044;            // pointer to the function of Windows
 struct SoundBankPlace { uint32_t flags; port::Ptr<LoadedBank> bank; uint8_t unknown_08[0x48 - 8]; };
@@ -129,7 +124,6 @@ inline long double power(long double base, long double by) { // the C library ha
     port::detail::push_x87(base);
     return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
 }
-inline long double arc_cosine(long double v) { return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775a10}(v); } // the C library has other last digits
 // ---- turns ----
 inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x85cd00, kYAxis = 0x85cd10;
 // ---- start of the renderer ----
@@ -288,7 +282,6 @@ inline constexpr addr kObjectEnds = 0x43b370, kDropFromDirector = 0x43b3c0, kUnd
 inline constexpr addr kSpawnDelayed = 0x43d3f0, kCallScript = 0x43d490, kContainerMoved = 0x43c790, kTimeLess = 0x4312a0, kEventLess = 0x4312f0;
 inline constexpr addr kDeleteScriptObject = 0x4314f0, kDeleteAction = 0x431510, kLeaveScript = 0x479070, kDeleteTrigger = 0x4790a0, kSearchLibrary = 0x40bcb0, kLinkScriptObject = 0x409db0, kLinkAction = 0x409cc0;
 inline constexpr addr kActionType = 0x8baf90, kActionWithObject = 0x8baf64, kActionWithSecondObject = 0x8baf38, kMakeSaturationStep = 0x5e9d00, kMakeCallStep = 0x5e66e0; // type descriptors
-inline void* dynamic_cast_to(void* p, addr from, addr to) { return port::Original<void*(void*, int32_t, addr, addr, int32_t)>{"xmen", 0x7759f8, port::Convention::Cdecl}(p, 0, from, to, 0); }
 inline void* take_container() { return port::Original<void*(uint32_t)>{"xmen", 0x44ddf0, port::Convention::Cdecl}(40); }
 inline void* take_part_container() { return port::Original<void*()>{"xmen", 0x44de20, port::Convention::Cdecl}(); }
 inline void effect_moved(void* e) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x44e3a0}(e); }

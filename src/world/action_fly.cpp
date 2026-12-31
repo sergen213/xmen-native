@@ -7,6 +7,7 @@
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
+#include "core/c_library.h"
 
 namespace xmn::world {
 namespace {
@@ -340,7 +341,7 @@ int FlyWaypointsAction::update(FlyWaypointsAction* self, AIEntity* entity, float
     float slope = -(up / x87(apart));
     if (!(slope > -1)) slope = -1;
     else if (!(slope < 1)) slope = 1;
-    const int32_t climb = int32_t(float(original::arc_sine(slope) * kStepsPerRadian));
+    const int32_t climb = int32_t(float(c_library::arc_sine(slope) * kStepsPerRadian));
     const bool too_high_or_low = up < -5 || up > 1;
     if (is_nowhere(*velocity) && too_high_or_low && step->y == 0) {
         velocity->y = original::reach(uint32_t(Direction::Back)).ahead;

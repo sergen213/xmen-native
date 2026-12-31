@@ -13,6 +13,7 @@
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "world/sound_play.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -116,7 +117,7 @@ void Iceman::feel_walls() {
         const Vector normal = c.normal;
         if (c.other->kind != Collidable::Body || !c.other->owner()) continue;
         const port::addr body = c.other->owner();
-        if (!original::dynamic_cast_(guest::ptr<void>(original::entity_of(c.other.get())), 0, original::kEntityType, original::type_of(Kind::Destructible), 0)) {
+        if (!zge::dynamic_cast_to(guest::ptr<void>(original::entity_of(c.other.get())), original::kEntityType, original::type_of(Kind::Destructible))) {
             touches_hard |= original::fixed_flag_of(body) != 0;
             touches_hard |= original::kind_of_motion(body) == original::kFixedMotion;
         }

@@ -2,6 +2,7 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -478,7 +479,7 @@ void WolverineCommands::leave_moving(uint32_t level, const Doing* next) {
             held_scene = 0;
         }
         if (impaled) {
-            if (void* const f = dynamic_cast_(guest::ptr<void>(impaled), 0, kFighterBaseType, type_of(Kind::Fighter), 0)) release_objects(hero.get(), f);
+            if (void* const f = zge::dynamic_cast_to(guest::ptr<void>(impaled), kFighterBaseType, type_of(Kind::Fighter))) release_objects(hero.get(), f);
             impaled = 0;
         }
     }

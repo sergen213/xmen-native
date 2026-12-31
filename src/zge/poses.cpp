@@ -1,5 +1,6 @@
 #include "zge/poses.h"
 #include "zge/original.h"
+#include "core/c_library.h"
 
 namespace xmn::zge {
 using namespace rotations;
@@ -266,7 +267,7 @@ Quaternion turn_from(const Vector& a, const Vector& b, float cosine) {
     if (!(length > kShortest)) return {0, 0, 0, 1}; // also for opposite ones
     const x87 scale = kOne / length;
     const Vector axis{float(x * scale), float(scale * y), float(scale * z), 0};
-    const float angle = absolute(cosine) >= kOne ? (cosine > 0 ? 0 : kHalfTurn) : float(original::arc_cosine(cosine));
+    const float angle = absolute(cosine) >= kOne ? (cosine > 0 ? 0 : kHalfTurn) : float(c_library::arc_cosine(cosine));
     Quaternion q;
     turn_around(&q, &axis, angle);
     return q;

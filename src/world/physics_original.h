@@ -241,9 +241,5 @@ inline constexpr auto add_to_phantom = method<void(void*, addr shape_place)>(0x6
 struct MassOfShape { float volume, mass; uint32_t unknown_08[2]; Vec middle, inertia[3]; }; // hkMassProperties
 inline constexpr auto mass_of_sphere = plain<void(float radius, float mass, MassOfShape*)>(0x712b90);
 inline constexpr auto set_place_of_free_body = method<void(addr body, const Vec*)>(0x6fadb0);
-// Gives a body the speed that brings it to a place and a rotation; Havok's code, compiled into the game.
-inline void drive_body(const Vec* rotation, addr body, const Vec* place, float per_second, float move, float turn, float most_speed, float most_turn) {
-    port::OriginalAt<void(const Vec*, addr, const Vec*, float, float, float, float, float), port::At::None, port::At::Ecx, port::At::Edi>{0x4f50f0}(rotation, body, place, per_second, move, turn, most_speed, most_turn);
-}
 } // namespace original
 } // namespace xmn::world

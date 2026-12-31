@@ -56,4 +56,4 @@ At the end no original instruction runs. What is replaced is not decompiled, so 
 | D3DX | done: arithmetic rewritten; textures, shaders and the cone of the flat shadow made by our own code with equal results. Only two debug dumps that nothing reaches still name it |
 | Lua 5.0 | replaced by the public source of Lua 5.0 (MIT licence) |
 | Sidecar: packages, elements, Lua bindings | rewritten |
-| C library, also `msvcr71.dll` of the game | replaced by the C++ library; `sprintf` and `qsort` by functions of ours, because their results differ from glibc |
+| C library, also `msvcr71.dll` of the game | done in our C++ but for `pow`, `atexit`, `exit` ([port-guide.md](port-guide.md), "The start and the end of the process"); Havok and the start still call it |

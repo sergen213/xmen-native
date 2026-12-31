@@ -3,6 +3,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/xml.h"
+#include "core/c_library.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -15,7 +16,7 @@ public:
     const char* text() const { return text_->text.get(); }
     float number() const {
         const port::Temporary<float> value;
-        if (text_->length) zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kFloatFormat), &*value);
+        if (text_->length) c_library::scan(text(), "%f", &*value);
         return *value;
     }
 };

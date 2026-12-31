@@ -12,7 +12,8 @@ inline constexpr addr kSetLastError = 0x7aa024, kMessageBox = 0x7aa334, kSetPict
     kScreenNumber = 0x7aa368, kChangeScreen = 0x7aa36c, kRegisterClass = 0x7aa370, kRegisterClassWide = 0x7aa374, kLoadIcon = 0x7aa378, kUnregisterClass = 0x7aa37c, kDestroyWindow = 0x7aa380,
     kCreateWindow = 0x7aa384, kCreateWindowWide = 0x7aa388, kAdjustArea = 0x7aa38c, kSystemNumbers = 0x7aa390, kTranslateMessage = 0x7aa394, kDispatchMessage = 0x7aa398, kPeekMessage = 0x7aa39c;
 inline constexpr addr kReleaseSemaphore = 0x7aa108, kWaitFor = 0x7aa10c, kCreateMutex = 0x7aa11c, kLastError = 0x7aa120, kDebugText = 0x7aa12c, kSleep = 0x7aa130, kCounterFrequency = 0x7aa0e0,
-    kCounter = 0x7aa13c, kFindFile = 0x7aa02c, kEndFind = 0x7aa028;
+    kCounter = 0x7aa13c, kFindFile = 0x7aa02c, kEndFind = 0x7aa028,
+    kCreateFolder = 0x7aa064;
 inline constexpr addr kPostQuitMessage = 0x7aa330;
 inline constexpr OriginalText kNameOfNoSave{0x7d3c54}, kFolderFunction{0x7d3bf8}, kInstanceName{0x7d3814}, kNoDevices{0x7d37c4};
 // Direct3DCreate9 and DirectSoundCreate8, which the original calls through jumps of its own.
@@ -21,12 +22,6 @@ inline int32_t create_sound(addr device, addr* sound, addr outer) {
     return port::Original<int32_t(addr, addr*, addr)>::call(guest::find_export("dsound", "DirectSoundCreate8"), port::Convention::Stdcall, device, sound, outer);
 }
 inline constexpr auto c_exit = plain<void(int32_t)>(0x775ae6);
-inline constexpr auto c_make_folder = plain<int32_t(const char*)>(0x7760fe);
-inline constexpr auto c_error = plain<int32_t*()>(0x775df6);
-inline constexpr auto c_wide_length = plain<uint32_t(const char16_t*)>(0x775e14);
-inline constexpr auto c_wide_copy = plain<char16_t*(char16_t*, const char16_t*)>(0x775e4a);
-inline constexpr auto c_widen = plain<uint32_t(char16_t*, const char*, uint32_t)>(0x775e44);
-inline constexpr auto c_narrow = plain<uint32_t(char*, const char16_t*, uint32_t)>(0x775e3e);
 // ---- files of saved games
 inline constexpr addr kFindNextFile = 0x7aa084, kDeleteFile = 0x7aa058, kRemoveDirectory = 0x7aa070;
 inline char* games_folder() { return guest::ptr<char>(0x83b508); } // "My Games\"

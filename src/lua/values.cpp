@@ -1,6 +1,7 @@
 // lobject.c, and the two conversions of lvm.c. Numbers become texts with "%.5g" of the program's C library.
 #include "lua/lua.h"
 #include "lua/original.h"
+#include "core/c_library.h"
 #include <bit>
 #include <cstring>
 
@@ -17,12 +18,10 @@ int32_t raw_equal(const Value* a, const Value* b) {
 }
 
 int32_t text_to_number(const char* text, Number* result) {
-    Ptr<char>& end = *static_cast<Ptr<char>*>(guest::ptr(port::push_stack(16)));
-    const Number number = Number(original::read_number(text, &end));
-    const char* rest = end.get();
-    port::pop_stack(16);
+    const char* rest = nullptr;
+    const Number number = Number(c_library::to_number(text, &rest));
     if (rest == text) return 0;                            // no number
-    while (original::is_space(uint8_t(*rest))) ++rest;
+    while (c_library::is_space(uint8_t(*rest))) ++rest;
     if (*rest != '\0') return 0;                           // something behind it
     *result = number;
     return 1;
@@ -125,7 +124,7 @@ const Value* to_number(const Value* v, Value* converted) {
 int32_t to_text(State* l, Value* v) {
     if (v->type != kNumber) return 0;
     char* text = static_cast<char*>(guest::ptr(port::push_stack(32)));
-    original::print_number(text, original::kNumberFormat, double(v->number));
+    c_library::format_number(text, guest::ptr<const char>(original::kNumberFormat), double(v->number));
     v->type = kString;
     v->object = guest::to_guest(new_string(l, text));
     port::pop_stack(32);

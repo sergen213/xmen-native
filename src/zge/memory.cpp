@@ -301,9 +301,9 @@ void push_back(PointerVector* vector, const AnyPtr* value) {
     const uint32_t count = v.last.get() - v.first.get(), room = v.room.get() - v.first.get();
     if (count == room) {
         const uint32_t more = std::max(room + room / 2, count + 1);
-        auto* const items = static_cast<AnyPtr*>(original::c_malloc(more * 4));
+        auto* const items = static_cast<AnyPtr*>(c_malloc(more * 4));
         std::memcpy(items, v.first.get(), count * 4);
-        if (v.first) original::c_free(v.first.get());
+        if (v.first) c_free(v.first.get());
         v.first = to(items);
         v.last = to(items + count);
         v.room = to(items + more);
@@ -329,9 +329,9 @@ void insert_words(PointerVector* vector, AnyPtr* where, uint32_t count, const An
     if (room < size + count) {
         constexpr uint32_t kMost = 0x3fffffff;          // more the original refuses with an exception
         const uint32_t more = std::max(kMost - room / 2 < room ? 0 : room + room / 2, size + count);
-        auto* const items = static_cast<AnyPtr*>(original::c_malloc(more * 4));
+        auto* const items = static_cast<AnyPtr*>(c_malloc(more * 4));
         copy_words(last, where, fill_words(&added, copy_words(where, first, items), count));
-        if (first) original::c_free(first);
+        if (first) c_free(first);
         v.first = to(items);
         v.last = to(items + size + count);
         v.room = to(items + more);
@@ -351,7 +351,7 @@ void construct_array(guest::addr first, uint32_t size, int32_t count, guest::add
 }
 void* operator_new(uint32_t bytes) {
     if (bytes) return engine_heap().allocate(16, bytes);
-    void* const p = original::c_malloc(0);
+    void* const p = c_malloc(0);
     const AnyPtr added = to(p);
     push_back(&ref<PointerVector>(original::kEmptyBlocks), &added);
     return p;
@@ -361,7 +361,7 @@ void operator_delete(void* p) {
     auto& empty = ref<PointerVector>(original::kEmptyBlocks);
     for (AnyPtr*i = empty.first.get(), *const last = empty.last.get(); i && i != last; ++i) {
         if (i->get() != p) continue;
-        original::c_free(p);
+        c_free(p);
         std::memmove(i, i + 1, (last - i - 1) * 4);
         empty.last = to(last - 1);
         return;

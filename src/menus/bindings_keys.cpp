@@ -1,6 +1,7 @@
 #include "menus/bindings.h"
 #include "menus/original_key_page.h"
 #include "zge/bind.h"
+#include "zge/memory.h"
 
 namespace xmn::menus {
 namespace keys {
@@ -21,7 +22,7 @@ bool hear_nothing(Item*, uint32_t, uint32_t, uint32_t) { return false; }
 void update_button(Item* i, float) { i->place_again(); }
 template <class T> T* destroy(T* p, uint32_t with_memory) {
     p->destruct();
-    if (with_memory & 1) zge::original::c_free(p);
+    if (with_memory & 1) zge::c_free(p);
     return p;
 }
 float position(const ScrollBar* b) { return b->position; }

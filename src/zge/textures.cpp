@@ -334,7 +334,7 @@ int read_xbox_texture(ChunkReader* reader, port::Ptr<Texture>* texture) {
     if (start->magic != chunk_id("XPR0")) return 0;    // the original also writes a message that nobody reads
     const uint32_t header_bytes = start->header_bytes, data_bytes = start->total_bytes - header_bytes;
     struct XboxHeader { uint32_t common, data, lock, format, size; }; // D3DPixelContainer of the Xbox
-    auto* const header = static_cast<XboxHeader*>(original::c_malloc(header_bytes));
+    auto* const header = static_cast<XboxHeader*>(c_malloc(header_bytes));
     const addr data = original::allocate_for_library(data_bytes, ~0u, 0x80, 0x404);
     take_material_flag(t, start->flags);
     reader->read(header, header_bytes - 12);
@@ -379,7 +379,7 @@ int read_xbox_texture(ChunkReader* reader, port::Ptr<Texture>* texture) {
         t->bits = 0;
         t->levels = uint8_t(made_levels & 0xf);
     }
-    original::c_free(header);
+    c_free(header);
     return 1;
 }
 

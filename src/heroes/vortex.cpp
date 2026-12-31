@@ -1,6 +1,7 @@
 #include "heroes/vortex.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -57,9 +58,9 @@ Vortex::Victim* Vortex::Victim::construct(Entity* e, addr body_) {
     other = {};
     fighter = {};
     time = 0;
-    hero = keep(static_cast<Hero*>(dynamic_cast_(e, 0, kEntityType, type_of(Kind::Character), 0)));
-    if (!hero) fighter = keep(static_cast<Fighter*>(dynamic_cast_(e, 0, kEntityType, type_of(Kind::Fighter), 0)));
-    if (!hero && !fighter) other = keep(static_cast<void**>(dynamic_cast_(e, 0, kEntityType, kDynamicType, 0)));
+    hero = keep(static_cast<Hero*>(zge::dynamic_cast_to(e, kEntityType, type_of(Kind::Character))));
+    if (!hero) fighter = keep(static_cast<Fighter*>(zge::dynamic_cast_to(e, kEntityType, type_of(Kind::Fighter))));
+    if (!hero && !fighter) other = keep(static_cast<void**>(zge::dynamic_cast_to(e, kEntityType, kDynamicType)));
     is_character = hero || fighter;
     return this;
 }
@@ -203,7 +204,7 @@ void Vortex::catch_things(float seconds_) {
         } else if (c->kind == Collidable::Body) {
             const addr body = c->owner();
             if (!body) continue;
-            e = static_cast<Entity*>(dynamic_cast_(entity_of_body(c), 0, kEntityType, type_of(Kind::Fighter), 0));
+            e = static_cast<Entity*>(zge::dynamic_cast_to(entity_of_body(c), kEntityType, type_of(Kind::Fighter)));
             if (!e) {
                 if (tells_touch(body)) continue;
                 wake_body(body);

@@ -47,6 +47,7 @@ struct ResourceList {                                    // std::list
     void grow(uint32_t by) { count += by; }
     void remove(const addr* resource);
     void add(addr resource);
+    void destroy();                                      // at the end of the program: the nodes and the head
 };
 static_assert(sizeof(ResourceNode) == 12);
 } // namespace xmn::zge

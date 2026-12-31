@@ -11,6 +11,7 @@
 #include "zge/graphic_object.h"
 #include "zge/light.h"
 #include "zge/zones.h"
+#include "zge/containers.h"
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -273,7 +274,7 @@ void sort_everywhere(Camera* c) {                       // 0: seen from the midd
     ref<addr>(kViewPlace) = c ? guest::to_guest(&c->matrices[Camera::InWorld].row[3]) : 0;
     PointerArray* const a = objects_everywhere();
     if (!(a->flags & PointerArray::Unsorted)) return;
-    original::c_qsort(a->items.get(), a->count, 4, kDrawnBefore);
+    sort_elements(a->items.get(), a->count, 4, kDrawnBefore);
     a->flags &= uint16_t(~PointerArray::Unsorted);
 }
 int start_everywhere() {

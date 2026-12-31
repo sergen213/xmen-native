@@ -1,10 +1,16 @@
 #include "zge/containers.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "core/c_library.h"
 #include <algorithm>
 #include <cstring>
 
 namespace xmn::zge {
+void sort_elements(void* first, uint32_t count, uint32_t size, guest::addr compare) {
+    c_library::sort(first, count, size, [compare](const char* a, const char* b) {
+        return port::Original<int(const void*, const void*)>::call(compare, port::Convention::Cdecl, a, b);
+    });
+}
 using guest::to_guest;
 namespace {
 template <class T> Ptr<T> to(T* p) { return {to_guest(p)}; }
@@ -230,7 +236,7 @@ void remove_in_order(PointerArray* a, void* item) {
 void* find_sorted(PointerArray* a, addr compare, uint32_t key, KeyOf key_of) {
     if (a->count == 0) return nullptr;
     if (a->flags & PointerArray::Unsorted) {
-        original::c_qsort(a->items.get(), a->count, 4, compare);
+        sort_elements(a->items.get(), a->count, 4, compare);
         a->flags &= uint16_t(~PointerArray::Unsorted);
     }
     uint16_t low = 0, high = uint16_t(a->count - 1);

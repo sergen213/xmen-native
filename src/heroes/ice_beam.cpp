@@ -8,6 +8,7 @@
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
 #include "port/frame.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -78,7 +79,7 @@ struct Seen {
 // ---- physics -------------------------------------------------------------------------------------------------------------------------
 void meet_beam(PhysicsObject* phantom, Collidable* c) {
     void* const e = guest::ptr<void>(entity_of(c));
-    if (e && dynamic_cast_(e, 0, kEntityType, kDamageableType, 0)) meet_in_shape_phantom(phantom, c);
+    if (e && zge::dynamic_cast_to(e, kEntityType, kDamageableType)) meet_in_shape_phantom(phantom, c);
 }
 PhysicsObject* destroy_beam_phantom(PhysicsObject* p, uint32_t frees) {
     constexpr uint32_t kOfPhantoms = 0x2e;
@@ -231,7 +232,7 @@ uint32_t IceBeam::is_way_free(const Vector* from, const Vector* to, Entity* targ
         void* const e = guest::ptr<void>(entity_of(found->found.data.get()[i].what.get()));
         if (e == hero.get()) continue;
         if (e) frame.next_call(5);
-        if (!e || (!dynamic_cast_(e, 0, kEntityType, type_of(Kind::Trigger), 0) && e != target)) free = 0;
+        if (!e || (!zge::dynamic_cast_to(e, kEntityType, type_of(Kind::Trigger)) && e != target)) free = 0;
     }
     if (!(found->found.room & PhysicsArray<RayHits::Hit>::kBorrowed)) frame.next_call(3);
     found->end();
@@ -355,7 +356,7 @@ void IceBeam::update(float seconds) {
                 Entity* const e = guest::ptr<Entity>(entity_of(p.other.get()));
                 if (!e || seen.has(e)) continue;
                 frame.next_call(5);
-                auto* const health = static_cast<Health*>(dynamic_cast_(e, 0, kEntityType, kDamageableType, 0));
+                auto* const health = static_cast<Health*>(zge::dynamic_cast_to(e, kEntityType, kDamageableType));
                 if (health) frame.next_call(0);
                 if (!health || health->dead()) {
                     seen.add(e);

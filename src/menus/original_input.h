@@ -78,10 +78,5 @@ inline Action* actions_of_iceman() { return guest::ptr<Action>(0x8df640); }
 struct HeroControls { Ptr<Controls> nightcrawler, wolverine, iceman; };
 inline HeroControls& hero_controls() { return guest::ref<HeroControls>(0x8e0318); }
 inline TextFile* platform_texts() { return guest::ref<Ptr<TextFile>>(0x8e03f4).get(); }
-struct FileState { uint32_t place_and_owner[5], bytes, times[3]; };
-inline constexpr OriginalText kReadBinary{0x7d3c1c};
-inline constexpr auto c_stat = plain<int32_t(const char*, FileState*)>(0x775dfc);
-inline constexpr auto c_open = plain<addr(const char*, const char*)>(0x775ab0);
-inline constexpr auto c_read = plain<uint32_t(void*, uint32_t, uint32_t, addr)>(0x775e08);
-inline constexpr auto c_close = plain<int32_t(addr)>(0x775aa4);
+inline constexpr addr kCreateFileImport = 0x7aa034, kReadFileImport = 0x7aa044, kCloseHandleImport = 0x7aa114; // pointers to functions of Windows
 } // namespace xmn::menus::input::original

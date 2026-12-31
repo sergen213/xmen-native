@@ -4,6 +4,7 @@
 #include "world/entity.h"
 #include "world/entity_life.h"
 #include "world/sights.h"
+#include "zge/runtime_types.h"
 #include <cstring>
 #include <utility>
 
@@ -377,7 +378,7 @@ void* nearest_enemy_in_view(void* viewer, const Vec* place, float radius, float 
 int room_in_physics(const void* box, uint32_t filter, uint32_t by_shape, const void* shape_place, void* without) {
     const addr world = guest::to_guest(zge::physics_world());
     const Touching touching(box);
-    void* const layers = original::dynamic_cast_to(guest::ptr(original::filter_of_world(world)), 0, original::kCollisionFilterType, original::kGroupFilterType, 0);
+    void* const layers = zge::dynamic_cast_to(guest::ptr(original::filter_of_world(world)), original::kCollisionFilterType, original::kGroupFilterType);
     for (int32_t i = 0, count = touching.count(); i < count; ++i) {
         const BodyPlace* const place = touching[i];
         if (!place) continue;

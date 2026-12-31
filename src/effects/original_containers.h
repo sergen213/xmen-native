@@ -9,6 +9,5 @@ inline constexpr Global<zge::ClassPool> bone_containers{0x4ab1170}, point_contai
 inline constexpr addr kContainerTable = 0x7fb1c4, kBoneContainerTable = 0x7fb18c, kPointContainerTable = 0x7fb1fc;
 inline constexpr addr kFoundChild = 0x49b50d4, kFindChild = 0x40db40; // what the visitor finds, and the visitor
 inline constexpr addr kLinkType = 0x8bb494, kEffectType = 0x8bb424, kPartType = 0x8bb4ac; // for dynamic_cast
-inline constexpr auto dynamic_cast_of = plain<void*(void*, int, addr from, addr to, int)>(0x7759f8);
 inline constexpr addr kHeap = 0x4a56800, kHeapMemory = 0x4aaf508, kHeapBytes = 0x85d1fc, kHeapName = 0x7fb230;
 } // namespace xmn::effects::original

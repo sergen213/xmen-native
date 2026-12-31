@@ -21,6 +21,7 @@ constexpr port::Binding kMovement[] = {
     function<&ground_kind>(0x4cc700, "world::ground_kind"),
     function<&collect_contacts>(0x4cc7e0, "world::collect_contacts"),
     function<&closest_points>(0x4dc1f0, "world::closest_points"),
+    function<&nearest_on_triangle>(0x44cdf0, "world::nearest_on_triangle"),
     function<&look_at_object>(0x4dc770, "world::look_at_object"),
     function<&find_edge>(0x4de9c0, "world::find_edge"),
     function<&find_next_wall>(0x4dec20, "world::find_next_wall"),

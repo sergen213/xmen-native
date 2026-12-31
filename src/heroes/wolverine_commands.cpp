@@ -3,6 +3,7 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -371,7 +372,7 @@ void WolverineCommands::set_claws(uint32_t out, uint32_t sounds) {
     }
     if (!changes) return;
     if (void* const seen_by = closest_observer(senses(), hero.get()))
-        if (void* const f = dynamic_cast_(seen_by, 0, kEntityType, type_of(Kind::Fighter), 0)) make_say(f, zge::name_hash(port::virtual_call<uint32_t>(hero.get(), 10), on ? ".clawsOut" : ".clawsIn"));
+        if (void* const f = zge::dynamic_cast_to(seen_by, kEntityType, type_of(Kind::Fighter))) make_say(f, zge::name_hash(port::virtual_call<uint32_t>(hero.get(), 10), on ? ".clawsOut" : ".clawsIn"));
     if (uint8_t(sounds)) play_voice(&at<Voice>(hero.get(), on ? 0xe60 : 0xe68), guest::to_guest(hero->position()), 0, 0, 1);
 }
 void WolverineCommands::stretch_arms() {

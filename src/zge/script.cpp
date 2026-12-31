@@ -3,6 +3,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
+#include "zge/runtime_types.h"
 #include <cstring>
 #include <xmmintrin.h>
 
@@ -262,8 +263,8 @@ int link_action(TreeNode* n, Script* s) {
         a->object = ptr_to(o);
     };
     DirectorAction* const a = action_of(n);
-    if (void* const one = original::dynamic_cast_to(a, original::kActionType, original::kActionWithObject)) link(static_cast<WithOneObject*>(one));
-    else if (void* const two = original::dynamic_cast_to(a, original::kActionType, original::kActionWithSecondObject)) link(static_cast<WithSecondObject*>(two));
+    if (void* const one = dynamic_cast_to(a, original::kActionType, original::kActionWithObject)) link(static_cast<WithOneObject*>(one));
+    else if (void* const two = dynamic_cast_to(a, original::kActionType, original::kActionWithSecondObject)) link(static_cast<WithSecondObject*>(two));
     return 1;
 }
 void read_objects(Script* s, XmlDocument* xml) {

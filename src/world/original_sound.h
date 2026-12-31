@@ -64,6 +64,9 @@ inline float& doppler_before_jump() { return guest::ref<float>(0x82fe24); }
 // ---- music
 inline constexpr uint32_t kMusics = 32;
 inline constexpr addr kMusic = 0x8d9d98;
+struct MusicDefaults { float fade_in, fade_out, plays, rests, plays_at_least, lasts; }; // what a new piece has
+inline const MusicDefaults& music_defaults() { return guest::ref<MusicDefaults>(0x82fe78); }
+inline constexpr addr kEndMusicTable = 0x7a4670, kEndSpeechSlots = 0x7a46d0;
 inline zge::Link& listed_music() { return guest::ref<zge::Link>(0x82fe68); }
 inline zge::Link& free_music() { return guest::ref<zge::Link>(0x82fe70); }
 inline uint32_t& playing_music() { return guest::ref<uint32_t>(0x8d9d6c); }

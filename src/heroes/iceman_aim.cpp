@@ -3,6 +3,7 @@
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -21,7 +22,7 @@ bool contains(const Entities& a, const Entity* e) {
         if (a.data.get()[i].get() == e) return true;
     return false;
 }
-void* cast(Entity* e, addr type) { return dynamic_cast_(e, 0, kEntityType, type, 0); }
+void* cast(Entity* e, addr type) { return zge::dynamic_cast_to(e, kEntityType, type); }
 
 // A direction gets the length 1; without a length it points down.
 void make_unit(Vector* v, float length) {

@@ -11,6 +11,7 @@
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -510,7 +511,7 @@ int MagicAttackAction::start(MagicAttackAction* self, AIEntity* entity, PlayTask
     return 1;
 }
 int MagicAttackAction::update(MagicAttackAction* self, AIEntity* entity, float dt) {
-    if (original::dynamic_cast_to(entity, 0, original::kAIEntityType, original::kSilvSamType, 0)) {
+    if (zge::dynamic_cast_to(entity, original::kAIEntityType, original::kSilvSamType)) {
         original::magic_time() = original::magic_time() + x87(dt);
         if (original::magic_time() > 0.5f && !original::magic_started()) {
             port::virtual_call<void>(power_of(self), 2);

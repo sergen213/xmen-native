@@ -3,6 +3,7 @@
 #include "heroes/geometry.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
+#include "zge/runtime_types.h"
 #include <cmath>
 
 namespace xmn::heroes {
@@ -525,8 +526,8 @@ void LightningElement::take_note_back() {
     if (!model) return;
     void* const entity = guest::ptr<void>(entity_of_model(model));
     CharacterEffects* effects = nullptr;
-    if (const void* const c = dynamic_cast_(entity, 0, kEntityType, type_of(Kind::Character), 0)) effects = guest::ref<Ptr<CharacterEffects>>(guest::to_guest(c) + 0xd68).get();
-    else if (const void* const f = dynamic_cast_(entity, 0, kEntityType, type_of(Kind::Fighter), 0)) {
+    if (const void* const c = zge::dynamic_cast_to(entity, kEntityType, type_of(Kind::Character))) effects = guest::ref<Ptr<CharacterEffects>>(guest::to_guest(c) + 0xd68).get();
+    else if (const void* const f = zge::dynamic_cast_to(entity, kEntityType, type_of(Kind::Fighter))) {
         const addr parts = guest::ref<addr>(guest::to_guest(f) + 0x4d0);
         if (parts) effects = guest::ref<Ptr<CharacterEffects>>(parts + 0x854).get();
     }

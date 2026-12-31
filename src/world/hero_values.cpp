@@ -3,6 +3,7 @@
 #include "world/physics_original.h"
 #include "zge/animation_player.h"
 #include "zge/text.h"
+#include "zge/runtime_types.h"
 #include <algorithm>
 
 namespace xmn::world {
@@ -79,7 +80,7 @@ void Catalog::destruct(Catalog* c) {
     forget_files_that_load();
     while (c->count > 0) {
         Library* const l = c->items.get()[c->count - 1].get();
-        if (void* const animations = old::dynamic_cast_to(l, 0, old::kLibraryType, old::kAnimationsType, 0))
+        if (void* const animations = zge::dynamic_cast_to(l, old::kLibraryType, old::kAnimationsType))
             zge::close_library(port::virtual_call<uint32_t>(animations, 6));
         --c->count;
         if (l) port::virtual_call<void>(l, 0, 1u);

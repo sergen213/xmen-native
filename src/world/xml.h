@@ -4,6 +4,7 @@
 #include "zge/original.h"
 #include "zge/text.h"
 #include "zge/xml.h"
+#include "core/c_library.h"
 
 namespace xmn::world {
 class Document {
@@ -27,8 +28,8 @@ public:
     explicit operator bool() const { return text_->length >= 1; }
     const char* text() const { return text_->text.get(); }
     uint32_t hash() const { return zge::name_hash(0, text()); }
-    int scan(float* to) const { return zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kFloatFormat), to); }
-    int scan(int32_t* to) const { return zge::original::c_sscanf(text(), guest::ptr<const char>(zge::original::kIntegerFormat), to); }
+    int scan(float* to) const { return c_library::scan(text(), "%f", to); }
+    int scan(int32_t* to) const { return c_library::scan(text(), "%d", to); }
     bool flag() const {
         port::Temporary<int32_t> number;                   // 0 if the text is no number
         scan(&*number);

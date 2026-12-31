@@ -145,11 +145,12 @@ void move_points(Curtain* c) {
     zge::simulate_cloth(c->figure.get(), 0.0333333351f, 1, 0);
     for (zge::ClothPoint* p = c->figure->points.get(); p; p = p->next.get()) {
         if (!p->body) continue;
-        Local<Vec> target, turn;
+        Local<zge::Vector> target;
+        Local<zge::Quaternion> turn;
         *target = {p->place.x, p->place.y, p->place.z, 0};
         turn->w = 1;
         if (const x87 least = c->lowest + x87(p->radius); least > p->place.y) p->place.y = least;
-        old::drive_body(&*turn, p->body, &*target, 30, 1, 1, 10, FLT_MAX);
+        zge::drive_body(&*turn, guest::ptr<zge::RigidBody>(p->body), &*target, 30, 1, 1, 10, FLT_MAX);
     }
 }
 }

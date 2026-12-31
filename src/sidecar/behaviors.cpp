@@ -5,6 +5,7 @@
 #include "sidecar/ui.h"
 #include "zge/math.h"
 #include "zge/text.h"
+#include "core/c_library.h"
 #include <cmath>
 
 namespace xmn::sidecar {
@@ -14,7 +15,6 @@ namespace {
 constexpr Place kNewAnimation{0x7f60b8, 0x23}, kOldAnimation{0x7f60b8, 0x30}, kOldAnimationFactory{0x7f60b8, 0x23}, kNewDrawable{0x7f6110, 0x1f}, kOldDrawable{0x7f6110, 0x2c},
     kOldDrawableFactory{0x7f6110, 0x1f};
 constexpr addr kNoFloatTarget = 0x7f6ae4, kNoIntegerTarget = 0x7f6b08, kFailedToLoad = 0x7f6b3c, kFailedToLink = 0x7f6b5c, kFailedToCreate = 0x7f6b7c;
-constexpr addr kArcCosine = 0x775a10;                       // of the C library of the original
 
 enum class Track : uint32_t { Numbers = 0, Bits = 1, Events = 2, Rotations = 3 };
 
@@ -82,7 +82,7 @@ void between_rotations(const float* from, const float* to, float share, float* o
         for (float& v : end) v = -v;
         cosine = -cosine;
     }
-    const x87 angle = port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{kArcCosine}(x87(cosine));
+    const x87 angle = c_library::arc_cosine(x87(cosine));
     const float theta = float(angle);
     if (angle < kSame) {
         for (uint32_t i = 0; i < 4; ++i) out[i] = float((x87(end[i]) - from[i]) * share + from[i]);

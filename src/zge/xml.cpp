@@ -3,6 +3,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
+#include "core/c_library.h"
 #include <cstdio>
 #include <cstring>
 #include <strings.h>
@@ -461,7 +462,7 @@ bool read_number(XmlDocument* doc, const char* name, int32_t fallback, int32_t* 
         const TemporaryString found;
         value->assign(*doc->attribute(&*found, name));
     }
-    return original::c_sscanf(value->text.get(), guest::ptr<const char>(original::kIntegerFormat), to) != 0;
+    return c_library::scan(value->text.get(), "%d", to) != 0;
 }
 bool read_byte(XmlDocument* doc, const char* name, uint8_t fallback, uint8_t* to) {
     port::Temporary<int32_t> value;
@@ -475,7 +476,7 @@ bool read_flag(XmlDocument* doc, const char* name, int32_t fallback, int32_t* to
         if (*text == '1' || strcasecmp(text, "true") == 0) { *to = 1; return true; }
         if (*text == '0' || strcasecmp(text, "false") == 0) { *to = 0; return true; }
         *to = fallback;
-        if (!original::c_sscanf(text, guest::ptr<const char>(original::kIntegerFormat), to)) return false;
+        if (!c_library::scan(text, "%d", to)) return false;
         *to = *to != 0;
         return true;
     });
@@ -535,7 +536,7 @@ bool read_range(XmlDocument* doc, const char* name, float fallback, float* to, f
         value->assign(*doc->attribute(&*found, name));
     }
     if (value->length < 1) return false;
-    const auto number = [](const char* text, float* n) { return original::c_sscanf(text, guest::ptr<const char>(original::kFloatFormat), n) != 0; };
+    const auto number = [](const char* text, float* n) { return c_library::scan(text, "%f", n) != 0; };
     if (number(value->text.get(), to)) return true;
     port::Temporary<Ptr<const char>> function;
     port::Temporary<Ptr<Ptr<const char>>> arguments;

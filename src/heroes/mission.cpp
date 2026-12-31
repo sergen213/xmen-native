@@ -7,6 +7,7 @@
 #include "world/sound_slot.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
+#include "zge/runtime_types.h"
 #include <limits>
 #include <cstring>
 
@@ -78,8 +79,8 @@ void show(Panel panel, bool on) {
 
 
 Entity* find_entity(uint32_t name) { return original::find_entity(name, 0); }
-void* cast_entity(Entity* e, Kind kind) { return original::dynamic_cast_(e, 0, original::kEntityType, original::type_of(kind), 0); }
-Fighter* fighter_with(Health* h) { return static_cast<Fighter*>(original::dynamic_cast_(h, 0, original::kDamageableType, original::type_of(Kind::Fighter), 0)); }
+void* cast_entity(Entity* e, Kind kind) { return zge::dynamic_cast_to(e, original::kEntityType, original::type_of(kind)); }
+Fighter* fighter_with(Health* h) { return static_cast<Fighter*>(zge::dynamic_cast_to(h, original::kDamageableType, original::type_of(Kind::Fighter))); }
 uint32_t find_animation(const char* name) {
     uint32_t found = 0;
     with_text(name, [&](const char* text) { found = original::animation(text); });

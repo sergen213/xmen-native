@@ -5,6 +5,7 @@
 #include "zge/original.h"
 #include "zge/text.h"
 #include "zge/text_table.h"
+#include "core/c_library.h"
 #include <cstring>
 
 namespace xmn::menus::save_library {
@@ -58,7 +59,7 @@ void send(const Message& message, bool value_is_set) {
 }
 void send_text(uint32_t kind, addr assembled, addr finished, const char* text, addr values) {
     zge::insert_texts(guest::ptr<char>(assembled), text);
-    zge::original::c_vsprintf(guest::ptr<char>(finished), guest::ptr<const char>(assembled), values);
+    c_library::format(guest::ptr<char>(finished), guest::ptr<const char>(assembled), guest::ptr<const uint32_t>(values));
     if (Message* const place = place_in(guest::ptr<Queue>(ref<addr>(old::kEvents)), {kind, static_cast<int32_t>(finished), 0, 0}))
         port::garbage(&place->second, 2 * sizeof place->second);
 }

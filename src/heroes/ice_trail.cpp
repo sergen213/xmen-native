@@ -7,6 +7,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "port/frame.h"
+#include "core/c_library.h"
 #include <cstdio>
 
 namespace xmn::heroes {
@@ -568,7 +569,7 @@ void tilt_of(Matrix* m, float* degrees) {
     float& height = m->row[2].y;
     if (height > 1) height = 1;
     if (height < -1) height = -1;
-    const x87 rise = -(x87(int32_t(int16_t(whole(arc_sine(x87(height)) * kBinaryAngle)))) * kDegrees);
+    const x87 rise = -(x87(int32_t(int16_t(whole(c_library::arc_sine(x87(height)) * kBinaryAngle)))) * kDegrees);
     if (rise > kSteep || rise < kMinusSteep) *degrees = 0;
     else *degrees = float(x87(int32_t(int16_t(whole(zge::arc_tangent(m->row[0].y, m->row[1].y) * kBinaryAngle)))) * kDegrees);
 }

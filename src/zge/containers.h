@@ -3,6 +3,8 @@
 #include "zge/callback.h"
 
 namespace xmn::zge {
+// qsort with a comparison of the game, which takes two pointers to elements
+void sort_elements(void* first, uint32_t count, uint32_t size, guest::addr compare);
 // ---- list -------------------------------------------------------------------------------------------------
 struct Link { Ptr<Link> next, previous; };
 struct List { Ptr<Link> first, last; int32_t count; };

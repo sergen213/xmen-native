@@ -3,6 +3,7 @@
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -31,7 +32,7 @@ void put(Vector* to, const Vector& v) {
     to->z = v.z;
 }
 void scale(Vector* to, const Vector& v, x87 by) { put(to, {float(by * v.x), float(by * v.y), float(by * v.z), 0}); }
-Fighter* fighter_of(void* object, addr type = kEntityType) { return static_cast<Fighter*>(dynamic_cast_(object, 0, type, type_of(Kind::Fighter), 0)); }
+Fighter* fighter_of(void* object, addr type = kEntityType) { return static_cast<Fighter*>(zge::dynamic_cast_to(object, type, type_of(Kind::Fighter))); }
 GameCamera* view() { return the_camera(); }
 CameraBehaviour* active_camera(const GameCamera* v) { return v->behaviour_count ? v->top() : nullptr; }
 float running_speed(Hero* h) { return tuning_array<float>(kRunningSpeeds, index_of_hero(h)); }
@@ -62,7 +63,7 @@ uint32_t lock_button_mask() { return mask_of_setting(Teleport::lock_button); }
 uint32_t NightcrawlerCommands::is_just_pressed(uint32_t button) { return is_just_down(mask_of(button), pad); }
 bool NightcrawlerCommands::locks() { return is_held_down(lock_button_mask(), pad); }
 bool NightcrawlerCommands::aims_at_enemy(uint32_t slot) {
-    return dynamic_cast_(slot == 13 ? attacks().slot<void*>(13, 0u) : attacks().slot<void*>(19), 0, kTargetableType, kGrabTargetType, 0) != nullptr;
+    return zge::dynamic_cast_to(slot == 13 ? attacks().slot<void*>(13, 0u) : attacks().slot<void*>(19), kTargetableType, kGrabTargetType) != nullptr;
 }
 // The stick in the directions of the camera; upright: ahead means up. False when the stick is in the middle.
 uint32_t wanted_direction(Vector* to, Hero* h, uint32_t upright) {
@@ -184,7 +185,7 @@ Vector* NightcrawlerCommands::read_camera_direction(Vector* to) {
     const StackMatrix axes;
     port::virtual_call<void>(v, 14, axes.get());
     const Vector ahead = axes.get()->row[2];
-    auto* const camera = static_cast<uint8_t*>(dynamic_cast_(active_camera(v), 0, kCameraType, kTeleportCameraType, 0));
+    auto* const camera = static_cast<uint8_t*>(zge::dynamic_cast_to(active_camera(v), kCameraType, kTeleportCameraType));
     if ((!(ahead.y > kNothing) && ahead.y < kLessThanNothing) || (camera && at<float>(camera, 0x3c) > kHalf)) {
         put(to, ahead);
         return to;
@@ -343,7 +344,7 @@ void NightcrawlerCommands::each_step_of(float seconds) {
     if (relocations > kZero && x87(int32_t(Teleport::relocation_chain)) * kThousandth < since_relocation) relocations = 0;
     port::virtual_call<void>(this, 34, seconds);
     look_for_targets(hero.get(), nullptr, 0, Teleport::target_radius);
-    near_target = guest::to_guest(dynamic_cast_(hero->near_choice->slot<void*>(17, 0u), 0, kEntityType, kButtonType, 0));
+    near_target = guest::to_guest(zge::dynamic_cast_to(hero->near_choice->slot<void*>(17, 0u), kEntityType, kButtonType));
 }
 
 // ---- the end of a command ---------------------------------------------------------------------------------------------------------------
@@ -447,7 +448,7 @@ void NightcrawlerCommands::end_teleport() {
         if (teleport_camera) teleport_camera->release();
         teleport_camera = {};
     }
-    if (void* const c = dynamic_cast_(followed_camera(), 0, kCameraType, kTeleportCameraType, 0)) at(c, 0x18) |= 0x10;
+    if (void* const c = zge::dynamic_cast_to(followed_camera(), kCameraType, kTeleportCameraType)) at(c, 0x18) |= 0x10;
     at<float>(v, 0x11c) = 1;
     if (Teleport::shows && hero->shadow_flags & Nightcrawler::Vanished) hero->appear();
     set_speed_of_game(climbing.x);

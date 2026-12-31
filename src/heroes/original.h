@@ -83,7 +83,6 @@ inline constexpr auto require_group = plain<Group*(uint32_t, uint32_t)>(0x537290
 inline constexpr auto group_slot = method<Fighter*(Group*, uint32_t)>(0x5370b0);
 inline constexpr auto living_member = method<Fighter*(Group*, uint32_t)>(0x5370d0);
 inline constexpr auto healthy = method<uint32_t(Hero*)>(0x567fc0);
-inline constexpr auto dynamic_cast_ = plain<void*(void*, uint32_t, addr, addr, uint32_t)>(0x7759f8);
 inline constexpr addr kEntityType = 0x8bafd0, kDamageableType = 0x82512c;
 constexpr addr type_of(Kind k) {
     switch (k) {
@@ -297,7 +296,6 @@ inline constexpr auto make_attack_info = method<void(AttackInfo*)>(0x50b820);
 inline constexpr auto lead_target = plain<void(const void*, Vector*)>(0x4e0d90);
 inline constexpr auto limit_direction = plain<void(Vector*, const Vector*, const Vector*, float)>(0x4e07e0);
 inline constexpr auto invert_matrix = plain<void(Matrix*, const Matrix*)>(0x410280);
-inline constexpr port::OriginalAt<zge::x87(zge::x87), port::At::St0, port::At::St0> arc_sine{0x7759fe};
 struct PadSettings { uint32_t device; uint8_t unknown_04[0xc0]; uint8_t flags, unknown_c5[7]; }; // one for each controller
 static_assert(sizeof(PadSettings) == 0xcc);
 inline const PadSettings* pads() { return guest::ptr<const PadSettings>(0x8bda10); }
@@ -788,7 +786,6 @@ inline constexpr auto set_draw_phase = plain<void(uint32_t, uint32_t)>(0x42f210)
 inline constexpr auto rotation_to_physics = plain<void(Vector*, const Quaternion*)>(0x46b6b0);
 inline constexpr auto place_body = method<void(addr, const Vector*, const Vector*)>(0x6fadd0);
 inline constexpr auto find_object_of_level = plain<addr(uint32_t scene, uint32_t name, uint32_t*, uint32_t*, uint32_t)>(0x5e5660);
-inline constexpr auto round_down = plain<x87(double)>(0x775a0a);
 inline constexpr auto get_particle_place = plain<void(uint32_t, Vector*)>(0x443480);
 inline constexpr auto make_particle = plain<uint32_t(uint32_t, const void* place_and_velocity)>(0x444e50);
 inline constexpr auto choose_particle_velocity = plain<void(uint32_t, Vector*)>(0x4437c0);

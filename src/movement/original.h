@@ -18,7 +18,6 @@ template <class T> struct Global {
     T* operator->() const { return &guest::ref<T>(at); }
 };
 // The C library of the program has other last digits than ours.
-inline zge::x87 arc_cosine(zge::x87 v) { return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775a10}(v); }
 
 constexpr float kFarthest = 3.40282347e+38f;
 // ---- the physics: only world.cpp calls these

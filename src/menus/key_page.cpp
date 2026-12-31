@@ -1,6 +1,7 @@
 #include "menus/original_key_page.h"
 #include "zge/picture_textures.h"
 #include "zge/device.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -12,7 +13,7 @@ namespace {
 constexpr uint32_t kFormat = 0x144, kVerticesPerCell = 6;
 int16_t low(uint32_t v) { return int16_t(v); }
 int16_t high(uint32_t v) { return int16_t(v >> 16); }
-template <class T> T* room() { return static_cast<T*>(zge::original::c_malloc(sizeof(T))); }
+template <class T> T* room() { return static_cast<T*>(zge::c_malloc(sizeof(T))); }
 template <class... A> void tell(Item* i, Item::Method m, A... args) { port::virtual_call<void>(i, m, args...); }
 struct PartOfPicture { float top, bottom; };                 // of the look of a cell
 } // namespace
@@ -45,7 +46,7 @@ ControlList* ControlList::construct(Window* w, uint32_t kind_, const char* pictu
 void ControlList::clear_rows() {
     for (Row* r = rows.get(); r;) {
         Row* const next = r->next.get();
-        zge::original::c_free(r);
+        zge::c_free(r);
         r = next;
     }
 }
@@ -384,7 +385,7 @@ void KeyMenu::remove() {
     if (Window* const w = window.get()) {
         original::destruct_font(w->font);
         w->destruct();
-        zge::original::c_free(w);
+        zge::c_free(w);
     }
     window = {};
     if (void* const p = owned.get()) port::virtual_call<void>(p, 0, 1u);
@@ -413,7 +414,7 @@ void KeyMenu::open(uint8_t in_mission) {
     if (Window* const w = window.get()) {
         original::destruct_font(w->font);
         w->destruct();
-        zge::original::c_free(w);
+        zge::c_free(w);
     }
     window = zge::ptr_to(room<Window>()->construct(original::window(), original::device()));
     const int32_t across = original::window_width(), down = original::window_height();

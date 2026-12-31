@@ -54,6 +54,7 @@ BodyDescription* copy_description_to(BodyDescription* to, const BodyDescription*
 constexpr port::Binding kSingleBodies[] = {
     method<&object_of_link>(0x456a80, "zhkSingleBodyInterface:1"),
     function<&pull_body>(0x716850, "zge::pull_body"),
+    registers<&drive_body, At::None, At::Ecx, At::Edi>(0x4f50f0, "zge::drive_body"),
     function<&create_bodies>(0x456a90, "zge::create_bodies"),
     method<plain<&SingleBody::create>>(0x456ad0, "zge::SingleBody.create"),
     method<plain<&SingleBody::destroy>>(0x456b30, "zge::SingleBody.destroy"),

@@ -84,6 +84,8 @@ struct Speech {                                            // what somebody says
     static VoiceSlot* speak(uint32_t speaker, uint32_t name, const Vec* where, const Vec* velocity, float lasts, uint32_t choice, VoiceSlot* slot);
 };
 static_assert(sizeof(Speech) == 0x20 && offsetof(Speech, slot) == 0x18);
+void construct_speech_slots();                             // the slot of every speech, when the program starts
+void destruct_speech_slots();                              // and when it ends
 void create_speeches();
 void forget_speeches();
 void update_speeches(float dt);

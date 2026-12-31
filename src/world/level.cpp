@@ -25,6 +25,7 @@
 #include "zge/string.h"
 #include "zge/xml.h"
 #include "zge/text.h"
+#include "core/c_library.h"
 #include <cstdio>
 
 namespace xmn::world {
@@ -319,7 +320,7 @@ void Level::read_tuning(Level*, const char* path) {
         Local<zge::String> value;
         xml->attribute(&*value, name);
         const bool is_there = value->length >= 1;
-        if (is_there) old::scan(value->text.get(), format, to);
+        if (is_there) c_library::scan(value->text.get(), format, to);
         value->destroy();
         return is_there;
     };

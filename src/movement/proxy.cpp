@@ -1,5 +1,6 @@
 #include "movement/proxy.h"
 #include "movement/original.h"
+#include "core/c_library.h"
 #include <cfloat>
 #include <numbers>
 #include <cstring>
@@ -111,7 +112,7 @@ void Proxy::get(ProxyInfo* to) const {
     to->most_speed = most_speed;
     to->strength = strength;
     to->mass = mass;
-    to->steepest = zge::absolute(steepest) >= kOne ? (steepest > 0 ? 0 : kHalfTurn) : float(arc_cosine(steepest));
+    to->steepest = zge::absolute(steepest) >= kOne ? (steepest > 0 ? 0 : kHalfTurn) : float(c_library::arc_cosine(steepest));
     to->leaves_at = leaves_at;
 }
 void Proxy::add_listener(Listener* l) { listeners.add({guest::to_guest(l)}); }

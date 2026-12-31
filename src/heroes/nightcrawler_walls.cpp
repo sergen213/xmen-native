@@ -3,6 +3,7 @@
 #include "heroes/iceman_commands.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -45,7 +46,7 @@ template <class F> uint32_t is_way_free(Caster* caster, const Vector& from, cons
     return 1;
 }
 Caster* caster_of(Nightcrawler* n) { return reinterpret_cast<Caster*>(n->caster.get()); }
-bool is_no_obstacle(Collidable* c) { return dynamic_cast_(guest::ptr<void>(entity_of(c)), 0, kEntityType, kPassableType, 0) != nullptr; }
+bool is_no_obstacle(Collidable* c) { return zge::dynamic_cast_to(guest::ptr<void>(entity_of(c)), kEntityType, kPassableType) != nullptr; }
 }
 
 // ---- casts ---------------------------------------------------------------------------------------------------------------------------

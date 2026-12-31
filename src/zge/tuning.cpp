@@ -2,6 +2,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
+#include "core/c_library.h"
 #include <cmath>
 #include <cstring>
 #include <xmmintrin.h>
@@ -29,7 +30,7 @@ void read_tuning_variable(TuningTable* t, XmlDocument* xml, const String& group)
         const TemporaryString text;
         const port::Temporary<float> to;
         xml->attribute(&*text, n.attribute);
-        original::c_sscanf(text->text.get(), guest::ptr<char>(original::kFloatFormat), &*to);
+        c_library::scan(text->text.get(), "%f", &*to);
         n.number = *to;
     }
     if (group.length) {

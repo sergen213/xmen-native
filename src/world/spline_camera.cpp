@@ -1,9 +1,10 @@
 #include "world/spline_camera.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 namespace {
 namespace old = original;
-void* as_spline_camera(addr behavior) { return old::dynamic_cast_to(guest::ptr(behavior), 0, old::kCameraBehaviorType, old::kSplineCameraType, 0); }
+void* as_spline_camera(addr behavior) { return zge::dynamic_cast_to(guest::ptr(behavior), old::kCameraBehaviorType, old::kSplineCameraType); }
 }
 void end_spline_cameras(addr camera) {
     for (addr behavior = old::camera_behavior(camera); behavior;) {

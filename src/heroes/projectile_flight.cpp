@@ -3,6 +3,7 @@
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "port/frame.h"
+#include "zge/runtime_types.h"
 #include <xmmintrin.h>
 
 namespace xmn::heroes {
@@ -46,8 +47,8 @@ __m128 direction_of(__m128 v) {
 }
 // Whom it may hit.
 bool lets_pass(Entity* e, const ProjectileHit* hit) {
-    if (dynamic_cast_(e, 0, kEntityType, type_of(Kind::Trigger), 0)) return true;
-    void* const filter = dynamic_cast_(e, 0, kEntityType, kProjectileFilterType, 0);
+    if (zge::dynamic_cast_to(e, kEntityType, type_of(Kind::Trigger))) return true;
+    void* const filter = zge::dynamic_cast_to(e, kEntityType, kProjectileFilterType);
     return filter && uint8_t(port::virtual_call<uint32_t>(filter, 0, hit));
 }
 bool is_excluded(const Projectile& p, const Entity* e) { return p.flags & Projectile::OnlyTarget && p.target && p.target.get() != e; }
@@ -179,7 +180,7 @@ void ProjectileFlight::steer_to_target(Projectile* p, float seconds) {
         return;
     }
     const StackObject<Vector> to;
-    if (auto* const hero = static_cast<Hero*>(dynamic_cast_(target, 0, kEntityType, type_of(Kind::Character), 0))) {
+    if (auto* const hero = static_cast<Hero*>(zge::dynamic_cast_to(target, kEntityType, type_of(Kind::Character)))) {
         const StackObject<Vector> body;
         reinterpret_cast<Targetable*>(reinterpret_cast<uint8_t*>(hero) + 0x44)->read_place(body.get());
         if (!meeting_place(to.get(), &p->place, p->speed, body.get(), &hero->mover->velocity)) put(to.get(), *body);
@@ -307,7 +308,7 @@ struct Flight {
     uint32_t hurt() {
         static const float kSevere = 0.150000006f;
         constexpr uint32_t kPierces = 3;
-        void* const victim = dynamic_cast_(struck.entity, 0, kEntityType, kDamageableType, 0);
+        void* const victim = zge::dynamic_cast_to(struck.entity, kEntityType, kDamageableType);
         if (!victim) return 0;
         const StackObject<Damage> d;
         const StackObject<AttackInfo> attack;
