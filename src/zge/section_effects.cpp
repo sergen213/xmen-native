@@ -16,7 +16,7 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr uint32_t kFilterShader = 29, kMotionBlurVertices = 0, kHeatHazeShader = 26, kDepthShader = 25;
+constexpr uint32_t kMotionBlurVertices = 0, kHeatHazeShader = 26, kDepthShader = 25;
 constexpr uint32_t kWrap = 1, kClamp = 3, kPointFilter = 1, kLinearFilter = 2;           // of textures
 constexpr uint32_t kDisable = 1, kFirstArgument = 2, kSecondArgument = 3, kModulate = 4; // operations of a stage
 constexpr uint32_t kDiffuse = 0, kTexture = 2;                                           // arguments of a stage
