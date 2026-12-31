@@ -186,6 +186,7 @@ inline constexpr auto options = plain<const Options*()>(0x611c70);
 inline constexpr addr kScore = 0x8dde6c;
 inline constexpr auto count_victim = method<void(addr)>(0x61ca20);
 inline constexpr auto add_points = method<void(addr, uint32_t)>(0x61c9c0);
+inline constexpr auto award_points = method<void(addr, const char*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x61c9b0);
 inline uint8_t* hero_panel() { return guest::ref<Ptr<uint8_t>>(kHeroPanel).get(); }
 inline constexpr auto show_healing = method<void(uint8_t*)>(0x616fa0), hide_healing = method<void(uint8_t*)>(0x6181c0);
 
@@ -590,8 +591,6 @@ inline constexpr auto stop_effect = method<void(uint32_t)>(0x44e950);
 inline constexpr auto set_speed_of_player = plain<void(float)>(0x4d7f50);
 inline constexpr auto slowed_time = method<zge::x87(WolverineCommands*, float)>(0x595d80);
 inline constexpr port::OriginalAt<uint32_t(uint32_t), port::At::Eax, port::At::Eax> is_finisher{0x594ef0};
-inline constexpr port::OriginalAt<void(uint32_t, Hero*), port::At::None, port::At::Eax, port::At::Edi> hold_objects{0x59a5d0};
-inline constexpr auto release_objects = plain<void(Hero*, void*)>(0x59a660);
 inline constexpr auto follow_animation_place = method<void(Hero*)>(0x5db3d0);
 inline constexpr auto trigger_of = method<uint32_t(WolverineCommands*, uint32_t)>(0x5954e0);
 inline constexpr auto update_fall = method<uint32_t(WolverineCommands*, float)>(0x595190), update_thrown = method<uint32_t(WolverineCommands*, float)>(0x596f30);
@@ -692,7 +691,7 @@ inline constexpr Global<uint32_t> screen_width{0x85cd9c}, screen_height{0x85cda0
 inline constexpr Global<MarkerTriangle> marker_triangle{0x8d1110};
 inline constexpr Global<ScreenPoint[3]> marker_corners{0x8d10b0};
 inline constexpr auto angle_of_camera = plain<uint32_t(uint32_t)>(0x40eda0);
-inline constexpr auto place_on_screen = plain<void(uint32_t camera, const Vector*, Vector* to, uint32_t)>(0x45de30);
+inline constexpr auto place_on_screen = plain<uint32_t(uint32_t camera, const Vector*, Vector* to, uint32_t)>(0x45de30);
 // Small effects
 inline constexpr Global<PhysicsArray<Ptr<PictureFade>>> picture_fades{0x82d990};
 inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> all_beams{0x82d950};

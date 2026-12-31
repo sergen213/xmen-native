@@ -37,7 +37,8 @@ struct Heartbeat {
 static_assert(sizeof(Heartbeat) == 0x34);
 
 struct WolverineCommands : Commands {
-    enum Command : uint8_t { Moving = 0, Falling = 2, Attacking = 3, LeavingFury = 6, Thrown = 7, Defending = 8 };
+    enum Command : uint8_t { Moving = 0, Falling = 2, Attacking = 3, FuryFinisher = 6, Thrown = 7, Defending = 8 };
+    enum FinisherAction : uint8_t { SeeksVictim = 0, Pounces = 1, Stabs = 2, Misses = 3, FinishesOff = 4, KillsAtOnce = 0x64 };
     enum MovingAction : uint8_t {
         Stands = 0, Walks = 1, Jogs = 2, Runs = 3, RunsFromLanding = 5, StopsRunning = 6, Action7 = 7, Jumps = 0xa, IsHit = 0xe, IsCaught = 0xf, FallsAsleep = 0x10, Action11 = 0x11,
         TakesLying = 0x64, LandsFromBlow = 0x65, BecomesFurious = 0x68, Crouches = 0x69, IsBored = 0x6a, DivesAtEnemy = 0x6b, LandsFromDive = 0x6c, Lands = 0x6d, ChangesClaws = 0x6f
@@ -86,7 +87,11 @@ struct WolverineCommands : Commands {
     uint8_t unknown_8b0[4];
     uint32_t impaled;                              // 8b4
     uint32_t looked_at;
-    uint8_t unknown_8bc[0x14];
+    uint8_t unknown_8bc[4];
+    uint8_t stabs_other_hand, unknown_8c1[3];    // 8c0: of the fury finisher
+    uint32_t stabs;                              // 8c4
+    float victim_distance;                       // 8c8: how far in front of him the enemy hangs
+    uint32_t victim_stays;                       // 8cc: it is not pulled closer any more
     uint32_t cleared_after_run_8d0;
     uint8_t cleared_after_run_8d4, unknown_8d5[3];
     uint32_t interrupted;                          // 8d8
@@ -177,7 +182,7 @@ struct WolverineCommands : Commands {
 
     // ---- the steps
     void each_step_of(float seconds);
-    uint32_t move(float seconds), fly(float seconds), strike(float seconds), defend(float seconds);
+    uint32_t move(float seconds), fly(float seconds), strike(float seconds), defend(float seconds), finisher(float seconds);
     void leave_moving(uint32_t level, const Doing* next), leave_attack(uint32_t level, const Doing* next), leave_thrown(uint32_t level, const Doing* next), leave_defence(uint32_t level, const Doing* next);
     uint32_t stand(float seconds), walk(float), run(float), run_from_landing(float), stop_running(float), be_hit(float), fall_asleep(float), land_from_blow(float), become_furious(float), crouch(float);
     uint32_t dive_at_enemy(float), land_from_dive(float), land(float), change_claws_now(float), jump(float), fall_down(float seconds), lunge(float);
@@ -185,9 +190,9 @@ private:
     uint32_t start(uint32_t name, float blend, uint32_t mode); // with the way of the animation
     uint32_t start_with_way(uint32_t animation, float blend, uint32_t mode);
     void play(uint32_t animation, float blend, uint32_t mode);
-    void show(uint32_t scene), stretch_arms(), fill_heartbeat(), end_healing(), take_objects(float seconds);
-    void stop_stick(), stop();
-    void hurt_victim(uint32_t reaction, uint32_t animation, float amount);
+    void show(uint32_t scene), show_at(uint32_t scene, uint32_t model), stretch_arms(), fill_heartbeat(), end_healing(), take_objects(float seconds);
+    void stop_stick(), stop(), place_quarry(float seconds);
+    void hurt_victim(uint32_t reaction, uint32_t animation, float amount), hurt(Fighter*, uint32_t reaction, uint32_t animation, float amount);
     void begin_strike(), strike_now(), jump_off();
     uint32_t restart(uint32_t phase = 0) { change(2, phase); return 0; }
     uint32_t stands_again() { change(0, Moving); return 0; }

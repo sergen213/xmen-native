@@ -96,6 +96,9 @@ void add_ray_hit(NearestHit* collector, Collidable*, const RayHit*);
 void find_ledge(void*, LedgeQuery*);
 uint32_t is_visible(Iceman*, Entity*);
 void share_bodies(Hero*, Entity*, uint8_t with);
+void let_through(Entity*, Hero*);                  // his capsule does not meet the bodies of the other any more
+void release_body_of(Hero*, Entity*);              // and does again
+void clear_ignored_bodies(Hero*);
 uint32_t aim_throw(const Vector* from, const Vector* way, const Vector* speed, Vector* to);
 void update_nightcrawler_look(Nightcrawler*, float seconds);
 

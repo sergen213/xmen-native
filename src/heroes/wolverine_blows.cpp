@@ -49,7 +49,7 @@ uint32_t WolverineCommands::strike(float seconds) {
         case Quick: blow = hero->in_fury ? FirstFuryBlow : 0; break;
         case Heavy:
             if (hero->in_fury) {
-                change(0, LeavingFury);
+                change(0, FuryFinisher);
                 return 0;
             }
             blow = 5;
@@ -234,7 +234,7 @@ uint32_t WolverineCommands::choose_next_blow() {
     blow = next;
     if (next == NoBlow || wish.kind == None) return stands_again();
     if (next == QuitsFury) {
-        change(0, LeavingFury);
+        change(0, FuryFinisher);
         return 0;
     }
     if (next == RandomFury || next == OtherRandomFury) blow = int32_t(next_of_shuffled(next == OtherRandomFury));
@@ -296,14 +296,15 @@ void WolverineCommands::leave_attack(uint32_t level, const Doing* next) {
     if (current == Attacking && action == Impales) {
         void* const f = zge::dynamic_cast_to(guest::ptr<void>(impaled), kFighterBaseType, type_of(Kind::Fighter));
         switch_reactions(hero.get(), 1);
-        if (f) release_objects(hero.get(), f);
+        if (f) release_body_of(hero.get(), static_cast<Fighter*>(f));
     }
     if (current == Attacking && action == Lunges) set_mover_state(hero.get(), 0x1e);
 }
 
 // ---- defence ---------------------------------------------------------------------------------------------------------------------------------
 // The victim that he holds, moved by an animation and not hurt before the last blow.
-void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amount) {
+void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amount) { hurt(guest::ptr<Fighter>(at(hero.get(), kVictim)), how, animation, amount); }
+void WolverineCommands::hurt(Fighter* victim, uint32_t how, uint32_t animation, float amount) {
     constexpr uint32_t kCounterAttack = 3;
     const StackObject<AttackInfo> info;
     info->set_only_40 = 1;
@@ -314,7 +315,7 @@ void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amou
     damage->kind = kCounterAttack;
     damage->attacker = {guest::to_guest(hero.get())};
     damage->attack = {guest::to_guest(info.get())};
-    port::virtual_call<void>(&guest::ptr<Fighter>(at(hero.get(), kVictim))->health, 0, damage.get(), 0u);
+    port::virtual_call<void>(&victim->health, 0, damage.get(), 0u);
 }
 uint32_t WolverineCommands::defend(float seconds) {
     if (button(Jump).released && kJumpToDodge) dodges = 1;
@@ -344,7 +345,7 @@ uint32_t WolverineCommands::defend(float seconds) {
         show("Wolverine_Block"_id);
         hurt_victim("CounterImpale"_id, kImpales, 0);
         start(kImpales, kBlend, 0);
-        hold_objects(victim, hero.get());
+        let_through(guest::ptr<Entity>(victim), hero.get());
         change(1, HoldsVictim);
         return 0;
     }
@@ -509,7 +510,7 @@ void WolverineCommands::leave_defence(uint32_t level, const Doing* next) {
     if (victim) {
         at(hero.get(), kVictim) = 0;
         port::virtual_call<void>(guest::ptr<Fighter>(victim), 8, kIsReleased, 0u);
-        release_objects(hero.get(), guest::ptr<void>(victim));
+        release_body_of(hero.get(), guest::ptr<Entity>(victim));
     }
     switch_reactions(hero.get(), 1);
 }

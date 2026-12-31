@@ -27,7 +27,6 @@ inline constexpr Tuning<float> tilt_rate{0x8d6f90}, tilt_back_rate{0x8d6fa8}, ra
 inline constexpr Tuning<float> flight_smoothing{0x8d702c}, flight_angle{0x8d7044}, flight_height{0x8d705c}, turn_x{0x8d7074}, turn_y{0x8d708c}, turn_z{0x8d70a4};
 inline constexpr Tuning<float> slow_y{0x8d70d4}, slow_z{0x8d70ec}, fast_y{0x8d711c}, fast_z{0x8d7134};
 
-inline constexpr auto update_dead_zone = method<void(DeadZone*, float seconds, GameCamera*)>(0x5c3410);
 inline constexpr auto start_depth_of_field = method<void(GameCamera*)>(0x5c16b0);
 inline constexpr auto can_fade = plain<uint32_t(addr object)>(0x4dc6e0);   // a flag of its definition
 inline constexpr auto fades_not_in_hero_view = plain<uint32_t()>(0x4cb4c0), keeps_angle = plain<uint32_t()>(0x4cb460);

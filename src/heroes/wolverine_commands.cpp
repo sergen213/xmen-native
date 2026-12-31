@@ -422,11 +422,12 @@ void WolverineCommands::update_fury(float seconds) {
     fury_time = float(time);
     if (time > kHalf) fury_time = 0;               // something happened here twice a second once; the function is empty
 }
-void WolverineCommands::show(uint32_t scene) {
+void WolverineCommands::show(uint32_t scene) { show_at(scene, hero->model()); }
+void WolverineCommands::show_at(uint32_t scene, uint32_t model) {
     const void* const definition = find_director(scene);
     if (!definition) return;
     Director* const d = new_free_director(definition);
-    d->model = hero->model();
+    if (model) d->model = model;
     d->is_kept = 0;
     d->start();
 }

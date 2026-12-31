@@ -93,10 +93,10 @@ void Damper::follow(float seconds, Vector* p, uint8_t teleported) {
     } else if (state == ComesBack) put_at(p);
 }
 void DeadZone::reset() {
-    runs = set_only_41 = 0;
-    set_only_48 = 0;
-    set_only_4c = 0;
-    set_only_50 = set_only_60 = {};
+    runs = follows_height = 0;
+    is_off_centre = 0;
+    still_time = 0;
+    velocity = goal = {};
 }
 DeadZone* DeadZone::make() {
     void* const room = zge::operator_new(sizeof(DeadZone));
@@ -109,6 +109,204 @@ DeadZone* DeadZone::construct(float a, float b) {
     set_only_04 = b;
     reset();
     return this;
+}
+
+// Follows the hero only as far as he leaves the middle of the picture; sideways, with a velocity of its own.
+uint8_t DeadZone::update(float seconds, GameCamera* camera) {
+    static const float kAtRest = 9.99999975e-06f, kSteep = 0.899999976f, kOtherWay = -1, kPerHalfStep = 9.58738019e-05f, kNearOrigin = 0.100000001f, kOne = 1, kHalf = 0.5f, kZero = 0;
+    static const double kTurnsBack = 0.01;
+    // Values that the program can change: where the hero counts as off centre and as centred again, the margin of the picture, when he counts as
+    // standing, and how fast the place moves.
+    constexpr Tuning<float> kOff{0x8d6420}, kCentred{0x8d6438}, kMargin{0x8d63f0}, kStillAfter{0x8d63d8}, kSpeedStill{0x82e064}, kSpeed{0x82e068}, kMostSpeed{0x82e06c};
+    const auto put_3 = [](Vector& to, const Vector& from) { to.x = from.x, to.y = from.y, to.z = from.z; };
+    const auto make_unit = [](Vector* v) {         // (1, 1, 1) out of nothing
+        const StackObject<Vector> ones;
+        *ones = {1, 1, 1, 1};
+        normalize(v, ones.get());
+    };
+    const auto length_of = [](const Vector& v) { return zge::square_root(x87(v.x) * v.x + x87(v.y) * v.y + x87(v.z) * v.z); };
+    const StackObject<Vector> ground, middle;
+    camera->middle_on_ground(ground.get());
+    camera->middle_of_places(middle.get());
+    if (runs) {
+        const auto same = [&](float Vector::* k) { return zge::float_absolute(float(x87(last_target.*k) - ground.get()->*k)) < x87(kAtRest); };
+        if (same(&Vector::x) && same(&Vector::y) && same(&Vector::z)) still_time = float(x87(seconds) + still_time);
+        else still_time = 0;
+    }
+    const auto view = [&] { return original::skeleton(camera->model()); };
+    const auto on_screen = [&](const Vector* what, Vector* to) { return original::place_on_screen(view(), what, to, 0) != 0; };
+    const auto start = [&](uint8_t result) {
+        put_3(place, *ground);
+        put_3(first_target, *ground);
+        runs = 1;
+        put_3(last_target, *ground);
+        return result;
+    };
+    const StackObject<Vector> middle_seen;
+    if (!on_screen(middle.get(), middle_seen.get())) return start(0);
+    if (zge::float_absolute(middle_seen->y) > x87(kSteep)) follows_height = 1;
+    else if (middle->y == ground->y) follows_height = 0;
+    if (follows_height) {
+        ground->y = middle->y;
+        put_3(place, *ground);
+    }
+    if (!runs) return start(1);
+    const float off = kOff, centred = kCentred;
+    const StackObject<Vector> hero_seen, place_seen;
+    if (!on_screen(ground.get(), hero_seen.get()) || !on_screen(&place, place_seen.get())) return start(0);
+    const Matrix* const eye = original::matrix_of_camera(view(), 1);
+    const Vector delta{float(x87(ground->x) - place.x), float(x87(ground->y) - place.y), float(x87(ground->z) - place.z), 0};
+    const Vector across = eye->row[0], ahead = eye->row[2], at = eye->row[3];
+    const Vector from_eye{float(x87(ground->x) - at.x), float(x87(ground->y) - at.y), float(x87(ground->z) - at.z), 0};
+    const Vector side{float(x87(across.x) * kOtherWay), float(x87(across.y) * kOtherWay), float(x87(across.z) * kOtherWay), 0};
+    const int32_t half_angle = int16_t(original::angle_of_camera(view())) / 2;
+    float half_width = float((x87(ahead.x) * from_eye.x + x87(from_eye.z) * ahead.z + x87(from_eye.y) * ahead.y) * zge::tangent(x87(half_angle) * kPerHalfStep));
+    if (hero_seen->x > kZero) half_width = -half_width;
+    {
+        const x87 beyond = zge::float_absolute(hero_seen->x) - x87(float(kMargin));
+        float over = float(beyond);
+        if (beyond > x87(kZero)) {
+            if (!(over < kNearOrigin)) over = kNearOrigin;
+            const float placed = place_seen->x;
+            const float hero_off = float(zge::float_absolute(hero_seen->x));
+            if (zge::float_absolute(placed) < x87(hero_off)) {
+                const x87 step = x87(over) * half_width;
+                const Vector by{float(x87(side.x) * step), float(x87(side.y) * step), float(x87(side.z) * step), 0};
+                place.x = float(x87(by.x) + place.x);
+                place.y = float(x87(by.y) + place.y);
+                place.z = float(x87(by.z) + place.z);
+                on_screen(&place, place_seen.get());
+            }
+        }
+    }
+    const bool outside = zge::float_absolute(hero_seen->x) > x87(off);
+    if (!is_off_centre) {
+        if (outside) is_off_centre = 1;
+    } else if (zge::float_absolute(hero_seen->x) <= x87(centred)) {
+        is_off_centre = 0;
+    }
+    {
+        // Probably meant as the way between the two; it is their sum.
+        const x87 x = x87(ground->x) + place.x, y = x87(ground->y) + place.y, z = x87(ground->z) + place.z;
+        const x87 sum = x * x + z * z + y * y;
+        if (sum < x87(kNearOrigin)) {
+            if (sum != x87(kZero)) put_3(place, *ground);
+            return 1;
+        }
+    }
+    if (zge::float_absolute(place_seen->x) > x87(kOne)) {
+        put_3(place, *ground);
+        return 1;
+    }
+    {
+        const x87 along = x87(side.x) * delta.x + x87(side.z) * delta.z + x87(side.y) * delta.y;
+        const x87 part_x = x87(side.x) * along;
+        const float part_y = float(x87(side.y) * along), part_z = float(x87(side.z) * along);
+        const float y = float(x87(delta.y) - part_y), z = float(x87(delta.z) - part_z);
+        goal.x = float(x87(delta.x) - part_x + place.x);
+        goal.y = float(x87(y) + place.y);
+        goal.z = float(x87(z) + place.z);
+    }
+    const StackObject<Vector> target;
+    float speed;
+    if (!(still_time <= float(kStillAfter))) {
+        speed = kSpeedStill;
+        *target = *ground;
+    } else {
+        speed = kSpeed;
+        put_3(*target, goal);
+        const x87 excess = zge::float_absolute(hero_seen->x) - x87(off);
+        float most = float(excess);
+        const float hero_x = hero_seen->x;
+        if (excess > x87(kZero) && ((hero_x > kZero && place_seen->x < hero_x) || (hero_x <= kZero && place_seen->x > hero_x))) {
+            const auto limit = [&](float seen) {
+                const x87 far = zge::float_absolute(float(x87(hero_seen->x) - seen));
+                if (!(x87(most) < far)) most = float(far);
+            };
+            limit(place_seen->x);
+            const StackObject<Vector> goal_seen;
+            if (on_screen(&goal, goal_seen.get())) limit(goal_seen->x);
+            const x87 step = x87(most) * half_width;
+            const x87 by_x = x87(side.x) * step;
+            const float by_y = float(x87(side.y) * step), by_z = float(x87(side.z) * step);
+            target->x = float(by_x + goal.x);
+            target->y = float(x87(by_y) + goal.y);
+            target->z = float(x87(by_z) + goal.z);
+        }
+    }
+    const StackObject<Vector> way;
+    *way = {float(x87(target->x) - place.x), float(x87(target->y) - place.y), float(x87(target->z) - place.z), way->w};
+    if (speed != kZero) {
+        const x87 squared = x87(way->z) * way->z + x87(way->y) * way->y + x87(way->x) * way->x;
+        if (squared > x87(kAtRest)) {
+            const x87 length = zge::square_root(squared);
+            x87 unit_z;
+            if (!(length > x87(kZero))) {
+                make_unit(way.get());
+                unit_z = way->z;
+            } else {
+                const x87 part = x87(kOne) / length;
+                way->x = float(x87(way->x) * part);
+                way->y = float(x87(way->y) * part);
+                unit_z = part * way->z;
+            }
+            const x87 push_x = x87(way->x) * speed, push_y = x87(way->y) * speed;
+            const float push_z = float(unit_z * speed);
+            const x87 time = x87(seconds) * kHalf;
+            const float short_time = float(time);
+            const float add_x = float(time * push_x);
+            const x87 add_y = push_y * short_time, add_z = x87(push_z) * short_time;
+            velocity.x = float(x87(add_x) + velocity.x);
+            velocity.y = float(add_y + velocity.y);
+            velocity.z = float(add_z + velocity.z);
+            const Vector old = place;
+            const float most = kMostSpeed;
+            if (x87(most) * most < x87(velocity.x) * velocity.x + x87(velocity.y) * velocity.y + x87(velocity.z) * velocity.z) {
+                const x87 fast = length_of(velocity);
+                if (!(fast > x87(kZero))) {
+                    make_unit(&velocity);
+                } else {
+                    const x87 part = x87(kOne) / fast;
+                    velocity.x = float(part * velocity.x);
+                    velocity.y = float(part * velocity.y);
+                    velocity.z = float(part * velocity.z);
+                }
+                velocity.x = float(x87(float(kMostSpeed)) * velocity.x);
+                velocity.y = float(x87(float(kMostSpeed)) * velocity.y);
+                velocity.z = float(x87(float(kMostSpeed)) * velocity.z);
+            }
+            const float move_z = float(x87(seconds) * velocity.z);
+            place.x = float(x87(seconds) * velocity.x + place.x);
+            place.y = float(x87(seconds) * velocity.y + place.y);
+            place.z = float(x87(move_z) + place.z);
+            // It stops where the way to the target turns back.
+            const Vector before{float(x87(target->x) - old.x), float(x87(target->y) - old.y), float(x87(target->z) - old.z), 0};
+            const x87 left_x = x87(target->x) - place.x, left_y = x87(target->y) - place.y;
+            const float left_z = float(x87(target->z) - place.z);
+            const StackObject<Vector> change;
+            change->x = float(left_x - before.x);
+            change->y = float(left_y - before.y);
+            const x87 change_z = x87(left_z) - before.z;
+            change->z = float(change_z);
+            const x87 turned = zge::square_root(change_z * change->z + x87(change->y) * change->y + x87(change->x) * change->x);
+            x87 last;
+            if (!(turned > x87(kZero))) {
+                make_unit(change.get());
+                last = change->z;
+            } else {
+                const x87 part = x87(kOne) / turned;
+                change->x = float(x87(change->x) * part);
+                change->y = float(x87(change->y) * part);
+                last = part * change->z;
+            }
+            if (x87(before.z) * last + x87(change->y) * before.y + x87(change->x) * before.x < x87(kTurnsBack)) {
+                put_3(place, *target);
+                velocity = {};
+            }
+        }
+    }
+    put_3(last_target, *ground);
+    return 1;
 }
 
 // ---- settings ---------------------------------------------------------------------------------------------------------------------------
@@ -362,7 +560,7 @@ void FollowCamera::choose_place(float seconds, Vector* p, Matrix* m, int16_t*) {
         settle_middle(before, float(x87(float(middle_smoothing)) * seconds));
         if (smooths_middle || h->mover->state == kMelee) put(&middle, wanted_middle);
     } else {
-        update_dead_zone(dead_zone.get(), seconds, camera.get());
+        dead_zone->update(seconds, camera.get());
         put(&wanted_middle, dead_zone->place);
         put(&middle, wanted_middle);
     }

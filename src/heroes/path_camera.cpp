@@ -88,7 +88,7 @@ uint8_t PathCamera::read_wanted_middle(float seconds, GameCamera* c, Vector* to)
     c->middle_on_ground(middle.get());
     put(to, *middle);
     if (!dead_zone) return 1;
-    update_dead_zone(dead_zone.get(), seconds, c);
+    dead_zone->update(seconds, c);
     if (dead_zone_of_paths == 1) put(to, dead_zone->place);
     return 1;
 }

@@ -405,6 +405,7 @@ void ScoreMeter::end() {
     visible = {};
 }
 void ScoreMeter::set_needed(const uint32_t* v) { std::memcpy(needed, v, sizeof needed); }
+void ScoreMeter::award(const char*, uint32_t more, uint32_t, uint32_t, uint32_t, uint32_t) { points += more; }
 void ScoreMeter::add(uint32_t more) {
     last_gain = factor * more;
     points += last_gain;
