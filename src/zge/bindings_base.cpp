@@ -6,6 +6,7 @@
 #include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/priority_queue.h"
+#include "zge/program_exit.h"
 #include "zge/original.h"
 #include "zge/random.h"
 #include "zge/string.h"
@@ -18,6 +19,19 @@ using port::function_std;
 using port::method;
 using port::registers;
 using port::registers_std;
+
+// Destructors of classes that hold nothing: they write their table and free the memory if asked to (release & 1).
+template <addr Table> addr* delete_with_table(addr* object, uint32_t release) {
+    *object = Table;
+    if (release & 1) operator_delete(object);
+    return object;
+}
+String* delete_string(String* s, uint32_t release) {
+    s->destroy();
+    if (release & 1) operator_delete(s);
+    return s;
+}
+constexpr addr kHavokBaseTable = 0x7aeaf8, kBodyLinkBaseTable = 0x7fa1a0;
 
 // Virtual functions of many classes that the linker has joined, because their code is the same.
 uint32_t zero_for_one(void*, uint32_t) { return 0; }
@@ -47,6 +61,10 @@ constexpr port::Binding kContainers[] = {
     function<&at>(0x403e80, "zge::PointerArray.at"),
     function<pick<void(const PointerArray*, Callback<int(void*, void*)>, void*)>(&for_each)>(0x403ea0, "zge::PointerArray.for_each"),
     function<pick<void(PointerArray*, void*)>(&append)>(0x403ee0, "zge::PointerArray.append"),
+    function<&allocate_ring_link>(0x404ec0, "zge::allocate_ring_link"),
+    port::bind_library<&at_exit>("xmen", 0x7759e6, "zge::at_exit"),        // in the place of msvcr71's
+    port::bind_library<&exit_program>("xmen", 0x775ae6, "zge::exit_program"),
+    function<&allocate_cleared>(0x405be0, "zge::allocate_cleared"),
     function<pick<void*(PointerArray*, void*)>(&remove)>(0x404010, "zge::PointerArray.remove"),
     function<&remove_at>(0x404050, "zge::PointerArray.remove_at"),
     function<&remove_current>(0x4040a0, "zge::PointerArray.remove_current"),
@@ -155,6 +173,9 @@ constexpr port::Binding kStrings[] = {
     method<plain<pick<String*(const char*)>(&String::create)>>(0x430160, "zge::String.create"),
     method<plain<pick<String*(const String&)>(&String::create)>>(0x4301d0, "zge::String.copy"),
     method<plain<&String::destroy>>(0x407750, "zge::String.destroy"),
+    method<&delete_string>(0x407770, "zge::String.delete"),
+    method<&delete_with_table<kHavokBaseTable>>(0x41d8d0, "zge::delete_havok_base"),
+    method<&delete_with_table<kBodyLinkBaseTable>>(0x41e3f0, "zge::delete_body_link_base"),
     method<plain<&String::assign>>(0x430230, "zge::String.assign"),
     registers<plain<&String::append>, At::Eax, At::Ebx, At::Eax>(0x4302b0, "zge::String.append"),
     registers_std<plain<&String::find>, At::Eax, At::Stack, At::Eax>(0x430340, "zge::String.find"),

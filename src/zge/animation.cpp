@@ -287,6 +287,11 @@ void set_place(BonePose* b, const Vector* v) {
     b->set |= BonePose::Placed;
     if (b->owner) mark_changed(b->owner.get());
 }
+void set_scale(BonePose* b, const Vector* v) {
+    b->scale.x = v->x, b->scale.y = v->y, b->scale.z = v->z;
+    b->set |= BonePose::Scaled;
+    if (b->owner) mark_changed(b->owner.get());
+}
 BonePose* find_bone(SceneObject* o, uint32_t name) {
     const Pose& pose = *o->poses;
     for (uint32_t i = 0; i < pose.bone_count; ++i) if (pose.bones.get()[i].bone == name) return pose.bones.get() + i;

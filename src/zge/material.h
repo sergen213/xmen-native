@@ -145,6 +145,16 @@ void add_waves(Material*, const WaveDescription*);       // always at place 4
 void set_waves(uint32_t place, MaterialChanges*, const WaveDescription*);
 
 int add_changes(Material*);                              // an empty list; 0: it has one
+struct PaletteSettings : MovingSettings {                // of a picture that moves and whose colours mix
+    uint32_t unknown_24, flags, unknown_2c;              // flags: bit 0 goes into the change
+    float duration;
+    float colours[3][3];                                 // +34
+};
+static_assert(sizeof(PaletteSettings) == 0x58);
+// Gives the material a change of the kind MovingWithPalette at this place. No material file of the game asks for one.
+void add_moving_with_palette(Material*, uint32_t place, const PaletteSettings*);
+// The visitor of graphic objects for a picture that slides as far as an object moves: the change that names `o` gets it; 0 then.
+int take_object_of_slide(GraphicObject* o, MaterialChanges*);
 int start_material_changes();                            // always 1, like the next one
 int end_material_changes();
 // Pictures that come more often than steps must neither make the materials faster nor use up random numbers of the simulation: from now on both

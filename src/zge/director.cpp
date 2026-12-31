@@ -1,4 +1,5 @@
 // Instances of scripts.
+#include "zge/level.h"
 #include "zge/director.h"
 #include "zge/bodies.h"
 #include "zge/graphic_object.h"
@@ -399,6 +400,37 @@ int object_ends(SceneObject* o) {                       // SceneObject::ends of 
     }
     for_each(&ref<Tree>(original::kTrackers), {original::kDropFromDirector}, o);
     return 1;
+}
+
+Director* Director::destroy_and_give_back(Director* d, uint32_t release) {
+    d->destroy();
+    if (release & 1) ref<ClassPool>(original::kDirectorClassPool).give_back(d);
+    return d;
+}
+SceneObject* Director::find_named(Director*, uint32_t name, uint16_t* of_level, uint16_t*, uint32_t) {
+    *of_level = 0;
+    if (SceneObject* const o = find_scene_object(name, 0, nullptr)) return o;
+    *of_level = 1;                                      // one of the level's graphic objects, then
+    GraphicObject* const part = find_graphic_object(name, 0, 0);
+    return part ? model_object_of(part, 1) : nullptr;
+}
+SceneObject* Director::copy_of(Director*, SceneObject* source, uint32_t, uint32_t, const char*) { return source ? copy(source, 1) : nullptr; }
+Director* Director::child_of(Director*, Script* s, uint32_t) {
+    auto* const child = static_cast<Director*>(ref<ClassPool>(original::kDirectorClassPool).take());
+    return child->create(s, 1);
+}
+void Director::let_go(Director*, SceneObject* object, uint32_t, uint32_t own) {
+    if (!own || !object) return;
+    if ((object->flags & 0x1f) != EffectObject::Kind) {
+        zge::destroy(object);
+        return;
+    }
+    auto& effect = reinterpret_cast<EffectObject*>(reinterpret_cast<uint8_t*>(object) - offsetof(EffectObject, unknown_10))->effect;
+    if (effect) {
+        --ref<int32_t>(guest::to_guest(effect.get()) + 0x10c);
+        ref<uint32_t>(guest::to_guest(effect.get()) + 0x124) = 0;
+        effect = {};
+    }
 }
 
 // ---- life ------------------------------------------------------------------------------------------------------------------------

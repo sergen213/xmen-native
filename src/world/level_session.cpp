@@ -1,4 +1,5 @@
 // What happens between a choice in the menu and the first step of a level, and behind its last one.
+#include "zge/files.h"
 #include "zge/renderer.h"
 #include "zge/animation.h"
 #include "world/program.h"
@@ -190,7 +191,7 @@ void end_level() {
     const bool shows_bar = !second_text_of_level();
     const auto step = [shows_bar] { if (shows_bar) show_loading_step(); };
     if (shows_bar) begin_loading(0);
-    if (old::picture_of_loading()) old::release_file_buffer();
+    if (old::picture_of_loading()) zge::close_input_record();
     auto* const game = guest::ptr<Game>(xmn::world::objects_of_mode());
     if (game->state) old::plain<void()>(game->state->end)(); // a loaded level has a game object; the original reads through address 0 below without one
     xmn::zge::toggle_event_handler(0);

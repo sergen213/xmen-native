@@ -1,4 +1,5 @@
 #include "app/session.h"
+#include "app/own_start.h"
 #include "bodies/body_compare.h"
 #include "bodies/own.h"
 #include "bodies/own_bindings.h"
@@ -97,8 +98,10 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
         const auto t = win32::sound_tables();
         return port::SoundTables{t[0], t[1], t[2], t[3]};
     });
+    std::vector<std::span<const port::Binding>> all;
     for (const auto& tables : {lua::bindings(), zge::bindings(), sidecar::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
-        for (const auto table : tables) port::install(table, port::mode_from_environment());
+        all.insert(all.end(), tables.begin(), tables.end());
+    for (const auto table : all) port::install(table, port::mode_from_environment());
     havok::install();
     bodies::install();                                     // beside Havok while it steps
     bodies::install_bodies();
@@ -116,7 +119,9 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     // Without pictures in between there is nothing to repeat: the renderer makes its own.
     game::set_draw_steps_once(g.frame_interpolation);
     g_loaded.store(true, std::memory_order_release);
-    return guest::start_main(*program, 0x100000, error);
+    guest::Module start = *program;
+    if (own_start_wanted()) start.entry = own_start(all);    // the original's entry point is not run at all
+    return guest::start_main(start, 0x100000, error);
 }
 
 bool ask_game_to_end() {

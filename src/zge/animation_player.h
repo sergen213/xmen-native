@@ -66,6 +66,7 @@ static_assert(sizeof(NamedListener) == 0x5c);
 void step_done(SceneObject*, Pose*, uint32_t run, float time); // a StepDone that tells the listener of the run
 void request_done(SceneObject*, Pose*, uint32_t run, AnimationRequest*);
 void tell_event(SceneObject*, Pose*, float time, AnimationEvent*);
+uint32_t newest_run_of(SceneObject*, uint32_t pose);   // the number of the newest animation of this pose; 0: none
 void tell_channel(SceneObject*, Pose*, PlayingTrack*, ChannelTrack*, float time);
 void add_channel_listener(const char* name, addr function, void* context);
 void remove_channel_listener(const char* name);

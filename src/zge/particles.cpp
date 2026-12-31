@@ -34,8 +34,6 @@ Vector turned(const Matrix& m, const Vector& v) {
 }
 void set3(Vector* to, float x, float y, float z) { to->x = x; to->y = y; to->z = z; }
 void* born(EmitterKind* k, float time, uint32_t depth) { return Callback<void*(EmitterKind*, uint32_t, float)>{k->start}.at_depth(depth, k, k->start_context, time); }
-// The same particle once more. No mission has a kind that needs it, so it is not rewritten.
-void begin_again(EmitterKind* k, Particle* p) { port::OriginalAt<void(EmitterKind*, Particle*), port::At::None, port::At::Ebx, port::At::Eax>{0x445110}(k, p); }
 void ended(EmitterKind* k, Particle* p, uint32_t depth) { Callback<void(EmitterKind*, Particle*)>{k->end_particle}.at_depth(depth, k, p); }
 } // namespace
 Particle* next(const EmitterKind* k, const Particle* p) {
@@ -55,6 +53,15 @@ Particle* new_particle(EmitterKind* k) {
     k->next = behind(k, p);
     ++k->alive;
     return ptr<Particle>(p);
+}
+void begin_again(EmitterKind* k, Particle* p) {
+    const Particle again = *p;
+    Callback<void(EmitterKind*, Particle*)>{k->end_particle}(k, p);
+    Particle* const born = new_particle(k);
+    if (!born) return;
+    ++k->elements;
+    *born = again;
+    born->born = k->clock;
 }
 void end_particle(EmitterKind* k, Particle*) {           // always the oldest one
     k->oldest = behind(k, k->oldest);

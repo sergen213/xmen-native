@@ -265,6 +265,9 @@ struct VisibilityBoxEvent : SceneEvent {                   // EnableVisBox: open
     static void fire(VisibilityBoxEvent*, zge::Director*);
 };
 void* construct_nothing(void* object);                     // a constructor without anything to do; gives the object back
+// The function of a director's table (slot SpawnEffect) that makes an effect for one of its script's objects; its source and flags count
+// for nothing.
+addr spawn_effect_of_director(zge::Director*, uint32_t name, zge::SceneObject* source, uint32_t instance, uint32_t flags, const char* entity);
 
 static_assert(sizeof(LoopEvent) == 0x28 && sizeof(MaterialVisibilityEvent) == 0x2c && sizeof(SwapTextureEvent) == 0x30 && sizeof(RenderLayerEvent) == 0x28);
 static_assert(sizeof(BillboardModeEvent) == 0x28 && sizeof(PriorityEvent) == 0x28 && sizeof(DeleteObjectEvent) == 0x2c && sizeof(EmitRateEvent) == 0x28);

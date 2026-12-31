@@ -2,6 +2,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/xml.h"
+#include "zge/xml_loader.h"
 
 namespace xmn::zge {
 namespace {
@@ -16,6 +17,11 @@ template <auto F> struct Whole;                         // these set all of eax
 template <class... A, bool (*F)(A...)> struct Whole<F> { static int call(A... a) { return F(a...); } };
 
 constexpr port::Binding kXml[] = {
+    method<&delete_scope>(0x409a10, "zge::XmlScope.delete"),
+    method<&delete_scopes>(0x422790, "zge::XmlScopes.delete"),
+    method<&delete_document>(0x407860, "zge::XmlDocument.delete"),
+    method<&delete_places>(0x408f90, "zge::PlaceArray.delete"),
+    method<&load>(0x4227b0, "zge::XmlLoader.load"),
     method<plain<&XmlDocument::create>>(0x407800, "zge::XmlDocument.create"),
     method<plain<&XmlDocument::destroy>>(0x407880, "zge::XmlDocument.destroy"),
     method<plain<&XmlDocument::rewind>>(0x407900, "zge::XmlDocument.rewind"),

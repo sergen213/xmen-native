@@ -272,7 +272,7 @@ uint32_t Hero::play_animation(const uint32_t* animation, float blend, uint32_t m
     }
     const uint32_t started = original::start_animation(m, layer, animation, blend, mode | 8, stepped, context);
     if (skip > 0) {
-        const uint32_t track = original::track_of_layer(m, layer);
+        const uint32_t track = zge::newest_run_of(guest::ptr<zge::SceneObject>(m), layer);
         xmn::zge::shift_times(guest::ptr<zge::SceneObject>(m), guest::ptr<zge::Pose>(original::find_layer(m, layer)), track, skip);
     }
     return started;

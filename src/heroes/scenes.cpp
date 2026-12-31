@@ -359,6 +359,9 @@ void SceneEvent::start(addr table_, const SceneTrack* t, float frame_, uint32_t 
     else std::memcpy(&key, &frame, sizeof key);
     table = table_;
 }
+port::addr find_scene_library(uint32_t name) {
+    return guest::to_guest(zge::find(guest::ref<zge::Tree>(kSceneLibraries), name));
+}
 void SelectEvent::fire(SceneInstance* s) {
     static const float kPerUnit = 4.65661287e-10f;
     const addr from = library ? find_scene_library(library) : guest::ref<uint32_t>(guest::to_guest(s->definition.get()) + 0x58);

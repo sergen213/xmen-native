@@ -212,7 +212,7 @@ int Emitter::message(Emitter* e, uint32_t name, uint32_t value) {
         body()->flags |= Runs;
         return 1;
     case name_hash(0, "RESET"):
-        old::reset_emitter(body(), 1);
+        zge::restart_emitter_time(guest::ptr<zge::Emitter>(guest::to_guest(body())), 1);
         body()->flags |= Runs;
         return 1;
     case name_hash(0, "STOP"):

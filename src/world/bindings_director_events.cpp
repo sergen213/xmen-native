@@ -125,6 +125,7 @@ constexpr port::Binding kPhysicsHelpers[] = {
     function<&copy_vector>(0x46b6b0, "world::copy_vector"),
     method<&EntityPhantom::construct>(0x46be40, "world::EntityPhantom::construct"),
     method<&EntityPhantom::release>(0x46be70, "world::EntityPhantom::release"),
+    method<&spawn_effect_of_director>(0x43d8b0, "world::spawn_effect_of_director"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> director_event_bindings() { return {kObjectSteps, kAnimationSteps, kPlacingSteps, kPhysicsHelpers}; }

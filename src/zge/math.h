@@ -54,7 +54,10 @@ inline float inverse_root_estimate(float v) { return _mm_cvtss_f32(_mm_rsqrt_ss(
 // ---- vectors and matrices -----------------------------------------------------------------------------------
 // The fourth number is padding unless a function says otherwise. Rows are the axes, row 3 the place: point * matrix.
 struct Vector { float x, y, z, w; };
-x87 power_of(float base, float exponent);                // as the C library of the original rounds it
+// pow of the C library, on doubles as msvcr71's _CIpow takes them. Its last bit is not msvcr71's in about 1 of 1,000 inputs; the game
+// rounds every result to float or cuts it to a whole number, and the courses of the missions are the same.
+x87 power(x87 base, x87 exponent);
+x87 power_of(float base, float exponent);
 struct Quaternion { float x, y, z, w; };
 struct Matrix { Vector row[4]; };
 struct Box { Vector low, high; };

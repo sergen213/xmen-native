@@ -34,6 +34,7 @@ constexpr port::Binding kSets[] = {
     function<&end_libraries>(0x432470, "zge::end_libraries"),
     function<&picture_set>(0x432540, "zge::picture_set"),
     function<&create_picture_set>(0x432550, "zge::create_picture_set"),
+    function<&create_picture_set_with_level>(0x4324f0, "zge::create_picture_set_with_level"),
     function<&close_picture_set>(0x432580, "zge::close_picture_set"),
     function<&add_picture_file>(0x432700, "zge::add_picture_file"),
     function<&load_animations>(0x432820, "zge::load_animations"),

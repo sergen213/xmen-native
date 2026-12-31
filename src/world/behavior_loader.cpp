@@ -1,6 +1,7 @@
 // Reads the trees of behaviours (assets/BTrees/*.xml).
 #include "world/behavior_tree.h"
 #include "zge/string.h"
+#include "zge/text.h"
 #include "core/c_library.h"
 
 namespace xmn::world {
@@ -144,7 +145,7 @@ BehaviorNode* read_node(RunningBehaviors* all, void* xml, BehaviorNode* parent, 
     read(xml, "AnimBlendValue", s.anim_blend_value, 0.1f);
     read_percent(xml, "LowHealthFraction", s.low_health_fraction);
     read_percent(xml, "LowAmmoFraction", s.low_ammo_fraction);
-    { const Attribute a(xml, "IgnoreFleeHealthCheck"); s.ignore_flee_health_check = a && std::strcmp(original::upper_case(a.text()), "TRUE") == 0; }
+    { const Attribute a(xml, "IgnoreFleeHealthCheck"); s.ignore_flee_health_check = a && std::strcmp(zge::to_upper_case(const_cast<char*>(a.text())), "TRUE") == 0; }
     read(xml, "FleeMaxDistance", s.flee_max_distance, -1);
     read_flag(xml, "ForceActive", s.force_active, 0);
     read_name(xml, "RoutingKey", reinterpret_cast<uint32_t&>(s.routing_key));

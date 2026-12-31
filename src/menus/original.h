@@ -1,5 +1,6 @@
 #pragma once
 // Functions and variables of the original program that the menus still use. Entries disappear with their rewrite.
+#include "zge/program_exit.h"
 #include "menus/actions.h"
 #include "menus/components.h"
 #include "menus/fonts.h"
@@ -77,7 +78,7 @@ template <class List> List* on_demand(addr list, addr made, addr end) {
         flags |= 1;
         guest::ref<List>(list).count = 0;
         guest::ref<List>(list).is_sorted = 1;
-        plain<int(addr)>(0x7759e6)(end);                    // atexit
+        zge::at_exit(end);                    // atexit
     }
     return guest::ptr<List>(list);
 }

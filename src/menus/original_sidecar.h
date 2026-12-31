@@ -1,5 +1,6 @@
 #pragma once
 // Functions, variables and texts of the original program that the front end still uses. Its library ("Sidecar") is original code.
+#include "zge/program_exit.h"
 #include "menus/front_end.h"
 #include "menus/input.h"
 #include "menus/key_page.h"
@@ -94,7 +95,7 @@ inline ScreenMode* no_screen_mode() {
     uint32_t& state = guest::ref<uint32_t>(0x8ddb18);
     if (!(state & IsMade)) {
         state |= IsMade;
-        zge::original::c_atexit(0x7a4700);
+        zge::at_exit(0x7a4700);
     }
     return guest::ptr<ScreenMode>(0x8ddaf8);
 }
@@ -201,6 +202,5 @@ inline constexpr addr kTakeWindowsMemory = 0x7aa134, kReleaseWindowsMemory = 0x7
 enum StorageFunction : uint32_t { StorageRemoveUser = 8 };
 inline int32_t& open_storages() { return guest::ref<int32_t>(0x8ddb1c); }
 inline constexpr Place kNewStorage{0x7d17c0, 0xd}, kStorageAtEnd{0x7d1850, 0x72};
-inline constexpr auto place_in_file = plain<int(zge::File*, uint32_t* to, addr done)>(0x406b20);
 inline constexpr auto joined_path = plain<const char*(const char* folder, const char* name)>(0x406e00);
 } // namespace xmn::menus::sidecar::original

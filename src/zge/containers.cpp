@@ -50,6 +50,8 @@ void remove(List* list, Link* link) {
 }
 
 // ---- ring --------------------------------------------------------------------------------------------------
+void* allocate_ring_link() { return engine_heap().allocate(16, sizeof(RingLink)); }
+void* allocate_cleared(uint32_t count, uint32_t bytes) { return count * bytes != 0 ? allocate_zeroed(&engine_heap(), count, bytes) : nullptr; }
 void create(Ring* ring, addr allocate, addr release) {
     ring->next = ring->previous = {to_guest(ring)};
     ring->allocate = {allocate ? allocate : original::kAllocateRingLink};

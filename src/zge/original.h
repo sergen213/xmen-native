@@ -47,7 +47,7 @@ struct KeptField { addr pool; uint16_t offset, bytes; };
 inline constexpr KeptField kKeptFields[] = {{0x8cca30, 0x20, 12}, {0x8cca9c, 0x38, 4}, {0x8d0714, 0x50, 4}};
 inline constexpr addr kStringTable = 0x7abf68;             // virtual table of String
 inline constexpr addr kRandomState = 0x4bdf178;
-inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;
+inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084, kEntityTypeName = 0x85cce0;
 inline constexpr addr kSceneObjects = 0x49b50c4, kSceneFamilies = 0x49b50c8, kSortedObjects = 0x49b50dc, kNewObjects = 0x49b50e0, kFoundChild = 0x49b50d4;
 inline constexpr addr kSceneFlags = 0x49b50c0, kSceneCall = 0x49b50d0, kSceneReady = 0x49b50e4, kDestroySceneObject = 0x40cc90, kUpdateSceneObjects = 0x40c980, kSceneSource = 0x7f9e74;
 inline constexpr addr kModelsReady = 0x4a47494, kGraphicsReady = 0x4a4803c, kEmitterPlacePool = 0x4a4c09c, kEmitterPlacesReady = 0x4a4c098, kReadShadow = 0x465e50, kLightsReady = 0x4a552a0;
@@ -76,6 +76,7 @@ inline constexpr addr kRotateSteps = 0x49b51d0;
 inline constexpr addr kIdentity = 0x85ce80;
 inline constexpr addr kAnimatedObjects = 0x9b4858;         // tree, key: address of the scene object
 inline constexpr addr kTuningTables[] = {0x7fa048, 0x7fa02c, 0x7fa010, 0x7fa064}, kTuningBaseTable = 0x7ab35c; // virtual, by TuningKind
+inline constexpr addr kTuningDescription = 0x4abfa38, kBoolDescription = 0x4abf9b8, kTrueText = 0x7f7bb8, kFalseText = 0x7f7bb0; // the line of a tuning value that was described last
 inline constexpr addr kXmlDocumentTable = 0x7f91a8, kPlaceArrayTable = 0x7f91a0;
 inline constexpr addr kPreferCompiled = 0x4aaf2e8;         // .xbf even where there is an .xml
 inline constexpr addr kBlockBaseTable = 0x7abf68, kStreamThread = 0x4ab12dc;
@@ -89,7 +90,6 @@ inline constexpr addr kSetOwner = 0x4122b0, kRemoveSceneObject = 0x412150;
 inline constexpr addr kKeyLess = 0x4043d0;
 inline constexpr addr kAllocateChunk = 0x462410, kAllocateChunkHigh = 0x462450, kRelease = 0x405ca0, kAllocateRingLink = 0x404ec0;
 // ---- C library of the original ----
-inline void c_atexit(addr function) { port::Original<int(addr)>{"xmen", 0x7759e6, port::Convention::Cdecl}(function); }
 // ---- sound banks and streams ----
 inline constexpr addr kReadFile = 0x7aa044;            // pointer to the function of Windows
 struct SoundBankPlace { uint32_t flags; port::Ptr<LoadedBank> bank; uint8_t unknown_08[0x48 - 8]; };
@@ -120,10 +120,6 @@ inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kDraw
 inline constexpr addr kPictureNeeds = 0x49c5379, kRenderLists = 0x49c5268, kPicturesCopied = 0x4ab6ba0;
 // Shadows: 0x8e02cc is the profile's anti-aliasing mode, 0x8bcc64 the colour the counted places are painted with.
 inline constexpr addr kAntiAliasing = 0x8e02cc, kEarlyRadeon = 0x4aaf4be, kShadowPaint = 0x8bcc64, kShadowBlurPoints = 0x8bcc34;
-inline long double power(long double base, long double by) { // the C library has other last digits
-    port::detail::push_x87(base);
-    return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
-}
 // ---- turns ----
 inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x85cd00, kYAxis = 0x85cd10;
 // ---- start of the renderer ----
@@ -138,6 +134,7 @@ inline constexpr addr kUpdateEffects = 0x422fb0, kDrawEffects = 0x4230b0, kDelet
 inline constexpr addr kLensFlare[] = {0x4b2710, 0, 0x4b2780, 0x4b3190, 0x4b2760}, kSunGlare[] = {0x4b3010, 0, 0, 0x4b3190, 0x4b30f0}, kSea[] = {0x4b3220, 0x4b3550, 0, 0x4b3690, 0x564780}; // create, update, draw, remove, change
 // ---- animation scripts ----
 inline constexpr addr kAnimationScripts = 0x49c5794, kScriptsReady = 0x4aaf408, kScriptHook = 0x4aaf40c, kReadCommands = 0x4aaf414, kScriptCount = 0x4aaf418, kScriptCameraName = 0x4aaf41c, kScriptObject = 0x4aaf420;
+inline constexpr addr kScriptPack = 0x4aaf434, kScriptRuns = 0x4aaf43c, kScriptToTheEnd = 0x4aaf440; // nothing reads the last two
 inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4aaf428, kStoredCount = 0x4aaf42c, kStartedCount = 0x4aaf430, kLevelStarts = 0x4aaf438, kStoredAnimations = 0x4bdf180, kStarted = 0x4bdf360;
 inline constexpr addr kReadScript = 0x4234a0, kStartScriptFile = 0x4234c0;
 // ---- lists of things to draw ----
@@ -234,7 +231,7 @@ inline constexpr addr kScenePointPool = 0x49ce168, kSceneDataPool = 0x49ce16c, k
 inline constexpr addr kScenePointCallback = 0x49ce174;  // asked about every point that is read, with the word behind it as its context
 inline constexpr addr kReadScenePoint = 0x434af0, kReadSceneData = 0x434ca0, kReadSceneFile = 0x446850; // readers of chunks
 // ---- libraries (libraries.cpp) ----
-inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kOpenPictureSets = 0x49cdf00, kLoadedObjectPool = 0x49cdf04, kLibraryEntryPool = 0x49cdf08;
+inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kMenuLibrary = 0x49cdd78, kOpenPictureSets = 0x49cdf00, kLoadedObjectPool = 0x49cdf04, kLibraryEntryPool = 0x49cdf08;
 inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
 inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
@@ -276,6 +273,8 @@ inline constexpr addr kActiveDirectors = 0x49b503c, kWaitingDirectors = 0x49b503
 inline constexpr addr kScriptLibraries = 0x49b5060, kActionClasses = 0x49b5054, kConditionClasses = 0x49b5048, kLibraryCount = 0x4aaf538, kActionsFrom = 0x4ab6b3c, kActionsTo = 0x4ab6b38;
 inline constexpr addr kScriptPool = 0x4ab0838, kLibraryPool = 0x4ab0eb0, kScriptObjectPool = 0x4ab0ed4, kTriggerPool = 0x4ab1060, kScopePool = 0x4ab0814, kEffectObjectPool = 0x4ab114c;
 inline constexpr addr kDirectorTable = 0x7fa8e4, kScriptObjectTable = 0x7fe590, kEffectObjectTable = 0x7cd700, kPartContainerTable = 0x7fb18c, kScriptScopeTable = 0x7f93e4, kScopeLoaderTable = 0x7ab6a0;
+inline constexpr addr kDirectorClassPool = 0x4ab0e68;
+inline constexpr addr kXmlScopesTable = 0x7b5b88;
 inline constexpr addr kScopeLoaders = 0x4aaf3c8, kScriptScope = 0x4aaf2fc, kWideScreen = 0x85cdb0;
 inline constexpr addr kObjectEnds = 0x43b370, kDropFromDirector = 0x43b3c0, kUndoAction = 0x43b3e0, kRunAction = 0x43b7a0, kFindScriptObject = 0x43b7e0, kSpawnScriptObject = 0x43be30, kPlaceScriptObject = 0x43d3b0;
 inline constexpr addr kSpawnDelayed = 0x43d3f0, kCallScript = 0x43d490, kContainerMoved = 0x43c790, kTimeLess = 0x4312a0, kEventLess = 0x4312f0;
@@ -325,6 +324,7 @@ inline void show_pointer_window(addr window) { port::Original<void(addr)>{"xmen"
 inline void show_key_page() { port::Original<void(addr)>{"xmen", 0x61e730, port::Convention::Thiscall}(kKeyPage); }
 inline uint32_t key_is_down(addr devices, uint32_t key) { return port::Original<uint32_t(addr, uint32_t)>{"xmen", 0x62a570, port::Convention::Thiscall}(devices, key) & 0xff; }
 inline constexpr addr kFilePool = 0x4bdf4b8, kBytesRead = 0x4bdf4bc, kFileSystems = 0x4bdf428, kFileSystemCount = 0x4bdf424, kUsualFileSystem = 0x4bdf468;
+inline constexpr addr kInputRecordBuffer = 0x49c521c, kInputRecord = 0x49c5220, kInputRecordMode = 0x49c5228, kInputRecordUsed = 0x49c5234; // mode 1: it is written
 inline constexpr addr kMemorySystem = 0x85cbe4, kPathInSystem = 0x49b4f30, kFileError = 0x4bdf46c, kPackDone = 0x564780;
 inline constexpr addr kNameAddress = 0x7f9074, kNameSize = 0x7f906c; // texts "ADDRESS", "SIZE"
 inline constexpr addr kChunksReady = 0x49cf380, kChunkReaderPool = 0x49cf384, kChunkHandlerPool = 0x49cf388, kChunkHandlers = 0x49cf38c, kChunkFlags = 0x49cf390;

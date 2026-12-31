@@ -170,7 +170,6 @@ inline constexpr auto running_animation = plain<const uint32_t*(uint32_t)>(0x403
 struct Transition { uint8_t unknown_00[0x18]; float seconds; };
 inline constexpr auto find_transition = method<const Transition*(uint8_t*, uint32_t, uint32_t)>(0x4cab70);
 inline constexpr auto start_animation = plain<uint32_t(uint32_t, uint32_t, const uint32_t*, float, uint32_t, uint32_t, uint32_t)>(0x401b40);
-inline constexpr auto track_of_layer = plain<uint32_t(uint32_t, uint32_t)>(0x4033b0);
 inline constexpr auto skip_animation = plain<void(uint32_t, uint32_t, uint32_t, float)>(0x41b6c0);
 inline constexpr auto advance_animation = plain<uint32_t(uint32_t, float)>(0x402d20);
 inline constexpr auto pair_bones = plain<uint32_t(uint32_t, addr)>(0x41a7e0);
@@ -818,7 +817,6 @@ inline constexpr auto find_child = plain<uint32_t(uint32_t, uint32_t)>(0x40db80)
 inline constexpr auto name_entity = method<void(void*, const char*)>(0x412020);
 inline constexpr auto create_entity_from = method<void(void*, const char*, const void*)>(0x412070);
 inline constexpr auto set_model_flag_18 = plain<void(uint32_t, uint32_t)>(0x42e840), set_node_kind = plain<void(uint32_t, uint32_t)>(0x42f1d0);
-inline constexpr auto set_size = plain<void(uint32_t, const Vector*)>(0x41a550);
 // Electricity, noise and colours
 inline constexpr uint32_t kCurves = 8, kCurveSteps = 32;
 inline constexpr addr kElectricityAgain = 0x5a6490, kElectricitySource = 0x7c58a0, kLocatorText = 0x7c58d8, kColorEffectTable = 0x7c5f10;

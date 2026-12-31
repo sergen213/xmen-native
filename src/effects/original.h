@@ -35,6 +35,7 @@ inline uint32_t no_name() { return guest::ref<uint32_t>(kNoName); }
 inline constexpr addr kNameBetween = 0x7fa6d0, kEffectFile = 0x7fad20, kReadsByte = 0x59e378;
 inline constexpr addr kDrawEffect = 0x44dfa0, kHolderIsGone = 0x44dff0; // what effects tell others to call
 inline constexpr addr kUpdateChild = 0x44de50, kDrawChild = 0x44de70, kDropPicturesOfChild = 0x44dea0, kStopChild = 0x44deb0, kRestartChild = 0x44def0, kLetGoOfChild = 0x44df10;
+inline constexpr addr kForgetChildEffects = 0x44ded0;
 inline constexpr addr kFinishChild = 0x44df30, kBeginChild = 0x44df50, kAskChild = 0x44df70, kCollectFromChild = 0x44df80, kVectorChanged = 0x44de80;
 inline constexpr Global<zge::ClassPool> effect_pool{0x4ab1128}, parts{0x4ab1248}, vector_values{0x4ab10e0}, vector_sets{0x4ab1194}, tags{0x4ab1200}, targets{0x4ab126c}, containers{0x4ab12b4};
 template <class T> void give_back(T* object, zge::ClassPool& pool) {

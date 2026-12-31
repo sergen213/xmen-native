@@ -7,7 +7,7 @@
 
 namespace xmn::c_library {
 
-// The C library's pow is not here: its results are those of its own SSE2 routine (zge::original::power).
+// pow is zge::power (zge/math.h): glibc's.
 // ---- math, in the precision that the calling thread's x87 control word sets -------------------------------------------------------------
 long double arc_cosine(long double x);
 long double arc_sine(long double x);

@@ -1,3 +1,4 @@
+#include "world/setters.h"
 #include "world/director_events.h"
 #include "world/definitions.h"
 #include "world/original.h"
@@ -770,5 +771,17 @@ void VisibilityBoxEvent::fire(VisibilityBoxEvent* e, zge::Director* d) {
     if (!zone) return;
     zone->flags = uint16_t((zone->flags & ~uint32_t(kZoneUnseen)) | (e->visible ? 0u : uint32_t(kZoneUnseen)));
     zge::set_zone_left_out(zone, e->open, &camera->matrices[zge::Camera::InWorld].row[3]);
+}
+addr spawn_effect_of_director(zge::Director*, uint32_t name, zge::SceneObject*, uint32_t instance, uint32_t, const char*) {
+    const port::Temporary<EffectOrder> order;
+    *order = {};
+    order->table = original::kEffectOrderTable;
+    order->matrix = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
+    order->entry[2] = name;
+    order->name = instance;
+    order->flags = 0x22;
+    const addr effect = create_effect(&*order);
+    if (order->owner) port::virtual_call<void>(guest::ptr(order->owner), 0, 1u);
+    return effect;
 }
 } // namespace xmn::world

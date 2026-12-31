@@ -7,7 +7,7 @@
 namespace xmn::effects {
 namespace old = original;
 namespace {
-enum ElementSlot : uint32_t { Delete = 0, Update = 2, Draw = 3, Stop = 6, HasFinished = 7, Restart = 9, HolderIsGone = 10, DropPictures = 22, VectorChanged = 24 };
+enum ElementSlot : uint32_t { Delete = 0, Update = 2, Draw = 3, Stop = 6, HasFinished = 7, Restart = 9, HolderIsGone = 10, ForgetEffects = 11, DropPictures = 22, VectorChanged = 24 };
 enum PartSlot : uint32_t { Joined = 2, Collect = 4, UpdatePart = 6 };
 enum DefinitionSlot : uint32_t { MakeElement = 1, KindOf = 2 };
 Part* part_of(PlaceGiver* g) { return guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place)); }
@@ -155,6 +155,10 @@ void finish_part(Part* p, uint32_t children) {
     delete_element(p);
     if (children) visit(p, old::kFinishChild);
 }
+void forget_part_effects(Part* p, uint32_t children) {
+    if (p->element) port::virtual_call<void>(p->element.get(), ForgetEffects);
+    if (children) visit(p, old::kForgetChildEffects);
+}
 void begin_part(Part* p, uint32_t children) {
     p->flags &= ~(HasEnded | NeverAgain);
     if (children) visit(p, old::kBeginChild);
@@ -177,6 +181,7 @@ int update(Part* p, PlaceGiver*, const float* seconds) { port::virtual_call<void
 int draw(Part* p, PlaceGiver*, const void*) { draw_part_and_children(p); return 1; }
 int drop_pictures(Part* p, PlaceGiver*, const void*) { drop_part_pictures(p); return 1; }
 int stop(Part* p, PlaceGiver*, const void*) { stop_part(p, 1); return 1; }
+int forget_effects(Part* p, PlaceGiver*, const void*) { forget_part_effects(p, 1); return 1; }
 int restart(Part* p, PlaceGiver*, const float* seconds) { restart_part(p, *seconds); return 1; }
 int let_go(Part* p, PlaceGiver*, const void*) { port::virtual_call<void>(&p->place, 12); return 1; }
 int finish(Part* p, PlaceGiver*, const void*) { finish_part(p, 1); return 1; }

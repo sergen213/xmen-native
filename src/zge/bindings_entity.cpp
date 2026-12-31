@@ -61,6 +61,7 @@ Quaternion* turn_of(SceneObject* o) { return &o->turn; }
 constexpr port::Binding kEntity[] = {
     method<&has_scene_object>(0x411f90, "zge::Entity.has_scene_object"),
     function<&entity_type>(0x411fb0, "zge::entity_type"),
+    function<&entity_type_name>(0x411fa0, "zge::entity_type_name"),
     method<plain<pick<Entity*()>(&Entity::create)>>(0x411fc0, "zge::Entity.create"),
     method<plain<&Entity::destroy_and_free>>(0x412000, "zge::Entity.destroy_and_free"),
     method<plain<pick<Entity*(const char*)>(&Entity::create)>>(0x412020, "zge::Entity.create_named"),
@@ -126,6 +127,7 @@ constexpr port::Binding kScene[] = {
     function<&visit_children>(0x40daf0, "zge::visit_children"),
     function<&find_visited>(0x40db40, "zge::find_visited_child"),
     function<&find_child>(0x40db80, "zge::find_child"),
+    function<&compare_objects>(0x40df90, "zge::compare_objects"),
     function<&name_of>(0x40dff0, "zge::SceneObject.name"),
 };
 

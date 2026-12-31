@@ -20,4 +20,11 @@ struct XmlScopes : XmlLoader {                          // "zXMLLoader"
     bool read(XmlDocument*, void* target, uint32_t tag, uint32_t, bool lenient); // true for unknown tags
 };
 void remove(XmlScope*);
+// Destructors of the tables; release & 1: the memory too. The loader's takes all scopes out of its ring.
+XmlScope* delete_scope(XmlScope*, uint32_t release);
+XmlScopes* delete_scopes(XmlScopes*, uint32_t release);
+XmlDocument* delete_document(XmlDocument*, uint32_t release);
+PlaceArray* delete_places(PlaceArray*, uint32_t release);
+// Reads all elements of the file into `target`; false if the file cannot be read or an element did not work.
+bool load(XmlLoader*, const char* path, uint32_t passed_on, uint32_t passed_on_too);
 } // namespace xmn::zge

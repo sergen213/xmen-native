@@ -103,6 +103,12 @@ SceneObject* create_camera_object() {
     o->name = o->type && o->type->name ? o->type->name(o) : 0;
     return o;
 }
+int destroy_pooled_camera(Camera* c) {
+    if (c->kind == Camera::World) --ref<uint32_t>(original::kWorldCameras);
+    release_camera_pictures(c);
+    give_back(ref<Ptr<Pool>>(original::kCameraPool).get(), c);
+    return 1;
+}
 int start_cameras() {
     ref<Ptr<Pool>>(original::kCameraPool) = ptr_to(create_pool(sizeof(Camera), 2, 0, 0, original::kDestroyCamera));
     ref<uint32_t>(original::kCamerasReady) = 1;

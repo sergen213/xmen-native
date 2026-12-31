@@ -56,6 +56,9 @@ constexpr port::Binding kScripts[] = {
     function<&link_animation_scripts>(0x424180, "zge::link_animation_scripts"),
     function<&run_start_scripts>(0x424590, "zge::run_start_scripts"),
     function<&run_script>(0x4245f0, "zge::run_script"),
+    function<&set_script_camera>(0x424730, "zge::set_script_camera"),
+    function<&run_named_script>(0x424740, "zge::run_named_script"),
+    registers<&forget_started_by_script, At::None>(0x424880, "zge::forget_started_by_script"),
 };
 
 constexpr port::Binding kEngine[] = {

@@ -25,6 +25,26 @@ struct TuningTable;                                     // only its virtual func
 
 TuningVariable* create(TuningVariable*, TuningKind, const char* name, const TuningRange&, TuningTable*); // table 0: not registered
 void forget(TuningVariable*);                           // the destructor; it stays registered
+TuningVariable* delete_tuning(TuningVariable*, uint32_t release);       // destructors of the tables; release & 1: the memory too
+TuningVariable* delete_loaded_tuning(LoadedTuning*, uint32_t release);
+// The functions of the tables that the developers' menu of tuning values uses. A text is a line of Tuning.xml or the value alone.
+char* describe_float(const TuningVariable*);
+char* describe_unsigned(const TuningVariable*);
+char* describe_signed(const TuningVariable*);
+char* describe_bool(const TuningVariable*);
+void raise_float(TuningVariable*, float steps);
+void lower_float(TuningVariable*, float steps);
+void raise_unsigned(TuningVariable*, float steps);
+void lower_unsigned(TuningVariable*, float steps);
+void raise_signed(TuningVariable*, float steps);
+void lower_signed(TuningVariable*, float steps);
+void set_true(TuningVariable*, float);
+void set_false(TuningVariable*, float);
+char* float_text(const TuningVariable*);
+char* whole_text(const TuningVariable*);                // unsigned and signed
+const char* bool_text(const TuningVariable*);
+// The first of the table's variables from `start` on whose name begins so (case does not count); 0 and *found -1 if none does.
+TuningVariable* find_starting(TuningTable*, const char* prefix, int32_t start, int32_t* found);
 void set(TuningVariable*, const TuningVariable* from);  // from: always with float numbers
 void set_unsigned(TuningVariable*, const TuningVariable* from);
 void set_signed(TuningVariable*, const TuningVariable* from);

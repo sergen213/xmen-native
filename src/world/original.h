@@ -661,7 +661,6 @@ inline constexpr auto enter_element = method<bool(void* xml)>(0x407f50);
 inline constexpr auto leave_element = method<bool(void* xml)>(0x407fd0);
 inline constexpr auto element_name = method<uint32_t(void* xml)>(0x408120);
 inline constexpr auto read_attribute = method<void*(void* xml, void* to, const char* name)>(0x4081e0);
-inline constexpr auto upper_case = plain<const char*(const char*)>(0x4075d0);
 
 // ---- variables and types
 inline constexpr auto construct_lightning = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t, uint32_t)>(0x53d7c0);
@@ -942,7 +941,6 @@ inline constexpr auto create_curtain_bodies = method<void(void* curtain)>(0x4f58
 inline constexpr auto play_moving_sound = method<void(float* time, addr sounds, const Vec* where, uint32_t, float speed, uint32_t)>(0x606ec0);
 inline Ptr<zge::Pool>& emitter_pool() { return guest::ref<Ptr<zge::Pool>>(0x8ca940); }
 inline constexpr auto find_sounds_of = plain<void(void* emitter, uint32_t)>(0x5eb050);
-inline constexpr auto reset_emitter = plain<void(void* body, uint32_t)>(0x441540);
 inline constexpr auto delete_particles = plain<void(addr, uint32_t)>(0x440de0);
 inline constexpr auto forget_component = method<void(addr registry, void*)>(0x41dc40);
 inline constexpr auto leave_hub = method<void(addr hub, void*)>(0x43a550);
@@ -1104,7 +1102,6 @@ inline addr camera_behavior(addr camera) { return guest::ref<uint8_t>(camera + 0
 inline constexpr auto end_camera_effects = method<void(addr camera)>(0x5c3170); // its shadow, its picture, what it made transparent
 inline constexpr auto release_all_thrown = plain<void()>(0x421e80);
 inline constexpr auto apply_picture_tuning = plain<void()>(0x5a9910);
-inline constexpr auto release_file_buffer = plain<int()>(0x41f990);
 inline addr picture_of_loading() { return guest::ref<addr>(0x8bdd4c); }
 inline constexpr auto destroy_all_character_effects = plain<void()>(0x5a5170), end_all_projectiles = plain<void()>(0x4dadb0), destroy_projectile_pools = plain<void()>(0x5a02a0), destroy_projectiles = plain<void()>(0x4dafb0), destroy_target_register = plain<void()>(0x5e30b0);
 inline constexpr auto uncover_overlay = method<void(void*)>(0x61a0f0);
@@ -1153,7 +1150,6 @@ inline uint32_t& tuning_is_made() { return guest::ref<uint32_t>(0x8c05b8); }
 inline constexpr addr kHeroValues = 0x8d8928, kHeroValuesAreMade = 0x8d9930, kDestroyHeroValues = 0x7a4550;
 inline constexpr addr kGameVariablePools[] = {0x8d9934, 0x8d9958, 0x8d997c, 0x8d99a0}; // whole numbers are in the third one
 inline constexpr addr kFilesThatLoad = 0x8d8920, kLibraryType = 0x82fbf4, kAnimationsType = 0x82fc14;
-inline constexpr auto at_exit = plain<int(addr)>(0x7759e6);
 inline constexpr addr kDestroyTuning = 0x7987b0, kTuningTable = 0x7b5ac8, kEmptyTuningTable = 0x7b5a94;
 inline void* sound_table() { return guest::ptr(0x8d5f64); }
 inline constexpr auto construct_camera = method<addr(addr memory, AIEntity*)>(0x5c2010);
@@ -1239,7 +1235,6 @@ inline const Vec& zero_place() { return guest::ref<Vec>(0x4aaf480); }
 inline constexpr addr kNoTurn = 0x85ce80, kFrontEndTable = 0x7b5c20, kEmptyFrontEndTable = 0x7b5c08;
 // ---- the engine's questions at the start and the end
 inline constexpr auto allocate_aligned = plain<void*(uint32_t alignment, uint32_t bytes, uint32_t kind, const char* name)>(0x405c20);
-inline constexpr auto allocate_zeroed = plain<void*(uint32_t count, uint32_t bytes, uint32_t kind, const char* name)>(0x405be0);
 inline constexpr auto resize = plain<void*(void*, uint32_t bytes, uint32_t kind, const char* name)>(0x405c60);
 struct MemoryHooks { addr allocate, allocate_aligned, release, resize, allocate_zeroed; };
 inline MemoryHooks& memory_hooks() { return guest::ref<MemoryHooks>(0x4aaf3cc); }
@@ -1248,7 +1243,6 @@ inline uint32_t european_version() { return guest::ref<uint32_t>(0x8bdd68); }
 inline uint32_t french_version() { return guest::ref<uint32_t>(0x8bdd6c); } // INFERENCE
 inline StepLog& step_log() { return guest::ref<StepLog>(0x8c391c); }
 inline uint8_t* logged_steps() { return guest::ptr<uint8_t>(0x8c191c); }
-inline constexpr auto write_file = plain<uint32_t(void*, const void*, uint32_t bytes, addr done)>(0x406a40);
 
 // ---- small things
 inline constexpr addr kSetEmittersOf = 0x479160, kHidePart = 0x479310, kSetVisible = 0x42f160; // visitors

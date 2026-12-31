@@ -33,4 +33,8 @@ using FindObject = Callback<SceneObject*(uint32_t name, void*)>; // may be 0: on
 void link_animation_scripts(FindObject, void* context);
 void run_start_scripts();
 void run_script(const uint32_t* commands, uint32_t to_the_end); // to_the_end: every animation shows its last pose at once
+// What the camera of the game does at the end of a game, which only a developers' level asks for.
+void set_script_camera(uint32_t object);                 // what scripts mean by "camera"
+void run_named_script(uint32_t name, uint32_t to_the_end); // every script of this name; what it started before is stopped
+void forget_started_by_script();                         // stops and destroys what run_named_script() started
 } // namespace xmn::zge

@@ -1,3 +1,5 @@
+#include "zge/original.h"
+#include "zge/memory.h"
 #include "zge/xml_loader.h"
 
 namespace xmn::zge {
@@ -33,5 +35,41 @@ void remove(XmlScope* s) {
     s->link.previous->next = s->link.next;
     s->link = {};
     s->flags &= ~1u;
+}
+XmlScope* delete_scope(XmlScope* s, uint32_t release) {
+    s->table = original::kScopeLoaderTable;
+    if (s->flags & 1) remove(s);
+    if (release & 1) operator_delete(s);
+    return s;
+}
+XmlScopes* delete_scopes(XmlScopes* all, uint32_t release) {
+    all->table = original::kXmlScopesTable;
+    while (all->scopes.next.get() != &all->scopes) remove(reinterpret_cast<XmlScope*>(reinterpret_cast<uint8_t*>(all->scopes.next.get()) - offsetof(XmlScope, link)));
+    if (release & 1) operator_delete(all);
+    return all;
+}
+XmlDocument* delete_document(XmlDocument* xml, uint32_t release) {
+    xml->destroy();
+    if (release & 1) operator_delete(xml);
+    return xml;
+}
+PlaceArray* delete_places(PlaceArray* places, uint32_t release) {
+    places->table = original::kPlaceArrayTable;
+    places->clear();
+    operator_delete(places->items.get());
+    if (release & 1) operator_delete(places);
+    return places;
+}
+bool load(XmlLoader* loader, const char* path, uint32_t passed_on, uint32_t passed_on_too) {
+    const port::Temporary<XmlDocument> document;
+    XmlDocument* const xml = &*document;
+    xml->create();
+    if (!xml->load(path)) {
+        xml->destroy();
+        return false;
+    }
+    const bool good = loader->read_all(xml, const_cast<char*>(path), passed_on, false, passed_on_too); // the path is what is read into
+    xml->destroy();
+    return good;
 }
 } // namespace xmn::zge
