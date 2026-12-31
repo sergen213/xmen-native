@@ -49,6 +49,7 @@ struct EmitterReading {                                  // what the chunks of a
     uint32_t unknown_1c8[8];
 };
 static_assert(sizeof(EmitterReading) == 0x1e8);
+enum ParticleType : uint32_t { Billboard, Poly, Spark, OfGeometry, OfEmitters = 6, FixedBillboard = 7, FixedGeometry = 8 }; // EmitterKind::type()
 struct ParticleColours {                                 // over the life of a particle, at equal distances
     static constexpr uint32_t kMost = 8;
     Vector colours[kMost];                               // 0 to 255
@@ -92,7 +93,8 @@ struct EmitterKind {
     ParticleColours colours;                             // +350
     uint32_t unknown_3f8[2];
     addr corners;                                        // +400: of the pictures, for the vertex shader
-    uint32_t unknown_404, corner_count;
+    addr other_corners;                                  // made with the first list, never written
+    uint32_t corner_count;
     Ptr<PointerArray> calls;                             // +40c
 
     int8_t& users() { return *reinterpret_cast<int8_t*>(&flags); }

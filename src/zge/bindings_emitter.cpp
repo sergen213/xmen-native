@@ -2,12 +2,12 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/emitter.h"
+#include "zge/particle.h"
 
 namespace xmn::zge {
 struct ChunkReader;
 struct DepthTable;
 struct LevelGrid;
-struct Particle;
 struct Birth;
 struct Ball;
 Particle* new_particle(EmitterKind*);
@@ -171,6 +171,18 @@ constexpr port::Binding kParticles[] = {
     function<&follow_path>(0x4460b0, "zge::follow_path"),
     registers<&set_programs, At::None, At::Eax>(0x446160, "zge::set_programs"),
     registers<&new_particle, At::Eax, At::Ecx>(0x4a9e40, "zge::new_particle"),
+    registers<&make_corners, At::None, At::Eax>(0x4bbfb0, "zge::make_corners"),
+    registers<&free_corners, At::None, At::Esi>(0x4bc030, "zge::free_corners"),
+    registers<&start_flipbook, At::None, At::Esi, At::Eax>(0x4bc090, "zge::start_flipbook"),
+    port::registers_std<&next_picture, At::None, At::Esi, At::Eax, At::Xmm0, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>(0x4bc180, "zge::next_picture"),
+    function<&picture_by_life>(0x4bc210, "zge::picture_by_life"),
+    function<&picture_in_loop>(0x4bc220, "zge::picture_in_loop"),
+    function<&picture_forth_and_back>(0x4bc250, "zge::picture_forth_and_back"),
+    function<&picture_in_own_loop>(0x4bc280, "zge::picture_in_own_loop"),
+    function<&make_corners_of_changing>(0x4bc300, "zge::make_corners_of_changing"),
+    registers<&make_corners_of_still, At::None, At::Esi>(0x4bc6a0, "zge::make_corners_of_still"),
+    function<&make_turned_corners_of_changing>(0x4bc920, "zge::make_turned_corners_of_changing"),
+    registers<&make_turned_corners_of_still, At::None, At::Esi>(0x4bcce0, "zge::make_turned_corners_of_still"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> emitter_bindings() { return {kEmitters, kParticles}; }

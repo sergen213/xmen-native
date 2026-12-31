@@ -257,7 +257,7 @@ void draw_as_squares(Emitter* e) {
     const Emitter* const from = k->emitter.get();
     if (from) if (const Texture* const t = static_cast<const Material*>(from->material.get())->layers[0].texture.get()) {
         high = float(t->height) / float(t->width);
-        if (m->unknown_59) {                             // several pictures side by side
+        if (m->picture_change) {                         // several pictures side by side
             const int32_t rows = m->pictures / m->columns + (m->pictures % m->columns ? 1 : 0);
             high = float(x87(float(m->columns) * high) / uint32_t(rows));
         }
