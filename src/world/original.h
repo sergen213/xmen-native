@@ -140,7 +140,6 @@ inline constexpr auto look_matrix = plain<Matrix*(Matrix* to, const Vec* from, c
 inline constexpr auto invert = plain<Matrix*(Matrix* to, const Matrix*)>(0x410280);
 inline constexpr auto is_teleporting = method<int(void* nightcrawler)>(0x5d6820);
 inline Ptr<TeamManager>& team_manager() { return guest::ref<Ptr<TeamManager>>(0x8cc4fc); }
-inline constexpr auto nearest_team = method<Team*(TeamManager*, AIEntity*, float within)>(0x52a9e0);
 
 // ---- physics
 inline constexpr addr kRayHitsTable = 0x7bba50, kNoRayHitsTable = 0x7bba20;
@@ -265,7 +264,6 @@ inline addr newest_projectile() { return guest::ref<addr>(0x8c3ba8); }
 inline constexpr auto set_melee = method<void(addr component, uint32_t on, float time)>(0x538a40);
 inline constexpr auto set_phantom_melee = method<void(addr component, uint32_t on, float time)>(0x539540);
 inline constexpr auto show_melee = method<void(addr component, uint32_t on)>(0x5385d0);
-inline constexpr auto show_gun = method<void(addr component, uint32_t on)>(0x53a0e0);
 inline constexpr auto find_transition = plain<addr(uint32_t name)>(0x40bcf0);
 inline constexpr auto construct_transition = method<addr(addr memory, addr definition, uint32_t)>(0x5e5a80);
 inline Pool& transition_pool() { return guest::ref<Pool>(0x8d8008); }
@@ -359,7 +357,6 @@ inline constexpr auto mark_field = plain<const uint8_t*(addr marks, uint32_t nam
 inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
 inline constexpr auto end_tracer = plain<void(const void* tracer)>(0x5b7900);
 inline constexpr auto switch_effects_of = plain<void(addr model, uint32_t on)>(0x4202e0);
-inline constexpr auto construct_thrown_task = method<addr(void* task, const void* order, uint32_t touches)>(0x522e50);
 inline constexpr auto frozen_effect = method<void(addr effects, addr definition, addr model, addr* to, int)>(0x5a4b20);
 inline constexpr auto ragdoll_bodies = method<addr(void* ragdoll)>(0x46b5c0); // hkArray
 inline constexpr auto ragdoll_body_number = method<int(void* ragdoll, addr body)>(0x46b5d0);
@@ -391,7 +388,7 @@ inline RagdollForce ragdoll_force(bool heavy) { return heavy ? RagdollForce{gues
 // ---- bosses
 inline constexpr addr kMultiManTables[] = {0x7bcdcc, 0x7bcd98, 0x7bcd90, 0x7bcd7c, 0x7bcd60, 0x7bcd50, 0x7bcd44, 0x7bcd28};
 inline constexpr addr kSabretoothTables[] = {0x7bd084, 0x7bd050, 0x7bd048, 0x7bd034, 0x7bd018, 0x7bd008, 0x7bcffc, 0x7bcfe0};
-inline constexpr addr kMagicTable = 0x7bcce0, kQuakeTable = 0x7bcd10, kMultiManType = 0x8279d4;
+inline constexpr addr kLightningTable = 0x7bccf8, kMagicTable = 0x7bcce0, kQuakeTable = 0x7bcd10, kMultiManType = 0x8279d4;
 inline uint32_t& multiman_type() { return guest::ref<uint32_t>(0x8cd014); }
 inline uint32_t& sabretooth_type() { return guest::ref<uint32_t>(0x8cd018); }
 inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
@@ -606,7 +603,6 @@ inline uint32_t& attack_group_type() { return guest::ref<uint32_t>(0x8cce38); }
 inline constexpr auto construct_entity = method<void(void*, const char* name, const void* source)>(0x412070);
 inline constexpr auto destruct_entity = method<void(void*)>(0x4121d0);
 inline constexpr auto properties_of = method<addr(void* entity)>(0x412980);
-inline constexpr auto mask_members = method<void(void* group, uint32_t key)>(0x537e50);
 
 // ---- definitions
 inline addr& definitions() { return guest::ref<addr>(0x8cb2bc); }
@@ -661,7 +657,6 @@ inline constexpr auto element_name = method<uint32_t(void* xml)>(0x408120);
 inline constexpr auto read_attribute = method<void*(void* xml, void* to, const char* name)>(0x4081e0);
 
 // ---- variables and types
-inline constexpr auto construct_lightning = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t, uint32_t)>(0x53d7c0);
 inline constexpr auto construct_quake = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t)>(0x53dd50);
 inline constexpr addr kSilvSamType = 0x827c54;
 inline float& magic_time() { return guest::ref<float>(0x8cc964); }
@@ -982,6 +977,8 @@ inline int32_t& health_pools_count() { return guest::ref<int32_t>(0x8c15c8); }
 inline int32_t& health_pools_made() { return guest::ref<int32_t>(0x8c15c4); }
 inline int32_t& most_hit_listeners() { return guest::ref<int32_t>(0x8c15c0); }
 inline constexpr addr kHealthPoolsTable = 0x7abf74, kDynamicType = 0x823020, kSilvSamHealthChanged = 0x54b190, kSentinelFrozen = 0x526dd0, kMultiManTired = 0x53ecd0;
+inline constexpr addr kThaw = 0x526cd0, kEndBreakingOut = 0x522ee0; // what the delay of a frozen Sentinel and of its breaking out calls
+inline float sentinel_freeze_seconds() { return guest::ref<float>(0x8cc400); } // tuning Debug.AI.Sentinel.FreezeDuration
 inline constexpr auto read_damage_source = plain<int(void* xml, const char* attribute)>(0x5e75f0);
 inline constexpr auto read_damage_type = plain<int(void* xml, const char* attribute)>(0x5e76e0);
 inline const char* damage_source_attribute() { return guest::ptr<const char>(guest::ref<addr>(0x822fa8)); } // "DamageSource"
@@ -1257,7 +1254,6 @@ inline constexpr auto construct_enemy_list = method<void(void*)>(0x5e2100), dest
 inline addr& enemy_update_call() { return guest::ref<addr>(0x8cc22c); }
 inline constexpr addr kUpdateEnemyPoses = 0x521360, kAIEntityFile = 0x7bb2e0, kDestroyTree = 0x51f0f0;
 inline constexpr addr kEnemyAreaTable = 0x7bb9b4;
-inline constexpr auto add_area_to_spawner = method<uint8_t(void* spawner, void* area)>(0x537130);
 inline constexpr addr kRagdollDeathTable = 0x7bc588;
 inline float ragdoll_fade_time() { return guest::ref<float>(0x8cccc0); }
 inline float ragdoll_duration() { return guest::ref<float>(0x8ccca8); }

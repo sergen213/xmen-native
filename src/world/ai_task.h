@@ -37,6 +37,11 @@ struct AttackTask : TaskData {                             // also circling and 
     float number_1c, number_20, number_24, number_28, number_2c, number_30;
 };
 struct BlockTask : TaskData { uint32_t animation; Ptr<ReactionSet> reactions; };
+// From a hero who throws. `from` is where the thrown one is put, `velocity` how it flies.
+struct ThrowOrder { Vec from, velocity; uint32_t behaviour; Ptr<const char> animations[3]; uint32_t kept_by_thrown, unknown_34, unknown_38; };
+static_assert(offsetof(ThrowOrder, animations) == 0x24 && offsetof(ThrowOrder, unknown_38) == 0x38);
+struct ThrownTask : TaskData { uint32_t behaviour, unknown_14, touches, unused_1c; Vec velocity, from; uint32_t unknown_40; };
+static_assert(offsetof(ThrownTask, velocity) == 0x20 && offsetof(ThrownTask, unknown_40) == 0x40);
 struct CombatMoveTask : TaskData { uint32_t animation, attack; float time; };     // attack: its name; time: the behaviour's max_active_time, nobody reads it
 struct RangedTask : TaskData { uint32_t kind, stance, shoot_mode, cleared_1c; addr weapon; };
 struct TeleportTask : TaskData {
@@ -71,6 +76,7 @@ AttackTask* new_attack_task(uint32_t kind);
 MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float follow_distance = 0, uint32_t follows_target = 0, uint32_t idle_animation = 0);
 // The constructor of a move task as the original has it, into memory that the caller took.
 MoveTask* construct_move_task(MoveTask*, const Vec* to, const Vec* from, uint32_t animation, uint32_t follows_target, float follow_distance, uint32_t turn, uint32_t idle_animation);
+ThrownTask* construct_thrown_task(ThrownTask*, const ThrowOrder*, uint32_t touches); // like construct_move_task
 TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time); // `to` nullptr: the original leaves garbage
 
 int add_task(TaskRunner*, Task, TaskData*);

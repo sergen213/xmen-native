@@ -329,7 +329,7 @@ int group_message(AttackGroup* g, uint32_t name, void* data) {
     case 0xc201d45: g->runs = 0; break;
     case name_hash(0, "ReSpawn"): g->call<void>(36); break;
     case name_hash(0, "DESPAWN"): g->call<void>(35); break;
-    case 0x7a9162b: original::mask_members(g, *static_cast<uint32_t*>(data)); break;
+    case 0x7a9162b: mask_members(g, *static_cast<uint32_t*>(data)); break;
     case name_hash(0, "DEACTIVATE"):
         g->call<void>(30, 0);
         stop_spawners(g);
@@ -344,5 +344,15 @@ int group_message(AttackGroup* g, uint32_t name, void* data) {
     default: return 0;
     }
     return 1;
+}
+void melee_group_reset(AttackGroup* g, uint32_t, uint32_t) {
+    if (!g->active || !g->changed) return;
+    port::virtual_call<void>(g, 18);
+    g->changed = 0;
+}
+void mask_members(AttackGroup* g, uint32_t key) {
+    const uint32_t mask = mask_of_key(key);
+    for (const auto& member : g->members)
+        if (AIEntity* const e = member.get()) e->behaviors->mask |= mask;
 }
 } // namespace xmn::world

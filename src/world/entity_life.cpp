@@ -379,7 +379,7 @@ addr start_effect(AIEntity* e, uint32_t name, uint32_t follows) {
 void create_effects(AIEntity* e) {
     enum : uint32_t { Unknown1 = 1, IsMaster = 2, IsSlave = 4 }; // a slave ends its master
     AIDefinition* const d = e->definition.get();
-    e->effect_count = e->cleared_854 = 0;
+    e->effect_count = e->effects_on = 0;
     for (uint32_t& f : e->effect_flags) f = 0;
     uint32_t master = 0;
     for (const Director* a = first_director(d); a; a = next_director(d)) {

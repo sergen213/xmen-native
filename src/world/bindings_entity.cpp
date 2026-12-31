@@ -1,3 +1,4 @@
+#include "world/entity_extras.h"
 #include "world/entity_life.h"
 #include "world/behavior_tree.h"
 #include "world/setters.h"
@@ -62,6 +63,18 @@ constexpr port::Binding kEntity[] = {
     function<&direction_from>(0x52b6e0, "world::direction_from"),
     method<&attack_named>(0x4f1a10, "world::attack_named"),
     method<&reactions_named>(0x4f3170, "world::reactions_named"),
+    method<&can_block>(0x520630, "world::can_block"),
+    method<&count_ranged_weapons>(0x520780, "world::count_ranged_weapons"),
+    method<&switch_hand_weapons>(0x5209b0, "world::switch_hand_weapons"),
+    method<&remove_weapons_named>(0x520c00, "world::remove_weapons_named"),
+    method<&change_look>(0x520f30, "world::change_look"),
+    method<&switch_effects>(0x522780, "world::switch_effects"),
+    method<&drop_model>(0x51f5b0, "world::drop_model"),
+    method<&use_director_named>(0x51faf0, "world::use_director_named"),
+    method<&react_with>(0x524820, "world::react_with"),
+    function<&sentinel_frozen>(0x526dd0, "world::sentinel_frozen"),
+    function<&thaw>(0x526cd0, "world::thaw"),
+    function<&end_breaking_out>(0x522ee0, "world::end_breaking_out"),
     method<&reaction_at>(0x4f2f80, "world::reaction_at"),
     method<&reaction_against>(0x4f3010, "world::reaction_against"),
 };
@@ -71,6 +84,8 @@ constexpr port::Binding kGroups[] = {
     method<&stop_spawner>(0x536ef0, "world::stop_spawner"),
     method<&tell_spawners>(0x536f00, "world::tell_spawners"),
     method<&add_spawner>(0x536f30, "world::add_spawner"),
+    method<&melee_group_reset>(0x536f70, "world::melee_group_reset"),
+    method<&mask_members>(0x537e50, "world::mask_members"),
     method<&prepare_next_group>(0x536fa0, "world::prepare_next_group"),
     method<&start_spawners>(0x537040, "world::start_spawners"),
     method<&stop_spawners>(0x537080, "world::stop_spawners"),

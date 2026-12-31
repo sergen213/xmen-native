@@ -418,6 +418,7 @@ constexpr port::Binding kCombat[] = {
     method<&counter_finish>(0x5474a0, "world::counter_finish"),
     method<&counter_start>(0x547500, "world::counter_start"),
     method<&construct_move_task>(0x53fac0, "world::construct_move_task"),
+    method<&construct_thrown_task>(0x522e50, "world::construct_thrown_task"),
     function<&combat_condition>(0x542b50, "world::combat_condition"),
     function<&attack_condition>(0x541f60, "world::attack_condition"),
     function<&attack_object_condition>(0x542090, "world::attack_object_condition"),

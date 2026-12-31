@@ -336,4 +336,29 @@ void update_phantom_melee(PhantomMeleeWeapon* w, float dt) {
     end_update(w);
 }
 void collect_phantom_melee_body(PhantomMeleeWeapon* w, Array<addr>* to) { if (w->phantom && w->in_world) to->push_back(original::shape_place_of(w->phantom)); }
+void enter_world(MeleeWeapon* w) {
+    if (!w->phantom || w->in_world) return;
+    original::add_phantom(guest::to_guest(zge::physics_world()), w->phantom);
+    w->in_world = 1;
+}
+void set_shown(MeleeWeapon* w, uint32_t on) {
+    if (on == w->shown) return;
+    w->shown = on;
+    if (w->figure) xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), on);
+    port::virtual_call<void>(w, on ? 6 : 7);
+}
+void enter_world(PhantomMeleeWeapon* w) {
+    if (!w->phantom || !w->attached || w->in_world) return;
+    original::add_phantom(guest::to_guest(zge::physics_world()), w->phantom);
+    w->in_world = 1;
+    const addr set = w->sounds->shot;
+    if (!set) return;
+    const Vec* const where = world::voice_place(w->owner.get(), w->owner->voice_bone);
+    const addr sound = set + 4;
+    // Not again while the one before is younger than that sound allows.
+    if (std::bit_cast<uint32_t>(w->sound.since) != std::bit_cast<uint32_t>(-1.0f) && !(w->sound.since >= guest::ref<float>(sound + 0x34))) return;
+    original::start_sound(&w->sound, sound, 1, where, 0, 1, 1, 0, 0, 0, 0, 1, 0);
+    w->sound.flags |= 1;
+    w->sound.since = 0;
+}
 } // namespace xmn::world

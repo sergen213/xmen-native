@@ -211,6 +211,7 @@ constexpr port::Binding kSmall[] = {
     method<&destroy_entity>(0x529f90, "world::AIEntity::destroy"),
     method<&EnemyArea::construct>(0x52b1f0, "world::EnemyArea::construct"),
     function<&create_enemy_areas>(0x52b280, "world::create_enemy_areas"),
+    method<&add_enemy_area>(0x537130, "world::add_enemy_area"),
     method<&RayHits::construct>(0x52c180, "world::RayHits::construct"),
     method<&RayHits::destruct>(0x52c1f0, "world::RayHits::destruct"),
     method<&constant<0x632b485>>(0x5342d0, "world::DamageCompleteEvent::name"),

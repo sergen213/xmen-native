@@ -55,6 +55,8 @@ ProjectileWeapon* destroy_gun(ProjectileWeapon*, uint32_t free);
 void attach_gun(ProjectileWeapon*, AIEntity* owner);
 void detach_gun(ProjectileWeapon*);
 void show_gun_figure(ProjectileWeapon*, uint32_t on);
+void set_gun_hidden(ProjectileWeapon*, uint32_t hidden);   // the figure only
+int fire_on(ProjectileWeapon*, AIEntity* target);          // keeps firing; only when it is ready
 void animate_gun(ProjectileWeapon*, uint32_t name, uint32_t, uint32_t, uint32_t, uint32_t);
 int shoot_once(ProjectileWeapon*, AIEntity* target);
 int shoot_burst(ProjectileWeapon*, AIEntity* target);

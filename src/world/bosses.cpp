@@ -272,6 +272,14 @@ MagicAttack* construct_magic(MagicAttack* m, AIEntity* owner, uint32_t attack, u
     m->first_director = first_director;
     return m;
 }
+LightningAttack* construct_lightning(LightningAttack* l, AIEntity* owner, uint32_t attack, uint32_t effect, uint32_t director) {
+    construct_magic(l, owner, attack, effect, director, 0);
+    l->table = original::kLightningTable;
+    l->cleared_30 = l->cleared_34 = 0;
+    l->setting_38 = l->owner->setting(0x97bfefc)->number;
+    l->cleared_3c = 0;
+    return l;
+}
 void destruct_magic(MagicAttack* m) { m->table = original::kMagicTable; }
 QuakeAttack* construct_quake(QuakeAttack* q, AIEntity* owner, uint32_t attack, uint32_t effect) {
     construct_magic(q, owner, attack, effect, 0, 0);

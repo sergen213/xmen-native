@@ -397,7 +397,7 @@ uint32_t WolverineCommands::impale(float) {
             t->behaviour = kReleaseSuffix;             // the original writes the address of that text here
             void* const room = original::allocate_behaviour(0x50);
             const uint8_t touches = at<uint8_t>(guest::ptr<void>(at(victim(), 0x4d0)), kRagdollTouches);
-            void* const task = room ? original::make_throw(room, t.get(), touches) : nullptr;
+            void* const task = room ? world::construct_thrown_task(static_cast<world::ThrownTask*>(room), reinterpret_cast<const world::ThrowOrder*>(t.get()), touches) : nullptr;
             original::start_behaviour(victim()->actions.get(), kThrown, task);
             xmn::world::release_task(static_cast<world::TaskData*>(task));
             change(3, 2);

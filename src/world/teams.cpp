@@ -185,8 +185,8 @@ bool join_team(TeamManager* m, AIEntity* entity, uint32_t how, const uint32_t* w
     Team* found = nullptr;
     uint32_t key = 0;
     switch (Join(how)) {
-    case Join::Nearest: found = original::nearest_team(m, entity, std::numeric_limits<float>::max()); break;
-    case Join::Within: found = original::nearest_team(m, entity, *reinterpret_cast<const float*>(what)); break;
+    case Join::Nearest: found = nearest_team(m, entity, std::numeric_limits<float>::max()); break;
+    case Join::Within: found = nearest_team(m, entity, *reinterpret_cast<const float*>(what)); break;
     case Join::Numbered: found = team_with_key(m, key = guest::to_guest(what)); break;
     case Join::First1: case Join::First2: case Join::First5: found = m->teams[0].get(); break;
     default: break;
@@ -254,5 +254,28 @@ bool has_free_shot(TeamManager* m, AIEntity* shooter) {
         return false;
     }
     return true;
+}
+x87 squared_distance_to_team(Team* t, AIEntity* who) {
+    if (t->count < 2) return std::numeric_limits<float>::max();
+    Local<Vec> at, other;
+    *at = *other = {};                                     // the original leaves them unset for one without a place
+    if (const Vec* const p = who->call<const Vec*>(13)) *at = {p->x, p->y, p->z, 0};
+    float best = std::numeric_limits<float>::max();
+    for (const Ptr<AIEntity>& member : *t) {
+        if (member.get() == who) continue;
+        if (const Vec* const p = member->call<const Vec*>(13)) *other = {p->x, p->y, p->z, 0};
+        const x87 x = x87(other->x) - at->x, y = x87(other->y) - at->y, z = x87(other->z) - at->z;
+        const x87 squared = z * z + y * y + x * x;
+        if (squared < best) best = squared;
+    }
+    return best;
+}
+Team* nearest_team(TeamManager* m, AIEntity* who, float within) {
+    Team* found = nullptr;
+    for (int32_t i = 0; i < m->count; ++i) {
+        const x87 squared = squared_distance_to_team(m->teams[i].get(), who);
+        if (squared < std::numeric_limits<float>::max() && squared < within) found = m->teams[i].get();
+    }
+    return found;
 }
 } // namespace xmn::world

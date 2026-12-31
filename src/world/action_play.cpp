@@ -6,6 +6,7 @@
 #include "world/ai_task.h"
 #include "world/entity_life.h"
 #include "world/actions.h"
+#include "world/bosses.h"
 #include "world/definitions.h"
 #include "world/entity.h"
 #include "world/places.h"
@@ -499,7 +500,7 @@ int MagicAttackAction::start(MagicAttackAction* self, AIEntity* entity, PlayTask
     self->first_director = info->first_director;
     self->last_director = info->last_director;
     self->attack = data->attack;
-    if (info->power == kLightning) self->power = original::construct_lightning(original::allocate(0x40), entity, self->attack, self->director, self->first_director);
+    if (info->power == kLightning) self->power = guest::to_guest(construct_lightning(guest::ptr<LightningAttack>(original::allocate(sizeof(LightningAttack))), entity, self->attack, self->director, self->first_director));
     else if (info->power == kQuake) self->power = original::construct_quake(original::allocate(0x50), entity, self->attack, self->director);
     self->faces_target = data->face_target;
     if (data->has_place) {

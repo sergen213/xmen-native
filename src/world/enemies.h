@@ -9,6 +9,8 @@ void destroy_shared_targets();
 void start_enemy_updates();
 void end_enemy_updates();
 int update_enemy_poses();                                  // called by the engine
+struct EnemyArea;
+uint8_t add_enemy_area(void* spawner, EnemyArea*);     // of a xmenAISpawn; 0: it has eight
 struct EnemyArea {                                         // a box around an object of the level, that a spawner knows
     addr table;
     uint32_t unknown_04[3];

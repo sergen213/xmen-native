@@ -51,6 +51,13 @@ struct MagicAttack {
     Ptr<AIEntity> owner;
     uint32_t attack, effect_name, director, first_director;
 };
+struct LightningAttack : MagicAttack {
+    uint32_t unknown_18[6], cleared_30, cleared_34;
+    float setting_38;                                      // of the owner's kind, by the number of its name
+    uint32_t cleared_3c;
+};
+static_assert(sizeof(LightningAttack) == 0x40);
+LightningAttack* construct_lightning(LightningAttack*, AIEntity* owner, uint32_t attack, uint32_t effect, uint32_t director);
 struct QuakeAttack : MagicAttack {
     uint32_t state;
     float interval, left;                                  // seconds between two hits

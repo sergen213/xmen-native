@@ -21,6 +21,8 @@ struct TeamManager {
 };
 static_assert(sizeof(TeamManager) == 0x24);
 
+x87 squared_distance_to_team(Team*, AIEntity* who);       // to the nearest other member; the largest number for a team of one
+Team* nearest_team(TeamManager*, AIEntity*, float within); // within: squared; the last one that is
 TeamManager* team_manager();                               // the only one, created at the first call
 void destroy_team_manager();
 // How an entity finds its team: alone or with others near it, a numbered team, ...

@@ -356,7 +356,6 @@ inline constexpr auto blocked_sides = method<uint32_t(uint32_t*, uint32_t)>(0x4c
 inline constexpr auto side_between = plain<uint32_t(const Vector*, const Matrix*, const Vector*)>(0x52b6e0);
 inline constexpr auto turn_towards = plain<void(Entity*, const Vector*, uint32_t)>(0x4e06e0);
 inline constexpr auto allocate_behaviour = plain<void*(uint32_t)>(0x50da60);
-inline constexpr auto make_throw = method<void*(void*, const void*, uint32_t)>(0x522e50);
 inline constexpr auto start_behaviour = method<void(uint32_t*, uint32_t, void*)>(0x50dcc0);
 inline constexpr auto release_behaviour = method<uint32_t(void*)>(0x4eec10);
 inline constexpr auto top_behaviour = method<CameraBehaviour*(GameCamera*)>(0x4d0ef0);

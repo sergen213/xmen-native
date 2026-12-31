@@ -341,7 +341,7 @@ void Wolverine::throw_away(Fighter* fighter) {
     t->behaviour = throw_behaviour;
     void* const room = original::allocate_behaviour(0x50);
     const auto& definition = *guest::ptr<FighterDefinition>(guest::to_guest(fighter->definition.get()));
-    void* const behaviour = room ? original::make_throw(room, t.get(), definition.ragdoll_touches) : nullptr;
+    void* const behaviour = room ? world::construct_thrown_task(static_cast<world::ThrownTask*>(room), reinterpret_cast<const world::ThrowOrder*>(t.get()), definition.ragdoll_touches) : nullptr;
     original::start_behaviour(fighter->actions.get(), kThrown, behaviour);
     xmn::world::release_task(static_cast<world::TaskData*>(behaviour));
 }

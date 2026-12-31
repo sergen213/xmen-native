@@ -196,7 +196,7 @@ void set_first_values(AIEntity* e, const EntitySource& source) {
     for (uint8_t& t : e->ragdoll_listener.touches) t = 0;
     e->ragdoll_listener.cleared_1c = 0;
     e->freeze_effect = e->thruster_effect = 0;
-    e->effect_count = e->cleared_854 = 0;
+    e->effect_count = e->effects_on = 0;
 }
 void create_sounds(AIEntity* e) {
     const addr sounds = e->definition->sounds;
