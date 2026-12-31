@@ -80,6 +80,12 @@ struct Hit {
 // The nearest points of two surfaces. The normal points from the other body to the shape that asks; distance is negative inside of it.
 struct Near { BodyId body = kNoBody; Vec3 place, normal; float distance = 0; uint32_t part = kNoPart; };
 struct Contact { BodyId first, second; Vec3 place, normal; float speed = 0; bool begins = false; }; // normal: from the first to the second
+// ---- slice 3: what the game's bodies need -------------------------------------------------------------------------------------------------
+struct Bounds { Vec3 least, most; };
+// Two parts of two bodies that touch. first came into the world before second; normal goes from the first to the second.
+struct Touch { BodyId first, second; uint32_t first_part = kNoPart, second_part = kNoPart; Vec3 place, normal; float speed = 0; };
+enum class Touching : uint8_t { Begins, Lasts, Ends };
+// ---- end of slice 3 -----------------------------------------------------------------------------------------------------------------------
 
 // One thread at a time. Areas are not hit by rays, casts and overlaps. A shape that touches a surface at the start of its way hits it only when
 // it goes more than `deeper` metres against it: away from it and along it the way is free.
@@ -113,6 +119,20 @@ public:
 
     bool step(float seconds);                              // false: a limit was reached and some contacts were left out
     void on_contact(std::function<void(const Contact&)>);  // called after a step, in a fixed order
+
+    // ---- slice 3: what the game's bodies need ----
+    bool sleeping(BodyId) const;                           // a falling body that lies still and is not worked out any more; else false
+    void put_to_sleep(BodyId);                             // it stays until it is woken, pushed or touched
+    Bounds bounds(BodyId) const;                           // of the shape where it is now
+    Vec3 centre_of_mass(BodyId) const;                     // in the world
+    float mass(BodyId) const;                              // 0: fixed or led
+    // Told after a step, in the order in which the bodies came into the world, then by part: a touch begins once, lasts in every step after it and
+    // ends once. Sleep ends nothing; removing a body ends its touches at once, inside remove().
+    void on_touch(std::function<void(Touching, const Touch&)>);
+    // Asked inside the step, on the thread of the step, before a new touch: false lets the two pass through each other in this step; then it is
+    // asked again in the next one, and nothing else is told. It must not change the world.
+    void on_ask(std::function<bool(const Touch&)>);
+    // ---- end of slice 3 ----
 
     using Accept = std::function<bool(BodyId)>;            // empty: all. Asked in addition to the filter
     std::optional<Hit> cast_ray(Vec3 from, Vec3 to, Filter = {}, const Accept& = {}) const;

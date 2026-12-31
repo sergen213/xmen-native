@@ -7,6 +7,7 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollideShape.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/Shape/SubShapeIDPair.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/CompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/DecoratedShape.h>
@@ -64,29 +65,6 @@ struct Accepted final : JPH::BodyFilter {
     }
 };
 
-// Runs inside a step, on the thread of the step.
-struct Contacts final : JPH::ContactListener {
-    std::vector<Contact> list;
-    std::unordered_set<BodyId> ghosts;
-    JPH::ValidateResult OnContactValidate(const JPH::Body& a, const JPH::Body& b, JPH::RVec3Arg, const JPH::CollideShapeResult&) override {
-        return !ghosts.empty() && (ghosts.contains(a.GetID().GetIndexAndSequenceNumber()) || ghosts.contains(b.GetID().GetIndexAndSequenceNumber()))
-            ? JPH::ValidateResult::RejectAllContactsForThisBodyPair : JPH::ValidateResult::AcceptAllContactsForThisBodyPair;
-    }
-    void note(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, bool begins) {
-        const JPH::Vec3 at = m.GetWorldSpaceContactPointOn1(0);
-        const float speed = (a.GetPointVelocity(at) - b.GetPointVelocity(at)).Dot(m.mWorldSpaceNormal);
-        list.push_back({a.GetID().GetIndexAndSequenceNumber(), b.GetID().GetIndexAndSequenceNumber(), from_jolt(at), from_jolt(m.mWorldSpaceNormal),
-            speed, begins});
-    }
-    void OnContactAdded(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings&) override { note(a, b, m, true); }
-    void OnContactPersisted(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings&) override {
-        note(a, b, m, false);
-    }
-};
-
-JPH::EMotionType motion_type(Motion m) {
-    return m == Motion::Fixed ? JPH::EMotionType::Static : m == Motion::Moved ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic;
-}
 uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
     uint32_t part = kNoPart;
     for (const JPH::Shape* s = &whole;;) switch (s->GetSubType()) {
@@ -107,6 +85,109 @@ uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
         break;
     default: return part;
     }
+}
+
+// ---- slice 3: touches that begin, last and end -----------------------------------------------------------------------------------------
+struct Touches {
+    struct Live {
+        Touch touch;
+        uint64_t first_order = 0, second_order = 0;        // when the two came into the world
+        uint32_t seen = 0;                                 // the step that last found it
+        bool refused = false, gone = false, asleep = false;
+    };
+    struct Event { Touching what; Live live; };
+    bool wanted = false;
+    std::function<void(Touching, const Touch&)> listener;
+    std::function<bool(const Touch&)> ask;
+    std::unordered_map<JPH::SubShapeIDPair, Live> live;
+    std::unordered_map<BodyId, uint64_t> order;
+    std::vector<Event> events;
+    uint64_t last_order = 0;
+    uint32_t step = 0;
+
+    void found(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings& settings) {
+        const JPH::SubShapeIDPair key(a.GetID(), m.mSubShapeID1, b.GetID(), m.mSubShapeID2);
+        const auto [at, fresh] = live.try_emplace(key);
+        Live& l = at->second;
+        const JPH::Vec3 place = m.GetWorldSpaceContactPointOn1(0);
+        BodyId first = a.GetID().GetIndexAndSequenceNumber(), second = b.GetID().GetIndexAndSequenceNumber();
+        Touch t{first, second, part_of(*a.GetShape(), m.mSubShapeID1), part_of(*b.GetShape(), m.mSubShapeID2), from_jolt(place), from_jolt(m.mWorldSpaceNormal),
+            (a.GetPointVelocity(place) - b.GetPointVelocity(place)).Dot(m.mWorldSpaceNormal)};
+        uint64_t first_order = order[first], second_order = order[second];
+        if (second_order < first_order) {
+            std::swap(t.first, t.second), std::swap(t.first_part, t.second_part), std::swap(first_order, second_order);
+            t.normal = {-t.normal.x, -t.normal.y, -t.normal.z};
+        }
+        l.touch = t, l.first_order = first_order, l.second_order = second_order, l.seen = step, l.gone = l.asleep = false;
+        const bool asked = fresh || l.refused;
+        if (asked) l.refused = ask && !ask(t);
+        if (l.refused) settings.mIsSensor = true;
+        else events.push_back({asked ? Touching::Begins : Touching::Lasts, l});
+    }
+    void lost(const JPH::SubShapeIDPair& key) {
+        if (const auto at = live.find(key); at != live.end()) at->second.gone = true;
+    }
+    // After the step: what was lost ends, unless both bodies only went to sleep.
+    void finish(const std::function<bool(BodyId)>& awake) {
+        for (auto at = live.begin(); at != live.end();) {
+            Live& l = at->second;
+            const bool moving = awake(l.touch.first) || awake(l.touch.second);
+            if (l.gone && !moving) l.gone = false, l.asleep = true;
+            if (l.gone || (l.asleep && l.seen != step && moving)) {
+                if (!l.refused) events.push_back({Touching::Ends, l});
+                at = live.erase(at);
+            } else ++at;
+        }
+    }
+    void end_all_of(BodyId body) {
+        for (auto at = live.begin(); at != live.end();) {
+            const Live& l = at->second;
+            if (l.touch.first != body && l.touch.second != body) { ++at; continue; }
+            if (!l.refused) events.push_back({Touching::Ends, l});
+            at = live.erase(at);
+        }
+        order.erase(body);
+    }
+    void tell() {
+        std::vector<Event> now;
+        now.swap(events);                                  // a listener may remove bodies
+        std::ranges::sort(now, {}, [](const Event& e) {
+            return std::tuple(e.live.first_order, e.live.second_order, e.live.touch.first_part, e.live.touch.second_part, e.what);
+        });
+        if (listener)
+            for (const Event& e : now) listener(e.what, e.live.touch);
+    }
+};
+// ---- end of slice 3 ----------------------------------------------------------------------------------------------------------------------
+
+// Runs inside a step, on the thread of the step.
+struct Contacts final : JPH::ContactListener {
+    std::vector<Contact> list;
+    std::unordered_set<BodyId> ghosts;
+    Touches touches;
+    JPH::ValidateResult OnContactValidate(const JPH::Body& a, const JPH::Body& b, JPH::RVec3Arg, const JPH::CollideShapeResult&) override {
+        return !ghosts.empty() && (ghosts.contains(a.GetID().GetIndexAndSequenceNumber()) || ghosts.contains(b.GetID().GetIndexAndSequenceNumber()))
+            ? JPH::ValidateResult::RejectAllContactsForThisBodyPair : JPH::ValidateResult::AcceptAllContactsForThisBodyPair;
+    }
+    void note(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, bool begins) {
+        const JPH::Vec3 at = m.GetWorldSpaceContactPointOn1(0);
+        const float speed = (a.GetPointVelocity(at) - b.GetPointVelocity(at)).Dot(m.mWorldSpaceNormal);
+        list.push_back({a.GetID().GetIndexAndSequenceNumber(), b.GetID().GetIndexAndSequenceNumber(), from_jolt(at), from_jolt(m.mWorldSpaceNormal),
+            speed, begins});
+    }
+    void OnContactAdded(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings& s) override {
+        note(a, b, m, true);
+        if (touches.wanted) touches.found(a, b, m, s);
+    }
+    void OnContactPersisted(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings& s) override {
+        note(a, b, m, false);
+        if (touches.wanted) touches.found(a, b, m, s);
+    }
+    void OnContactRemoved(const JPH::SubShapeIDPair& pair) override { touches.lost(pair); }
+};
+
+JPH::EMotionType motion_type(Motion m) {
+    return m == Motion::Fixed ? JPH::EMotionType::Static : m == Motion::Moved ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic;
 }
 JPH::RMat44 middle_of(const ShapeRef& shape, Place at) {
     return JPH::RMat44::sRotationTranslation(to_jolt(at.turn), to_jolt(at.position)).PreTranslated(shape->jolt->GetCenterOfMass());
@@ -272,6 +353,7 @@ BodyId World::add(const BodySettings& s) {
     b.mUserData = s.owner;
     const JPH::BodyID id = impl_->bodies().CreateAndAddBody(b, s.motion == Motion::Fixed ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
     const BodyId body = id.GetIndexAndSequenceNumber();
+    if (body != kNoBody) impl_->contacts.touches.order[body] = ++impl_->contacts.touches.last_order;
     if (body != kNoBody && s.ghost) impl_->contacts.ghosts.insert(body);
     if (body != kNoBody && s.skin > 0) impl_->skin_of[body] = s.skin, ++impl_->skins[s.skin];
     return body;
@@ -292,6 +374,8 @@ void World::remove(BodyId body) {
     }
     impl_->bodies().RemoveBody(id);
     impl_->bodies().DestroyBody(id);
+    impl_->contacts.touches.end_all_of(body);
+    impl_->contacts.touches.tell();
 }
 uint64_t World::owner(BodyId id) const { return impl_->bodies().GetUserData(JPH::BodyID(id)); }
 
@@ -381,14 +465,44 @@ void World::tidy() { impl_->system.OptimizeBroadPhase(); }
 bool World::step(float seconds) {
     if (seconds <= 0) return true;
     impl_->contacts.list.clear();
+    ++impl_->contacts.touches.step;
     const auto error = impl_->system.Update(seconds, 1, &impl_->memory, &impl_->jobs);
     if (impl_->listener) {
         const auto list = std::move(impl_->contacts.list); // a listener may add and remove bodies
         for (const Contact& c : list) impl_->listener(c);
     }
+    if (Touches& t = impl_->contacts.touches; t.wanted) {
+        t.finish([&](BodyId b) { return impl_->bodies().IsActive(JPH::BodyID(b)); });
+        t.tell();
+    }
     return error == JPH::EPhysicsUpdateError::None;
 }
 void World::on_contact(std::function<void(const Contact&)> listener) { impl_->listener = std::move(listener); }
+
+// ---- slice 3: what the game's bodies need ----
+bool World::sleeping(BodyId id) const { return impl_->moves(id) && !impl_->bodies().IsActive(JPH::BodyID(id)); }
+void World::put_to_sleep(BodyId id) {
+    if (impl_->moves(id)) impl_->bodies().DeactivateBody(JPH::BodyID(id));
+}
+Bounds World::bounds(BodyId id) const {
+    const JPH::AABox box = impl_->system.GetBodyLockInterfaceNoLock().TryGetBody(JPH::BodyID(id))->GetWorldSpaceBounds();
+    return {from_jolt(box.mMin), from_jolt(box.mMax)};
+}
+Vec3 World::centre_of_mass(BodyId id) const { return from_jolt(impl_->bodies().GetCenterOfMassPosition(JPH::BodyID(id))); }
+float World::mass(BodyId id) const {
+    const JPH::Body& body = *impl_->system.GetBodyLockInterfaceNoLock().TryGetBody(JPH::BodyID(id));
+    const float inverse = body.IsDynamic() ? body.GetMotionProperties()->GetInverseMass() : 0;
+    return inverse > 0 ? 1 / inverse : 0;
+}
+void World::on_touch(std::function<void(Touching, const Touch&)> listener) {
+    impl_->contacts.touches.listener = std::move(listener);
+    impl_->contacts.touches.wanted = true;
+}
+void World::on_ask(std::function<bool(const Touch&)> ask) {
+    impl_->contacts.touches.ask = std::move(ask);
+    impl_->contacts.touches.wanted = true;
+}
+// ---- end of slice 3 ----
 
 std::optional<Hit> World::cast_ray(Vec3 from, Vec3 to, Filter filter, const Accept& accept) const {
     const JPH::RRayCast ray(to_jolt(from), to_jolt(to) - to_jolt(from));
