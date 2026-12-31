@@ -374,6 +374,13 @@ Emitter* copy_emitter(const Emitter* from, uint32_t own_kind) {
     return e;
 }
 void use_emitter(Emitter* e) { ++e->users; }
+void restart_time(Emitter* e) {
+    at<float>(e, 0x9c) = guest::ptr<EmitterKind>(e->settings.value)->settings.time;
+    if (!(e->flags & Timed)) {
+        append(timed(), e);
+        e->flags |= Timed;
+    }
+}
 
 // ---- every frame -------------------------------------------------------------------------------------------------------------------------
 void set_emitter_seconds(float seconds) { ref<float>(kSeconds) = seconds; }

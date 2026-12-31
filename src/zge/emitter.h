@@ -129,6 +129,7 @@ Emitter* copy_emitter(const Emitter*, uint32_t own_kind);
 int release_emitter(Emitter*);                           // always 1
 Emitter* find_emitter(uint32_t name);
 void move_emitter(Emitter*, const Matrix*);
+void restart_time(Emitter*);                              // the time of its kind runs from the beginning
 // fractions: the channels from 0 to 1 instead of 0 to 255, and eight entries whose alpha says how strong the picture is (for the shaders)
 void set_colours(ParticleColours*, uint32_t count, const uint8_t (*colours)[4], const float* sizes, uint32_t fractions); // count 0: white
 void set_up_fading(EmitterKind*);                        // what follows from the settings for the life of a particle
