@@ -53,7 +53,6 @@ uint32_t kind_is_fresh(const EmitterKind*);
 uint32_t name_of_kind(const EmitterKind*);
 void set_name_of_kind(EmitterKind*, uint32_t);
 float time_of_kind(const EmitterKind*);
-void set_kind_number(EmitterKind*, uint32_t, uint32_t);
 void set_emitter_values(Emitter*, Buffer*);
 void set_emitter_material(Emitter*, void*);
 void set_emitter_kind(Emitter*, EmitterKind*);

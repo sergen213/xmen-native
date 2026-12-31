@@ -14,7 +14,8 @@ struct EmitterSettings {                                 // as in the file (ZPED
     uint32_t start_kind;                                 // +58: 0 to 3
     uint32_t unknown_5c[8];
     float births;                                        // in a second
-    uint32_t unknown_80, most;
+    float births_vary;                                   // +80
+    uint32_t most;
     float speed;
     uint32_t unknown_8c;
     float slows;                                         // the speed, in a second; negative: down
@@ -110,6 +111,7 @@ struct EmitterKind {
 static_assert(sizeof(EmitterKind) == 0x410 && offsetof(EmitterKind, plane_count) == 0x130 && offsetof(EmitterKind, first) == 0x154 && offsetof(EmitterKind, values) == 0x1a0 && offsetof(EmitterKind, settings) == 0x1b8);
 static_assert(offsetof(EmitterKind, colours) == 0x350 && offsetof(EmitterKind, corners) == 0x400 && offsetof(EmitterKind, fade_in) == 0x3c);
 
+void set_kind_number(EmitterKind*, uint32_t which, uint32_t value); // one of its settings, by number
 void show_kind(EmitterKind*, uint32_t visible);
 int start_emitters();                                    // always 1, like the next two
 int end_emitters();

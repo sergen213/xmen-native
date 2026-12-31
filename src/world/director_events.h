@@ -74,6 +74,52 @@ struct EmitRateEvent : SceneEvent {                        // SetEmitterRate: pa
     static void fire(EmitRateEvent*, zge::Director*);
     static int set_rate_of_emitters(zge::SceneObject*, const float* rate); // of the object and its children; always 1
 };
+// The next four and the colour below set one value of the kind of the emitters that the object is or carries; no mission does it.
+struct EmitRateVarEvent : SceneEvent {                     // SetEmitterRateVar, of the object and its children
+    static constexpr addr kPool = 0x4ab0bbc, kTable = 0x7fc2ac;
+    float variation;
+
+    static EmitRateVarEvent* read(addr track, zge::XmlDocument*);
+    static void fire(EmitRateVarEvent*, zge::Director*);
+    static int set_variation_of_emitters(zge::SceneObject*, const float* variation); // always 1
+};
+struct EmitSpeedEvent : SceneEvent {                       // SetEmitterInitialSpeed, of the object itself
+    static constexpr addr kPool = 0x4ab0c28, kTable = 0x7fc2ec;
+    float speed;
+
+    static EmitSpeedEvent* read(addr track, zge::XmlDocument*);
+    static void fire(EmitSpeedEvent*, zge::Director*);
+};
+struct EmitSizeEvent : SceneEvent {                        // SetEmitterInitialSize
+    static constexpr addr kPool = 0x4ab0c04, kTable = 0x7fc304;
+    float size;
+
+    static EmitSizeEvent* read(addr track, zge::XmlDocument*);
+    static void fire(EmitSizeEvent*, zge::Director*);
+};
+struct EmitEndSizeEvent : SceneEvent {                     // SetEmitterEndSize
+    static constexpr addr kPool = 0x4ab0be0, kTable = 0x7fc31c;
+    float size;
+
+    static EmitEndSizeEvent* read(addr track, zge::XmlDocument*);
+    static void fire(EmitEndSizeEvent*, zge::Director*);
+};
+struct EmitColorEvent : SceneEvent {                       // SetEmitterColor: one of the colours over the life of a particle
+    static constexpr addr kPool = 0x4ab0b50, kTable = 0x7fc2c4, kIndex = 0x4aaf694; // kIndex: for the visitor
+    uint8_t color[4];
+    uint32_t index;
+
+    static EmitColorEvent* read(addr track, zge::XmlDocument*);
+    static void fire(EmitColorEvent*, zge::Director*);
+    static int set_color_of_emitters(zge::SceneObject*, const uint32_t* color); // of the object and its children; always 1
+};
+struct GammaEvent : SceneEvent {                           // SetGamma: of the whole picture, at once
+    static constexpr addr kPool = 0x4ab0e44, kTable = 0x7fc1e0;
+    float brightness, contrast, gamma;
+
+    static GammaEvent* read(addr track, zge::XmlDocument*);
+    static void fire(GammaEvent*, zge::Director*);
+};
 struct CollisionEvent : SceneEvent {                       // SetCollision
     static constexpr addr kPool = 0x4ab0ae4, kTable = 0x7fc32c;
     uint32_t collides;
@@ -223,6 +269,7 @@ void* construct_nothing(void* object);                     // a constructor with
 static_assert(sizeof(LoopEvent) == 0x28 && sizeof(MaterialVisibilityEvent) == 0x2c && sizeof(SwapTextureEvent) == 0x30 && sizeof(RenderLayerEvent) == 0x28);
 static_assert(sizeof(BillboardModeEvent) == 0x28 && sizeof(PriorityEvent) == 0x28 && sizeof(DeleteObjectEvent) == 0x2c && sizeof(EmitRateEvent) == 0x28);
 static_assert(sizeof(CollisionEvent) == 0x28 && sizeof(PlayAnimEvent) == 0x2c && sizeof(StopAnimEvent) == 0x28 && sizeof(StopDirectorEvent) == 0x2c);
+static_assert(sizeof(EmitRateVarEvent) == 0x28 && sizeof(EmitColorEvent) == 0x2c && sizeof(GammaEvent) == 0x30);
 static_assert(sizeof(FrameChangeEvent) == 0x28 && sizeof(AlphaBlendProcedure) == 0x28 && sizeof(AlphaBlendEvent) == 0x34 && sizeof(ImpulseEvent) == 0x50);
 static_assert(sizeof(AttachObjectEvent) == 0x60 && sizeof(MoveObjectEvent) == 0x60 && sizeof(FogProcedure) == 0x60 && sizeof(FogEvent) == 0x40);
 static_assert(sizeof(ShadowEvent) == 0x2c && sizeof(CallDirectorEvent) == 0x30 && sizeof(AnimPositionEvent) == 0x2c && sizeof(VisibilityBoxEvent) == 0x30);
