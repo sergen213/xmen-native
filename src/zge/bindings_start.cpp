@@ -1,5 +1,6 @@
 // The functions that run before WinMain and after it: constructors and destructors of global objects. What each of them does is one row
 // of a table. The rows were taken from the program with a script; addresses are those of the original.
+#include "zge/shader_store.h"
 #include "zge/bindings.h"
 #include "zge/memory.h"
 #include "zge/original.h"
@@ -4386,7 +4387,7 @@ void do_pool(const PoolRow* row) {
 }
 void do_pool_end(const EndRow* row) { ptr<ClassPool>(row->object)->leave_list(); }
 void do_hash(const HashRow* row) { ref<uint32_t>(row->variable) = name_hash(0, ptr<const char>(row->text ? row->text : ref<addr>(row->text_variable))); }
-void do_shader(const ShaderRow* row) { original::create_shader_part(ptr<const char>(row->source), ptr<const char>(row->name), ptr(row->object)); }
+void do_shader(const ShaderRow* row) { make_piece(ptr<const char>(row->source), ptr<const char>(row->name), ptr<ShaderPiece>(row->object)); }
 void do_stages(const StagesRow* row) {
     for (uint32_t i = 0; i < 3; ++i) {
         if (!ref<addr>(row->textures + i * 4)) continue;

@@ -29,6 +29,7 @@ constexpr uint32_t kNoEffect = ~0u;
 int start_scene_effects();                              // 0 if they run already
 int end_scene_effects();                                // 0 if they do not run
 uint32_t register_effect(const char* name, const EffectKind*); // its hash; 0 if there is one with this name
+void register_effect_kind(const char* name, bool updated, bool drawn, const addr (&)[5]); // create, update, draw, remove, change
 uint32_t create_effect(uint32_t name, uint32_t argument); // the address, 0 for kinds without a handle, or kNoEffect
 void change_effect(uint32_t effect, uint32_t argument);
 void remove_effect(uint32_t effect);

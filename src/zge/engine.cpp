@@ -8,6 +8,7 @@
 #include "zge/frame.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/shape_file.h"
 #include "zge/renderer.h"
 #include "zge/scene.h"
 #include "zge/text.h"
@@ -56,7 +57,7 @@ int start_engine(uint32_t argument_count, const Ptr<const char>* arguments) {
     }
     if (!original::start_menus() || !start_scene()) return 0;
     ref<uint32_t>(original::kLevelsReady) = 1;
-    if (!original::start_levels() || !start_libraries(ptr<char>(ref<addr>(original::kSceneFile)))) return 0;
+    if (!start_shape_readers() || !start_libraries(ptr<char>(ref<addr>(original::kSceneFile)))) return 0;
     ref<addr>(original::kUpdateGame) = original::kGameUpdate;
     return 1;
 }

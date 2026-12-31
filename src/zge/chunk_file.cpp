@@ -1,4 +1,5 @@
 #include "zge/chunk_file.h"
+#include "formats/lzo.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
@@ -237,6 +238,15 @@ int read_inner(ChunkReader* r, void* context) {
     r->read_all(data);
     return read_from_memory(r, data, bytes, context);
 }
+// LZO1X. Neither this nor the original knows how much room there is: the callers make it large enough for what was packed.
+int unpack(void* to, uint32_t* bytes, const void* from, uint32_t packed) {
+    *bytes = 0;
+    if (!packed) return 0;
+    const auto done = formats::lzo_unpack({static_cast<const uint8_t*>(from), packed}, {static_cast<uint8_t*>(to), size_t(INT32_MAX)});
+    if (!done) return -1;
+    *bytes = uint32_t(*done);
+    return 0;
+}
 int read_packed(ChunkReader* r, void* context) {
     const uint32_t bytes = r->level->child_bytes;
     if (!bytes) return 1;
@@ -245,7 +255,7 @@ int read_packed(ChunkReader* r, void* context) {
     const port::Temporary<uint32_t> unpacked;
     *unpacked = packed[0];
     void* const data = work_memory(*unpacked);
-    original::unpack(data, &*unpacked, packed + 1, bytes - 4);
+    unpack(data, &*unpacked, packed + 1, bytes - 4);
     engine_heap().release(packed);
     return read_from_memory(r, data, *unpacked, context);
 }
@@ -299,7 +309,7 @@ int read_selected(Pack* p, void* to, addr done) {
     void* const data = work_memory(bytes);
     read(p->file.get(), data, bytes, done);
     const port::Temporary<uint32_t> unpacked;
-    original::unpack(to, &*unpacked, data, packed);
+    unpack(to, &*unpacked, data, packed);
     engine_heap().release(data);
     return 1;
 }

@@ -339,7 +339,6 @@ inline float ragdoll_most_impulse() { return guest::ref<float>(0x8cc4e4); }
 inline bool ragdoll_keeps_velocity() { return guest::ref<uint8_t>(0x8cc3f4) != 0; }
 // the capsule that walks
 inline constexpr auto construct_entity_phantom = method<addr(addr memory, AIEntity*, addr shape, const void* transform, uint32_t filter)>(0x46be40);
-inline constexpr auto construct_proxy_info = method<void(void*)>(0x4fcb00);
 inline constexpr auto construct_ground_state = method<addr(addr)>(0x52b570);
 inline constexpr auto construct_air_state = method<addr(addr)>(0x52b3b0);
 inline float gravity_of_enemies() { return guest::ref<float>(0x8cc310); } // setting Debug.AI.Default.Gravity

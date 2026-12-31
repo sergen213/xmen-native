@@ -1,5 +1,6 @@
 #include "zge/textures.h"
 #include "zge/emitter.h"
+#include "zge/particle.h"
 #include "zge/chunk_file.h"
 #include "zge/graphic_object.h"
 #include "zge/frame.h"
@@ -26,7 +27,6 @@ constexpr addr kSizes = 0x49cf048, kSpare = 0x49cf05c, kParticleBytes = 0x49cf04
 constexpr addr kUpdateList = 0x49c5674, kDrawList = 0x49c55f4, kView = 0x4bdf408, kUnitMatrix = 0x85cee0, kSource = 0x7fa9e0;
 constexpr uint32_t kParticle = 0x34, kSizeCount = 4, kSizeStep = 0x400, kFixed = 0xffffffff, kMostParticles = 1001;
 constexpr float kLeastLife = 0.05f, kStepsPerSecond = 60;
-enum Type : uint32_t { Billboard, Poly, Spark, OfGeometry, OfEmitters = 6, FixedBillboard = 7, FixedGeometry = 8 };
 enum EmitterFlag : uint8_t { Shown = 1, Placed = 2, Timed = 4, Drawn = 8 }; // Emitter::flags
 struct Force { uint32_t name, kind; uint32_t unknown_08[2]; Vector a; Vector unknown_20[4]; Vector b; }; // WSMO
 static_assert(sizeof(Force) == 0x70);
@@ -249,7 +249,7 @@ uint32_t release_kind(EmitterKind* k) {
 }
 void delete_kind(EmitterKind* k) {
     while (k->alive && k->oldest) Callback<void(EmitterKind*, addr)>{k->end_particle}.at_depth(20, k, k->oldest);
-    port::OriginalAt<void(EmitterKind*), port::At::None, port::At::Esi>{0x4bc030}(k);
+    free_corners(k);
     if (k->particles) release_particles(ptr(k->particles), k->element_words * kParticle);
     release_calls(k);
     if (k->values) release(k->values.get());

@@ -1,7 +1,9 @@
 #include "zge/shape_file.h"
 #include "zge/chunk_file.h"
 #include "zge/memory.h"
+#include "zge/rotations.h"
 #include <algorithm>
+#include <xmmintrin.h>
 
 namespace xmn::zge {
 using guest::ptr;
@@ -500,5 +502,29 @@ int read_ragdoll_joint(ChunkReader* r, Reading* c) {
     set_cone(limits, f->cone[0] * kRadians, f->cone[1] * kRadians);
     set_joint_friction(limits, f->friction);
     return finish_joint(c, f->joint, limits);
+}
+// A ragdoll's joint swings within a cone. The frame it is measured from is turned so that the cone lies in its middle.
+void set_cone(void* joint, float lowest, float highest) {
+    auto* const bytes = static_cast<uint8_t*>(joint);
+    const AlignedTemporary<Quaternion> turn;
+    rotations::turn_around(turn.get(), reinterpret_cast<const Vector*>(bytes + 0x50), 0.0f - (lowest + highest) * 0.5f);
+    const __m128 old = _mm_load_ps(reinterpret_cast<const float*>(bytes + 0x60));
+    const float w = turn->w;
+    const __m128 q = _mm_setr_ps(turn->x, turn->y, turn->z, 0);
+    const __m128 along = _mm_mul_ps(q, old);
+    const float dot = _mm_cvtss_f32(_mm_shuffle_ps(along, along, 0xaa)) + (_mm_cvtss_f32(_mm_shuffle_ps(along, along, 0x55)) + _mm_cvtss_f32(along));
+    const __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(q, q, 0xc9), _mm_shuffle_ps(old, old, 0xd2)),
+                                    _mm_mul_ps(_mm_shuffle_ps(q, q, 0xd2), _mm_shuffle_ps(old, old, 0xc9)));
+    __m128 turned = _mm_mul_ps(_mm_set1_ps(w * w * 2.0f - 1.0f), old);
+    turned = _mm_add_ps(turned, _mm_mul_ps(_mm_set1_ps(dot * 2.0f), q));
+    turned = _mm_add_ps(turned, _mm_mul_ps(_mm_set1_ps(w * 2.0f), cross));
+    _mm_store_ps(reinterpret_cast<float*>(bytes + 0x60), turned);
+    *reinterpret_cast<float*>(bytes + 0x70) = (highest - lowest) * 0.5f;
+}
+int start_shape_readers() {
+    struct Reader { char tag[5]; addr read; };
+    constexpr Reader kReaders[] = {{"HRBM", 0x4be990}, {"HRBD", 0x4607c0}, {"HR1D", 0x4607d0}, {"HBOS", 0x4bed00}, {"HSPS", 0x4bee10}, {"HCAS", 0x4beef0}, {"HCYS", 0x4bf030}, {"HCOS", 0x4bf170}, {"HCLS", 0x4bf460}, {"HC1S", 0x4bf560}, {"HCFS", 0x4bf620}, {"HC2S", 0x4bf720}, {"HLIS", 0x4bf820}, {"HTMS", 0x4bf970}, {"HT1S", 0x4bf9a0}, {"HT2S", 0x4bf9d0}, {"HMOS", 0x4bfbd0}, {"HMCS", 0x4bfcd0}, {"HRDM", 0x4beb10}, {"HR1M", 0x4beca0}, {"HHNC", 0x4bff50}, {"HRAC", 0x4c01f0}, {"HMTD", 0x450420}};
+    for (const Reader& r : kReaders) add_chunk_handler(uint32_t(r.tag[0]) | uint32_t(r.tag[1]) << 8 | uint32_t(r.tag[2]) << 16 | uint32_t(r.tag[3]) << 24, r.read);
+    return 1;
 }
 } // namespace xmn::zge

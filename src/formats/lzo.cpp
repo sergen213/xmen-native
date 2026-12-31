@@ -3,7 +3,9 @@
 #include <algorithm>
 
 namespace xmn::formats {
-Result<std::size_t> lzo_decompress(Bytes input, std::span<std::uint8_t> output) {
+namespace {
+struct Unpacked { std::size_t used, made; };
+Result<Unpacked> unpack(Bytes input, std::span<std::uint8_t> output) {
     std::size_t in = 0, out = 0;
     // Literals that followed the last match: 0 to 3, or 4 after a long run. It selects the meaning of the codes below 16.
     std::size_t state = 0;
@@ -70,8 +72,7 @@ Result<std::size_t> lzo_decompress(Bytes input, std::span<std::uint8_t> output) 
             } else {
                 distance = ((code & 8) << 11) + (word >> 2);
                 if (distance == 0) {
-                    if (out != output.size()) return fail("LZO: {} bytes instead of {}", out, output.size());
-                    return in;
+                    return Unpacked{in, out};
                 }
                 distance += 16384;
             }
@@ -82,6 +83,21 @@ Result<std::size_t> lzo_decompress(Bytes input, std::span<std::uint8_t> output) 
         if (!literals(trailing)) return fail("LZO: literals leave the buffer at input byte {}", in);
         state = trailing;
     }
+}
+
+} // namespace
+
+Result<std::size_t> lzo_decompress(Bytes input, std::span<std::uint8_t> output) {
+    const auto done = unpack(input, output);
+    if (!done) return std::unexpected(done.error());
+    if (done->made != output.size()) return fail("LZO: {} bytes instead of {}", done->made, output.size());
+    return done->used;
+}
+
+Result<std::size_t> lzo_unpack(Bytes input, std::span<std::uint8_t> room) {
+    const auto done = unpack(input, room);
+    if (!done) return std::unexpected(done.error());
+    return done->made;
 }
 
 Result<std::vector<std::uint8_t>> lzo_decompress(Bytes input, std::size_t output_size) {

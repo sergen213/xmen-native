@@ -346,7 +346,7 @@ int close_picture_set(PictureSet* set) {
     forget_scene_points();
     forget_paths();
     release_loaded(0);
-    original::forget_clumps();
+    forget_clumps();
     original::forget_level_grid(ref<uint32_t>(original::kLevelGrid));
     for (uint32_t i = 0; i < 40; ++i) {                  // the names of the files
         addr& names = ref<addr>(original::kLoadedNames + i * 4);

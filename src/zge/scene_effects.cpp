@@ -1,4 +1,5 @@
 #include "zge/scene_effects.h"
+#include "zge/screen_filters.h"
 #include "zge/frame.h"
 #include "zge/memory.h"
 #include "zge/original.h"
@@ -18,7 +19,8 @@ RunningEffect* find_running(uint32_t effect) {
     for (Link* l = running()->used.first.get(); l; l = l->next.get()) if (guest::to_guest(effect_of(l)) == effect) return effect_of(l);
     return nullptr;
 }
-void register_effect(const char* name, bool updated, bool drawn, const addr (&f)[5]) {
+} // namespace
+void register_effect_kind(const char* name, bool updated, bool drawn, const addr (&f)[5]) {
     const port::Temporary<EffectKind> k;
     std::memset(static_cast<void*>(&*k), 0, sizeof *k);
     k->one = 1;
@@ -31,10 +33,9 @@ void register_effect(const char* name, bool updated, bool drawn, const addr (&f)
     k->change = {f[4]};
     zge::register_effect(name, &*k);
 }
-} // namespace
-void start_lens_flares() { register_effect("LensFlare", false, true, original::kLensFlare); }
-void start_sun_glare() { register_effect("SunGlare", false, true, original::kSunGlare); }
-void start_sea() { register_effect("Ocean", true, false, original::kSea); }
+void start_lens_flares() { register_effect_kind("LensFlare", false, true, original::kLensFlare); }
+void start_sun_glare() { register_effect_kind("SunGlare", false, true, original::kSunGlare); }
+void start_sea() { register_effect_kind("Ocean", true, false, original::kSea); }
 
 int start_scene_effects() {
     if (ref<uint32_t>(original::kEffectsOn) == 1) return 0;
@@ -44,7 +45,7 @@ int start_scene_effects() {
     const char* const file = ptr<char>(original::kEffectSource);
     ref<Ptr<FrameCall>>(original::kEffectCalls) = ptr_to(add_to(frame_list(FrameList::Scene), 24, original::kUpdateEffects, nullptr, file, 226));
     ref<Ptr<FrameCall>>(original::kEffectCalls + 4) = ptr_to(add_to(frame_list(FrameList::Effects), 63, original::kDrawEffects, nullptr, file, 227));
-    original::start_screen_effects();
+    start_screen_effects();
     start_lens_flares();
     start_sun_glare();
     start_sea();

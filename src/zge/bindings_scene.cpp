@@ -1,4 +1,5 @@
 // Drawing the objects of a scene.
+#include "zge/screen_filters.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/bloom.h"
@@ -77,6 +78,25 @@ constexpr port::Binding kPicture[] = {
     function<&draw_saturation>(0x4736c0, "zge::draw_saturation"),
     function<&draw_saturation_once>(0x473700, "zge::draw_saturation_once"),
     method<&reset_saturation>(0x4742c0, "zge::reset_saturation"),
+    function<&start_screen_effects>(0x4b1be0, "zge::start_screen_effects"),
+    function<&start_first_lens_flare>(0x4be930, "zge::start_first_lens_flare"),
+    function<&create_bloom>(0x4b1170, "zge::change_bloom"),
+    registers<&set_motion_blur, At::None, At::Eax, At::Ebx, At::Edx, At::Xmm0, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>(0x4b1180, "zge::set_motion_blur"),
+    function<&create_motion_blur>(0x4b1290, "zge::create_motion_blur"),
+    function<&change_motion_blur>(0x4b1350, "zge::change_motion_blur"),
+    function<&remove_motion_blur>(0x4b14b0, "zge::remove_motion_blur"),
+    function<&create_depth_of_field>(0x4b1560, "zge::create_depth_of_field"),
+    function<&change_depth_of_field>(0x4b1650, "zge::change_depth_of_field"),
+    function<&remove_depth_of_field>(0x4b1790, "zge::remove_depth_of_field"),
+    function<&create_saturation>(0x4b17e0, "zge::create_saturation"),
+    function<&change_saturation>(0x4b18c0, "zge::change_saturation"),
+    function<&remove_saturation>(0x4b1990, "zge::remove_saturation"),
+    function<&change_filter>(0x4b19a0, "zge::change_filter"),
+    function<&create_filter>(0x4b19f0, "zge::create_filter"),
+    function<&remove_filter>(0x4b1a50, "zge::remove_filter"),
+    function<&create_heat_haze>(0x4b1a60, "zge::create_heat_haze"),
+    function<&change_heat_haze>(0x4b1b00, "zge::change_heat_haze"),
+    function<&remove_heat_haze>(0x4b1bb0, "zge::remove_heat_haze"),
     registers<&set_saturation_in, At::Eax, At::Eax, At::Edx>(0x474340, "zge::set_saturation"),
     function<&set_bloom_strength>(0x4743c0, "zge::set_bloom_strength"),
     function<&set_bloom_extreme>(0x4743d0, "zge::set_bloom_extreme"),

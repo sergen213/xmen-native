@@ -41,6 +41,7 @@ int release_shaders(ShaderState*);                       // always 1
 int create_simple_shaders(ShaderState*);                 // 0 if one fails
 void create_vertex_formats();
 void register_piece(ShaderPiece*);                       // by its name
+void make_piece(const char* text, const char* name, ShaderPiece*); // with its name behind it, and registers it
 
 // ---- writing a vertex shader: the text begins empty, then come the pieces ----
 void start_shader(ShaderKey);

@@ -146,6 +146,8 @@ constexpr port::Binding kCameras[] = {
     function<&end_clumps>(0x4b6e60, "zge::end_clumps"),
     function<&read_zgdf_chunk>(0x4b65b0, "zge::read_zgdf_chunk"),
     function<&read_zgdh_chunk>(0x4b65d0, "zge::read_zgdh_chunk"),
+    function<&forget_clumps>(0x4b6ec0, "zge::forget_clumps"),
+    function<&update_clumps>(0x4b77a0, "zge::update_clumps"),
     registers<&clip_to_volume, At::Eax, At::Eax, At::Ecx, At::Stack>(0x45b9a0, "zge::clip_to_volume"),
     function<&create_blur_vertex_shader>(0x4a8a60, "zge::create_blur_vertex_shader"),
     function<&forget_sections_of_world_cameras>(0x45cd90, "zge::forget_sections_of_world_cameras"),

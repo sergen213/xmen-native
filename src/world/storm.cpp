@@ -1,3 +1,4 @@
+#include "movement/proxy.h"
 #include "zge/animation_player.h"
 #include "zge/scene.h"
 #include "world/figures.h"
@@ -297,7 +298,7 @@ void Storm::create_body(Storm* s) {
     old::remove_user(shape);
     old::add_phantom(world, s->phantom);
     Local<old::ProxyInfo> info;
-    old::construct_proxy_info(&*info);
+    movement::set_defaults(reinterpret_cast<movement::ProxyInfo*>(&*info));
     info->position = {here.x, here.y, here.z, 0};
     info->phantom = s->phantom;
     info->unknown_50 = std::bit_cast<uint32_t>(0.5f);

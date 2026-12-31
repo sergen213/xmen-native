@@ -29,4 +29,31 @@ void draw_by_kind(Emitter*, DepthTable* from_behind);
 void draw_as_meshes(Emitter*);
 void draw_as_lines(Emitter*);
 void draw_as_squares(Emitter*);
+
+// ---- the corners of the pictures for the vertex shaders, see particle_vertices.cpp ----
+struct FlipState {                                       // what the choice of a picture looks at
+    uint8_t period, unknown_01[3];                       // of the pictures that go forth and back
+    float age, pictures, part;                           // part: of its life
+    addr particle;
+};
+struct FlipBook {
+    addr choose;                                         // the function of the original that picks the picture
+    addr look;                                           // Material::look
+    FlipState state;
+    uint32_t columns;
+    float width, height;                                 // of one picture, in parts of the texture
+};
+static_assert(sizeof(FlipBook) == 0x28 && offsetof(FlipBook, state) == 8 && offsetof(FlipState, particle) == 0x10);
+uint8_t picture_by_life(const uint32_t* look, const FlipState*);
+uint8_t picture_in_loop(const uint32_t* look, const FlipState*);
+uint8_t picture_forth_and_back(const uint32_t* look, const FlipState*);
+uint8_t picture_in_own_loop(const uint32_t* look, const FlipState*);
+void start_flipbook(FlipBook*, const uint32_t* look);
+void next_picture(FlipBook*, const Particle*, float age, float part, float* left, float* right, float* top, float* bottom);
+void make_corners(EmitterKind*);
+void make_corners_of_still(EmitterKind*);
+void make_corners_of_changing(EmitterKind*);
+void make_turned_corners_of_still(EmitterKind*);
+void make_turned_corners_of_changing(EmitterKind*);
+void free_corners(EmitterKind*);
 } // namespace xmn::zge

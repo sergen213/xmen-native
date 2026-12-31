@@ -61,8 +61,8 @@ struct Material {
     float scale_u[2], scale_v[2];
     Ptr<MaterialKinds> kinds;                            // +50
     uint32_t order;                                      // the upper 8 bits: the type in the file
-    uint8_t alpha, unknown_59, pictures, columns;         // pictures: of a particle, side by side in the texture
-    float unknown_5c;
+    uint8_t alpha, picture_change, pictures, columns;     // pictures: of a particle, side by side in the texture
+    float picture_rate;                                   // of a particle: pictures in a second; the fading kind keeps another number here
     float near, far;                                     // +60: where it fades
     float shine;
     float unknown_6c, unknown_70;

@@ -658,6 +658,7 @@ constexpr port::Binding kHeroBody[] = {
     method<&play_scene_of_message>(0x5cd1c0, "heroes::play_scene_of_message"),
     method<&make_attack_state>(0x5e12b0, "heroes::make_attack_state"),
     function<&is_solid>(0x5cd620, "heroes::is_solid"),
+    method<&velocity_at>(0x4cd6d0, "heroes::velocity_at"),
     method<&overlap_of>(0x5cd920, "heroes::overlap_of"),
     method<&constraints_of<&choose_constraints>>(0x5ce940, "heroes::choose_constraints"),
     method<&constraints_of<&choose_constraints_of_nightcrawler>>(0x5d8270, "heroes::choose_constraints_of_nightcrawler"),

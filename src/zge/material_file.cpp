@@ -111,8 +111,8 @@ int read_pictures(const MaterialRecord* r, Material* m) {
 int read_particle(const MaterialRecord* r, Material* m) {
     constexpr uint8_t kParticle = 0x40;
     const auto& p = r->rest<ParticlePart>();
-    m->unknown_59 = p.unknown_00;
-    m->unknown_5c = p.unknown_04;
+    m->picture_change = p.unknown_00;
+    m->picture_rate = p.unknown_04;
     m->columns = p.columns;
     m->pictures = uint8_t(p.columns * p.rows);
     if (!m->pictures) m->pictures = 1;
@@ -219,8 +219,8 @@ void read_material(Material* m, const uint8_t* file) {
         case 5: {
             const auto& p = *reinterpret_cast<const FadingRecord*>(r);
             m->far = p.far;
-            m->unknown_5c = p.unknown_08;
-            m->unknown_59 = p.unknown_00;
+            m->picture_rate = p.unknown_08;
+            m->picture_change = p.unknown_00;
             break;
         }
         case 11: read_particle(r, m); break;
@@ -237,7 +237,7 @@ void read_material(Material* m, const uint8_t* file) {
         case 27: read_waves(r, m); break;
         case 28: read_second_layer(r, m); break;
         case 30: set_alpha(m->layers[0], r->rest<IcedPart>().first_alpha); break;
-        case 33: m->unknown_59 = r->rest<ParticlePart>().unknown_00; break;
+        case 33: m->picture_change = r->rest<ParticlePart>().unknown_00; break;
         case 34: set_alpha(m->layers[0], uint8_t(std::bit_cast<uint32_t>(r->rest<MovingPart>().scale_u))); break;
         default: if (!original::read_material_step(*step, data, m)) type = 0; // no mission has these; type 0: unknown
         }

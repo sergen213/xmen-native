@@ -1,3 +1,4 @@
+#include "movement/proxy.h"
 #include "world/anim_object.h"
 #include "world/sound_slot.h"
 #include "zge/animation_player.h"
@@ -9,6 +10,7 @@
 #include "zge/libraries.h"
 #include "heroes/tracers.h"
 #include "heroes/hero_body.h"
+#include <xmmintrin.h>
 #include "port/frame.h"
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
@@ -116,7 +118,7 @@ void touch(Hero* h, const ContactPoint* contact) {
     Vector velocity = place_of(m.velocity);
     if (contact->other->kind == Collidable::Body && contact->other->owner()) {
         const StackObject<Vector> its;
-        original::velocity_at(guest::ptr<uint8_t>(contact->other->owner()), contact, its.get());
+        velocity_at(guest::ptr<uint8_t>(contact->other->owner()), contact, its.get());
         velocity = velocity - *its;
     }
     if (!(dot(contact->normal, velocity) <= 0)) return;
@@ -133,6 +135,14 @@ void push(Hero* h, const PushInput* input, PushOutput* output) {
     x87 part = mass / (mass + mass_of(h));
     if (part > kOne) part = kOne;
     output->impulse = output->impulse * float((kOne - part) * input->impulse);
+}
+void velocity_at(uint8_t* body, const ContactPoint* at, Vector* to) {
+    const uint8_t* const motion = guest::ref<guest::Ptr<uint8_t>>(guest::to_guest(body) + 0x50).get();
+    const auto row = [motion](uint32_t offset) { return _mm_loadu_ps(reinterpret_cast<const float*>(motion + offset)); };
+    const __m128 from = _mm_sub_ps(_mm_loadu_ps(&at->place.x), row(0x60)), turning = row(0xe0);
+    const __m128 round = _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(turning, turning, 0xc9), _mm_shuffle_ps(from, from, 0xd2)),
+                                    _mm_mul_ps(_mm_shuffle_ps(turning, turning, 0xd2), _mm_shuffle_ps(from, from, 0xc9)));
+    _mm_storeu_ps(&to->x, _mm_add_ps(round, row(0xd0)));
 }
 uint32_t is_solid(Collidable* c) {
     if (c->kind != Collidable::Phantom) return 0;
@@ -158,7 +168,7 @@ uint32_t make_capsule(Hero* h) {
     const Vector* const at = h->position();
     const Vector place = at ? place_of(*at) : Vector{};
     frame.next_call(0);
-    original::make_capsule_settings(settings);
+    movement::set_defaults(reinterpret_cast<movement::ProxyInfo*>(settings));
     settings->place = place + *offset;
     settings->velocity = {};
     settings->up = place_of(up());

@@ -17,6 +17,8 @@ void touch(Hero*, const ContactPoint*);
 void push(Hero*, const PushInput*, PushOutput*);
 void meet(Overlap*);
 uint32_t is_solid(Collidable*);
+// The speed of the point of a rigid body at which a capsule touches it: its own, and what its turning adds.
+void velocity_at(uint8_t* body, const ContactPoint*, Vector* to);
 
 uint32_t make_capsule(Hero*);
 void end_capsule(Hero*);

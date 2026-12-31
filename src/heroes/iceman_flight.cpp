@@ -1,4 +1,5 @@
 // Iceman: what happens in every step, the pictures of ice, and the pose in which he flies.
+#include "movement/proxy.h"
 #include "zge/library_math.h"
 #include "zge/math.h"
 #include "world/sound_slot.h"
@@ -302,7 +303,7 @@ void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     blow_state.get()[4] = 0;
     if (GameCamera* const view = player->view.get()) view->jump();
     const StackObject<CapsuleSettings> settings;
-    original::make_capsule_settings(settings.get());
+    movement::set_defaults(reinterpret_cast<movement::ProxyInfo*>(settings.get()));
     if (body) {
         original::read_capsule_settings(body.get(), settings.get());
         original::set_capsule_settings(body.get(), settings.get());

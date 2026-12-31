@@ -257,10 +257,8 @@ inline constexpr auto read_material = plain<uint32_t(uint32_t, uint32_t, uint32_
 inline constexpr auto make_hero_phantom = method<PhysicsObject*(PhysicsObject*, Hero*, PhysicsObject*, const Matrix*, uint32_t)>(0x46be40);
 inline constexpr auto make_ray_hits = method<void(void*)>(0x52c180);
 inline constexpr auto ignore_body = method<void(void*, addr)>(0x4cd1d0);
-inline constexpr auto make_capsule_settings = method<void(CapsuleSettings*)>(0x4fcb00);
 inline constexpr auto make_capsule = method<Capsule*(void*, const CapsuleSettings*, Hero*)>(0x4cd0a0);
 inline constexpr auto look_below = method<void(Capsule*, const Vector*, Support*)>(0x4ccc30);
-inline constexpr auto velocity_at = method<void(uint8_t*, const ContactPoint*, Vector*)>(0x4cd6d0);
 inline constexpr auto side_of_contact = plain<uint32_t(const ContactPoint*)>(0x4cc700);
 inline Physics* physics() { return static_cast<Physics*>(zge::physics_world()); } // 0 without a level
 // What stands behind the things the physics names, as addresses; 0: nothing.
