@@ -40,7 +40,7 @@ WolverineCommands* WolverineCommands::construct_for(Player* p) {
     attack = {};
     set_only_9dc = falls_next = falls_other_way = 0;
     until_claws = 0;
-    std::memset(set_only_a20, 0, sizeof set_only_a20);
+    std::memset(static_cast<void*>(&thrown_from), 0, 0x40);      // with what follows
     for (uint32_t i = 0; i < std::size(upgrades); ++i) upgrades[i] = guest::ref<int32_t>(find_statistic(kUpgradeNames[i]));
     heartbeat = {};
     healing = set_only_a94 = cleared_after_run_8d0 = 0;
@@ -251,6 +251,14 @@ uint32_t WolverineCommands::button_of(uint32_t mask) {
     case 0x2000: return 7;
     default: return 0;
     }
+}
+uint32_t trigger_of(WolverineCommands*, uint32_t mask) {
+    constexpr struct { uint32_t mask, number; } kTriggerNumbers[] = {{1, 6}, {2, 7}, {4, 4}, {8, 5}, {0x10, 8}, {0x20, 9}, {0x40, 0xa},
+        {0x80, 0xb}, {0x100, 0xe}, {0x200, 0xf}, {0x400, 0x10}, {0x800, 0x11}, {0x1000, 0x12}, {0x2000, 0x13}, {0x4000, 0x14},
+        {0x8000, 0x15}, {0x10000, 0xc}, {0x20000, 0xd}};
+    for (const auto& t : kTriggerNumbers)
+        if (t.mask == mask) return t.number;
+    return 0x16;
 }
 void WolverineCommands::update_buttons(float seconds) {
     constexpr Tuning<uint8_t> has_trigger{0x8c5620};

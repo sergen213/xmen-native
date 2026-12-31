@@ -34,6 +34,20 @@ RunningBlow& blow_of(Hero* h) { return at<RunningBlow>(h, 0x4e0); }
 }
 
 // ---- blows ---------------------------------------------------------------------------------------------------------------------------------
+// Full speed until the first time, then down to the slow one, slow for a while, and back up.
+zge::x87 slowed_time(float seconds) {
+    constexpr Tuning<float> from{0x8c629c}, goes_down{0x8c62b4}, stays{0x8c62cc}, comes_back{0x8c62e4}, slow{0x8c62fc};
+    static const float kWhole = 1, kNone = 9.99999975e-06f;
+    const float start = from;
+    if (!(seconds > start)) return kWhole;
+    const float down = goes_down, held = stays, up = comes_back;
+    if (!(zge::float_absolute(down) < x87(kNone)) && x87(down) + start > x87(seconds))
+        return (x87(kWhole) - (x87(seconds) - start) / down) * (x87(kWhole) - x87(float(slow))) + x87(float(slow));
+    if (x87(held) + down + start > x87(seconds)) return float(slow);
+    if (!(zge::float_absolute(up) < x87(kNone)) && x87(up) + held + down + start > x87(seconds))
+        return (x87(seconds) - start - down - held) / up * (x87(kWhole) - x87(float(slow))) + x87(float(slow));
+    return kWhole;
+}
 uint32_t WolverineCommands::strike(float seconds) {
     constexpr uint32_t kJumps = 5, kBlocks = 1;
     const bool quick = button(QuickBlow).pressed, heavy = button(HeavyBlow).pressed, area = button(AreaBlow).pressed;
@@ -97,7 +111,7 @@ uint32_t WolverineCommands::strike(float seconds) {
     if (phase > 1) return 1;
     if (!phase) {
         if (slows_time && running_blow().kind == 1) {
-            const x87 speed = slowed_time(this, since[1]);
+            const x87 speed = slowed_time(since[1]);
             const float stored = float(speed);
             in_slow_time = !(zge::absolute(float(speed - kFullSpeed)) < kLittle);
             set_time_speed(stored);

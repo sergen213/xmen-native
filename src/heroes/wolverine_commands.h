@@ -118,7 +118,8 @@ struct WolverineCommands : Commands {
     float run_phase;                               // a0c: of the running animation; the next one goes on there
     uint32_t running_animation;                    // a10
     uint8_t unknown_a14[0xc];
-    uint8_t set_only_a20[0x40];
+    Vector thrown_from, thrown_speed;              // a20: where a throw puts him and how he flies then
+    uint8_t unknown_a40[0x20];
     uint32_t arm_state;                            // a60: the arms move alone while the claws come out; 0: yes, 1: going back, 2: no
     float arm_time, bored;
     uint8_t shuffled[2][3], unknown_a72[2];        // a6c
@@ -152,6 +153,9 @@ struct WolverineCommands : Commands {
     int32_t next_blow(uint32_t wish, uint32_t fury_has_ended);
     uint32_t next_of_shuffled(uint32_t which);
     uint32_t can_impale(Entity*);
+    // ---- thrown, lying, dying
+    uint32_t update_thrown(float seconds), take_lying(float seconds), die(float seconds);
+    void end_finisher(uint32_t level, const Doing*);  // whatever ends it: the one that he holds is let go
     uint32_t walking_action();
     uint32_t begins(uint32_t what);
     uint32_t wakes(uint32_t changes);
@@ -206,4 +210,8 @@ static_assert(offsetof(WolverineCommands, states) == 0xaa8 && offsetof(Wolverine
 uint32_t warn_of_attack(Entity*, WolverineCommands*), ask_for_dive(Entity*, WolverineCommands*);
 void remember_run(uint32_t, uint32_t, uint32_t animation, float phase, WolverineCommands*);
 void set_walking_speed(uint32_t action, Wolverine*);
+// Which trigger of the pad a mask stands for, as the pad's triggers are numbered.
+uint32_t trigger_of(WolverineCommands*, uint32_t mask);
+// How fast time runs, `seconds` after a blow that slows it: slower for a while, then as before.
+zge::x87 slowed_time(float seconds);
 } // namespace xmn::heroes
