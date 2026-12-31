@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace xmn::bodies {
-using guest::ref;
 namespace {
 using physics::Place, physics::ShapeRef, physics::Vec3;
 template <class T> const T& as(const Shape* s) { return *static_cast<const T*>(s); }

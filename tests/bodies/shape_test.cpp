@@ -2,6 +2,7 @@
 // follow from the geometry and are exact.
 #include "bodies/shape.h"
 #include <gtest/gtest.h>
+#include <sys/mman.h>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -182,10 +183,9 @@ TEST_F(Shapes, MeshTreeAndItsTriangles) {
 
     Shape* const tree = make_tree(allocate(0x14), mesh, 0);
     remove_user(mesh);
-    const auto hit = cast_ray(tree, {0.5f, -1, 1.5f, 0}, {0.5f, 1, 1.5f, 0});
-    ASSERT_TRUE(hit);
-    EXPECT_NEAR(hit->fraction, 0.5f, 1e-5f);
-    EXPECT_EQ(hit->part, 2u);
+    const RayHit hit = cast_ray(tree, {0.5f, -1, 1.5f, 0}, {0.5f, 1, 1.5f, 0}).value_or(RayHit{-1, {}, 0});
+    EXPECT_NEAR(hit.fraction, 0.5f, 1e-5f);
+    EXPECT_EQ(hit.part, 2u);
     EXPECT_TRUE(cast_ray(tree, {0.5f, 1, 1.5f, 0}, {0.5f, -1, 1.5f, 0})); // from either side
     const auto keys = value(zge::PhysicsArray<uint32_t>{{}, 0, zge::PhysicsArray<uint32_t>::kForeign});
     keys_in(tree, value(Box{{1.6f, -1, 0.1f, 0}, {1.9f, 1, 0.3f, 0}}), keys);
@@ -196,6 +196,23 @@ TEST_F(Shapes, MeshTreeAndItsTriangles) {
     EXPECT_EQ(keys->count, 0);
     remove_user(tree);
     EXPECT_TRUE(given_back(mesh));
+}
+
+TEST_F(Shapes, TablesForTheGamesClassesKeepTheirOwnFunctions) {
+    // The original's class of capsules and the game's mirrored one, made up at their places: they differ in the ray alone.
+    for (const uintptr_t page : {0x7f1000, 0x7fe000})       // where the program lies; its place is empty without it
+        ASSERT_EQ(mmap(reinterpret_cast<void*>(page), 0x1000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0), reinterpret_cast<void*>(page));
+    for (uint32_t i = 0; i < 13; ++i) guest::ref<addr>(0x7f1230 + 4 * i) = guest::ref<addr>(0x7fe744 + 4 * i) = 0x6d0000 + 16 * i;
+    guest::ref<addr>(0x7fe744 + 4 * 5) = 0x4c1c80;
+    const addr ours = table_of(Kind::Capsule), table = derived_table(0x7fe744);
+    ASSERT_NE(table, 0u);
+    EXPECT_EQ(derived_table(0x7fe744), table);
+    for (uint32_t i = 0; i < 13; ++i) EXPECT_EQ(guest::ref<addr>(table + 4 * i), i == 5 ? 0x4c1c80u : guest::ref<addr>(ours + 4 * i)) << i;
+    Shape* const s = sphere(1);
+    s->table = table;
+    EXPECT_EQ(kind_of(s), Kind::Capsule);
+    EXPECT_TRUE(mirrored(s));
+    EXPECT_EQ(derived_table(0x7f1230), 0u);                // not a class of the game
 }
 
 TEST_F(Shapes, MirroredOnesTurnRoundInX) {
