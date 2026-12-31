@@ -9,9 +9,6 @@ template <class Signature> constexpr auto plain(addr at) { return port::Original
 inline Value* nil_value() { return guest::ptr<Value>(0x7f54c8); }          // luaO_nilobject, a constant {nil, 0}
 inline const addr kPanic = 0x6d6400;                                         // the panic function of a new state: an empty one
 
-// The allocator of Sidecar (0x71a150, 0x71a180): 0 when there is no memory.
-inline constexpr auto allocate = plain<void*(void* block, uint32_t size)>(0x71a150);
-inline constexpr auto release = plain<void(void* block)>(0x71a180);
 
 // Texts of the original that original code reads.
 inline const addr kNumberFormat = 0x7f53e8;                                  // "%.5g"

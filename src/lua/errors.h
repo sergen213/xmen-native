@@ -2,7 +2,10 @@
 // Errors. The program's Lua leaves them with setjmp and longjmp. Here an error is a Failure, thrown and caught inside this module. Where
 // code of the program (guest code) lies between the two, the frames of the program are dropped first (guarded_call, caught).
 #include "lua/object.h"
+#include "port/port.h"
+#include <array>
 #include <initializer_list>
+#include <utility>
 
 namespace xmn::lua {
 enum Status : int32_t { kOk = 0, kRunError = 1, kFileError, kSyntaxError, kMemoryError, kHandlerError };
@@ -26,6 +29,17 @@ template <guest::Handler Run> void caught(guest::Call& c) {
     }
     if (status != kOk) hand_over(status);
 }
+
+// The table of bindings with every handler so wrapped: every one of these may be called by code of the program and may raise.
+namespace detail {
+template <const auto& Table, size_t I> void raising(guest::Call& c) { caught<Table[I].run>(c); }
+template <const auto& Table, size_t... I> constexpr std::array<port::Binding, sizeof...(I)> guard(std::index_sequence<I...>) {
+    std::array<port::Binding, sizeof...(I)> all{Table[I]...};
+    ((all[I].run = &raising<Table, I>), ...);
+    return all;
+}
+}
+template <const auto& Table> constexpr auto kGuarded = detail::guard<Table>(std::make_index_sequence<std::size(Table)>());
 
 int32_t run_protected(State*, addr function, void* data);                        // luaD_rawrunprotected
 [[noreturn]] void throw_status(State*, int32_t status);                          // luaD_throw

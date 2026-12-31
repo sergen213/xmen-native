@@ -1,5 +1,6 @@
 #include "menus/sidecar_library.h"
 #include "sidecar/package.h"
+#include "sidecar/script.h"
 #include "menus/input.h"
 #include "menus/original_sidecar.h"
 #include "world/game_state.h"
@@ -164,7 +165,7 @@ bool Host::start() {
     scripts.start();
     original::start_objects(&scripts);
     tell(original::kLogService, original::AddLog, &log_table);
-    original::start_scripts(&scripts);
+    xmn::sidecar::start_scripts(&scripts);
     tell(original::kPackageService, original::SetHost, this);
     tell(original::kPackageService, original::AddScheme, static_cast<const char*>(original::kScheme), &packages);
     for (const uint32_t kind : {0u, uint32_t(Resource::kPicture)}) tell(original::kPackageService, original::SetAllocator, kind, &system_allocator_table);

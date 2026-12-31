@@ -1,5 +1,6 @@
 #include "sidecar/bindings.h"
 #include "sidecar/package.h"
+#include "sidecar/script.h"
 #include "sidecar/ui.h"
 
 namespace xmn::sidecar {
@@ -238,5 +239,5 @@ constexpr port::Binding kPackages[] = {
 
 } // namespace
 
-std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kElements, kProperties, kPackages}; }
+std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kElements, kProperties, kPackages, script_bindings()}; }
 } // namespace xmn::sidecar

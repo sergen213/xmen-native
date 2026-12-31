@@ -8,6 +8,7 @@
 namespace xmn::lua::api {
 namespace {
 constexpr uint32_t kValue = sizeof(Value);
+}
 
 // A place that is no stack index: the registry, the globals, or an upvalue of the running C function (negindex).
 Value* pseudo(State* l, int32_t index) {
@@ -18,6 +19,7 @@ Value* pseudo(State* l, int32_t index) {
     const int32_t n = kGlobals - index;
     return n <= f->upvalue_count ? f->upvalues() + (n - 1) : nullptr;
 }
+namespace {
 Value* at(State* l, int32_t index) { return index > 0 ? l->base.get() + (index - 1) : pseudo(l, index); }
 // nullptr where there is no value (luaA_indexAcceptable).
 Value* acceptable(State* l, int32_t index) {
