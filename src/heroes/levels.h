@@ -329,6 +329,7 @@ private:
 static_assert(offsetof(BridgeB::Progress, bombs) == 0x30);
 void prepare_bombs(uint32_t again);
 uint32_t look_for_multiple_man(Fighter*);
+bool free_bomb_place(Vector* to);                           // asked by the Multiple Man's behaviour trees
 
 struct ChaseA : Mission {
     uint32_t timer;

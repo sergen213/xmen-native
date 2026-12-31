@@ -7,6 +7,8 @@
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
+#include <bit>
+#include <cstring>
 
 namespace xmn::world {
 using zge::name_hash;
@@ -125,8 +127,7 @@ void show_hit(MeleeAttackAction* self, AIEntity* entity, Entity* other, const Ve
         original::play_hit_effect(entity->definition->effects, &*hit, 1);
     }
 }
-void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, void* victim) {
-    const AttackInfo* const info = self->info.get();
+void damage_victim(const AttackInfo* info, uint32_t hit, uint32_t breaks_blocks, AIEntity* entity, Entity* other, void* victim) {
     const Vec& here = entity->position();
     Local<Damage> damage;
     Local<Impact> impact;
@@ -150,9 +151,9 @@ void damage_victim(MeleeAttackAction* self, AIEntity* entity, Entity* other, voi
         push->force = scaled(*direction, info->push);
         damage->push = guest::to_guest(&*push);
     }
-    impact->hit_name = hit_name(self);
+    impact->hit_name = hit;
     impact->attack_name = info->move;
-    impact->breaks_blocks = info->breaks_blocks;
+    impact->breaks_blocks = breaks_blocks;
     port::virtual_call<void>(victim, 0, &*damage, 0);
     if (info->tells_victim) port::virtual_call<void>(other, 8, kWasHit, entity);
     if (info->asks_victim) port::virtual_call<void>(other, 8, kPushQuestion, &*direction);
@@ -179,7 +180,7 @@ void meet(MeleeAttackAction* self, AIEntity* entity, AttackCollision* e) {
             original::play_blocked_effect(effects, info->blocked_effect, &e->place, 0, port::virtual_call<uint32_t>(other, 5), 2);
         return;
     }
-    damage_victim(self, entity, other, victim);
+    damage_victim(info, hit_name(self), info->breaks_blocks, entity, other, victim);
     const AIEntity* const other_enemy = original::cast<AIEntity>(other, original::kAIEntityType);
     const bool blocked = (character && port::virtual_call<int>(character, 61)) || (other_enemy && other_enemy->blocking == 1);
     if (blocked && info->blocked_value) {
@@ -320,6 +321,98 @@ int MeleeAttackAction::event(MeleeAttackAction* self, AIEntity* entity, Event* e
 int MeleeAttackAction::has_hit(MeleeAttackAction* self, Entity* other) {
     for (uint32_t i = 0; i < self->hits; ++i)
         if ((&self->victims[0])[i].get() == other) return 1;
+    return 0;
+}
+
+// ---- MeleeAttackContinuous: a way in, a loop that lasts until the attack is called off, and a way out
+void MeleeAttackContinuousAction::play(MeleeAttackContinuousAction* self, AIEntity* entity, const char* part) {
+    void* const animation = original::find_animation(name_hash(self->info->move, part));
+    self->time = original::animation_length(animation);
+    if (self->sets_flag_80) entity->flags_510 |= 0x80;
+    else entity->flags_510 &= ~0x80u;
+    if (self->exchange) entity->call<void>(108, animation, 0.1f, 4, 0, 0, self->exchange);
+    else entity->play(animation, 0.1f, 4);
+}
+int MeleeAttackContinuousAction::start(MeleeAttackContinuousAction* self, AIEntity* entity, AttackTask* data) {
+    entity->turn_direction = uint32_t(Direction::None);
+    self->attack = data->kind;
+    self->info = to_ptr(find_attack(entity, self->attack));
+    return 1;
+}
+int MeleeAttackContinuousAction::update(MeleeAttackContinuousAction* self, AIEntity* entity, float dt) {
+    const bool moves = entity->tasks->own_mover() != nullptr;
+    if (!entity->target) {
+        if (!self->started) self->over = 1;
+    } else if (self->info->turns_first && !moves) {
+        if (!self->turned) {
+            self->turned = turn_toward_target(entity, &self->turning, 2, 1, dt);
+            if (!self->turned) return 0;
+        } else if (self->info->turns_always) turn_toward_target(entity, &self->turning, 2, 1, dt);
+    }
+    if (self->over) {
+        entity->call<void>(52, self->attack, 1);
+        Local<Event> e;
+        e->table = original::kAttackCancelledEvent;
+        runner_event(entity->tasks.get(), entity, &*e);
+        end_event(reinterpret_cast<Event*>(&*e));
+        return 1;
+    }
+    if (!self->started) {
+        Local<AttackNotice> question;
+        std::memset(static_cast<void*>(&*question), 0, sizeof(AttackNotice));
+        question->attacker = to_ptr(entity);
+        question->hit_name = self->attack;
+        port::virtual_call<void>(entity->target.get(), 8, kExchangeQuestion, &*question);
+        play(self, entity, ".start");
+        self->started = 1;
+        return 0;
+    }
+    if (entity->target && self->info->turns_always) {
+        Local<Vec> middle;
+        original::middle_of(entity->target.get(), &*middle);
+        Vec direction = difference(*middle, entity->position());
+        if (is_nowhere(direction)) direction = {0, 0, 1, 0};
+        else normalize(direction);
+        look_along(entity, direction);
+    }
+    if (self->looping) return 0;
+    const x87 left = self->time - x87(dt);
+    self->time = float(left);
+    if (left <= std::bit_cast<float>(self->info->end_blend)) {   // the field holds a number
+        self->looping = 1;
+        play(self, entity, ".loop");
+        Local<Vec> middle;
+        original::middle_of(entity, &*middle);
+        original::play_sound(self->info->voice, &*middle, 0, 0, 1);
+    }
+    return 0;
+}
+// The way out is played by a task of its own.
+int MeleeAttackContinuousAction::end(MeleeAttackContinuousAction* self, AIEntity* entity) {
+    PlayTask* const way_out = new_play_task(name_hash(self->info->move, ".end"), 0, 1, 0.1f);
+    add_task(entity->tasks.get(), Task::Evade, way_out);
+    release_task(way_out);
+    const uint8_t kind = self->last_mark == 2 ? 3 : self->last_mark == 4 ? 5 : self->last_mark == 6 ? 7 : 1;
+    entity->call<void>(46, kind, entity->animation_time);
+    entity->vulnerable = 0;
+    return 1;
+}
+int MeleeAttackContinuousAction::event(MeleeAttackContinuousAction* self, AIEntity* entity, Event* e) {
+    const uint32_t hit = self->info && self->info->hit_name ? self->info->hit_name : self->attack;
+    if (e->name() == name_hash(0, "AnimAttackCheck")) {
+        const uint8_t kind = static_cast<AnimationEvent*>(e)->kind;
+        if (kind > 7) return 0;
+        entity->call<void>(kind & 1 ? 57 : 56, hit);
+        if (!(kind & 1)) self->last_mark = kind;
+        return 0;
+    }
+    if (e->name() != name_hash(0, "AttackCollision") || !self->started || self->over) return 0;
+    Entity* const other = static_cast<EntityEvent*>(e)->other.get();
+    void* const character = original::cast<void>(other, original::kCharacterType);
+    void* const victim = original::cast<void>(other, original::kDamageableType);
+    if (!victim || ask(character, 60, entity)) return 0;
+    damage_victim(self->info.get(), hit, 0, entity, other, victim);
+    entity->call<void>(53, hit);
     return 0;
 }
 // The last hit is kept for the target.

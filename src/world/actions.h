@@ -326,4 +326,64 @@ struct MeleeAttackAction : Action {
     static int has_hit(MeleeAttackAction*, Entity*);
 };
 static_assert(offsetof(MeleeAttackAction, first_touch) == 0x58);
+// An attack that goes on until something tells it to stop: a way in, a loop and a way out.
+struct MeleeAttackContinuousAction : Action {
+    uint32_t attack;                                       // name
+    Ptr<AttackInfo> info;
+    uint32_t turned, started, over, sets_flag_80, exchange;
+    float time;                                            // of the way in: after it the loop is played
+    uint32_t looping, turning, last_mark;
+    void prepare() { attack = 0, info = {}, turned = started = over = 0, sets_flag_80 = 1, exchange = 0, time = 0, looping = 0, turning = AIEntity::NotTurning; }
+    static void play(MeleeAttackContinuousAction*, AIEntity*, const char* part); // the part of the attack's animation
+    static int start(MeleeAttackContinuousAction*, AIEntity*, AttackTask*);
+    static int update(MeleeAttackContinuousAction*, AIEntity*, float dt);
+    static int end(MeleeAttackContinuousAction*, AIEntity*);
+    static int event(MeleeAttackContinuousAction*, AIEntity*, Event*);
+};
+static_assert(sizeof(MeleeAttackContinuousAction) == 0x30);
+// Thrown through the air until it hits something. Its data is what the throw ordered.
+struct FlyThroughAirAction : Action {
+    float time;                                            // of the animation
+    uint32_t started, animation;                           // name
+    Vec velocity;
+    float delay;                                           // until it minds what it hits again
+    uint32_t touches;
+    float left;                                            // of the flight, if it is timed
+    uint32_t timed, ended, kind;
+    float extra;                                           // of the damage when the time runs out
+    void prepare() { animation = 0, velocity = {}, touches = 0, timed = 0, ended = 0, extra = 0; }
+    static void dropped(FlyThroughAirAction*, void* parts);
+    static int heard(FlyThroughAirAction*, void* parts, Event*);
+    static int start(FlyThroughAirAction*, AIEntity*, ThrownTask*);
+    static int update(FlyThroughAirAction*, AIEntity*, float dt);
+    static int event(FlyThroughAirAction*, AIEntity*, Event*);
+};
+static_assert(sizeof(FlyThroughAirAction) == 0x3c);
+void knock_over_others(AIEntity*);                         // hurts what stands around a flying enemy
+struct GetUpAction : Action {
+    float time;
+    uint32_t started, waits, unknown_10;
+    void prepare() { time = 0, started = 0, waits = 0, unknown_10 = 1; }
+    static int start(GetUpAction*, AIEntity*, TaskData*);
+    static int update(GetUpAction*, AIEntity*, float dt);
+    static int heard(GetUpAction*, void*, Event*);
+    static int event(GetUpAction*, AIEntity*, Event*);
+};
+// Walks away: like Advance, but without a look back.
+struct FallbackAction : Action {
+    void prepare() {}
+    static int start(FallbackAction*, AIEntity*, MoveTask*);
+    static int update(FallbackAction*, AIEntity*, float dt);
+};
+struct JumpToPointAction : Action {
+    enum : uint32_t { Turns = 0, TakesOff = 1, Crouches = 2, Flies = 3, Lands = 4, Done = 5 };
+    uint32_t state, unknown_08, unused_0c;
+    Vec place;
+    float half_length, bottom, zero, unused_2c, curve, length, unused_38[2]; // the height follows a parabola over the way
+    Vec velocity;
+    void prepare() { state = 0, unknown_08 = 0; }
+    static int start(JumpToPointAction*, AIEntity*, MoveTask*);
+    static int update(JumpToPointAction*, AIEntity*, float dt);
+};
+static_assert(sizeof(JumpToPointAction) == 0x50 && offsetof(JumpToPointAction, velocity) == 0x40);
 } // namespace xmn::world

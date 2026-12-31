@@ -69,6 +69,102 @@ int clear_movers_at_end(Action*, AIEntity* entity) {
     return 1;
 }
 
+// ---- Fallback
+int FallbackAction::start(FallbackAction*, AIEntity* entity, MoveTask* data) {
+    Action* const move = new_move_to_point();
+    move->start(entity, data);
+    entity->tasks->push(move);
+    entity->turn_direction = uint32_t(Direction::Back);
+    return 1;
+}
+int FallbackAction::update(FallbackAction*, AIEntity* entity, float) { return entity->tasks->mover_count == 0; }
+
+// ---- JumpToPoint: turns away from the place, takes off backwards and flies to it on a parabola
+namespace {
+void play_of_set(AIEntity* entity, const char* part) {
+    entity->play(original::find_animation(name_hash(entity->definition->animation_set, part)), 0.15f, 4);
+}
+}
+int JumpToPointAction::start(JumpToPointAction* self, AIEntity* entity, MoveTask* data) {
+    entity->tasks->forget_target();
+    entity->flags_510 &= ~uint32_t(AIEntity::MayMove20);
+    entity->turn_direction = uint32_t(Direction::None);
+    self->place = data->to;
+    return 1;
+}
+int JumpToPointAction::update(JumpToPointAction* self, AIEntity* entity, float dt) {
+    constexpr uint32_t kInAir = 0x1000;                    // flag of the entity
+    if (self->state == Turns) {
+        Vec away = difference(entity->position(), self->place);
+        across(&away, &kDown, &away);
+        look_along(entity, away);
+        self->state = TakesOff;
+    }
+    if (self->state == TakesOff) {
+        Local<Matrix> now;
+        struct Angles { float yaw, pitch, roll; };
+        port::Temporary<Angles> angles;
+        entity->transform(&*now);
+        euler_angles(&angles->yaw, &angles->pitch, &angles->roll, &*now);
+        Vec toward = difference(self->place, entity->position());
+        across(&toward, &kDown, &toward);
+        look_along(entity, toward);
+        x87 angle = degrees_between(toward.x, toward.z) - x87(angles->yaw);
+        while (angle < -180) angle += 360;
+        while (angle > 180) angle -= 360;
+        const bool faces = angle < 2 && angle > -2;
+        play_of_set(entity, faces ? ".takeoff" : ".idle");
+        if (faces) self->state = Crouches;
+    }
+    if (self->state == Crouches) {
+        if (!finished(entity)) return 0;
+        entity->flags_50c &= ~uint32_t(AIEntity::Gravity);
+        const Vec& here = entity->position();
+        const float x = self->place.x - x87(here.x), y = self->place.y - x87(here.y), z = self->place.z - x87(here.z);
+        const float half_y = y * x87(0.5f);
+        Vec way{x, 0, z, 0};
+        const x87 length = normalize(way, root(squared_zyx(way.x, way.y, way.z)));
+        self->length = float(length);
+        self->bottom = float(half_y) - x87(5.0f);
+        self->zero = 0;
+        const x87 half = length * x87(0.5f);
+        self->half_length = float(half);
+        self->curve = float(half / x87(self->bottom) * half);
+        entity->flags_50c |= AIEntity::FollowsSpline;
+        self->velocity.x = way.x * x87(4.0f);
+        self->velocity.y = way.y * x87(0.0f);
+        self->velocity.z = way.z * x87(4.0f);
+        play_of_set(entity, ".inair");
+        entity->flags_50c |= kInAir;
+        self->state = Flies;
+        return 0;
+    }
+    if (self->state == Flies) {
+        const Vec& here = entity->position();
+        Vec left{float(here.x - x87(self->place.x)), 0, float(here.z - x87(self->place.z)), 0};
+        const x87 far = normalize(left, root(squared_zyx(left.x, left.y, left.z)));
+        if (far < 0.5f) {
+            entity->flags_50c = (entity->flags_50c & ~(uint32_t(AIEntity::FollowsSpline) | kInAir)) | AIEntity::Gravity;
+            play_of_set(entity, ".landing");
+            self->state = Lands;
+            return 0;
+        }
+        const float gone = float(x87(self->length) - far + x87(dt) * x87(4.0f));
+        const x87 from_middle = x87(gone) - x87(self->half_length);
+        x87 rise = from_middle * (from_middle / x87(self->curve));
+        if (gone > self->half_length) rise = -rise;
+        Local<Vec> velocity;
+        *velocity = {self->velocity.x, float(rise), self->velocity.z, self->velocity.w};
+        entity->set_velocity(&*velocity, 1, 0);
+        return 0;
+    }
+    if (self->state == Lands && finished(entity)) {
+        self->state = Done;
+        return 1;
+    }
+    return 0;
+}
+
 // ---- Advance: walks to a place and looks at the target
 int AdvanceAction::start(AdvanceAction*, AIEntity* entity, MoveTask* data) {
     Action* const move = new_move_to_point();
