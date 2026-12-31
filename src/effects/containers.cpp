@@ -77,6 +77,19 @@ void Container::get_matrix_of_bone(Container* c, zge::Matrix* to, uint32_t) {
     const auto* const model = static_cast<const zge::ModelInstance*>(guest::ptr<zge::SceneObject>(c->object)->target.get());
     zge::bone_matrix(model, guest::ptr<zge::ModelPart>(c->bone_part), to, 0);
 }
+namespace {
+void copy_place(zge::Vector* to, const zge::Matrix& m) { std::memcpy(to, &m.row[3], 12); }
+}
+void Container::get_place(Container* c, zge::Vector* to, uint32_t) {
+    copy_place(to, flags_of(c) & kOwnMatrix ? *guest::ptr<const zge::Matrix>(c->object) : *zge::world_matrix(guest::ptr<zge::SceneObject>(c->object)));
+}
+void Container::get_place_of_bone(Container* c, zge::Vector* to, uint32_t) {
+    if (flags_of(c) & kOwnMatrix) return copy_place(to, *guest::ptr<const zge::Matrix>(c->object));
+    const auto* const model = static_cast<const zge::ModelInstance*>(guest::ptr<zge::SceneObject>(c->object)->target.get());
+    const port::Temporary<zge::Matrix> of_bone;
+    zge::bone_matrix(model, guest::ptr<zge::ModelPart>(c->bone_part), &*of_bone, 0);
+    copy_place(to, *of_bone);
+}
 Container* Container::create_for_child(Container* c, uint32_t name, addr callback, addr context) {
     if (!c->object) return nullptr;
     auto* const object = guest::ptr<zge::SceneObject>(c->object);

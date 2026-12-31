@@ -1,10 +1,11 @@
+#include "zge/memory.h"
 #include "zge/vfx_element.h"
 #include "port/port.h"
 
 namespace xmn::zge {
 using port::virtual_call;
 namespace {
-constexpr addr kElementTable = 0x7fb384;
+constexpr addr kElementTable = 0x7fb384, kEffectHeap = 0x4a56800;
 struct Effect;
 struct EffectOwner { uint32_t unknown_00[68]; List modifiers; }; // +110: what changes the whole effect
 struct ModifierLink : Link { AnyPtr source; };
@@ -18,6 +19,8 @@ struct VfxElementSource {
     uint32_t unknown_14[3];
     Ptr<EffectOwner> effect;                             // +20
     Ptr<ElementFile> file;
+    uint32_t unknown_28[2];
+    uint32_t flags;                                      // +30
 };
 
 VfxElement* VfxElement::create(const void* made_from) {
@@ -51,4 +54,15 @@ VfxModifier* VfxElement::running_modifier(uint32_t kind) const {
 uint32_t VfxElement::ask_4() const { return virtual_call<uint32_t>(source->kind.get(), 4, source.get()); }
 uint32_t VfxElement::ask_3(uint32_t a) const { return virtual_call<uint32_t>(source->kind.get(), 3, a, source.get()); }
 uint32_t VfxElement::ask_5() const { return virtual_call<uint32_t>(source->kind.get(), 5, source.get()); }
+void* VfxElement::destroy(uint32_t with_memory) {
+    end();
+    if (with_memory & 1) guest::ptr<Heap>(kEffectHeap)->release(this);
+    return this;
+}
+uint32_t VfxElement::file_of_source() const { return guest::ref<uint32_t>(guest::to_guest(source.get()) + 0x24); }
+uint32_t VfxElement::source_flag_16() const { return source->flags & 0x10; }
+void VfxElement::ask_2(uint32_t a) const { virtual_call<void>(source->kind.get(), 2, a, source.get()); }
+void VfxElement::hand_on_2(uint32_t a, uint32_t b) const { virtual_call<void>(source->kind.get(), 2, a, b); }
+void VfxElement::hand_on_3(uint32_t a, uint32_t b) const { virtual_call<void>(source->kind.get(), 3, a, b); }
+uint32_t VfxElement::ask_7() const { return source->flags & 1 ? virtual_call<uint32_t>(source->kind.get(), 7) : 0; }
 } // namespace xmn::zge
