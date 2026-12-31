@@ -784,3 +784,88 @@ the order of the agents, ends and beginnings mixed; there is no pass of all ends
 a destructible can not without a change: told afterwards, its refusal comes one step late, and Jolt has already pushed the two apart. Either the two
 destructible listeners run inside the step (Jolt's contact listener on one thread; the contact is made a sensor when refused), or the late refusal is
 accepted as a difference.
+
+## Our step beside Havok's, measured (31 December 2026)
+
+Two ways of measuring, both in missions 01 04 07 09 13 16 21 24. "Before" is the step as it was in d1ce197, "after" with the repairs below.
+
+- `XMN_STEP_COMPARE=FILE`: Havok drives the game. Before every step our physics takes over Havok's bodies, both make the same step, and the two results
+  are compared. A second copy takes over only what the game changes and runs on by itself for 5 s; it shows where falling things end up and who goes to
+  sleep. The course of the game is not changed by it (equal state logs).
+- `XMN_PHYSICS_COUNTS=FILE`: what a player can notice over a whole run, counted alike with either physics.
+
+### One step from the same state
+How to read it: "9 in 10 within" is the distance between the two results of one step (1/30 s) that 9 bodies in 10 stay below. A "new contact" counts
+as ours too when ours already touched there or does so one step later (ours looks for contacts before the bodies move, Havok after, so ours is often
+one step, 33 ms, later). "Points" are the single reports the game hears.
+
+| Mission | | Ragdoll part, 9 in 10 within (mm; degrees) | Loose thing that touches, 9 in 10 within (mm) | New contacts of Havok's that ours has | Contact points told, ours for 100 of Havok's | Asleep within 5 s: both / only Havok / only ours | Entries and exits of areas ours has too | After 60 steps, ragdoll part, median (mm) |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| 01 | before | 16; 6.2 | 15 | 95 % | 48 | 16 / 0 / 18 | 90 % | 228 |
+|  | after | 15; 6.1 | 14 | 95 % | 91 | 13 / 3 / 0 | 91 % | 239 |
+| 04 | before | 22; 8.1 | 109 | 98 % | 46 | 8 / 1 / 0 | 93 % | 453 |
+|  | after | 21; 8.0 | 109 | 98 % | 90 | 6 / 3 / 0 | 93 % | 453 |
+| 07 | before | 25; 8.9 | 31 | 92 % | 39 | 116 / 2 / 59 | 84 % | 431 |
+|  | after | 23; 8.7 | 31 | 92 % | 108 | 116 / 2 / 16 | 84 % | 397 |
+| 09 | before | 29; 9.3 | 159 | 65 % | 37 | 0 / 0 / 0 | 85 % | 1700 |
+|  | after | 27; 9.1 | 159 | 65 % | 97 | 0 / 0 / 0 | 86 % | 1732 |
+| 13 | before | -; - | 37 | 53 % | 26 | 61 / 3 / 12 | 83 % | - |
+|  | after | -; - | 37 | 53 % | 84 | 31 / 33 / 9 | 83 % | - |
+| 16 | before | 18; 7.1 | - | 98 % | 36 | 363 / 33 / 66 | 92 % | 380 |
+|  | after | 18; 7.1 | - | 98 % | 55 | 154 / 242 / 0 | 92 % | 380 |
+| 21 | before | -; - | 47 | 29 % | 25 | 20 / 2 / 7 | 100 % | - |
+|  | after | -; - | 47 | 29 % | 85 | 20 / 2 / 5 | 100 % | - |
+| 24 | before | 32; 9.8 | 18 | 96 % | 75 | 1137 / 0 / 33 | 89 % | 462 |
+|  | after | 32; 9.8 | 14 | 96 % | 126 | 1114 / 23 / 10 | 89 % | 462 |
+
+The 5 s copy starts with our count of quiet looks at zero while Havok's counts go on from before, so ours falls asleep later in this measure (mission 24:
+median 37 steps against 9). That explains part of "only Havok"; in missions 13 and 16 it is larger than before the repairs, and in 16 the bodies in question
+are balls that the game keeps kicking (their speeds agree with Havok's to 0.01 m/s). Not settled.
+
+### Whole missions
+The autopilot's scripts were recorded on Havok's course, so our course parts from it; "(lost)" means that the script did not get through, and then the
+counts cover only part of the mission. "Bodies below the level" are things more than 2 m under the lowest fixed geometry.
+
+| Mission | | Contacts told of bodies | Contacts told of ragdolls | Damage by contacts | Things broken | Sounds of impact | Triggers entered | Ragdolls made | Bodies below the level | Largest ragdoll part speed |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 01 | Havok | 597 | 973 | 16 | 9 | 687 | 37 | 23 | 1 | 15.23 |
+|  | before | 275 | 619 | 12 | 8 | 196 | 47 | 25 | 1 | 17.97 |
+|  | after | 937 | 648 | 14 | 10 | 820 | 37 | 24 | 1 | 17.81 |
+| 04 | Havok | 0 | 1796 | 0 | 0 | 209 | 19 | 17 | 0 | 21.26 |
+|  | before | 0 | 922 | 0 | 0 | 0 | 18 | 17 | 0 | 17.19 |
+|  | after (lost) | 0 | 926 | 0 | 0 | 129 | 16 | 16 | 0 | 16.25 |
+| 07 | Havok | 3490 | 12754 | 0 | 17 | 2532 | 362 | 111 | 12 | 39.99 |
+|  | before (lost) | 526 | 2060 | 0 | 2 | 83 | 123 | 43 | 0 | 20.02 |
+|  | after (lost) | 3366 | 5780 | 0 | 12 | 870 | 227 | 78 | 0 | 46.12 |
+| 09 | Havok | 0 | 3849 | 0 | 4 | 632 | 83 | 37 | 30 | 45.97 |
+|  | before (lost) | 0 | 299 | 0 | 0 | 0 | 24 | 5 | 0 | 41.69 |
+|  | after (lost) | 0 | 410 | 0 | 0 | 47 | 27 | 5 | 0 | 47.69 |
+| 13 | Havok | 2598 | 0 | 240 | 7 | 1650 | 8 | 0 | 0 | 0.00 |
+|  | before | 1155 | 0 | 245 | 8 | 586 | 10 | 0 | 1 | 0.00 |
+|  | after | 3975 | 0 | 245 | 8 | 1499 | 10 | 0 | 1 | 0.00 |
+| 16 | Havok | 72 | 4961 | 0 | 0 | 74 | 19 | 52 | 0 | 19.23 |
+|  | before | 17 | 1788 | 0 | 0 | 0 | 22 | 52 | 0 | 18.01 |
+|  | after | 0 | 2729 | 0 | 0 | 81 | 21 | 52 | 0 | 18.01 |
+| 21 | Havok | 5710 | 0 | 3211 | 53 | 1209 | 28 | 0 | 29 | 0.00 |
+|  | before | 4219 | 0 | 2972 | 52 | 509 | 28 | 0 | 0 | 0.00 |
+|  | after | 12614 | 0 | 2966 | 51 | 1108 | 28 | 0 | 2 | 0.00 |
+| 24 | Havok | 634 | 8213 | 0 | 3 | 1292 | 1 | 100 | 2 | 19.43 |
+|  | before | 378 | 5800 | 0 | 3 | 202 | 1 | 100 | 1 | 18.74 |
+|  | after | 993 | 8601 | 0 | 4 | 1362 | 1 | 100 | 1 | 21.26 |
+
+### What was repaired
+| What a player could notice | Cause | Now |
+|---|---|---|
+| Ragdolls went silent after their first touches; a thing that was hit looked at itself | Havok names the falling body first and the fixed one last; ours named the older one | Falling, then led, then fixed |
+| Fewer damage and sound reports | One report for a pair of parts; Havok tells every point of the contact | One report for each point, when it comes and when it goes; the deepest first |
+| Impacts told 0.33 m/s too hard | The speed included gravity of the step under way | Left out |
+| Things bounced more | Jolt takes the larger bounce of the two, Havok the middle (square root of the product) | The middle |
+| Spinning debris turned too slowly (30 degrees a step) | We held bodies to their most spin of 10.5 rad/s, Havok does not | 90 rad/s |
+| Ragdolls lay down after 0.7 s, Havok's after 4 s | Jolt's own rule of sleep | The original's rule (0x709910, 0x709a10): every 0.1 s within 1 cm and 5 mm of turn at the rim, every 1 s within 10 cm and 20 cm, five looks in a row, for a whole group of touching or joined bodies |
+
+### What still differs
+- Jolt's joints are not Havok's: after one step a ragdoll part is within about 2 cm and 8 degrees (9 in 10), after 5 s of its own the median part lies
+  40 cm away. The solver's passes as Havok's (4 instead of 10) brought 2 mm, but ragdoll parts then flew apart at 200 m/s in mission 09: left at 10.
+- A contact is often told one step later than Havok's.
+- In the busiest missions of crates (13, 21) ours tells two to three times as many contacts of bodies over a whole run as Havok; damage and breaking agree.
+- In own mode one phantom that stands still is told as leaving and entering a trigger every step (mission 16); the trigger does not count it.

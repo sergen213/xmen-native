@@ -7,4 +7,6 @@ void report();                                             // at the end of a ru
 void install_ragdolls();                                   // after install_bodies()
 void report_ragdolls();
 bool comparing_ragdolls();                                 // XMN_RAGDOLL_COMPARE and XMN_BODY_COMPARE are set
+void install_step_compare();                               // XMN_STEP_COMPARE=FILE: our step beside Havok's (step_compare.cpp)
+void report_step_compare();
 } // namespace xmn::bodies

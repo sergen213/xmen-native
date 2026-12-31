@@ -1,4 +1,5 @@
 // An enemy in the physics world: the capsule that walks (a proxy), its phantom, the bodies of its bones and the ragdoll it becomes.
+#include "bodies/counts.h"
 #include "world/character_proxy.h"
 #include "world/ai_task.h"
 #include "zge/physics_world.h"
@@ -75,6 +76,7 @@ int number_of(const AIEntity::RagdollListener* l, void* ragdoll, addr body) {
 }
 }
 void ragdoll_touches(AIEntity::RagdollListener* l, const void* contact) {
+    bodies::count(bodies::Told::RagdollContact);
     AIEntity* const e = l->entity.get();
     void* const ragdoll = e->ragdoll.get();
     if (!ragdoll) return;
@@ -91,7 +93,7 @@ void ragdoll_touches(AIEntity::RagdollListener* l, const void* contact) {
         const AIDefinition* const d = e->definition.get();
         for (uint32_t k = 0; k < d->sound_bone_count; ++k) {
             if (name != d->sound_bones[k]) continue;
-            if (e->collision_sounds) original::play_collision_sound(guest::to_guest(&e->since_collision_sound), e->collision_sounds, c.place, c.speed, c.unknown_18, 0, 1);
+            if (e->collision_sounds) bodies::count(bodies::Told::ImpactSound), original::play_collision_sound(guest::to_guest(&e->since_collision_sound), e->collision_sounds, c.place, c.speed, c.unknown_18, 0, 1);
             break;
         }
     }

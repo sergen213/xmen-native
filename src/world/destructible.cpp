@@ -1,3 +1,4 @@
+#include "bodies/counts.h"
 #include "zge/bodies.h"
 #include "zge/scene.h"
 #include "world/program.h"
@@ -138,7 +139,7 @@ void Destructible::hit_by(Destructible* d, float strength, void* who) {
         x87 part = (strength - x87(least)) / (most - x87(least));
         if (!(part < 1)) part = 1;
         damage->amount = part * most_damage;
-        if (damage->amount > 0) port::virtual_call<int>(&d->damage_interface, 0, &*damage, 0);
+        if (damage->amount > 0) bodies::count_damage(), port::virtual_call<int>(&d->damage_interface, 0, &*damage, 0);
     }
     Dynamic::hit_by(d, strength, who);
 }
@@ -181,6 +182,7 @@ void Destructible::step(Destructible* d, float dt) {
     if (now != d->phase) {
         if (const addr before = d->effects[d->phase]) port::virtual_call<void>(guest::ptr(before), 14);
         d->phase = now;
+        if (now == d->pools.pools[0].limit_count + 1) bodies::count(bodies::Told::Broken);
         if (d->effects[now]) rewind(d->effects[now]);
         addr effect = d->effects[d->phase];
         if (!effect && d->last_damage) effect = effect_for(1, int32_t(d->last_damage), d->phase, 1);

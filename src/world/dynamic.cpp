@@ -1,3 +1,4 @@
+#include "bodies/counts.h"
 #include "world/destructible.h"
 #include "zge/physics_world.h"
 #include "world/original.h"
@@ -114,10 +115,12 @@ void Dynamic::hit_by(Dynamic* d, float strength, void* who) {
     if (!(damage->amount > 0)) return;
     const Vec& v = old::velocity_of_motion(body_of(d));
     if (least * x87(least) > squared_zyx(v.x, v.y, v.z)) return;
+    bodies::count_damage();
     port::virtual_call<void>(victim, 0, &*damage, 0);
 }
 x87 Dynamic::most_push(Dynamic* d) { return zge::number_property(d->call<addr>(12), 5, 8); }
 void Dynamic::collided(Dynamic* d, const BodyTouch* touch) {
+    const bodies::InContact in_contact;
     if (d->sounds) {
         bool is_heard = !d->touches;                       // the first touch, or a fast one
         if (!is_heard) {
@@ -128,7 +131,7 @@ void Dynamic::collided(Dynamic* d, const BodyTouch* touch) {
                     is_heard = about_length(about_length(v.x, v.y), v.z) > 1;
                 }
         }
-        if (is_heard) old::play_collision_sound(guest::to_guest(&d->sound_time), d->sounds, touch->second, touch->surface, std::bit_cast<uint32_t>(touch->strength), 0, 1);
+        if (is_heard) bodies::count(bodies::Told::ImpactSound), old::play_collision_sound(guest::to_guest(&d->sound_time), d->sounds, touch->second, touch->surface, std::bit_cast<uint32_t>(touch->strength), 0, 1);
     }
     const addr object = old::material_owner(old::outer_place(touch->second));
     d->call<void>(HitBy, touch->strength, object ? static_cast<void*>(zge::owner(guest::ptr<zge::GraphicObject>(object))) : nullptr);
@@ -183,7 +186,10 @@ int Dynamic::message(Dynamic* d, uint32_t name, void* data) {
 }
 
 // ---- its body
-void BodyListener::touched(BodyListener* l, uint32_t touch) { l->owner->call<void>(Dynamic::Collided, touch); }
+void BodyListener::touched(BodyListener* l, uint32_t touch) {
+    bodies::count(bodies::Told::BodyContact);
+    l->owner->call<void>(Dynamic::Collided, touch);
+}
 void BodyListener::parted(BodyListener* l, uint32_t touch) { l->owner->call<void>(Dynamic::Parted, touch); }
 void BodyListener::body_gone(addr inner, addr body) {
     BodyListener* const l = guest::ptr<BodyListener>(inner - offsetof(BodyListener, inner_table));

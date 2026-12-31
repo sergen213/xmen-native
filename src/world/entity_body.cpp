@@ -1,4 +1,5 @@
 // The bodies of an enemy: the capsule that walks through the physics world ("proxy"), one for each bone, and the ragdoll.
+#include "bodies/counts.h"
 #include "movement/proxy.h"
 #include "zge/bodies.h"
 #include "zge/physics_world.h"
@@ -97,6 +98,7 @@ bool create_ragdoll(AIEntity* e) {
         e->ragdoll = {};
         return false;
     }
+    xmn::bodies::count(xmn::bodies::Told::Ragdoll);
     const auto& bodies = guest::ref<Array<addr>>(original::ragdoll_bodies(guest::ptr(ragdoll)));
     for (int32_t i = 0; i < bodies.count; ++i) original::add_contact_listener(bodies.items.get()[i], &e->ragdoll_listener);
     return true;
