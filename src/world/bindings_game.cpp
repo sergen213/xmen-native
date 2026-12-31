@@ -276,6 +276,7 @@ constexpr port::Binding kLevels[] = {
     method<&LevelNames::folder>(0x4d6600, "world::LevelNames::folder"),
     method<&LevelNames::directory>(0x4d6690, "world::LevelNames::directory"),
     method<&LevelNames::short_name>(0x4d6730, "world::LevelNames::short_name"),
+    method<&LevelNames::number_of>(0x4d6940, "world::LevelNames::number_of"),
     function<&spawned_player>(0x4da660, "world::spawned_player"),
     function<&pass_event_on>(0x4de890, "world::pass_event_on"),
 };

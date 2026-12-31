@@ -450,6 +450,7 @@ inline ClassOfTasks* task_classes() { return guest::ptr<ClassOfTasks>(0x8237c8);
 inline uint32_t task_class_count() { return guest::ref<uint32_t>(0x8238d8); }
 inline ClassOfBehaviors (&classes_of_behaviors())[0x55] { return guest::ref<ClassOfBehaviors[0x55]>(0x823900); }
 inline const addr* level_name_table() { return guest::ptr<const addr>(0x824678); }
+inline constexpr addr kOwnLevelNames = 0x824678;       // LevelNames::kNames of them
 inline addr level_directory() { return guest::ref<addr>(0x824670); }
 inline const int32_t* programs_of_levels() { return guest::ptr<const int32_t>(0x7adda8); }
 inline const uint8_t* loading_time_kinds() { return guest::ptr<const uint8_t>(0x4d6354); } // from the sixth level on

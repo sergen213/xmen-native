@@ -4,12 +4,14 @@
 #include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/runtime_types.h"
+#include <utility>
 #include "zge/bind.h"
 
 namespace xmn::heroes {
 namespace {
 using port::addr;
 using port::function;
+using port::function_std;
 using port::method;
 
 template <addr Value> uint32_t value(void*) { return guest::ref<uint32_t>(Value); }
@@ -40,6 +42,33 @@ template <addr Table, addr Destruct> void* destroy_as(void* object, uint32_t rel
     return destroy_by<Destruct>(object, release);
 }
 
+// Forwarders: to a virtual function of the object, or of one of its parts.
+template <uint32_t Slot, class... Arguments> uint32_t virtual_slot(void* object, Arguments... a) {
+    port::call_at_depth(0);
+    return port::virtual_call<uint32_t>(object, Slot, a...);
+}
+template <int32_t Part, uint32_t Slot, class... Arguments> uint32_t part_slot(uint8_t* object, Arguments... a) {
+    port::call_at_depth(0);
+    return port::virtual_call<uint32_t>(object + Part, Slot, a...);
+}
+// Fields.
+template <uint32_t Offset, uint32_t Value, class... Arguments> void set_to(uint8_t* object, Arguments...) { guest::ref<uint32_t>(guest::to_guest(object) + Offset) = Value; }
+template <uint32_t Offset> void store(uint8_t* object, uint32_t v) { guest::ref<uint32_t>(guest::to_guest(object) + Offset) = v; }
+template <uint32_t Offset> uint32_t exchange(uint8_t* object, uint32_t v) { return std::exchange(guest::ref<uint32_t>(guest::to_guest(object) + Offset), v); }
+template <addr Place> void store_global(uint32_t v) { guest::ref<uint32_t>(Place) = v; }
+template <uint32_t Offset> uint32_t is_set(const uint8_t* object) { return field<Offset>(object) != 0; }
+template <uint32_t Pointer, uint32_t Offset> uint32_t field_of(const uint8_t* object) { return guest::ref<uint32_t>(field<Pointer>(object) + Offset); }
+template <uint32_t Pointer, uint32_t Offset> zge::x87 number_of(const uint8_t* object) { return guest::ref<float>(field<Pointer>(object) + Offset); }
+
+// A number of the entity of the object, or the usual one without it; `part` lies Part bytes into the object that has the entity.
+constexpr addr kEntityObject = 0x4128d0, kRelease = 0x405ca0, kUsualNumber = 0x80099c;
+template <uint32_t Part> zge::x87 entity_number(uint8_t* part) {
+    const addr o = port::Original<addr(void*)>{"xmen", kEntityObject, port::Convention::Thiscall}(part - Part);
+    return guest::ref<float>(o ? o + 0xcc : kUsualNumber);
+}
+void release(uint32_t what) { if (what) port::Original<void(uint32_t)>{"xmen", kRelease}(what); }
+template <uint32_t Offset> void release_field(const uint8_t* object) { port::Original<void(uint32_t)>{"xmen", kRelease}(field<Offset>(object)); }
+
 // The readers of the sets of sounds in XML: what was read is added to the reader's list, when it is a set of the right kind.
 constexpr addr kSetXml = 0x825b34;                 // its type
 template <addr Kind, addr Add> void add_to_set(uint8_t* reader, void* read) {
@@ -50,6 +79,38 @@ template <addr Kind, addr Add> void add_to_set(uint8_t* reader, void* read) {
 }
 
 constexpr port::Binding kSmall[] = {
+    method<&entity_number<0x4bc>>(0x527690, "world::xmenAIEntity::entity_number@527690"),
+    method<&entity_number<0x80>>(0x4fad40, "world::xmenMobile::entity_number@4fad40"),
+    method<&release_field<0xcfc>>(0x5cc6f0, "heroes::xmenIceman::release_cfc"),
+    function_std<&release>(0x5275c0, "world::xmenAIEntity::release_argument"),
+    method<&is_set<0x3fc>>(0x4cf180, "world::xmenDamageable::slot_1@4cf180"),
+    function<&store_global<0x8c3b0c>>(0x4d9460, "world::unnamed::at_4d9460@4d9460"),
+    method<&of_whole<0u, 0x4dadb0>>(0x4dafa0, "world::unnamed::at_4dafa0@4dafa0"),
+    method<&set_to<0x2804, 0x0u>>(0x4df5b0, "world::xmenTuningTable::slot_5@4df5b0"),
+    method<&field_of<0x220, 0x30>>(0x4eea20, "world::xmenAISpawn::slot_51@4eea20"),
+    method<&virtual_slot<30>>(0x4f47e0, "world::xmenTarget::slot_31@4f47e0"),
+    method<&virtual_slot<5>>(0x4f4810, "world::xmenTarget::slot_11@4f4810"),
+    method<&of_whole<0xffffffccu, 0x4cef70, uint32_t>>(0x4f4890, "world::xmenTarget::slot_3@4f4890"),
+    method<&of_whole<0xffffffccu, 0x4cef80, uint32_t, uint32_t>>(0x4f48a0, "world::xmenTarget::slot_4@4f48a0"),
+    method<&exchange<0x5a4>>(0x4fa4d0, "world::xmenMobile::slot_24@4fa4d0"),
+    method<&of_whole<0xffffff4cu, 0x4cef70, uint32_t>>(0x4fa740, "world::xmenMobile::slot_3@4fa740"),
+    method<&of_whole<0xffffff4cu, 0x4cef80, uint32_t, uint32_t>>(0x4fa750, "world::xmenMobile::slot_4@4fa750"),
+    method<&exchange<0x6c8>>(0x4fa880, "world::xmenMobile::slot_52@4fa880"),
+    method<&exchange<0x6cc>>(0x4fa8a0, "world::xmenMobile::slot_53@4fa8a0"),
+    method<&field_of<0x220, 0x7b4>>(0x5004d0, "world::xmenMobSpawn::slot_51@5004d0"),
+    method<&virtual_slot<79, uint32_t>>(0x51f410, "world::xmenAIEntity::slot_41@51f410"),
+    method<&number_of<0x4d0, 0xe4>>(0x527500, "world::xmenAIEntity::slot_74@527500"),
+    method<&field_of<0x4d0, 0x388>>(0x527510, "world::xmenAIEntity::slot_82@527510"),
+    method<&field_of<0x460, 0x3ac>>(0x527530, "world::xmenAIEntity::slot_10@527530"),
+    method<&store<0x7e4>>(0x527600, "world::xmenAIEntity::slot_119@527600"),
+    method<&set_to<0x14, 0x1u>>(0x52fa60, "world::xmenAIAction_MeleeAttack::slot_12@52fa60"),
+    method<&set_to<0xd0, 0x1u>>(0x53a210, "world::xmenProjectileWeaponAIComponent::slot_6@53a210"),
+    method<&of_whole<0xfffffff4u, 0x4cef70, uint32_t>>(0x550110, "world::xmenFireRaptor::slot_3@550110"),
+    method<&virtual_slot<34, uint32_t>>(0x589a00, "heroes::xmenCmdNc::slot_35@589a00"),
+    method<&part_slot<40, 2, uint32_t>>(0x5cfe20, "heroes::xmenCharacter::slot_55@5cfe20"),
+    method<&set_to<0x8, 0x0u, uint32_t>>(0x5d5950, "heroes::xmenNcTargetIndicatorManager::slot_1@5d5950"),
+    method<&virtual_slot<2>>(0x5d5df0, "heroes::xmenAITargetList::slot_15@5d5df0"),
+    method<&of_whole<0u, 0x5cc580, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t>>(0x5d87a0, "heroes::xmenNightcrawler::slot_26@5d87a0"),
     method<&add_to_set<0x825b98, 0x608380>>(0x4ff020, "world::SetMobileXmlReader::add@4ff020"),
     method<&add_to_set<0x825b74, 0x50f180>>(0x50f150, "world::SetProjectileXmlReader::add@50f150"),
     method<&add_to_set<0x825b74, 0x50f340>>(0x50f310, "world::SetProjectileXmlReader::add@50f310"),

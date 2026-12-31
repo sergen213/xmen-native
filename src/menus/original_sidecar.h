@@ -141,7 +141,6 @@ inline uint8_t& front_end_runs() { return guest::ref<uint8_t>(0x8dfe0c); }
 inline void* missions() { return guest::ptr(0x8c3bcc); }
 inline uint32_t& next_level() { return guest::ref<uint32_t>(0x8bd9fc); }
 inline uint32_t& next_hero() { return guest::ref<uint32_t>(0x8bda00); }
-inline constexpr auto level_named = method<int32_t(addr levels, const char* mission, const char* stage)>(0x4d6940);
 inline const Ptr<const char>* level_name_table() { return guest::ptr<const Ptr<const char>>(guest::to_guest(world::original::level_name_table())); }
 inline constexpr auto enter_state = plain<void(uint32_t)>(0x4cea00);
 inline constexpr auto show_film_or_enter = plain<void(const char* film, uint32_t state, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4d85e0);
