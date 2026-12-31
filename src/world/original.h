@@ -3,6 +3,8 @@
 // Functions and variables of the original program that this module still uses. Entries disappear with their rewrite.
 #include <array>
 #include "world/physics_original.h"
+#include "zge/physics_original.h"
+#include "zge/shape_file.h"
 #include "zge/effect_order.h"
 #include "zge/properties.h"
 #include "zge/containers.h"
@@ -87,8 +89,6 @@ inline constexpr port::OriginalAt<x87(x87), port::At::St0, port::At::St0> arc_si
 inline constexpr auto update_figure = plain<void(addr model, int, int)>(0x457130);
 inline constexpr auto matrix_along = plain<void(Matrix* to, Vec* direction)>(0x5b2700);
 inline constexpr auto rotation_of = plain<void(Vec* quaternion, const Matrix*)>(0x41bf40);
-inline constexpr auto matrix_from_physics = plain<void(Matrix* to, const Matrix* from)>(0x4577d0);
-inline constexpr auto matrix_to_physics = plain<void(Matrix* to, const Matrix* from)>(0x457840);
 inline constexpr auto find_animation = plain<void*(uint32_t name)>(0x4017b0);
 inline constexpr auto animation_length = plain<x87(void* animation)>(0x41af20);
 inline constexpr auto animation_finished = plain<int(addr model)>(0x4018d0);
@@ -328,7 +328,6 @@ inline constexpr auto count_shapes = method<uint32_t(addr shapes)>(0x460a90);
 inline constexpr auto shape_at = method<addr(addr shapes, uint32_t index)>(0x460a70);
 inline constexpr auto matrix_of_shape = method<void(addr shape, Matrix* to)>(0x460380);
 inline constexpr auto body_info_of_shape = method<void(addr shape, void* info, int)>(0x460240);
-inline constexpr auto bone_of_shape = method<int32_t(addr shape)>(0x4604a0);
 inline constexpr auto bone_with_number = plain<addr(addr model, int32_t number)>(0x458890);
 inline constexpr auto matrix_of_bone = plain<Matrix*(addr model, addr bone, Matrix* to, int)>(0x4589c0);
 inline constexpr addr kBodyOwnerPlace = 0x85cee0;
@@ -406,7 +405,6 @@ inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
 inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
 inline constexpr auto game_settings = plain<addr()>(0x611c70);
 inline constexpr auto heal_sabretooth = method<void(AIEntity*, float before, float least, float percent, float, float seconds, float dt)>(0x53f0d0);
-inline constexpr auto entity_of_hit_body = plain<addr(addr collidable)>(0x4578f0);
 // Numbers of the file that tunes the game. 0 to 9: health and rest of the phases, 10: last health, 11: healing, 15 to 19: of the healing, 20.
 inline float sabretooth_number(uint32_t i) {
     static constexpr addr kNumbers[] = {0x8cd024, 0x8cd03c, 0x8cd054, 0x8cd06c, 0x8cd084, 0x8cd09c, 0x8cd0b4, 0x8cd0cc, 0x8cd0e4, 0x8cd0fc, 0x8cd114, 0x8cd12c,
@@ -573,7 +571,6 @@ inline float edge_above() { return guest::ref<float>(0x8c4678); }
 inline float steepest_edge() { return guest::ref<float>(0x8c4690); }
 inline float reach_of_edges() { return guest::ref<float>(0x8c7078); }
 inline const Vec& level_axis() { return guest::ref<Vec>(0x825000); }
-inline constexpr auto properties_of_part = plain<addr(addr object, uint32_t part)>(0x4505f0);
 inline constexpr auto detail_count = plain<int32_t(addr geometry)>(0x450050);
 inline constexpr auto detail_of = plain<addr(addr geometry, uint32_t)>(0x450030);
 inline constexpr auto shadow_of_detail = plain<addr(addr detail)>(0x44fce0);
@@ -740,7 +737,6 @@ inline constexpr auto plane_distance = plain<x87(const Plane*, const Vec* place)
 inline constexpr auto construct_plane = plain<void(Plane*, const Vec* place, const Vec* normal)>(0x44c7e0);
 inline constexpr auto closest_on_segment = plain<void(Vec* to, const Vec* from, const Vec* until, const Vec* place)>(0x44ca90);
 inline constexpr auto material_owner = plain<addr(addr shape_place)>(0x4575d0);
-inline constexpr auto material_number = plain<uint32_t(addr shape_place, uint32_t part)>(0x4578d0);
 inline constexpr auto find_material = plain<addr(addr owner, uint32_t number)>(0x4dc680);
 namespace flight {                                         // settings "Iceman.Fly..."
 inline float at(addr a) { return guest::ref<float>(a); }
@@ -816,8 +812,6 @@ inline constexpr auto properties_of_graphic = plain<addr(addr object)>(0x4dc6c0)
 inline constexpr auto text_of_object = plain<const char*(void* graphic)>(0x42e550);
 inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
 inline constexpr auto finish_loader = plain<void(void* loader)>(0x507090);
-inline constexpr auto alignment_of_selected = plain<uint32_t(void* pack)>(0x4580a0);
-inline constexpr auto size_of_selected = plain<uint32_t(void* pack)>(0x458070);
 inline Ptr<zge::Pack>& figure_pack() { return guest::ref<Ptr<zge::Pack>>(0x8cb228); }
 inline zge::List& enemy_figure_loaders() { return guest::ref<zge::List>(0x8c8e68); }
 inline zge::List& mobile_figure_loaders() { return guest::ref<zge::List>(0x8ca97c); }

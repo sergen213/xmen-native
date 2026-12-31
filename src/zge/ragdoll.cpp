@@ -206,6 +206,7 @@ void Ragdoll::make_mappers() {
     report_missing_bones(1);
     to_bodies = ptr_to(ptr<Mapper>(allocate_counted(sizeof(Mapper), kSkeletons))->construct(&*there));
     from_bodies = ptr_to(ptr<Mapper>(allocate_counted(sizeof(Mapper), kSkeletons))->construct(&*back));
+    search->free();
     back->free();
     there->free();
 }

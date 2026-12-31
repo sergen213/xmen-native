@@ -57,6 +57,14 @@ constexpr port::Binding kSingleBodies[] = {
     function<&create_bodies>(0x456a90, "zge::create_bodies"),
     method<plain<&SingleBody::create>>(0x456ad0, "zge::SingleBody.create"),
     method<plain<&SingleBody::destroy>>(0x456b30, "zge::SingleBody.destroy"),
+    registers<plain<&SingleBody::end>, At::None, At::Esi>(0x456b70, "zge::SingleBody.end"),
+    function<&user_data_of_part>(0x4505f0, "zge::user_data_of_part"),
+    function<&part_of_key>(0x4578d0, "zge::part_of_key"),
+    function<&owner_of_collidable>(0x4578f0, "zge::owner_of_collidable"),
+    function<&copy_axes_and_place>(0x4577d0, "zge::copy_axes_and_place"),
+    function<&copy_axes_flat>(0x457840, "zge::copy_axes_flat"),
+    registers<+[](const BodyDescription* d) { return d->bone; }, At::Eax, At::Ecx>(0x4604a0, "zge::BodyDescription.bone"),
+    registers<+[](const BodyDescription* d) { return d->motion; }, At::Eax, At::Ecx>(0x4604b0, "zge::BodyDescription.motion"), // spawners call it for their own word there
     registers<plain<&SingleBody::set_place>, At::None, At::Ecx, At::Eax>(0x456be0, "zge::SingleBody.set_place"),
     registers<&set_body_place, At::None, At::Esi, At::Ebx>(0x456d10, "zge::set_body_place"),
     method<plain<&SingleBody::follow>>(0x456d80, "zge::SingleBody.follow"),
@@ -212,6 +220,7 @@ constexpr port::Binding kRotations[] = {
 };
 constexpr port::Binding kPoses[] = {
     method<plain<&SkeletonPairs::free>>(0x468ff0, "zge::SkeletonPairs::free"),
+    registers<plain<&PairSearch::free>, At::None, At::Esi>(0x469fa0, "zge::PairSearch.free"),
     function<&find_pair>(0x6cf660, "zge::find_pair"),
     method<plain<&ChainPair::set>>(0x6cf6a0, "zge::ChainPair::set"),
     function<&find_pairs>(0x6cf760, "zge::find_pairs"),
@@ -236,6 +245,11 @@ constexpr port::Binding kPhysicsWorld[] = {
     function<&stop_physics>(0x41d450, "zge::stop_physics"),
     function<&physics_runs>(0x41d460, "zge::physics_runs"),
     function<&step_physics>(0x41d470, "zge::step_physics"),
+    method<+[](void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) {}>(0x495880, "zge::ignores_five"), // in the tables of several classes
+    function<&create_step_listeners>(0x495890, "zge::create_step_listeners"),
+    method<+[](StepListeners* l, uint32_t release) { return destroy(l, release); }>(0x495910, "zge::StepListeners.destroy"),
+    function<&tell_before_step>(0x495960, "zge::tell_before_step"),
+    function<&move_objects_to_bodies>(0x495a30, "zge::move_objects_to_bodies"),
     function<&create_physics_world>(0x41d5a0, "zge::create_physics_world"),
     function<&destroy_physics_world>(0x41d770, "zge::destroy_physics_world"),
     function<&physics_world>(0x41d7e0, "zge::physics_world"),

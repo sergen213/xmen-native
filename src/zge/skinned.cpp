@@ -129,24 +129,23 @@ void Drawable::draw_skinned(DrawGroup* g) {
     const uint32_t bytes = g->vertices * uint32_t(sizeof(SkinVertex));
     if (!g->index_copy) {
         g->index_copy = ptr_to(static_cast<uint16_t*>(original::c_malloc(g->indices * 2)));
-        std::memcpy(g->index_copy.get(), ptr(indices->copy + g->first_index * 2), g->indices * 2);
-        locked_indices = 0;
+        lock_index_copy(g->first_index, g->indices);
+        std::memcpy(g->index_copy.get(), ptr(locked_indices), g->indices * 2);
+        unlock_index_copy();
     }
     if (!g->vertex_copy) {
         g->vertex_copy = ptr_to(static_cast<SkinVertex*>(original::c_malloc(bytes)));
-        std::memcpy(g->vertex_copy.get(), ptr(vertices->copy + stride_of(form) * g->first_vertex), bytes);
-        vertex_memory = 0;
+        lock_vertex_copy(g->first_vertex, g->vertices);
+        std::memcpy(g->vertex_copy.get(), ptr(vertex_memory), bytes);
+        unlock_vertex_copy();
     }
     const uint16_t* const index = g->index_copy.get();
     auto* const done = static_cast<uint32_t*>(original::c_malloc(g->vertices * 4));
     uint32_t first = 0, n = 0;
     for (;;) {
         std::memset(done, 0, g->vertices * 4);
-        const uint32_t from = stride_of(form) * g->first_vertex, count = stride_of(form) * g->vertices;
-        constexpr addr kLockedFrom = 0x4aaf4cc, kLockedBytes = 0x4aaf4d0;
-        ref<uint32_t>(kLockedFrom) = from;
-        ref<uint32_t>(kLockedBytes) = count;
-        auto* const v = static_cast<SkinVertex*>(device::lock(vertices->buffer, from, count));
+        lock_vertices(g->first_vertex, g->vertices);
+        auto* const v = ptr<SkinVertex>(vertex_memory);
         std::memcpy(v, g->vertex_copy.get(), bytes);
         std::fill_n(g->constant, SkinPart::kBones, int32_t(kNone));
         ref<int32_t>(kNextConstant) = kFirstConstant;
@@ -170,9 +169,7 @@ void Drawable::draw_skinned(DrawGroup* g) {
             const uint8_t as_colour[] = {w.weights[2], w.weights[1], w.weights[0], w.weights[3]};
             std::memcpy(w.weights, as_colour, 4);
         }
-        keep_copy(vertices.get(), v, from, int32_t(count));
-        device::unlock(vertices->buffer);
-        vertex_memory = 0;
+        unlock_vertices();
         use(this);
         if (indices) device::use_indices(indices->buffer);
         device::draw_indexed(device::Strip, g->first_vertex, g->vertices, g->first_index + first, n - first - 2);

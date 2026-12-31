@@ -34,6 +34,7 @@ void add_chunk_handler(uint32_t id, addr read);         // the first one for an 
 ChunkReader* open_chunks(File*, uint32_t id, uint32_t bytes); // id -1: no header, bytes (0: the file) are the contents
 void close(ChunkReader*);
 int read_chunks(ChunkReader*, void* context);           // everything in the open chunk; 0 if a handler stopped it
+int handle_chunk(ChunkReader*, void* context);          // the chunk at hand alone, not gone past; 0 if its handler says stop
 void read_header(ChunkReader*);                         // of the next chunk; read_chunks() does it itself
 int enter_chunk(ChunkReader*);                          // always 1
 int leave_chunk(ChunkReader*);                          // 0 at the end of the outer chunk
@@ -54,6 +55,8 @@ struct Pack {
 static_assert(sizeof(Pack) == 0x24);
 Pack* open_pack(const char* path);                      // 0 if it does not work
 int close(Pack*);                                       // always 1
+uint32_t size_of_selected(const Pack*);                 // rounded up to its alignment
+uint32_t alignment_of_selected(const Pack*);            // 16 if the file names none
 int select(Pack*, uint32_t name);                       // 0: not there
 int read_selected(Pack*, void* to, addr done);
 int for_each(Pack*, Callback<void(Pack*, uint32_t name, uint32_t bytes, void*)>, void* context); // always 1

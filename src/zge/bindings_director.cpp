@@ -82,6 +82,7 @@ constexpr port::Binding kScripts[] = {
     function<&find_script>(0x40bcf0, "zge::find_script"),
     function<&time_less>(0x4312a0, "zge::time_less"),
     function<&event_less>(0x4312f0, "zge::event_less"),
+    registers<+[](Watch* w, uint32_t object, const ScriptObject* d) { start_watch(w, object, *d); }, At::None, At::Eax, At::Ecx, At::Edx>(0x43b030, "zge::Watch.start"),
     registers<&clear_script, At::None, At::Edi>(0x431330, "zge::Script.clear"),
     registers_std<&need_object, At::Eax>(0x431420, "zge::Script.need_object"),
     method<&leave_and_wait>(0x4314c0, "zge::Script.leave"),

@@ -18,7 +18,7 @@
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
-struct DepthTable { Ptr<Ptr<Emitter>> items; int32_t count; float scale; uint32_t used; float unknown_10; };
+struct DepthTable { Ptr<Ptr<Emitter>> items; int32_t count; float scale; uint32_t used; float range; }; // range: how far behind the camera it reaches
 namespace {
 constexpr addr kReady = 0x49cf080, kEmitters = 0x49cf084, kKinds = 0x49cf088, kForces = 0x49cf08c, kCalls = 0x49cf090, kTimed = 0x49cf094, kUpdateCall = 0x49cf098, kDrawCall = 0x49cf09c;
 constexpr addr kEmitterRead = 0x49cf0a0, kFrame = 0x49cf0a4, kWanted = 0x49cf0a8, kIndex = 0x49cf0ac, kFoundEmitter = 0x49cf0b0, kFoundKind = 0x49cf0b4, kSpeed = 0x49cf058, kSteps = 0x49cf07c, kSeconds = 0x4aaf4b0;
@@ -220,7 +220,7 @@ EmitterKind* create_kind(EmitterReading* r) {
         --b->users;
     }
     set_programs(k);
-    port::OriginalAt<void(EmitterKind*), port::At::None, port::At::Esi>{0x4a9ba0}(k);
+    set_up_fading(k);
     apply_forces(k);
     k->force[3] = k->settings.flags & 2 ? 1.0f : 0;
     add_start_call(k);
@@ -322,7 +322,7 @@ Emitter* create_emitter(EmitterKind* k, void* material) {
     at<uint32_t>(e, 0x8c) = k->settings.unknown_b0;
     at<uint32_t>(e, 8) = k->settings.unknown_b4;
     set_emitter_material(e, material);
-    port::OriginalAt<void(Emitter*, EmitterKind*), port::At::None, port::At::Eax, port::At::Ecx>{0x4a9d60}(e, k);
+    drop_spark_picture(e, k);
     if (k->settings.time != 0) {
         if (!(e->flags & Timed)) {
             append(timed(), e);
@@ -435,13 +435,79 @@ int draw_emitters(void*) {
     return 1;
 }
 // Emitters by their distance, for drawing from behind.
-DepthTable* create_depth_table(uint32_t count, float unknown) {
+DepthTable* create_depth_table(uint32_t count, float range) {
     auto* const t = static_cast<DepthTable*>(engine_heap().allocate(16, sizeof(DepthTable)));
     *t = {};
     t->items.value = count ? guest::to_guest(engine_heap().allocate(16, count * 4)) : 0;
     t->count = int32_t(count);
-    t->unknown_10 = unknown;
+    t->range = range;
     return t;
+}
+void reset_depth_sort() {
+    constexpr addr kFromBehind = 0x4aa9a10;
+    DepthTable* const t = ptr<DepthTable>(ref<addr>(kFromBehind));
+    const float far = ref<float>(ref<addr>(kView) + 0x44), range = t->range > far ? far : t->range;
+    t->scale = 1.0f / (range / float(t->count - 1));
+    // Each slot is empty: it points to the next one, the last to nothing.
+    addr slot = t->items.value;
+    for (int32_t i = 0; i < t->count - 1; ++i, slot += 4) ref<addr>(slot) = slot + 4;
+    ref<addr>(slot) = 0;
+    t->used = 0;
+}
+void set_up_fading(EmitterKind* k) {
+    constexpr addr kShaderModel = 0x8a6f48;
+    constexpr float kOpaque = 255, kOfByte = 0.00392156886f;
+    constexpr uint32_t kBytesOfOne = 0x34;
+    const EmitterSettings& s = k->settings;
+    k->size_from = s.size_from;
+    k->size_to = s.size_to;
+    k->lifetime = s.life;
+    k->fade_in = s.fade_in;
+    k->fade_out = s.life - s.fade_out;
+    k->element_words = s.most;
+    const bool billboard = k->type() == Billboard || k->type() == FixedBillboard || k->type() == Poly;
+    const uint32_t by_shader = ref<uint32_t>(kShaderModel) == 2 && billboard ? 1 : 0;
+    set_colours(&k->colours, s.colour_count, s.colours, s.sizes, by_shader);
+    if (by_shader) {
+        // The shader reads how strong a picture is at each age from the alpha of the colours.
+        const float last = float(int32_t(k->colours.count - 1));
+        for (int32_t i = 0; i < int32_t(k->colours.count); ++i) {
+            const float t = float(i) / last * k->lifetime;
+            float strength = kOpaque;
+            if (k->fade_in > t && k->fade_in != 0) strength = t / k->fade_in * kOpaque;
+            else if (t > k->fade_out) strength = (1.0f - (t - k->fade_out) / (k->lifetime - k->fade_out)) * kOpaque;
+            float& alpha = k->colours.colours[i].w;
+            const float shown = strength * kOfByte * alpha;
+            alpha = shown > 0.5f ? 1.0f : shown * 2.0f;
+        }
+    }
+    std::memset(k->force, 0, sizeof k->force);
+    k->per_life = 1.0f / k->lifetime;
+    k->minus_per_life = k->per_life * -1.0f;
+    k->unknown_48 = 1.0f;
+    k->clock_before = 0;
+    k->room = k->element_words * kBytesOfOne;
+    k->particles = 0;
+}
+void drop_spark_picture(Emitter* e, const EmitterKind* k) {
+    if (k->type() != Spark) return;
+    auto* const m = static_cast<Material*>(e->material.get());
+    Texture* const picture = m->layers[0].texture.get();
+    if (!picture) return;
+    drop_texture(picture);
+    m->layers[0].texture = {};
+    m->look |= Material::ChooseKind;
+}
+void build_corners_of_seen_kinds() {
+    constexpr addr kTurn = 0x49cf208, kEvery = 0x8a6f4c;
+    uint32_t turn = ref<uint32_t>(kTurn);
+    for (Link* l = first(kKinds); l; l = l->next.get()) {
+        auto* const k = element<EmitterKind>(l);
+        if (k->last_frame < ref<uint32_t>(kFrame) - 1) continue;
+        if (const uint32_t every = ref<uint32_t>(kEvery); every != 1 && turn++ % every) continue;
+        if (k->type() < 0 || (k->type() > int32_t(Poly) && k->type() != int32_t(FixedBillboard))) continue;
+        original::build_corners(k);
+    }
 }
 void put_by_depth(DepthTable* t, Emitter* e) {
     const int32_t layer = at<int32_t>(e, 0xc);

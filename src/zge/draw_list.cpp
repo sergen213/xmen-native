@@ -40,10 +40,7 @@ template <class T> T read_value(DrawCommands* c) {
 }
 DrawCommands* create_commands(uint32_t bytes) {
     auto* const c = static_cast<DrawCommands*>(engine_heap().allocate(16, sizeof(DrawCommands)));
-    c->data = {guest::to_guest(bytes ? engine_heap().allocate(16, bytes) : nullptr)};
-    c->bytes = bytes;
-    rewind(c);
-    return c;
+    return c ? init_commands(c, bytes) : nullptr;
 }
 void prepare(uint32_t texture, const Matrix* place) {
     shader_state()->set_world(const_cast<Matrix*>(place)); // sets its fourth column, and the original does that to the matrix of the caller
@@ -124,18 +121,30 @@ DrawList* create_draw_list(uint32_t, uint32_t textures, uint32_t matrices, uint3
     l->unknown_flags = 0x10;
     const uint32_t bytes = (textures + vertices) * 32 + blocks * 144 + matrices * 80 + 16;
     auto* const b = static_cast<DrawListBuffers*>(engine_heap().allocate(16, sizeof(DrawListBuffers)));
+    l->buffers = ptr_to(init_buffers(bytes, b));
+    return l;
+}
+DrawCommands* init_commands(DrawCommands* c, uint32_t bytes) {
+    c->data = {guest::to_guest(bytes ? engine_heap().allocate(16, bytes) : nullptr)};
+    c->bytes = bytes;
+    rewind(c);
+    return c;
+}
+DrawListBuffers* init_buffers(uint32_t bytes, DrawListBuffers* b) {
     b->both[0] = ptr_to(create_commands(bytes));
     b->both[1] = ptr_to(create_commands(bytes));
-    l->buffers = ptr_to(b);
-    return l;
+    return b;
+}
+void release_commands(DrawListBuffers* b) {
+    for (const auto c : b->both) if (c) {
+        engine_heap().release(c->data.get());
+        operator_delete(c.get());
+    }
 }
 void destroy(DrawList* l) {
     if (l->listed) remove(lists(), l);
     if (DrawListBuffers* const b = l->buffers.get()) {
-        for (const auto c : b->both) if (c) {
-            engine_heap().release(c->data.get());
-            operator_delete(c.get());
-        }
+        release_commands(b);
         operator_delete(b);
     }
     heap().release(l);

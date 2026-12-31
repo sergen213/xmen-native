@@ -15,13 +15,20 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 using port::virtual_call;
-namespace {
 struct Watch : TreeNode {                               // "zccDirectorInstObjMonitor"; key: address of an object that a script uses
     int32_t users;
     uint32_t name, unknown_1c;
     uint32_t flags;                                     // 1: spawned, 2: attached, 4: persistent
 };
 static_assert(sizeof(Watch) == 0x24);
+void start_watch(Watch* w, uint32_t object, const ScriptObject& d) {
+    w->key = object;
+    w->users = 1;
+    w->name = d.node.key;
+    w->unknown_1c = d.unknown_30;
+    w->flags = (w->flags & ~7u) | (d.kind() == ScriptObject::Spawned ? 1u : 0u) | (d.flags & ScriptObject::Attached ? 2u : 0u) | (d.flags & ScriptObject::Persistent ? 4u : 0u);
+}
+namespace {
 
 List& active() { return ref<List>(original::kActiveDirectors); }
 List& waiting() { return ref<List>(original::kWaitingDirectors); }
@@ -46,11 +53,7 @@ void set_ends(SceneObject* o, addr function) {
 void watch(SceneObject* o, const ScriptObject& d) {
     if (auto* const w = find<Watch>(watches(), key_of(o))) { ++w->users; return; }
     auto* const w = static_cast<Watch*>(watch_pool().take());
-    w->key = key_of(o);
-    w->users = 1;
-    w->name = d.node.key;
-    w->unknown_1c = d.unknown_30;
-    w->flags = (w->flags & ~7u) | (d.kind() == ScriptObject::Spawned ? 1u : 0u) | (d.flags & ScriptObject::Attached ? 2u : 0u) | (d.flags & ScriptObject::Persistent ? 4u : 0u);
+    start_watch(w, key_of(o), d);
     insert(&watches(), w);
     set_ends(o, original::kObjectEnds);
 }

@@ -87,6 +87,8 @@ constexpr port::Binding kKinds[] = {
     method<&kind::write_ripple>(0x4c83f0, "zge::RippleMeshDistortion.write"),
 };
 constexpr port::Binding kLife[] = {
+    function<&read_material_chunks>(0x46bf60, "zge::read_material_chunks"),
+    function<&read_texture_layer>(0x46bfc0, "zge::read_texture_layer"),
     function<&read_material_chunk>(0x46c0a0, "zge::read_material_chunk"),
     function<&end_materials>(0x46c2f0, "zge::end_materials"),
     function<&create_material>(0x46c330, "zge::create_material"),

@@ -44,7 +44,7 @@ void set_alpha_test(const Material*);
 void choose_kind(Material*);                             // from its type in the file and its look
 int copy_matrices(const Material* from, Material* to);   // always 1
 void reset(Material*);
-struct TextureUse { uint8_t unknown_00[2], blend, wrap; uint32_t unknown_04, unknown_08; Ptr<Texture> texture; };
+struct TextureUse { uint8_t unknown_00, adds, blend, wrap; uint32_t unknown_04, name; Ptr<Texture> texture; }; // adds: bit 0; name: of the material
 void set_texture_use(Material*, const TextureUse*);
 
 // ---- textures ----

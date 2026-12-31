@@ -334,7 +334,7 @@ void Storm::set_rotation(Storm* s, const Vec* q) {
         Local<Matrix> m, transform;
         axes_of(&*m, *q);
         copy(m->position, s->call<const Vec*>(Place));
-        old::matrix_to_physics(&*transform, &*m);
+        zge::copy_axes_flat(&*transform, &*m);
         old::set_phantom_transform(s->phantom, &*transform);
     }
     s->call<void>(SetRotation, q);
@@ -424,7 +424,7 @@ int StormSpawn::place_is_free(StormSpawn* spawn) {
     void* const groups = guest::ptr(zge::collision_filter());
     int is_free = 1;
     for (int32_t i = 0; i < pairs->count && is_free; ++i) {
-        const old::BodyPlace* const p = old::place_of_handle(pairs->items.get()[i].second);
+        const old::BodyPlace* const p = guest::ptr<old::BodyPlace>(zge::owner_of_collidable(pairs->items.get()[i].second));
         if (!p) continue;
         port::Temporary<uint8_t> collides;
         if (!*old::layers_collide(groups, &*collides, kLayer, p->filter)) continue;

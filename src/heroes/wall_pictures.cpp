@@ -513,7 +513,7 @@ void add_wall_picture(WallPicture* w) {
     const auto kind = [](uint8_t* shape) { return port::virtual_call<uint32_t>(shape, 2); };
     const auto inner = [](uint8_t* shape) { return guest::ref<Ptr<uint8_t>>(guest::to_guest(shape) + 0xc).get(); };
     for (int32_t i = 0; i < bodies->found.count; ++i) {
-        const Collidable* const c = guest::ptr<Collidable>(collidable_of(bodies->found.data.get()[i].what));
+        const Collidable* const c = guest::ptr<Collidable>(zge::owner_of_collidable(bodies->found.data.get()[i].what));
         if (c->kind != Collidable::Body || !c->owner_offset) continue;
         const port::addr body = guest::to_guest(c) + c->owner_offset;
         if (!guest::ref<uint8_t>(body + 0x91) || !object_behind(body)) continue;
@@ -526,7 +526,7 @@ void add_wall_picture(WallPicture* w) {
         }
         if (kind(inner(shape)) != kMeshShape) continue;
         const StackObject<Matrix> frame;
-        matrix_from_physics(frame.get(), guest::ptr<const Matrix>(guest::ref<uint32_t>(body + 0x50) + 0x10));
+        zge::copy_axes_and_place(frame.get(), guest::ptr<const Matrix>(guest::ref<uint32_t>(body + 0x50) + 0x10));
         lay_patch(shape, frame.get(), w, &box->low, &box->high);
     }
     free_array(bodies->found);

@@ -162,7 +162,7 @@ void update_listed_materials() {
         for (const Link* l = changing->used.first.get(); l; l = l->next.get())
             update_material(reinterpret_cast<const MaterialChanges*>(static_cast<const PoolLink*>(l) + 1)->material.get(), nullptr);
     windows<uint32_t>(original::kWaitForObjectAlertable, ref<uint32_t>(original::kAlertEvent), 0u, 1u);
-    original::reset_depth_sort();
+    reset_depth_sort();
 }
 
 void draw_scene_lists() {
@@ -197,7 +197,7 @@ void draw_scene_lists() {
     draw(RenderList::MixedLater);
     run_frame_list(1);
     run_frame_list(2);
-    if (!ref<uint32_t>(original::kDrawsAlways)) original::step_unseen_emitters();
+    if (!ref<uint32_t>(original::kDrawsAlways)) build_corners_of_seen_kinds();
     if (const addr depths = ref<addr>(original::kDepthTables)) visit_by_depth(ptr<const DepthTable>(depths), {original::kDrawByDepth});
     if (count_of(RenderList::Single)) {
         if (ref<uint8_t>(original::kPictureNeeds) & kClearsStencil) device::clear(device::Stencil, 0);

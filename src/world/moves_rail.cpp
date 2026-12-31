@@ -253,7 +253,7 @@ Touched look_above(MovingHero* h) {
         float hurts = 0;
         if (p.part != ~0u) {
             const addr owner = original::material_owner(p.touched);
-            if (const addr material = original::find_material(owner, original::material_number(p.touched, p.part))) {
+            if (const addr material = original::find_material(owner, uint32_t(zge::part_of_key(0, int32_t(p.part))))) {
                 const uint8_t kind = zge::flag_property(material, 2, 0x10);
                 if (kind == kHurts) hurts = zge::number_property(material, 5, 0x1c);
                 else if (kind == kKills) original::respawn_hero_for(h, original::you_died());

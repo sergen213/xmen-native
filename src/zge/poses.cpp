@@ -54,6 +54,11 @@ SkeletonPairs* SkeletonPairs::set(const SkeletonPairs* p) {
     keep_unpaired = p->keep_unpaired;
     return this;
 }
+void PairSearch::free() {
+    only_back.free();
+    only_there.free();
+    chains.free();
+}
 void SkeletonPairs::free() {
     unpaired.free();
     chains.free();

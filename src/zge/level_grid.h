@@ -46,6 +46,7 @@ void sectors_of(SectorRange* to, const Box*);
 Sector* create_sector(LevelGrid*, int32_t x, int32_t y, int32_t z);
 int create_sectors(LevelGrid*);                         // room for them; always 1
 int destroy_sector(Sector*, const LevelGrid*);          // always 1
+void destroy_sector_at(Sector*, const LevelGrid*, int32_t x, int32_t y, int32_t z); // whose place in the grid is known
 void find_zones_of_sectors();
 int visit_sectors(void* context, VisitItem);            // those that exist; 0 if a visit stopped it
 int visit_sectors_in(const SectorRange*, VisitItem, void* context);

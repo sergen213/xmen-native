@@ -115,11 +115,14 @@ void ComponentHub::leave(Component* c) {
     l = {ptr_to(&l), ptr_to(&l)};
 }
 bool ComponentHub::listens(const Component* c) const { return linked(c->listeners); }
+void ComponentHub::wait_to_add(Component* c) {
+    auto* const l = take_zeroed<ComponentLink>(addition_pool);
+    l->component = ptr_to(c);
+    push_back(&additions, l);
+}
 void ComponentHub::add(Component* c) {
     if (walks) {
-        auto* const l = take_zeroed<ComponentLink>(addition_pool);
-        l->component = ptr_to(c);
-        push_back(&additions, l);
+        wait_to_add(c);
         return;
     }
     const uint32_t number = c->number, name = class_name(c);
@@ -236,20 +239,20 @@ Component* ComponentHub::find(uint32_t number) const {
     return s->entry ? s->entry->component.get() : find_waiting(number);
 }
 // The visitors lead to any part of the game, so all of this lies on the stack as in the original: see port::call_at_depth.
-void ComponentHub::visit(ComponentClass* of, addr f, void* context) {
+void ComponentHub::visit_entries(PointerArray* of_class, addr f, void* context) {
     ComponentVisit& v = port::AlignedFrame(4, 8).at<ComponentVisit>(0);
     v = {f, {guest::to_guest(context)}, 1};
     ++walks;
     {
         const port::Deeper inner(32);
-        for_each(of->entries.get(), {original::kVisitEntry}, &v);
+        for_each(of_class, {original::kVisitEntry}, &v);
     }
     walk_ended();
 }
 void ComponentHub::visit(uint32_t name, addr f, void* context) {
     ComponentClass* const of = find_class(name);
     const port::Deeper inner(16);
-    if (of) visit(of, f, context);
+    if (of) visit_entries(of->entries.get(), f, context);
 }
 void ComponentHub::visit_all(addr f, void* context) {
     PointerArray& a = *classes;
@@ -276,7 +279,7 @@ void ComponentHub::send_to(uint32_t name, uint32_t message, void* data) {
     Delivery& d = port::AlignedFrame(4, 4).at<Delivery>(0);
     d = {message, {guest::to_guest(data)}};
     const port::Deeper inner(24);
-    visit(of, original::kDeliver, &d);
+    visit_entries(of->entries.get(), original::kDeliver, &d);
 }
 void ComponentHub::send(uint32_t message, void* data) {
     if (sending) {

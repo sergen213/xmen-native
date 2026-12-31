@@ -132,6 +132,8 @@ template <class Key, class Value> struct OrderedMap {
         while (!up->end && n == up->left.get()) { n = up; up = up->parent.get(); }
         return up->end ? n : up;
     }
+    static void step_back(Ptr<Node>* at) { *at = to(previous(at->get())); } // operator-- of an iterator
+    static uint32_t key_less(const Key* a, const Key* b) { return *a < *b; }
     static Node* new_head() {
         auto* const n = static_cast<Node*>(original::c_malloc(sizeof(Node)));
         n->left = n->parent = n->right = {};

@@ -20,8 +20,10 @@ struct EmitterSettings {                                 // as in the file (ZPED
     float slows;                                         // the speed, in a second; negative: down
     float life;                                          // +94, in seconds; 0: they begin again and again
     float life_varies;
-    uint32_t unknown_9c[5];
-    uint32_t unknown_b0, unknown_b4, unknown_b8[2];
+    float size_from, size_to;                            // over the life of a particle
+    uint32_t unknown_a4[3];
+    uint32_t unknown_b0, unknown_b4;
+    float fade_in, fade_out;                             // seconds at the beginning and before the end of a life
     uint32_t type;                                       // name of the type
     uint32_t unknown_c4[3];
     float angle;                                         // +d0
@@ -33,11 +35,15 @@ struct EmitterSettings {                                 // as in the file (ZPED
     float direction[3];
     uint32_t unknown_f4[2];
     float inherited;                                    // part of the way of the emitter
-    uint32_t unknown_100, force_count, forces[17];
+    uint32_t unknown_100, force_count, forces[8];
+    uint8_t colours[8][4];                               // +128: over the life of a particle, at equal distances; red, green, blue, alpha
+    uint32_t colour_count;                               // 0: white
     float time;                                          // +14c: how long an emitter lives, 0: until it is released
-    uint32_t unknown_150[15];
+    uint32_t unknown_150[4];
+    float sizes[8];                                      // +160: factors, one for each colour
+    uint32_t unknown_180[3];
 };
-static_assert(sizeof(EmitterSettings) == 0x18c);
+static_assert(sizeof(EmitterSettings) == 0x18c && offsetof(EmitterSettings, colours) == 0x128 && offsetof(EmitterSettings, sizes) == 0x160);
 struct EmitterReading {                                  // what the chunks of a kind or an emitter bring
     uint32_t type;
     AnyPtr material;
@@ -66,10 +72,11 @@ struct EmitterKind {
     float size_from, size_to;                            // over the life of a particle
     uint32_t elements, unknown_2c;        // elements: how many are out, at most element_words
     float clock;                                        // seconds, starts again after a day
-    uint32_t unknown_34;
+    float clock_before;                                  // at the step before
     float lifetime;                                     // of a particle
-    float fade_in, fade_out, unknown_44;                 // fade_in: until then, fade_out: from then on, seconds
-    uint32_t unknown_48[6];
+    float fade_in, fade_out, per_life;                   // fade_in: until then, fade_out: from then on, seconds. per_life: 1 / lifetime
+    float unknown_48, minus_per_life;                    // the first: 1
+    uint32_t unknown_50[4];
     addr named_force;                                    // +60
     uint32_t unknown_64[3];
     struct { Vector plane, numbers; } planes[6];         // +70
@@ -118,8 +125,15 @@ Emitter* copy_emitter(const Emitter*, uint32_t own_kind);
 int release_emitter(Emitter*);                           // always 1
 Emitter* find_emitter(uint32_t name);
 void move_emitter(Emitter*, const Matrix*);
+// fractions: the channels from 0 to 1 instead of 0 to 255, and eight entries whose alpha says how strong the picture is (for the shaders)
+void set_colours(ParticleColours*, uint32_t count, const uint8_t (*colours)[4], const float* sizes, uint32_t fractions); // count 0: white
+void set_up_fading(EmitterKind*);                        // what follows from the settings for the life of a particle
+void drop_spark_picture(Emitter*, const EmitterKind*);   // sparks have none
+void rebase_birth_times(EmitterKind*);                   // after the clock of the kind began again
+void build_corners_of_seen_kinds();                      // of the billboards seen lately, every few in turn
 
 struct DepthTable;
+void reset_depth_sort();                                 // the table of those that are drawn from behind
 DepthTable* create_depth_table(uint32_t count, float);
 void put_by_depth(DepthTable*, Emitter*);
 void visit_by_depth(const DepthTable*, Callback<void(addr)>);

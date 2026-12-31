@@ -285,7 +285,7 @@ void quake(QuakeAttack* q, const Vec* place) {
     Local<Vec> there;                                      // of the one before if somebody has no place
     const uint32_t count = near->count;
     for (uint32_t i = 0; i < count; ++i) {
-        void* const entity = entity_of_place(original::entity_of_hit_body(near->items.get()[i].second));
+        void* const entity = entity_of_place(zge::owner_of_collidable(near->items.get()[i].second));
         if (!entity) continue;
         const addr at = guest::to_guest(entity);
         bool again = false;

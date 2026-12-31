@@ -25,6 +25,13 @@ struct BodyInfo {                                        // hkRigidBodyCinfo
 };
 static_assert(sizeof(BodyInfo) == 0xc0);
 
+uint32_t user_data_of_part(Shape*, int32_t key);      // of the part that a key names; of the shape itself if it has no parts. 0: none
+int32_t part_of_key(addr shape, int32_t key);         // the number within one mesh; -1 stays
+addr owner_of_collidable(addr collidable);            // the body or phantom that it is part of
+// Four rows of three numbers between a matrix of the game and a transform of the library.
+void copy_axes_and_place(void* to, const void* from); // the fourth column stays
+void copy_axes_flat(void* to, const void* from);      // the fourth column becomes 0
+
 namespace original {
 template <class S> consteval port::Original<S> physics(addr at) { return {"xmen", at, port::Convention::Thiscall}; }
 template <class S> consteval port::Original<S> physics_function(addr at) { return {"xmen", at, port::Convention::Cdecl}; }
@@ -52,9 +59,6 @@ inline constexpr auto construct_world = physics<void*(void* memory, const void* 
 inline constexpr auto register_agents = physics_function<void(addr dispatcher)>(0x6d8df0);
 inline constexpr auto step_world = physics<void(void* world, float seconds)>(0x6f5e80);
 // ---- what of the game is still original around a step ----
-inline constexpr auto create_step_listeners = physics_function<uint32_t()>(0x495890);
-inline constexpr auto tell_before_step = physics_function<void(float seconds)>(0x495960);
-inline constexpr auto move_objects_to_bodies = physics_function<void()>(0x495a30);
 // ---- phantoms ----
 inline constexpr auto construct_shape_phantom = physics<void(void*, Shape*, const Matrix*, uint32_t filter)>(0x6fa350);
 inline constexpr auto destruct_shape_phantom = physics<void(void*)>(0x6fa390);
@@ -126,6 +130,7 @@ struct RigidBodyFields {
     AnyPtr motion;                                       // +50
     uint32_t unknown_54[15];
     uint8_t unknown_90, fixed;
+    uint8_t stays;                                       // +92: after a step its object is not moved to it
 };
 inline RigidBodyFields& fields(RigidBody* b) { return *reinterpret_cast<RigidBodyFields*>(b); }
 constexpr uint32_t kOwner = 1;                           // the property of a body that leads back to its BodyLink

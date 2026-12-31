@@ -35,6 +35,7 @@ GraphicObject* topmost(GraphicObject*);
 using VisitGraphic = Callback<int(GraphicObject*, void*)>; // 0: stop
 int visit_children(GraphicObject*, VisitGraphic, void* context);
 int visit_tree(GraphicObject*, VisitGraphic, void* context); // first the object itself
+int show_whole_tree(GraphicObject*);                     // from the top of the tree that it is in; always 1
 int visit_all_objects(VisitGraphic, void* context);
 GraphicObject* find_any_object(uint32_t name);           // also one outside of the level
 

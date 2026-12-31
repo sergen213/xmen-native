@@ -18,7 +18,7 @@ addr load_figure(const char* path, uint32_t name, uint32_t new_name, int kind) {
     constexpr uint32_t kFigureMemory = 0x10000;
     zge::Pack* const pack = zge::open_pack(path);
     zge::select(pack, name);
-    const uint32_t alignment = old::alignment_of_selected(pack), size = old::size_of_selected(pack);
+    const uint32_t alignment = zge::alignment_of_selected(pack), size = zge::size_of_selected(pack);
     const addr memory = old::allocate_high(alignment, (size + alignment - 1) / alignment * alignment, kFigureMemory, path);
     zge::read_selected(pack, guest::ptr(memory), 0);
     const addr figure = guest::to_guest(zge::figure_from_memory(kind, new_name, guest::ptr<void>(memory), size));

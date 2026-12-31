@@ -127,10 +127,9 @@ LibrarySystem* LibrarySystem::construct() {
     for (const auto& h : original::kLibraryChunks) zge::add_chunk_handler(zge::chunk_id(h.id), h.read);
     return this;
 }
-PackedSize size_of_selected(const zge::Pack* p) {
-    const uint32_t entry = p->sizes.get()[p->current], power = entry >> 28;
-    const uint32_t bytes = rounded(entry & 0xfffffff, unit_of(power));
-    return {bytes, rounded(bytes, unit_of(power ? power : kUsualPower))};
+PackedSize packed_size(const zge::Pack* p) {
+    const uint32_t bytes = zge::size_of_selected(p);
+    return {bytes, rounded(bytes, zge::alignment_of_selected(p))};
 }
 void load_library_file(Slot* in, uint32_t name, const char* path, Action* when_done, addr read) {
     for (Slot* s = in->first.get(); s; s = s->next.get()) if (s->name == name) {
@@ -163,7 +162,7 @@ void load_library_file(Slot* in, uint32_t name, const char* path, Action* when_d
     zge::Pack* const pack = application()->pack.get();
     if (!pack || !zge::select(pack, zge::name_hash(0, std::strchr(path, ':') + 1))) return;
     Library* const l = make();
-    const PackedSize size = size_of_selected(pack);
+    const PackedSize size = packed_size(pack);
     l->bytes = size.bytes;
     zge::extension_of(l->extension, path);
     const uint32_t power = pack->sizes.get()[pack->current] >> 28;

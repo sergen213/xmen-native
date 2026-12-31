@@ -357,7 +357,7 @@ int close_picture_set(PictureSet* set) {
     the_set().current = {};
     release_spare_particles();
     forget_dormant_effect();
-    original::drop_empty_pool_chunks();
+    drop_empty_pool_chunks();
     return 1;
 }
 uint32_t* add_picture_file(PictureSet* set, const char* name) {

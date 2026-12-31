@@ -468,6 +468,19 @@ void give_back(Pool* p, void* element) {
     push_front(&p->unused, link);
 }
 void give_back_all(Pool* p) { while (p->used.first) give_back(p, static_cast<PoolLink*>(p->used.first.get()) + 1); }
+void* resize_block(void* block, uint32_t bytes) { return engine_heap().resize(block, bytes); }
+void drop_empty_pool_chunks() {                         // the list keeps its place in `current`, as all walks of such lists do
+    const auto all = [] { return ref<Ptr<PointerArray>>(original::kPools).get(); };
+    PointerArray* a = all();
+    if (!a->count) { a->current = -1; return; }
+    a->current = 0;
+    for (AnyPtr p = a->items.get()[0]; p;) {
+        drop_empty_chunks(static_cast<Pool*>(p.get()));
+        a = all();
+        if (a->current < 0 || a->current + 1 >= a->count) { a->current = -1; return; }
+        p = a->items.get()[++a->current];
+    }
+}
 void drop_empty_chunks(Pool* p) {
     const uint32_t bytes = p->per_chunk * stride(p) + sizeof(PoolLink); // the first chunk was larger, but only this much of it is looked at
     for (Link *chunk = ptr<Link>(p->chunks.first->next.value), *next; chunk; chunk = next) { // the first one stays

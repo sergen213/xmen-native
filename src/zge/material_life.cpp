@@ -10,6 +10,7 @@
 #include "zge/renderer.h"
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -39,7 +40,7 @@ template <class Fits> Material* find(uint32_t name, uint32_t index, Fits fits) {
 int start_materials() {
     constexpr uint32_t kKinds = 5, kNumbers = 6, kPerChunk = 0x680; // kNumbers: behind the pool, among them those of find()
     constexpr addr kDeleteMaterial = 0x46c410, kDefaultMaterial = 0x4aaf628;
-    struct Chunk { char name[5]; addr read; };
+    struct Chunk { char name[5]; addr read; };          // "MTL2": read_material_chunks(), "MTLD": read_texture_layer()
     static constexpr Chunk kChunks[kKinds] = {{"MATI", 0x6d6400}, {"MTL2", 0x46bf60}, {"MTLD", 0x46bfc0}, {"MTLS", 0x46c0a0}, {"MTLT", 0x46c150}};
     std::memset(ptr(kPool), 0, (1 + kNumbers) * 4);
     ref<uint32_t>(kStarted) = 1;
@@ -95,6 +96,37 @@ int delete_material(Material* m) {
     release_changes(m);
     for (Ptr<Matrix>& a : m->matrices) if (a) { engine_heap().release(a.get()); a = {}; }
     give_back(pool(), m);
+    return 1;
+}
+int read_material_chunks(ChunkReader* r, void* context) {
+    constexpr uint32_t kMaterialRead = 0x4a56890;       // who is told: the reader of a level, a mesh or an emitter
+    Material* const m = create_material();
+    if (!m) return 0;
+    if (!enter_chunk(r)) {
+        delete_material(m);
+        return 0;
+    }
+    {
+        const port::Deeper inner(16);
+        read_chunks(r, m);
+    }
+    leave_chunk(r);
+    if (const Callback<void(Material*, void*)> read{ref<addr>(kMaterialRead)}) read.at_depth(20, m, context);
+    return 1;
+}
+int read_texture_layer(ChunkReader* r, Material* m) {
+    struct Chunk { TextureUse use; uint8_t diffuse[4]; };
+    static_assert(sizeof(Chunk) == 0x14);
+    const port::Temporary<Chunk> in_file;                // where the file reader can write
+    Chunk& c = *in_file;
+    c = {};                                              // the files give all of it
+    r->read(static_cast<void*>(&c), std::min<uint32_t>(r->level->child_bytes, sizeof c));
+    m->flags = uint16_t((m->flags & ~uint32_t(Material::Adds)) | (c.use.adds & 1) << 7);
+    m->name = c.use.name;
+    set_texture_use(m, &c.use);
+    std::memcpy(m->diffuse, c.diffuse, sizeof c.diffuse);
+    const uint32_t name = guest::to_guest(m->layers[0].texture.get()); // the file has the name of the picture there
+    add_texture(m, name ? find_texture(name) : nullptr);
     return 1;
 }
 int read_material_chunk(ChunkReader* r, Material* m) {
