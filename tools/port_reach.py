@@ -53,20 +53,25 @@ hav = lambda a: 0x6cc000 <= a < 0x71a000 or 0x73b700 <= a < 0x775000
 for a in range(0x81f000, 0x8be000, 4):                       # {name, function that creates it}
     f = word(a + 4)
     if f in rows and f not in covered and not hav(f) and 0x7aa000 <= word(a) < 0x81f000 and (m := text(word(a))): named[f].add(f"created by the name {m[0].decode()}")
-def leads_to(a):                                         # what the code of an original function calls, names, or names a class table of
+def leads_to(a, calls=True):                                         # what the code of an original function calls, names, or names a class table of
     r = a - 0x400000
     for vs, va, rs, ro in secs:
         if va <= r < va + rs: code = exe[ro + r - va:][:rows[a]["size"]]
     for i in range(len(code) - 3):
         t, k = struct.unpack_from("<I", code, i)[0], 0
         if t in rows: yield t
-        elif i and code[i - 1] in (0xe8, 0xe9) and (called := a + i + 4 + t & 0xffffffff) in rows: yield called
+        elif calls and i and code[i - 1] in (0xe8, 0xe9) and (called := a + i + 4 + t & 0xffffffff) in rows: yield called
         while 0x7aa000 <= t < 0x81f000 and k < 400 and word(t + 4 * k) in rows: yield word(t + 4 * k); k += 1
 callees = collections.defaultdict(set); starts = sorted(rows)
 for at, r in rows.items():
     for c in r["callers"]:
         i = bisect.bisect_right(starts, c) - 1
         if i >= 0: callees[starts[i]].add(at)
+# What a rewritten function hands on in the original: a function pointer or a class table. Ours hands on the same, so their entries can be called, too.
+for a in done:
+    if a in rows and not hav(a):
+        for c in leads_to(a, calls=False):
+            if c in rows and c not in covered: named[c].add(f"handed on by {done[a]}")
 reach, todo = dict.fromkeys(named, 0), list(named)
 while todo:
     a = todo.pop()
