@@ -14,7 +14,6 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
-#include <Jolt/Physics/Constraints/HingeConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <algorithm>
@@ -516,25 +515,17 @@ JointId World::join(const Joint& j) {
         turn = {turn.from - middle, turn.to - middle};
     }
     const float least = std::max(turn.from, -JPH::JPH_PI), most = std::min(turn.to, JPH::JPH_PI);
-    JPH::Ref<JPH::TwoBodyConstraint> joint;
-    if (j.hinge) {
-        JPH::HingeConstraintSettings s;
-        s.mSpace = JPH::EConstraintSpace::LocalToBodyCOM;
-        s.mPoint1 = a.at, s.mHingeAxis1 = a.axis, s.mNormalAxis1 = a.side;
-        s.mPoint2 = b.at, s.mHingeAxis2 = b.axis, s.mNormalAxis2 = b.side;
-        s.mLimitsMin = least, s.mLimitsMax = most, s.mMaxFrictionTorque = j.friction;
-        joint = s.Create(*first, *second);
-    } else {
-        const JPH::Quat tilted = JPH::Quat::sRotation(a.axis.Cross(a.side), (j.tilt.from + j.tilt.to) / 2);
-        JPH::SwingTwistConstraintSettings s;
-        s.mSpace = JPH::EConstraintSpace::LocalToBodyCOM;
-        s.mPosition1 = a.at, s.mTwistAxis1 = tilted * a.axis, s.mPlaneAxis1 = tilted * a.side;
-        s.mPosition2 = b.at, s.mTwistAxis2 = b.axis, s.mPlaneAxis2 = b.side;
-        s.mNormalHalfConeAngle = std::clamp(j.cone, 0.f, JPH::JPH_PI);
-        s.mPlaneHalfConeAngle = std::clamp((j.tilt.to - j.tilt.from) / 2, 0.f, s.mNormalHalfConeAngle); // towards the plane axis
-        s.mTwistMinAngle = least, s.mTwistMaxAngle = most, s.mMaxFrictionTorque = j.friction;
-        joint = s.Create(*first, *second);
-    }
+    // A hinge is a swing-twist joint without swing. Jolt's own hinge holds its axis with two directions that fall together when the axes are a
+    // quarter turn apart, and the game's poses leave wrists that far off: the ragdoll then flew apart at 200 m/s.
+    const JPH::Quat tilted = j.hinge ? JPH::Quat::sIdentity() : JPH::Quat::sRotation(a.axis.Cross(a.side), (j.tilt.from + j.tilt.to) / 2);
+    JPH::SwingTwistConstraintSettings s;
+    s.mSpace = JPH::EConstraintSpace::LocalToBodyCOM;
+    s.mPosition1 = a.at, s.mTwistAxis1 = tilted * a.axis, s.mPlaneAxis1 = tilted * a.side;
+    s.mPosition2 = b.at, s.mTwistAxis2 = b.axis, s.mPlaneAxis2 = b.side;
+    s.mNormalHalfConeAngle = j.hinge ? 0.f : std::clamp(j.cone, 0.f, JPH::JPH_PI);
+    s.mPlaneHalfConeAngle = j.hinge ? 0.f : std::clamp((j.tilt.to - j.tilt.from) / 2, 0.f, s.mNormalHalfConeAngle); // towards the plane axis
+    s.mTwistMinAngle = least, s.mTwistMaxAngle = most, s.mMaxFrictionTorque = j.friction;
+    JPH::Ref<JPH::TwoBodyConstraint> joint = s.Create(*first, *second);
     impl_->system.AddConstraint(joint);
     impl_->joints[++impl_->last_joint] = {joint, j.first.body, j.second.body};
     return impl_->last_joint;

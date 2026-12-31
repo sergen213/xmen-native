@@ -267,7 +267,8 @@ void remove_phantom_listener(guest::Call& c) { remove_listener(array_at(c.r.ecx 
 struct Agent { addr table, trigger, other; uint32_t inside; };
 struct CastInput { addr dispatcher; uint32_t unknown_04; float within; uint32_t unknown_0c; float way[4]; };
 
-// Whether the asker's shape meets the trigger's box on its way, or stands this near to it.
+// Whether the asker's shape meets the trigger's box on its way, or starts within this of it. Where it stands (closest points), the original asks the
+// box for penetrations: only an overlap counts.
 bool meets(const Agent& a, float within, const float* way) {
     State& s = *g_state;
     const addr asker = a.other;
@@ -294,7 +295,7 @@ void tell_trigger(const Agent& a, uint32_t slot, addr input) {
     else virtual_call<void>(ptr(callback), slot, a.trigger, a.other);
 }
 void ask(Agent& a, addr input, const float* way) {
-    const bool inside = meets(a, ref<float>(input + 8), way);
+    const bool inside = meets(a, way ? ref<float>(input + 8) : 0.0f, way);
     if (inside == (a.inside != 0)) return;
     a.inside = inside;
     tell_trigger(a, inside ? kTriggerEntered : kTriggerLeft, input);
