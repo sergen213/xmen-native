@@ -201,25 +201,22 @@ int init_camera_views(Camera* c) {
     set_flat_projection(c, x87(int32_t(c->angle)) * kRadiansPerUnit * 0.5f, kProjectionNear, kProjectionFar);
     c->picture_stretch = ref<float>(original::kPictureStretch);
     c->section = 0;
-    c->section_solid = {guest::to_guest(&c->solid[0])};
-    c->section_58c = {guest::to_guest(&c->unknown_58c[0])};
+    c->section_motion_blur = {guest::to_guest(&c->motion_blur[0])};
+    c->section_depth_of_field = {guest::to_guest(&c->depth_of_field[0])};
     c->section_saturation = {guest::to_guest(&c->saturation[0])};
-    c->section_550 = {guest::to_guest(&c->unknown_550[0])};
+    c->section_heat_haze = {guest::to_guest(&c->heat_haze[0])};
     c->section_bloom = {guest::to_guest(&c->bloom[0])};
     // What the sections start with; only the first one. What most of these numbers mean is not known.
-    const auto number = [](float v) { return std::bit_cast<uint32_t>(v); };
-    auto& solid = c->solid[0];
-    solid.used = 0;
-    solid.data[2] = 0x50ffffff;
-    solid.data[6] = number(0);
-    solid.data[5] = number(0);
-    solid.data[4] = number(1);
-    solid.data[3] = number(1);
-    auto& fifth = c->unknown_58c[0];
-    fifth = {0, {number(100), number(15), number(80), number(20), number(0.2f), number(1), number(0)}};
-    auto& third = c->unknown_550[0];
-    third.used = 0;
-    third.data[0] = number(100);
+    MotionBlur& blur = c->motion_blur[0];
+    blur.used = 0;
+    blur.colour = 0x50ffffff;
+    blur.numbers[3] = 0;
+    blur.numbers[2] = 0;
+    blur.numbers[1] = 1;
+    blur.numbers[0] = 1;
+    c->depth_of_field[0] = {0, {100, 15, 80, 20}, 0.2f, 1, 0};
+    c->heat_haze[0].used = 0;
+    c->heat_haze[0].strength = 100;
     Saturation& s = c->saturation[0];
     s.shows = 0;
     s.mode = 0;
@@ -309,7 +306,7 @@ void shrink_into_shadow_picture() {
     constexpr uint32_t kRenderTarget = 1, kColours = 21, kClamp = 3, kPoint = 1, kDisable = 1, kModulate = 4, kTexture = 2, kDiffuse = 0, kCullNone = 1;
     Camera* const c = ptr<Camera>(ref<addr>(original::kDrawnCamera));
     uint32_t wanted = (ref<uint8_t>(original::kPictureNeeds) & kShadowsOrGlow) != 0;
-    for (const auto& section : c->unknown_58c) wanted |= section.used;
+    for (const auto& section : c->depth_of_field) wanted |= section.used;
     if (!wanted) return;
 
     const addr depth = device::depth_target();
@@ -389,7 +386,7 @@ void copy_picture_for_effects() {
         || (needs & kSeenThrough && c->kind == Camera::World);
     uint32_t sections = 0, bloom = 0;
     for (int i = 0; i < 3; ++i) {
-        sections |= c->solid[i].used | c->solid[i].data[7] | c->unknown_550[i].used | c->unknown_58c[i].used | c->saturation[i].shows;
+        sections |= c->motion_blur[i].used | c->motion_blur[i].second_used | c->heat_haze[i].used | c->depth_of_field[i].used | c->saturation[i].shows;
         bloom |= c->bloom[i].shows;
     }
     if (!wanted && !sections && !bloom) return;
@@ -420,9 +417,9 @@ void copy_picture_for_effects() {
 
 int forget_sections_of_world_cameras() {
     for (Camera* c = find_camera(Camera::World); c; c = next_of_kind(c)) {
-        static_cast<uint32_t*>(c->section_solid.get())[0] = 0;
-        static_cast<uint32_t*>(c->section_58c.get())[0] = 0;
-        static_cast<uint32_t*>(c->section_550.get())[0] = 0;
+        static_cast<uint32_t*>(c->section_motion_blur.get())[0] = 0;
+        static_cast<uint32_t*>(c->section_depth_of_field.get())[0] = 0;
+        static_cast<uint32_t*>(c->section_heat_haze.get())[0] = 0;
         static_cast<uint32_t*>(c->section_saturation.get())[0] = 0;
         static_cast<uint32_t*>(c->section_bloom.get())[0] = 0;
     }

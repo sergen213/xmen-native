@@ -11,6 +11,7 @@ using port::method;
 using zge::plain;
 
 constexpr port::Binding kProxy[] = {
+    method<&set_defaults>(0x4fcb00, "movement::set_defaults"),
     method<plain<&Proxy::make_surface>>(0x70f850, "movement::Proxy::make_surface"),
     method<plain<&Proxy::move_planes>>(0x70f720, "movement::Proxy::move_planes"),
     method<plain<&Proxy::difference>>(0x70fa70, "movement::Proxy::difference"),

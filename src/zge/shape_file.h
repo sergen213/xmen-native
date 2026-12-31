@@ -5,6 +5,8 @@
 #include "zge/physics_original.h"
 
 namespace xmn::zge {
+void set_cone(void* joint, float lowest, float highest);
+int start_shape_readers();                               // the readers of the chunks of bodies and shapes; always 1
 struct ChunkReader;
 struct BodyDescription {
     Vector place;                                        // within the object
@@ -41,6 +43,13 @@ RigidBody* make_rigid_body(BodyDescription*, uint32_t mirrored);
 // in_tree: for a mesh with its tree, which mirrors what it hands out. A mirrored mesh asks for one of its children this way: then the new
 // shape is made in the given memory and only used for a moment. Without memory only meshes, lists and trees can be made in_tree.
 Shape* mirrored_in_x(Shape*, uint32_t in_tree, addr memory);
+// What mirrored_in_x does for each kind of shape.
+Shape* mirrored_points(Shape*, uint32_t in_tree, addr memory);
+Shape* mirrored_shifted(const Shape*, uint32_t in_tree, addr memory);
+Shape* mirrored_placed(const Shape*, uint32_t in_tree, addr memory);
+Shape* mirrored_list(Shape*, uint32_t in_tree);
+Shape* mirrored_mesh(const Shape*);                      // only within a tree: the original fails outside one
+Shape* mirrored_tree(const Shape*);
 // ---- the classes of the mirrored shapes (mirrored_shapes.cpp). A ray and a box are mirrored on their way to the shape as it was ----
 struct PhysicsRay { Vector from, to; uint32_t filter, shape_filter; uint32_t unused[2]; }; // hkShapeRayCastInput
 struct PhysicsBox { Vector low, high; };

@@ -138,7 +138,6 @@ void BloomEvent::run(Director* d) {
 }
 
 // ---- the effect --------------------------------------------------------------------------------------------------------------------------
-namespace {
 Camera* camera_with_pictures() {
     Camera* c = find_camera(Camera::World);
     while (c && !(c->flags & Camera::WithPictures)) {
@@ -148,7 +147,6 @@ Camera* camera_with_pictures() {
     }
     return c;
 }
-} // namespace
 int create_bloom(RunningEffect* e, const BloomSettings* s) {
     Camera* const c = s->camera ? s->camera.get() : camera_with_pictures();
     e->camera = ptr_to(c);

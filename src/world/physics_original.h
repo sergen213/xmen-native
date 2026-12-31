@@ -135,7 +135,7 @@ struct ProxyInfo {                                         // hkCharacterProxyCi
     float keep_distance;
     uint32_t unknown_50, most_planes, unknown_58[10];
 };
-static_assert(offsetof(ProxyInfo, up) == 0x30 && offsetof(ProxyInfo, phantom) == 0x48 && offsetof(ProxyInfo, most_planes) == 0x54);
+static_assert(offsetof(ProxyInfo, up) == 0x30 && offsetof(ProxyInfo, phantom) == 0x48 && offsetof(ProxyInfo, most_planes) == 0x54 && sizeof(ProxyInfo) == 0x80);
 struct CharacterInput {                                    // hkCharacterInput
     float x, z;
     uint8_t jumps, unknown_09[7];

@@ -31,6 +31,20 @@ struct Mirror {                                         // one of 32, made by th
     uint32_t unknown_84[3];
 };
 static_assert(sizeof(Mirror) == 0x90);
+struct MotionBlur {                                     // of one depth of the picture, see screen_filters.h
+    uint32_t used, mode, changed, colour;                // changed: it has been switched on or off since this was 0
+    float numbers[4];                                    // +10; a camera begins with 1, 1, 0, 0
+    uint32_t second_used, second_colour;
+    float second_numbers[4];
+};
+struct DepthOfField {
+    uint32_t used;
+    float focus[4];                                      // +4; a camera begins with 100, 15, 80, 20
+    float near_blur, far_blur;                           // +14, 0 to 1
+    uint32_t unknown_1c;
+};
+struct HeatHaze { uint32_t used; float strength; uint32_t unknown_08[3]; };
+static_assert(sizeof(MotionBlur) == 0x38 && sizeof(DepthOfField) == 0x20 && sizeof(HeatHaze) == 0x14);
 struct Camera {
     enum Kind : uint32_t { World = 0, Target = 1, Main = 2 };
     enum Flag : uint32_t { Draws = 1, WithPictures = 4, Moved = 0x80, NewLens = 0x100, NewFog = 0x200 };
@@ -70,9 +84,9 @@ struct Camera {
     Ptr<Mirror> mirror;                                 // +4a0: 0, or what this picture is seen in
     float picture_stretch;                              // +4a4: of pictures of the screen; who reads it was not found
     // What comes in three depths of the picture, near to far. Each kind is drawn by drawing_sections().
-    struct { uint32_t used, data[13]; } solid[3];       // +4a8
-    struct { uint32_t used, data[4]; } unknown_550[3];
-    struct { uint32_t used, data[7]; } unknown_58c[3];
+    MotionBlur motion_blur[3];                          // +4a8
+    HeatHaze heat_haze[3];                              // +550
+    DepthOfField depth_of_field[3];                     // +58c
     Saturation saturation[3];                           // +5ec
     SectionBloom bloom[3];                              // +658
     uint32_t unknown_694[24];
@@ -87,13 +101,13 @@ struct Camera {
     uint32_t shadow_width, shadow_height;               // +73c
     uint32_t clears_depth[3];                           // +744, by section, while its bloom is set: its objects then wait for the last list
     uint8_t section, unknown_751[3];                    // that is drawn now, and its parts:
-    AnyPtr section_solid, section_58c, section_saturation, section_550, section_bloom;
+    AnyPtr section_motion_blur, section_depth_of_field, section_saturation, section_heat_haze, section_bloom;
     uint32_t unknown_768[6];
 };
 // The viewport becomes the area (x, y, width, height in picture points); without one, or without size, the area of the camera that draws.
 void set_viewport_to(const float* area);
 static_assert(sizeof(Camera) == 0x780 && offsetof(Camera, near) == 0x40 && offsetof(Camera, matrices) == 0x80 && offsetof(Camera, derived) == 0x180);
-static_assert(offsetof(Camera, picture_distance) == 0x1a0 && offsetof(Camera, in_view) == 0x1c0 && offsetof(Camera, in_world) == 0x2b0 && offsetof(Camera, projection) == 0x3a0 && offsetof(Camera, solid) == 0x4a8);
+static_assert(offsetof(Camera, picture_distance) == 0x1a0 && offsetof(Camera, in_view) == 0x1c0 && offsetof(Camera, in_world) == 0x2b0 && offsetof(Camera, projection) == 0x3a0 && offsetof(Camera, motion_blur) == 0x4a8 && offsetof(Camera, depth_of_field) == 0x58c && offsetof(Camera, saturation) == 0x5ec);
 static_assert(offsetof(Camera, scene_picture) == 0x6f4 && offsetof(Camera, composed_picture) == 0x728 && offsetof(Camera, clears_depth) == 0x744);
 
 Camera* create_camera(uint32_t kind, SceneObject*, uint32_t target);

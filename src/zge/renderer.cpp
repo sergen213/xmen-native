@@ -135,10 +135,10 @@ void set_picture_curve(float brightness, float contrast, float gamma) {
     send_brightness();
 }
 void set_section(Camera* c, uint32_t i) {
-    c->section_550 = {guest::to_guest(&c->unknown_550[i])};
+    c->section_heat_haze = {guest::to_guest(&c->heat_haze[i])};
     c->section_saturation = {guest::to_guest(&c->saturation[i])};
-    c->section_58c = {guest::to_guest(&c->unknown_58c[i])};
-    c->section_solid = {guest::to_guest(&c->solid[i])};
+    c->section_depth_of_field = {guest::to_guest(&c->depth_of_field[i])};
+    c->section_motion_blur = {guest::to_guest(&c->motion_blur[i])};
     c->section_bloom = {guest::to_guest(&c->bloom[i])};
     c->section = uint8_t(i);
 }

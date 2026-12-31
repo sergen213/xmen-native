@@ -214,12 +214,12 @@ void draw_scene_lists() {
     else {
         // What the sections of the camera (near to far) have collected, kind by kind.
         create_bloom_pictures(c);
-        draw_sections(c, original::kDrawSolidSection, &c->solid, 0x38, 0);
-        draw_sections(c, original::kDrawSolidSection, &c->solid, 0x38, 1);
+        draw_sections(c, original::kDrawMotionBlur, &c->motion_blur, 0x38, 0);
+        draw_sections(c, original::kDrawMotionBlur, &c->motion_blur, 0x38, 1);
         copy_picture_for_effects();
         draw(RenderList::Late);
-        draw_sections(c, original::kDrawSection550, &c->unknown_550, 0x14, 0);
-        draw_sections(c, original::kDrawSection58c, &c->unknown_58c, 0x20, 0);
+        draw_sections(c, original::kDrawHeatHaze, &c->heat_haze, 0x14, 0);
+        draw_sections(c, original::kDrawDepthOfField, &c->depth_of_field, 0x20, 0);
         draw_sections(c, original::kDrawSaturation, &c->saturation, 0x24, guest::to_guest(c));
         if (!ref<uint8_t>(original::kNoBloom)) draw_sections(c, original::kDrawBloom, &c->bloom, 0x14, guest::to_guest(c));
     }

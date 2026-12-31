@@ -69,6 +69,7 @@ constexpr port::Binding kFiles[] = {
     registers<&read_other_file, At::Eax, At::Eax, At::Stack>(0x44a480, "zge::read_other_file"),
     registers<&read_inner, At::Eax, At::Eax, At::Stack>(0x44a620, "zge::read_inner"),
     function<&read_inner>(0x4b6ae0, "zge::read_inner_chunk"), // as a handler of a chunk that only holds chunks
+    function<&unpack>(0x4b8530, "zge::unpack"),
     registers<&read_packed, At::Eax, At::Eax, At::Stack>(0x44a760, "zge::read_packed"),
     registers<&add_chunk_handler, At::None, At::Esi, At::Stack>(0x44a970, "zge::add_chunk_handler"),
     registers<&read_header, At::None, At::Eax>(0x44a9c0, "zge::ChunkReader.read_header"),

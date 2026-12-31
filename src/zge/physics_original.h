@@ -102,7 +102,6 @@ inline constexpr auto place_hinge = physics<void(void*, const Vector* at, const 
 inline constexpr auto place_limited_hinge = physics<void(void*, const Vector* at, const Vector* parent_at, const Vector* axis, const Vector* parent_axis, const Vector* side, const Vector* parent_side)>(0x6fca20);
 inline constexpr auto place_ragdoll_joint = physics<void(void*, const Vector* at, const Vector* parent_at, const Vector* plane, const Vector* parent_plane, const Vector* twist, const Vector* parent_twist)>(0x6cdec0);
 inline constexpr auto set_joint_friction = physics<void(void*, float)>(0x6cddb0);
-inline void set_cone(void* joint, float lowest, float highest) { port::OriginalAt<void(void*, float, float), port::At::None, port::At::Esi>{0x4bfe30}(joint, lowest, highest); }
 // ---- bodies ----
 inline Vector& nothing_moves() { return guest::ref<Vector>(0x9b1710); }
 inline constexpr auto start_body_info = physics<void(BodyInfo*)>(0x6fbc30);

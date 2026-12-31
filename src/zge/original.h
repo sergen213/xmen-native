@@ -142,7 +142,8 @@ inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::
 inline constexpr addr kEffectsOn = 0x4aaf3e4, kEffectsUpdated = 0x4aaf3e8, kEffectsRemoved = 0x4aaf3ec, kEffectKinds = 0x4aaf3f0, kEffectPool = 0x4aaf3fc, kEffectCalls = 0x4aaf400, kEffectSource = 0x7fa4a4;
 inline constexpr addr kUpdateEffects = 0x422fb0, kDrawEffects = 0x4230b0, kDeleteEffectKind = 0x422f70;
 inline constexpr addr kLensFlare[] = {0x4b2710, 0, 0x4b2780, 0x4b3190, 0x4b2760}, kSunGlare[] = {0x4b3010, 0, 0, 0x4b3190, 0x4b30f0}, kSea[] = {0x4b3220, 0x4b3550, 0, 0x4b3690, 0x564780}; // create, update, draw, remove, change
-inline void start_screen_effects() { port::Original<int()>{"xmen", 0x4b1be0, port::Convention::Cdecl}(); }
+inline void make_depth_of_field_pictures(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Eax>{0x4af310}(c); }
+inline void make_heat_haze_picture(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Eax>{0x4ae590}(c); }
 // ---- animation scripts ----
 inline constexpr addr kAnimationScripts = 0x49c5794, kScriptsReady = 0x4aaf408, kScriptHook = 0x4aaf40c, kReadCommands = 0x4aaf414, kScriptCount = 0x4aaf418, kScriptCameraName = 0x4aaf41c, kScriptObject = 0x4aaf420;
 inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4aaf428, kStoredCount = 0x4aaf42c, kStartedCount = 0x4aaf430, kLevelStarts = 0x4aaf438, kStoredAnimations = 0x4bdf180, kStarted = 0x4bdf360;
@@ -206,7 +207,6 @@ inline constexpr addr kAllocateTexture = 0x485dc0, kObjectNew = 0x424a40, kReadN
 inline void loading_picture(port::Ptr<const char>* file, uint32_t* width, uint32_t* height, uint32_t* bits) { port::Original<void(void*, uint32_t*, uint32_t*, uint32_t*)>{"xmen", 0x4d7e10, port::Convention::Cdecl}(file, width, height, bits); }
 inline int start_menus() { return port::Original<int()>{"xmen", 0x41f760, port::Convention::Cdecl}(); }
 inline int end_menus() { return port::Original<int()>{"xmen", 0x41f7a0, port::Convention::Cdecl}(); }
-inline int start_levels() { return port::Original<int()>{"xmen", 0x4b3750, port::Convention::Cdecl}(); }
 inline int end_scene_objects() { return port::Original<int()>{"xmen", 0x40cb10, port::Convention::Cdecl}(); }
 inline void forget_named() { port::Original<void()>{"xmen", 0x462b40, port::Convention::Cdecl}(); }
 // ---- space of the level ----
@@ -245,7 +245,6 @@ inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kO
 inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
 inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
-inline void forget_clumps() { cdecl_int(0x4b6ec0); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
 inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
@@ -320,7 +319,7 @@ inline constexpr addr kMirrorModels = 0x49c5388, kMirrorModelCount = 0x49c5488, 
 inline constexpr addr kViewsAreOutdated = 0x8e0305, kOldWidth = 0x8e02bc, kOldHeight = 0x8e02c0; // the screen changed its size
 inline constexpr addr kPointerWindow = 0x4aaf3c0, kPointerOfMenus = 0x8dfefc, kKeyPage = 0x8dfe2c, kKeyPageOpen = 0x8e0308, kMenuHasPointer = 0x8e02d6, kInputDevices = 0x8e0470;
 // The draw functions of what the sections of a camera collect.
-inline constexpr addr kDrawSolidSection = 0x4add80, kDrawSection550 = 0x4ae7f0, kDrawSection58c = 0x4af5d0, kDrawSaturation = 0x4736c0;
+inline constexpr addr kDrawMotionBlur = 0x4add80, kDrawHeatHaze = 0x4ae7f0, kDrawDepthOfField = 0x4af5d0, kDrawSaturation = 0x4736c0;
 // How the buckets of the render lists are drawn.
 inline constexpr addr kDrawBucket = 0x411bf0, kDrawBucketAhead = 0x411c70, kDrawShadowedBucket = 0x411060, kDrawSingleBucket = 0x411630, kDrawFlatBucket = 0x4110d0;
 inline constexpr addr kQueryCounter = 0x7aa13c, kWaitForObjectAlertable = 0x7aa110; // of the imports
@@ -341,13 +340,11 @@ inline constexpr addr kFirstHeader = 0x49cf394, kFirstHeaderBytes = 0x49cf39c;
 inline constexpr addr kProgressTime = 0x49cf3a0, kProgress = 0x49cf3a4, kProgressContext = 0x49cf3a8, kProgressInterval = 0x49cf3ac, kClock = 0x49cf1fc;
 inline constexpr addr kPackPool = 0x4a47490, kPacksReady = 0x4a4748c, kDestroyPack = 0x594ff0;
 inline constexpr addr kPackReaders[] = {0x457900, 0x457950, 0x4579b0, 0x457a10, 0x457a70, 0x457ad0};
-inline int unpack(void* to, uint32_t* bytes, const void* from, uint32_t packed) { return port::Original<int(void*, uint32_t*, const void*, uint32_t)>{"xmen", 0x4b8530, port::Convention::Cdecl}(to, bytes, from, packed); } // LZO
 // ---- tuning ----
 inline TuningTable* tuning_table() { return port::Original<TuningTable*()>{"xmen", 0x4ce140, port::Convention::Cdecl}(); }
 inline constexpr addr kLoadedTuningTable = 0x7fa690;
 // ---- start ----
 inline constexpr addr kHavokMemory = 0x9b1660, kSingleBase = 0x563ac0, kSingleBaseEnd = 0x563a50;
-inline void create_shader_part(const char* source, const char* name, void* object) { port::OriginalAt<void(const char*, const char*, void*), port::At::None, port::At::Eax, port::At::Ecx, port::At::Edx>{0x4ca9d0}(source, name, object); }
 // ---- scene ----
 using port::At;
 using port::Convention;

@@ -1,3 +1,4 @@
+#include "movement/proxy.h"
 #include "world/sound_slot.h"
 #include "world/program.h"
 #include "world/character_proxy.h"
@@ -260,7 +261,7 @@ void Mobile::create_body(Mobile* m) {
     old::remove_user(shape);
     old::add_phantom(world, m->phantom);
     Local<old::ProxyInfo> info;
-    old::construct_proxy_info(&*info);
+    movement::set_defaults(reinterpret_cast<movement::ProxyInfo*>(&*info));
     info->position = {here.x, here.y, here.z, 0};
     info->up = {0, -1, 0, 0};
     info->unknown_40 = info->unknown_44 = 0;

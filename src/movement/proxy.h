@@ -18,6 +18,8 @@ struct ProxyInfo {
     float leaves_at;                               // 68
 };
 static_assert(offsetof(ProxyInfo, steepest) == 0x64);
+// What a proxy starts with: the constructor of Havok's settings, compiled into the game.
+void set_defaults(ProxyInfo*);
 struct Step { float start, end, seconds, per_second; };
 struct PushedBody {
     Vector place, normal;

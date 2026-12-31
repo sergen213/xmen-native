@@ -1,4 +1,5 @@
 // The bodies of an enemy: the capsule that walks through the physics world ("proxy"), one for each bone, and the ragdoll.
+#include "movement/proxy.h"
 #include "zge/bodies.h"
 #include "zge/physics_world.h"
 #include "world/character_proxy.h"
@@ -197,7 +198,7 @@ void create_proxy(AIEntity* e) {
     original::add_phantom_listener(e->physics_body, guest::ptr(guest::to_guest(e) + 0x4b4));
 
     Local<original::ProxyInfo> info;
-    original::construct_proxy_info(&*info);
+    movement::set_defaults(reinterpret_cast<movement::ProxyInfo*>(&*info));
     info->position = *place;
     info->static_friction = 0;
     info->dynamic_friction = 1;

@@ -1,5 +1,7 @@
 #include "movement/proxy.h"
 #include "movement/original.h"
+#include <cfloat>
+#include <numbers>
 #include <cstring>
 
 namespace xmn::movement {
@@ -15,6 +17,23 @@ void add_scaled(Vector* to, const Vector& v, x87 k) { *to = {float(k * v.x + to-
 void add(Vector* to, const Vector& v) { *to = {float(x87(v.x) + to->x), float(x87(v.y) + to->y), float(x87(v.z) + to->z), float(x87(v.w) + to->w)}; }
 }
 // ---- life --------------------------------------------------------------------------------------------------------------------------------
+void set_defaults(ProxyInfo* p) {
+    p->place = p->speed = {};
+    p->friction = 1;
+    p->friction_at_rest = 0;
+    p->near_distance = 0.1f;
+    p->up = {0, 1, 0, 0};
+    p->extra_up = p->extra_down = 0;
+    p->phantom = {};
+    p->keep_distance = 0.05f;
+    p->angle_weight = 1;
+    p->more_surfaces = 4;
+    p->most_speed = 10;
+    p->strength = FLT_MAX;
+    p->mass = 0;
+    p->steepest = std::numbers::pi_v<float> / 2;
+    p->leaves_at = 1;
+}
 Proxy* Proxy::construct(const ProxyInfo* info) {
     users = 1;
     table = kProxyTable;

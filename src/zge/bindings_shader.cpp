@@ -66,6 +66,7 @@ constexpr port::Binding kShaders[] = {
     function<&start_shaders>(0x48a710, "zge::start_shaders"),
     function<&create_blend_shader>(0x4a89c0, "zge::create_blend_shader"),
     registers<&register_piece, At::None, At::Esi>(0x48a780, "zge::register_piece"),
+    registers<&make_piece, At::None, At::Eax, At::Ecx, At::Edx>(0x4ca9d0, "zge::make_piece"),
     registers_std<+[](const char* text, State*) { return compile_pixel_shader(text); }, At::Eax, At::Eax>(0x487790, "zge::compile_pixel_shader"),
 };
 constexpr port::Binding kMaps[] = {

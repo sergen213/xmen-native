@@ -55,6 +55,7 @@ static_assert(sizeof(BloomFade) == 0x4c);
 void create_blur_vertex_shader(uint32_t kind, uint32_t vertices); // what blur() makes for its key when it is missing
 BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument*);
 int create_bloom(RunningEffect*, const BloomSettings*); // the same for changing it; always 1
+Camera* camera_with_pictures();                          // the first of the world that has pictures, and 0 without one
 void remove_bloom();
 void reset_saturation(Camera*);
 int set_saturation(Camera*, uint32_t shows, uint32_t mode, uint32_t adds, uint32_t unknown, uint32_t only_blurred, uint32_t first, uint32_t second, uint32_t colour, uint8_t passes); // always 1

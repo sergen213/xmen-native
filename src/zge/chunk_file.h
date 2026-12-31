@@ -57,4 +57,5 @@ int close(Pack*);                                       // always 1
 int select(Pack*, uint32_t name);                       // 0: not there
 int read_selected(Pack*, void* to, addr done);
 int for_each(Pack*, Callback<void(Pack*, uint32_t name, uint32_t bytes, void*)>, void* context); // always 1
+int unpack(void* to, uint32_t* bytes, const void* from, uint32_t packed); // LZO1X; 0: done, and `bytes` is what came out
 } // namespace xmn::zge
