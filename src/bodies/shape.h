@@ -91,7 +91,7 @@ uint32_t first_key(const Shape*);
 uint32_t next_key(const Shape*, uint32_t key);
 Shape* child(const Shape*, uint32_t key, void* room);      // a triangle of a mesh is made in `room` (sizeof(TriangleShape) or more)
 uint32_t solid_triangles(const Shape* mesh);               // that the tree over it finds: the first so many of its part
-// The solid triangles that meet the box, grown by the mesh's radius. The original's tree also names some a little outside of it.
+// The solid triangles that meet the box. The original's tree names these and some a little outside of it.
 void keys_in(const Shape* tree, const Box*, zge::PhysicsArray<uint32_t>* to);
 
 // The mass of a sphere, which the game asks for, is movement::mass_of_sphere.

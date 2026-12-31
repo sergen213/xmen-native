@@ -512,16 +512,29 @@ uint32_t solid_triangles(const Shape* mesh) {
     return m.data && m.parts.count == 1 ? ref<uint32_t>(m.data - 4) / 4 - 1 : ~0u;
 }
 void keys_in(const Shape* tree, const Box* box, zge::PhysicsArray<uint32_t>* to) {
-    const Shape* const mesh = as<TreeShape>(tree).inner.get();
-    const auto& m = as<MeshShape>(mesh);
-    const uint32_t solid = solid_triangles(mesh);
-    for (uint32_t key = first_key(mesh); key != kNoKey; key = next_key(mesh, key)) {
+    const Shape* const inner = as<TreeShape>(tree).inner.get();
+    const auto name = [&](uint32_t key) {
+        if (to->count == int32_t(to->size())) set_room(*to, to->count ? 2 * to->count : 1);
+        (*to)[to->count++] = key;
+    };
+    if (kind_of(inner) == Kind::List) {                    // the children whose own boxes meet it
+        const Matrix here{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};
+        for (uint32_t key = 0; key < uint32_t(child_count(inner)); ++key) {
+            Box own;
+            bounds(child(inner, key, nullptr), &here, 0, &own);
+            bool met = true;
+            for (int k = 0; k < 3; ++k) met &= (&own.low.x)[k] <= (&box->high.x)[k] && (&own.high.x)[k] >= (&box->low.x)[k];
+            if (met) name(key);
+        }
+        return;
+    }
+    const auto& m = as<MeshShape>(inner);
+    const uint32_t solid = solid_triangles(inner);
+    for (uint32_t key = first_key(inner); key != kNoKey; key = next_key(inner, key)) {
         if (triangle_of(m, key) >= solid) continue;
         Vector c[3];
         corners_of(m, m.parts[int32_t(key >> shift_of(m))], triangle_of(m, key), c);
-        if (!meets(c, *box, m.radius)) continue;
-        if (to->count == int32_t(to->size())) set_room(*to, to->count ? 2 * to->count : 1);
-        (*to)[to->count++] = key;
+        if (meets(c, *box, 0)) name(key);
     }
 }
 } // namespace xmn::bodies
