@@ -42,12 +42,14 @@ void step_world(guest::Call& c) {
     c.r.eax = 0;
     if (!s || s->record != c.r.ecx || !(seconds > 0)) return;
     World& w = *s->world;
+    apply_actions(*s, seconds);
     w.lock();
     w.record().time += seconds;
     w.record().step_time = w.record().time;
     w.jolt()->step(seconds);
     const std::vector<addr> moved = write_back(*s);
     havok::boxes_moved(s->record, moved);                  // phantoms first (docs/physics.md, "Order within a step")
+    tell_volumes(*s, moved);
     tell_contacts(*s);
     w.unlock();                                            // what the listeners changed
 }

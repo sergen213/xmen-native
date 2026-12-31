@@ -4,6 +4,7 @@
 // children and the sphere's mass compute as the original does; rays go through Jolt. The same functions read an object of the original and one that
 // the game derived from it (the mirrored ones), since the fields lie at the same places.
 #include "physics/physics.h"
+#include <span>
 #include "runtime/guest.h"
 #include "zge/math.h"
 #include "zge/physics_memory.h"
@@ -101,5 +102,9 @@ physics::ShapeRef counterpart(const Shape*);               // what a ray sees of
 void forget_counterpart(const Shape*);                     // the shape ends
 struct RayHit { float fraction; Vector normal; uint32_t part; };
 std::optional<RayHit> cast_ray(const Shape*, const Vector& from, const Vector& to);     // in the shape's own space
+// The original's functions of the slots that its mirrored classes keep and that they and the trees' callers reach directly. Under XMN_PHYSICS=own
+// ours stand there.
+struct OriginalSlot { addr original; const char* name; guest::Handler run; uint8_t arguments; };
+std::span<const OriginalSlot> original_slots();
 float margin(const Shape*);                                // a body keeps this far from the faces that a ray sees (convex points and meshes)
 } // namespace xmn::bodies

@@ -234,7 +234,7 @@ void take_over(addr theirs, addr ours) {                   // every field: after
     b.transform = b.motion + 0x10;
     b.island = b.deactivator = 0;
     b.agents = before.agents, b.constraints = before.constraints, b.constraints_of_others = before.constraints_of_others, b.unknown_80 = before.unknown_80,
-    b.unknown_b8 = before.unknown_b8;
+    b.actions = before.actions;
     b.properties = before.properties, b.collision_listeners = before.collision_listeners, b.activation_listeners = before.activation_listeners,
     b.entity_listeners = before.entity_listeners;
     copy_list(theirs + 0x44, ours + 0x44, sizeof(Property));

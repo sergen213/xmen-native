@@ -82,6 +82,18 @@ void cast_ray(guest::Call& c) {
     }
 }
 
+// hkWorld::castRay(input, output), 0x6f65e0: the nearest thing, if it is nearer than what the output holds. No mission of 1 to 24 asks it.
+void cast_ray_nearest(guest::Call& c) {
+    struct Output { Surface surface; uint32_t unknown_18[2]; addr collidable; };
+    static_assert(offsetof(Output, collidable) == 0x20);
+    Output& to = ref<Output>(c.args[1]);
+    const std::vector<Hit> hits = ray_hits(c.r.ecx, ref<Ray>(c.args[0]));
+    if (hits.empty() || !(hits.front().fraction < to.surface.fraction)) return;
+    const Hit& hit = hits.front();
+    to.surface = {{hit.normal.x, hit.normal.y, hit.normal.z, 0}, hit.part, hit.fraction};
+    to.collidable = g_source.collidable(hit.body);
+}
+
 // ---- shapes on their way
 void give(Collector& to, addr asker, addr other, uint32_t part, Vec3 place, Vec3 normal, float distance) {
     const zge::AlignedTemporary<Part> piece;
@@ -343,6 +355,7 @@ constexpr port::Binding kTable[] = {
     method(0x6f9210, "havok::collect_touched", &collect_touched, 3),
 };
 constexpr port::Binding kOwnQuestions[] = {
+    method(0x6f65e0, "havok::cast_ray_nearest", &cast_ray_nearest, 2),
     method(0x6fa060, "havok::phantom_points", &phantom_points, 1),
     method(0x6fa0f0, "havok::phantom_penetrations", &phantom_penetrations<4>, 1),
     method(0x6fdbf0, "havok::caching_penetrations", &phantom_penetrations<8>, 1),
