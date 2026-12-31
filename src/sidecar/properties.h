@@ -48,7 +48,7 @@ static_assert(sizeof(TextProperty) == 0x30 && sizeof(NumberProperty) == 0x2c && 
 
 // Hears of changes: of one folder or value, or of a whole tree. The front end and the scripts have classes of their own.
 struct PropertyListener {
-    enum Function : uint32_t { Added = 0, Removed = 1, NumberChanged = 3, TextChanged = 4 }; // Added(path, name, kind), TextChanged(path, text, length)
+    enum Function : uint32_t { Added = 0, Removed = 1, DecimalChanged = 2, NumberChanged = 3, TextChanged = 4 }; // Added(path, name, kind), TextChanged(path, text, length)
     addr table;
 };
 
@@ -76,10 +76,13 @@ struct PropertyTree {
     int32_t add(const char* path, const char* name, int32_t kind); // `path` ends in '/' or is ""
     int32_t remove(const char* path);
     int32_t set_number(const char* path, int32_t value);
+    int32_t set_decimal(const char* path, float value);
     int32_t set_text(const char* path, const char16_t* text, uint32_t length);
     int32_t number(const char* path, int32_t* value);
+    int32_t decimal(const char* path, float* value);
     int32_t text(const char* path, char16_t* to, uint32_t* room); // room: of `to`; becomes the length
     int32_t listen(const char* path, PropertyListener*);      // without a path: to the whole tree
+    int32_t unlisten(const char* path, PropertyListener*);    // 0 if it does not
     int32_t attach(const char* path, Element*);
     int32_t detach(const char* path, Element*);
     int32_t mount(addr tree);

@@ -72,6 +72,7 @@ struct InputManager {
     void destruct();
     int32_t add_player(uint32_t number);                    // 0 if there is one with the number
     InputPlayer* player(uint32_t number) const;
+    int32_t remove_player(uint32_t number);                 // 0 if there is none
 };
 static_assert(sizeof(InputManager) == 0xc);
 inline Ptr<InputManager>& input_manager_instance() { return guest::ref<Ptr<InputManager>>(0x9b47cc); }

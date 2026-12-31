@@ -9,6 +9,8 @@ constexpr Place kNewResource{0x7f63e0, 0x69}, kResourceAtEnd{0x7f6d6c, 0x75}, kN
     kOldResources{0x7f646c, 0xdd}, kOldBlock{0x7f6484, 0xe3}, kHeaderAtEnd{0x7f649c, 0xe7}, kNewExports{0x7f64b4, 0x17b}, kOldExports{0x7f64cc, 0x18c}, kNewImports{0x7f64e4, 0x192},
     kOldImports{0x7f64fc, 0x1c4}, kNewManager{0x7f6220, 0x18}, kManagerAtEnd{0x7f6238, 0x18};
 constexpr addr kDestroyManager = 0x731560, kLeakedPackages = 0x7f6250, kLeakedResource = 0x7f6428;
+constexpr addr kPrintNamed = 0x7f6548 /* "package \"%s\" : num resources %d num references %d\n" */, kPrintUnnamed = 0x7f6514 /* the address for the name */,
+               kPrintResource = 0x7f657c /* "  resources '%s'(%d) num references %d\n" */;
 
 int32_t close(Storage* s) { return port::virtual_call<int32_t>(s, Storage::Close); }
 void seek(Storage* s, uint32_t place) { port::virtual_call<void>(s, Storage::Seek, 0u, place, 0u); }
@@ -471,5 +473,44 @@ void destroy_singletons() {
         release(n, kOldObject);
         port::Original<void(addr)>::call(s.destroy, port::Convention::Cdecl, s.object);
     }
+}
+
+int32_t Package::release_borrowed() {
+    if (!header) return 0;
+    for (uint32_t i = 0; i < header->resource_count; ++i) {
+        Resource* const r = resources.get()[i].get();
+        if (!r || port::virtual_call<Package*>(r, Resource::Owner) == this) continue;
+        port::virtual_call<void>(r, Resource::RemoveUser);
+        resources.get()[i] = {};
+    }
+    return 1;
+}
+
+int32_t PackageManager::release_borrowed() {
+    int32_t all = 1;
+    for (Ptr<decltype(packages)::Node> n = zge::ptr_to(leftmost(packages.root.get())); n; step(&n))
+        if (port::virtual_call<int32_t>(n->value.get(), Package::ReleaseBorrowed) != 1) all = 0;
+    return all;
+}
+
+void Package::print() {
+    port::virtual_call<void>(this, Package::Link, 0u);
+    using Node = decltype(names)::Node;
+    port::Temporary<String> name;                            // the name of resource 0, if it is exported
+    *name = {};
+    for (Ptr<Node> n = zge::ptr_to(leftmost(names.root.get())); n; step(&n))
+        if (n->value == 0) {
+            name->assign(n->key.c_str());
+            break;
+        }
+    const uint32_t count = names.root ? subtree_size(names.root.get()) : 0;
+    if (name->text && *name->text.get() != '\0') log_message(Log::Print, guest::ptr<const char>(kPrintNamed), name->c_str(), count, users);
+    else log_message(Log::Print, guest::ptr<const char>(kPrintUnnamed), this, count, users);
+    for (Ptr<Node> n = zge::ptr_to(leftmost(names.root.get())); n; step(&n)) {
+        const Resource* const r = resources.get()[n->value].get();
+        if (r && r->users != 0) log_message(Log::Print, guest::ptr<const char>(kPrintResource), n->key.c_str(), n->value, r->users);
+    }
+    port::virtual_call<void>(this, Package::ForgetNames);
+    name->destroy();
 }
 } // namespace xmn::sidecar

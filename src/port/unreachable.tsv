@@ -2,3 +2,8 @@
 0072cd00	luaY_parser, the compiler of Lua text: parse_chunk takes compiled chunks only; the menu scripts, the only chunks loaded, are compiled (721 parts of 321 script resources in the 13 packages)
 00723000	luaD_callhook: hook_mask is only written by new_state (0); lua_sethook is not in the program
 007243b0	traceexec: hook_mask is only written by new_state (0); lua_sethook is not in the program
+00736850	default allocator of the menu library (table 0x7f615c), which create_runtime takes only without an allocator; its only caller passes the program's
+00736870	as 0x736850
+007368b0	as 0x736850
+00736980	FileLoader, the factory of the scheme "file": the host of the packages, set before the first load, turns every path into the scheme "fzge"
+0072fcb0	FileLoader, only called by 0x736980
