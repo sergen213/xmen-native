@@ -336,12 +336,6 @@ Emitter* create_emitter(EmitterKind* k, void* material) {
     at<uint32_t>(e, 0xc) = 0;
     return e;
 }
-void take_kind_time(Emitter* e) {
-    at<uint32_t>(e, 0x9c) = ref<uint32_t>(guest::to_guest(e->settings.get()) + offsetof(EmitterKind, settings) + offsetof(EmitterSettings, time));
-    if (e->flags & Timed) return;
-    append(timed(), e);
-    e->flags |= Timed;
-}
 void restart_emitter_time(Emitter* e, uint32_t wake) {
     EmitterKind* const k = static_cast<EmitterKind*>(e->settings.get());
     at<float>(e, 0x9c) = k->settings.time;
@@ -395,6 +389,13 @@ Emitter* copy_emitter(const Emitter* from, uint32_t own_kind) {
     return e;
 }
 void use_emitter(Emitter* e) { ++e->users; }
+void restart_time(Emitter* e) {
+    at<float>(e, 0x9c) = guest::ptr<EmitterKind>(e->settings.value)->settings.time;
+    if (!(e->flags & Timed)) {
+        append(timed(), e);
+        e->flags |= Timed;
+    }
+}
 
 // ---- every frame -------------------------------------------------------------------------------------------------------------------------
 void set_emitter_seconds(float seconds) { ref<float>(kSeconds) = seconds; }

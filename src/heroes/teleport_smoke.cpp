@@ -115,14 +115,12 @@ void* TeleportSmoke::release_smoke(uint8_t how) {
     if (how & 1) zge::operator_delete(room);
     return room;
 }
-// The particles of the older way: where he stands, and the distorting picture between him and the camera.
-void TeleportSmoke::start_particles(Hero* h) {
+// The older way: the particles start at `m`, which becomes the place of the hero, a little ahead of him, aside and up.
+void TeleportSmoke::stand_at(Hero* h, Matrix& m) {
     flags |= Follows;
     hero = {guest::to_guest(static_cast<Entity*>(h))};
     time = 0;
     set_only_14 = 1;
-    const StackMatrix axes;
-    Matrix& m = *axes.get();
     h->read_orientation(&m);
     Vector& place = m.row[3];
     if (const Vector* const at = h->position()) put(&place, *at);
@@ -131,6 +129,20 @@ void TeleportSmoke::start_particles(Hero* h) {
     const Direction up = direction_of(m.row[1]);
     const float height = SmokeTuning::up;
     put(&place, {float(x87(float(x87(up.x) * height)) + place.x), float(x87(float(x87(up.y) * height)) + place.y), float(x87(float(up.z * height)) + place.z), 0});
+}
+// Where he comes back: the three particles once more, and six bursts.
+void TeleportSmoke::end_particles(Hero* h) {
+    const StackMatrix axes;
+    stand_at(h, *axes.get());
+    for (uint32_t i = 0; i < std::size(kParticles); ++i) particles.get()[i].start_at(axes.get(), 1);
+    for (uint32_t i = 0; i < std::size(kBursts); ++i) bursts.get()[i].start_again(1);
+}
+// The particles of the older way: where he stands, and the distorting picture between him and the camera.
+void TeleportSmoke::start_particles(Hero* h) {
+    const StackMatrix axes;
+    Matrix& m = *axes.get();
+    stand_at(h, m);
+    Vector& place = m.row[3];
     if (!distortion) return;
     show_node(distortion, 1, 1);
     Vector eye{};
@@ -252,7 +264,7 @@ void appear(Hero* h) {
     Smoke* const smoke = current_smoke->get();
     if (!smoke || smoke->kind > Smoke::Combat) return;
     *time_since_appearing = 0;
-    end_smoke_particles(smoke, h);
+    smoke->end_particles(h);
     if (smoke->flags & ~uint32_t(Smoke::Follows | Smoke::HasParticles)) start_scene_named("Bamf_FullScreenStop"_id, nullptr);
     smoke->flags &= Smoke::Follows;
 }

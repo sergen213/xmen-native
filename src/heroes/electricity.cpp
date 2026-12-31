@@ -6,20 +6,9 @@
 namespace xmn::heroes {
 using namespace original;
 namespace {
-void forget_bolt(uint8_t* bolt) {                  // with its last sound
-    if (const uint32_t sounds = guest::ref<uint32_t>(guest::to_guest(bolt))) play_voice(guest::ptr<Voice>(sounds + 0x1c), guest::to_guest(bolt) + 0x20, 0, 0, 1);
-    end_bolt(bolt);
-    --*bolt_count;
-    zge::operator_delete(bolt);
-}
-void forget_bolts() {
-    for (int32_t i = 0; i < bolts->count; ++i) {
-        Ptr<uint8_t>& b = bolts->data.get()[i];
-        if (b) forget_bolt(b.get());
-        b = {};
-    }
-    clear_array(&*bolts);
-}
+// The original keeps a list of bolts, moves and draws them every step, and empties it here. Nothing ever adds one (0x82d924 is used by these
+// functions alone), so there is only the list's memory to give back, and it never has any.
+void forget_bolts() { clear_array(&*bolts); }
 void drop(Ptr<float>* curve) {
     if (!*curve) return;
     zge::operator_delete(curve->get());
@@ -65,18 +54,8 @@ void end_electricity() {
         *noise = {};
     }
 }
-void update_electricity(float seconds) {
+void update_electricity(float) {
     if (!*electricity_listener) start_electricity();
-    for (int32_t i = 0; i < bolts->count; ++i) {
-        Ptr<uint8_t>* const all = bolts->data.get();
-        const StackObject<float> time;
-        *time = seconds;
-        if (!update_bolt(all[i].get(), time.get())) continue;
-        if (all[i]) forget_bolt(all[i].get());
-        all[i] = {};
-        all[i] = all[--bolts->count];
-        i = std::max(i - 1, 0);
-    }
 }
 
 // ---- all effects ------------------------------------------------------------------------------------------------------------------------
@@ -96,18 +75,7 @@ void start_effects() {
     make_blur();
     clear_unknown_5b5a10();
 }
-uint32_t draw_electricity() {
-    constexpr uint32_t kPoints = 0x40, kMaterial = 0x50, kSides[] = {0x5c, 0x68}; // of a bolt: two strips along the same points
-    for (int32_t i = 0; i < bolts->count; ++i) {
-        const addr b = guest::to_guest(bolts->data.get()[i].get());
-        for (const uint32_t side : kSides) {
-            const StackObject<CornerStrip> strip;
-            *strip = {guest::ref<uint32_t>(b + kMaterial), guest::ref<Ptr<Ptr<TracerCorner>>>(b + side), guest::ref<uint32_t>(b + kPoints) * 2};
-            zge::draw_strips(nullptr, 1, zge::Blended, reinterpret_cast<zge::StripShape*>(strip.get()));
-        }
-    }
-    return 1;
-}
+uint32_t draw_electricity() { return 1; }         // the bolts of the list that stays empty
 void end_effects() {
     end_tracers();
     end_wall_pictures();

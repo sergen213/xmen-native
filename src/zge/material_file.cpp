@@ -205,10 +205,107 @@ int read_decal(const DecalRecord* r, Material* m) {
     m->unknown_84 = r->unknown_08 * 0.0111111114f;
     return 1;
 }
+// ---- the steps that no file of the game has ---------------------------------------------------------------------------------------------
+int read_look_bits(const MaterialRecord* r, Material* m) {
+    constexpr uint32_t kByFlag = 0x200, kLower = 0x400, kUpper = 0x800;
+    set_bits(m->look, kByFlag, r->flags & 0x40);
+    switch (r->rest<uint8_t>()) {
+    case 0: m->look &= ~(kLower | kUpper); break;
+    case 1: m->look = (m->look & ~kLower) | kUpper; break;
+    case 2: m->look |= kLower | kUpper; break;
+    default: break;
+    }
+    return 1;
+}
+int read_added_picture(const MaterialRecord* r, Material* m) {
+    const auto& p = r->rest<AddedPicturePart>();
+    set_mix(add_layer(m, named(p.texture), 0), mix_of(p.mix));
+    m->scale_u[0] = p.scale_u;
+    m->scale_v[0] = p.scale_v;
+    return 1;
+}
+int read_still_picture(const MaterialRecord* r, Material* m) {
+    const auto& p = r->rest<CutPicturePart>();
+    const int32_t mix = p.mix == 1 ? MaterialLayer::Add : p.mix == 2 ? MaterialLayer::Subtract : MaterialLayer::Merge; // unlike mix_of
+    MaterialLayer& l = add_layer(m, named(p.texture), 0);
+    set_mix(l, mix);
+    set_alpha(l, p.alpha);
+    const port::Temporary<MovingSettings> s;
+    *s = {MovingRecord::None, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, port::undefined_number()};
+    add_moving(m, 0, &*s);
+    m->flags = uint16_t((m->flags & ~0x40u) | 0x20);
+    return 1;
+}
+int read_moving_palette(const MaterialRecord* r, Material* m) {
+    constexpr uint32_t kColoured = 0, kSecond = 1;       // places of the changes
+    const auto& p = r->rest<PalettePart>();
+    const port::Temporary<PaletteSettings> s;
+    if (p.first.mode != MovingRecord::None) {
+        const MovingRecord& v = p.first.moving;
+        float strength;
+        std::memcpy(&strength, p.first.unknown_28, 4);
+        s->moving = {p.first.mode, v.end, v.axis_u, v.axis_v, v.speed_u, v.speed_v, v.pause, v.most_u, v.most_v, v.tree_name, v.object_name, strength};
+        m->scale_u[0] = p.first.scale_u;
+        m->scale_v[0] = p.first.scale_v;
+    }
+    s->flags = (p.first.unknown_00[0] >> 1) & 1;          // the original keeps what was on its stack in the other bits, which are not used
+    s->unknown_2c = p.unknown_68;
+    s->duration = p.duration;
+    for (uint32_t k = 0; k < 3; ++k) s->channels[k] = {uint32_t(p.channels[k].on & 1), p.channels[k].a, p.channels[k].b};
+    add_palette(m, kColoured, &*s);
+    // Only the first byte of `on` is set by the original; the others are what was on its stack.
+    for (const ColourChannel& c : m->changes->items[kColoured]->moving.channels) port::garbage(reinterpret_cast<const uint8_t*>(&c) + 1, 3);
+    if (p.mode == MovingRecord::None) return 1;
+    MaterialLayer& l = add_layer(m, named(p.texture), 0);
+    set_mix(l, mix_of(p.mix));
+    m->scale_u[1] = p.scale_u;
+    m->scale_v[1] = p.scale_v;
+    const port::Temporary<MovingSettings> second;
+    *second = {p.mode, p.end, 0, 0, p.speed_u, p.speed_v, p.pause, p.most_u, p.most_v, 0, 0, port::undefined_number()};
+    add_moving(m, kSecond, &*second);
+    return 1;
+}
+int read_one_wave(const MaterialRecord* r, Material* m) {
+    static constexpr Matrix kUnit{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+    const auto& p = r->rest<OneWavePart>();
+    set_texture_matrix(&kUnit, 0, m);
+    const port::Temporary<WaveDescription> s;
+    s->count = 1;
+    s->height[0] = p.height;
+    s->length[0] = p.length;
+    s->speed[0] = p.speed;
+    s->steepness = p.steepness;
+    s->round = p.round;
+    s->degrees[0] = p.degrees;
+    s->x[0] = s->y[0] = port::undefined_number();        // of a round wave: the original never sets the place it starts from
+    add_waves(m, &*s);
+    return 1;
+}
+int read_coloured_wave(const MaterialRecord* r, Material* m) {
+    const auto& p = r->rest<ColouredWavePart>();
+    const port::Temporary<WaveDescription> s;
+    s->count = 1;
+    s->height[0] = p.height;
+    add_waves(m, &*s);
+    m->ripple_kind = 2;
+    m->unknown_74[0] = p.unknown_08;
+    m->unknown_74[1] = 0;
+    std::memcpy(m->second_colour, p.colour, sizeof p.colour);
+    set_source(m->layers[0], MaterialLayer::Picture1);
+    m->look &= ~uint32_t(Material::TestDepth | Material::WriteDepth | Material::InFog);
+    return 1;
+}
+int read_plain_wave(const PlainWaveRecord* r, Material* m) {
+    m->unknown_88[0] = std::bit_cast<uint32_t>(r->unknown_00);
+    m->unknown_88[1] = std::bit_cast<uint32_t>(r->unknown_04);
+    std::memcpy(m->second_colour, &r->colour, sizeof r->colour);
+    set_source(m->layers[0], MaterialLayer::Picture1);
+    m->look &= ~uint32_t(Material::TestDepth | Material::WriteDepth | Material::InFog);
+    return 1;
+}
 void read_material(Material* m, const uint8_t* file) {
     uint8_t type = *file;
     const auto* const r = reinterpret_cast<const MaterialRecord*>(file + 2);
-    const addr data = guest::to_guest(r);
     using Steps = int32_t[6];                            // for each type, up to a negative one
     for (const int32_t* step = ref<Steps>(original::kMaterialSteps + type * sizeof(Steps)); *step >= 0; ++step) {
         switch (*step) {
@@ -236,10 +333,17 @@ void read_material(Material* m, const uint8_t* file) {
         case 25: read_iced(r, m); break;
         case 27: read_waves(r, m); break;
         case 28: read_second_layer(r, m); break;
+        case 10: read_look_bits(r, m); break;
+        case 16: read_moving_palette(r, m); break;
+        case 18: read_added_picture(r, m); break;
+        case 19: read_plain_wave(reinterpret_cast<const PlainWaveRecord*>(r), m); break;
+        case 23: read_coloured_wave(r, m); break;
+        case 24: read_still_picture(r, m); break;
+        case 26: read_one_wave(r, m); break;
         case 30: set_alpha(m->layers[0], r->rest<IcedPart>().first_alpha); break;
         case 33: m->picture_change = r->rest<ParticlePart>().unknown_00; break;
         case 34: set_alpha(m->layers[0], uint8_t(std::bit_cast<uint32_t>(r->rest<MovingPart>().scale_u))); break;
-        default: if (!original::read_material_step(*step, data, m)) type = 0; // no mission has these; type 0: unknown
+        default: type = 0;                                // unknown
         }
     }
     m->order = uint32_t(type) << 24 | (m->order & 0xfff);

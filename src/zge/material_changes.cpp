@@ -133,24 +133,6 @@ void add_pictures(uint32_t i, Material* m, const PictureSettings* s) {
     p.left = p.each;
 }
 void set_moving(MaterialChanges* all, uint32_t i, const MovingSettings* s);
-void add_moving_with_palette(Material* m, uint32_t place, const PaletteSettings* s) {
-    constexpr uint32_t kRecordBytes = 0x11b0;            // all that the original clears
-    add_changes(m);
-    MaterialChanges* const all = m->changes.get();
-    if (all->count <= place) all->count = uint8_t(place + 1);
-    auto* const c = static_cast<MaterialChange*>(take(pool(kItems)));
-    all->items[place] = ptr_to(c);
-    std::memset(static_cast<void*>(c), 0, kRecordBytes);
-    c->kind = MaterialChange::MovingWithPalette;
-    set_moving(all, place, s);
-    const addr record = guest::to_guest(c);
-    c->moving.duration = s->duration;
-    ref<uint32_t>(record + 0x7c) = s->unknown_2c;
-    std::memcpy(guest::ptr<void>(record + 0x88), s->colours, sizeof s->colours);
-    uint32_t& flags = ref<uint32_t>(record + 0x74);
-    flags = (flags & ~1u) | (s->flags & 1);
-    c->moving.time = 0;
-}
 void set_moving(MaterialChanges* all, uint32_t i, const MovingSettings* s) {
     auto& m = all->items[i]->moving;
     m.mode = s->mode;
@@ -193,6 +175,16 @@ void set_moving(MaterialChanges* all, uint32_t i, const MovingSettings* s) {
 void add_moving(Material* m, uint32_t i, const MovingSettings* s) {
     put_change(m, i, MaterialChange::Moving);
     set_moving(m->changes.get(), i, s);
+}
+void add_palette(Material* m, uint32_t i, const PaletteSettings* s) {
+    MaterialChange* const c = put_change(m, i, MaterialChange::MovingWithPalette);
+    set_moving(m->changes.get(), i, &s->moving);
+    auto& p = c->moving;
+    p.duration = s->duration;
+    p.unknown_74[2] = s->unknown_2c;
+    for (uint32_t k = 0; k < 3; ++k) p.channels[k] = s->channels[k];
+    p.unknown_74[0] = (p.unknown_74[0] & ~1u) | (s->flags & 1);
+    p.time = 0;
 }
 void set_waves(uint32_t i, MaterialChanges* all, const WaveDescription* s) {
     WaveSettings& w = all->items[i]->waves;

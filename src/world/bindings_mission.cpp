@@ -38,6 +38,7 @@ constexpr port::Binding kStorm[] = {
     method<&Storm::construct>(0x561370, "world::Storm::construct"),
     method<&Storm::destroy>(0x561520, "world::Storm::destroy"),
     function<&Storm::create>(0x561540, "world::Storm::create"),
+    method<&Storm::turn_with_animation>(0x561570, "world::Storm::turn_with_animation"),
     method<&Storm::set_first_axes>(0x561800, "world::Storm::set_first_axes"),
     method<&StormSpawn::type>(0x5618b0, "world::StormSpawn::type"),
     function<&StormSpawn::create>(0x5618c0, "world::StormSpawn::create"),

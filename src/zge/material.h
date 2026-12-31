@@ -81,6 +81,7 @@ struct WaveSettings {                                    // of the material kind
     float x[3], y[3];
 };
 static_assert(sizeof(WaveSettings) == 0x58);
+struct ColourChannel { uint32_t on; float a, b; };     // of the colours of a moving picture, which nothing reads
 struct MaterialChange {                                  // one of five kinds
     enum Kind : uint8_t { Pictures = 1, Moving = 2, MovingWithPalette = 3, Waves = 4, Blinking = 5 };
     enum End : uint32_t { Stops = 0, StartsAgain = 1, TurnsBack = 2, Random = 3 };
@@ -109,6 +110,8 @@ struct MaterialChange {                                  // one of five kinds
             float time;                                  // of the palette
             uint32_t unknown_74[3];
             float duration;                              // +80
+            uint32_t unknown_84;
+            ColourChannel channels[3];                   // +88
         } moving;
         struct { uint32_t state; float on, first, off, time; } blinking; // state 1: off, 2: no longer the first time
         WaveSettings waves;
@@ -138,6 +141,14 @@ struct WaveDescription {                                 // as add_waves() takes
 static_assert(sizeof(WaveDescription) == 0x58);
 struct PictureSettings { uint8_t kind, count, mode, unknown_03; float each, pause; uint32_t names[32]; }; // kind 1: fire
 struct MovingSettings { uint8_t mode, end, axis_u, axis_v; float speed_u, speed_v, pause, most_u, most_v; uint32_t tree_name, object_name; float strength; };
+struct PaletteSettings {                                  // a moving picture whose colours change
+    MovingSettings moving;
+    uint32_t unknown_24, flags;                          // only bit 0 of flags is used
+    uint32_t unknown_2c;
+    float duration;
+    ColourChannel channels[3];
+};
+void add_palette(Material*, uint32_t place, const PaletteSettings*);
 void add_pictures(uint32_t place, Material*, const PictureSettings*); // place: in MaterialChanges::items
 void add_moving(Material*, uint32_t place, const MovingSettings*);
 void add_blinking(Material*, uint32_t place, const float* on_first_off);
@@ -145,14 +156,7 @@ void add_waves(Material*, const WaveDescription*);       // always at place 4
 void set_waves(uint32_t place, MaterialChanges*, const WaveDescription*);
 
 int add_changes(Material*);                              // an empty list; 0: it has one
-struct PaletteSettings : MovingSettings {                // of a picture that moves and whose colours mix
-    uint32_t unknown_24, flags, unknown_2c;              // flags: bit 0 goes into the change
-    float duration;
-    float colours[3][3];                                 // +34
-};
 static_assert(sizeof(PaletteSettings) == 0x58);
-// Gives the material a change of the kind MovingWithPalette at this place. No material file of the game asks for one.
-void add_moving_with_palette(Material*, uint32_t place, const PaletteSettings*);
 // The visitor of graphic objects for a picture that slides as far as an object moves: the change that names `o` gets it; 0 then.
 int take_object_of_slide(GraphicObject* o, MaterialChanges*);
 int start_material_changes();                            // always 1, like the next one

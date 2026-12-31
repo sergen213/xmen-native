@@ -58,6 +58,7 @@ void set_emitter_material(Emitter*, void*);
 void set_emitter_kind(Emitter*, EmitterKind*);
 void forget_time(Emitter*);
 void use_emitter(Emitter*);
+void restart_time(Emitter*);
 void set_emitter_seconds(float);
 void set_emitter_speed(float);
 int keep_material(void*, EmitterReading*);
@@ -92,7 +93,6 @@ constexpr port::Binding kEmitters[] = {
     function<&read_place>(0x4402a0, "zge::read_emitter_place"),
     function<&read_emitter_values>(0x440300, "zge::read_emitter_values"),
     function<&restart_emitter_time>(0x441540, "zge::restart_emitter_time"),
-    function<&take_kind_time>(0x4417b0, "zge::take_kind_time"),
     function<&give_back_force>(0x43f7e0, "zge::give_back_force"),
     function<&read_emitter_group>(0x43fd80, "zge::read_emitter_group"),
     function<&set_emitter_seconds>(0x440320, "zge::set_emitter_seconds"),
@@ -130,6 +130,7 @@ constexpr port::Binding kEmitters[] = {
     function<&time_of_kind>(0x4417f0, "zge::time_of_kind"),
     function<&kind_is_fresh>(0x441800, "zge::kind_is_fresh"),
     function<&use_emitter>(0x441810, "zge::use_emitter"),
+    function<&restart_time>(0x4417b0, "zge::restart_time"),
     registers<&create_depth_table, At::Eax, At::Ebx>(0x441a90, "zge::create_depth_table"),
     registers<&put_by_depth, At::None, At::Edx, At::Edi>(0x441b30, "zge::put_by_depth"),
     registers<&visit_by_depth, At::None, At::Eax, At::Ebx>(0x441ba0, "zge::visit_by_depth"),

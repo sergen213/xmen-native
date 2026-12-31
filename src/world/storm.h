@@ -20,7 +20,11 @@ struct Storm : AnimObject {
     Matrix first_axes;
     Ptr<CoverNode> goal;                                   // the place next to the one she helps
     addr library;                                          // her animations
-    uint8_t unknown_1e8[0x238 - 0x1e8];
+    // How her animation turns her, as RootMotion does it for a hero, but kept here: tracks of the bone, what they were at the last step.
+    uint32_t turns, places, unknown_1f0, turn_is_there, place_is_there, unknown_1fc; // 1e8
+    Vec place_of_bone_then, turn_of_bone_then;             // 200
+    uint32_t unknown_220[4];
+    float animation_start, animation_time;                 // 230
     float health;
     HealthPools pools;                                     // 23c
     addr phantom, proxy, target;                           // target: whom she helps
@@ -47,6 +51,7 @@ struct Storm : AnimObject {
     static void set_rotation(Storm*, const Vec* quaternion);
     static void set_axes(Storm*, const Matrix*);
     static void set_first_axes(Storm*, const Matrix*);
+    static void turn_with_animation(Storm*, uint32_t model, uint32_t, uint32_t, float time); // called by the player of her animation
     static void pelvis_place(AnimObject*, Vec* to);        // also of heroes
     static void foot_place(AnimObject*, Vec* to);
     // of the objects inside her
@@ -57,6 +62,7 @@ struct Storm : AnimObject {
     static void radar_place(addr blip, float* to);
 };
 static_assert(sizeof(Storm) == 0x6c0 && offsetof(Storm, first_axes) == 0x1a0 && offsetof(Storm, health) == 0x238 && offsetof(Storm, pools) == 0x23c);
+static_assert(offsetof(Storm, turns) == 0x1e8 && offsetof(Storm, animation_start) == 0x230);
 static_assert(offsetof(Storm, target) == 0x644 && offsetof(Storm, time_b) == 0x6a4 && offsetof(Storm, first_place) == 0x180);
 void storm_gathers();
 void storm_strikes();

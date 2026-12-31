@@ -1,3 +1,4 @@
+#include "zge/emitter.h"
 #include "zge/graphic_object.h"
 #include "heroes/effects.h"
 #include "zge/physics_world.h"
@@ -69,6 +70,19 @@ void* ParticleEffect::release_particles_of(uint8_t how) {
     return room;
 }
 void ParticleEffect::move(const Matrix* m) { if (body) move_particles(body, m); }
+uint32_t ParticleEffect::start_again(uint32_t restart) {
+    if (!body) return 0;
+    if (restart) xmn::zge::restart_time(guest::ptr<xmn::zge::Emitter>(body));
+    set_particle_count(definition, 1);
+    flags_of(body) |= 1;
+    return 1;
+}
+uint32_t ParticleEffect::start_at(const Matrix* m, uint32_t restart) {
+    if (!body) return 0;
+    move_particles(body, m);
+    start_again(restart);
+    return 1;
+}
 
 // ---- marks of hits --------------------------------------------------------------------------------------------------------------------
 namespace {

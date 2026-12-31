@@ -42,4 +42,6 @@ inline Vec direction_of(const Movement& m, float speed) {
     normalize_xyz(v);
     return v;
 }
+// The three axes of `m` from a rotation; its place and the fourth column stay. Defined with the root motion.
+void set_axes_of_rotation(Matrix& m, const Vec& quaternion);
 } // namespace xmn::world::moves

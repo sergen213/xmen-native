@@ -28,6 +28,146 @@ void WolverineCommands::take_objects(float seconds) {
 }
 void WolverineCommands::jump_off() { limit_speed(mover.get(), guest::ref<uint32_t>(kJumpOffSpeeds + index_of_hero(hero.get()) * 24 + 8)); }
 
+// ---- thrown, lying, dying ------------------------------------------------------------------------------------------------------------------
+uint32_t WolverineCommands::update_thrown(float) {
+    enum : uint8_t { Begins = 0, Flies = 1, GetsUp = 2 };
+    constexpr addr kThrownAnimation = 0x82d23c, kLandingAnimation = 0x82d240;
+    static const float kThrownBlend = 0.150000006f, kRisen = 0.0500000007f;
+    switch (phase) {
+    case Begins:
+        set_mover_state(hero.get(), 6);
+        hero->put(&thrown_from);
+        mover->velocity.x = thrown_speed.x, mover->velocity.y = thrown_speed.y, mover->velocity.z = thrown_speed.z;
+        port::virtual_call<void>(hero.get(), 27, find_animation_by_hash(guest::ref<uint32_t>(kThrownAnimation)), kThrownBlend, 1u, 0u, 0u, 0xcc2d324u, 0u);
+        change(2, Flies);
+        return 0;
+    case Flies: {
+        if (!mover->at_wall) return 1;
+        const uint32_t animation = find_animation_by_hash(guest::ref<uint32_t>(kLandingAnimation));
+        port::virtual_call<void>(hero.get(), 27, animation, kThrownBlend, 0u, kMoveByAnimation, at(hero.get(), 0xcd0), 0xcc2d324u, 0u);
+        start_root_motion(hero.get(), guest::ptr<const uint32_t>(animation), at(hero.get(), 0xcd0));
+        change(2, GetsUp);
+        return 0;
+    }
+    case GetsUp:
+        if (!ends_within(hero->model(), kRisen)) return 1;
+        set_mover_state(hero.get(), 2);
+        change(0, Moving);
+        return 0;
+    default: return 1;
+    }
+}
+// Takes the one who lies in front of him from the ground, on his claws.
+uint32_t WolverineCommands::take_lying(float) {
+    enum : uint8_t { Begins = 0, Lifts = 1 };
+    constexpr uint32_t kTakes = 0x5b8f173, kHeldPart = 0x4b0;
+    static const float kTakeBlend = 0.150000006f, kTaken = 0.0500000007f;
+    const auto held = [&] { return guest::ptr<uint8_t>(guest::to_guest(lying.get()) + kHeldPart); };
+    switch (phase) {
+    case Begins: {
+        face_entity(mover.get(), guest::to_guest(lying.get()), 1);
+        set_mover_state(hero.get(), 6);
+        port::virtual_call<void>(held(), 2);
+        const uint32_t animation = find_animation_by_hash(kTakes);
+        port::virtual_call<void>(hero.get(), 27, animation, kTakeBlend, 0u, kMoveByAnimation, at(hero.get(), 0xcd0), 0xcc2d324u, 0u);
+        start_root_motion(hero.get(), guest::ptr<const uint32_t>(animation), at(hero.get(), 0xcd0));
+        change(2, Lifts);
+        return 1;
+    }
+    case Lifts:
+        if (!ends_within(hero->model(), kTaken)) return 1;
+        port::virtual_call<void>(held(), 4);
+        lying = {};
+        set_mover_state(hero.get(), 2);
+        change(0, Moving);
+        return 0;
+    default: return 1;
+    }
+}
+uint32_t WolverineCommands::die(float) {
+    enum : uint8_t { Begins = 0, Falls = 1, Drops = 2, Sinks = 3, Lies = 4, Over = 5 };
+    static const float kUpright = 9.99999975e-06f, kSlow = 0.100000001f, kLongEnough = 1;
+    constexpr uint32_t kDies = 0x782a4e8;
+    Mover& m = *mover;
+    const auto halt = [&] {                        // no wish, no way, no speed
+        Vector& wanted = at<Vector>(&m, 0x30);
+        wanted.x = origin->x, wanted.y = origin->y, wanted.z = origin->z;
+        m.velocity.x = origin->x, m.velocity.y = origin->y, m.velocity.z = origin->z;
+        at<float>(&m, 0x440) = 0;
+    };
+    const auto halt_across = [&] { m.velocity.z = 0, m.velocity.x = 0; };
+    switch (action) {
+    case Begins: {
+        halt();
+        *set_only_8dde7c = 0;
+        guest::ref<uint8_t>(0x8dde80) = 1;
+        const Vector& ahead = m.axes.row[2];
+        if (!(zge::float_absolute(ahead.y) < x87(kUpright))) {
+            const StackObject<Vector> level;
+            *level = {ahead.x, 0, ahead.z, level->w};
+            face(&m, level.get());
+        }
+        const uint32_t animation = find_animation_by_hash(kDies);
+        port::virtual_call<void>(hero.get(), 27, animation, kSlow, 0u, kMoveByAnimation, at(hero.get(), 0xcd0), 0xcc2d324u, 0u);
+        start_root_motion(hero.get(), guest::ptr<const uint32_t>(animation), at(hero.get(), 0xcd0));
+        set_mover_state(hero.get(), 6);
+        advance(1);
+        return 1;
+    }
+    case Falls:
+        halt();
+        if (!animation_finished(hero->model())) return 1;
+        if (m.at_wall || at(&m, 0x28c)) change(1, Sinks);
+        else advance(1);
+        return 1;
+    case Drops:
+        if (!m.at_wall && !at(&m, 0x28c) && !(m.velocity.y < kSlow)) return 1;
+        advance(1);
+        return 0;
+    case Sinks: {
+        Vector& wanted = at<Vector>(&m, 0x30);
+        wanted.x = origin->x, wanted.y = origin->y, wanted.z = origin->z;
+        halt_across();
+        set_mover_state(hero.get(), 3);
+        advance(1);
+        return 1;
+    }
+    case Lies:
+        halt_across();
+        if (!(since[1] > kLongEnough)) return 1;
+        clear_objective_list(guest::ref<Ptr<uint8_t>>(kObjectives).get());
+        advance(1);
+        return 1;
+    case Over:
+        halt_across();
+        return 1;
+    default: return 1;
+    }
+}
+// Slot of the tables: the finisher ends, however it ends.
+void WolverineCommands::end_finisher(uint32_t level, const Doing*) {
+    constexpr uint32_t kLetGo = 0x4ba9a0, kByScript = 1;
+    if (level) return;
+    if (Fighter* const quarry = at<Ptr<Fighter>>(mover.get(), 0x130).get()) {
+        if (!at(mover.get(), 0x134)) {
+            const StackObject<AttackInfo> info;
+            const StackObject<Damage> damage;
+            make_attack_info(info.get());
+            damage->attacker = {guest::to_guest(hero.get())};
+            damage->attack = {guest::to_guest(info.get())};
+            info->reaction = kLetGo;
+            info->attack_name = 0;
+            damage->kind = kByScript;
+            port::virtual_call<void>(&quarry->health, 0, damage.get(), 0u);
+            release_body_of(hero.get(), quarry);
+        }
+        clear_ignored_bodies(hero.get());
+    }
+    hero->blow_state.get()[4] = 0;
+    switch_reactions(hero.get(), 1);
+    at<uint32_t>(hero->mover.get(), 0x130) = 0;
+}
+
 // ---- each step -----------------------------------------------------------------------------------------------------------------------------
 void WolverineCommands::each_step_of(float seconds) {
     constexpr Tuning<uint8_t> given[] = {{0x8c617c}, {0x8c6188}, {0x8c6194}, {0x8c61a0}};
@@ -63,7 +203,7 @@ uint32_t WolverineCommands::move(float seconds) {
     case StopsRunning: return stop_running(seconds);
     case IsHit: return be_hit(seconds);
     case FallsAsleep: return fall_asleep(seconds);
-    case TakesLying: return update_taking_lying(this, seconds);
+    case TakesLying: return take_lying(seconds);
     case LandsFromBlow: return land_from_blow(seconds);
     case BecomesFurious: return become_furious(seconds);
     case Crouches: return crouch(seconds);
@@ -81,7 +221,7 @@ uint32_t WolverineCommands::fly(float seconds) {
     case Moving: return action == Jumps ? jump(seconds) : 1;
     case Falling: return update_fall(this, seconds);
     case Thrown:
-        if (action == IsThrown) return update_thrown(this, seconds);
+        if (action == IsThrown) return update_thrown(seconds);
         if (action == FallsDown) return fall_down(seconds);
         if (action == Floats && !phase) {
             set_mover_state(hero.get(), 0x1c);

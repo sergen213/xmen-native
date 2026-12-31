@@ -14,6 +14,8 @@ struct ParticleEffect {
     uint32_t load_definition(uint32_t name, const char*, uint32_t copies);
     uint32_t load(uint32_t name, const char*);
     void move(const Matrix*);
+    uint32_t start_again(uint32_t restart);         // one particle more; restart: its kind's time runs anew
+    uint32_t start_at(const Matrix*, uint32_t restart);
     void* release_particles_of(uint8_t how);       // 1: frees, 2: an array
 };
 static_assert(sizeof(ParticleEffect) == 0x10);

@@ -10,6 +10,8 @@
 #include "world/geometry.h"
 #include "world/original.h"
 #include "world/places.h"
+#include "world/movement_tools.h"
+#include "zge/animation.h"
 #include "world/sights.h"
 #include "world/target.h"
 #include "zge/bodies.h"
@@ -282,6 +284,39 @@ void Storm::update(Storm* s, float dt) {
     s->time_b = dt + x87(s->time_b);
     s->time_a = dt + x87(s->time_a);
     while (!s->call<int>(s->states[0] ? Update : Start, dt)) {}
+}
+// Turns her as the bone of her animation has turned. The places of the bone are read when it begins again, and then used by nothing.
+void Storm::turn_with_animation(Storm* s, uint32_t, uint32_t, uint32_t, float time) {
+    Local<Matrix> axes;
+    s->call<int>(GetAxes, &*axes);
+    old::start_of_animation(s->model(), &s->animation_start);
+    auto* const tracks = reinterpret_cast<zge::BoneTracks*>(&s->turns);
+    if (time < s->animation_time) {                        // it begins again
+        if (!(x87(time) - s->animation_start > x87(1e-5f))) {
+            s->turn_of_bone_then = {0, 0, 0, 1};
+            s->place_of_bone_then = {};
+        } else {
+            if (s->turns) zge::sample_turn(tracks, 0, reinterpret_cast<zge::Quaternion*>(&s->turn_of_bone_then));
+            if (s->places) zge::sample_place(tracks, 0, reinterpret_cast<zge::Vector*>(&s->place_of_bone_then));
+        }
+    }
+    if (s->turns) {
+        Local<Vec> sample;
+        zge::sample_turn(tracks, float(x87(time) - s->animation_start), reinterpret_cast<zge::Quaternion*>(&*sample));
+        if (s->turn_is_there) {
+            Local<Vec> before, change, now;
+            zge::invert(reinterpret_cast<zge::Quaternion*>(&*before), reinterpret_cast<const zge::Quaternion*>(&s->turn_of_bone_then));
+            old::multiply_rotations(&*change, &*before, &*sample);
+            s->turn_of_bone_then = *sample;
+            old::rotation_of(&*now, &*axes);
+            old::multiply_rotations(&*now, &*now, &*change);
+            moves::set_axes_of_rotation(*axes, *now);
+        }
+    }
+    s->animation_time = time;
+    Local<Vec> rotation;
+    old::rotation_of(&*rotation, &*axes);
+    set_rotation(s, &*rotation);
 }
 void Storm::create_body(Storm* s) {
     const addr world = guest::to_guest(zge::physics_world());
