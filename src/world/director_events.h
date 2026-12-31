@@ -50,12 +50,14 @@ struct BillboardModeEvent : SceneEvent {                   // SetBillboardMode; 
 
     static BillboardModeEvent* construct(BillboardModeEvent*, addr track, float frame, uint32_t name, uint32_t mode_name);
     static BillboardModeEvent* read(addr track, zge::XmlDocument*);
+    static void fire(BillboardModeEvent*, zge::Director*);
 };
 struct PriorityEvent : SceneEvent {                        // SetPriority; never fired in the missions
     static constexpr addr kPool = 0x4ab0d24, kTable = 0x7fc250;
     int32_t priority;
 
     static PriorityEvent* read(addr track, zge::XmlDocument*);
+    static void fire(PriorityEvent*, zge::Director*);
 };
 struct DeleteObjectEvent : SceneEvent {
     static constexpr addr kPool = 0x4ab09c4, kTable = 0x7fc26c;
@@ -140,6 +142,7 @@ struct StopAnimEvent : SceneEvent {                        // never fired in the
     uint32_t unknown_24;
 
     static StopAnimEvent* read(addr track, zge::XmlDocument*);
+    static void fire(StopAnimEvent*, zge::Director*);
 };
 struct StopDirectorEvent : SceneEvent {                    // ends the directors that move the object
     static constexpr addr kPool = 0x4ab0dd8, kTable = 0x7fc398;
@@ -153,6 +156,7 @@ struct FrameChangeEvent : SceneEvent {                     // never fired in the
     int32_t number;                                        // of the level of detail
 
     static FrameChangeEvent* read(addr track, zge::XmlDocument*);
+    static void fire(FrameChangeEvent*, zge::Director*);
 };
 struct AlphaBlendProcedure : zge::RunningAction {          // fades one part of the model; its step is slot 1 of the table
     static constexpr addr kPool = 0x4ab0880, kTable = 0x7fc3d4;
@@ -210,6 +214,21 @@ struct MoveObjectEvent : SceneEvent {                      // towards another ob
 
     static MoveObjectEvent* construct(MoveObjectEvent*, addr track, float frame, uint32_t name, const zge::Vector* offset, const zge::Quaternion* turn, uint32_t target_name, float duration, uint32_t ignores_target_turn);
     static MoveObjectEvent* read(addr track, zge::XmlDocument*);
+    static void fire(MoveObjectEvent*, zge::Director*);
+};
+struct MoveObjectProcedure : zge::RunningAction {          // carries an object to another one over some time
+    static constexpr addr kPool = 0x4ab08a4, kTable = 0x7fc474;
+    float begins;                                          // seconds
+    Ptr<zge::SceneObject> object;
+    float duration;
+    uint32_t unknown_18[2];
+    zge::Vector from, to;                                  // +20; w is not set
+    zge::Quaternion from_turn, to_turn;                    // +40
+    uint32_t ignores_target_turn;
+
+    static MoveObjectProcedure* construct(MoveObjectProcedure*, zge::SceneObject*, float begins, const zge::Vector* offset, zge::SceneObject* target, float duration,
+                                          const zge::Quaternion* turn, uint32_t ignores_target_turn);
+    static int step(MoveObjectProcedure*, zge::Director*, float time); // 0 when it is over
 };
 struct FogProcedure : zge::RunningAction {                 // changes the fog of a camera over some time
     static constexpr addr kPool = 0x4ab1308, kTable = 0x7fc4bc;
@@ -273,6 +292,6 @@ static_assert(sizeof(EmitRateVarEvent) == 0x28 && sizeof(EmitColorEvent) == 0x2c
 static_assert(sizeof(FrameChangeEvent) == 0x28 && sizeof(AlphaBlendProcedure) == 0x28 && sizeof(AlphaBlendEvent) == 0x34 && sizeof(ImpulseEvent) == 0x50);
 static_assert(sizeof(AttachObjectEvent) == 0x60 && sizeof(MoveObjectEvent) == 0x60 && sizeof(FogProcedure) == 0x60 && sizeof(FogEvent) == 0x40);
 static_assert(sizeof(ShadowEvent) == 0x2c && sizeof(CallDirectorEvent) == 0x30 && sizeof(AnimPositionEvent) == 0x2c && sizeof(VisibilityBoxEvent) == 0x30);
-static_assert(offsetof(ImpulseEvent, offset) == 0x30 && offsetof(AttachObjectEvent, offset) == 0x40 && offsetof(MoveObjectEvent, turn) == 0x40 && offsetof(FogEvent, colour) == 0x30);
+static_assert(offsetof(ImpulseEvent, offset) == 0x30 && offsetof(AttachObjectEvent, offset) == 0x40 && offsetof(MoveObjectEvent, turn) == 0x40 && offsetof(MoveObjectProcedure, from) == 0x20 && offsetof(MoveObjectProcedure, ignores_target_turn) == 0x60 && offsetof(FogEvent, colour) == 0x30);
 static_assert(offsetof(FogProcedure, camera) == 0x14 && offsetof(FogProcedure, has_colour) == 0x50);
 } // namespace xmn::world

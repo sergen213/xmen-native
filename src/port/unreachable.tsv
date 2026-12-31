@@ -59,3 +59,23 @@
 4953b0	the script condition <angle>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
 493520	called only by 0x493680 (SetLightGroup)
 4bbe00	called only by the script conditions 0x495100, 0x495170, 0x495230 and 0x4953b0, which no file has
+4b66c0	reader of the chunk ZGDI; no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4b68e0	reader of the chunk ZGDE; no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4b6b00	reader of the chunk ZGIC, the only maker of clumps (items of the pool 0x4aadd30); no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4b6330	called only by 0x4b6b00 (reader of ZGIC)
+4c0910	called only by 0x4b6b00 (reader of ZGIC)
+4b6480	destroys a clump; clumps are made only by the reader of ZGIC (0x4b6b00), which no file holds
+476730	puts a clump into the sectors: its callers go over the list of clumps, which only the reader of ZGIC fills
+4b7660	draws clumps of a sector; a sector gets their array only from 0x476730, for clumps, and there are none (no ZGIC)
+4b76d0	as 0x4b7660
+4b7210	called only by 0x4b7660 (clumps)
+4b75e0	called only by 0x4b7660 (clumps)
+4c0970	measures a clump, called only by 0x4b76d0
+4c04b0	called only by 0x4c0970 (clumps)
+4c05e0	called only by 0x4c0970 (clumps)
+4c0650	called only by 0x4c05e0 (clumps)
+4c0770	draws a clump, called only by 0x4b76d0
+4c0880	moves a part of a clump, called only by 0x4b76d0
+4aff70	reader of the chunk SDRD (mirrors); no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4486f0	reader of the chunks TGVT and TGFV; no file holds either (every file and archive entry of the game read, compressed chunks opened)
+45ca10	tests whether the box of a mirror is in view: called for taken mirrors only, which only the reader of SDRD (0x4aff70) makes

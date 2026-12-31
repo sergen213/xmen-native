@@ -73,6 +73,7 @@ struct Geometry {                                        // TGEO
     uint32_t id_54, part_name, unknown_5c;
 } __attribute__((packed));
 static_assert(sizeof(Geometry) == 0x60);
+uint32_t count_details(const Geometry*);
 
 enum CopyGeometry : uint32_t {                           // what does not stay shared
     OwnPositions = 0x1000, OwnFaces = 0x800, OwnFaceNormals = 0x400, OwnNormals = 0x100, OwnColours = 0x200, OwnPlaces = 0x80, OwnPart6 = 0x40, OwnBones = 0x20, OwnPart9 = 0x10,

@@ -51,11 +51,14 @@ struct BloomFade : RunningAction {                       // begun by an event wi
     uint32_t shows_from, shows_to;
     float light_from, light_to, extreme_from, extreme_to, strength_from, strength_to, levels_from, levels_to;
     uint32_t section, clears_depth;
+    int step(Director*, float time);                     // time in seconds; 0 when it is over
 };
 static_assert(sizeof(BloomFade) == 0x4c);
 
 void create_blur_vertex_shader(uint32_t kind, uint32_t vertices); // what blur() makes for its key when it is missing
 BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument*);
+void* destroy_plain_event(void* event, uint32_t with_memory);         // of the plain event's table
+void* destroy_plain_procedure(void* procedure, uint32_t with_memory); // of the plain procedure's table
 int create_bloom(RunningEffect*, const BloomSettings*); // the same for changing it; always 1
 Camera* camera_with_pictures();                          // the first of the world that has pictures, and 0 without one
 void remove_bloom();

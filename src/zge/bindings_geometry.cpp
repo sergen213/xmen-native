@@ -26,7 +26,6 @@ uint32_t count_uses(const Detail*);
 MeshUse* use_of(const Detail*, uint32_t);
 Mesh* shadow_of(const Detail*);
 void prepare_geometry(const Geometry*);
-uint32_t count_details(const Geometry*);
 Mesh* mesh_of(const Geometry*, int32_t, int32_t);
 addr exchange_geometry_call(addr);
 int read_geometry(ChunkReader*, GeometryReading*);
