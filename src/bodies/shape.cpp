@@ -92,33 +92,75 @@ void slot_cast(guest::Call& c) {
     ref<uint8_t>(c.args[0]) = nearer;
     c.r.eax = c.args[0];
 }
-// castRayWithCollector: (ray, body, collector). The collector hears of the nearest surface only, with its normal in the body's parent; a list,
-// mesh or tree names the part through a body of its own below the one asked, as the original does.
+// castRayWithCollector: (ray, body, collector). A shape without parts casts by its own castRay, which a mirrored class turns round, and the
+// collector hears of it with the body's number (0x6d6110). A list, mesh or tree lets every part that the ray may meet cast and tell, each with a body
+// of its own below the one asked (0x6dc9b0 and the like); the collector's early out says how near a part has to be.
 struct RayBody { addr shape; uint32_t key; addr transform, parent; };
+void cast_parts(guest::Call& c, Shape* s) {
+    const addr ray = c.args[0], body = c.args[1], collector = c.args[2];
+    const Kind kind = kind_of(s);
+    Shape* const parts = kind == Kind::Tree ? as<TreeShape>(s).inner.get() : s;
+    const port::Temporary<std::array<uint32_t, 256>> room;
+    const port::Temporary<zge::PhysicsArray<uint32_t>> keys;
+    *keys = {{guest::to_guest(&*room)}, 0, 0x80000000u | 256};
+    if (kind == Kind::Tree) {                              // those whose box meets the box of the way
+        const RayInput& way = *guest::ptr<RayInput>(ray);
+        const float grow = margin(parts);
+        const zge::AlignedTemporary<Box> box;
+        for (int k = 0; k < 3; ++k) {
+            const float a = (&way.from.x)[k], b = (&way.to.x)[k];
+            (&box->low.x)[k] = std::min(a, b) - grow, (&box->high.x)[k] = std::max(a, b) + grow;
+        }
+        keys_in(s, &*box, &*keys);
+    } else
+        for (uint32_t key = first_key(parts); key != kNoKey; key = next_key(parts, key)) {
+            if (keys->count == int32_t(keys->size())) set_room(*keys, 2 * keys->count);
+            (*keys)[keys->count++] = key;
+        }
+    const zge::AlignedTemporary<std::array<uint8_t, sizeof(TriangleShape)>> buffer;
+    const port::Temporary<RayBody> piece;
+    for (int32_t i = 0; i < keys->count; ++i) {
+        const uint32_t key = (*keys)[i];
+        const addr part = port::virtual_call<addr>(parts, 10, key, guest::to_guest(&*buffer)); // a mirrored class turns its parts
+        if (!part) continue;
+        *piece = {part, key, guest::ref<RayBody>(body).transform, body};
+        port::virtual_call<void>(guest::ptr(part), 6, ray, guest::to_guest(&*piece), collector);
+    }
+    release(*keys);
+}
 void slot_cast_collect(guest::Call& c) {
     Shape* const s = self(c);
-    if (kind_of(s) == Kind::Trigger) return;
-    const auto& ray = *guest::ptr<RayInput>(c.args[0]);
-    const addr body = c.args[1], collector = c.args[2];
-    const auto hit = cast_ray(s, ray.from, ray.to);
-    if (!hit || !(hit->fraction < ref<float>(collector + 4))) return;
-    Vector normal = hit->normal;
+    const Kind kind = kind_of(s);
+    if (kind == Kind::Trigger) return;                     // nothing hits it
+    if (kind == Kind::List || kind == Kind::Mesh || kind == Kind::Tree) return cast_parts(c, s);
+    const addr ray = c.args[0], body = c.args[1], collector = c.args[2];
+    const zge::AlignedTemporary<RayOutput> out;            // the game's collectors copy the normal with SSE
+    *out = {{}, ~0u, ref<float>(collector + 4)};
+    const port::Temporary<uint8_t> hit;
+    port::virtual_call<void>(s, 5, &*hit, guest::ptr(ray), &*out);
+    if (!*hit) return;
     if (const addr at = guest::ref<RayBody>(body).transform) {
         const Matrix& m = *guest::ptr<Matrix>(at);
-        const Vector n = hit->normal;
-        normal = {m.row[0].x * n.x + m.row[1].x * n.y + m.row[2].x * n.z, m.row[0].y * n.x + m.row[1].y * n.y + m.row[2].y * n.z,
-                  m.row[0].z * n.x + m.row[1].z * n.y + m.row[2].z * n.z, 0};
+        const Vector n = out->normal;
+        out->normal = {m.row[0].x * n.x + m.row[1].x * n.y + m.row[2].x * n.z, m.row[0].y * n.x + m.row[1].y * n.y + m.row[2].y * n.z,
+                       m.row[0].z * n.x + m.row[1].z * n.y + m.row[2].z * n.z, 0};
     }
-    const zge::AlignedTemporary<RayOutput> out;              // the game's collectors copy the normal with SSE
-    *out = {normal, hit->part == physics::kNoPart ? ~0u : hit->part, hit->fraction};
-    const port::Temporary<RayBody> piece;
-    addr told = body;
-    if (hit->part < uint32_t(kind_of(s) == Kind::List ? child_count(s) : 0)) {
-        const addr part = guest::to_guest(child(s, hit->part, nullptr)); // a mesh makes its parts anew, they pass as the whole
-        if (part) *piece = {part, hit->part, guest::ref<RayBody>(body).transform, body}, told = guest::to_guest(&*piece);
-    }
-    port::virtual_call<void>(guest::ptr(collector), 0, told, guest::to_guest(&*out));
+    out->key = guest::ref<RayBody>(body).key;
+    port::virtual_call<void>(guest::ptr(collector), 0, body, guest::to_guest(&*out));
 }
+// The collision filter word of a mesh's triangle (0x6dc1b0): of its material.
+void slot_filter(guest::Call& c) {
+    const auto& m = as<MeshShape>(self(c));
+    const uint32_t key = c.args[0], shift = (32 - m.material_bits) & 31;
+    const MeshPart& part = m.parts[int32_t(key >> shift)];
+    const uint32_t triangle = 0xffffffffu >> (m.material_bits & 31) & key;
+    const addr at = part.materials_indices + part.material_index_bytes * triangle;
+    const uint32_t index = part.material_kind == 1 ? ref<uint8_t>(at) : ref<uint16_t>(at);
+    c.r.eax = ref<uint32_t>(part.materials + part.material_bytes * index);
+}
+// The destructor proper, which a mirrored tree's deleting destructor calls (0x6dc760).
+void slot_end(guest::Call& c) { destroy(self(c), false); }
+
 void slot_count(guest::Call& c) {                          // containers: the children; convex points: one sphere for each
     const Shape* const s = self(c);
     if (kind_of(s) != Kind::Points) { c.r.eax = uint32_t(child_count(s)); return; }
@@ -144,7 +186,7 @@ addr make_table(Kind kind) {
     slots[6] = {&slot_cast_collect, 3};
     if (kind == Kind::Points) slots[7] = {&slot_count, 1};
     if (container) slots[7] = {&slot_count, 0}, slots[8] = {&slot_first, 0}, slots[9] = {&slot_next, 1}, slots[10] = {&slot_child, 2};
-    if (kind == Kind::Mesh) slots[12] = {&slot_add_part, 1};
+    if (kind == Kind::Mesh) slots[11] = {&slot_filter, 1}, slots[12] = {&slot_add_part, 1};
     if (tree) slots[9] = {&slot_query, 2};
     std::array<addr, kSlots> methods;
     static std::vector<std::unique_ptr<std::string>> names; // the thunks keep them
@@ -173,6 +215,20 @@ void classify(const Shape* s, Kind& kind, bool& turned) {
     kind = Kind::Unknown, turned = false;
 }
 } // namespace
+
+std::span<const OriginalSlot> original_slots() {
+    static constexpr OriginalSlot kSlots[]{
+        {0x6e8020, "bodies::delete_shape", &slot_destroy, 1},        {0x6d9ca0, "bodies::triangle_bounds", &slot_bounds, 3},
+        {0x6dc680, "bodies::child_bounds", &slot_bounds, 3},        {0x6d9f60, "bodies::triangle_ray", &slot_cast, 3},
+        {0x6d7740, "bodies::box_ray", &slot_cast, 3},               {0x6d9710, "bodies::shifted_ray", &slot_cast, 3},
+        {0x6d91a0, "bodies::placed_ray", &slot_cast, 3},            {0x6d6110, "bodies::cast_by_cast", &slot_cast_collect, 3},
+        {0x6d7de0, "bodies::trigger_cast", &slot_cast_collect, 3},  {0x6dc9b0, "bodies::tree_cast", &slot_cast_collect, 3},
+        {0x6dbf40, "bodies::mesh_first_key", &slot_first, 0},       {0x6dbfa0, "bodies::mesh_next_key", &slot_next, 1},
+        {0x6dc070, "bodies::mesh_child", &slot_child, 2},           {0x6dc1b0, "bodies::mesh_filter", &slot_filter, 1},
+        {0x6dc760, "bodies::end_tree", &slot_end, 0},           {0x6dc7b0, "bodies::tree_query", &slot_query, 2},
+    };
+    return kSlots;
+}
 
 const char* name_of(Kind k) { return k == Kind::Unknown ? "unknown" : kClasses[uint32_t(k)].name; }
 uint32_t type_of(Kind k) { return k == Kind::Unknown ? 0 : kClasses[uint32_t(k)].type; }

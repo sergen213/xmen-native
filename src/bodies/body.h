@@ -55,7 +55,7 @@ struct Body {                                              // hkRigidBody
     Array constraints, constraints_of_others, unknown_80;  // +68, +74, +80
     uint16_t storage, unknown_8e;                          // +8c
     uint8_t unknown_90, fixed, moved, unused_93;           // +92: fixed or led
-    Array collision_listeners, activation_listeners, entity_listeners, unknown_b8; // +94, +a0, +ac, +b8
+    Array collision_listeners, activation_listeners, entity_listeners, actions; // +94, +a0, +ac, +b8
 };
 static_assert(sizeof(Body) == 0xc4 && offsetof(Body, shape) == 0x14 && offsetof(Body, filter) == 0x30 && offsetof(Body, properties) == 0x44 &&
               offsetof(Body, motion) == 0x50 && offsetof(Body, storage) == 0x8c && offsetof(Body, entity_listeners) == 0xac);

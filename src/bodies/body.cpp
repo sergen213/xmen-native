@@ -72,6 +72,13 @@ void motion_slots(MotionKind k, Slot (&s)[kSlots]) {
     s[22] = {[](guest::Call& c) { set_spin(motion(c), at<Vector>(c.args[0])); changed(c); }, 1};
     s[23] = {[](guest::Call& c) { push(motion(c), kind(c), at<Vector>(c.args[0])); changed(c); }, 1};
     s[24] = {[](guest::Call& c) { push_at(motion(c), kind(c), at<Vector>(c.args[0]), at<Vector>(c.args[1])); changed(c); }, 2};
+    // applyForce(seconds, force, place): an impulse of so long a force (0x708b10).
+    s[26] = {[](guest::Call& c) {
+        const Vector& force = *at<Vector>(c.args[1]);
+        const x87 seconds = number(c.args[0]);
+        const Vector impulse{float(seconds * force.x), float(seconds * force.y), float(seconds * force.z), float(seconds * force.w)};
+        push_at(motion(c), kind(c), &impulse, at<Vector>(c.args[2])), changed(c);
+    }, 3};
     s[29] = {[](guest::Call& c) { copy_state(motion(c), *at<Motion>(c.args[0])); }, 1};
 }
 addr make_table(const std::string& of, const Slot (&slots)[kSlots]) {
@@ -177,7 +184,7 @@ Body* make_body(addr memory, const BodyInfo* info) {       // 0x6fae20
     b.shape = info->shape, b.key = ~0u, b.to_owner = -int32_t(offsetof(Body, shape));
     b.handle_kind = 1, b.to_collidable = int8_t(b.to_owner);
     b.agents = b.properties = b.constraints = b.constraints_of_others = b.unknown_80 = b.collision_listeners = b.activation_listeners = b.entity_listeners =
-        b.unknown_b8 = kEmptyArray;
+        b.actions = kEmptyArray;
     b.friction = 0.5f, b.bounce = 0.4f, b.storage = 0xffff;
     if (b.shape && !g_foreign) add_user(guest::ptr<Shape>(b.shape));
 
@@ -213,7 +220,7 @@ Body* make_body(addr memory, const BodyInfo* info) {       // 0x6fae20
 void destroy(Body* b, bool release_memory) {
     tell_listeners(b->entity_listeners, kDeleted, guest::to_guest(b), g_tell);
     for (Array* a : {&b->agents, &b->constraints, &b->constraints_of_others, &b->unknown_80, &b->collision_listeners, &b->activation_listeners,
-             &b->entity_listeners, &b->unknown_b8})
+             &b->entity_listeners, &b->actions})
         release(*a, 4);
     release(b->properties, sizeof(Property));
     if (b->motion) drop(&motion_of(*b));

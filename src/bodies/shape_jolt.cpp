@@ -130,7 +130,31 @@ void forget_counterpart(const Shape* s) {
     const std::lock_guard guard(g_lock);
     g_made.erase(guest::to_guest(s));
 }
+namespace {
+// A ray against a triangle, by the original's arithmetic (0x6d9f60): it takes a place a ten thousandth of the triangle's area outside an edge, where
+// Jolt would not. The normal looks to where the ray comes from.
+std::optional<RayHit> triangle_ray(const TriangleShape& t, const Vector& from, const Vector& to) {
+    const Vector &a = t.corners[0], &b = t.corners[1], &c = t.corners[2];
+    const Vector u{b.x - a.x, b.y - a.y, b.z - a.z, 0}, v{c.x - a.x, c.y - a.y, c.z - a.z, 0};
+    const float x = v.z * u.y - v.y * u.z, y = u.z * v.x - v.z * u.x, z = v.y * u.x - u.y * v.x;
+    const float plane = y * a.y + x * a.x + z * a.z;
+    const float before = (y * from.y + z * from.z + x * from.x) - plane, after = (x * to.x + y * to.y + z * to.z) - plane;
+    if (!(after * before < 0 || (before == 0 && after != 0))) return std::nullopt;
+    const float fraction = before / (before - after), rest = 1.0f - fraction;
+    const float least = (z * z + x * x + y * y) * -9.999999747378752e-05f;
+    const float px = rest * from.x + fraction * to.x, py = rest * from.y + fraction * to.y, pz = rest * from.z + fraction * to.z;
+    const float ax = a.x - px, ay = a.y - py, az = a.z - pz, bx = b.x - px, by = b.y - py, bz = b.z - pz, cx = c.x - px, cy = c.y - py, cz = c.z - pz;
+    if (!(least <= (by * ax - ay * bx) * z + (bz * ay - by * az) * x + (az * bx - bz * ax) * y)) return std::nullopt;
+    if (!(least <= (cy * bx - by * cx) * z + (cz * by - cy * bz) * x + (bz * cx - cz * bx) * y)) return std::nullopt;
+    if (!(least <= (ay * cx - cy * ax) * z + (cy * az - cz * ay) * x + (cz * ax - az * cx) * y)) return std::nullopt;
+    const float side = before <= 0 ? -1.0f : 1.0f, nx = side * x, ny = side * y, nz = side * z;
+    const float square = nz * nz + ny * ny + nx * nx, scale = square == 0 ? 0 : 1.0f / std::sqrt(square);
+    return RayHit{fraction, {scale * nx, scale * ny, scale * nz, 0}, physics::kNoPart};
+}
+} // namespace
+
 std::optional<RayHit> cast_ray(const Shape* s, const Vector& from, const Vector& to) {
+    if (kind_of(s) == Kind::Triangle) return triangle_ray(as<TriangleShape>(s), from, to);
     const auto hit = physics::cast_ray(counterpart(s), {from.x, from.y, from.z}, {to.x, to.y, to.z});
     if (!hit) return std::nullopt;
     return RayHit{hit->fraction, {hit->normal.x, hit->normal.y, hit->normal.z, 0}, hit->part};

@@ -445,23 +445,32 @@ One step: Jolt; places and speeds into the records; boxes in our broad phase in 
 contacts that began and ended, to the listeners of the first body, then of the second; then what waited while the world was locked. No listener of
 the game can refuse a contact: `Destructible::collided` writes 0 into a status word (event +1c) that is 0 already.
 
-**Runs**, 31 December 2026, missions 1 to 28 with the autopilot and its scripts for Havok's course: 1 to 6, 10, 11, 13, 14, 16, 18, 19 and 21 to 24
-end as the script says (mission 1 loses the fight against Sabretooth and goes on). Not through:
+**Triggers in the step.** A trigger's box also hears of the falling bodies that are in it (Havok has an agent for each such pair; measured in
+missions 1 to 24: six entries, all of falling spheres and boxes). Led and fixed bodies do not collide with a fixed one in Havok, so they are not asked.
+The question is whether the two overlap, after the boxes are moved and before contacts are told; a body or a trigger that goes is told as left.
+
+**Havok's functions that the game's code reaches** are ours: the casts, box query, part and key functions of shapes that the game's mirrored classes
+keep or call (`original_slots` in `shape.cpp`), the triangle ray with Havok's arithmetic (beside Havok's in mission 12: 52,748 rays, 14,485 hits, none
+on one side only, at most 0.000054 of the way apart), the world's description, the two collectors of all hits, the closest ray, actions (the game's jet
+pack, which no mission of 1 to 24 has: never run), and a few functions of constant answers. A list, mesh or tree casts through its parts as in the
+original, so a collector of all hits hears of each.
+
+**Differs:** the box query of a tree names fewer triangles than Havok's quantized tree does (mission 12, beside Havok: 508,715 queries, 162,414 of
+238,615 keys not named, 23 named that Havok does not; Havok's extra ones lie outside the box by up to 39 m).
+
+**Runs**, 31 December 2026, missions 1 to 28 with the autopilot and its scripts for Havok's course: 1 to 6, 8 to 14, 16, 18, 19, 21 to 24, 26 and 27
+end as the script says. Not through:
 
 | Mission | Where the script stops |
 |---|---|
-| 7, 17, 20, 27 | The hero is killed (27 also with `XMN_PHYSICS=jolt`, at the same step) |
-| 8, 15, 28 | A fight does not end in time |
-| 9 | Cannot get to an enemy |
-| 12 | All places of the script reached, then the mission fails while it waits to be won |
-| 25 | A teleport is not aimed in time |
-| 26 | One of the things to douse stays undamaged, 126 m away |
+| 7, 15, 17, 20 | The hero is killed |
+| 25 | A drone hits Nightcrawler while he rewires the first panel, the panel stays unwired; the teleport that follows is then not offered from where he stands |
+| 28 | A fight does not end in time |
 
-`XMN_PORT=original` and `native` gave equal state logs in missions 1, 2 and 5, and two native runs of them too. Of Havok, 31 functions (1.9 KB, most
-of them empty methods) still run in mission 1.
+Missions 1, 9, 12 and 26 gave equal state logs twice with `native` and with `XMN_PORT=original`. Of Havok, 12 functions (787 bytes) still run in
+missions 1, 7, 12, 16 and 26: its base library's static constructors and single objects (streams, monitor, error stream) at program start and end.
 
-**Not done:** bodies that fall or are led do not tell triggers in the step (characters do, through their phantoms); the order of a step's contacts and
-phantoms was not compared with Havok's from the same state.
+**Not done:** the order of a step's contacts and phantoms was not compared with Havok's from the same state.
 
 ## Fields of Havok's objects that the game reads and writes (measured on 30 December 2026)
 Missions 1 to 24, `XMN_PORT=native`, all 24 finished (23 on their recorded course; mission 16 left it at step 7,720, probably because Havok's blocks

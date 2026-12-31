@@ -33,6 +33,8 @@ struct State {
     uint32_t arrivals = 0;
     std::unordered_map<addr, Ghost> ghosts;
     std::vector<addr> triggers;                            // bodies whose shape is one
+    std::vector<std::pair<addr, addr>> inside;             // a trigger's box, and a falling body that is in it
+    std::vector<addr> actions;                             // what acts on its body before every step, in the order in which they came
     std::vector<std::function<void()>> waiting;            // what phantoms asked for while the world was locked
     std::vector<Event> events;
     addr island = 0;                                       // the one island that world +38 shows: the bodies that are not fixed
@@ -43,6 +45,8 @@ void show_island(State&);                                  // `awake` into the p
 
 void collect_touches(State&);                              // contacts.cpp: listens to Jolt
 void tell_contacts(State&);                                // what was collected, to the listeners of the two bodies
+void apply_actions(State&, float seconds);                 // own.cpp
+void tell_volumes(State&, const std::vector<addr>& moved); // own.cpp: the triggers of boxes hear of the falling bodies
 void step_world(guest::Call&);                             // step.cpp: hkWorld::stepDeltaTime(seconds)
 } // namespace own
 } // namespace xmn::bodies

@@ -12,6 +12,7 @@
 #include "havok/ragdoll.h"
 #include "havok/shapes.h"
 #include "port/port.h"
+#include "zge/physics_memory.h"
 #include <algorithm>
 #include <bit>
 #include <cstdlib>
@@ -107,6 +108,18 @@ uint32_t question_order(physics::BodyId id) {
 }
 bool question_ball_capsule(addr asker, addr other) { return kind_of(shape_at(asker)) == Kind::Capsule && kind_of(shape_at(other)) == Kind::Sphere; }
 
+// The bodies whose shape is a trigger have a ghost in Jolt for the questions. The game gives a trigger its shape when it is in the world already.
+void note_shape(State& s, addr body, addr shape) {
+    const bool listed = std::ranges::find(s.triggers, body) != s.triggers.end();
+    if (is_trigger(shape) == listed) return;
+    if (!listed) return s.triggers.push_back(body);
+    std::erase(s.triggers, body);
+    drop_ghost(s, body);
+}
+
+void leave_volumes(State&, addr thing);                   // below the agents
+void drop_actions(State&, addr body);
+
 // ---- the hooks of World ---------------------------------------------------------------------------------------------------------------------
 void came(State& s, addr thing) { s.order.try_emplace(thing, ++s.arrivals); }
 void entered(World&, Body* b) {
@@ -114,13 +127,15 @@ void entered(World&, Body* b) {
     const addr body = to_guest(b);
     came(s, body);
     if (!b->fixed && kind_of_motion(motion_of(*b).table) != MotionKind::Fixed) s.awake.push_back(body), show_island(s);
-    if (is_trigger(b->shape)) s.triggers.push_back(body);
+    note_shape(s, body, b->shape);
     havok::box_in(s.record, body);
 }
 void left(World& w, Body* b) {
     State& s = *g_state;
     const addr body = to_guest(b);
     tell_contacts(s);                                      // what ended when it left Jolt, while it still is what it was
+    leave_volumes(s, body);
+    drop_actions(s, body);
     havok::box_out(s.record, body);
     std::erase(s.triggers, body);
     drop_ghost(s, body);
@@ -316,6 +331,107 @@ addr make_agent(addr phantom, addr other) {                // 0: only triggers h
     return agent;
 }
 
+// ---- falling bodies in the boxes of triggers ------------------------------------------------------------------------------------------------
+// Havok's step has an agent for every falling body whose box meets a trigger's; it asks whether the two overlap. Led and fixed bodies do not collide
+// with a fixed one, so triggers do not hear of them.
+void tell_volume(const State& s, addr trigger, addr body, uint32_t slot) {
+    tell_trigger({0, havok::collidable_of(trigger), havok::collidable_of(body), 1}, slot, s.world->record().collision_input);
+}
+void leave_volumes(State& s, addr thing) {                 // a trigger or a body goes
+    for (size_t i = 0; i < s.inside.size();) {
+        const auto [trigger, body] = s.inside[i];
+        if (trigger != thing && body != thing) { ++i; continue; }
+        s.inside.erase(s.inside.begin() + ptrdiff_t(i));
+        tell_volume(s, trigger, body, kTriggerLeft);
+    }
+}
+
+// ---- actions (hkAction): what acts on its body before every step. Only the game's jet pack is one. --------------------------------------------
+constexpr addr kUnaryActionTable = 0x7f2fa8;
+constexpr uint32_t kApplyAction = 2;                       // of an action's table, after the destructor and a listener
+struct UnaryAction { addr table; uint16_t bytes, users; addr world; uint32_t unknown_0c, data, unknown_14; addr body; }; // hkUnaryAction
+static_assert(offsetof(UnaryAction, body) == 0x18);
+void make_unary_action(guest::Call& c) {                   // (body, data): 0x6fc6d0
+    UnaryAction& a = ref<UnaryAction>(c.r.ecx);
+    a.table = kUnaryActionTable, a.users = 1, a.world = 0, a.unknown_0c = 0, a.data = c.args[1], a.unknown_14 = 0, a.body = c.args[0];
+    if (a.body && ref<uint16_t>(a.body + 4)) ++ref<uint16_t>(a.body + 6);
+    c.r.eax = c.r.ecx;
+}
+void use_action(addr action) {
+    UnaryAction& a = ref<UnaryAction>(action);
+    if (a.bytes) ++a.users;
+}
+void leave_action(addr action) {
+    UnaryAction& a = ref<UnaryAction>(action);
+    if (a.bytes && !--a.users) virtual_call<void>(ptr(action), 0, 1u);
+}
+// The world's use of an action is counted while it waits for an unlocked world, too.
+void place_action(addr action) {
+    UnaryAction& a = ref<UnaryAction>(action);
+    a.world = g_state->record;
+    add_listener(ptr<Body>(a.body)->actions, action);
+    g_state->actions.push_back(action);
+}
+void take_action(State& s, addr action) {
+    UnaryAction& a = ref<UnaryAction>(action);
+    if (a.world != s.record) return;
+    remove_listener(ptr<Body>(a.body)->actions, action);
+    std::erase(s.actions, action);
+    a.world = 0;
+    leave_action(action);
+}
+void drop_actions(State& s, addr body) {                   // a body that goes takes them with it
+    for (size_t i = s.actions.size(); i-- > 0;)
+        if (i < s.actions.size() && ref<UnaryAction>(s.actions[i]).body == body) take_action(s, s.actions[i]);
+}
+
+// ---- small things of Havok that the game's code calls -----------------------------------------------------------------------------------------
+// hkWorldCinfo (0x6fc810): what a world is made from, with Havok's values for what the game leaves. Written as the original does, hole by hole.
+void start_world_info(guest::Call& c) {
+    const addr w = c.r.ecx;
+    const auto word = [w](uint32_t at, uint32_t value) { ref<uint32_t>(w + at) = value; };
+    const auto byte = [w](uint32_t at, uint8_t value) { ref<uint8_t>(w + at) = value; };
+    const auto number = [w](uint32_t at, float value) { ref<float>(w + at) = value; };
+    word(0, 0x7f2fcc), ref<uint16_t>(w + 6) = 1;
+    word(0x10, 0), number(0x14, -9.8f), word(0x18, 0), word(0x1c, 0), word(0x20, 0x400), number(0x24, 0.2f), byte(0x28, 0);
+    for (const uint32_t at : {0x30u, 0x34u, 0x38u}) number(at, -500);
+    for (const uint32_t at : {0x40u, 0x44u, 0x48u}) number(at, 500);
+    word(0x3c, 0), word(0x4c, 0), number(0x50, 0.1f), word(0x54, 0), number(0x58, 200), number(0x5c, 1.0f / 30), word(0x60, 0), word(0x64, 0);
+    byte(0x68, 2), number(0x6c, 0.6f), number(0x70, 1), word(0x74, 4), number(0x7c, 0.01f), word(0x80, 20), number(0x84, 0.1f), number(0x88, 1);
+    byte(0x8c, 1), number(0x90, 0.2f), byte(0x94, 1), byte(0x95, 4), byte(0x96, 1);
+    c.r.eax = w;
+}
+addr root_of(addr collidable) {                            // hkCdBody::getRootCollidable
+    while (const addr parent = ref<addr>(collidable + 0xc)) collidable = parent;
+    return collidable;
+}
+addr room_for_one_more(addr array, uint32_t bytes) {
+    Array& a = array_at(array);
+    if (uint32_t(a.count) == a.size()) zge::grow_array(&a, bytes);
+    return a.items + bytes * uint32_t(a.count++);
+}
+void add_body_pair(guest::Call& c) {                       // hkAllCdBodyPairCollector::addCdBodyPair(a, b), 0x6d6a20
+    const addr at = room_for_one_more(c.r.ecx + 8, 16), a = c.args[0], b = c.args[1];
+    ref<addr>(at) = root_of(a), ref<uint32_t>(at + 4) = ref<uint32_t>(a + 4);
+    ref<addr>(at + 8) = root_of(b), ref<uint32_t>(at + 0xc) = ref<uint32_t>(b + 4);
+}
+void add_ray_hit(guest::Call& c) {                         // hkAllRayHitCollector::addRayHit(body, output), 0x6d8c10
+    const addr at = room_for_one_more(c.r.ecx + 0x10, 0x30);
+    std::memcpy(ptr(at), ptr(c.args[1]), 0x18);
+    ref<addr>(at + 0x20) = root_of(c.args[0]);
+}
+constexpr uint32_t kMoppCodeMemory = 0x25;
+void delete_mopp_code(guest::Call& c) {                    // hkMoppCode's deleting destructor (0x717350): its bytes, and itself
+    const addr code = c.r.ecx;
+    ref<addr>(code) = 0x7f3a8c;
+    release(array_at(code + 0x20), 1);
+    ref<addr>(code) = 0x7aeaf8;
+    if (c.args[0] & 1) give_memory(code, ref<uint16_t>(code + 4), kMoppCodeMemory);
+    c.r.eax = code;
+}
+// Functions of a few bytes, which the linker shares between classes of Havok and of the game: they answer the same whoever asks.
+template <uint32_t Value> void answer(guest::Call& c) { c.r.eax = Value; }
+
 // ---- the world ------------------------------------------------------------------------------------------------------------------------------
 struct WorldInfo { uint8_t unknown_00[0x10]; Vector gravity; uint8_t unknown_20[0x10]; Vector low, high; float tolerance; addr filter; };
 static_assert(offsetof(WorldInfo, low) == 0x30 && offsetof(WorldInfo, filter) == 0x54);
@@ -400,6 +516,20 @@ World& world_of(addr record) {
     }
     return *g_state->world;
 }
+void add_action(guest::Call& c) {                          // (action): 0x6f8760
+    const addr action = c.args[0];
+    use_action(action);
+    const bool waits = locked(world_of(c.r.ecx).record());
+    if (waits) later([action] { place_action(action); });
+    else place_action(action);
+    c.r.eax = waits ? 0 : action;
+}
+void remove_action(guest::Call& c) {                       // (action): 0x6f9ca0
+    const addr action = c.args[0];
+    if (locked(world_of(c.r.ecx).record())) later([action] { take_action(*g_state, action); });
+    else take_action(*g_state, action);
+}
+float mass(Motion* m) { return mass_of(*m); }
 void add_entity(guest::Call& c) {                          // (body, activate)
     world_of(c.r.ecx).add(ptr<Body>(c.args[0]), c.args[1] != 0);
     c.r.eax = c.args[0];
@@ -464,8 +594,9 @@ template <Array Body::*List> void add_body_listener(guest::Call& c) { add_listen
 template <Array Body::*List> void remove_body_listener(guest::Call& c) { remove_listener(ptr<Body>(c.r.ecx)->*List, c.args[0]); }
 void body_shape(guest::Call& c) {
     Body* const b = ptr<Body>(c.r.ecx);
-    if (b->world) world_of(b->world).set_shape(b, c.args[0]);
-    else set_shape(b, c.args[0]);
+    if (!b->world) return set_shape(b, c.args[0]);
+    world_of(b->world).set_shape(b, c.args[0]);
+    note_shape(*g_state, c.r.ecx, c.args[0]);
 }
 void body_centre(guest::Call& c) { set_centre(ptr<Body>(c.r.ecx), ptr<Vector>(c.args[0])); }
 
@@ -515,12 +646,6 @@ void ragdoll_out(guest::Call& c) { c.r.eax = take_ragdoll(ptr<RagdollInstance>(c
 void frame_moved(addr body, const zge::rotations::BonePlace& pivot) {
     Body* const b = ptr<Body>(body);
     if (move_frame(b, pivot) && b->world) world_of(b->world).set_shape(b, b->shape);
-}
-
-// ---- what is not written: it stops the program with its name ------------------------------------------------------------------------------
-void unwritten(guest::Call& c) {
-    log::error(log::Cat::App, "own physics: {} is not written yet, called from {:x}", c.name, c.args[-1]);
-    std::abort();
 }
 
 constexpr port::Binding method(addr at, const char* name, guest::Handler run, uint8_t arguments) {
@@ -592,15 +717,70 @@ constexpr port::Binding kTable[] = {
     method(0x7189a0, "own::make_ragdoll", &new_ragdoll, 3),
     method(0x718890, "own::put_ragdoll", &ragdoll_in, 2),
     method(0x718920, "own::take_ragdoll", &ragdoll_out, 0),
-    // Never run in a mission.
-    method(0x6f65e0, "hkWorld 0x6f65e0", &unwritten, 2),
-    method(0x6f8760, "hkWorld 0x6f8760", &unwritten, 1),
-    method(0x6f9ca0, "hkWorld 0x6f9ca0", &unwritten, 1),
-    method(0x6fc6d0, "xmenJetPackAction 0x6fc6d0", &unwritten, 2),
+    // Actions: of the jet packs, which no mission of 1 to 24 has.
+    method(0x6f8760, "own::add_action", &add_action, 1),
+    method(0x6f9ca0, "own::remove_action", &remove_action, 1),
+    method(0x6fc6d0, "own::unary_action", &make_unary_action, 2),
+    port::method<&mass>(0x6fbd70, "own::mass_of_motion"),
+    method(0x6fc810, "own::start_world_info", &start_world_info, 0),
+    method(0x6d6a20, "own::add_body_pair", &add_body_pair, 2),
+    method(0x6d8c10, "own::add_ray_hit", &add_ray_hit, 2),
+    method(0x717350, "own::delete_mopp_code", &delete_mopp_code, 1),
+    method(0x6d5090, "own::answer_9", &answer<9>, 0),
+    method(0x6d6400, "own::answer_0", &answer<0>, 0),
+    method(0x6dc670, "own::answer_24", &answer<24>, 0),
+    method(0x707a10, "own::answer_128", &answer<128>, 0),
+    method(0x707a20, "own::answer_7", &answer<7>, 0),
+    method(0x707b40, "own::answer_6", &answer<6>, 0),
+    method(0x708370, "own::answer_5", &answer<5>, 0),
+    method(0x7087f0, "own::answer_4", &answer<4>, 0),
+    method(0x70b220, "own::answer_11", &answer<11>, 0),
+    method(0x709880, "own::answer_2", &answer<2>, 0),
+    method(0x7075b0, "own::answer_3", &answer<3>, 0),
+    method(0x6d7e90, "own::hear_nothing", &nothing, 3),
 };
 } // namespace
 
 State* state() { return g_state.get(); }
+void apply_actions(State& s, float seconds) {
+    if (s.actions.empty()) return;
+    const float start = s.world->record().time;
+    const port::Temporary<std::array<float, 4>> step;      // hkStepInfo: from, to, how long, one through that
+    *step = {start, start + seconds, seconds, 1 / seconds};
+    for (const addr action : std::vector(s.actions)) virtual_call<void>(ptr(action), kApplyAction, to_guest(&*step));
+}
+void tell_volumes(State& s, const std::vector<addr>& moved) {
+    if (s.triggers.empty()) return;
+    for (const addr trigger : s.triggers) sync_ghost(s, trigger, shape_of_thing(trigger));
+    physics::World& jolt = *s.world->jolt();
+    const auto is_box = [&s](physics::BodyId id) {
+        const auto at = s.owners.find(id);
+        return at != s.owners.end() && s.ghosts.contains(at->second) && is_trigger(shape_of_thing(at->second));
+    };
+    std::vector<addr> now;
+    for (const addr body : moved) {
+        Body* const b = ptr<Body>(body);
+        if (!b->world || !falls(kind_of_motion(motion_of(*b).table))) continue;
+        const addr collidable = havok::collidable_of(body), shape = havok::shape_of(collidable);
+        if (!shape || is_trigger(shape)) continue;
+        now.clear();
+        for (const physics::Near& n : jolt.near(question_shape(shape), havok::place(havok::transform_of(collidable)), 0,
+                                                havok::filter(havok::filter_of(collidable)), is_box))
+            if (const addr trigger = s.owners.at(n.body); std::ranges::find(now, trigger) == now.end()) now.push_back(trigger);
+        std::ranges::sort(now, {}, [&s](addr trigger) { return s.order.at(trigger); });
+        // Who is in no longer, then who came in.
+        for (size_t i = 0; i < s.inside.size();) {
+            const auto [trigger, who] = s.inside[i];
+            if (who != body || std::erase(now, trigger)) { ++i; continue; }
+            s.inside.erase(s.inside.begin() + ptrdiff_t(i));
+            tell_volume(s, trigger, body, kTriggerLeft);
+        }
+        for (const addr trigger : now) {
+            s.inside.emplace_back(trigger, body);
+            tell_volume(s, trigger, body, kTriggerEntered);
+        }
+    }
+}
 void show_island(State& s) {
     Array& bodies = array_at(s.island + 0x34);
     if (bodies.size() < s.awake.size()) {
@@ -623,6 +803,10 @@ void install_own() {
     havok::use_frame_mover(&own::frame_moved);
     guest::ref<guest::addr>(body_table() + 2 * 4) = 0x6faae0; // setShape, which the game calls through the table
     port::install(own::kTable, port::Mode::Native);
+    static std::vector<port::Binding> slots;
+    slots.clear();
+    for (const OriginalSlot& s : original_slots()) slots.push_back(own::method(s.original, s.name, s.run, s.arguments));
+    port::install(slots, port::Mode::Native);
     log::info(log::Cat::App, "the physics are ours: nothing of Havok is made or stepped");
 }
 } // namespace xmn::bodies

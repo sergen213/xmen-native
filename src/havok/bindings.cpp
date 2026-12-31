@@ -39,6 +39,7 @@ bool g_boxes = false;                                      // Havok's broad phas
 
 // A trigger (hkBvShape: a box around a hkPhantomCallbackShape): nothing hits it.
 constexpr addr kTrigger = 0x7b9c30;
+bool is_trigger(addr collidable) { const addr shape = shape_of(collidable); return shape && ref<addr>(shape) == kTrigger; }
 
 physics::World& twin_world(addr world) { return twin().world(world); }
 physics::ShapeRef twin_shape(addr shape) { return twin().shape(shape); }
@@ -51,7 +52,7 @@ Source g_source{&twin_world, &twin_shape, &twin_collidable, &twin_order, &twin_b
 bool sooner(const Hit& a, const Hit& b);
 std::vector<Hit> ray_hits(addr world, const Ray& ray) {
     auto hits = g_source.world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter),
-                                                        [](physics::BodyId id) { return shape_of(g_source.collidable(id)) != kTrigger; });
+                                                        [](physics::BodyId id) { return !is_trigger(g_source.collidable(id)); });
     std::ranges::stable_sort(hits, [](const Hit& x, const Hit& y) { return sooner(x, y); });
     return hits;
 }
@@ -81,6 +82,18 @@ void cast_ray(guest::Call& c) {
     }
 }
 
+// hkWorld::castRay(input, output), 0x6f65e0: the nearest thing, if it is nearer than what the output holds. No mission of 1 to 24 asks it.
+void cast_ray_nearest(guest::Call& c) {
+    struct Output { Surface surface; uint32_t unknown_18[2]; addr collidable; };
+    static_assert(offsetof(Output, collidable) == 0x20);
+    Output& to = ref<Output>(c.args[1]);
+    const std::vector<Hit> hits = ray_hits(c.r.ecx, ref<Ray>(c.args[0]));
+    if (hits.empty() || !(hits.front().fraction < to.surface.fraction)) return;
+    const Hit& hit = hits.front();
+    to.surface = {{hit.normal.x, hit.normal.y, hit.normal.z, 0}, hit.part, hit.fraction};
+    to.collidable = g_source.collidable(hit.body);
+}
+
 // ---- shapes on their way
 void give(Collector& to, addr asker, addr other, uint32_t part, Vec3 place, Vec3 normal, float distance) {
     const zge::AlignedTemporary<Part> piece;
@@ -94,7 +107,7 @@ struct Answers { std::vector<Hit> hits; std::vector<Near> start; };
 struct Question { addr world, asker; const Cast& cast; addr phantom = 0; uint32_t stride = 0; };
 bool may_answer(const Question& q, physics::BodyId id) {
     const addr other = g_source.collidable(id);
-    return other != q.asker && shape_of(other) != kTrigger && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
+    return other != q.asker && !is_trigger(other) && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
 }
 // Two things at the same distance, such as two enemies in one blow: the one first that came first.
 bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && g_source.order(x) < g_source.order(y); }
@@ -165,7 +178,7 @@ template <class F> void each_trigger(addr phantom, F&& tell) {
     for (int32_t i = near.count; i-- > 0;) {
         if (i >= near.count) continue;
         const addr entry = near.items + 8 * uint32_t(i), other = ref<addr>(entry + 4);
-        if (ref<addr>(shape_of(other)) == kTrigger) tell(guest::ptr(ref<addr>(entry)), other);
+        if (is_trigger(other)) tell(guest::ptr(ref<addr>(entry)), other);
     }
 }
 void cast_at_triggers(const Question& q, Vec3 from, addr hits, addr start) {
@@ -342,6 +355,7 @@ constexpr port::Binding kTable[] = {
     method(0x6f9210, "havok::collect_touched", &collect_touched, 3),
 };
 constexpr port::Binding kOwnQuestions[] = {
+    method(0x6f65e0, "havok::cast_ray_nearest", &cast_ray_nearest, 2),
     method(0x6fa060, "havok::phantom_points", &phantom_points, 1),
     method(0x6fa0f0, "havok::phantom_penetrations", &phantom_penetrations<4>, 1),
     method(0x6fdbf0, "havok::caching_penetrations", &phantom_penetrations<8>, 1),
