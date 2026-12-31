@@ -18,6 +18,7 @@ struct TeleportSmoke {
     Ptr<uint8_t> picture;                          // 24
     TeleportSmoke* create();
     void destroy();
+    void start_particles(Hero*);
     void update(float seconds);
     void* release_smoke(uint8_t how);              // 1: frees, 2: an array
 };

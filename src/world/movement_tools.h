@@ -8,6 +8,7 @@ constexpr Vec kDownwards{0, -1, 0, 0};                     // y points down
 inline zge::Vector* engine(Vec* v) { return reinterpret_cast<zge::Vector*>(v); }
 inline zge::Matrix* engine(Matrix* m) { return reinterpret_cast<zge::Matrix*>(m); }
 inline void put(Vec& to, const Vec& v) { to.x = v.x, to.y = v.y, to.z = v.z; }
+Matrix axes_of_rotation(const Vec& quaternion);    // the three rows; defined in mobile.cpp
 inline void scale(Vec& v, x87 by) { v.x = v.x * by, v.y = v.y * by, v.z = v.z * by; }
 inline x87 dot_zyx(const Vec& a, const Vec& b) { return a.z * x87(b.z) + a.y * x87(b.y) + a.x * x87(b.x); }
 inline void normalize_xyz(Vec& v) { normalize(v, root(squared_xyz(v.x, v.y, v.z))); }

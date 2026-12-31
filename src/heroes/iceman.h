@@ -71,6 +71,7 @@ struct Iceman : Hero {
     void make_commands();
     uint32_t receive_message(uint32_t message, const port::addr* arguments);
     void reset_weights();
+    void start_finishing_scene();                  // round him while he drains those whom he finishes
     uint32_t read_aim(uint32_t which, Vector* place, Vector* direction);
     void play_flight();
     void hide_target_pictures();

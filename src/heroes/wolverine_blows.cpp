@@ -1,4 +1,6 @@
 // Wolverine's blows, and how he blocks, dodges and strikes back.
+#include "world/ai_task.h"
+#include "zge/model.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
@@ -49,7 +51,7 @@ uint32_t WolverineCommands::strike(float seconds) {
         case Quick: blow = hero->in_fury ? FirstFuryBlow : 0; break;
         case Heavy:
             if (hero->in_fury) {
-                change(0, LeavingFury);
+                change(0, FuryFinisher);
                 return 0;
             }
             blow = 5;
@@ -83,7 +85,7 @@ uint32_t WolverineCommands::strike(float seconds) {
         return 1;
     }
     case LungeHits: strike_now(); return 1;
-    case Impales: return unknown_59b8a0(this, seconds);
+    case Impales: return impale(seconds);
     case Lunges: return lunge(seconds);
     case Strikes: break;
     default: return 1;
@@ -234,13 +236,175 @@ uint32_t WolverineCommands::choose_next_blow() {
     blow = next;
     if (next == NoBlow || wish.kind == None) return stands_again();
     if (next == QuitsFury) {
-        change(0, LeavingFury);
+        change(0, FuryFinisher);
         return 0;
     }
     if (next == RandomFury || next == OtherRandomFury) blow = int32_t(next_of_shuffled(next == OtherRandomFury));
     if (blow >= 0 && blow <= 8 && !hero->is_allowed(Power(blow <= 4 ? kQuickBlows : kHeavyBlows))) return stands_again();
     change(1, Aims);
     return 0;
+}
+// The enemy that he has skewered: at his place, turned as he is.
+void WolverineCommands::place_impaled(Entity* victim) {
+    if (!victim) victim = guest::ptr<Entity>(impaled);
+    Fighter* const fighter = as<Fighter>(victim);
+    const StackObject<Vector> place;
+    const Vector &ahead = mover->axes.row[2], &here = mover->place;
+    static const float kDistance = 0;
+    place->x = float(x87(float(x87(kDistance) * ahead.x)) + here.x);
+    place->y = float(x87(float(x87(kDistance) * ahead.y)) + here.y);
+    place->z = float(x87(float(x87(kDistance) * ahead.z)) + here.z);
+    if (fighter) fighter->teleport(place.get());
+    else port::virtual_call<void>(victim, 2, place.get());
+    const StackMatrix axes;
+    hero->read_orientation(axes.get());
+    port::virtual_call<void>(victim, 3, axes.get());
+}
+// He has run the claws of one arm through an enemy: lifts him, stabs him again as often as there is time for, then throws him off.
+uint32_t WolverineCommands::impale(float) {
+    enum : uint8_t { Begins = 0, Holds = 1, Chooses = 2, Lifts = 0xb, ThrowsOff = 0x64, StabsAgain = 0x65 };
+    constexpr uint32_t kHands[] = {0x4b44a42, 0x583b444, 0xbd90694}, kOtherHands[] = {0x4b44a3c, 0x523b444, 0x9b8b744};
+    constexpr uint32_t kCounterAttack = 3, kPoints = 500, kThrown = 0x1b;
+    constexpr uint32_t kLift = 0x78d5a18, kSwing = 0xeb58d57, kStab = 0x1ea0ea5, kPull = 0x1eb5df2;
+    constexpr uint32_t kRagdollTouches = 0x78;     // of the definition of an enemy
+    constexpr Tuning<float> lets_react_after{0x8c5d8c}, most_stabs{0x8c5da4}, throw_up{0x8c5dbc}, throw_ahead{0x8c5dd4};
+    const uint32_t on_claws = at(hero.get(), 0xf48);
+    uint8_t& claws_are_in = at<uint8_t>(hero.get(), 0xf60);
+    const auto victim = [&] { return guest::ptr<Fighter>(on_claws); };
+    const auto ends = [&](float within) { return ends_within(hero->model(), within); };
+    const auto give = [&](uint32_t reaction, uint32_t animation, float amount) {
+        const StackObject<AttackInfo> info;
+        info->set_only_40 = 1;
+        info->reaction = reaction;
+        info->attack_name = animation;
+        const StackObject<Damage> damage;
+        damage->amount = amount;
+        damage->kind = kCounterAttack;
+        damage->attacker = {guest::to_guest(hero.get())};
+        damage->attack = {guest::to_guest(info.get())};
+        port::virtual_call<void>(&victim()->health, 0, damage.get(), 0u);
+    };
+    switch (phase) {
+    case Begins:
+        impaled = on_claws;
+        if (!on_claws) {
+            set_mover_state(hero.get(), 2);
+            change(0, Moving);
+            return 0;
+        }
+        switch_reactions(hero.get(), 0);
+        let_through(victim(), hero.get());
+        start(kLift, kBlend, 0);
+        claws_are_in = 0;
+        change(2, Lifts);
+        return 0;
+    case Holds:
+        place_impaled(victim());
+        if (!ends(0.100000001f)) return 1;
+        start(kStab, kBlend, 1);
+        change(2, Chooses);
+        return 0;
+    case Chooses:
+        place_impaled(victim());
+        if (since[2] > float(lets_react_after)) switch_reactions(hero.get(), 1);
+        change(2, x87(counters) < x87(float(most_stabs)) ? StabsAgain : ThrowsOff);
+        return 0;
+    case Lifts:
+        if (!claws_are_in && !ends(0.100000001f)) return 1;
+        place_impaled(victim());
+        give(0x476878, 0x476878, 0);
+        counters = 0;
+        award_points(kScore, nullptr, kPoints, 0, 0, 0, 1);
+        change(2, Holds);
+        return 0;
+    case ThrowsOff:
+        if (parts[0] == 0) {
+            start(kSwing, kBlend, 0);
+            give(0x7dca1c7, kSwing, float(hero->value_of_upgrade(1) * 20.0f));
+            claws_are_in = 0;
+            change(3, 1);
+            return 0;
+        }
+        if (parts[0] == 2) {
+            if (!ends(0.100000001f)) return 1;
+            set_mover_state(hero.get(), 2);
+            change(0, Moving);
+            return 0;
+        }
+        if (parts[0] != 1) return 1;
+        place_impaled(guest::ptr<Entity>(impaled));
+        if (!claws_are_in) return 1;
+        claws_are_in = 0;
+        {
+            struct Throw { Vector from, speed; uint32_t behaviour; uint8_t unknown_24[0x18]; Ptr<Wolverine> thrower; };
+            const StackObject<Vector> hands, other;
+            const uint32_t skeleton = original::skeleton(victim()->model());
+            const auto bone = [&](const uint32_t (&names)[3], Vector* to) {
+                uint32_t part = 0;
+                for (const uint32_t name : names)
+                    if ((part = original::find_bone(skeleton, name))) break;
+                zge::point_of_bone(guest::ptr<const zge::ModelInstance>(skeleton), guest::ptr<const zge::ModelPart>(part), guest::ptr<const zge::Vector>(original::kOrigin),
+                    reinterpret_cast<zge::Vector*>(to), 0);
+            };
+            bone(kHands, hands.get());
+            bone(kOtherHands, other.get());
+            const float middle_x = float((x87(other->x) + hands->x) * 0.5f), middle_y = float((x87(other->y) + hands->y) * 0.5f),
+                        middle_z = float((x87(other->z) + hands->z) * 0.5f);
+            // A way ahead of Wolverine and upwards: `ahead` along his front, `up` against his down.
+            const auto before_him = [&](float ahead, float up, Vector* to) {
+                const Vector &front = mover->axes.row[2], &down = mover->axes.row[1];
+                to->x = float(x87(ahead) * front.x);
+                to->y = float(x87(ahead) * front.y);
+                to->z = float(x87(ahead) * front.z);
+                const x87 against = -x87(up);
+                const float down_y = float(against * down.y), down_z = float(against * down.z);
+                to->x = float(against * down.x + to->x);
+                to->y = float(x87(down_y) + to->y);
+                to->z = float(x87(down_z) + to->z);
+            };
+            const StackObject<Vector> start;
+            before_him(1.29999995f, -0.5f, start.get());
+            start->x = float(x87(start->x) + middle_x);
+            start->y = float(x87(start->y) + middle_y);
+            start->z = float(x87(start->z) + middle_z);
+            Fighter* const fighter = as<Fighter>(guest::ptr<Entity>(on_claws));
+            if (fighter) {
+                const uint32_t kind = at(guest::ptr<void>(at(fighter, 0x4d0)), 0x74);
+                port::virtual_call<void>(fighter, 18, find_animation_by_hash(type_of_text(kind, guest::ptr<const char>(kReleaseSuffix))), 0u, 0u, 0u, 0u);
+            }
+            nudge(victim()->model());
+            const StackObject<Throw> t;
+            t->from = {start->x, start->y, start->z, t->from.w};
+            before_him(throw_ahead, throw_up, &t->speed);
+            t->behaviour = kReleaseSuffix;             // the original writes the address of that text here
+            void* const room = original::allocate_behaviour(0x50);
+            const uint8_t touches = at<uint8_t>(guest::ptr<void>(at(victim(), 0x4d0)), kRagdollTouches);
+            void* const task = room ? original::make_throw(room, t.get(), touches) : nullptr;
+            original::start_behaviour(victim()->actions.get(), kThrown, task);
+            xmn::world::release_task(static_cast<world::TaskData*>(task));
+            change(3, 2);
+        }
+        return 1;
+    case StabsAgain:
+        place_impaled(victim());
+        if (parts[0] == 0) {
+            start(kPull, kBlend, 0);
+            ++counters;
+            claws_are_in = 0;
+            change(3, 1);
+            return 0;
+        }
+        if (parts[0] != 1) return 1;
+        if (claws_are_in) {
+            claws_are_in = 0;
+            give(0x87dcf32, kStab, 0);
+        }
+        if (!ends(0.0299999993f)) return 1;
+        start(kStab, kBlend, 1);
+        change(2, Chooses);
+        return 0;
+    default: return 1;
+    }
 }
 // Over a distance at an enemy, in fury.
 uint32_t WolverineCommands::lunge(float) {
@@ -296,14 +460,15 @@ void WolverineCommands::leave_attack(uint32_t level, const Doing* next) {
     if (current == Attacking && action == Impales) {
         void* const f = zge::dynamic_cast_to(guest::ptr<void>(impaled), kFighterBaseType, type_of(Kind::Fighter));
         switch_reactions(hero.get(), 1);
-        if (f) release_objects(hero.get(), f);
+        if (f) release_body_of(hero.get(), static_cast<Fighter*>(f));
     }
     if (current == Attacking && action == Lunges) set_mover_state(hero.get(), 0x1e);
 }
 
 // ---- defence ---------------------------------------------------------------------------------------------------------------------------------
 // The victim that he holds, moved by an animation and not hurt before the last blow.
-void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amount) {
+void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amount) { hurt(guest::ptr<Fighter>(at(hero.get(), kVictim)), how, animation, amount); }
+void WolverineCommands::hurt(Fighter* victim, uint32_t how, uint32_t animation, float amount) {
     constexpr uint32_t kCounterAttack = 3;
     const StackObject<AttackInfo> info;
     info->set_only_40 = 1;
@@ -314,7 +479,7 @@ void WolverineCommands::hurt_victim(uint32_t how, uint32_t animation, float amou
     damage->kind = kCounterAttack;
     damage->attacker = {guest::to_guest(hero.get())};
     damage->attack = {guest::to_guest(info.get())};
-    port::virtual_call<void>(&guest::ptr<Fighter>(at(hero.get(), kVictim))->health, 0, damage.get(), 0u);
+    port::virtual_call<void>(&victim->health, 0, damage.get(), 0u);
 }
 uint32_t WolverineCommands::defend(float seconds) {
     if (button(Jump).released && kJumpToDodge) dodges = 1;
@@ -344,7 +509,7 @@ uint32_t WolverineCommands::defend(float seconds) {
         show("Wolverine_Block"_id);
         hurt_victim("CounterImpale"_id, kImpales, 0);
         start(kImpales, kBlend, 0);
-        hold_objects(victim, hero.get());
+        let_through(guest::ptr<Entity>(victim), hero.get());
         change(1, HoldsVictim);
         return 0;
     }
@@ -509,7 +674,7 @@ void WolverineCommands::leave_defence(uint32_t level, const Doing* next) {
     if (victim) {
         at(hero.get(), kVictim) = 0;
         port::virtual_call<void>(guest::ptr<Fighter>(victim), 8, kIsReleased, 0u);
-        release_objects(hero.get(), guest::ptr<void>(victim));
+        release_body_of(hero.get(), guest::ptr<Entity>(victim));
     }
     switch_reactions(hero.get(), 1);
 }

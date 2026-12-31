@@ -115,6 +115,37 @@ void* TeleportSmoke::release_smoke(uint8_t how) {
     if (how & 1) zge::operator_delete(room);
     return room;
 }
+// The particles of the older way: where he stands, and the distorting picture between him and the camera.
+void TeleportSmoke::start_particles(Hero* h) {
+    flags |= Follows;
+    hero = {guest::to_guest(static_cast<Entity*>(h))};
+    time = 0;
+    set_only_14 = 1;
+    const StackMatrix axes;
+    Matrix& m = *axes.get();
+    h->read_orientation(&m);
+    Vector& place = m.row[3];
+    if (const Vector* const at = h->position()) put(&place, *at);
+    add(&place, direction_of(m.row[2]), SmokeTuning::ahead);
+    add(&place, direction_of(m.row[0]), SmokeTuning::aside);
+    const Direction up = direction_of(m.row[1]);
+    const float height = SmokeTuning::up;
+    put(&place, {float(x87(float(x87(up.x) * height)) + place.x), float(x87(float(x87(up.y) * height)) + place.y), float(x87(float(up.z * height)) + place.z), 0});
+    if (!distortion) return;
+    show_node(distortion, 1, 1);
+    Vector eye{};
+    if (const Vector* const at = reinterpret_cast<Entity*>(the_camera())->position()) put(&eye, *at);
+    const x87 far = x87(eye.z) - place.z;
+    const Direction d = direction_of({float(x87(eye.x) - place.x), float(x87(eye.y) - place.y), float(far), 0}, far);
+    const StackObject<Vector> towards;
+    put(towards.get(), {d.x, d.y, float(d.z), 0});
+    Vector there = place;
+    matrix_along(&m, towards.get());
+    add(&there, {towards->x, towards->y, towards->z}, SmokeTuning::distortion_distance);
+    put(&place, there);
+    set_node_matrix(distortion, &m);
+    restart_changes_of(distortion);
+}
 void TeleportSmoke::update(float seconds) {
     if (!(flags & Follows)) return;
     const StackMatrix axes;
@@ -196,7 +227,7 @@ void vanish(Hero* h, uint32_t particles, uint32_t screen, uint32_t kind) {
         smoke.flags = (smoke.flags & Smoke::Follows) | Smoke::HasParticles | Smoke::FillsScreen;
     } else {
         if (particles) {
-            start_smoke_particles(&smoke, h);
+            smoke.start_particles(h);
             smoke.flags |= Smoke::HasParticles;
         }
         if (screen) {

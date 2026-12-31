@@ -50,6 +50,7 @@ constexpr port::Binding kLife[] = {
     method<&set_entity_velocity>(0x524d00, "world::set_entity_velocity"),
     method<&set_body_place>(0x524e00, "world::set_body_place"),
     method<&set_ignores_heroes>(0x524f80, "world::set_ignores_heroes"),
+    method<&keep_off_others>(0x528f70, "world::keep_off_others"),
     method<&collect_bodies>(0x525030, "world::collect_bodies"),
     function<&move_by_hand>(0x525ed0, "world::move_by_hand"),
     method<&update_entity>(0x527c50, "world::update_entity"),

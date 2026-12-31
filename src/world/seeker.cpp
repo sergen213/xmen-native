@@ -199,7 +199,7 @@ void Seeker::touches(Seeker* s, const void* news) {
 }
 void Seeker::begin(Seeker* s) {
     s->hero = guest::to_guest(old::player_character(0));
-    s->mobile->call<uint32_t>(Mobile::Exchange53c, s->hero);
+    s->mobile->call<uint32_t>(Mobile::ExchangeFaced, s->hero);
     Mobile::set_stays_level(s->mobile.get(), 1);
 }
 int Seeker::sees_hero(Seeker* s) {

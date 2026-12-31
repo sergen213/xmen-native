@@ -479,7 +479,7 @@ void WolverineCommands::leave_moving(uint32_t level, const Doing* next) {
             held_scene = 0;
         }
         if (impaled) {
-            if (void* const f = zge::dynamic_cast_to(guest::ptr<void>(impaled), kFighterBaseType, type_of(Kind::Fighter))) release_objects(hero.get(), f);
+            if (void* const f = zge::dynamic_cast_to(guest::ptr<void>(impaled), kFighterBaseType, type_of(Kind::Fighter))) release_body_of(hero.get(), static_cast<Entity*>(static_cast<Fighter*>(f)));
             impaled = 0;
         }
     }

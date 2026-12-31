@@ -106,6 +106,10 @@ void share_bodies(Hero* h, Entity* e, uint8_t with) {
     free_array(r->bodies);
 }
 
+void let_through(Entity* e, Hero* h) { share_bodies(h, e, 0); }
+void release_body_of(Hero* h, Entity* e) { share_bodies(h, e, 1); }
+void clear_ignored_bodies(Hero* h) { port::virtual_call<Capsule*>(h, 59)->ignored.count = 0; }
+
 void add_modifier(CameraBehaviour* b, CameraModifier* m) {
     auto& running = b->modifiers;
     if (running.count == int32_t(running.room & 0x3fffffff)) grow_array(&running, 4);

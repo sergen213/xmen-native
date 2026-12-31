@@ -19,7 +19,7 @@ namespace xmn::world {
 using zge::name_hash;
 namespace {
 namespace old = original;
-using moves::put, moves::scale, moves::dot_zyx, moves::cross;
+using moves::put, moves::scale, moves::dot_zyx, moves::cross, moves::axes_of_rotation;
 constexpr uint32_t kDeath = name_hash(0, "DEATH"), kCreate = name_hash(0, "CREATE"), kDespawn = name_hash(0, "DESPAWN");
 constexpr uint32_t kOrderForBehavior = 0x17b87ce, kNextPath = 0x34dbee5; // messages to its behaviour
 constexpr float kLongEnough = 10;                          // seconds until it goes without waiting for its effects
@@ -61,8 +61,10 @@ void fly_ahead(Mobile* m, float speed) {
     m->velocity.x = speed * x87(ahead.x), m->velocity.y = speed * x87(ahead.y), m->velocity.z = speed * x87(ahead.z);
     m->call<int>(Mobile::SetVelocityOfBody, &m->velocity);
 }
+}
+
 // The products are rounded or not as the original has them.
-Matrix axes_of_rotation(const Vec& q) {
+Matrix moves::axes_of_rotation(const Vec& q) {
     const x87 x2 = x87(q.x) + q.x, y2 = x87(q.y) + q.y;
     const float z2 = x87(q.z) + q.z;
     const float xx = q.x * x2, xy = q.x * y2, xz = q.x * x87(z2), yy = q.y * y2, yz = z2 * x87(q.y), zz = q.z * x87(z2), wx = q.w * x2;
@@ -72,7 +74,6 @@ Matrix axes_of_rotation(const Vec& q) {
     m.up = {float(xy - wz), float(1 - (zz + x87(xx))), float(wx + x87(yz)), 0};
     m.forward = {float(wy + xz), float(yz - x87(wx)), float(1 - (yy + x87(xx))), 0};
     return m;
-}
 }
 
 // ---- creation and end
@@ -93,7 +94,7 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     HealthPools::construct(&m->pools, guest::to_guest(&m->damage_interface));
     m->behavior = m->phantom = m->proxy = 0;
     m->age = 0;
-    m->exchanged_53c = 0;
+    m->faced = 0;
     m->death_director = 0;
     m->is_enabled = 1;
     m->death_effect = m->effect = 0;
@@ -102,8 +103,9 @@ Mobile* Mobile::construct(Mobile* m, const char* name, const MobileSource* sourc
     m->cleared_59c[0] = m->cleared_59c[1] = m->targetable = m->cleared_5a8[0] = 0;
     m->cruise_speed = m->acceleration = m->drag = m->speed = 0;
     m->falls = m->knows_distance = m->stays_level = 0;
-    m->cleared_6c0[0] = m->cleared_6c0[1] = m->always_moves = 0;
-    m->starts_at_1 = 1;
+    m->roll = m->pitch = 0;
+    m->always_moves = 0;
+    m->avoids = 1;
     m->path_name = m->path = m->on_path = m->path_segment = m->path_is_over = 0;
     m->path_part = 0;
     m->destination = m->velocity = m->path_last_place = {};
@@ -202,7 +204,7 @@ void Mobile::init(Mobile* m, const MobileOrder* order) {
         m->cruise_speed = d->navigator.cruise_speed;
         m->acceleration = d->navigator.acceleration;
         ask(m, kOrderForBehavior, order->for_behavior);
-        m->call<uint32_t>(Exchange53c, m->exchanged_53c);
+        m->call<uint32_t>(ExchangeFaced, m->faced);
         m->call<void>(SetFilter, order->layer, order->group);
         m->call<void>(MoveTo, order->place.get());
         m->call<void>(Rotate, order->rotation.get());
@@ -290,7 +292,7 @@ void Mobile::remove_body(Mobile* m) {
 // ---- small things
 MobileDefinition* Mobile::get_definition(Mobile* m) { return m->definition.get(); }
 void Mobile::set_behavior(Mobile* m, addr behavior) { m->behavior = behavior; }
-uint32_t Mobile::exchange_53c(Mobile* m, uint32_t v) { return std::exchange(m->exchanged_53c, v); }
+uint32_t Mobile::exchange_faced(Mobile* m, uint32_t v) { return std::exchange(m->faced, v); }
 uint32_t Mobile::set_falls(Mobile* m, uint32_t v) { return std::exchange(m->falls, v); }
 uint32_t Mobile::set_stays_level(Mobile* m, uint32_t v) { return std::exchange(m->stays_level, v); }
 void Mobile::set_moves(Mobile* m, uint32_t v) { m->moves = v; }

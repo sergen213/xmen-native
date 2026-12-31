@@ -134,17 +134,19 @@ struct Damper {
     void follow(float seconds, Vector* place, uint8_t teleported);
 };
 static_assert(sizeof(Damper) == 0x50);
-// Small movements within it leave the camera where it is. Its update is still the original; no level of the game switches it on.
+// Small movements within it leave the camera where it is. No level of the game switches it on.
 struct DeadZone {
     float set_only_00, set_only_04;
     uint8_t unknown_08[8];
-    Vector place;                                  // 10
-    uint8_t unknown_20[0x20], runs, set_only_41, unknown_42[6], set_only_48, unknown_49[3];
-    float set_only_4c;
-    Vector set_only_50, set_only_60;
+    Vector place;                                  // 10: what the camera looks at
+    Vector last_target, first_target;              // 20: of the hero, on the ground; 30 is only set
+    uint8_t runs, follows_height, unknown_42[6], is_off_centre, unknown_49[3]; // 40
+    float still_time;                              // 4c: seconds the hero has not moved
+    Vector velocity, goal;                         // 50
     static DeadZone* make();                       // nullptr without memory
     DeadZone* construct(float set_only_00_, float set_only_04_);
     void reset();
+    uint8_t update(float seconds, GameCamera*);    // 0: the place could not be put on the screen
 };
 static_assert(sizeof(DeadZone) == 0x70);
 

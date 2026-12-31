@@ -108,6 +108,7 @@ struct ScoreMeter {                                         // fills with points
     void end();
     void set_needed(const uint32_t*);
     void add(uint32_t points);
+    void award(const char* name, uint32_t more, uint32_t, uint32_t, uint32_t, uint32_t); // as it is: no factor, no level
     void raise_factor();
     void lower_factor();
     void update(float seconds);
