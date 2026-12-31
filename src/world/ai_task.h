@@ -5,7 +5,7 @@
 
 namespace xmn::world {
 enum class Task : uint32_t {
-    MeleeAttack = 1, RangedAttack = 2, MagicAttack = 5, Reload = 6, MoveToPoint = 8, Fallback = 9, CombatAdjust = 0xa, Teleport = 0xb, FlyDown = 0xc,
+    MeleeAttack = 1, RangedAttack = 2, MagicAttack = 5, Reload = 6, MoveToPoint = 8, Fallback = 9, CombatAdjust = 0xa, Teleport = 0xb, FlyDown = 0xc, CombatMove = 0xd,
     Block = 0xe, TeleportEvade = 0x10, Idle = 0x12, Patrol = 0x13, FlyOnSpline = 0x14, FlyOnSplineVReg = 0x15, Ambush = 0x17, Search = 0x19, FlownToEnd = 0x1a, Unknown1b = 0x1b, Unknown1c = 0x1c, Unknown1d = 0x1d, Unknown29 = 0x29,
     PlayAnimInterrupt = 0x1f, Evade = 0x20, PlayAnim = 0x21, Delay = 0x22, Despawn = 0x23, CircleLeft = 0x26, CircleRight = 0x27,
 };
@@ -37,6 +37,7 @@ struct AttackTask : TaskData {                             // also circling and 
     float number_1c, number_20, number_24, number_28, number_2c, number_30;
 };
 struct BlockTask : TaskData { uint32_t animation; Ptr<ReactionSet> reactions; };
+struct CombatMoveTask : TaskData { uint32_t animation, attack; float time; };     // attack: its name; time: the behaviour's max_active_time, nobody reads it
 struct RangedTask : TaskData { uint32_t kind, stance, shoot_mode, cleared_1c; addr weapon; };
 struct TeleportTask : TaskData {
     uint32_t animation, unknown_14[3];

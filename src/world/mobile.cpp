@@ -499,6 +499,16 @@ int Mobile::hurt(addr inner, Damage* damage, HealthPools::Result* to) {
     if (m->behavior) mind(m)->change(MobileBehavior::OfState, MobileBehavior::Dies);
     return result;
 }
+uint32_t Mobile::directors_are_over(Mobile* m) {
+    constexpr uint32_t kHasEnded = 18;                     // slot of an effect
+    for (int32_t i = 0; i < m->definition->director_count; ++i)
+        if (m->directors[i] && !port::virtual_call<uint8_t>(guest::ptr(m->directors[i]), kHasEnded)) return 0;
+    return 1;
+}
+uint32_t Mobile::can_be_targeted(addr inner) {
+    Mobile* const m = from_inner(inner, offsetof(Mobile, watcher));
+    return m->targetable && !port::virtual_call<int>(&m->damage_interface, 5);
+}
 x87 Mobile::points_now(addr inner, uint32_t pool) { return damaged(inner)->pools.pools[pool].now; }
 x87 Mobile::most_points(addr inner, uint32_t pool) { return damaged(inner)->pools.pools[pool].most; }
 uint32_t Mobile::is_dead(addr inner) { return damaged(inner)->is_beaten(); }

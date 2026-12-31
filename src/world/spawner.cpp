@@ -1,4 +1,6 @@
 #include "world/game_state.h"
+#include "world/level.h"
+#include "zge/components.h"
 #include "zge/bodies.h"
 #include "world/program.h"
 #include "zge/director.h"
@@ -277,6 +279,12 @@ void Spawner::start(Spawner* s) {
     }
     for (uint32_t i = 0; i < s->at_start; ++i) s->call<int>(Spawn);
     s->starts_with_update = 0;
+}
+void Spawner::remove_mobiles(Spawner* s) {
+    for (int32_t i = 0; i < s->member_count; ++i) {
+        Level& level = guest::ref<Level>(guest::ref<addr>(objects_of_mode() + 0xc));
+        reinterpret_cast<zge::ComponentRegistry*>(level.registry)->end(guest::ptr<zge::Component>(s->members.get()[i]));
+    }
 }
 void Spawner::reset(Spawner* s) {
     s->call<void>(RemoveAll);

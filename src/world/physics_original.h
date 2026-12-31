@@ -5,6 +5,7 @@
 namespace xmn::world {
 struct Ray;
 struct RayHits;
+struct TouchedPlaces;
 namespace original {
 using port::Convention;
 template <class S> constexpr port::Original<S> plain(addr at) { return {"xmen", at, Convention::Cdecl}; }
@@ -179,9 +180,7 @@ inline addr filter_of_world(addr w) { return guest::ref<addr>(w + 0x78); }
 inline constexpr auto layers_collide = method<const uint8_t*(void* group_filter, uint8_t* to, uint32_t a, uint32_t b)>(0x6d6200);
 struct CollisionInput { uint32_t unknown_00[13]; };
 inline const CollisionInput& collision_input_of(addr w) { return guest::ref<Ptr<CollisionInput>>(w + 0x74).operator*(); }
-struct TouchedPlaces { uint32_t unknown_00[2]; struct Item { uint32_t unknown_00[2]; addr place; uint32_t unknown_0c; }; Ptr<Item> items; int32_t count; uint32_t room; Item own[16]; };
-inline constexpr auto construct_touched = method<void(TouchedPlaces*)>(0x4de950);
-inline constexpr auto destruct_touched = method<void(TouchedPlaces*)>(0x4de980);
+inline constexpr addr kPairCollectorBaseTable = 0x7af128; // hkCdBodyPairCollector
 inline constexpr auto collect_touched = method<void(void* world, const void* shape_place, const CollisionInput*, TouchedPlaces*)>(0x6f9210);
 // Collects what a capsule touches (xmenCharacterProxyCdPointCollector); on the stack.
 struct PointCollector {

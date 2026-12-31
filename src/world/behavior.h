@@ -86,6 +86,7 @@ inline void name_text(const AIEntity* entity) { original::format_text(text::kNam
 // Conditions stand in the registry of behaviours, one for each name. They are asked while the behaviour object does not exist yet.
 using Condition = int(BehaviorTree*, BehaviorSettings*, uint32_t node);
 int common_condition(BehaviorTree*, BehaviorSettings*, uint32_t node);
+x87 target_speed_factor(AIEntity*);                        // how fast a character that is the target comes nearer, -1 to 1 (7 a second)
 int range_allows(BehaviorTree*, BehaviorSettings*);
 int height_allows(BehaviorTree*, BehaviorSettings*);
 int team_allows(BehaviorTree*, BehaviorSettings*);

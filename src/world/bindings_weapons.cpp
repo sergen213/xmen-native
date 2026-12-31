@@ -80,6 +80,7 @@ constexpr port::Binding kBosses[] = {
     method<&reset_sabretooth>(0x53eee0, "world::reset_sabretooth"),
     method<&construct_sabretooth>(0x53ef00, "world::construct_sabretooth"),
     method<&sabretooth_type>(0x53f070, "world::sabretooth_type"),
+    method<&heal_sabretooth>(0x53f0d0, "world::heal_sabretooth"),
     method<&update_sabretooth>(0x53f1f0, "world::update_sabretooth"),
 };
 } // namespace

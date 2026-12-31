@@ -412,6 +412,35 @@ void heavy_melee_finish(Behavior* self) {
     ++static_cast<CountedAttack*>(self)->count;
 }
 
+// ---- CombatMove
+int combat_move_can_start(Behavior* self, BehaviorTree*, float) {
+    AIEntity* const owner = self->owner.get();
+    const BehaviorSettings* const s = self->settings.get();
+    const AttackInfo* const attack = find_attack(owner, s->attack_data);
+    if (!self->attack_has_room()) return 0;
+    if (not_long_active(s, self->record.get())) return 1;
+    if (!s->force_active && self->record->delay != 0) return 0;
+    if (!self->running() && attack && (attack->direction == name_hash(0, "dir_right") || attack->direction == name_hash(0, "dir_left"))) {
+        const uint32_t side = side_of_nearest(team_of(team_manager(), owner), owner, 5.5f); // not towards an ally
+        if (side == (attack->direction == name_hash(0, "dir_right") ? 1u : 0u)) return 0;
+    }
+    return (owner->sight()->flags & TargetInfo::Aware) != 0;
+}
+int combat_move_running(Behavior* self) { return self->task && self->task->status == Status::Running; }
+void combat_move_start(Behavior* self, BehaviorTree* tree, float dt) {
+    behavior_start(self, tree, dt);
+    release(self->task);
+    const BehaviorSettings* const s = self->settings.get();
+    const uint32_t animation = s->animation ? s->animation : name_hash(self->owner->definition->animation_set, ".idle");
+    const float time = s->max_active_time;
+    CombatMoveTask* const t = new_task<CombatMoveTask>();
+    t->animation = animation;
+    t->attack = s->attack_data;
+    t->time = time;
+    self->replace(t);
+    add_task(self->owner->tasks.get(), Task::CombatMove, t);
+}
+
 // ---- RangeAttack
 namespace {
 struct RangeAttack : Behavior { uint32_t weapon, attack; };

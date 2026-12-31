@@ -48,6 +48,17 @@ struct CombatAdjustAction : Action {
     static int update(CombatAdjustAction*, AIEntity*, float dt);
     static int event(CombatAdjustAction*, AIEntity*, Event*);
 };
+struct CombatMoveAction : Action {                         // a step of an attack, towards the target
+    uint32_t unknown_04, looked, started, turn;            // looked: the animation is asked whether it ended from the second update on
+    float time;                                            // of a flying one; set when it starts
+    Ptr<CombatMoveTask> task;
+    uint32_t attack;                                       // name
+    void prepare() { unknown_04 = looked = started = 0, turn = 2, attack = 0; }
+    static int start(CombatMoveAction*, AIEntity*, CombatMoveTask*);
+    static int update(CombatMoveAction*, AIEntity*, float dt);
+    static int end(CombatMoveAction*, AIEntity*);
+};
+static_assert(sizeof(CombatMoveAction) == 0x20);
 struct CircleAction : Action {
     uint32_t started;
     float time;                                            // -2: asks the entity, -1: without end

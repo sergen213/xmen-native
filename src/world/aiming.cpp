@@ -396,14 +396,14 @@ int room_in_physics(const void* box, uint32_t filter, uint32_t by_shape, const v
         void* const entity = entity_of_place(at);
         if (is_trigger(entity) || (entity && entity == without)) continue;
         if (!original::body_is_fixed(body) || !shape_place) return 0;
-        Local<original::TouchedPlaces> touched;
+        Local<TouchedPlaces> touched;
         Local<original::CollisionInput> input;
-        original::construct_touched(&*touched);
+        TouchedPlaces::construct(&*touched);
         *input = original::collision_input_of(world);
         original::collect_touched(guest::ptr(world), shape_place, &*input, &*touched);
         bool touches = false;
         for (int32_t k = 0; k < touched->count && !touches; ++k) touches = touched->items.get()[k].place == at;
-        original::destruct_touched(&*touched);
+        TouchedPlaces::destruct(&*touched);
         if (touches) return 0;
     }
     return 1;
@@ -463,6 +463,18 @@ void push_body(const Blast& b, addr body, float force, bool fades) {
     original::wake_body(body);
     original::apply_impulse(body, &*impulse);
 }
+}
+void TouchedPlaces::construct(TouchedPlaces* c) {
+    c->table = original::kPairCollectorTable;
+    c->items = to_ptr(c->own);
+    c->count = 0;
+    c->room = 0x80000000 | 16;                             // the memory is its own
+    c->stops = 0;
+}
+void TouchedPlaces::destruct(TouchedPlaces* c) {
+    c->table = original::kPairCollectorTable;
+    if (!(c->room & 0x80000000)) original::release_physics(c->items.value, (c->room & 0x3fffffff) * uint32_t(sizeof(Item)));
+    c->table = original::kPairCollectorBaseTable;
 }
 void* clear_push(void* push) {
     *static_cast<Push*>(push) = {};

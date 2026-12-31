@@ -1,18 +1,32 @@
+#include "world/ai_task.h"
+#include "world/aiming.h"
+#include "world/anim_object.h"
+#include "world/level.h"
+#include "world/program.h"
+#include "world/rays.h"
 #include "world/sound_slot.h"
 #include "world/turret.h"
 #include "world/geometry.h"
 #include "world/original.h"
+#include "world/weapons_ray.h"
 #include "zge/bodies.h"
+#include "zge/components.h"
+#include "zge/entity.h"
 #include "zge/graphic_object.h"
 #include "zge/math.h"
 #include "zge/text.h"
+#include <cmath>
 
 namespace xmn::world {
 using zge::name_hash;
 namespace {
 namespace old = original;
 constexpr uint32_t kFirstPoint = 0xe25a661, kHead = 0x466769c, kMuzzle = 0x52aff05, kHeroReturns = 0x7282044;
-constexpr uint32_t kTurningSound = 0x7c, kStartsEnabled = 0x170, kUsesTuning = 0x171;
+constexpr uint32_t kTurningSound = 0x7c, kShotSound = 0x38, kStartsEnabled = 0x170, kUsesTuning = 0x171; // kShotSound: of the projectile or the beam
+constexpr uint32_t kBeamRadius = 0x30;
+constexpr uint32_t kRadiusSlot = 94;                       // of an AIEntity
+constexpr uint32_t kBeamDamage = 0xd;                      // type of what the beam does
+constexpr uint32_t kIsOld = 0x4000000, kMatrixIsOld = 0x8000000; // of a GraphicObject
 enum Number : uint32_t { Speed = 0, PitchSpeed = 4, MostYaw = 8, LeastYaw = 0xc, MostPitch = 0x10, LeastPitch = 0x14, Rate = 0x18, ShootingTime = 0x1c, RestingTime = 0x20, WaitingTime = 0x24 };
 x87 number(const Turret* t, addr properties, Number n) {
     return t->uses_tuning ? x87(old::turret_number(n / 4)) : x87(zge::number_property(properties, 5, n));
@@ -133,6 +147,42 @@ void find_end(Turret* t, addr from, Vec* to, const Vec* start, Number first, Num
     Vec eye = place_of(t->muzzle);
     for (uint32_t i = 0; i < 3; ++i) (*to)[i] = (*to)[i] + x87(eye[i]);
 }
+// Turns the head to every cell of `distances` in turn and measures the way to the wall there.
+void measure_walls(Turret* t) {
+    t->distances = {old::allocate_array(t->rows * t->columns * 4)};
+    Local<zge::Matrix> identity, turned;
+    *identity = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+    const addr from = properties(t);
+    const float least_yaw = number(t, from, LeastYaw), most_yaw = number(t, from, MostYaw);
+    const float least_pitch = number(t, from, LeastPitch), most_pitch = number(t, from, MostPitch);
+    const float yaw_span = most_yaw - x87(least_yaw);
+    for (uint32_t column = 0; column < t->columns; ++column) {
+        const float yaw = x87(column) * yaw_span / x87(t->columns) + least_yaw;
+        if (!t->rows) continue;
+        const float pitch_span = most_pitch - x87(least_pitch);
+        const int16_t across = int16_t(steps(yaw));
+        for (uint32_t row = 0; row < t->rows; ++row) {
+            const float pitch = x87(row) * pitch_span / x87(t->rows) + least_pitch;
+            zge::turn_axes_y(&*turned, &*identity, across);
+            zge::turn_axes_x(&*turned, &*turned, int16_t(steps(pitch)));
+            zge::GraphicObject* const head = t->head.get();
+            head->matrix = *turned;
+            head->matrix.row[3] = {0, 0, 0, 1};
+            zge::topmost(head)->flags |= kIsOld;
+            zge::topmost(head)->flags |= kMatrixIsOld;
+            zge::bring_up_to_date(zge::topmost(head));
+            const uint32_t cell = Turret::distance_cell(t, yaw, pitch, nullptr, nullptr);
+            LaserTurretAttack::measure(static_cast<LaserTurretAttack*>(t->attack.get()), &t->distances.get()[cell]);
+        }
+    }
+    zge::set_matrix(t->head.get(), &guest::ref<zge::Matrix>(guest::to_guest(&t->first_matrix)));
+}
+void release_effect(addr* effect) {
+    if (!*effect) return;
+    --guest::ref<int32_t>(*effect + 0x10c);                // its users
+    old::drop_effect(effect);
+}
+const PlacedSoundSet* beam_sounds(const Turret* t) { return guest::ptr<const PlacedSoundSet>(t->sounds + kShotSound); }
 }
 int is_turret_part(zge::GraphicObject* object, PartSearch* search) {
     if (guest::ref<uint32_t>(guest::ref<addr>(guest::to_guest(object) + 0xc) + 0x58) != search->name) return 1;
@@ -158,12 +208,12 @@ Turret* Turret::construct(Turret* t, const char* name, const void* source) {
     t->yaw = t->pitch = 0;
     switch (kind(t)) {                                     // another one has no attack at all, and `attack` stays unset
     case 0: case 1:
-        t->attack = {old::allocate(sizeof(TurretAttack))};
-        if (t->attack) TurretAttack::construct_projectile(t->attack.get(), t);
+        t->attack = {old::allocate(sizeof(ProjectileTurretAttack))};
+        if (t->attack) ProjectileTurretAttack::construct(static_cast<ProjectileTurretAttack*>(t->attack.get()), t);
         break;
     case Laser:
-        t->attack = {old::allocate(0xd0)};
-        if (t->attack) old::construct_laser_attack(t->attack.get(), t);
+        t->attack = {old::allocate(sizeof(LaserTurretAttack))};
+        if (t->attack) LaserTurretAttack::construct(static_cast<LaserTurretAttack*>(t->attack.get()), t);
         break;
     default: break;
     }
@@ -246,8 +296,7 @@ int Turret::message(Turret* t, uint32_t name, void* data) {
 }
 void Turret::prepare(Turret* t) {
     t->first_matrix = guest::ref<Matrix>(t->head.value + 0x20);
-    kind(t);
-    // Left out: for lasers the original measured here how far away the walls are, in all directions (0x54d220, 0x54ecc0). No level has one.
+    if (kind(t) == Laser) measure_walls(t);
     t->point_name = kFirstPoint;
     t->point = old::find_child(t->call<addr>(6), kFirstPoint);
 }
@@ -310,6 +359,65 @@ void Turret::aim_point(Turret* t, Vec* to) {
     to->x = there.x, to->y = there.y, to->z = there.z;
 }
 
+x87 Turret::beam_radius(const Turret* t) {
+    if (t->uses_tuning) return old::beam_radius_number();
+    return zge::number_property(properties(const_cast<Turret*>(t)), 5, kBeamRadius);
+}
+
+// ---- how far the walls are
+uint32_t Turret::distance_cell(Turret* t, float yaw, float pitch, uint32_t* next, float* part) {
+    const addr from = properties(t);
+    const float least_yaw = number(t, from, LeastYaw), most_yaw = number(t, from, MostYaw), least_pitch = number(t, from, LeastPitch);
+    const x87 most_pitch = number(t, from, MostPitch);
+    const float yaw_span = most_yaw - x87(least_yaw);
+    const float cell_yaw = yaw_span / x87(int32_t(t->columns));
+    const float pitch_span = most_pitch - least_pitch;
+    const x87 exact_cell_pitch = pitch_span / x87(int32_t(t->rows));
+    const float cell_pitch = exact_cell_pitch;
+    const float squared = exact_cell_pitch * cell_pitch + x87(cell_yaw) * cell_yaw;
+    const float diagonal = root(absolute(squared));
+    const auto below = [](x87 cells) { return uint32_t(zge::whole_towards_zero(std::floor(double(cells)))); };
+    const auto beyond = [](float cells) { return x87(cells) - x87(int32_t(zge::whole_towards_zero(cells))); };
+
+    uint32_t column = 0, column_after = 0, row = 0, row_after = 0;
+    float across = 0;                                      // in cells; with `part` what is left over in its cell
+    if (!near_zero(yaw_span)) {
+        const x87 cells = (yaw - x87(least_yaw)) / yaw_span * x87(int32_t(t->columns));
+        across = cells;
+        column = below(cells);
+        column_after = column + 1;
+        if (part) across = beyond(across);
+    }
+    x87 down = 0;
+    if (!near_zero(pitch_span)) {
+        const x87 cells = (pitch - x87(least_pitch)) / pitch_span * x87(int32_t(t->rows));
+        const float rounded = cells;
+        row = below(cells);
+        row_after = row + 1;
+        down = part ? beyond(rounded) : x87(rounded);
+    }
+    if (!part) {
+        const auto nearest = [](x87 cells) { return uint32_t(zge::whole_towards_zero(cells < 0 ? cells - 0.5f : cells + 0.5f)); };
+        return t->rows * nearest(across) + nearest(down);
+    }
+    *part = (down * cell_pitch + x87(across) * cell_yaw) / diagonal;
+    const uint32_t columns = t->columns, rows = t->rows;
+    if (column >= columns) column = columns - 1;
+    if (row >= rows) row = rows - 1;
+    if (column_after >= columns) column_after = columns - 1;
+    if (row_after >= rows) row_after = rows - 1;
+    *next = rows * column_after + row_after;
+    return rows * column + row;
+}
+x87 Turret::wall_distance(Turret* t) {
+    if (!t->distances) return 0;
+    uint32_t after;
+    float part;
+    const uint32_t cell = distance_cell(t, t->yaw, t->pitch, &after, &part);
+    const float* const distances = t->distances.get();
+    return x87(part) * distances[after] + (x87(1) - part) * distances[cell];
+}
+
 // ---- what it shoots with
 namespace {
 void change_sound(TurretAttack* a, uint32_t on) {
@@ -326,20 +434,32 @@ void change_sound(TurretAttack* a, uint32_t on) {
 }
 void TurretAttack::begin(TurretAttack* a) { change_sound(a, 1); }
 void TurretAttack::end(TurretAttack* a) { change_sound(a, 0); }
-TurretAttack* TurretAttack::construct_projectile(TurretAttack* a, Turret* owner) {
-    constexpr uint32_t kOfTurrets = 3;
+namespace {
+void construct_attack(TurretAttack* a, Turret* owner, addr table) {
     a->table = old::kTurretAttackTable;
     a->owner = to_ptr(owner);
     a->time = 0;
     a->runs = 0;
     construct_voice(a->voice);
-    a->table = old::kProjectileTurretAttackTable;
+    a->table = table;
+}
+}
+void TurretAttack::update(TurretAttack* a, float dt) {
+    const addr sounds = a->owner->sounds;
+    if (!sounds) return;
+    const Vec* const where = voice_place(a->owner.get(), a->owner->voice_bone);
+    if (a->voice.plays & 1) update_sound(&a->voice, sounds, dt, where, 0);
+    a->voice.since = dt + x87(a->voice.since);
+}
+ProjectileTurretAttack* ProjectileTurretAttack::construct(ProjectileTurretAttack* a, Turret* owner) {
+    constexpr uint32_t kOfTurrets = 3;
+    construct_attack(a, owner, old::kProjectileTurretAttackTable);
     Turret::kind(owner);
     a->projectile = kOfTurrets;
     old::find_projectile(kOfTurrets);
     return a;
 }
-void TurretAttack::shoot(TurretAttack* a) {
+void ProjectileTurretAttack::shoot(ProjectileTurretAttack* a) {
     Turret* const owner = a->owner.get();
     const Matrix& muzzle = guest::ref<Matrix>(owner->muzzle.value + 0x60);
     Local<Vec> from, rotation;
@@ -347,19 +467,178 @@ void TurretAttack::shoot(TurretAttack* a) {
     *axes = muzzle;
     from->x = muzzle.position.x, from->y = muzzle.position.y, from->z = muzzle.position.z;
     old::rotation_of(&*rotation, &*axes);
-    old::throw_projectile(a->projectile, &*from, &*rotation, 0, reinterpret_cast<AIEntity*>(owner), nullptr, std::bit_cast<uint32_t>(1.0f), owner->sounds ? int(owner->sounds + 0x38) : 0);
+    old::throw_projectile(a->projectile, &*from, &*rotation, 0, reinterpret_cast<AIEntity*>(owner), nullptr, std::bit_cast<uint32_t>(1.0f), owner->sounds ? int(owner->sounds + kShotSound) : 0);
     a->time = 0;
     begin(a);
 }
-void TurretAttack::update_projectile(TurretAttack* a, float dt) {
+void ProjectileTurretAttack::update_shooting(ProjectileTurretAttack* a, float dt) {
     Turret* const owner = a->owner.get();
     a->time = dt + x87(a->time);
     if (Turret::rate(owner, owner->call<addr>(11)) * a->time > 1) port::virtual_call<void>(a, Begin);
-    const addr sounds = a->owner->sounds;
-    if (!sounds) return;
-    const Vec* const where = voice_place(a->owner.get(), a->owner->voice_bone);
-    if (a->voice.plays & 1) update_sound(&a->voice, sounds, dt, where, 0);
-    a->voice.since = dt + x87(a->voice.since);
+    TurretAttack::update(a, dt);
+}
+
+// ---- the laser
+LaserTurretAttack* LaserTurretAttack::construct(LaserTurretAttack* a, Turret* owner) {
+    construct_attack(a, owner, old::kLaserTurretAttackTable);
+    a->beam = a->target = 0;
+    FlyingSound::construct(reinterpret_cast<FlyingSound*>(&a->sound));
+    a->burnt = {{}, 0, zge::PhysicsArray<Burnt>::kForeign};
+    return a;
+}
+void LaserTurretAttack::destruct(LaserTurretAttack* a) {
+    a->table = old::kLaserTurretAttackTable;
+    release_effect(&a->beam);
+    release_effect(&a->target);
+    a->burnt.free();
+    FlyingSound::destruct(reinterpret_cast<FlyingSound*>(&a->sound));
+    old::drop_effect(&a->target);
+    old::drop_effect(&a->beam);
+    destruct_slots(a->voice);
+}
+LaserTurretAttack* LaserTurretAttack::destroy(LaserTurretAttack* a, uint32_t with_memory) {
+    destruct(a);
+    if (with_memory & 1) zge::operator_delete(a);
+    return a;
+}
+void LaserTurretAttack::begin(LaserTurretAttack* a) {
+    if (!a->target) old::hold_effect(&a->target, effect_named("LazerTarget"));
+    old::turn_effect(a->target, 1);
+    if (!a->beam) {
+        old::hold_effect(&a->beam, effect_named("LazerBeam"));
+        old::end_effect_at(a->beam, a->target);
+    }
+    old::turn_effect(a->beam, 1);
+    const uint32_t ran = a->runs;
+    a->runs = 1;
+    if (ran == 1) return;
+    TurretAttack::begin(a);
+    Turret* const owner = a->owner.get();
+    if (owner->sounds) PassingPlayer::begin(&a->sound, beam_sounds(owner), voice_place(owner, owner->voice_bone), nullptr);
+}
+void LaserTurretAttack::end(LaserTurretAttack* a) {
+    release_effect(&a->beam);
+    release_effect(&a->target);
+    const uint32_t ran = a->runs;
+    a->runs = 0;
+    if (!ran) return;
+    TurretAttack::end(a);
+    Turret* const owner = a->owner.get();
+    if (owner->sounds) PassingPlayer::end(&a->sound, beam_sounds(owner), owner->call<const Vec*>(Turret::Place), nullptr, 0, 1, 0);
+}
+void LaserTurretAttack::measure(LaserTurretAttack* a, float* distance) {
+    const Turret* const owner = a->owner.get();
+    const Matrix& muzzle = guest::ref<Matrix>(owner->muzzle.value + 0x60);
+    const float range = owner->range;
+    const Vec& from = muzzle.position;
+    const Vec& way = muzzle.forward;
+    CastRay rays;
+    rays.ray().from = {from.x, from.y, from.z, 0};
+    rays.ray().to = {float(from.x + x87(way.x) * range), float(from.y + x87(float(x87(way.y) * range))), float(from.z + x87(float(x87(way.z) * range))), 0};
+    rays.cast();
+    rays.sort();
+    *distance = rays.count() ? float(x87(rays.begin()->part) * a->owner->range) : 0;
+}
+void LaserTurretAttack::update(LaserTurretAttack* a, float dt) {
+    if (!a->runs) return;
+    Turret* const owner = a->owner.get();
+    const Matrix& muzzle = guest::ref<Matrix>(owner->muzzle.value + 0x60);
+    const Vec way = muzzle.forward;
+    Local<Vec> from, to;
+    *from = {muzzle.position.x, muzzle.position.y, muzzle.position.z, 0};
+    set_effect_place(a->beam, &*from);
+    const float length = Turret::wall_distance(owner);
+    *to = {float(x87(way.x) * length + from->x), float(x87(way.y) * length + from->y), float(from->z + x87(float(x87(way.z) * length))), 0};
+
+    const float radius = Turret::beam_radius(a->owner.get());
+    for (uint32_t i = 0; i < uint32_t(a->burnt.count); ++i) {
+        float& since = a->burnt[int32_t(i)].since;
+        since = dt + x87(since);
+        if (since > old::beam_grace_number()) a->burnt.remove(int32_t(i--));
+    }
+    BeamSweep& sweep = guest::ref<BeamSweep>(old::kBeamSweep);
+    sweep.radius = radius;
+    sweep.length = sweep.nearest = length;
+    sweep.to = {guest::to_guest(&*to)};
+    sweep.hit = 0;
+    sweep.from = {guest::to_guest(&*from)};
+    PassingPlayer::note_start(&a->sound, beam_sounds(a->owner.get()), &*to);
+    PassingPlayer::fly(&a->sound, beam_sounds(a->owner.get()), dt, &*from, 0);
+
+    sweep.of_class = name_hash(0, "Character");
+    burn_in_beam(old::player_character(0), &sweep);
+    for (const uint32_t of_class : {name_hash(0, "AIEntity"), name_hash(0, "Mobile")}) {
+        sweep.of_class = of_class;
+        Level& level = guest::ref<Level>(guest::ref<addr>(objects_of_mode() + 0xc));
+        reinterpret_cast<zge::ComponentHub*>(level.hub)->visit(of_class, old::kBurnInBeam, &sweep);
+    }
+
+    if (sweep.hit) {
+        const float down = to->z - x87(from->z);
+        const x87 exact = x87(sweep.nearest) / sweep.length;
+        const float part = exact;
+        const float x = exact * (to->x - x87(from->x));
+        const x87 y = (to->y - x87(from->y)) * part, z = x87(down) * part;
+        *to = {float(from->x + x87(x)), float(from->y + y), float(from->z + z), 0};
+        void* const victim = old::cast<void>(guest::ptr(sweep.hit), old::kDamageableType);
+        bool burnt = false;
+        for (const Burnt& b : a->burnt) burnt = burnt || b.who == sweep.hit;
+        if (victim && !burnt) {
+            Local<Push> push;
+            clear_push(&*push);
+            Vec beam{float(to->x - x87(from->x)), float(to->y - x87(from->y)), 0, 0};
+            const x87 dz = to->z - x87(from->z);
+            beam.z = dz;
+            const x87 long_as = root(dz * beam.z + x87(beam.y) * beam.y + x87(beam.x) * beam.x);
+            if (long_as == 0) {
+                Local<Vec> direction, ones;
+                *direction = beam;
+                *ones = {1, 1, 1, 1};
+                zge::normalize(reinterpret_cast<zge::Vector*>(&*direction), reinterpret_cast<const zge::Vector*>(&*ones));
+                beam = *direction;
+            } else {
+                const x87 inverse = x87(1) / long_as;
+                beam = {float(beam.x * inverse), float(beam.y * inverse), float(beam.z * inverse), 0};
+            }
+            push->place = {to->x, to->y, to->z, 0};
+            push->force = push->direction = {beam.x, beam.y, beam.z, 0};
+            Local<Damage> damage;
+            *damage = {};
+            damage->amount = old::beam_damage_number();
+            damage->type = kBeamDamage;
+            damage->from = {a->owner.value};
+            damage->push = guest::to_guest(&*push);
+            port::virtual_call<void>(victim, 0, &*damage, 0u);
+            a->burnt.add({sweep.hit, 0});
+            zge::Entity* const hit = guest::ptr<zge::Entity>(sweep.hit);
+            const uint32_t material = port::virtual_call<uint32_t>(hit, 5);
+            PassingPlayer::end(&a->sound, beam_sounds(a->owner.get()), &*from, nullptr, material, 0, 0);
+        }
+    }
+    if (a->target) set_effect_place(a->target, &*to);
+    TurretAttack::update(a, dt);
+}
+int burn_in_beam(void* entity, BeamSweep* sweep) {
+    const Vec& from = *sweep->from;
+    const Vec* place = port::virtual_call<const Vec*>(entity, zge::Entity::GetPlace);
+    const x87 x = place->x - x87(from.x), y = place->y - x87(from.y), z = place->z - x87(from.z);
+    const x87 squared = z * z + y * y + x * x;
+    if (!(squared < x87(sweep->nearest) * sweep->nearest)) return 1;
+    const float rounded = squared;
+
+    Local<Vec> closest;
+    place = port::virtual_call<const Vec*>(entity, zge::Entity::GetPlace);
+    old::nearest_on_line(sweep->from.get(), sweep->to.get(), nullptr, place, &*closest);
+    place = port::virtual_call<const Vec*>(entity, zge::Entity::GetPlace);
+    closest->x -= place->x, closest->y -= place->y, closest->z -= place->z;
+    x87 width = 1;
+    if (sweep->of_class == name_hash(0, "AIEntity")) width = port::virtual_call<x87>(entity, kRadiusSlot);
+    const x87 reach = width + sweep->radius;
+    if (x87(closest->z) * closest->z + x87(closest->y) * closest->y + x87(closest->x) * closest->x < reach * reach) {
+        sweep->hit = guest::to_guest(entity);
+        sweep->nearest = root(absolute(rounded));
+    }
+    return 1;
 }
 
 // ---- how its parts turn

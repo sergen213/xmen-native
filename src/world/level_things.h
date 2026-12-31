@@ -59,6 +59,8 @@ struct Clocks {
 };
 static_assert(sizeof(Clocks) == 0x2c && offsetof(Clocks, shown) == 0x18);
 Clocks* clocks();
+// A clock of the level; with `shown` it counts down on the screen.
+void start_clock(float seconds, uint32_t receiver, uint32_t message, uint32_t data, uint32_t shown);
 void delete_clocks();
 // Functions of the scripts of the missions.
 uint32_t execute_later(float seconds, uint32_t receiver, uint32_t data, uint32_t is_shown);

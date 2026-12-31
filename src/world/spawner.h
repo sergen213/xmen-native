@@ -76,6 +76,7 @@ struct Spawner {
     static uint32_t get_most(Spawner*);
     static int count_living(Spawner*);
     static void start(Spawner*);
+    static void remove_mobiles(Spawner*);                  // RemoveAll of xmenMobSpawn
     static int spawn(Spawner*);
     static void spawn_at(Spawner*, const Vec* place, const Vec* rotation);
     static void reset(Spawner*);

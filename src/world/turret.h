@@ -1,6 +1,8 @@
 #pragma once
 // Turrets (xmenTurret): a foot, a part that turns to the side, one that turns up and down, and a muzzle.
 #include "world/destructible.h"
+#include "world/sound_play.h"
+#include "zge/physics_memory.h"
 
 namespace xmn::world {
 struct Turret;
@@ -9,22 +11,54 @@ struct TurretAttack {
     addr table;
     Ptr<Turret> owner;
     float time;
-    uint32_t runs;                                         // INFERENCE: of a laser
+    uint32_t runs;                                         // only the laser sets it: its beam is on
     struct Voice {
         SoundSlot first, second;
         uint8_t flags, unknown_11[3];
         float since;                                       // its last change; -1: none yet
         uint8_t plays, unknown_19[3];
     } voice;
-    uint32_t projectile;                                   // its kind
 
     static void begin(TurretAttack*);                      // both only make noise
     static void end(TurretAttack*);
-    static TurretAttack* construct_projectile(TurretAttack*, Turret*);
-    static void shoot(TurretAttack*);
-    static void update_projectile(TurretAttack*, float dt);
+    static void update(TurretAttack*, float dt);           // the noise stays at the turret
 };
-static_assert(sizeof(TurretAttack) == 0x30);
+static_assert(sizeof(TurretAttack) == 0x2c);
+struct ProjectileTurretAttack : TurretAttack {
+    uint32_t projectile;                                   // its kind
+
+    static ProjectileTurretAttack* construct(ProjectileTurretAttack*, Turret*);
+    static void shoot(ProjectileTurretAttack*);            // in the place of begin()
+    static void update_shooting(ProjectileTurretAttack*, float dt);
+};
+static_assert(sizeof(ProjectileTurretAttack) == 0x30);
+// A beam from the muzzle to the first wall. It burns every character and moving thing that it touches, and not again for a while.
+struct LaserTurretAttack : TurretAttack {
+    struct Burnt { addr who; float since; };
+    addr beam, target;                                     // effects, "LazerBeam" and "LazerTarget"; 0: none
+    uint32_t unknown_34[3];
+    PassingPlayer sound;                                   // 40
+    zge::PhysicsArray<Burnt> burnt;                        // c0
+    uint32_t unknown_cc;
+
+    static LaserTurretAttack* construct(LaserTurretAttack*, Turret*);
+    static void destruct(LaserTurretAttack*);
+    static LaserTurretAttack* destroy(LaserTurretAttack*, uint32_t with_memory);
+    static void begin(LaserTurretAttack*);
+    static void end(LaserTurretAttack*);
+    static void update(LaserTurretAttack*, float dt);
+    static void measure(LaserTurretAttack*, float* distance); // to the first wall in the muzzle's direction, at most the range
+};
+static_assert(sizeof(LaserTurretAttack) == 0xd0 && offsetof(LaserTurretAttack, sound) == 0x40 && offsetof(LaserTurretAttack, burnt) == 0xc0);
+// What one step of a beam looks for. There is one, in the original's memory; its visitor gets it.
+struct BeamSweep {
+    uint32_t of_class;                                     // that is being visited
+    float length, nearest, radius;                         // nearest: distance to what is hit, at first the length
+    addr hit;
+    Ptr<const Vec> from, to;
+};
+static_assert(sizeof(BeamSweep) == 0x1c);
+int burn_in_beam(void* entity, BeamSweep*);                // visitor; takes what the beam touches if it is nearer. Always 1
 struct Turret : TargetableDestructible {
     enum class Aims : uint32_t { AtHero, AtPoints, Right, Left }; // Right, Left: to and fro between its limits
     enum : uint8_t { Laser = 2, UnknownKind = 3 };
@@ -46,7 +80,7 @@ struct Turret : TargetableDestructible {
     uint32_t forward;
     uint32_t enabled, state;
     uint8_t attack_kind, unknown_5e9[3];
-    Ptr<float> distances;                                  // of the walls around it, for a laser
+    Ptr<float> distances;                                  // of the walls around it, for a laser; columns by yaw, rows by pitch
     uint32_t unknown_5f0[4];
     Matrix first_matrix;                                   // of the head
     Ptr<TurretAttack> attack;
@@ -69,6 +103,11 @@ struct Turret : TargetableDestructible {
     static x87 resting_time(const Turret*, addr properties); // 0: it never rests
     static x87 waiting_time(const Turret*, addr properties); // before the first shot
     static void aim_point(Turret*, Vec* to);
+    static x87 beam_radius(const Turret*);
+    // The cell of `distances` at these angles. With `part`: the cell below them, in `next` the one above them in both directions, and how
+    // far the angles are from the first towards the second. Without: the nearest cell, `next` and `part` are not used.
+    static uint32_t distance_cell(Turret*, float yaw, float pitch, uint32_t* next, float* part);
+    static x87 wall_distance(Turret*);                     // where it looks now; 0 without distances
 };
 static_assert(sizeof(Turret) == 0x660 && offsetof(Turret, foot) == 0x578 && offsetof(Turret, right_end) == 0x5a0 && offsetof(Turret, first_matrix) == 0x600);
 static_assert(offsetof(Turret, turn_voice) == 0x564 && offsetof(Turret, point_name) == 0x5d0 && offsetof(Turret, attack) == 0x640 && offsetof(Turret, attack_kind) == 0x5e8);

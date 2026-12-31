@@ -463,6 +463,20 @@ void ObjectiveManager::add_text(ObjectiveManager* m, ScreenText* t) {
     m->texts.append(to_ptr(t));
 }
 void ObjectiveManager::clear_texts(ObjectiveManager* m) { delete_all(m->texts, 0); }
+void ObjectiveManager::fail(ObjectiveManager* m) {
+    constexpr uint32_t kMissionOver = 7;                   // state of the game
+    old::enter_game_state(kMissionOver);
+    clear_texts(m);
+    old::may_show_text() = 1;
+    ScreenText* const t = new_block<ScreenText>();
+    if (t) ScreenText::construct(t, "Mission Failure", 0, 0, Active, old::kTextWasShown, nullptr, 0, 0);
+    add_text(m, t);
+    m->status = Failed;
+}
+void ObjectiveManager::fail_at_once(ObjectiveManager* m) {
+    clear_texts(m);
+    fail(m);
+}
 void ObjectiveManager::show_text(ObjectiveManager* m, const char* text, uint32_t stops_game, uint32_t kind) {
     const char* const shown = with_controls(text);
     if (!shown || !*shown) return;
@@ -687,7 +701,7 @@ void update_victory(ObjectiveManager* m, float dt) {
 }
 void ObjectiveManager::update(ObjectiveManager* m, float dt) {
     if (old::shows_all_objectives()) old::show_all_objectives(m), old::shows_all_objectives() = 0; // for developers
-    if (old::flushes_objectives()) old::flush_objectives(m), old::flushes_objectives() = 0;
+    if (old::fails_mission()) fail(m), old::fails_mission() = 0;
     m->time = dt + x87(m->time);
     if (m->wanted_dark != m->is_dark && !--m->dark_delay) darken(m, m->wanted_dark);
     update_fade(m);

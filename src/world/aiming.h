@@ -17,6 +17,19 @@ void lead_target(const Shot*, Vec* to);                    // where to aim at
 int is_on_screen(const Vec* place);
 x87 follow_path(addr path, const Vec* place, uint32_t* segment, Vec* last_place, float jump); // how far along; searches anew after a jump
 
+struct TouchedPlaces {                                     // hkAllCdBodyPairCollector: collects what a shape touches; on the stack
+    addr table;
+    uint8_t stops, unknown_05[3];                          // stops: nothing more is wanted
+    struct Item { uint32_t unknown_00[2]; addr place; uint32_t unknown_0c; };
+    Ptr<Item> items;
+    int32_t count;
+    uint32_t room;
+    Item own[16];
+
+    static void construct(TouchedPlaces*);
+    static void destruct(TouchedPlaces*);
+};
+static_assert(sizeof(TouchedPlaces) == 0x114);
 void* entity_of_place(addr shape_place);
 using Accepts = addr;                                      // uint8_t(void* entity, void* context). 0: this one ends the search
 struct Choice { enum By : uint32_t { Nearest, Straightest }; enum What : uint32_t { Enemies = 1, Destructibles = 2, Buttons = 4, Seen = 0x200 }; };
