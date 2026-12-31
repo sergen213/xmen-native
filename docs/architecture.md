@@ -32,6 +32,11 @@ code that jumps into the 64-bit code segment, switches stacks and the FS registe
 exceptions, including processor faults, are delivered to the guest's own handlers. Very frequent calls stay in 32-bit code
 (`src/win32/fast32.S`, `src/d3d9/fast32.S`).
 
+With `XMN_DIRECT=on` (native play only, off by default) a call of an address that ends in such a handler (a rewritten or
+hooked function, an import) runs the C++ function at once, on the same guest stack and registers, and a thread whose start
+function is one of these begins in C++. The 32-bit shortcuts are then not installed. Only code that nobody has rewritten
+is still run through the segment; `XMN_DIRECT=strict` names each such target and its caller in the log.
+
 ## Files and settings (`src/win32`)
 The game sees `C:\X-Men`, a merged view of the read-only installation, mods and a folder for whatever it writes, and
 `C:\Documents` for saved games. The registry is a text file in the format of `regedit`.

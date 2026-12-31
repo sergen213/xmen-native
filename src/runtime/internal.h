@@ -40,7 +40,7 @@ extern uint32_t xmn_has_fsgsbase;
 }
 
 // Registers of the caller of the innermost host function, whether it came out of the segment or was called directly. Only while one runs.
-inline CpuState& interrupted_frame(const Thread* t) { return *t->frame; }
+inline CpuState& interrupted_frame(const Thread* t) { return *t->frame; } // NOLINT(clang-analyzer-core.uninitialized.UndefReturn): not null then
 
 constexpr addr kImageBase = 0x00400000;                          // up to kCodeBase: reserved for the main executable
 constexpr addr kCodeBase = 0x08000000, kCodeSize = 0x02000000;   // thunks, hook trampolines
