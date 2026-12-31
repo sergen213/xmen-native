@@ -53,7 +53,7 @@ At the end no original instruction runs. What is replaced is not decompiled, so 
 |---|---|
 | Havok | replaced by Jolt Physics ([architecture-decisions.md](architecture-decisions.md), decision 4). The rules by which characters move, poses, filter and lists are rewritten (`src/movement`) |
 | CRI (films) | replaced by a player of ours |
-| D3DX | arithmetic rewritten; reading textures and assembling shaders replaced where the result is equal |
+| D3DX | done: arithmetic rewritten; textures, shaders and the cone of the flat shadow made by our own code with equal results. Only two debug dumps that nothing reaches still name it |
 | Lua 5.0 | replaced by the public source of Lua 5.0 (MIT licence) |
 | Sidecar: packages, elements, Lua bindings | rewritten |
 | C library, also `msvcr71.dll` of the game | replaced by the C++ library; `sprintf` and `qsort` by functions of ours, because their results differ from glibc |
