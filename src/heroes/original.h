@@ -99,6 +99,7 @@ constexpr addr type_of(Kind k) {
     case Kind::Animated: return 0x825460;
     case Kind::Destructible: return 0x82510c;
     case Kind::Target: return 0x826c30;
+    case Kind::TriggerHurt: return 0x826d84;
     }
     return 0;
 }
@@ -423,7 +424,6 @@ inline constexpr auto update_steps = method<void(addr, addr, uint32_t, const Vec
 inline constexpr auto play_teleport = method<void(uint8_t*, uint8_t*, uint32_t, const Vector*, uint32_t)>(0x6089e0);
 inline constexpr auto play_shadow = method<void(uint8_t*, uint8_t*, uint32_t, const Vector*, uint32_t)>(0x608b40);
 inline constexpr auto play_healing = method<void(uint8_t*, uint8_t*, float, const Vector*, uint32_t)>(0x608930);
-inline constexpr auto play_climbing = method<void(uint8_t*, uint8_t*, uint32_t, const Vector*, uint32_t, uint32_t)>(0x5d7100);
 inline constexpr auto sound_of_ground = plain<uint32_t(uint32_t, uint32_t)>(0x4f0eb0);
 inline constexpr auto make_voice = method<void(Voice*, uint32_t)>(0x60a150);
 inline constexpr auto forget_voice = method<void(Voice*)>(0x60ae30);
@@ -516,6 +516,21 @@ inline constexpr Global<ChaseBB::Voices> chase_bb_voices{0x8cf394};
 inline constexpr Global<Ptr<Mission>> mold_nca_mission{0x8cf4f8};
 inline constexpr Global<MMoldNCA::Progress> mold_nca{0x8cf500};
 inline constexpr addr kMMoldNCATable = 0x7c2b3c;
+inline constexpr addr kNoRadarMarkTable = 0x7b7fd0;
+inline constexpr addr kDamageListenerTable = 0x7bea14;
+inline constexpr Global<uint32_t> mold_ima_timer{0x8cf4a0};
+inline constexpr addr mold_ima_voice = 0x8cf4a4;
+inline constexpr addr kTrailElementTable = 0x7c6d94, kTrailElementPool = 0x8d5fb4;
+inline constexpr auto clear_objective_list = method<void(void*)>(0x501a50); // of what kObjectives points to
+inline constexpr Global<MMoldWOB::Fight> mold_wob_fight{0x8cf664};
+inline constexpr Global<uint32_t[6]> mold_wob_debris{0x8cf6b4};            // the last pieces that fell
+inline constexpr Global<uint32_t> mold_wob_edge_voice_ready{0x82c108};
+inline constexpr Global<uint32_t> mold_ncb_reset{0x8cf58c};  // set when the player starts again
+inline constexpr addr kGuardianCrystalTable = 0x7c2fcc, kGuardianMarkTable = 0x7c2fb0, kMemoryBankTable = 0x7c2fa4, kMemoryBankMarkTable = 0x7c2f88;
+inline constexpr addr kMemoryBankMissing = 0x7c2e90, kMemoryBankNoDirector = 0x7c2f28; // messages
+inline constexpr auto format_three = plain<const char*(const char*, uint32_t, uint32_t, uint32_t)>(0x407610);
+// A message to an object after so many seconds; the last number: whether the player sees the clock.
+inline constexpr auto send_later = plain<void(float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x505c40);
 inline constexpr auto construct_mission = method<void(Mission*)>(0x563ac0);
 inline constexpr auto play_in_slot = method<void(PlayingSlot*, const Voice*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x60a6f0);
 inline constexpr Global<MMoldWOA::Progress> mold_woa{0x8cf634};

@@ -63,7 +63,8 @@ inline constexpr Global<zge::ClassPool> transform_parts{0x8d8858}, group_parts{0
 
 // ---- virtual tables
 inline constexpr addr kTransformTable = 0x7ce8b8, kActionTable = 0x7ce6c8, kDirectorTable = 0x7ce8f8, kLightTable = 0x7ce850, kModelTable = 0x7c626c, kLightningTable = 0x7ce7ec;
-inline constexpr addr kEmitterTable = 0x7c62a0, kGroupTable = 0x7ce67c, kBeamTable = 0x7ce7b8, kTargetTable = 0x7ce734, kSoundTable = 0x7ceb98, kScorchMarkTable = 0x7ce9e8;
+inline constexpr addr kEmitterTable = 0x7c62a0, kGroupTable = 0x7ce67c, kBeamTable = 0x7ce7b8, kTargetTable = 0x7ce734, kSoundTable = 0x7ceb98, kScorchMarkTable = 0x7ce9e8,
+    kTrailTable = 0x7ce884;
 inline constexpr addr kSoundSetTable = 0x7ceb90, kSoundSetBaseTable = 0x7ac244;
 inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74;
 struct PartTables { addr part, place; };                   // a part is also something that gives a place

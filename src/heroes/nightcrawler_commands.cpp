@@ -689,6 +689,100 @@ uint32_t NightcrawlerCommands::teleport(Vector* direction, uint32_t kind, uint32
     return ends();
 }
 // He vanishes, flies to the place, and goes on there with what the kind says.
+// Command 8. Nothing that is rewritten starts it; the name says what it does: a blow throws him off his feet, he falls, lands and
+// gets up. From standing and walking he only plays the short animation.
+uint32_t NightcrawlerCommands::knocked_down_step(float) {
+    enum : uint8_t { Starts, Reels, Falls, Lands, GetsUp, Staggers = 7 };
+    constexpr uint32_t kShortBlow = 6, kRootedBlow = 8, kFalling = 9, kGettingUp = 0xa;
+    constexpr uint32_t kHeld = 0x1f, kInAir = 6, kLanded = 7;          // states of the mover
+    constexpr float kBlend = 0.1f, kEarliestCatch = 0.27f, kSlow = 0.1f, kLongestFall = 10.0f;
+    Mover* const m = hero->mover.get();
+    const auto nothing = [](float v) { return zge::float_absolute(v) < kNothing; };
+    const auto grounded = [&] { return m->at_wall || at(m, 0x28c); };
+    const auto stop = [&] {
+        m->velocity.x = origin->x, m->velocity.y = origin->y, m->velocity.z = origin->z;
+        at<float>(m, 0x440) = 0;
+    };
+    const auto rooted = [&](uint32_t animation) {
+        port::virtual_call<void>(hero.get(), 28, animation, kBlend, 0u, kMoveByAnimation, at(hero.get(), 0xcd0), kMainLayer, 0u);
+    };
+    const auto fall = [&] {
+        play_walk(kFalling, kBlend, 1);
+        set_mover_state(hero.get(), kInAir);
+    };
+    const auto clear_objectives = [] { clear_objective_list(guest::ref<Ptr<uint8_t>>(kObjectives).get()); };
+    switch (action) {
+    case Starts: {
+        *set_only_8dde7c = 0;
+        guest::ref<uint8_t>(set_only_8dde7c.at + 4) = 1;
+        const Vector& ahead = m->axes.row[2];
+        if (!nothing(ahead.y)) {
+            port::Temporary<Vector> flat;
+            flat->x = ahead.x, flat->y = 0, flat->z = ahead.z;
+            face(m, &*flat);
+        }
+        if (before.at[0] == Moving) {
+            play_walk(kShortBlow, kBlend, 0);
+            set_mover_state(hero.get(), kHeld);
+            stop();
+            change(1, Staggers);
+            return 1;
+        }
+        rooted(kRootedBlow);
+        set_mover_state(hero.get(), kHeld);
+        // He turns to where the blow came from.
+        const Vector& blow = at<Vector>(m, 0x320);
+        if (!nothing(blow.x) || !nothing(blow.z)) {
+            port::Temporary<Vector> back;
+            back->x = -blow.x, back->y = 0, back->z = -blow.z;
+            face(m, &*back);
+        } else if (const uint32_t attacker = at(m, 0x334)) face_entity(m, attacker, 1);
+        advance(1);
+        return 1;
+    }
+    case Reels:
+        if (!animation_finished(hero->model())) return 1;
+        if (grounded()) change(1, Lands);
+        else {
+            fall();
+            advance(1);
+        }
+        return 1;
+    case Falls:
+        if (grounded() || (since[1] > kEarliestCatch && (at(m, 0x2a0) || at(m, 0x294)) && at<float>(m, 0x440) < kSlow)) {
+            advance(1);
+            return 0;
+        }
+        if (since[1] > kLongestFall) {
+            clear_objectives();
+            change(1, 5);
+        }
+        return 1;
+    case Lands:
+        stop();
+        set_mover_state(hero.get(), kLanded);
+        rooted(kGettingUp);
+        advance(1);
+        return 1;
+    case GetsUp:
+        if (!animation_finished(hero->model())) {
+            if (grounded()) return 1;
+            if (since[0] == 0) {
+                fall();
+                change(1, Falls);
+                return 1;
+            }
+        }
+        clear_objectives();
+        advance(1);
+        return 1;
+    case Staggers:
+        if (!animation_finished(hero->model())) return 1;
+        change(1, GetsUp);
+        return 0;
+    default: return 1;
+    }
+}
 uint32_t NightcrawlerCommands::fly_to_place(float) {
     constexpr uint8_t kBegins = 0;
     Mover* const m = hero->mover.get();

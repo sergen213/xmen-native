@@ -56,6 +56,13 @@ void add_scaled(Vector* to, const Vector* from, const Vector* step, float factor
     to->y = step->y * factor + from->y;
     to->z = step->z * factor + from->z;
 }
+void rotate_x(Vector* to, const Vector* from, int16_t angle) {
+    const float y = from->y, z = from->z;
+    const auto [s, c] = turn(angle);
+    to->x = from->x;
+    to->y = c * y - s * z;
+    to->z = c * z + s * y;
+}
 void rotate_y(Vector* to, const Vector* from, int16_t angle) {
     const float x = from->x, z = from->z;
     const auto [s, c] = turn(angle);

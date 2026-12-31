@@ -53,6 +53,7 @@ Turn turn(int16_t angle);
 float normalize(Vector* to, const Vector* from);        // returns the length; a zero vector becomes the direction (1, 1, 1)
 void absolute(Vector* to, const Vector* from);
 void add_scaled(Vector* to, const Vector* from, const Vector* step, float factor);
+void rotate_x(Vector* to, const Vector* from, int16_t angle);
 void rotate_y(Vector* to, const Vector* from, int16_t angle);
 void rotate_z(Vector* to, const Vector* from, int16_t angle);
 // Turn the three axes, or all four rows. `to` gets a copy of `from` first.

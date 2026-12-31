@@ -1,3 +1,4 @@
+#include "world/sound_play.h"
 #include "world/anim_object.h"
 #include "world/sights.h"
 #include "world/weapons_ray.h"
@@ -225,6 +226,18 @@ void Nightcrawler::play_scene(uint32_t name) {
     d->model = model();
     d->start();
 }
+// The sound of sliding down a pole: a player of loops inside the object that plays it.
+void play_climbing(uint8_t* playing, uint8_t* sounds, uint32_t on, const Vector* where, const Vector* velocity, uint32_t material) {
+    auto* const player = reinterpret_cast<world::LoopPlayer*>(playing + 0x94);
+    if (on) xmn::world::VoiceSlot::forget(&player->start);
+    else {
+        xmn::world::VoiceSlot::forget(&player->ends[0]);
+        xmn::world::VoiceSlot::forget(&player->ends[1]);
+    }
+    xmn::world::LoopPlayer::update(player, reinterpret_cast<const world::SoundSet*>(sounds + 0xc8), uint8_t(on), reinterpret_cast<const world::Vec*>(where),
+        reinterpret_cast<const world::Vec*>(velocity), 0, 1, &player->start, &player->ends[0], &player->ends[1], material, 1, 0);
+}
+
 void Nightcrawler::enter_shadow() {
     ++shadows;
     play_scene("Shadow_Hiding_Zone_Enter"_id);
@@ -517,7 +530,7 @@ void Nightcrawler::update(float seconds) {
     if ((climb_sound_flags & 1u) != slides) {
         const port::addr ground = guest::to_guest(mover.get()) + 0x280;
         frame.next_call(6);
-        original::play_climbing(playing, sounds, slides, place, 0, xmn::world::material_of_ground(guest::ref<uint32_t>(ground + 0x74), guest::ref<uint32_t>(ground + 0x70)));
+        play_climbing(playing, sounds, slides, place, nullptr, xmn::world::material_of_ground(guest::ref<uint32_t>(ground + 0x74), guest::ref<uint32_t>(ground + 0x70)));
     }
     const bool alive = health.current() > 0;
     const port::addr steps = guest::to_guest(this) + 0x80;

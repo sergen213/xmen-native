@@ -616,4 +616,14 @@ TreeNode* find_library_script(uint32_t library, uint32_t name) {
     *key = name;
     return find(&found->scripts, &*key);
 }
+Effect* Director::find_effect(uint32_t name) {
+    for (uint32_t i = 0; i < object_count; ++i) {
+        SceneObject* const o = objects.get()[i].get();
+        if (!o || o->kind() != EffectObject::Kind) continue;
+        // The object is a part of an EffectObject; its effect stands behind it.
+        const addr effect = guest::ref<addr>(guest::to_guest(o) + 0x70);
+        if (effect && guest::ref<uint32_t>(effect + 0x28) == name) return guest::ptr<Effect>(effect);
+    }
+    return nullptr;
+}
 } // namespace xmn::zge

@@ -1,6 +1,7 @@
 #pragma once
 // One class for each level. `on` answers whether the mission has handled the event in that state; what it has not handled comes
 // again with the state kAlways.
+#include "heroes/crystals.h"
 #include "heroes/mission.h"
 #include "heroes/hero_parts.h"
 #include "heroes/vortex.h"
@@ -374,13 +375,63 @@ struct MMoldNCA : Mission {                        // Nightcrawler in the Master
     PlayingSlot slot;                                                               // 58
     MMoldNCA* construct();
     bool on(int32_t in, const Notice&);
+    void enter_second_node();
 private:
     bool always(const Notice&), in_entrance(const Notice&), in_sentinel_room(const Notice&), in_hall(const Notice&), at_node(int32_t in, const Notice&);
     void sentinel_hurt(Fighter*, float damage), say_in_turn(const Voice&), next_drones(), show_node(uint32_t node);
-    void enter_sentinel_room(), enter_first_node(), enter_second_node(), enter_third_node();
+    void enter_sentinel_room(), enter_first_node(), enter_third_node();
 };
 static_assert(offsetof(MMoldNCA, slot) == 0x58 && sizeof(MMoldNCA) == 0x60);
 void start_first_wave();
+
+struct MMoldIMA : Mission {                        // Iceman in the core of the Master Mould, and his way out
+    enum State { Setup, Core, Escape };
+    Ptr<Hero> hero;
+    uint32_t restart;                                                               // 24: the player starts again
+    uint32_t choose_place;                                                          // the hero goes to one of three places of the core
+    uint32_t death_started;                                                         // the core begins to kill him
+    uint32_t in_core, from_core;                                                    // 30: the checkpoint; a new attempt begins there
+    uint32_t failed, transistors;                                                   // 38: destroyed ones
+    float escape_time, time_limit;                                                  // 40, seconds
+    bool on(int32_t in, const Notice&);
+private:
+    bool always(const Notice&), in_setup(const Notice&), in_core_room(const Notice&), in_escape(const Notice&);
+};
+static_assert(offsetof(MMoldIMA, restart) == 0x24 && sizeof(MMoldIMA) == 0x48);
+
+struct MMoldNCB : Mission {                        // Nightcrawler against the three memory banks
+    struct Wave { Ptr<Ptr<GuardianCrystal>> items; uint32_t count, destroyed; };
+    uint32_t wave;                                                                  // 20: banks destroyed
+    uint32_t hint_timer, taunt_timer;                                               // 24
+    Ptr<GuardianCrystal> guardians[13];                                             // 2c
+    Wave waves[3];                                                                  // 60: parts of `guardians`
+    Ptr<MemoryBank> banks[3];                                                       // 84
+    Ptr<SpawnManager> demon;                                                        // 90
+    Ptr<MemoryBank> bank;                                                           // whose shield was destroyed last
+    uint32_t cleared, using_button;                                                 // 98: all banks are destroyed
+    bool on(int32_t in, const Notice&);
+    void create_banks(), create_guardians(), remove_banks(), remove_guardians(), hide_guardians(), wake_guardians(), reset_banks();
+    void guardian_destroyed(GuardianCrystal*), bank_destroyed(MemoryBank*);
+private:
+    bool always(const Notice&), playing(const Notice&);
+    void start_taunts();
+};
+static_assert(offsetof(MMoldNCB, guardians) == 0x2c && offsetof(MMoldNCB, banks) == 0x84 && sizeof(MMoldNCB) == 0xa0);
+
+struct MMoldWOB : Mission {                        // Wolverine against Sabretooth, down the Sentinel
+    struct Fight {
+        uint32_t wolverine_in, sabretooth_in, wolverine_out, sabretooth_out;        // told by the triggers of the level
+        uint32_t wall_collapsed, debris_falls, hurt_listened;
+        uint32_t sabretooth;                                                        // name
+        uint32_t weakened, said_jump, said_look, said_trash;                        // as his health goes down
+    };
+    static_assert(sizeof(Fight) == 0x30);
+    bool on(int32_t in, const Notice&);
+private:
+    bool fighting(const Notice&), called(const Notice&);
+    void sabretooth_hurt(Fighter*);
+};
+static_assert(sizeof(MMoldWOB) == 0x20);
 
 struct MMoldWOA : Mission {
     struct Progress { uint32_t dead_waves, cleared_04, cleared_08; };

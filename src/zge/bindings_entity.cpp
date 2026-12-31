@@ -35,6 +35,7 @@ Quaternion* quaternion_of_angles(Quaternion* to, const Angles* a) { *to = quater
 
 constexpr port::Binding kMath[] = {
     function<&normalize>(0x405020, "zge::normalize"),
+    function<&rotate_x>(0x40f870, "zge::rotate_x"),
     function<&rotate_y>(0x40f8f0, "zge::rotate_y"),
     function<&rotate_z>(0x40f980, "zge::rotate_z"),
     function<pick<void(Vector*, const Vector*)>(&absolute)>(0x40fa00, "zge::absolute"),
