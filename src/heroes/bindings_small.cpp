@@ -51,6 +51,10 @@ template <int32_t Part, uint32_t Slot, class... Arguments> uint32_t part_slot(ui
     port::call_at_depth(0);
     return port::virtual_call<uint32_t>(object + Part, Slot, a...);
 }
+template <int32_t Part, uint32_t Slot, class... Arguments> zge::x87 part_number(uint8_t* object, Arguments... a) { // the same with a number as result
+    port::call_at_depth(0);
+    return port::virtual_call<zge::x87>(object + Part, Slot, a...);
+}
 // Fields.
 template <uint32_t Offset, uint32_t Value, class... Arguments> void set_to(uint8_t* object, Arguments...) { guest::ref<uint32_t>(guest::to_guest(object) + Offset) = Value; }
 template <uint32_t Offset> void store(uint8_t* object, uint32_t v) { guest::ref<uint32_t>(guest::to_guest(object) + Offset) = v; }
@@ -107,7 +111,7 @@ constexpr port::Binding kSmall[] = {
     method<&set_to<0xd0, 0x1u>>(0x53a210, "world::xmenProjectileWeaponAIComponent::slot_6@53a210"),
     method<&of_whole<0xfffffff4u, 0x4cef70, uint32_t>>(0x550110, "world::xmenFireRaptor::slot_3@550110"),
     method<&virtual_slot<34, uint32_t>>(0x589a00, "heroes::xmenCmdNc::slot_35@589a00"),
-    method<&part_slot<40, 2, uint32_t>>(0x5cfe20, "heroes::xmenCharacter::slot_55@5cfe20"),
+    method<&part_number<40, 2, uint32_t>>(0x5cfe20, "heroes::xmenCharacter::slot_55@5cfe20"),
     method<&set_to<0x8, 0x0u, uint32_t>>(0x5d5950, "heroes::xmenNcTargetIndicatorManager::slot_1@5d5950"),
     method<&virtual_slot<2>>(0x5d5df0, "heroes::xmenAITargetList::slot_15@5d5df0"),
     method<&of_whole<0u, 0x5cc580, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t>>(0x5d87a0, "heroes::xmenNightcrawler::slot_26@5d87a0"),
