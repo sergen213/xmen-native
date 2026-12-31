@@ -87,6 +87,8 @@ struct Contacts final : JPH::ContactListener {
 JPH::EMotionType motion_type(Motion m) {
     return m == Motion::Fixed ? JPH::EMotionType::Static : m == Motion::Moved ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic;
 }
+} // namespace
+
 uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
     uint32_t part = kNoPart;
     for (const JPH::Shape* s = &whole;;) switch (s->GetSubType()) {
@@ -108,6 +110,7 @@ uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
     default: return part;
     }
 }
+namespace {
 JPH::RMat44 middle_of(const ShapeRef& shape, Place at) {
     return JPH::RMat44::sRotationTranslation(to_jolt(at.turn), to_jolt(at.position)).PreTranslated(shape->jolt->GetCenterOfMass());
 }

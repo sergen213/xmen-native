@@ -37,6 +37,12 @@ ShapeRef placed(ShapeRef, Place);
 ShapeRef together(std::span<const ShapeRef>);              // the place in this list, missing shapes counted, comes back in hits
 ShapeRef grown(ShapeRef, float by);                       // spheres, capsules and boxes, also placed ones; others stay as they are
 
+// ---- one shape alone (src/bodies) -----------------------------------------------------------------------------------------------------------
+struct ShapeHit { float fraction = 1; Vec3 normal; uint32_t part = 0xffffffff; }; // part as in Hit
+// The first surface that the way meets, in the shape's own space. A way that begins inside a closed shape does not hit it, as in the original;
+// triangles are hit from both sides.
+std::optional<ShapeHit> cast_ray(const ShapeRef&, Vec3 from, Vec3 to);
+
 enum class Motion : uint8_t { Fixed, Moved, Free };        // Moved: goes where the game puts it and pushes others; Free: falls
 using BodyId = uint32_t;
 constexpr BodyId kNoBody = 0xffffffff;
