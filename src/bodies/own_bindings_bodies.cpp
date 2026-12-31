@@ -1,4 +1,5 @@
-// Slice 3 (docs/physics.md): bodies, motions and the world. Until Havok stops stepping, they are only compared beside its own.
+// Slice 3 (docs/physics.md): bodies, motions and the world. Until Havok stops stepping, they are only compared beside its own, when
+// XMN_BODY_COMPARE names a file.
 #include "bodies/body_compare.h"
 #include "core/log.h"
 #include <cstdlib>
@@ -6,7 +7,7 @@
 namespace xmn::bodies {
 namespace {
 const char* report_path() {
-    static const char* const path = std::getenv("XMN_BODIES_COMPARE");
+    static const char* const path = std::getenv("XMN_BODY_COMPARE");
     return path && *path ? path : nullptr;
 }
 } // namespace
