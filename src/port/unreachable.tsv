@@ -120,3 +120,51 @@
 005e6c90	constructor of what 0x5e7080 reads, its only caller
 005e7980	reader of the director element XMenDamageFilterRemove; no file of the game has one (5937 files and archive entries; names of compiled XML by their number; control XMenDamageFilterAdd found 18 times)
 005e7470	constructor of what 0x5e7980 reads, its only caller
+0048c8c0	the features of the base class IXBoxMaterial: only Grass and Mirror, which no file picks, have no own ones; the base table is in an object only while it ends
+0048e470	material kind Overlay (the kinds derived from it have their own functions here): no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+0048e480	material kind Overlay (the kinds derived from it have their own functions here): no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+0048e490	material kind Overlay (the kinds derived from it have their own functions here): no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+0048e530	material kind Overlay (the kinds derived from it have their own functions here): no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004b47f0	writer of the vertex shader of pass 4, slot 12 of every kind: no code builds a key with pass 4 (bits 15 to 18 of the vertices)
+004b49c0	material kind StencilMask: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004b49d0	material kind StencilMask: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004b4ad0	material kind StencilMask: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004b55c0	material kind StencilMask: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004bb070	writer of the vertex shader of pass 4, slot 12 of every kind: no code builds a key with pass 4 (bits 15 to 18 of the vertices)
+004bb360	material kind ParticleMeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c2110	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c2140	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c2150	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c2160	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c2180	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c2620	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c26f0	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c2750	material kind NormalMap (type 1 or 35 with a picture of normals and not bright): no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c2920	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c2bf0	material kinds of the NormalMap family: records of them only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table (12120 MTLS records of all files checked; only choose_kind gives a material its kind)
+004c2c90	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c2cb0	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c2cf0	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c2da0	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c3910	NormalMapSpecular, drawn only as parts 1 and 2 of the NormalMap kinds: their records only in developer level Design2.Casey1-3, Design.Randy1-2 and Test.Rich, not in the level table
+004c42c0	material kind MaterialAlpha (its choice of the pixel shader): no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c43a0	material kind Grass: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c43b0	material kind Grass: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c4600	material kind Grass: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c4640	material kind Grass: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c47d0	material kind Grass: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c5b60	material kind Mirror: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c5b70	material kind Mirror: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c5c50	material kind Mirror: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c62a0	material kind Mirror: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c6650	material kind Mirror: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c69e0	material kind MeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c69f0	material kind MeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c6ad0	material kind MeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c7630	material kind MeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c8550	material kind ParticleMeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c8560	material kind ParticleMeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c86b0	material kind ParticleMeshDistortion: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c91d0	material kind Water: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c91e0	material kind Water: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004c9220	material kind Water: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
