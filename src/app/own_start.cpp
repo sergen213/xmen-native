@@ -12,6 +12,8 @@ namespace xmn::app {
 namespace {
 using guest::addr;
 constexpr addr kStartTexts = 0x6239c0, kWinMain = 0x623ef0;
+// The bounds of the program's own list of atexit: -1 says that msvcr71 keeps it. Only the original's atexit reads them (XMN_PORT=original).
+constexpr addr kExitListEnd = 0x4bdf108, kExitListBegin = 0x4bdf10c;
 // The constructors stand at these addresses; the original's table runs from kFirst to their end and then those in front of it.
 constexpr addr kLowest = 0x776fe0, kFirst = 0x77afe0, kEnd = 0x796a40;
 // Six of them are Havok's and register its classes; they go with Havok.
@@ -20,6 +22,7 @@ constexpr addr kOfHavok[] = {0x795f30, 0x796290, 0x7962f0, 0x7963a0, 0x796440, 0
 std::vector<addr> g_constructors;
 
 void run_program() {
+    guest::ref<uint32_t>(kExitListEnd) = guest::ref<uint32_t>(kExitListBegin) = ~0u;
     guest::call(kStartTexts);
     for (const addr construct : g_constructors) guest::call(construct);
     zge::exit_program(int32_t(guest::call(kWinMain, {0, 0, 0, 0})));
