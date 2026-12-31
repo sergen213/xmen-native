@@ -108,6 +108,8 @@ struct ScoreMeter {                                         // fills with points
     void end();
     void set_needed(const uint32_t*);
     void add(uint32_t points);
+    // For a move with a name ("Gasher", "Skewer"): without factor and level. Only the points are read.
+    void add_for_move(const char* move, uint32_t points, uint32_t, uint32_t, uint32_t time, uint32_t);
     void raise_factor();
     void lower_factor();
     void update(float seconds);

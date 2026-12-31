@@ -252,6 +252,11 @@ AttachedSource* AttachedSource::destroy(AttachedSource* s, uint32_t with_memory)
     if (with_memory & 1) release_sound(s);
     return s;
 }
+void AttachedSource::owner_goes(AttachedSource* s, Entity*) {
+    detach(s);
+    leave_if_listed(s->link);                             // the original does both a second time
+    VoiceSlot::stop(&s->slot);
+}
 static uint8_t follow(AttachedSource* s) {
     const Vec* const place = port::virtual_call<const Vec*>(s->entity.get(), 13);
     return VoiceSlot::move(&s->slot, place, nullptr, &s->sound);

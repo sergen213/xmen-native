@@ -413,6 +413,7 @@ void ScoreMeter::add(uint32_t more) {
     points = 0;
     if (level < kLastLevel) ++level;
 }
+void ScoreMeter::add_for_move(const char*, uint32_t more, uint32_t, uint32_t, uint32_t, uint32_t) { points += more; }
 void ScoreMeter::raise_factor() {
     if (factor < kLargestFactor) ++factor;
     time = time_of_factor;

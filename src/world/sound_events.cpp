@@ -444,7 +444,7 @@ void PropSoundEvent::fire(PropSoundEvent* e, addr) {
     }
     Source* const s = e->source.get();
     if (!s) return;
-    if (e->sound.kind() != NamedSound::Unknown) old::change_source(s, &e->sound, 0);
+    if (e->sound.kind() != NamedSound::Unknown) Source::change(s, &e->sound, 0);
     if (!(e->flags & Switches)) return;
     if (e->flags & On) Source::start(s, nullptr, nullptr, 0, 1);
     else Source::stop(s);

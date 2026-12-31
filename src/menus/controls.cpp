@@ -6,6 +6,52 @@
 
 namespace xmn::menus {
 // ---- keys for scripts ----------------------------------------------------------------------------------------------------------
+// The pages for the keys of the PC version, by number (0: none of them). Where a mouse or a key leads from each line of them:
+namespace {
+void show_page(uint32_t page, int32_t line) {
+    original::page_of_mouse().line = line;
+    input::original::mode_of_main_program() = page;
+}
+}
+int32_t lines_of_mouse_page() {
+    switch (input::original::mode_of_main_program()) {
+    case 1: case 2: return 4;
+    case 3: case 5: return 3;
+    case 4: return 1;
+    case 6: return 2;
+    default: return 0;
+    }
+}
+void accept_on_mouse_page() {
+    auto& page = original::page_of_mouse();
+    uint32_t& shown = input::original::mode_of_main_program();
+    switch (shown) {
+    case 1:
+        if (page.line == 2) shown = 7;
+        else if (page.line == 4) shown = 8;
+        else if (page.line == 3) show_page(2, page.came_from ? page.came_from : 1);
+        break;
+    case 2: {
+        const int32_t line = page.line;
+        if (line < 1 || line > 4) break;
+        page.came_from = line;
+        show_page(uint32_t(line) + 2, line == 2 ? 2 : 1);
+        break;
+    }
+    case 3: show_page(2, 1); break;
+    case 5: show_page(2, 3); break;
+    case 6: show_page(2, 4); break;
+    }
+}
+void back_on_mouse_page() {
+    uint32_t& shown = input::original::mode_of_main_program();
+    switch (shown) {
+    case 2: show_page(1, 3); break;
+    case 3: case 4: case 5: case 6: show_page(2, int32_t(shown) - 2); break;
+    case 7: case 8: shown = 1; break;
+    }
+}
+
 namespace {
 constexpr uint32_t kUnknownKey40000 = 0x40000, kUnknownKey80000 = 0x80000;
 // The page for keys of the PC version has a mouse: its wheel stands for several steps up or down, and `line` follows the selected line.
@@ -16,7 +62,7 @@ void step(ScriptProperty& script, int32_t direction) {
         return;
     }
     auto& page = original::page_of_mouse();
-    const int32_t lines = original::lines_of_page();
+    const int32_t lines = lines_of_mouse_page();
     const auto move_line = [&] {
         if (direction < 0) page.line = page.line > 1 ? page.line - 1 : lines;
         else page.line = page.line < lines ? page.line + 1 : 1;
@@ -58,11 +104,11 @@ void KeySniffer::draw(const zge::Vector* at) {
         stick(left_axis, on_left_move, pad.axis(0), pad.axis(1));
         stick(right_axis, on_right_move, pad.axis(2), pad.axis(3));
         if (keys.pressed(app.accept_keys)) {
-            if (page_is_open()) original::page_accepts();
+            if (page_is_open()) accept_on_mouse_page();
             on_accept.run_now();
         }
         if (keys.pressed(app.cancel_keys)) {
-            if (page_is_open()) original::page_goes_back();
+            if (page_is_open()) back_on_mouse_page();
             on_cancel.run_now();
         }
         const auto run_for = [&](uint32_t key, ScriptProperty& script) { if (keys.pressed(key)) script.run_now(); };

@@ -62,6 +62,7 @@ struct AttachedSource {                                    // a sound that an en
     static void destruct(AttachedSource*);
     static AttachedSource* destroy(AttachedSource*, uint32_t with_memory);
     static void attach(AttachedSource*, Entity*);
+    static void owner_goes(AttachedSource*, Entity*);      // the entity takes its components away
 };
 static_assert(sizeof(AttachedSource) == 0x20);
 void create_attached_sources();
