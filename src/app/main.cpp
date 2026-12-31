@@ -265,6 +265,7 @@ int main(int argc, char** argv) {
     havok::report();
     bodies::report();
     bodies::report_bodies();
+    bodies::report_ragdolls();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();

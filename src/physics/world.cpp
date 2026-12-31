@@ -356,7 +356,7 @@ BodyId World::add(const BodySettings& s) {
     b.mUserData = s.owner;
     const JPH::BodyID id = impl_->bodies().CreateAndAddBody(b, s.motion == Motion::Fixed ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
     const BodyId body = id.GetIndexAndSequenceNumber();
-    if (body != kNoBody) impl_->contacts.touches.order[body] = ++impl_->contacts.touches.last_order;
+    if (body != kNoBody) impl_->contacts.touches.order[body] = s.order ? s.order : ++impl_->contacts.touches.last_order;
     if (body != kNoBody && s.ghost) impl_->contacts.ghosts.insert(body);
     if (body != kNoBody && s.skin > 0) impl_->skin_of[body] = s.skin, ++impl_->skins[s.skin];
     return body;

@@ -2,11 +2,14 @@
 // original's fields at the original's places; the lists of areas and the boxes are those of src/havok, on the same objects. The questions of the
 // game are answered by src/havok/bindings.cpp out of our world.
 #include "bodies/own.h"
+#include "bodies/joint.h"
+#include "bodies/ragdoll_objects.h"
 #include "bodies/shape.h"
 #include "core/log.h"
 #include "havok/bindings.h"
 #include "havok/objects.h"
 #include "havok/phantoms.h"
+#include "havok/ragdoll.h"
 #include "havok/shapes.h"
 #include "port/port.h"
 #include <algorithm>
@@ -484,6 +487,36 @@ void mesh(guest::Call& c) { c.r.eax = to_guest(make_mesh(c.r.ecx, number(c.args[
 void mesh_part(guest::Call& c) { add_part(shape_at(c.r.ecx), ptr<MeshPart>(c.args[0])); }
 void tree(guest::Call& c) { c.r.eax = to_guest(make_tree(c.r.ecx, shape_at(c.args[0]), c.args[1])); }
 
+// ---- joints and ragdolls (slice 4) ----------------------------------------------------------------------------------------------------------
+void ragdoll_data(guest::Call& c) { start_ragdoll_data(c.r.ecx); c.r.eax = c.r.ecx; }
+void limited_data(guest::Call& c) { start_limited_hinge(c.r.ecx); c.r.eax = c.r.ecx; }
+void hinge_data(guest::Call& c) { start_hinge(c.r.ecx); c.r.eax = c.r.ecx; }
+void place_hinge_data(guest::Call& c) {                    // (place in each body, axis in each)
+    place_hinge(ptr<HingeData>(c.r.ecx), vector(c.args[0]), vector(c.args[1]), vector(c.args[2]), vector(c.args[3]));
+}
+void new_joint(guest::Call& c) {                           // (body, body, data, priority)
+    make_joint(c.r.ecx, ptr<Body>(c.args[0]), ptr<Body>(c.args[1]), ptr<JointData>(c.args[2]), uint8_t(c.args[3]));
+    c.r.eax = c.r.ecx;
+}
+void add_joint(guest::Call& c) { world_of(c.r.ecx).add_joint(ptr<Joint>(c.args[0])); c.r.eax = c.args[0]; }
+void remove_joint(guest::Call& c) {                        // (result, joint)
+    ref<uint8_t>(c.args[0]) = world_of(c.r.ecx).remove_joint(ptr<Joint>(c.args[1]));
+    c.r.eax = c.args[0];
+}
+void new_ragdoll(guest::Call& c) {                         // (bodies, joints, skeleton)
+    make_ragdoll(c.r.ecx, ref<Array>(c.args[0]), ref<Array>(c.args[1]), c.args[2]);
+    c.r.eax = c.r.ecx;
+}
+void ragdoll_in(guest::Call& c) {                          // (world, refilter)
+    c.r.eax = put_ragdoll(ptr<RagdollInstance>(c.r.ecx), world_of(c.args[0]), uint8_t(c.args[1]) != 0);
+}
+void ragdoll_out(guest::Call& c) { c.r.eax = take_ragdoll(ptr<RagdollInstance>(c.r.ecx)); }
+// The frame of a body moves within it (havok/ragdoll.cpp): in a world, Jolt gets the body anew.
+void frame_moved(addr body, const zge::rotations::BonePlace& pivot) {
+    Body* const b = ptr<Body>(body);
+    if (move_frame(b, pivot) && b->world) world_of(b->world).set_shape(b, b->shape);
+}
+
 // ---- what is not written: it stops the program with its name ------------------------------------------------------------------------------
 void unwritten(guest::Call& c) {
     log::error(log::Cat::App, "own physics: {} is not written yet, called from {:x}", c.name, c.args[-1]);
@@ -496,16 +529,6 @@ constexpr port::Binding method(addr at, const char* name, guest::Handler run, ui
 constexpr port::Binding function(addr at, const char* name, guest::Handler run, uint8_t arguments) {
     return {"xmen", at, name, run, port::Convention::Cdecl, port::Result::Dword, arguments, port::At::Eax, false};
 }
-constexpr port::Binding kSlice4[] = {
-    // Slice 4, joints and ragdolls (branch port/own-ragdolls).
-    method(0x6cde30, "slice 4: 0x6cde30", &unwritten, 0),
-    method(0x6fc990, "slice 4: hkConstraintInstance 0x6fc990", &unwritten, 0),
-    method(0x6fd370, "slice 4: 0x6fd370", &unwritten, 0),
-    method(0x717ac0, "slice 4: delete ragdoll 0x717ac0", &unwritten, 0),
-    method(0x718890, "slice 4: ragdoll into the world 0x718890", &unwritten, 0),
-    method(0x718920, "slice 4: ragdoll out of the world 0x718920", &unwritten, 0),
-    method(0x7189a0, "slice 4: make ragdoll 0x7189a0", &unwritten, 0),
-};
 constexpr port::Binding kTable[] = {
     method(0x6f6df0, "own::make_world", &make_world, 2),
     function(0x6d8df0, "own::register_agents", &register_agents, 1),
@@ -558,6 +581,17 @@ constexpr port::Binding kTable[] = {
     method(0x6dc580, "own::make_mesh", &mesh, 2),
     method(0x6dc4c0, "own::add_part", &mesh_part, 1),
     method(0x6dc710, "own::make_tree", &tree, 2),
+    // Joints and ragdolls (slice 4).
+    method(0x6cde30, "own::ragdoll_joint_data", &ragdoll_data, 0),
+    method(0x6fc990, "own::limited_hinge_data", &limited_data, 0),
+    method(0x6fe270, "own::hinge_data", &hinge_data, 0),
+    method(0x6fe2c0, "own::place_hinge", &place_hinge_data, 4),
+    method(0x6fd370, "own::make_joint", &new_joint, 4),
+    method(0x6f6390, "own::add_joint", &add_joint, 1),
+    method(0x6f63f0, "own::remove_joint", &remove_joint, 2),
+    method(0x7189a0, "own::make_ragdoll", &new_ragdoll, 3),
+    method(0x718890, "own::put_ragdoll", &ragdoll_in, 2),
+    method(0x718920, "own::take_ragdoll", &ragdoll_out, 0),
     // Never run in a mission.
     method(0x6f65e0, "hkWorld 0x6f65e0", &unwritten, 2),
     method(0x6f8760, "hkWorld 0x6f8760", &unwritten, 1),
@@ -586,9 +620,9 @@ void install_own() {
     use_world_hooks(&own::kHooks);
     havok::use_source({&own::question_world, &own::question_shape, &own::question_collidable, &own::question_order, &own::question_ball_capsule});
     havok::use_agents(&own::make_agent);
+    havok::use_frame_mover(&own::frame_moved);
     guest::ref<guest::addr>(body_table() + 2 * 4) = 0x6faae0; // setShape, which the game calls through the table
     port::install(own::kTable, port::Mode::Native);
-    port::install(own::kSlice4, port::Mode::Native);
     log::info(log::Cat::App, "the physics are ours: nothing of Havok is made or stepped");
 }
 } // namespace xmn::bodies

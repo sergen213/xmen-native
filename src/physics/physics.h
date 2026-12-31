@@ -60,6 +60,7 @@ struct BodySettings {
     bool ghost = false;                                    // rays and shapes hit it, other bodies pass through
     bool area = false;                                     // notices what is inside, but stops nothing
     uint64_t owner = 0;                                    // for the game
+    uint64_t order = 0;                                    // place among the bodies for the order of touches; 0: of adding. Give it to all or none
 };
 
 // Two bodies held together at one point. Each end is seen from its body: the point, an axis, and a side at right angles to the axis.
