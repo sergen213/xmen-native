@@ -15,7 +15,12 @@
 405d20	the frame call that runs queued file work: only queue_file_work adds it, and it queues only for a call of a file function with a 'done'; no function of ours passes one (files.h callers all read)
 401a00	puts an animation over another one: only the update of entities called it, if AIEntity::blended_animation (+0x764) is not 0; every write of that field in the program stores 0
 419170	mixes the overlays of an animation: only 0x401a00 takes one from the overlay pool (the other users of the pool create, empty and destroy it)
-41a8a0	called only for AIEntity::stepped_object (+0x760), which is written by the constructor alone, with 0 (all accesses of +0x760 read)
+00431e20	the loader of models from files ending in ZAL (table of loaders at 0x85ce08): load_model, the only caller of find_loader (0x4329fa, 0x432b10), passes the file of a library entry; all 275 FILE entries of Scene.txt and ExtraScn.txt end in ZIT, none in ZAL
+00458720	called only by 0x431e20 (0x431e3d)
+00431f40	loader of animations from files ending in NAD or IFF (table at 0x85ce20): only find_loader reads the tables of loaders (0x431cc9), and both of its calls (0x4329fa, 0x432b10) ask for the loaders of models
+00431fb0	as 0x431f40, its entry for files ending in ZAL
+00431eb0	called only by 0x431f40 and 0x431fb0 (0x431f71, 0x432152)
+00431e60	visitor that only 0x431eb0 passes
 414f50	reader of the chunk ANI1; no file of the game has one (all files and archive entries scanned)
 415290	reader of the chunk ADAT, a part of ANI1; no file of the game has one (all files and archive entries scanned)
 4162a0	reader of the chunk AGCA; no file of the game has one (all files and archive entries scanned)

@@ -187,6 +187,8 @@ Playing* new_playing(Pose*);                            // empty, in front of th
 void release_work_animation(Animation*);                  // gives the tracks of the one being read back to their pools
 int start_animations();                                 // always 1
 void end_loading();                                     // the pools of the loader go
-struct BonePairs { uint32_t name, count; Ptr<uint32_t[2]> pairs; uint32_t bytes; };
-BonePairs* create_bone_pairs(uint32_t name, const Ptr<const char>* names); // two by two until 0
+struct BonePairs { Ptr<SceneObject> model; uint32_t count; Ptr<uint32_t[2]> pairs; uint32_t bytes; }; // left and right bones, by name
+BonePairs* create_bone_pairs(SceneObject* model, const Ptr<const char>* names); // two by two until 0
+// The pose as in a mirror: the two bones of a pair take each other's turn and place, turned over in x. A bone may be its own pair.
+void mirror_pose(const BonePairs*);
 } // namespace xmn::zge

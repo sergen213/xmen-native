@@ -1,6 +1,7 @@
 // Nightcrawler on walls, edges and poles: running along a wall, hanging, sitting in corners, swinging and climbing.
 #include "heroes/hero_parts.h"
 #include "world/movement.h"
+#include "zge/animation.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
 
@@ -35,8 +36,7 @@ void stop(Mover* m) {
 // ---- parts -----------------------------------------------------------------------------------------------------------------------------
 // The animation goes to one side of the wall; for the other side something mirrors it.
 void mirror_along_wall(uint32_t, uint32_t, uint32_t, uint32_t, addr bone_pairs) {
-    constexpr addr kMirrorPoseOfPairs = 0x41a8a0;
-    port::Original<void(addr)>{"xmen", kMirrorPoseOfPairs, port::Convention::Cdecl}(bone_pairs);
+    zge::mirror_pose(guest::ptr<const zge::BonePairs>(bone_pairs));
 }
 void NightcrawlerCommands::play_along_wall(uint32_t number, uint32_t mode) {
     const Mover* const m = hero->mover.get();

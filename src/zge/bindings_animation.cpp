@@ -52,6 +52,7 @@ constexpr port::Binding kAnimation[] = {
     function<&set_scale>(0x41a550, "zge::BonePose.set_scale"),
     function<pick<void(Animation*)>(&destroy)>(0x41a580, "zge::Animation.destroy"),
     function<&create_bone_pairs>(0x41a7e0, "zge::create_bone_pairs"),
+    function<&mirror_pose>(0x41a8a0, "zge::mirror_pose"),
     function<&toggle_event_handler>(0x41ae10, "zge::toggle_event_handler"),
     function<&event_number>(0x41ae30, "zge::event_number"),
     function<&mark_changed>(0x41ae60, "zge::mark_changed"),

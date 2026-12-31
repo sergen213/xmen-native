@@ -95,6 +95,8 @@ void box_around(Box* to, const Matrix*, const Box*);    // axis-parallel box aro
 void random_vector(Vector* to);                         // each number between -1 and 1
 Quaternion quaternion_of(const Matrix&);
 Quaternion quaternion_of(const Angles&);
+// Turns around x, then y, then z that give the rows of the matrix. Where the first row points along z, the turn around z is 0.
+Angles angles_of(const Matrix&);
 Quaternion quaternion_around(const Vector& axis, int16_t angle);
 Quaternion multiply(const Quaternion& a, const Quaternion& b);
 void rotate(Vector* to, const Quaternion&, const Vector& from); // from may be `to`

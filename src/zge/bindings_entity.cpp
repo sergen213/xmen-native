@@ -32,8 +32,10 @@ using port::registers;
 // The original returns the place of the result, and some callers use it.
 Quaternion* quaternion_of_matrix(Quaternion* to, const Matrix* m) { *to = quaternion_of(*m); return to; }
 Quaternion* quaternion_of_angles(Quaternion* to, const Angles* a) { *to = quaternion_of(*a); return to; }
+Angles* angles_of_matrix(const Matrix* m, Angles* to) { *to = angles_of(*m); return to; }
 
 constexpr port::Binding kMath[] = {
+    registers<&angles_of_matrix, At::Eax, At::Ecx, At::Stack>(0x4340e0, "zge::angles_of_matrix"),
     function<&normalize>(0x405020, "zge::normalize"),
     function<&rotate_x>(0x40f870, "zge::rotate_x"),
     function<&rotate_y>(0x40f8f0, "zge::rotate_y"),
