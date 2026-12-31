@@ -79,6 +79,8 @@ Each is a line `auto ...` in a script. It needs `--lockstep`. All commands of sc
 | `leap M`, `hunt M` | Nightcrawler: teleports to enemies up to M metres away; hops after those up to M metres away |
 | `yaw N`, `pitch N` | Nightcrawler `teleport`: where to look beside the place, in hundredths of a radian; `survey` and every teleport log them |
 | `air N` | Nightcrawler `teleport`: N steps of run-up towards the place, a jump, and the teleport in the air |
+| `retreat P` | Nightcrawler: below P percent of health he teleports away from all enemies, heals until well and goes on with the order; `heal` with it gets away again when somebody comes. With it he also jumps down from a perch only onto floor |
+| `unbroken` | `use`: when a blow broke the work off he begins anew, and with `until` also while the condition does not hold; with `fighting` he first beats whoever stands close |
 | `fuse N` | Nightcrawler `lure`, `blast`: he leaves a drone that has stood still for N steps (25) |
 | `guard P` | Wolverine: blocks below P percent of health (70) |
 | `fighting` | deals with enemies on the way |

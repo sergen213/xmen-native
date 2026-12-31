@@ -27,7 +27,7 @@ test::Data level(int gap) {
 } // namespace
 
 TEST(Autopilot, MistakesInOrdersAreFoundBeforeTheGameStarts) {
-    for (const char* good : {"goto 1 -2.5 3 within 2 steps 90", "goto Door fighting until won", "goto objective", "fight with X.Y until complete Goal", "jump 1 2 3 run 4", "wait until step 2", "invincible"})
+    for (const char* good : {"goto 1 -2.5 3 within 2 steps 90", "goto Door fighting until won", "goto objective", "fight with X.Y until complete Goal", "jump 1 2 3 run 4", "wait until step 2", "invincible", "destroy Crystal hunt 200 retreat 40", "heal retreat 40", "use Button unbroken fighting until won"})
         EXPECT_EQ(problem(good), "") << good;
     for (const char* bad : {"goto", "jump 1 2", "use", "sing", "wait", "play", "fight with Q", "goto 1 2 3 steps 0", "goto 1 2 3 banana 4", "wait until state asleep", "wait until step x", "fight until"})
         EXPECT_NE(problem(bad), "") << bad;
@@ -41,6 +41,10 @@ TEST(PathGrid, TheWayLeadsThroughTheGap) {
     EXPECT_NEAR(way.back().x, 9.5f, 0.6f);
     EXPECT_NEAR(way.back().z, 0.5f, 0.6f);
     EXPECT_TRUE(std::ranges::any_of(way, [](game::Vec v) { return v.z > 5; }));
+    EXPECT_TRUE(grid.floor({9.5f, 1, 0.5f}));
+    EXPECT_FALSE(grid.floor({5.5f, 1, 0.5f}));    // in the wall
+    EXPECT_FALSE(grid.floor({10.5f, 1, 0.5f}));   // beside the grid
+    EXPECT_FALSE(grid.floor({9.5f, 9, 0.5f}));    // above it
 }
 TEST(PathGrid, NoWayAndDamagedFiles) {
     const auto file = level(-1);

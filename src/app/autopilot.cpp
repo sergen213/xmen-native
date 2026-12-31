@@ -125,6 +125,7 @@ bool parse(const std::vector<std::string>& w, Order& o, std::string& error) {
     while (more()) {
         const std::string& option = w[i++];
         if (option == "fighting") { o.fight = true; continue; }
+        if (option == "unbroken") { o.unbroken = true; continue; }
         if (!more()) return bad(option + " needs a value");
         const std::string& value = w[i++];
         bool ok = true;
@@ -291,16 +292,28 @@ void Pilot::use(const std::string& target) {
     if (!t) throw Stop{"there is no " + target};
     const Vec at = t->position;
     const float health = t->health;
-    plan = "using " + target;
-    for (;;) {
-        if (playing() && approach(at, order.within)) break;
-        step();
+    for (bool broken = true; broken;) {
+        plan = "using " + target;
+        for (;;) {
+            const Thing* e = order.unbroken && order.fight && playing() ? nearest_enemy(4) : nullptr;
+            if (e) attack(*e);
+            else if (playing() && approach(at, order.within)) break;
+            step();
+        }
+        // Turned to it and pressed once: a second press would break the action off.
+        for (int i = 0; i < 6; ++i) { walk(at - w.player.position, 0.35f); step(); }
+        for (int i = 0; i < 20; ++i) step();
+        for (int i = 0; i < 3; ++i) { press(X); step(); }
+        // A blow breaks it off too; with "unbroken" he then begins anew, and also while a condition given with it does not hold.
+        broken = false;
+        for (int i = 0; i < 90 && !broken && playing() && !finished(); ++i) {
+            const float before = w.player.health;
+            step();
+            broken = order.unbroken && w.player.health < before - 1;
+        }
+        if (broken) log("a blow broke off the work at " + target);
+        else broken = order.unbroken && !order.until.empty() && playing() && !finished();
     }
-    // Turned to it and pressed once: a second press would break the action off.
-    for (int i = 0; i < 6; ++i) { walk(at - w.player.position, 0.35f); step(); }
-    for (int i = 0; i < 20; ++i) step();
-    for (int i = 0; i < 3; ++i) { press(X); step(); }
-    for (int i = 0; i < 90 && playing() && !finished(); ++i) step();
     t = w.find(name);
     log(std::format("used {}: health {} to {}", target, health, t ? t->health : 0));
 }
