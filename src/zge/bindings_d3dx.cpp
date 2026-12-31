@@ -5,6 +5,11 @@
 #include "zge/chunk_file.h"
 #include "zge/library_math.h"
 #include "zge/picture_textures.h"
+#include "zge/shadow.h"
+#include "shader/assemble.h"
+#include <algorithm>
+#include <atomic>
+#include <cstring>
 
 namespace xmn::zge {
 namespace {
@@ -39,6 +44,39 @@ int read_dds_picture(ChunkReader*, void*) {
 }
 int32_t prepare_font(BitmapFont* f, addr device, const uint8_t* picture, uint32_t bytes, const BitmapFont::Letters* l) { return f->prepare(device, picture, bytes, l); }
 
+// ---- shaders. D3DXAssembleShader, for the original's own functions; ours call shader::assemble() (shader_store.cpp). The library answers with an
+// ID3DXBuffer, whose methods stay the program's: they read these fields, and Release deletes nothing while a user is left. Every caller is done with
+// the code before it asks again.
+struct CodeBuffer {
+    static constexpr addr kTable = 0x7e41e4;
+    addr table;
+    uint32_t users, bytes;
+    addr code;
+    uint32_t words[0x1000];
+};
+constexpr uint32_t kCodeBuffers = 8;
+struct CodeBuffers {
+    std::atomic<uint32_t> turn;                          // in guest memory as well: a repeated comparison must get the same buffer
+    uint32_t padding[3];
+    CodeBuffer buffer[kCodeBuffers];
+};
+CodeBuffers* g_code;                                     // taken at the start: inside a comparison the heap must not move
+int32_t assemble_shader(const char* text, uint32_t length, addr, addr, uint32_t, addr* code, addr* mistakes) {
+    constexpr int32_t kInvalidData = int32_t(0x88760b59);
+    if (mistakes) *mistakes = 0;
+    if (code) *code = 0;
+    std::vector<uint32_t> words;
+    if (!shader::assemble({text, strnlen(text, length)}, words) || words.size() > std::size(g_code->buffer[0].words)) return kInvalidData;
+    CodeBuffer& b = g_code->buffer[g_code->turn++ % kCodeBuffers];
+    b.table = CodeBuffer::kTable;
+    b.users = 2;                                         // the caller and we
+    b.bytes = uint32_t(words.size() * 4);
+    b.code = guest::to_guest(b.words);
+    std::ranges::copy(words, b.words);
+    if (code) *code = guest::to_guest(&b);
+    return 0;
+}
+
 // The game enters the arithmetic through jumps into a table at 0x842f10 that the library fills for the processor. The jumps (0x669..., 0x66a...,
 // 0x66b..., 0x66c...) are bound, so the table and what fills it are not needed; behind them, the versions that the table names on a processor with SSE2.
 constexpr port::Binding kLibrary[] = {
@@ -65,6 +103,7 @@ constexpr port::Binding kLibrary[] = {
     function_std<&library::invert>(0x6a4a32, "zge::library::invert"),
     function_std<&library::look_at>(0x66bcf9, "zge::library::look_at"),
     function_std<&library::orthographic>(0x66be51, "zge::library::orthographic"),
+    only_new_callers(function_std<&assemble_shader>(0x66fd5d, "zge::assemble_shader")),
     function_std<&create_texture_from_file_ex>(0x66fca1, "zge::create_texture_from_file_ex"),
     function_std<&create_texture_from_file>(0x66fd35, "zge::create_texture_from_file"),
     function<&read_dds_picture>(0x481280, "zge::read_dds_picture"),
@@ -74,5 +113,9 @@ constexpr port::Binding kLibrary[] = {
     method<&prepare_font>(0x486040, "zge::BitmapFont::prepare"),
 };
 }
-std::vector<std::span<const port::Binding>> d3dx_bindings() { return {kLibrary}; }
+std::vector<std::span<const port::Binding>> d3dx_bindings() {
+    if (!g_code) g_code = guest::ptr<CodeBuffers>(guest::alloc(sizeof(CodeBuffers)));
+    prepare_flat_shadow();
+    return {kLibrary};
+}
 } // namespace xmn::zge
