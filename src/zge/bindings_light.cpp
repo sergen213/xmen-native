@@ -247,6 +247,7 @@ constexpr port::Binding kRenderer[] = {
     registers<&draw_camera_picture, At::Eax, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack>(0x420fc0, "zge::draw_camera_picture"),
     function<&draw_single_picture>(0x421930, "zge::draw_single_picture"),
     function<&draw_everything>(0x421a30, "zge::draw_everything"),
+    function<&save_screenshot>(0x4aa970, "zge::save_screenshot"),
     function<&end_renderer>(0x422c80, "zge::end_renderer"),
     function<&clock_time>(0x422ef0, "zge::clock_time"),
     function<&set_picture>(0x422f00, "zge::set_picture"),

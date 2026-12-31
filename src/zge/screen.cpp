@@ -366,7 +366,7 @@ int draw_everything() {
     draw_frame();
     if (ref<uint32_t>(original::kKeyPageOpen)) original::show_key_page();
     if (ref<uint8_t>(original::kMenuHasPointer)) original::show_pointer_window(ref<addr>(original::kPointerWindow));
-    if (original::key_is_down(ref<addr>(original::kInputDevices), kPrintScreen)) original::save_screenshot();
+    if (original::key_is_down(ref<addr>(original::kInputDevices), kPrintScreen)) save_screenshot();
     count_down_mirrors();
     time_is_taken();
     if (ref<uint8_t>(original::kPictureNeeds) & kShows) device::show();

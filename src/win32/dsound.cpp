@@ -204,7 +204,6 @@ void keep_format(Buffer& b, const WaveFormat* w) {
 thread_local bool g_making_stream_buffers = false;
 audio::Group group_of(addr caller, const audio::Format& f) {
     if (g_making_stream_buffers || (caller >= 0x47cfb0 && caller < 0x47d220)) return f.channels > 1 ? audio::Group::Music : audio::Group::Speech; // ZSND streams (.zss)
-    if (caller >= 0x656e80 && caller < 0x658280) return audio::Group::Movie;                                        // CRI Sofdec
     return audio::Group::Effects;                                                                                   // ZSND banks (.zsd)
 }
 

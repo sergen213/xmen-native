@@ -68,6 +68,8 @@ guest::addr bound_texture(uint32_t stage);              // asks the card; counts
 guest::addr level_surface(guest::addr texture, uint32_t level); // one more user; 0 if there is none
 guest::addr face_surface(guest::addr cube, uint32_t face);      // its largest level
 Description describe_surface(guest::addr surface);      // all 0 if it cannot say
+guest::addr back_buffer();                              // one more user; 0 if there is none
+guest::addr copy_of_target(guest::addr surface, const Description&); // in memory of the machine, one user; 0 if it fails
 Description describe_level(guest::addr texture, uint32_t level);
 uint32_t level_count(guest::addr texture);
 bool lock_surface(guest::addr surface, Rows*);          // the rows lie in guest memory

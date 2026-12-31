@@ -23,12 +23,11 @@ struct StoredShader {
 };
 static_assert(offsetof(StoredShader, key) == 0x18 && sizeof(StoredShader) == 0x24);
 
-// What the assembler gives. The original's functions take it for an ID3DXBuffer, whose methods stay the program's: they read these fields, and Release
-// deletes nothing while a user is left.
+// What the assembler gives. The original's functions take it for an ID3DXBuffer and ask it for the words and release it, through the table; it lies in a
+// ring and nothing is freed.
 struct ShaderCode {
-    static constexpr addr kTable = 0x7e41e4;
     addr table;
-    uint32_t users, bytes;
+    uint32_t bytes;
     addr code;                                           // the words
     uint32_t words[0x1000];
 };
