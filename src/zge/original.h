@@ -42,9 +42,9 @@ inline constexpr addr kPoolsReady = 0x4a4c080, kPools = 0x4a4c084;
 inline constexpr addr kArrayPoolReady = 0x9b4de8, kArrayPool = 0x9b4dec;
 inline constexpr addr kClassPools = 0x4aaf2f4;             // first of all class pools
 // Fields of a pool's element that keep what the last owner left (docs/parity.md, "Words that are read before they are set"):
-// MoveToPointAction::to (pool 0x8cca30) and PatrolAction::at_before (pool 0x8cca9c).
+// MoveToPointAction::to (pool 0x8cca30), PatrolAction::at_before (pool 0x8cca9c), LightningStrip::flags (pool 0x8d0714).
 struct KeptField { addr pool; uint16_t offset, bytes; };
-inline constexpr KeptField kKeptFields[] = {{0x8cca30, 0x20, 12}, {0x8cca9c, 0x38, 4}};
+inline constexpr KeptField kKeptFields[] = {{0x8cca30, 0x20, 12}, {0x8cca9c, 0x38, 4}, {0x8d0714, 0x50, 4}};
 inline constexpr addr kStringTable = 0x7abf68;             // virtual table of String
 inline constexpr addr kRandomState = 0x4bdf178;
 inline constexpr addr kEntityTable = 0x7f9f9c, kNextEntity = 0x4aaf33c, kEntityType = 0x4ab1084;

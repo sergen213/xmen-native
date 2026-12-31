@@ -103,7 +103,15 @@ and restarts). Open:
 The blow direction of Nightcrawler's attack (`heroes::NightcrawlerCommands::attack_step`, 0x58e690) is read from the stack of the call
 before (first read at 0x58b3a1); the rewritten function hands it on (`take_blow_direction`).
 
-Read before they are set, too, but left alone, because nothing but a picture or a sound depends on them:
+Two such words are seen only in the picture. No comparison of calls finds them, because both versions read the same leftover there; since
+31 December 2026 they are defined in both versions:
+- **Angle of flames**: `zge::start_plain` (0x4445b0), `start_in_a_row`, `heroes::place_particle` (0x5ba970) and 0x5ba860 hand on a birth record without
+  its angle. In the real program it stood at 0x5265 to 0x5268, 0x4e00 or 0xbeda, by chance; now it is 0.
+- **First form of a bolt of lightning**: `heroes::LightningStrip::create` (0x5a3e60) chooses the steps by flags that it sets only afterwards. In a new
+  chunk of the pool they are 0 now.
+
+With both, missions 02 to 06, 08, 10, 13, 24, 25 and others give equal pictures, point by point (`.local` script `pictures_modes.sh`: original against
+rewritten functions, two steps for each mission).
 
 ## Seen on a real graphics card, 28 December 2026
 GeForce GTX 1080 Ti, OpenGL, Classic, 640x480, original against rewritten functions, one or two pictures of each of the missions 1 to 24 (steps 600 and 1800): 41 of 48 are equal

@@ -72,13 +72,15 @@ void plan_leftovers(Plan& plan) {
     add_before(plan, 0x444e04, "8d4424105056", "c744245800000000");
     add_before(plan, 0x5baa94, "8d4c24485157", "c784249000000000000000");
     add_before(plan, 0x5ba8b7, "8d54242c52", "c784247400000000000000");
-    // Kept fields of two class pools start at 0 in a new chunk (esi: the pool, eax: the chunk, after the list is linked).
-    // mov [edx],0 comes first; then for pool 0x8cca30 the three numbers at +0x20 of every element, for 0x8cca9c the one at +0x38.
+    // Kept fields of three class pools start at 0 in a new chunk (esi: the pool, eax: the chunk, after the list is linked).
+    // mov [edx],0 comes first; then for pool 0x8cca30 the three numbers at +0x20 of every element, for 0x8cca9c the one at +0x38,
+    // for 0x8d0714 the one at +0x50 (the first form of a bolt of lightning is chosen by flags that are set only after it).
     const std::string start = "608b58040fb74e120fb75614";   // pushad; ebx: first element, ecx: how many, edx: from one to the next
     const std::string to = "81fe30ca8c00" "751c" "c7432000000000" "c7432400000000" "c7432800000000" "01d3" "49" "75e6" "eb14";
     const std::string at = "81fe9cca8c00" "750c" "c7433800000000" "01d3" "49" "75f4";
-    const guest::addr stub = place_code("c70200000000" + start + to + at + "61e900000000");
-    const guest::addr end = stub + guest::addr((6 + start.size() / 2 + to.size() / 2 + at.size() / 2 + 6));
+    const std::string flags = "81fe14078d00" "750c" "c7435000000000" "01d3" "49" "75f4";
+    const guest::addr stub = place_code("c70200000000" + start + to + at + flags + "61e900000000");
+    const guest::addr end = stub + guest::addr((6 + start.size() / 2 + to.size() / 2 + at.size() / 2 + flags.size() / 2 + 6));
     guest::ref<uint32_t>(end - 4) = 0x4098be - end;
     plan.jump(0x4098b8, "c70200000000", stub);
 }
