@@ -76,7 +76,7 @@ inline constexpr addr kRotateSteps = 0x49b51d0;
 inline constexpr addr kIdentity = 0x85ce80;
 inline constexpr addr kAnimatedObjects = 0x9b4858;         // tree, key: address of the scene object
 inline constexpr addr kTuningTables[] = {0x7fa048, 0x7fa02c, 0x7fa010, 0x7fa064}, kTuningBaseTable = 0x7ab35c; // virtual, by TuningKind
-inline constexpr addr kTuningDescription = 0x4abfa38, kTrueText = 0x7f7bb8, kFalseText = 0x7f7bb0; // the line of a tuning value that was described last
+inline constexpr addr kTuningDescription = 0x4abfa38, kBoolDescription = 0x4abf9b8, kTrueText = 0x7f7bb8, kFalseText = 0x7f7bb0; // the line of a tuning value that was described last
 inline constexpr addr kXmlDocumentTable = 0x7f91a8, kPlaceArrayTable = 0x7f91a0;
 inline constexpr addr kPreferCompiled = 0x4aaf2e8;         // .xbf even where there is an .xml
 inline constexpr addr kBlockBaseTable = 0x7abf68, kStreamThread = 0x4ab12dc;
@@ -120,10 +120,6 @@ inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kDraw
 inline constexpr addr kPictureNeeds = 0x49c5379, kRenderLists = 0x49c5268, kPicturesCopied = 0x4ab6ba0;
 // Shadows: 0x8e02cc is the profile's anti-aliasing mode, 0x8bcc64 the colour the counted places are painted with.
 inline constexpr addr kAntiAliasing = 0x8e02cc, kEarlyRadeon = 0x4aaf4be, kShadowPaint = 0x8bcc64, kShadowBlurPoints = 0x8bcc34;
-inline long double power(long double base, long double by) { // the C library has other last digits
-    port::detail::push_x87(base);
-    return port::OriginalAt<long double(long double), port::At::St0, port::At::St0>{0x775e38}(by);
-}
 // ---- turns ----
 inline constexpr addr kTurnRoom = 0x49b51b0, kFirstTurn = 0x49b51c0, kZAxis = 0x85cd00, kYAxis = 0x85cd10;
 // ---- start of the renderer ----

@@ -163,6 +163,12 @@ TuningVariable* delete_loaded_tuning(LoadedTuning* v, uint32_t release) {
 namespace {
 constexpr uint32_t kDescriptionRoom = 256;
 char* description() { return guest::ptr<char>(original::kTuningDescription); }
+// As the original converts it: fild of the signed word, then 2^32 is added with the precision of the x87 of the moment.
+x87 as_unsigned(uint32_t bits) {
+    static const float kTwo32 = 4294967296.0f;
+    const x87 value = x87(int32_t(bits));
+    return int32_t(bits) < 0 ? value + x87(kTwo32) : value;
+}
 // The name without its groups.
 const char* short_name(const TuningVariable* v) {
     const char* const name = v->name.get();
@@ -177,7 +183,10 @@ char* describe_range(const TuningVariable* v, const double (&numbers)[4]) { // s
     return description();
 }
 template <class T> char* describe_as(const TuningVariable* v) {
-    const auto number = [](const Number& n) { return double(std::bit_cast<T>(n.bits)); };
+    const auto number = [](const Number& n) {
+        if constexpr (std::is_same_v<T, uint32_t>) return double(as_unsigned(n.bits));
+        else return double(std::bit_cast<T>(n.bits));
+    };
     return describe_range(v, {number(v->number.low), number(v->number.high), number(v->number.step), number(v->number.value)});
 }
 // Between smallest and largest, as the original compares.
@@ -194,7 +203,7 @@ uint32_t signed_steps(const TuningVariable* v, float steps) {
     return uint32_t(_mm_cvttss_si32(_mm_set_ss(float(int32_t(v->number.step.bits)) * steps)));
 }
 uint32_t unsigned_steps(const TuningVariable* v, float steps) {
-    return uint32_t(whole_towards_zero(x87(v->number.step.bits) * steps));
+    return uint32_t(whole_towards_zero(as_unsigned(v->number.step.bits) * steps));
 }
 char* value_as(const char* form, uint32_t first, uint32_t second) {
     const port::Temporary<std::array<uint32_t, 2>> words;
@@ -207,8 +216,9 @@ char* describe_unsigned(const TuningVariable* v) { return describe_as<uint32_t>(
 char* describe_signed(const TuningVariable* v) { return describe_as<int32_t>(v); }
 char* describe_bool(const TuningVariable* v) {
     const uint32_t words[2] = {guest::to_guest(short_name(v)), reinterpret_cast<const uint8_t&>(v->number)};
-    c_library::format(description(), "<Variable Name=\"%s\" Min=\"0\" Max=\"1\" Increment=\"1\" Value=\"%d\" />", words);
-    return description();
+    char* const to = guest::ptr<char>(original::kBoolDescription);
+    c_library::format(to, "<Variable Name=\"%s\" Min=\"0\" Max=\"1\" Increment=\"1\" Value=\"%d\" />", words);
+    return to;
 }
 void raise_float(TuningVariable* v, float steps) { keep_float(v, number(v->number.step) * steps + number(v->number.value)); }
 void lower_float(TuningVariable* v, float steps) { keep_float(v, number(v->number.value) - number(v->number.step) * steps); }

@@ -2,6 +2,8 @@
 #include "world/original.h"
 #include "zge/chunk_file.h"
 #include "zge/memory.h"
+#include <array>
+#include <cstring>
 
 namespace xmn::world {
 struct PathScope { Ptr<zge::ChunkReader> reader; uint8_t entered; };
@@ -31,11 +33,14 @@ void set_closed(const NodeGroup& group, uint8_t closed) {
     for (int32_t i = 0; i < group.count; ++i) group.items.get()[i]->closed = closed;
 }
 namespace {
-uint32_t read_word(zge::ChunkReader* r) {
-    uint32_t word = 0;
-    r->read(&word);
-    return word;
+// The reads of the file go through the memory of the game.
+template <class T> T read_value(zge::ChunkReader* r) {
+    const port::Temporary<T> to;
+    *to = {};
+    r->read(&*to);
+    return *to;
 }
+uint32_t read_word(zge::ChunkReader* r) { return read_value<uint32_t>(r); }
 template <class T> T* new_value() { return static_cast<T*>(zge::engine_heap().allocate(16, sizeof(T))); }
 PathNode* node_named(movement::ObjectMap& nodes, uint32_t name) {
     const int32_t i = nodes.find(name);
@@ -59,19 +64,17 @@ int read_fast_paths(zge::ChunkReader* reader, void*) {
 int read_path_node(zge::ChunkReader*, PathContext* context) {
     zge::ChunkReader* const r = context->scope->reader.get();
     const uint32_t name = read_word(r);
-    Vec place{};                                             // the fourth number is what the original's stack held
-    r->read(static_cast<void*>(&place), 12);
-    float rest[4]{};
-    r->read(static_cast<void*>(rest), sizeof rest);
+    const auto [x, y, z] = read_value<std::array<float, 3>>(r);
+    const auto rest = read_value<std::array<float, 4>>(r);
     PathNode* const node = new_value<PathNode>();
     if (node) {
         node->arriving = node->leaving = {{}, 0, NodeGroup::kForeign};
         node->closed = 0;
     }
-    node->place = place;
-    port::garbage(&node->place.w, 4);
+    node->place = {x, y, z, 0};
+    port::garbage(&node->place.w, 4);                     // the fourth number is what the original's stack held
     node->name = name;
-    std::memcpy(node->unknown_30, rest, sizeof rest);
+    std::memcpy(node->unknown_30, rest.data(), sizeof rest);
     context->objects->npnx.set(name, guest::to_guest(node));
     return 1;
 }
@@ -92,18 +95,18 @@ int read_fast_path(zge::ChunkReader*, PathContext* context) {
     path->to = to_ptr(to);
     if (from) from->leaving.add(to_ptr(path));
     if (path->to) path->to->arriving.add(to_ptr(path));
-    float numbers[6]{};                                      // keeps the last ones when the chunk is too short
+    const port::Temporary<std::array<float, 6>> read;        // keeps the last ones when the chunk is too short
+    *read = {};
     for (uint32_t i = 0; i < points; ++i) {
-        r->read(static_cast<void*>(numbers), sizeof numbers);
+        r->read(&*read);
+        const auto& numbers = *read;
         FastPathPoint& p = path->points.add();
         p = {{numbers[0], numbers[1], numbers[2], 0}, {numbers[3], numbers[4], numbers[5], 0}};
         port::garbage(&p.place.w, 4);                        // not set by the original
         port::garbage(&p.unknown_10.w, 4);
     }
     path->askers = read_word(r);
-    uint8_t byte = 0;
-    r->read(&byte);
-    path->unknown_44 = byte;
+    path->unknown_44 = read_value<uint8_t>(r);
     path->values = 0;
     path->value_bytes = 0;
     if (const uint32_t bytes = read_word(r)) {

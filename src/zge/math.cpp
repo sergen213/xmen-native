@@ -1,10 +1,12 @@
+#include <cmath>
 #include "zge/math.h"
 #include "port/port.h"
 #include "zge/original.h"
 #include "zge/random.h"
 
 namespace xmn::zge {
-x87 power_of(float base, float exponent) { return original::power(x87(base), x87(exponent)); }
+x87 power(x87 base, x87 exponent) { return std::pow(double(base), double(exponent)); }
+x87 power_of(float base, float exponent) { return power(x87(base), x87(exponent)); }
 namespace {
 const float kUnits = 10430.3779296875f;                   // of one radian
 const float kSmall = 1e-5f, kOne = 1, kMinusOne = -1, kZero = 0;

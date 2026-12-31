@@ -63,7 +63,7 @@ void send_brightness() {
     const float brighter = (product(0) - 1.0f) * kHalf, contrast = product(1), power = 1.0f / product(2);
     uint16_t curves[3][256];
     for (int32_t i = 0; i < 256; ++i) {
-        const float bent = float(int32_t(original::power(x87(i) * kPart, power) * kMost));
+        const float bent = float(int32_t(zge::power(x87(i) * kPart, power) * kMost));
         const float v = (bent - kHalf) * contrast + kHalf + brighter;
         const float in_range = v > 0 ? v < kMost ? v : kMost : 0;
         curves[0][i] = curves[1][i] = curves[2][i] = uint16_t(int32_t(in_range));

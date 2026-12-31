@@ -62,8 +62,8 @@ constexpr port::Binding kContainers[] = {
     function<pick<void(const PointerArray*, Callback<int(void*, void*)>, void*)>(&for_each)>(0x403ea0, "zge::PointerArray.for_each"),
     function<pick<void(PointerArray*, void*)>(&append)>(0x403ee0, "zge::PointerArray.append"),
     function<&allocate_ring_link>(0x404ec0, "zge::allocate_ring_link"),
-    function<&at_exit>(0x7759e6, "zge::at_exit"),
-    function<&exit_program>(0x775ae6, "zge::exit_program"),
+    port::bind_library<&at_exit>("xmen", 0x7759e6, "zge::at_exit"),        // in the place of msvcr71's
+    port::bind_library<&exit_program>("xmen", 0x775ae6, "zge::exit_program"),
     function<&allocate_cleared>(0x405be0, "zge::allocate_cleared"),
     function<pick<void*(PointerArray*, void*)>(&remove)>(0x404010, "zge::PointerArray.remove"),
     function<&remove_at>(0x404050, "zge::PointerArray.remove_at"),
