@@ -2,6 +2,9 @@
 #include "zge/director.h"
 #include "zge/paths.h"
 #include "zge/libraries.h"
+#include "zge/properties.h"
+#include "world/ai_task.h"
+#include "world/original.h"
 #include "heroes/scenes.h"
 #include "heroes/original_scenes.h"
 #include "zge/memory.h"
@@ -402,6 +405,49 @@ void SplineEvent::fire(SceneInstance*) {
 }
 namespace {
 HealthState* health_state(const SceneInstance* s, const SceneEvent* e) { return s->objects ? health_state_of(s->objects.get()[e->track->object]) : nullptr; }
+// The computer player that the track of an event moves.
+xmn::world::AIEntity* actor(const SceneInstance* s, const SceneEvent* e) {
+    if (!s->objects) return nullptr;
+    const addr entity = entity_of_model(s->objects.get()[e->track->object]);
+    return xmn::world::original::cast<xmn::world::AIEntity>(guest::ptr(entity), xmn::world::original::kAIEntityType);
+}
+void switch_behaviour(const SceneInstance* s, const SceneEvent* e, uint32_t off) {
+    constexpr uint32_t kBehaviour = 0x4e8, kOff = 0x24;
+    if (const xmn::world::AIEntity* const who = actor(s, e)) guest::ref<uint32_t>(guest::ref<uint32_t>(guest::to_guest(who) + kBehaviour) + kOff) = off;
+}
+}
+void BehaviourEvent::fire_disable(SceneInstance* s) { switch_behaviour(s, this, 1); }
+void BehaviourEvent::fire_enable(SceneInstance* s) { switch_behaviour(s, this, 0); }
+void ActionEvent::fire_advance(SceneInstance* s) {
+    constexpr uint32_t kPlaces = 0xea778d4, kMove = 8;
+    // The original reads both places without having set them when there is nothing to copy (docs/parity.md).
+    const port::Temporary<xmn::world::Vec> from, to;
+    *from = *to = {};
+    const auto copy = [](xmn::world::Vec* into, const void* place) {
+        if (place) std::memcpy(static_cast<void*>(into), place, 12);
+    };
+    if (values[1]) copy(&*to, zge::place_of_name(kPlaces, values[1]));
+    xmn::world::AIEntity* const who = actor(s, this);
+    if (!who) return;
+    copy(&*from, port::virtual_call<const void*>(who, 13));
+    xmn::world::TaskRunner* const tasks = who->tasks.get();
+    auto* const task = static_cast<xmn::world::MoveTask*>(xmn::world::take(xmn::world::original::task_pool()));
+    if (!task) tasks->queue(kMove, nullptr, 0);
+    else tasks->queue(kMove, xmn::world::construct_move_task(task, &*to, &*from, values[2], 1, 0, 0, 0), 0);
+}
+void ActionEvent::fire_idle(SceneInstance* s) {
+    constexpr uint32_t kPlay = 0x12;
+    xmn::world::AIEntity* const who = actor(s, this);
+    if (!who) return;
+    float seconds;
+    std::memcpy(&seconds, &values[1], sizeof seconds);
+    who->tasks->queue(kPlay, xmn::world::new_play_task(values[2], seconds, 1), 0);
+}
+uint32_t find_boss(Entity* e, uint32_t* to) {
+    constexpr uint32_t kDefinition = 0x4d0, kRank = 0x7c, kBoss = 2;
+    if (guest::ref<uint32_t>(guest::ref<uint32_t>(guest::to_guest(e) + kDefinition) + kRank) != kBoss) return 1;
+    *to = guest::to_guest(e);
+    return 0;
 }
 void ApplyDamageEvent::fire(SceneInstance* s) {
     if (source) {

@@ -13,6 +13,7 @@
 #include "heroes/effect_elements.h"
 #include "heroes/effect_definitions.h"
 #include "heroes/effect_bolts.h"
+#include "heroes/fury_pictures.h"
 #include "heroes/character_effects.h"
 #include "heroes/hero_body.h"
 #include "heroes/hero_slots.h"
@@ -1564,6 +1565,11 @@ constexpr port::Binding kScenes[] = {
     method<zge::plain<&RulesEvent::fire_add_threshold>>(0x5e7300, "heroes::RulesEvent::fire_add_threshold"),
     method<zge::plain<&RulesEvent::fire_reset_thresholds>>(0x5e7340, "heroes::RulesEvent::fire_reset_thresholds"),
     method<zge::plain<&SoundEvent::fire>>(0x5e7d30, "heroes::SoundEvent::fire"),
+    function<&find_boss>(0x5e5420, "heroes::find_boss"),
+    method<zge::plain<&BehaviourEvent::fire_disable>>(0x5e5fc0, "heroes::BehaviourEvent::fire_disable"),
+    method<zge::plain<&BehaviourEvent::fire_enable>>(0x5e6010, "heroes::BehaviourEvent::fire_enable"),
+    method<zge::plain<&ActionEvent::fire_advance>>(0x5e6100, "heroes::ActionEvent::fire_advance"),
+    method<zge::plain<&ActionEvent::fire_idle>>(0x5e6290, "heroes::ActionEvent::fire_idle"),
 };
 constexpr port::Binding kCommands[] = {
     method<zge::plain<&Commands::construct>>(0x5830d0, "heroes::Commands::construct"),
@@ -2186,8 +2192,13 @@ constexpr port::Binding kSceneExtras[] = {
     function<&add_picture_fade>(0x5a9c90, "heroes::add_picture_fade"),
 };
 constexpr port::Binding kSmallEffects[] = {
-    function<&update_beams>(0x5a9790, "heroes::update_beams"),
-    function<&forget_beams>(0x5a98c0, "heroes::forget_beams"),
+    function<&update_fury_pictures>(0x5a9790, "heroes::update_fury_pictures"),
+    function<&forget_fury_pictures>(0x5a98c0, "heroes::forget_fury_pictures"),
+    method<zge::plain<&FuryPicture::follow>>(0x5a9160, "heroes::FuryPicture::follow"),
+    function<&fury_picture_stepped>(0x5a9480, "heroes::fury_picture_stepped"),
+    method<zge::plain<&FuryPicture::update>>(0x5a95c0, "heroes::FuryPicture::update"),
+    method<zge::plain<&FuryPicture::start>>(0x5a96e0, "heroes::FuryPicture::start"),
+    function<&shoot_fury_picture>(0x5a97d0, "heroes::shoot_fury_picture"),
     function<&apply_picture_tuning>(0x5a9910, "heroes::apply_picture_tuning"),
     method<&request_defined_picture>(0x5a99c0, "heroes::request_defined_picture"),
     function<&show_footprint>(0x5a9a50, "heroes::show_footprint"),
@@ -2287,6 +2298,7 @@ constexpr port::Binding kTracers[] = {
     function<&remove_samurai_teleports>(0x5b5300, "heroes::remove_samurai_teleports"),
     function<&update_samurai_teleports>(0x5b5370, "heroes::update_samurai_teleports"),
     function<&make_locator>(0x5b56a0, "heroes::make_locator"),
+    method<&follow_locator>(0x5b56f0, "heroes::follow_locator"),
     function<&clear_unknown_5b5a10>(0x5b5a10, "heroes::clear_unknown_5b5a10"),
     method<zge::plain<&Tracer::curve_point>>(0x5b5a70, "heroes::Tracer::curve_point"),
     method<zge::plain<&Tracer::restart>>(0x5b5b30, "heroes::Tracer::restart"),
@@ -2564,6 +2576,14 @@ constexpr port::Binding kCameras[] = {
     method<zge::plain<&FlightCamera::release_flight<original::kTurnCameraTable>>>(0x5c6990, "heroes::TurnCamera::release"),
     method<zge::plain<&TurnCamera::choose>>(0x5c69c0, "heroes::TurnCamera::choose"),
     method<&construct_fly_camera>(0x5c6a90, "heroes::construct_fly_camera"),
+    method<zge::plain<&FlightCamera::release_flight<original::kFlightCameraTable>>>(0x5c6460, "heroes::FlightCamera::release"),
+    method<&construct_reverse_camera>(0x5c6cd0, "heroes::construct_reverse_camera"),
+    method<&choose_place_ahead>(0x5c6d20, "heroes::choose_place_ahead"),
+    method<zge::plain<&GameCamera::animate>>(0x5c0d20, "heroes::GameCamera::animate"),
+    method<zge::plain<&GameCamera::describe_depth_of_field>>(0x5c1180, "heroes::GameCamera::describe_depth_of_field"),
+    method<zge::plain<&GameCamera::start_depth_of_field>>(0x5c16b0, "heroes::GameCamera::start_depth_of_field"),
+    method<zge::plain<&GameCamera::show_menu>>(0x5c1bd0, "heroes::GameCamera::show_menu"),
+    function<&set_blur_from_track>(0x5c1860, "heroes::set_blur_from_track"),
     method<zge::plain<&FlightCamera::release_flight<original::kFlyCameraTable>>>(0x5c6ab0, "heroes::FlyCamera::release"),
     method<&choose_place_behind>(0x5c6ae0, "heroes::choose_place_behind"),
     method<zge::plain<&CameraModifier::release>>(0x5c7460, "heroes::CameraModifier::release"),

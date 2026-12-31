@@ -69,6 +69,8 @@ PlayTask* new_play_task(uint32_t animation, float duration, uint32_t face_target
 AttackTask* new_attack_task(uint32_t kind);
 // The place of `from` is always a local variable of the original; that of `to` only with to_is_local.
 MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32_t animation, float follow_distance = 0, uint32_t follows_target = 0, uint32_t idle_animation = 0);
+// The same in a block that the caller has taken; all four words of the two places.
+MoveTask* construct_move_task(MoveTask*, const Vec* to, const Vec* from, uint32_t animation, uint32_t follows_target, float follow_distance, uint32_t turn, uint32_t idle_animation);
 TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time); // `to` nullptr: the original leaves garbage
 
 int add_task(TaskRunner*, Task, TaskData*);
@@ -149,8 +151,10 @@ struct TaskRunner {
     float slow_time, usual_speed;                          // of the animation
     float look_time;                                       // until it stops to look at the target, or finds it again
     uint32_t looks, look_kind;                             // 1: at its head; 2: aims at it
-    uint32_t sequence, sequence_at, sequence_end;          // unused
+    uint32_t sequence, sequence_at, sequence_end;          // of the queue: in use; the next to run; the next free
+    struct Queued { uint32_t task; Ptr<TaskData> data; addr then; } queued[8]; // what scenes want done one after another
 
+    int queue(uint32_t task, TaskData* data, addr then);   // `then`: code that hears when the one before is done; always 1
     void slow_down(float seconds);
     void push(Action*);
     void pop();

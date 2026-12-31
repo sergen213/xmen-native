@@ -65,7 +65,6 @@ struct PictureFade { Ptr<uint8_t> picture; float left, from, now, to; }; // left
 struct PictureFadeOrder { Ptr<uint8_t> picture; float seconds, from, to; };
 void add_picture_fade(const PictureFadeOrder*);
 void remove_picture_fades(), update_picture_fades(float seconds);
-void update_beams(float seconds), forget_beams();
 void apply_picture_tuning();
 
 struct Blur {                                      // of the whole picture, that goes away

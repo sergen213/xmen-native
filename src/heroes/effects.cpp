@@ -103,9 +103,7 @@ template <class T> T* mark_for(uint32_t material, T* marks, int32_t count) {
     return nullptr;
 }
 } // namespace
-namespace {
-// Makes a direction one long, where it stands; a direction of no length becomes (1, 1, 1) first.
-void make_unit(Vector* v) {
+void make_one_long(Vector* v) {
     const x87 x = v->x, y = v->y, z = v->z;
     const x87 length = zge::square_root(x * x + y * y + z * z);
     if (length <= x87(0)) {
@@ -119,10 +117,9 @@ void make_unit(Vector* v) {
     v->y = float(factor * y);
     v->z = float(factor * z);
 }
-}
 void matrix_away(Matrix* to, Vector* direction) {
     static const float kNearlyAlongX = 0.949999988f;
-    make_unit(direction);
+    make_one_long(direction);
     Vector& ahead = to->row[1];
     ahead.x = direction->x;
     ahead.y = direction->y;
@@ -132,7 +129,7 @@ void matrix_away(Matrix* to, Vector* direction) {
     const Vector d = *direction;
     Vector& side = to->row[2];
     side = {float(x87(axis.y) * d.z - x87(axis.z) * d.y), float(x87(axis.z) * d.x - x87(axis.x) * d.z), float(x87(axis.x) * d.y - x87(axis.y) * d.x), 0};
-    make_unit(&side);
+    make_one_long(&side);
     const Vector s = side, a = ahead;
     to->row[0] = {float(x87(a.y) * s.z - x87(a.z) * s.y), float(x87(a.z) * s.x - x87(s.z) * a.x), float(x87(s.y) * a.x - x87(a.y) * s.x), 0};
 }

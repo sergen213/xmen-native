@@ -37,5 +37,14 @@ struct SamuraiTeleport {
 static_assert(offsetof(SamuraiTeleport, opacity) == 0x28 && offsetof(SamuraiTeleport, place) == 0x40 && offsetof(SamuraiTeleport, model) == 0x50);
 void update_samurai_teleports(float seconds), remove_samurai_teleports();
 uint32_t make_locator(const char* name);
+// An object that stands where another one does, or with an offset along its axes; without the other one it ends.
+struct Locator {
+    uint8_t unknown_00[0x28];
+    uint32_t has_offset;                           // 28
+    port::addr settings;                           // 2c: +c: name of the other one
+    float offset[3];                               // 30: across, up, ahead
+};
+static_assert(sizeof(Locator) == 0x3c);
+uint32_t follow_locator(Locator*, uint32_t skipped, uint32_t); // slot 8: its step
 void clear_unknown_5b5a10();
 } // namespace xmn::heroes

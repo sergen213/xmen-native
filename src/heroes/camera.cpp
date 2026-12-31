@@ -9,6 +9,8 @@
 #include "heroes/original_cameras.h"
 #include "heroes/original_scenes.h"
 #include "zge/runtime_types.h"
+#include "zge/camera.h"
+#include "world/original.h"
 #include <algorithm>
 
 namespace xmn::heroes {
@@ -329,7 +331,7 @@ void GameCamera::start() {
         depth_number_70 = float(zge::number_property(p, kNumbers, 0x70));
         depth_number_74 = float(zge::number_property(p, kNumbers, 0x74));
         zge::color_property(p, kColors, 0x78, &depth_color);
-        if (zge::has_property(p, kBits, 0x2e1)) start_depth_of_field(this);
+        if (zge::has_property(p, kBits, 0x2e1)) start_depth_of_field();
     }
     if (mode > 2) mode = 1;
     set_background_color(c, &colors->background);
@@ -584,6 +586,53 @@ void GameCamera::read_upright(Matrix* to) {
     right = cross(down, ahead);
     make_unit(&right, x87(right.x) * right.x + x87(right.y) * right.y + x87(right.z) * right.z);
     ahead = cross(right, down);
+}
+void GameCamera::describe_depth_of_field(DepthOfField* to) {
+    static const float kMost = 255;
+    std::memset(static_cast<void*>(to), 0, sizeof *to);
+    to->size = sizeof *to;
+    to->strength = uint8_t(zge::whole_towards_zero(x87(depth_part) * kMost));
+    to->version = sizeof *to;
+    to->number_70 = depth_number_70;
+    to->number_74 = depth_number_74;
+    to->color = depth_color;
+    to->skeleton = skeleton(model());
+}
+void GameCamera::start_depth_of_field() {
+    if (depth_of_field) return;
+    const StackObject<DepthOfField> d;
+    describe_depth_of_field(d.get());
+    depth_of_field = make_screen_effect("DepthOfField"_id, d.get());
+}
+void GameCamera::animate(uint32_t animation, uint32_t a, uint32_t b, uint32_t c, uint32_t d) { play_animation(model(), animation, a, b, c, d); }
+void GameCamera::show_menu(uint32_t clears) {
+    const uint32_t object = model();
+    if (uint8_t(clears)) clear();
+    xmn::world::original::screen()->width = 640;
+    xmn::world::original::screen()->height = 480;
+    // A level of this box around nothing, seen from its middle to what lies ahead.
+    const port::Temporary<Vector> from, to, sector;
+    *from = {0, 0, 0, 0};
+    *to = {0, 0, 500, 0};
+    *sector = {50, 50, 50, 0};
+    const port::Temporary<zge::Box> box;
+    *box = {{-100, -100, -100, 0}, {100, 100, 100, 0}}; // the original sets no fourth numbers (docs/parity.md)
+    zge::create_picture_set_with_level(&*sector, &*box);
+    zge::look_at(guest::ptr<zge::SceneObject>(object), &*from, &*to, 0);
+}
+void set_blur_from_track(uint32_t object, uint32_t, uint32_t channel, uint32_t track, float time) {
+    static const float kMost = 255, kLeast = 0;
+    auto* const c = static_cast<GameCamera*>(guest::ptr<Entity>(entity_of_model(object)));
+    const StackObject<Vector> value;
+    *value = {0, 0, 0, 0};
+    if (!sample_track(&value->x, track, channel, time)) return;
+    float& v = value->x;
+    if (!(v < kMost)) v = kMost;
+    else if (!(v > kLeast)) v = kLeast;
+    const uint8_t strength = uint8_t(zge::whole_towards_zero(x87(v)));
+    if (!strength) c->stop_blur();
+    else if (c->flags & GameCamera::Blurs) c->set_blur(strength);
+    else c->start_blur(strength);
 }
 void set_angle_from_track(uint32_t object, uint32_t, uint32_t channel, uint32_t track, float time) {
     static const float kPerRadian = 10430.3779f;

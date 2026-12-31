@@ -2,6 +2,12 @@
 #include "zge/material.h"
 #include "zge/graphic_object.h"
 #include "heroes/hero_fade.h"
+#include "heroes/effects.h"
+#include "world/movement.h"
+#include "world/program.h"
+#include "world/original.h"
+#include "zge/components.h"
+#include "zge/director.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
@@ -191,6 +197,46 @@ uint32_t make_locator(const char* name) {
     zge::fill_bytes(o + 0x28, 0, 0x18);
     guest::ref<uint32_t>(at) = kLocatorTable;
     return at;
+}
+uint32_t follow_locator(Locator* l, uint32_t skipped, uint32_t) {
+    if (skipped) return 0;
+    const uint32_t name = guest::ref<uint32_t>(l->settings + 0xc);
+    const addr objects = guest::ref<uint32_t>(xmn::world::objects_of_mode() + 0xc);
+    void* const other = guest::ptr<zge::ComponentHub>(objects + 0x38)->find(name);
+    auto* const self = reinterpret_cast<zge::Entity*>(l);
+    if (!other) {
+        auto* const figure = port::virtual_call<zge::SceneObject*>(l, 6);
+        self->attach(nullptr);
+        zge::destroy(figure);
+        guest::ptr<zge::ComponentRegistry>(guest::ref<uint32_t>(xmn::world::objects_of_mode() + 0xc) + 4)->end(reinterpret_cast<zge::Component*>(l));
+        return 1;
+    }
+    const port::Temporary<Vector> place;
+    *place = {0, 0, 0, 0}; // the original sets neither the fourth number nor, without a place of the other one, the rest (docs/parity.md)
+    if (const Vector* const p = port::virtual_call<const Vector*>(other, 13)) std::memcpy(static_cast<void*>(&*place), p, 12);
+    if (l->has_offset) {
+        const StackMatrix m;
+        port::virtual_call<void>(other, 14, m.get());
+        Vector &across = m.get()->row[0], &up = m.get()->row[1], &ahead = m.get()->row[2];
+        make_one_long(&ahead);
+        make_one_long(&up);
+        make_one_long(&across);
+        // The sums are kept with the x87's precision where the original keeps them in its registers.
+        const x87 forward_x = x87(ahead.x) * l->offset[2];
+        ahead.y = float(x87(ahead.y) * l->offset[2]);
+        ahead.z = float(x87(ahead.z) * l->offset[2]);
+        for (float* const f : {&up.x, &up.y, &up.z}) *f = float(x87(*f) * l->offset[1]);
+        for (float* const f : {&across.x, &across.y, &across.z}) *f = float(x87(*f) * l->offset[0]);
+        const x87 x = forward_x + place->x, y = x87(ahead.y) + place->y;
+        place->z = float(x87(ahead.z) + place->z);
+        place->x = float(x87(up.x) + x);
+        const x87 y2 = x87(up.y) + y, z2 = x87(up.z) + place->z;
+        place->x = float(x87(across.x) + place->x);
+        place->y = float(x87(across.y) + y2);
+        place->z = float(x87(across.z) + z2);
+    }
+    port::virtual_call<void>(l, 2, &*place);
+    return 1;
 }
 void clear_unknown_5b5a10() {
     *set_only_8d5b88 = 0;

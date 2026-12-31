@@ -44,6 +44,7 @@ static_assert(sizeof(BulletMark) == 0x18 && sizeof(Scratch) == 0xc);
 uint32_t make_hit_marks(), destroy_hit_marks();
 // Axes whose second one is `direction`, which is made one long; the other two are across it.
 void matrix_away(Matrix* to, Vector* direction);
+void make_one_long(Vector*); // one long, where it stands; a direction of no length becomes (1, 1, 1) first
 // kind 0: a bullet, 1: claws. Without a body it can only be a living victim. `normal` is turned around for claws.
 uint32_t show_hit_mark(uint32_t kind, const uint8_t* body, Entity* victim, uint32_t part, const Vector* place, Vector* normal, const Vector* direction);
 
