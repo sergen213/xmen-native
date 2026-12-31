@@ -1,6 +1,9 @@
 #include "physics/jolt.h"
 
 #include <Jolt/Core/Factory.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
@@ -53,12 +56,14 @@ ShapeRef cylinder(Vec3 from, Vec3 to, float radius) {
 }
 ShapeRef box(Vec3 half) { return make<JPH::BoxShapeSettings>(to_jolt(half), std::min({JPH::cDefaultConvexRadius, half.x, half.y, half.z})); }
 ShapeRef convex(std::span<const Vec3> points) {
+    start_jolt();                                          // its arrays take their memory from it
     JPH::Array<JPH::Vec3> list;
     for (const Vec3& p : points) list.push_back(to_jolt(p));
     return make<JPH::ConvexHullShapeSettings>(list);
 }
 ShapeRef mesh(std::span<const Vec3> points, std::span<const Triangle> triangles) {
     if (triangles.empty()) return nullptr;
+    start_jolt();                                          // its arrays take their memory from it
     JPH::VertexList list;
     for (const Vec3& p : points) list.push_back({p.x, p.y, p.z});
     JPH::IndexedTriangleList faces;
@@ -66,7 +71,6 @@ ShapeRef mesh(std::span<const Vec3> points, std::span<const Triangle> triangles)
         if (std::max({t.a, t.b, t.c}) >= points.size()) return nullptr;
         faces.push_back({t.a, t.b, t.c, 0, t.part});
     }
-    start_jolt();
     JPH::MeshShapeSettings settings(std::move(list), std::move(faces));
     settings.SetEmbedded();
     settings.mPerTriangleUserData = true;
@@ -94,6 +98,20 @@ ShapeRef grown(ShapeRef shape, float by) {
     }
     default: return shape;
     }
+}
+std::optional<ShapeHit> cast_ray(const ShapeRef& shape, Vec3 from, Vec3 to) {
+    if (!shape) return std::nullopt;
+    const JPH::Vec3 centre = shape->jolt->GetCenterOfMass();  // shapes are seen from their centre of mass
+    const JPH::RayCast ray{to_jolt(from) - centre, to_jolt(to) - to_jolt(from)};
+    JPH::RayCastSettings settings;
+    settings.mBackFaceModeTriangles = JPH::EBackFaceMode::CollideWithBackFaces;
+    settings.mBackFaceModeConvex = JPH::EBackFaceMode::IgnoreBackFaces;
+    settings.mTreatConvexAsSolid = false;
+    JPH::ClosestHitCollisionCollector<JPH::CastRayCollector> found;
+    shape->jolt->CastRay(ray, settings, JPH::SubShapeIDCreator(), found);
+    if (!found.HadHit()) return std::nullopt;
+    const JPH::RayCastResult& hit = found.mHit;
+    return ShapeHit{hit.mFraction, from_jolt(shape->jolt->GetSurfaceNormal(hit.mSubShapeID2, ray.GetPointOnRay(hit.mFraction))), part_of(*shape->jolt, hit.mSubShapeID2)};
 }
 ShapeRef together(std::span<const ShapeRef> shapes) {
     start_jolt();
