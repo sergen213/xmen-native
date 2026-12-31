@@ -33,6 +33,7 @@ static_assert(sizeof(FunctionDefinition) == 0x2c);
 struct AdsrDefinition : FunctionDefinition { float fades_in, fades_out; };
 struct PerlinDefinition : FunctionDefinition { float persistence; uint32_t octaves; };
 struct SineDefinition : FunctionDefinition {};
+struct TemplateFunctionDefinition : FunctionDefinition {}; // the empty kind that new ones were copied from
 struct CurveDefinition : FunctionDefinition { float order; };
 struct SwitchDefinition : FunctionDefinition { float values[2], seconds[2], varies[2]; }; // varies: part of the seconds that is random
 static_assert(sizeof(AdsrDefinition) == 0x34 && sizeof(PerlinDefinition) == 0x34 && sizeof(CurveDefinition) == 0x30 && sizeof(SwitchDefinition) == 0x44);
@@ -191,12 +192,55 @@ struct ScorchMarkDefinition : Definition {                 // pictures on walls
 struct TrailDefinition : Definition {                       // a ribbon behind what moves
     float max_length, min_length, shrink;                  // 34; shrink: per second, while it does not move
     addr texture;                                          // 40: material
-    float start_width, end_width, repeats, picture_right, picture_bottom; // 44
+    float start_width, end_width;                          // 44
+    uint32_t repeats;                                      // 4c: of the picture
+    float picture_right, picture_bottom;
     float color[4];                                        // 58
     uint32_t points, turns, passes;                        // 68: of the ribbon that is drawn
     float spacing;                                         // 74: one point is kept for each 60th of this
+    static TrailDefinition* construct(TrailDefinition*, uint32_t name);
     static TrailDefinition* release(TrailDefinition*, uint32_t how);
 };
+struct TemplateDefinition : Definition {                    // shows nothing
+    static TemplateDefinition* construct(TemplateDefinition*, uint32_t name);
+};
+struct MessageDefinition : Definition {                     // a text that nobody shows
+    static constexpr uint32_t kLetters = 0x100;
+    char text[kLetters];                                    // 34
+    static MessageDefinition* construct(MessageDefinition*, uint32_t name);
+};
+struct BloomDefinition : Definition {
+    uint8_t unknown_34[0x20];
+    uint8_t light[4], blur_levels, extreme, strength, unknown_5b; // 54
+    static BloomDefinition* construct(BloomDefinition*, uint32_t name);
+};
+struct SaturationDefinition : Definition {                  // other colours for the whole picture
+    uint32_t blend, vertex_blend;                           // 34: names
+    uint8_t blend_color[4], min_color[4], max_color[4];     // 3c
+    float only_blurred, depth;                              // 48
+    uint8_t passes, unknown_51[3];
+    uint32_t kind;                                          // 54: name
+    static SaturationDefinition* construct(SaturationDefinition*, uint32_t name);
+};
+struct MotionBlurLayer { float scale_x, scale_y, offset_x, offset_y; };
+struct MotionBlurDefinition : Definition {                  // two layers of the last picture over this one
+    uint8_t strength, unknown_35[3];                        // 34
+    uint32_t blend;                                         // name
+    uint8_t color[4];                                       // 3c
+    MotionBlurLayer layer;                                  // 40
+    uint8_t glow_strength, glow_color[4], unknown_55[3];    // 50
+    MotionBlurLayer glow;                                   // 58
+    static MotionBlurDefinition* construct(MotionBlurDefinition*, uint32_t name);
+};
+struct LensFlareDefinition : Definition {
+    float color[4], brightness;                             // 34
+    uint32_t size_x, size_y, occlusion_rate, layers;        // 48
+    uint32_t uses_direction, spreads_occlusion;             // 58
+    static LensFlareDefinition* construct(LensFlareDefinition*, uint32_t name);
+};
+static_assert(sizeof(MessageDefinition) == 0x134 && sizeof(BloomDefinition) == 0x5c && offsetof(BloomDefinition, light) == 0x54);
+static_assert(sizeof(SaturationDefinition) == 0x58 && offsetof(SaturationDefinition, kind) == 0x54 && sizeof(MotionBlurDefinition) == 0x68);
+static_assert(offsetof(MotionBlurDefinition, glow) == 0x58 && sizeof(LensFlareDefinition) == 0x60 && sizeof(TrailDefinition) == 0x78);
 static_assert(sizeof(TransformDefinition) == 0x68 && sizeof(ActionDefinition) == 0x54 && sizeof(DirectorDefinition) == 0x38 && sizeof(LightDefinition) == 0x64);
 static_assert(sizeof(ModelDefinition) == 0x48 && sizeof(LightningDefinition) == 0xb4 && offsetof(LightningDefinition, near_limit) == 0xa4 && sizeof(EmitterDefinition) == 0x90);
 static_assert(offsetof(EmitterDefinition, burst) == 0x80 && sizeof(GroupDefinition) == 0x3c && sizeof(BeamDefinition) == 0x94 && offsetof(BeamDefinition, repeats) == 0x58);
@@ -238,6 +282,14 @@ uint32_t define_beam(addr, zge::XmlDocument*);
 uint32_t define_target(addr, zge::XmlDocument*);
 uint32_t define_sound(addr, zge::XmlDocument*);
 uint32_t define_scorch_mark(addr, zge::XmlDocument*);
+uint32_t define_template(addr, zge::XmlDocument*);
+uint32_t define_message(addr, zge::XmlDocument*);
+uint32_t define_bloom(addr, zge::XmlDocument*);
+uint32_t define_saturation(addr, zge::XmlDocument*);
+uint32_t define_motion_blur(addr, zge::XmlDocument*);
+uint32_t define_lens_flare(addr, zge::XmlDocument*);
+uint32_t define_trail(addr, zge::XmlDocument*);
+uint32_t define_template_function(addr, zge::XmlDocument*);
 uint32_t define_adsr(addr, zge::XmlDocument*);
 uint32_t define_perlin(addr, zge::XmlDocument*);
 uint32_t define_sine(addr, zge::XmlDocument*);

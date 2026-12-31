@@ -87,6 +87,8 @@ uint32_t PerlinFunction::update(float seconds) {
     if (number) write(float(noise(round_time) * half_range + (x87(source->low) + half_range)));
     return 1;
 }
+TemplateFunction* TemplateFunction::create(EffectFunctionDefinition* d, uint32_t a, uint32_t b) { return start(this, kTemplateInstanceTable, d, a, b); }
+uint32_t TemplateFunction::update(float seconds) { return !is_over(seconds); }
 SineFunction* SineFunction::create(EffectFunctionDefinition* d, uint32_t a, uint32_t b) { return start(this, kSineTable, d, a, b); }
 uint32_t SineFunction::update(float seconds) {
     static const float kDegrees = 360, kUnits = 182.044449f;

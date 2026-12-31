@@ -16,7 +16,9 @@
 #include "zge/level_grid.h"
 #include "zge/material.h"
 #include "zge/ragdoll.h"
+#include "zge/renderer.h"
 #include "zge/scene.h"
+#include <array>
 #include <cstring>
 
 namespace xmn::world {
@@ -250,6 +252,84 @@ int EmitRateEvent::set_rate_of_emitters(SceneObject* object, const float* rate) 
     if (object->kind() == SceneObject::Emitter)
         static_cast<zge::EmitterKind*>(static_cast<zge::Emitter*>(object->target.get())->settings.get())->settings.births = *rate;
     return 1;
+}
+
+// ---- values of the emitters of an object
+namespace {
+// An event with the frame, the name and one number.
+template <class Event> Event* read_with_number(addr track, zge::XmlDocument* xml, const char* key, float Event::* to) {
+    const uint32_t name = name_in(xml, "event");
+    const float frame = number_in(xml, "frame"), value = number_in(xml, key);
+    Event* const e = new_event<Event>(track, frame, name);
+    e->*to = value;
+    return e;
+}
+// The kind of the emitter that the object is; the original does not ask what the object is.
+zge::EmitterKind* kind_of_emitter(const SceneObject* object) {
+    return static_cast<zge::EmitterKind*>(static_cast<zge::Emitter*>(object->target.get())->settings.get());
+}
+constexpr addr kSetVariationOfEmitters = 0x491970, kSetColorOfEmitters = 0x491b90;
+}
+EmitRateVarEvent* EmitRateVarEvent::read(addr track, zge::XmlDocument* xml) { return read_with_number(track, xml, "ratevar", &EmitRateVarEvent::variation); }
+void EmitRateVarEvent::fire(EmitRateVarEvent* e, zge::Director* d) {
+    if (SceneObject* const object = object_of(e, d)) set_variation_of_emitters(object, &e->variation);
+}
+int EmitRateVarEvent::set_variation_of_emitters(SceneObject* object, const float* variation) {
+    zge::visit_children(object, {kSetVariationOfEmitters}, const_cast<float*>(variation));
+    if (object->kind() == SceneObject::Emitter) kind_of_emitter(object)->settings.births_vary = *variation;
+    return 1;
+}
+EmitSpeedEvent* EmitSpeedEvent::read(addr track, zge::XmlDocument* xml) { return read_with_number(track, xml, "speed", &EmitSpeedEvent::speed); }
+void EmitSpeedEvent::fire(EmitSpeedEvent* e, zge::Director* d) {
+    const SceneObject* const object = object_of(e, d);
+    if (zge::EmitterKind* const kind = object ? kind_of_emitter(object) : nullptr) kind->settings.speed = e->speed;
+}
+EmitSizeEvent* EmitSizeEvent::read(addr track, zge::XmlDocument* xml) { return read_with_number(track, xml, "size", &EmitSizeEvent::size); }
+void EmitSizeEvent::fire(EmitSizeEvent* e, zge::Director* d) {
+    const SceneObject* const object = object_of(e, d);
+    if (zge::EmitterKind* const kind = object ? kind_of_emitter(object) : nullptr) kind->size_from = e->size;
+}
+EmitEndSizeEvent* EmitEndSizeEvent::read(addr track, zge::XmlDocument* xml) { return read_with_number(track, xml, "size", &EmitEndSizeEvent::size); }
+void EmitEndSizeEvent::fire(EmitEndSizeEvent* e, zge::Director* d) {
+    const SceneObject* const object = object_of(e, d);
+    if (zge::EmitterKind* const kind = object ? kind_of_emitter(object) : nullptr) kind->size_to = e->size;
+}
+EmitColorEvent* EmitColorEvent::read(addr track, zge::XmlDocument* xml) {
+    const uint32_t name = name_in(xml, "event");
+    const float frame = number_in(xml, "frame");
+    float parts[4];
+    for (uint32_t i = 0; i < 4; ++i) parts[i] = number_in(xml, std::array{"r", "g", "b", "a"}[i]);
+    const uint32_t index = uint32_t(whole_in(xml, "index", 0));
+    EmitColorEvent* const e = new_event<EmitColorEvent>(track, frame, name);
+    for (uint32_t i = 0; i < 4; ++i) e->color[i] = colour_channel(parts[i]);
+    e->index = index;
+    return e;
+}
+void EmitColorEvent::fire(EmitColorEvent* e, zge::Director* d) {
+    SceneObject* const object = object_of(e, d);
+    if (!object) return;
+    guest::ref<uint32_t>(kIndex) = e->index;
+    set_color_of_emitters(object, reinterpret_cast<const uint32_t*>(e->color));
+}
+int EmitColorEvent::set_color_of_emitters(SceneObject* object, const uint32_t* color) {
+    zge::visit_children(object, {kSetColorOfEmitters}, const_cast<uint32_t*>(color));
+    constexpr uint32_t kFirstColor = 0x11;                 // the numbers of the settings from here on are the colours
+    if (object->kind() == SceneObject::Emitter) zge::set_kind_number(kind_of_emitter(object), guest::ref<uint32_t>(kIndex) + kFirstColor, *color);
+    return 1;
+}
+GammaEvent* GammaEvent::read(addr track, zge::XmlDocument* xml) {
+    const uint32_t name = name_in(xml, "event");
+    const float brightness = number_in(xml, "brightness", 1), contrast = number_in(xml, "contrast", 1), gamma = number_in(xml, "gamma", 1);
+    GammaEvent* const e = new_event<GammaEvent>(track, 0, name); // it has no frame of its own
+    e->brightness = brightness;
+    e->contrast = contrast;
+    e->gamma = gamma;
+    return e;
+}
+void GammaEvent::fire(GammaEvent* e, zge::Director*) {
+    constexpr addr kBrightness = 0x85cde4;                 // then contrast and gamma
+    guest::ref<std::array<float, 3>>(kBrightness) = {e->brightness, e->contrast, e->gamma};
+    zge::send_brightness();
 }
 
 // ---- SetCollision

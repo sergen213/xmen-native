@@ -60,11 +60,20 @@ inline constexpr addr kBindingText = 0x7ceafc, kGroupListText = 0x7ce668, kMater
 inline constexpr addr kLightText = 0x7ce878, kModelText = 0x7c6294, kLightningText = 0x7ce814, kEmitterText = 0x7c6260, kGroupText = 0x7ce6a4, kBeamText = 0x7ce7e0, kTargetText = 0x7ad060;
 inline constexpr addr kSoundText = 0x7ce8ec, kScorchMarkText = 0x7cea10, kAdsrText = 0x7cea98, kPerlinText = 0x7cea3c, kSineText = 0x7cea54, kCurveText = 0x7cea68, kSwitchText = 0x7cea80;
 inline constexpr Global<zge::ClassPool> transform_parts{0x8d8858}, group_parts{0x4ab1104};
+inline constexpr Global<zge::ClassPool> template_elements{0x8d5f90}, message_elements{0x8d5e8c}, bloom_elements{0x8d5be4}, saturation_elements{0x8d5ef8},
+    motion_blur_elements{0x8d5ed4}, lens_flare_elements{0x8d5e20};
 
 // ---- virtual tables
 inline constexpr addr kTransformTable = 0x7ce8b8, kActionTable = 0x7ce6c8, kDirectorTable = 0x7ce8f8, kLightTable = 0x7ce850, kModelTable = 0x7c626c, kLightningTable = 0x7ce7ec;
 inline constexpr addr kEmitterTable = 0x7c62a0, kGroupTable = 0x7ce67c, kBeamTable = 0x7ce7b8, kTargetTable = 0x7ce734, kSoundTable = 0x7ceb98, kScorchMarkTable = 0x7ce9e8,
     kTrailTable = 0x7ce884;
+inline constexpr addr kTemplateTable = 0x7ce6fc, kMessageTable = 0x7ce924, kBloomTable = 0x7ce958, kSaturationTable = 0x7ce984, kMotionBlurTable = 0x7ce9b0, kLensFlareTable = 0x7ce824;
+inline constexpr addr kTemplateText = 0x7ce724, kMessageText = 0x7ce94c, kBloomText = 0x7fb304, kSaturationText = 0x7fe330, kMotionBlurText = 0x7ce9d8, kLensFlareText = 0x7fe374,
+    kTrailText = 0x7ce8ac;
+inline constexpr addr kTemplateElementTable = 0x7c6d0c, kMessageElementTable = 0x7c694c, kBloomElementTable = 0x7c6414, kSaturationElementTable = 0x7c6ae4,
+    kMotionBlurElementTable = 0x7c6a5c, kLensFlareElementTable = 0x7c673c;
+inline constexpr addr kLensFlareOrder = 0x8d5c90;              // what the effect "LensFlare" is created with, one for all
+inline constexpr addr kTemplateFunctionTable = 0x7cea20;
 inline constexpr addr kSoundSetTable = 0x7ceb90, kSoundSetBaseTable = 0x7ac244;
 inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74, kTemplateTable = 0x7cea20, kTemplateInstanceTable = 0x7c6f88, kTemplateText = 0x7ce724;
 struct PartTables { addr part, place; };                   // a part is also something that gives a place

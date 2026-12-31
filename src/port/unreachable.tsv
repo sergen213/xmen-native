@@ -7,3 +7,7 @@
 007368b0	as 0x736850
 00736980	FileLoader, the factory of the scheme "file": the host of the packages, set before the first load, turns every path into the scheme "fzge"
 0072fcb0	FileLoader, only called by 0x736980
+004791c0	SetEmit reader of the engine: the game removes the engine's class and adds its own (kReplacedActionClasses) before any script is read
+00479350	SetVisible reader of the engine: replaced by the game's before any script is read
+00479140	destructor of the engine's SetEmit event: only the engine's reader would leave its table in an object
+004792f0	destructor of the engine's SetVisible event: only the engine's reader would leave its table in an object

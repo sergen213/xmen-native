@@ -756,7 +756,7 @@ inline constexpr auto set_mask_definition = method<void(void*, uint32_t)>(0x44e8
 inline constexpr auto restart_effect = method<void(void*, uint32_t)>(0x44ea10);
 inline constexpr auto forget_tracer = plain<void(Ptr<Tracer>*)>(0x5b7880);
 inline constexpr auto set_tracer_ends = method<void(Tracer*, const Vector*, const Vector*)>(0x5b5ea0);
-inline constexpr addr kAdsrTable = 0x7c6ea4, kCurveTable = 0x7c6ed0, kPerlinTable = 0x7c6efc, kSineTable = 0x7c6f34, kSwitchTable = 0x7c6f5c;
+inline constexpr addr kAdsrTable = 0x7c6ea4, kCurveTable = 0x7c6ed0, kPerlinTable = 0x7c6efc, kSineTable = 0x7c6f34, kSwitchTable = 0x7c6f5c, kTemplateInstanceTable = 0x7c6f88;
 inline constexpr addr kStopEffectOf = 0x5bf800, kPlaceParticle = 0x5ba970, kEmitterBones = 0x82dbb8, kSerpentEmitterBones = 0x82dbe8, kEmitterCloneText = 0x7c66f4;
 inline constexpr uint32_t kOpacityName = 0x4614c1;
 inline constexpr Global<zge::ClassPool> director_elements{0x8d5c08}, emitter_elements{0x8d5c3c}, light_elements{0x8d5e44}, model_elements{0x8d5eb0}, mark_elements{0x8d5f1c}, sound_elements{0x8d5f40}, target_elements{0x8d5f6c}, transform_elements{0x8d5fd8};

@@ -41,6 +41,10 @@ struct SineFunction : EffectFunction {
     SineFunction* create(EffectFunctionDefinition*, uint32_t, uint32_t);
     uint32_t update(float seconds);
 };
+struct TemplateFunction : EffectFunction {         // the empty kind: it writes nothing
+    TemplateFunction* create(EffectFunctionDefinition*, uint32_t, uint32_t);
+    uint32_t update(float seconds);
+};
 struct SwitchFunction : EffectFunction {           // jumps between two numbers, at random times
     float first, second, changes_at;               // 38
     uint32_t is_first;
