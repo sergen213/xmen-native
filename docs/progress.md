@@ -1,6 +1,6 @@
 # Progress
 
-State of 28 December 2026. **The original `Xmen.exe` still runs**; about 79 % of the code in use is rewritten
+State of 30 December 2026. **The original `Xmen.exe` still runs**; more than 80 % of the code in use is rewritten
 ([port-status.md](port-status.md)).
 
 PASS: done and checked as described. PARTIAL: part of it. NOT TESTED: exists, nobody has checked it. OPEN: not finished.
@@ -34,7 +34,7 @@ build, with a restart of the program between missions ([campaign-testing.md](cam
 | Missions | State |
 |---|---|
 | 1 to 24 | PASS. Won one after the other from a new profile; repeated on clean builds of committed code with equal logs and saves. The game's own save marks them as completed |
-| 25 to 28 | OPEN. 26 and 28 have been won from hand-made saves, which does not count |
+| 25 to 28 | PASS on their own branch: won in a row from the save after 24, twice, with equal logs, up to the credits. Not yet repeated on the joint program; the scripts of 25 and 27 fit only this exact course |
 
 Of the three danger rooms, A was finished from the real save after mission 10, and E from a rehearsal save; neither within the time for
 the extra credit. C was tried twice and lost.
