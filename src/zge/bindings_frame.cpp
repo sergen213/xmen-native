@@ -134,6 +134,7 @@ constexpr port::Binding kCameras[] = {
     function<&create_shadow_shader>(0x4ac050, "zge::create_shadow_shader"),
     function<&draw_shadow_volume_from>(0x4ac180, "zge::draw_shadow_volume_from"),
     function<&draw_shadows>(0x4ad240, "zge::draw_shadows"),
+    registers<&draw_flat_shadow, At::None, At::Eax>(0x4ab7e0, "zge::draw_flat_shadow"),
     function<&start_mirrors>(0x4b0150, "zge::start_mirrors"),
     function<&forget_mirrors>(0x4b01f0, "zge::forget_mirrors"),
     function<&visit_due_mirrors>(0x4b0220, "zge::visit_due_mirrors"),

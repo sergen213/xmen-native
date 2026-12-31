@@ -8,6 +8,7 @@
 #include "zge/drawable.h"
 #include "zge/entity.h"
 #include "zge/graphic_object.h"
+#include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/render_list.h"
@@ -15,6 +16,8 @@
 #include "zge/shader_store.h"
 #include "zge/xbox_material.h"
 #include <array>
+#include <cmath>
+#include <cstring>
 
 namespace xmn::zge {
 namespace {
@@ -315,5 +318,112 @@ int clip_to_volume(Vector* a, Vector* b, const ViewVolume* v) {
         if (!b_inside && !a_inside) return 0;
     }
     return 1;
+}
+
+// ---- the shadow of an object without a shadow of its own shape ----------------------------------------------------------------------------------
+namespace {
+// An upright cone without its tip, 16 sides, along z and around the origin, wide at the near end.
+struct Cone { addr vertices, indices; };
+constexpr uint32_t kConeForm = 0x8c00, kSides = 16, kConeVertices = 2 * (kSides + 1), kConeTriangles = 4 * kSides;
+Cone make_cone(float length) {
+    struct Vertex { float x, y, z, normal[3]; uint32_t colour; float u, v; }; // kConeForm; only the place matters
+    struct Triangle { uint16_t corner[3]; };
+    constexpr float kNear = 1.5f, kFar = 0.3f;
+    constexpr uint32_t kIndex16 = 101, kManaged = 1, kRing = kSides + 1; // an end: its middle, then the ring
+    Vertex vertices[kConeVertices]{};
+    Triangle triangles[kConeTriangles];
+    Triangle* next_triangle = triangles;
+    for (const uint32_t first : {0u, kRing}) {
+        const float z = first ? length / 2 : -length / 2, radius = first ? kFar : kNear;
+        vertices[first].z = z;
+        for (uint32_t i = 0; i < kSides; ++i) {
+            const float angle = float(i) * (2 * 3.14159265f / kSides);
+            Vertex& v = vertices[first + 1 + i];
+            v.x = std::sin(angle) * radius;
+            v.y = std::cos(angle) * radius;
+            v.z = z;
+        }
+    }
+    for (uint32_t i = 0; i < kSides; ++i) {
+        const auto here = uint16_t(1 + i), next = uint16_t(1 + (i + 1) % kSides), far_here = uint16_t(here + kRing), far_next = uint16_t(next + kRing);
+        *next_triangle++ = {{0, here, next}};
+        *next_triangle++ = {{far_here, uint16_t(kRing), far_next}};
+        *next_triangle++ = {{here, far_here, next}};
+        *next_triangle++ = {{next, far_here, far_next}};
+    }
+    const port::Temporary<Cone> made;
+    *made = {};
+    if (device::create_vertices(sizeof vertices, 0, 0, kManaged, &made->vertices) < 0) return {};
+    if (device::create_indices(sizeof triangles, 0, kIndex16, kManaged, &made->indices) < 0) return {};
+    std::memcpy(device::lock(made->vertices), vertices, sizeof vertices);
+    device::unlock(made->vertices);
+    std::memcpy(device::lock(made->indices), triangles, sizeof triangles);
+    device::unlock(made->indices);
+    return *made;
+}
+} // namespace
+
+void draw_flat_shadow(GraphicObject* o) {
+    using namespace device;
+    static const float kHalf = 0.5f, kAbove = 10;
+    constexpr uint32_t kAllColours = 15, kAddition = 1, kNoCull = 1, kSelectFirst = 2, kDisable = 1, kDiffuse = 0, kAll = 0xff;
+    const float z = (o->box.low.z - o->box.high.z) * kHalf, x = (o->box.low.x - o->box.high.x) * kHalf, y = (o->box.low.y - o->box.high.y) * kHalf;
+    static Cone cone;                                    // as long as the first object asks for; it stays
+    if (!cone.indices) cone = make_cone(float(square_root(x87(z * z + x * x)) * kAbove * 2));
+    if (!cone.indices) return;
+
+    set_state(ColourWrite, kAllColours);
+    set_state(ZEnable, 0);
+    set_state(ZWrite, 0);
+    set_state(AlphaBlend, 1);
+    set_state(BlendOperation, kAddition);
+    set_state(SourceBlend, SourceAlpha);
+    set_state(TargetBlend, InverseSourceAlpha);
+    set_state(CullMode, kNoCull);
+    set_state(StencilEnable, 0);
+    for (uint32_t n = 0; n < 4; ++n) bind_texture(nullptr, n, nullptr);
+    set_stage(0, ColourOperation, kSelectFirst);
+    set_stage(0, ColourArgument1, kDiffuse);
+    set_stage(0, AlphaOperation, kSelectFirst);
+    set_stage(0, AlphaArgument1, kDiffuse);
+    set_stage(1, ColourOperation, kDisable);
+    set_state(AlphaTest, 0);
+    set_state(AlphaFunction, Always);
+    // Only counted, like the volumes.
+    set_state(SourceBlend, Zero);
+    set_state(TargetBlend, One);
+    set_state(AlphaBlend, 0);
+    set_state(ZWrite, 0);
+    set_state(ZEnable, 1);
+    set_state(ZFunction, device::Less);
+    set_state(StencilEnable, 1);
+    set_state(ColourWrite, 0);
+    set_state(StencilZFail, Keep);
+    set_state(StencilFail, Keep);
+    set_state(StencilFunction, NotEqual);
+    set_state(StencilMask, kAll);
+    set_state(StencilWriteMask, kAll);
+    set_state(StencilReference, kAll);
+    for (uint32_t n = 0; n < 4; ++n)
+        if (texture(n) || ref<uint8_t>(original::kAlwaysSet)) set_texture(n, 0);
+
+    const port::Temporary<Matrix> place;
+    const Vector& at = o->world.row[3];
+    *place = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {at.x + 0.0f, at.y + y + kAbove, at.z + 0.0f, 1}}};
+    turn_axes_x(&*place, &*place, 0x4000);               // upright
+    shader_state()->set_world(&*place);
+    ref<Ptr<MaterialKind>>(ref<addr>(original::kStandardKinds))->draw(nullptr, 0, kConeForm);
+
+    use_vertices(cone.vertices, stride_of(kConeForm));
+    use_indices(cone.indices);
+    for (const bool inside : {true, false}) {
+        set_state(CullMode, inside ? CounterClockwise : Clockwise);
+        set_state(StencilPass, Keep);
+        set_state(StencilZFail, inside ? IncreaseUpTo : DecreaseDownTo);
+        draw_indexed(Triangles, 0, kConeVertices, 0, kConeTriangles);
+    }
+    set_state(ColourWrite, kAllColours);
+    forget_states();
+    forget_material();
 }
 } // namespace xmn::zge

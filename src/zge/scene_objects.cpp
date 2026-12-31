@@ -325,7 +325,7 @@ void draw_shadow_of(GraphicObject* o) {
     if (!mesh->drawable) return;
     Mesh* const shadow = ptr<Mesh>(mesh->next);
     if (!shadow) {
-        if (o->look & kFlatShadow) original::draw_flat_shadow(o);
+        if (o->look & kFlatShadow) draw_flat_shadow(o);
         return;
     }
     if (!(shadow->flags & Mesh::Shadow) || !(o->look & kDrawsShadow)) return;
