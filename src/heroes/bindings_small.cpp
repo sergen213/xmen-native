@@ -283,7 +283,6 @@ constexpr port::Binding kSmall[] = {
     method<&constant<0x60>>(0x5483e0, "world::xmenAdvanceBehavior::slot_14"),
     method<&constant<0x3c>>(0x548610, "world::xmenAmbushBehavior::slot_14"),
     method<&constant<0x38>>(0x5489a0, "world::VFXElementInst_Action::slot_14"),
-    method<&constant<0x48>>(0x549790, "world::VFXElementInst_Saturation::slot_14"),
     method<&value<0x8286f8>>(0x54a5d0, "world::xmenAIGiantSentinel::slot_9"),
     method<&of_whole<0x78, 0x54aaa0, uint32_t>>(0x54a5f0, "world::GiantSentinel::destroy_from_0x78"),
     method<&of_whole<0x4b0, 0x54aaa0, uint32_t>>(0x54a600, "world::GiantSentinel::destroy_from_0x4b0"),
