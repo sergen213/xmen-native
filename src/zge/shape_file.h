@@ -50,6 +50,9 @@ Shape* mirrored_placed(const Shape*, uint32_t in_tree, addr memory);
 Shape* mirrored_list(Shape*, uint32_t in_tree);
 Shape* mirrored_mesh(const Shape*);                      // only within a tree: the original fails outside one
 Shape* mirrored_tree(const Shape*);
+Shape* mirrored_triangle(const Shape*, addr memory, uint32_t in_tree); // only within a tree, else 0
+Shape* mirrored_capsule(const Shape*, uint32_t in_tree, addr memory);
+Shape* mirrored_cylinder(Shape*, addr memory, uint32_t in_tree);
 // ---- the classes of the mirrored shapes (mirrored_shapes.cpp). A ray and a box are mirrored on their way to the shape as it was ----
 struct PhysicsRay { Vector from, to; uint32_t filter, shape_filter; uint32_t unused[2]; }; // hkShapeRayCastInput
 struct PhysicsBox { Vector low, high; };
@@ -67,6 +70,17 @@ void* cast_mirrored_triangle_ray(Shape*, void* hit, const PhysicsRay*, void* out
 void* cast_mirrored_box_ray(Shape*, void* hit, const PhysicsRay*, void* output);
 void* cast_mirrored_shifted_ray(Shape*, void* hit, const PhysicsRay*, void* output);
 void* cast_mirrored_placed_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_sphere_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_capsule_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_cylinder_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_points_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+void* cast_mirrored_nearest_tree_ray(Shape*, void* hit, const PhysicsRay*, void* output);
+// Ends of classes that hold another shape or points.
+void destruct_hull_shape(Shape*);
+Shape* destroy_hull_shape(Shape*, uint32_t free);
+Shape* destroy_shifted_shape(Shape*, uint32_t free);
+Shape* destroy_placed_shape(Shape*, uint32_t free);
+int32_t answer_minus_one();                              // virtual functions that many classes share
 // Functions that classes without much in common share.
 void ignore_two(void* self, uint32_t, uint32_t);
 void ignore_four(void* self, uint32_t, uint32_t, uint32_t, uint32_t);

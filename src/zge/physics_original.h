@@ -89,6 +89,9 @@ inline constexpr auto read_tree_code = physics_function<void*(void* archive)>(0x
 // ---- what the classes of mirrored shapes take over from those of the library ----
 inline constexpr auto destruct_list_shape = physics<void(Shape*)>(0x6dbea0);
 inline constexpr auto destruct_tree_shape = physics<void(Shape*)>(0x6dc760);
+inline constexpr auto destruct_shifted_shape = physics<void(Shape*)>(0x6d96b0);
+inline constexpr auto destruct_placed_shape = physics<void(Shape*)>(0x6d8fa0);
+inline constexpr auto radius_of_cylinder = physics<float(Shape*)>(0x6da490);
 inline constexpr auto child_of_list = physics<Shape*(Shape*, uint32_t key, void* room)>(0x6dbd10);
 inline constexpr auto child_of_mesh = physics<Shape*(Shape*, uint32_t key, void* room)>(0x6dc070);
 inline constexpr auto query_tree_box = physics<void(Shape*, const Vector* box, void* collector)>(0x6dc7b0);
@@ -98,6 +101,11 @@ inline constexpr auto cast_triangle_ray = physics<CastRay>(0x6d9f60);
 inline constexpr auto cast_box_ray = physics<CastRay>(0x6d7740);
 inline constexpr auto cast_shifted_ray = physics<CastRay>(0x6d9710);
 inline constexpr auto cast_placed_ray = physics<CastRay>(0x6d91a0);
+inline constexpr auto cast_sphere_ray = physics<CastRay>(0x6d6780);
+inline constexpr auto cast_capsule_ray = physics<CastRay>(0x6d8420);
+inline constexpr auto cast_cylinder_ray = physics<CastRay>(0x6daf30);
+inline constexpr auto cast_points_ray = physics<CastRay>(0x6d56e0);
+inline constexpr auto cast_nearest_tree_ray = physics<CastRay>(0x6dc900); // cast_tree_ray hands every hit to a collector instead
 // ---- joints ----
 inline constexpr auto start_hinge = physics<void*(addr memory)>(0x6fe270);
 inline constexpr auto start_limited_hinge = physics<void*(addr memory)>(0x6fc990);

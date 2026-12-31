@@ -28,6 +28,20 @@ void RenderBucket::add(GraphicObject* o, uint32_t a, uint32_t b, uint32_t order,
     ++count;
     first = ptr_to(i);
 }
+void RenderBucket::add_last(GraphicObject* o, uint32_t a, uint32_t b, uint32_t order, DrawItem draw, const uint32_t*) {
+    auto* const i = static_cast<RenderItem*>(zge::take(items()));
+    i->object = ptr_to(o);
+    i->order = uint16_t(order);
+    i->b = uint16_t(b);
+    i->a = a;
+    i->draw = draw;
+    i->next = {};                                       // the extra words keep what the block held
+    if (RenderItem* last = first.get()) {
+        while (last->next) last = last->next.get();
+        last->next = ptr_to(i);
+    } else first = ptr_to(i);
+    ++count;
+}
 GraphicObject* RenderBucket::take(uint32_t* a, uint16_t* b, uint16_t* order, DrawItem* draw, uint32_t* extra) {
     RenderItem* const i = first.get();
     if (!i) return nullptr;
@@ -82,6 +96,36 @@ void RenderList::add(GraphicObject* o, uint32_t a, uint32_t b, uint32_t order, D
     *extra = {{extra0, extra1}};
     port::virtual_call<void>(&buckets.get()[uint16_t(place)], 1, o, a, b, order, draw, extra->word);
     ++count;
+}
+void RenderList::add_last(GraphicObject* o, uint32_t a, uint32_t b, uint32_t order, DrawItem draw, uint32_t extra0, uint32_t extra1) {
+    const int32_t place = int32_t(uint32_t(bucket_count) * uint16_t(order)) / 0x10000;
+    struct Extra { uint32_t word[2]; };
+    const port::Temporary<Extra> extra;
+    *extra = {{extra0, extra1}};
+    port::virtual_call<void>(&buckets.get()[uint16_t(place)], 2, o, a, b, order, draw, extra->word);
+    ++count;
+}
+void* destroy_base_bucket(void* b, uint32_t how) {
+    ref<addr>(guest::to_guest(b)) = original::kBaseBucketTable;
+    if (how & 1) operator_delete(b);
+    return b;
+}
+void* destroy_bucket(RenderBucket* b, uint32_t how) {
+    if (!(how & 2)) return destroy_base_bucket(b, how);
+    auto* const memory = reinterpret_cast<uint32_t*>(b) - 1; // the count of new[]
+    for (int32_t i = int32_t(*memory) - 1; i >= 0; --i) b[i].table = original::kBaseBucketTable;
+    if (how & 1) operator_delete(memory);
+    return memory;
+}
+RenderList* destroy_list(RenderList* list, uint32_t how) {
+    list->table = original::kRenderListTable;
+    if (RenderBucket* const all = list->buckets.get()) {
+        auto* const memory = reinterpret_cast<uint32_t*>(all) - 1;
+        if (*memory) port::virtual_call<void>(all, 0, 3u);
+        else operator_delete(memory);
+    }
+    if (how & 1) operator_delete(list);
+    return list;
 }
 void RenderList::draw() {
     if (!count) return;

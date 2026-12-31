@@ -22,6 +22,10 @@ void give_number(Effect*, uint32_t name, float value);                // to the 
 void tell_number(Part*, EffectNumber*);                               // to its element and those of its children
 int tell_child_number(Part*, uint32_t, EffectNumber*);                // a visitor; always 1
 
+void destruct_numbers(EffectNumbers*);                                // destroys each number, then the table
+void* destroy_numbers(EffectNumbers*, uint32_t with_memory);
+void* destroy_number(EffectNumber*, uint32_t with_memory);
+
 void* destroy_targets(void*, uint32_t with_memory);                   // VFXData: the slot of its pool is free again
 void* destroy_variable(void*, uint32_t with_memory);
 void* destroy_holder_link(HolderLink*, uint32_t with_memory);

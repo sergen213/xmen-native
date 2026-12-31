@@ -69,6 +69,26 @@ Texture* new_texture() {
     return t;
 }
 
+Texture* texture_of_programs() {
+    constexpr uint32_t kSide = 256, kColours = 22, kManaged = 1; // D3DFMT_X8R8G8B8, D3DPOOL_MANAGED
+    addr& made = ref<addr>(original::kProgramPictures);
+    if (made) return guest::ptr<Texture>(made);
+    const port::Temporary<addr> picture;
+    *picture = 0;
+    Texture* const t = new_texture();
+    made = guest::to_guest(t);
+    t->width = t->height = kSide;
+    t->bits = 32;
+    t->levels = 1;
+    if (device::create_texture(kSide, kSide, 1, 0, kColours, kManaged, &*picture) < 0) original::print_for_debugger(original::kTextureFailedText);
+    ++ref<uint32_t>(original::kTexturesMade);
+    t->picture = *picture;
+    t->keeps_edges = 1;
+    t->scale_is_one = 1;
+    t->unknown_4c = 0;
+    return t;
+}
+
 void prepare_texture(Texture* t, uint32_t width, uint32_t height, uint32_t bits, uint32_t hash, uint32_t kind, const char* name, uint32_t unknown_17) {
     t->width = uint16_t(width);
     t->height = uint16_t(height);

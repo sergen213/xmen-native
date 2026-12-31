@@ -11,6 +11,7 @@ int start_textures();                                   // the pool and the chun
 int start_texture_files();                              // the chunks "TDDS", "TXPR"; 1
 int end_textures();                                     // the stores of textures first; 1
 Texture* new_texture();                                 // empty, with one user
+Texture* texture_of_programs();                         // 256 by 256, made the first time it is asked for
 // What a texture is, without its picture. kind: Texture::Kind.
 void prepare_texture(Texture*, uint32_t width, uint32_t height, uint32_t bits, uint32_t name_hash, uint32_t kind, const char* name, uint32_t unknown_17);
 void fill_texture(Texture*, Image*);                    // gives it the picture of the image

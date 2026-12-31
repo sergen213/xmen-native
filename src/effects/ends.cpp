@@ -55,6 +55,27 @@ int tell_child_number(Part* child, uint32_t, EffectNumber* n) {
     return 1;
 }
 
+void destruct_numbers(EffectNumbers* n) {
+    n->table = kNumbersTable;
+    zge::HashTable& table = n->numbers;
+    for (zge::HashEntry* e = zge::first(&table), *next; e; e = next) {
+        next = zge::following(&table, e);
+        // Its destructor gives the number back to its pool; the table goes right after, so it stays linked.
+        port::virtual_call<void>(reinterpret_cast<char*>(e) - offsetof(EffectNumber, entry), 0, 1u);
+    }
+    zge::destroy(&table);
+    n->table = kTargetsTable;                              // that of every modifier
+}
+void* destroy_numbers(EffectNumbers* n, uint32_t with_memory) {
+    destruct_numbers(n);
+    if (with_memory & 1) pool_at(kNumbersPool).give_back(n);
+    return n;
+}
+void* destroy_number(EffectNumber* n, uint32_t with_memory) {
+    n->table = kVariableTable;
+    if (with_memory & 1) pool_at(kNumberPool).give_back(n);
+    return n;
+}
 void* destroy_targets(void* t, uint32_t with_memory) {
     ref<addr>(guest::to_guest(t)) = kTargetsTable;
     if (with_memory & 1) pool_at(kTargetsPool).give_back(t);

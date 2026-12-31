@@ -102,12 +102,10 @@ void leave_script(Script* s) {
     put_back(original::kScriptPool, s);
 }
 int leave_script_node(TreeNode* n) { if (n) leave_script(static_cast<Script*>(n)); return 1; }
-uint32_t delete_trigger(TreeNode* n) {                   // of a library; its count of users is at +18
+uint32_t delete_trigger(TreeNode* n) {                   // of a library; its count of users is at +18. Always 1
     constexpr uint32_t kUsers = 0x18;
-    constexpr addr kTriggerPool = 0x4ab1080;
-    if (!n) return 0;
-    if (--ref<uint32_t>(guest::to_guest(n) + kUsers)) return guest::to_guest(n);
-    put_back(kTriggerPool, n);
+    constexpr addr kTriggerPool = 0x4ab1060;
+    if (n && !--ref<uint32_t>(guest::to_guest(n) + kUsers)) put_back(kTriggerPool, n);
     return 1;
 }
 void clear_library(ScriptLibrary* l) {
