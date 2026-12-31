@@ -3,6 +3,7 @@
 #include "heroes/bindings.h"
 #include "zge/math.h"
 #include "zge/memory.h"
+#include "zge/runtime_types.h"
 #include "zge/bind.h"
 
 namespace xmn::heroes {
@@ -39,7 +40,32 @@ template <addr Table, addr Destruct> void* destroy_as(void* object, uint32_t rel
     return destroy_by<Destruct>(object, release);
 }
 
+// The readers of the sets of sounds in XML: what was read is added to the reader's list, when it is a set of the right kind.
+constexpr addr kSetXml = 0x825b34;                 // its type
+template <addr Kind, addr Add> void add_to_set(uint8_t* reader, void* read) {
+    void* const set = zge::dynamic_cast_to(read, kSetXml, Kind);
+    if (!set) return;
+    port::call_at_depth(4);
+    port::Original<void(void*, void*)>{"xmen", Add, port::Convention::Thiscall}(reader + 4, set);
+}
+
 constexpr port::Binding kSmall[] = {
+    method<&add_to_set<0x825b98, 0x608380>>(0x4ff020, "world::SetMobileXmlReader::add@4ff020"),
+    method<&add_to_set<0x825b74, 0x50f180>>(0x50f150, "world::SetProjectileXmlReader::add@50f150"),
+    method<&add_to_set<0x825b74, 0x50f340>>(0x50f310, "world::SetProjectileXmlReader::add@50f310"),
+    method<&add_to_set<0x8275ec, 0x50f590>>(0x50f560, "world::SetWeaponXmlReader::add@50f560"),
+    method<&add_to_set<0x8275ec, 0x50f630>>(0x50f600, "world::SetWeaponXmlReader::add@50f600"),
+    method<&add_to_set<0x827634, 0x50f700>>(0x50f6d0, "world::SetAIXmlReader::add@50f6d0"),
+    method<&add_to_set<0x8231b8, 0x50f200>>(0x5cde60, "world::SetObjXmlReader::add@5cde60"),
+    method<&add_to_set<0x8231b8, 0x50f3c0>>(0x5cde90, "world::SetObjXmlReader::add@5cde90"),
+    method<&add_to_set<0x82e684, 0x607fe0>>(0x5d23b0, "world::SetIcemanXmlReader::add@5d23b0"),
+    method<&add_to_set<0x82e684, 0x608170>>(0x5d23e0, "world::SetIcemanXmlReader::add@5d23e0"),
+    method<&add_to_set<0x82e930, 0x5d6c30>>(0x5d6c00, "world::SetBamfXmlReader::add@5d6c00"),
+    method<&add_to_set<0x82e930, 0x5d6cd0>>(0x5d6ca0, "world::SetBamfXmlReader::add@5d6ca0"),
+    method<&add_to_set<0x82ea40, 0x607d50>>(0x5d6fa0, "world::SetNightcrawlerXmlReader::add@5d6fa0"),
+    method<&add_to_set<0x82ea40, 0x607db0>>(0x5d6fd0, "world::SetNightcrawlerXmlReader::add@5d6fd0"),
+    method<&add_to_set<0x82eadc, 0x5db9e0>>(0x5db9b0, "world::SetWolverineXmlReader::add@5db9b0"),
+    method<&add_to_set<0x82eadc, 0x5dbb60>>(0x5dbb30, "world::SetWolverineXmlReader::add@5dbb30"),
     method<&constant<0, uint32_t, uint32_t, uint32_t>>(0x4c8540, "world::VFXAttache::slot_9"),
     method<&delete_as<0x7fbde4>>(0x4c92a0, "world::IXBoxMaterial::destroy"),
     method<&destroy_by<0x4cb9b0>>(0x4cba10, "world::xmenCameraBehavior::destroy"),
