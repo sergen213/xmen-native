@@ -328,7 +328,7 @@ uint32_t IcemanCommands::die(float seconds) {
 // He is hit out of the sky: falls until he meets ground that is flat enough to lie on, or comes to rest.
 uint32_t IcemanCommands::die_in_flight(float seconds) {
     enum : uint8_t { Begins = 0, Falls = 1 };
-    constexpr uint32_t kGrounded = 2, kPushed = 1;
+    constexpr uint32_t kPushed = 1;
     constexpr Global<int32_t> steps_on_ground_wanted{0x82c838};
     static const float kKeptOfPushed = 0.25f, kFromWall = 15, kDrop = 8, kMostPushed = 50, kMostFromWall = 20, kShortest = 4, kSteepest = 0.707099974f, kNone = 0, kDown = -1;
     Mover& m = body();
@@ -388,7 +388,7 @@ uint32_t IcemanCommands::die_in_flight(float seconds) {
         v.x = float(-x87(v.x) * *die_drag + v.x);
         v.z = float(-x87(v.z) * *die_drag + v.z);
         body().speed = float(zge::square_root(x87(v.x) * v.x + x87(v.y) * v.y + x87(v.z) * v.z));
-        const bool grounded = m.state == kGrounded;
+        const bool grounded = guest::ref<uint32_t>(guest::to_guest(&m) + 0x2c0) == Support::kStands;
         if (grounded) ++on_ground;
         else on_ground = 0;
         if (int32_t(on_ground) < *steps_on_ground_wanted && since[2] < kShortest) return 1;
