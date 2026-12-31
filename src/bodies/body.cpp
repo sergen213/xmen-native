@@ -54,6 +54,7 @@ void motion_slots(MotionKind k, Slot (&s)[kSlots]) {
     s[10] = {[](guest::Call& c) { get_inertia_local(motion(c), kind(c), at<Matrix>(c.args[0])); }, 1};
     if (!has_box_inertia(k)) s[11] = s[10];                // only spheres and unmoving ones are the same in the world
     s[12] = {[](guest::Call& c) { set_inertia_local(motion(c), kind(c), at<Matrix>(c.args[0])->row); changed(c); }, 1};
+    s[13] = {[](guest::Call& c) { set_inertia_inverse(motion(c), kind(c), at<Matrix>(c.args[0])->row); changed(c); }, 1};
     s[15] = {[](guest::Call& c) { get_inertia_inverse_world(motion(c), kind(c), at<Matrix>(c.args[0])); }, 1};
     s[14] = s[15];
     if (has_box_inertia(k)) s[14] = {};
@@ -225,6 +226,23 @@ void add_user(Body* b) {
 }
 void remove_user(Body* b) {
     if (b->bytes && !--b->users) destroy(b, true);
+}
+
+void set_shape(Body* b, addr shape) {
+    const bool had = b->shape != 0;
+    if (had && !g_foreign) remove_user(guest::ptr<Shape>(b->shape));
+    b->shape = shape;
+    if (!g_foreign) add_user(guest::ptr<Shape>(shape));
+    float size[3];
+    measure(shape, motion_of(*b), size);
+    if (had && b->penetration != FLT_MAX) b->penetration = -1;
+    if (b->penetration <= 0) b->penetration = penetration_for(size);
+}
+
+void set_centre(Body* b, const Vector* own) {
+    set_centre_of_mass(motion_of(*b), own);
+    float size[3];
+    measure(b->shape, motion_of(*b), size);
 }
 
 const Property* property_of(const Body* b, uint32_t key) {

@@ -68,7 +68,9 @@ void insert_into_array(Array* into, int32_t at, const Array* other) {
     for (int32_t i = more; i-- > 0;) items[at + i] = from[i];
     into->count = count;
 }
-void set_property(addr world_object, uint32_t key, uint32_t first, uint32_t second) {
+namespace {
+PropertyWatch g_property_watch = [](addr, uint32_t, bool, const uint32_t*, bool) {};
+void add_property(addr world_object, uint32_t key, uint32_t first, uint32_t second) {
     Array& all = ref<Array>(world_object + kProperties);
     for (int32_t i = 0; i < all.count; ++i)
         if (ref<Property>(all.items + sizeof(Property) * uint32_t(i)).key == key) return;
@@ -78,7 +80,7 @@ void set_property(addr world_object, uint32_t key, uint32_t first, uint32_t seco
     port::garbage(&entry.unused, 4);                       // 6fbb08 stores a word of its frame that nothing set
     ++all.count;
 }
-uint32_t* remove_property(addr world_object, uint32_t* old_value, uint32_t key) {
+uint32_t* drop_property(addr world_object, uint32_t* old_value, uint32_t key) {
     Array& all = ref<Array>(world_object + kProperties);
     Property* const entries = guest::ptr<Property>(all.items);
     for (int32_t i = 0; i < all.count; ++i) {
@@ -91,6 +93,20 @@ uint32_t* remove_property(addr world_object, uint32_t* old_value, uint32_t key) 
     }
     old_value[0] = old_value[1] = 0;
     return old_value;
+}
+} // namespace
+void watch_properties(PropertyWatch watch) { g_property_watch = watch; }
+void set_property(addr world_object, uint32_t key, uint32_t first, uint32_t second) {
+    const uint32_t value[2]{first, second};
+    g_property_watch(world_object, key, false, value, false);
+    add_property(world_object, key, first, second);
+    g_property_watch(world_object, key, false, value, true);
+}
+uint32_t* remove_property(addr world_object, uint32_t* old_value, uint32_t key) {
+    g_property_watch(world_object, key, true, nullptr, false);
+    uint32_t* const to = drop_property(world_object, old_value, key);
+    g_property_watch(world_object, key, true, to, true);
+    return to;
 }
 
 void set_thread_memory(addr memory_object) {

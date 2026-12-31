@@ -61,7 +61,7 @@ static_assert(sizeof(Body) == 0xc4 && offsetof(Body, shape) == 0x14 && offsetof(
               offsetof(Body, motion) == 0x50 && offsetof(Body, storage) == 0x8c && offsetof(Body, entity_listeners) == 0xac);
 
 // The virtual functions of the listeners that are told here: of bodies (entity listeners).
-constexpr uint32_t kAdded = 1, kRemoved = 2, kDeleted = 4;
+constexpr uint32_t kAdded = 1, kRemoved = 2, kShapeSet = 3, kDeleted = 4;
 
 void use_tell(Tell);                                       // else the listener's virtual function is called
 Tell teller();
@@ -83,6 +83,10 @@ void destroy(Body*, bool release);                         // virtual 0: tells t
 void add_user(Body*);
 void remove_user(Body*);                                   // the last one ends it
 addr body_table();
+
+// The body gets another shape (0x6faae0): its users, its radius and, when it had one before, its penetration follow. The world is told by World.
+void set_shape(Body*, addr shape);
+void set_centre(Body*, const Vector* own);                // the centre of mass, and the radius around it (0x6fac20)
 
 // ---- properties and listeners -------------------------------------------------------------------------------------------------------------
 void set_property(Body*, uint32_t key, uint32_t low, uint32_t high); // a key that is there keeps its value

@@ -10,6 +10,7 @@
 #include "sounds/bindings.h"
 #include "films/bindings.h"
 #include "havok/bindings.h"
+#include "havok/containers.h"
 #include "heroes/bindings.h"
 #include "movement/bindings.h"
 #include "lua/bindings.h"
@@ -100,6 +101,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     havok::install();
     bodies::install();                                     // beside Havok while it steps
     bodies::install_bodies();
+    if (bodies::comparing()) havok::watch_properties(&bodies::watch_property);
     zge::hook_heap_fill();
     guest::hook_stack_fill();
     port::coverage_begin();

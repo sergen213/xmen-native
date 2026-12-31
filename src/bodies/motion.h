@@ -65,6 +65,7 @@ void set_mass(Motion&, MotionKind, float mass);                     // 8
 void set_mass_inverse(Motion&, MotionKind, float inverse);          // 9
 void get_inertia_local(const Motion&, MotionKind, Matrix* to);      // 10, 11 for spheres
 void set_inertia_local(Motion&, MotionKind, const Vector* columns); // 12
+void set_inertia_inverse(Motion&, MotionKind, const Vector* columns); // 13
 void get_inertia_inverse_world(const Motion&, MotionKind, Matrix* to); // 15: three columns
 void set_centre_of_mass(Motion&, const Vector* own);                // 16
 void set_position(Motion&, const Vector* place);                    // 17

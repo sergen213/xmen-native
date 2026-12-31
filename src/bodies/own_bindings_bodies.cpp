@@ -11,13 +11,14 @@ const char* report_path() {
 }
 } // namespace
 
+bool comparing() { return report_path() != nullptr; }
 void install_bodies() {
     if (!report_path()) return;
-    compare::start();
-    port::install(compare::bindings(), port::Mode::Native);
+    beside::start();
+    port::install(beside::bindings(), port::Mode::Native);
     log::info(log::Cat::App, "our bodies and world are compared beside Havok's: {}", report_path());
 }
 void report_bodies() {
-    if (report_path()) compare::write(report_path());
+    if (report_path()) beside::write(report_path());
 }
 } // namespace xmn::bodies

@@ -4,6 +4,7 @@
 #include "bodies/body.h"
 #include "physics/physics.h"
 #include <memory>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -54,10 +55,13 @@ public:
 
     void add(Body*, bool activate);                        // 0x6f6040
     bool remove(Body*);                                    // 0x6f61e0; false: it waits
+    void add(std::span<const addr> bodies, bool activate); // 0x6f7ef0: all are in the world before the first listener hears of one
+    void remove(std::span<const addr> bodies);             // 0x6f8400
     void add_phantom(addr phantom);                        // 0x6f6870
     void remove_phantom(addr phantom);                     // 0x6f6450
     void set_motion(Body*, uint32_t type, bool activate);  // 0x700720; also for a body that is in no world: see set_motion_of
     void moved(Body*);                                     // after its place or turn was set (0x6face0)
+    void set_shape(Body*, addr shape);                     // 0x6faae0; also for a body that is in no world: see set_shape
     void refilter(Body*);                                  // after its filter word changed (0x6f7ae0)
     void wake(Body*);                                      // 0x6f4ed0
     void sleep(Body*);                                     // 0x6f4f00
@@ -73,10 +77,10 @@ public:
     void run_waiting();                                    // what waited, now
 
 private:
-    enum class Op : uint8_t { Add, Remove, Motion, Moved, AddPhantom, RemovePhantom };
-    struct Waiting { Op op; addr thing; uint32_t type; bool activate; };
+    enum class Op : uint8_t { Add, Remove, Motion, Moved, Shape, AddPhantom, RemovePhantom };
+    struct Waiting { Op op; std::vector<addr> things; uint32_t type; bool activate; };
     struct Entry { physics::BodyId id = physics::kNoBody; bool sleeping = false; addr motion = 0; };
-    void wait(Op, addr thing, uint32_t type = 0, bool activate = false);
+    void wait(Op, std::span<const addr> things, uint32_t type = 0, bool activate = false);
     void put_in_jolt(Body&, Entry&);
     void take_from_jolt(Entry&);
     void match_touching();

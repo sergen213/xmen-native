@@ -8,10 +8,13 @@
 namespace xmn::bodies {
 void install_bodies();                                     // after havok::install(); not together with XMN_PHYSICS=jolt, compare or boxes
 void report_bodies();                                      // at the end of a run
+bool comparing();                                          // XMN_BODIES_COMPARE is set
+// The changes of properties, which src/havok makes in Havok's records itself: it tells these before and after each.
+void watch_property(uint32_t world_object, uint32_t key, bool removal, const uint32_t* value, bool after);
 
-namespace compare {
+namespace beside {
 std::span<const port::Binding> bindings();                 // of Havok's functions, each watched and then run
 void start();
 void write(const char* path);
-} // namespace compare
+} // namespace beside
 } // namespace xmn::bodies

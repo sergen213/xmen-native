@@ -108,6 +108,15 @@ void set_inertia_local(Motion& m, MotionKind kind, const Vector* columns) {
         m.inertia_inverse = most > 0 ? float(x87(kOne) / most) : 0;
     }
 }
+void set_inertia_inverse(Motion& m, MotionKind kind, const Vector* columns) {
+    const float a = columns[0].x, b = columns[1].y, c = columns[2].z;
+    if (has_box_inertia(kind)) m.box_inverse.x = a, m.box_inverse.y = b, m.box_inverse.z = c;
+    else if (falls(kind)) {
+        float least = a < b ? a : b;
+        if (!(least < c)) least = c;
+        m.inertia_inverse = least;
+    }
+}
 void get_inertia_inverse_world(const Motion& m, MotionKind kind, Matrix* to) {
     if (!has_box_inertia(kind)) {
         const float d = falls(kind) ? m.inertia_inverse : 0;

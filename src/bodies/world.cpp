@@ -32,9 +32,10 @@ World* World::of(addr record) {
 }
 
 // ---- the queue -----------------------------------------------------------------------------------------------------------------------------
-void World::wait(Op op, addr thing, uint32_t type, bool activate) {
-    if (op != Op::AddPhantom && op != Op::RemovePhantom) add_user(guest::ptr<Body>(thing));
-    queue_.push_back({op, thing, type, activate});
+void World::wait(Op op, std::span<const addr> things, uint32_t type, bool activate) {
+    if (op != Op::AddPhantom && op != Op::RemovePhantom)
+        for (const addr thing : things) add_user(guest::ptr<Body>(thing));
+    queue_.push_back({op, {things.begin(), things.end()}, type, activate});
     ++record().pending;
 }
 void World::unlock() {
@@ -46,16 +47,18 @@ void World::run_waiting() {
     std::vector<Waiting> now;
     now.swap(queue_);                                      // what they do may wait again
     for (const Waiting& w : now) {
-        Body* const b = guest::ptr<Body>(w.thing);
+        Body* const b = guest::ptr<Body>(w.things[0]);
         switch (w.op) {
-        case Op::Add: add(b, w.activate); break;
-        case Op::Remove: remove(b); break;
+        case Op::Add: add(w.things, w.activate); break;
+        case Op::Remove: remove(w.things); break;
         case Op::Motion: set_motion(b, w.type, w.activate); break;
         case Op::Moved: moved(b); break;
-        case Op::AddPhantom: add_phantom(w.thing); break;
-        case Op::RemovePhantom: remove_phantom(w.thing); break;
+        case Op::Shape: set_shape(b, w.type); break;
+        case Op::AddPhantom: add_phantom(w.things[0]); break;
+        case Op::RemovePhantom: remove_phantom(w.things[0]); break;
         }
-        if (w.op != Op::AddPhantom && w.op != Op::RemovePhantom) remove_user(b);
+        if (w.op != Op::AddPhantom && w.op != Op::RemovePhantom)
+            for (const addr thing : w.things) remove_user(guest::ptr<Body>(thing));
     }
 }
 
@@ -117,44 +120,59 @@ void World::follow(const Body* b) {
 
 // ---- bodies --------------------------------------------------------------------------------------------------------------------------------
 void World::add(Body* b, bool activate) {
-    if (locked()) return wait(Op::Add, guest::to_guest(b), 0, activate);
-    if (!b->transform) b->transform = b->motion + uint32_t(offsetof(Motion, sweep));
-    MotionSweep& s = motion_of(*b).sweep;
-    s.centre[0].w = 0, s.centre[1].w = 0;                  // the step has no time yet
-    add_user(b);
-    b->world = record_;
-    lock();
     const addr body = guest::to_guest(b);
-    bodies_.push_back(body);
-    Entry& e = entries_[body];
-    e = {.sleeping = !activate && !b->fixed, .motion = b->motion};
-    by_motion_[b->motion] = body;
-    put_in_jolt(*b, e);
-    tell_and_tidy(record().listeners, kAdded, body, teller());
-    tell_listeners(b->entity_listeners, kAdded, body, teller());
+    add(std::span(&body, 1), activate);
+}
+void World::add(std::span<const addr> bodies, bool activate) {
+    if (locked()) return wait(Op::Add, bodies, 0, activate);
+    lock();
+    for (const addr body : bodies) {
+        Body& b = *guest::ptr<Body>(body);
+        if (!b.transform) b.transform = b.motion + uint32_t(offsetof(Motion, sweep));
+        MotionSweep& s = motion_of(b).sweep;
+        s.centre[0].w = 0, s.centre[1].w = 0;              // the step has no time yet
+        add_user(&b);
+        b.world = record_;
+        bodies_.push_back(body);
+        Entry& e = entries_[body];
+        e = {.sleeping = !activate && !b.fixed, .motion = b.motion};
+        by_motion_[b.motion] = body;
+        put_in_jolt(b, e);
+    }
+    for (const addr body : bodies) {
+        tell_and_tidy(record().listeners, kAdded, body, teller());
+        tell_listeners(guest::ptr<Body>(body)->entity_listeners, kAdded, body, teller());
+    }
     unlock();
 }
 bool World::remove(Body* b) {
-    if (locked()) {
-        wait(Op::Remove, guest::to_guest(b));
-        return false;
-    }
-    lock();
     const addr body = guest::to_guest(b);
-    if (const auto at = entries_.find(body); at != entries_.end()) take_from_jolt(at->second);
-    tell_and_tidy(record().listeners, kRemoved, body, teller());
-    tell_listeners(b->entity_listeners, kRemoved, body, teller());
-    if (b->world) {
+    const bool now = !locked();
+    remove(std::span(&body, 1));
+    return now;
+}
+void World::remove(std::span<const addr> bodies) {
+    if (locked()) return wait(Op::Remove, bodies);
+    lock();
+    for (const addr body : bodies)
+        if (const auto at = entries_.find(body); at != entries_.end()) take_from_jolt(at->second);
+    for (const addr body : bodies) {
+        tell_and_tidy(record().listeners, kRemoved, body, teller());
+        tell_listeners(guest::ptr<Body>(body)->entity_listeners, kRemoved, body, teller());
+    }
+    for (const addr body : bodies) {
+        Body* const b = guest::ptr<Body>(body);
+        if (!b->world) continue;
         std::erase(bodies_, body);
         if (const auto at = entries_.find(body); at != entries_.end()) by_motion_.erase(at->second.motion), entries_.erase(at);
         b->world = 0;
         remove_user(b);
     }
     unlock();
-    return true;
 }
 void World::set_motion(Body* b, uint32_t type, bool activate) {
-    if (locked()) return wait(Op::Motion, guest::to_guest(b), type, activate);
+    const addr waiting = guest::to_guest(b);
+    if (locked()) return wait(Op::Motion, std::span(&waiting, 1), type, activate);
     const auto old = uint32_t(motion_kind(*b));
     if (old == type) return;
     const bool falls_now = type != kUnmoving && type != kLed, fell = old != kUnmoving && old != kLed;
@@ -189,11 +207,24 @@ void set_motion_of(Body* b, uint32_t type, bool activate) {
     remove_user(b);
 }
 void World::moved(Body* b) {
-    if (locked()) return wait(Op::Moved, guest::to_guest(b));
+    const addr waiting = guest::to_guest(b);
+    if (locked()) return wait(Op::Moved, std::span(&waiting, 1));
     lock();
     if (const auto at = entries_.find(guest::to_guest(b)); at != entries_.end() && at->second.id != physics::kNoBody)
         jolt_->set_place(at->second.id, place_of(motion_of(*b)));
     if (record().wake_moved) wake(b);
+    unlock();
+}
+void World::set_shape(Body* b, addr shape) {
+    const addr body = guest::to_guest(b);
+    if (locked()) return wait(Op::Shape, std::span(&body, 1), shape);
+    lock();
+    const auto at = entries_.find(body);
+    if (at != entries_.end()) take_from_jolt(at->second);
+    bodies::set_shape(b, shape);
+    tell_and_tidy(record().listeners, kShapeSet, body, teller());
+    tell_listeners(b->entity_listeners, kShapeSet, body, teller());
+    if (at != entries_.end()) put_in_jolt(*b, at->second);
     unlock();
 }
 void World::refilter(Body* b) {
@@ -226,7 +257,7 @@ void World::note_sleep(const Body* b, bool sleeping) {
 // ---- phantoms ------------------------------------------------------------------------------------------------------------------------------
 // A phantom of ours is counted like a body: +4 its size (0: not counted), +6 its users, +8 the world. One of the original is only listed.
 void World::add_phantom(addr phantom) {
-    if (record().locked + record().locked_for_areas) return wait(Op::AddPhantom, phantom);
+    if (record().locked + record().locked_for_areas) return wait(Op::AddPhantom, std::span(&phantom, 1));
     lock();
     if (!foreign_objects()) {
         ref<addr>(phantom + 8) = record_;
@@ -236,7 +267,7 @@ void World::add_phantom(addr phantom) {
     unlock();
 }
 void World::remove_phantom(addr phantom) {
-    if (record().locked + record().locked_for_areas) return wait(Op::RemovePhantom, phantom);
+    if (record().locked + record().locked_for_areas) return wait(Op::RemovePhantom, std::span(&phantom, 1));
     lock();
     Array& all = record().phantoms;
     for (int32_t i = 0; i < all.count; ++i)
