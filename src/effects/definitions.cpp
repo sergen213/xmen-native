@@ -173,11 +173,48 @@ ScorchMarkDefinition* ScorchMarkDefinition::release(ScorchMarkDefinition* d, uin
     return d;
 }
 
+TrailDefinition* TrailDefinition::construct(TrailDefinition* d, uint32_t name) {
+    begin(d, name, old::kTrailTable)->texture = 0;
+    return d;
+}
 TrailDefinition* TrailDefinition::release(TrailDefinition* d, uint32_t how) {
     d->table = old::kTrailTable;
     if (d->texture) old::release_material(d->texture);
     xmn::effects::Definition::destruct(d);
     if (how & 1) xmn::effects::release_definition_memory(d);
+    return d;
+}
+
+// ---- those that show over the whole picture, and two that show nothing --------------------------------------------------------------
+TemplateDefinition* TemplateDefinition::construct(TemplateDefinition* d, uint32_t name) { return begin(d, name, old::kTemplateTable); }
+MessageDefinition* MessageDefinition::construct(MessageDefinition* d, uint32_t name) { return begin(d, name, old::kMessageTable); }
+LensFlareDefinition* LensFlareDefinition::construct(LensFlareDefinition* d, uint32_t name) { return begin(d, name, old::kLensFlareTable); }
+BloomDefinition* BloomDefinition::construct(BloomDefinition* d, uint32_t name) {
+    begin(d, name, old::kBloomTable);
+    std::ranges::fill(d->light, uint8_t(0x7f));
+    d->blur_levels = 3;
+    d->extreme = 0x25;
+    d->strength = 0x60;
+    return d;
+}
+SaturationDefinition* SaturationDefinition::construct(SaturationDefinition* d, uint32_t name) {
+    begin(d, name, old::kSaturationTable);
+    std::ranges::fill(d->blend_color, uint8_t(0x7f));
+    std::ranges::fill(d->min_color, uint8_t(0x7f));
+    std::ranges::fill(d->max_color, uint8_t(0x7f));
+    d->only_blurred = d->depth = 1;
+    d->blend = d->vertex_blend = d->kind = 0;
+    d->passes = 1;
+    return d;
+}
+MotionBlurDefinition* MotionBlurDefinition::construct(MotionBlurDefinition* d, uint32_t name) {
+    begin(d, name, old::kMotionBlurTable);
+    std::ranges::fill(d->color, uint8_t(0x7f));
+    std::ranges::fill(d->glow_color, uint8_t(0x7f));
+    d->strength = d->glow_strength = 0x20;
+    d->blend = 0;
+    d->layer = {1, 1, 1, 1};
+    d->glow.scale_x = d->glow.offset_x = d->glow.offset_y = 1; // scale_y is left
     return d;
 }
 

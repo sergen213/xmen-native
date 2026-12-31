@@ -5,6 +5,8 @@
 #include "effects/effect.h"
 #include "effects/lines.h"
 #include "effects/events.h"
+#include "effects/screen_elements.h"
+#include "heroes/effect_functions.h"
 #include "effects/original.h"
 #include "effects/system.h"
 #include "zge/bind.h"
@@ -38,7 +40,6 @@ template <addr kTable> FunctionDefinition* release_function(FunctionDefinition* 
 }
 void add_readers() {                                       // for the files of scenes
     struct Reader { addr name, read; };
-    // Eight of them are still original: Template, LensFlare, Trail, Message, Bloom, Saturation, MotionBlur and the function Template.
     constexpr Reader kReaders[] = {{0x7cf8dc, 0x5f04d0}, {0x7cf8c8, 0x5f0fe0}, {0x7cf8b8, 0x5f8210}, {0x7cf8a4, 0x5f9650}, {0x7cf894, 0x5f7c40}, {0x7cf880, 0x5f6860}, {0x7cf86c, 0x5f4e00},
         {0x7cf858, 0x5f9b50}, {0x7cf848, 0x5f3650}, {0x7cf838, 0x5f27f0}, {0x7cf828, 0x5f3e60}, {0x7cf818, 0x5fa6d0}, {0x7cf804, 0x5f1430}, {0x7cf7f0, 0x5f22d0}, {0x7cf7dc, 0x5f1dd0},
         {0x7cf7cc, 0x5faff0}, {0x7cf7b4, 0x5fb8e0}, {0x7cf79c, 0x5fc890}, {0x7cf784, 0x5fd920}, {0x7cf770, 0x5ef930}, {0x7cf760, 0x5efad0}, {0x7cf750, 0x5efcd0}, {0x7cf744, 0x5efec0},
@@ -77,6 +78,9 @@ constexpr port::Binding kFunctions[] = {
     method<&make_function<heroes::CurveFunction, 0x8d6020>>(0x5ed720, "effects::CurveDefinition::make_function"),
     method<&make_function<heroes::PerlinFunction, 0x8d6044>>(0x5ed660, "effects::PerlinDefinition::make_function"),
     method<&make_function<heroes::SineFunction, 0x8d6068>>(0x5ed6c0, "effects::SineDefinition::make_function"),
+    method<&make_function<heroes::TemplateFunction, 0x8d60b0>>(0x5ed600, "effects::TemplateFunctionDefinition::make_function"),
+    method<&release_function<original::kTemplateFunctionTable>>(0x5ed630, "effects::TemplateFunctionDefinition::release"),
+    function<&define_template_function>(0x5ef930, "effects::define_template_function"),
     method<&make_function<heroes::SwitchFunction, 0x8d608c>>(0x5ed780, "effects::SwitchDefinition::make_function"),
     method<&release_function<original::kAdsrTable>>(0x5ed810, "effects::AdsrDefinition::release"),
     method<&release_function<original::kCurveTable>>(0x5ed750, "effects::CurveDefinition::release"),
@@ -108,6 +112,7 @@ constexpr port::Binding kDefinitions[] = {
     method<&ScorchMarkDefinition::release>(0x5ed5c0, "effects::ScorchMarkDefinition::release"),
     method<&TrailDefinition::release>(0x5ed060, "effects::TrailDefinition::release"),
     method<&make_element<heroes::TrailElement, 0x8d5fb4>>(0x5ed010, "effects::TrailDefinition::make_element"),
+    function<&define_trail>(0x5f3e60, "effects::define_trail"),
     method<&GroupDefinition::release>(0x5eda70, "effects::GroupDefinition::release"),
     method<&GroupDefinition::destruct>(0x5eda90, "effects::GroupDefinition::destruct"),
     method<&SoundDefinition::release>(0x5edde0, "effects::SoundDefinition::release"),
@@ -276,6 +281,51 @@ constexpr port::Binding kReaders[] = {
 };
 // What kind of element a definition describes (its virtual function 2), of the classes that only answer that here.
 template <uint32_t Kind> uint32_t kind_of_element(const Definition*) { return Kind; }
+// The definitions that order something over the whole picture, the two that show nothing, and their elements.
+template <class E> uint32_t size_of_element(const E*) { return sizeof(E); }
+constexpr port::Binding kScreen[] = {
+    function<&define_template>(0x5f0fe0, "effects::define_template"),
+    function<&define_message>(0x5f22d0, "effects::define_message"),
+    function<&define_bloom>(0x5faff0, "effects::define_bloom"),
+    function<&define_saturation>(0x5fb8e0, "effects::define_saturation"),
+    function<&define_motion_blur>(0x5fc890, "effects::define_motion_blur"),
+    function<&define_lens_flare>(0x5f9b50, "effects::define_lens_flare"),
+    method<&release_definition<original::kTemplateTable>>(0x5ecd50, "effects::TemplateDefinition::release"),
+    method<&release_definition<original::kMessageTable>>(0x5ed310, "effects::MessageDefinition::release"),
+    method<&release_definition<original::kBloomTable>>(0x5ed380, "effects::BloomDefinition::release"),
+    method<&release_definition<original::kSaturationTable>>(0x5ed460, "effects::SaturationDefinition::release"),
+    method<&release_definition<original::kMotionBlurTable>>(0x5ed540, "effects::MotionBlurDefinition::release"),
+    method<&release_definition<original::kLensFlareTable>>(0x5ecf70, "effects::LensFlareDefinition::release"),
+    method<&make_element<TemplateElement, 0x8d5f90>>(0x5ecd10, "effects::TemplateDefinition::make_element"),
+    method<&make_element<MessageElement, 0x8d5e8c>>(0x5ed2c0, "effects::MessageDefinition::make_element"),
+    method<&make_element<BloomElement, 0x8d5be4>>(0x5ed340, "effects::BloomDefinition::make_element"),
+    method<&make_element<SaturationElement, 0x8d5ef8>>(0x5ed410, "effects::SaturationDefinition::make_element"),
+    method<&make_element<MotionBlurElement, 0x8d5ed4>>(0x5ed4f0, "effects::MotionBlurDefinition::make_element"),
+    method<&make_element<LensFlareElement, 0x8d5e20>>(0x5ecf30, "effects::LensFlareDefinition::make_element"),
+    method<&kind_of_element<17>>(0x5ed530, "effects::MotionBlurDefinition::kind"),
+    method<zge::plain<&TemplateElement::create>>(0x5be7f0, "effects::TemplateElement::create"),
+    method<zge::plain<&MessageElement::create>>(0x5bd2c0, "effects::MessageElement::create"),
+    method<zge::plain<&BloomElement::create>>(0x5b9ec0, "effects::BloomElement::create"),
+    method<zge::plain<&SaturationElement::create>>(0x5bdc60, "effects::SaturationElement::create"),
+    method<zge::plain<&MotionBlurElement::create>>(0x5bda50, "effects::MotionBlurElement::create"),
+    method<zge::plain<&LensFlareElement::create>>(0x5bb620, "effects::LensFlareElement::create"),
+    method<zge::plain<&BloomElement::update>>(0x5b9fc0, "effects::BloomElement::update"),
+    method<zge::plain<&SaturationElement::update>>(0x5bde20, "effects::SaturationElement::update"),
+    method<zge::plain<&MotionBlurElement::update>>(0x5bdb80, "effects::MotionBlurElement::update"),
+    method<zge::plain<&BloomElement::value_to_write>>(0x5b9f30, "effects::BloomElement::value_to_write"),
+    method<zge::plain<&SaturationElement::value_to_write>>(0x5bdda0, "effects::SaturationElement::value_to_write"),
+    method<zge::plain<&MotionBlurElement::value_to_write>>(0x5bdb50, "effects::MotionBlurElement::value_to_write"),
+    method<zge::plain<&TemplateElement::release>>(0x5be840, "effects::TemplateElement::release"),
+    method<zge::plain<&MessageElement::release>>(0x5bd310, "effects::MessageElement::release"),
+    method<zge::plain<&BloomElement::release>>(0x5ba060, "effects::BloomElement::release"),
+    method<zge::plain<&SaturationElement::release>>(0x5bdec0, "effects::SaturationElement::release"),
+    method<zge::plain<&MotionBlurElement::release>>(0x5bdc20, "effects::MotionBlurElement::release"),
+    method<zge::plain<&LensFlareElement::release>>(0x5bb790, "effects::LensFlareElement::release"),
+    method<&size_of_element<TemplateElement>>(0x5bb610, "effects::TemplateElement::size"),
+    method<&size_of_element<BloomElement>>(0x5b9fb0, "effects::BloomElement::size"),
+    method<&size_of_element<SaturationElement>>(0x549790, "effects::SaturationElement::size"),
+    method<&size_of_element<MotionBlurElement>>(0x5bdb70, "effects::MotionBlurElement::size"),
+};
 constexpr port::Binding kSystem[] = {
     method<&kind_of_element<8>>(0x5ecdc0, "effects::TargetDefinition::kind"),
     method<&kind_of_element<12>>(0x5eccd0, "effects::ActionDefinition::kind"),
@@ -310,7 +360,7 @@ constexpr port::Binding kSystem[] = {
 };
 }
 std::vector<std::span<const port::Binding>> bindings() {
-    std::vector<std::span<const port::Binding>> all{kParts, kFunctions, kDefinitions, kReaders, kEffects, kTree, kVisitors, kLines, kSystem};
+    std::vector<std::span<const port::Binding>> all{kParts, kFunctions, kDefinitions, kReaders, kScreen, kEffects, kTree, kVisitors, kLines, kSystem};
     for (const auto table : container_bindings()) all.push_back(table);
     return all;
 }

@@ -3,9 +3,11 @@
 #include "effects/definitions.h"
 #include "effects/original.h"
 #include "world/sound_play.h"
+#include "zge/string.h"
 #include "zge/xml.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 namespace xmn::effects {
 namespace old = original;
@@ -19,6 +21,7 @@ class Fields {
     XmlDocument* xml_;
     zge::List* moved_;                                     // nullptr: its numbers cannot be moved
     bool failed_ = false;
+    // Whether a function moves the attribute. Then it is noted, and the definition keeps 0.
     bool is_moved(const char* key, const char* type) {
         const FunctionDefinition* const f = find_function(xml_, type, key);
         if (f) zge::push_front(moved_, MovedNumber::make(f, key, type));
@@ -40,6 +43,8 @@ public:
     }
     void whole(const char* key, int32_t usual, uint32_t& to) { if (!failed_) zge::read_number(xml_, key, usual, reinterpret_cast<int32_t*>(&to)); }
     void name(const char* key, uint32_t& to, uint32_t usual = 0) { if (!failed_) zge::read_name(xml_, key, usual, &to, nullptr); }
+    // The original asks for functions that move these too; there are none for such types (find_function).
+    void flag(const char* key, uint32_t& to) { if (!failed_) zge::read_flag(xml_, key, 0, reinterpret_cast<int32_t*>(&to)); }
     // The original looks at the lower 16 bits only, except in lights and places.
     template <class T> void bit(const char* key, T& flags, uint32_t which, int32_t usual = 0, uint32_t looks_at = 0xffff) {
         if (failed_) return;
@@ -345,6 +350,105 @@ uint32_t define_scorch_mark(addr, XmlDocument* xml) {
     });
 }
 
+uint32_t define_template(addr, XmlDocument* xml) {
+    return define<TemplateDefinition>(xml, old::kTemplateText, [](Fields&, TemplateDefinition&) {});
+}
+uint32_t define_message(addr, XmlDocument* xml) {
+    return define<MessageDefinition>(xml, old::kMessageText, [xml](Fields& f, MessageDefinition& d) {
+        if (f.failed()) return;
+        const zge::TemporaryString text("");
+        {
+            const zge::TemporaryString found;
+            text->assign(*xml->attribute(&*found, "Message"));
+        }
+        // As the original copies it: the rest is filled with 0, and a text of 256 letters or more has none at its end.
+        if (text->length < 1) { d.text[0] = 0; return; }
+        const size_t letters = strnlen(text->text.get(), MessageDefinition::kLetters);
+        std::memcpy(d.text, text->text.get(), letters);
+        std::memset(d.text + letters, 0, MessageDefinition::kLetters - letters);
+    });
+}
+uint32_t define_bloom(addr, XmlDocument* xml) {
+    return define<BloomDefinition>(xml, old::kBloomText, [](Fields& f, BloomDefinition& d) {
+        for (uint32_t i = 0; i < 3; ++i) f.byte(kColors[i], 16, d.light[i]);
+        f.byte(kColors[3], 127, d.light[3]);
+        f.byte("BlurLevel", 3, d.blur_levels);
+        f.byte("JitterAddAlpha", 100, d.extreme);
+        f.byte("FinalAddAlpha", 100, d.strength);
+    });
+}
+uint32_t define_saturation(addr, XmlDocument* xml) {
+    return define<SaturationDefinition>(xml, old::kSaturationText, [](Fields& f, SaturationDefinition& d) {
+        f.name("BlendMode", d.blend);
+        f.name("VtxBlendMode", d.vertex_blend);
+        f.name("Type", d.kind);
+        const auto color = [&f](const char* of, uint8_t (&to)[4]) {
+            for (uint32_t i = 0; i < 4; ++i) {
+                char key[24];
+                std::snprintf(key, sizeof key, "%s_%s", of, kColors[i]);
+                f.byte(key, 127, to[i]);
+            }
+        };
+        color("BlendColor", d.blend_color);
+        color("MinColor", d.min_color);
+        color("MaxColor", d.max_color);
+        f.number("BlurLevel", 1, d.only_blurred);
+        f.number("ZValue", 1, d.depth);
+        f.byte("NumPasses", 1, d.passes);
+    });
+}
+uint32_t define_motion_blur(addr, XmlDocument* xml) {
+    return define<MotionBlurDefinition>(xml, old::kMotionBlurText, [](Fields& f, MotionBlurDefinition& d) {
+        f.byte("BlendFactor", 32, d.strength);
+        f.name("BlendMode", d.blend);
+        for (uint32_t i = 0; i < 4; ++i) f.byte(kColors[i], 127, d.color[i]);
+        f.number("Xscale", 1, d.layer.scale_x);
+        f.number("Yscale", 1, d.layer.scale_y);
+        f.number("Xoffset", 1, d.layer.offset_x);
+        f.number("Yoffset", 1, d.layer.offset_y);
+        f.byte("Glow_BlendFactor", 32, d.glow_strength);
+        for (uint32_t i = 0; i < 4; ++i) {
+            char key[16];
+            std::snprintf(key, sizeof key, "Glow_%s", kColors[i]);
+            f.byte(key, 127, d.glow_color[i]);
+        }
+        f.number("Glow_Xscale", 1, d.glow.scale_x);
+        f.number("Glow_Yscale", 1, d.glow.scale_y);
+        f.number("Glow_Xoffset", 1, d.glow.offset_x);
+        f.number("Glow_Yoffset", 1, d.glow.offset_y);
+    });
+}
+uint32_t define_lens_flare(addr, XmlDocument* xml) {
+    return define<LensFlareDefinition>(xml, old::kLensFlareText, [](Fields& f, LensFlareDefinition& d) {
+        for (uint32_t i = 0; i < 4; ++i) f.number(kColors[i], 128, d.color[i]);
+        f.number("Brightness", 1, d.brightness);
+        f.whole("SizeX", 20, d.size_x);
+        f.whole("SizeY", 20, d.size_y);
+        f.whole("OcclusionRate", 5, d.occlusion_rate);
+        f.whole("NumLayers", 4, d.layers);
+        f.flag("UseDirection", d.uses_direction);
+        f.flag("SpreadOcclusion", d.spreads_occlusion);
+    });
+}
+uint32_t define_trail(addr, XmlDocument* xml) {
+    return define<TrailDefinition>(xml, old::kTrailText, [](Fields& f, TrailDefinition& d) {
+        f.number("MaxLength", 5, d.max_length);
+        f.number("MinLength", 0, d.min_length);
+        f.number("CollapseRate", 5, d.shrink);
+        f.object(&read_material, "Texture", kMustExist, d.texture);
+        f.number("HeadRadius", 0.100000001f, d.start_width);
+        f.number("TailRadius", 0.100000001f, d.end_width);
+        f.whole("TextureRepeatCount", 1, d.repeats);
+        f.number("USize", 1, d.picture_right);
+        f.number("VSize", 1, d.picture_bottom);
+        for (uint32_t i = 0; i < 4; ++i) f.number(kColors[i], 255, d.color[i]);
+        f.whole("NumPoints", 8, d.points);
+        f.whole("CrossSections", 1, d.turns);
+        f.whole("Hotness", 1, d.passes);
+        f.number("Speed", 10, d.spacing);
+    });
+}
+
 // ---- functions of time ---------------------------------------------------------------------------------------------------------------
 namespace {
 template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr text, addr table, Read read) {
@@ -365,6 +469,9 @@ template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr t
     read(fields, f);
     return 0;
 }
+}
+uint32_t define_template_function(addr, XmlDocument* xml) {
+    return define_function<TemplateFunctionDefinition>(xml, old::kTemplateText, old::kTemplateFunctionTable, [](Fields&, TemplateFunctionDefinition&) {});
 }
 uint32_t define_adsr(addr, XmlDocument* xml) {
     return define_function<AdsrDefinition>(xml, old::kAdsrText, old::kAdsrTable, [](Fields& f, AdsrDefinition& d) {

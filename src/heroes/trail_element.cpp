@@ -3,7 +3,6 @@
 #include "heroes/original.h"
 #include "zge/memory.h"
 #include <algorithm>
-#include <cstring>
 
 namespace xmn::heroes {
 namespace {
@@ -55,8 +54,7 @@ TrailElement* TrailElement::create(const void* from) {
     SpriteStrip* const made = new_sprite_strip();
     strip = keep(made ? made->create(point_count, SpriteStrip::Stretched, SpriteStrip::Flags(SpriteStrip::Fades | 2), d.passes, d.turns, 1, 1, 0, d.texture, 1, nullptr)
                       : nullptr);
-    source = {0, d.picture_right, 0, d.picture_bottom, uint32_t(0)};
-    std::memcpy(&source.repeats, &d.repeats, sizeof source.repeats);
+    source = {0, d.picture_right, 0, d.picture_bottom, d.repeats};
     for (size_t i = 0; i < 4; ++i) color[i] = uint8_t(zge::whole_towards_zero(d.color[i]));
     strip->set_color(reinterpret_cast<const uint32_t*>(color));
     return this;
