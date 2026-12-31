@@ -1,5 +1,6 @@
 // The task runner, and what tasks and behaviours share: directions, turning.
 #include "world/bindings.h"
+#include "zge/bind.h"
 #include "world/behavior.h"
 #include "world/entity.h"
 #include "world/task_runner.h"
@@ -26,6 +27,8 @@ void set_next_corner(AIEntity* e, const Vec* p) { e->next_corner[0] = p->x, e->n
 
 constexpr port::Binding kRunner[] = {
     method<&construct_runner>(0x50dab0, "world::construct_runner"),
+    method<zge::plain<&TaskRunner::queue>>(0x50dc00, "world::TaskRunner::queue"),
+    method<&construct_move_task>(0x53fac0, "world::construct_move_task"),
     method<&destruct_runner>(0x50e040, "world::destruct_runner"),
     method<&push_mover>(0x50db20, "world::TaskRunner::push"),
     method<&pop_mover>(0x50e280, "world::TaskRunner::pop"),

@@ -14,6 +14,7 @@
 #include "heroes/command_line.h"
 #include "heroes/effect_bolts.h"
 #include "heroes/effect_definitions.h"
+#include "heroes/fury_pictures.h"
 #include "heroes/effect_elements.h"
 #include "heroes/effect_functions.h"
 #include "heroes/effects.h"
@@ -322,7 +323,6 @@ inline constexpr auto name_field = plain<uint32_t(addr, uint32_t)>(0x41ae30);
 inline constexpr auto move_sound = method<void(Voice*, const Vector*, uint32_t, uint32_t)>(0x60a8d0);
 inline constexpr auto play_step = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f0e10);
 inline constexpr auto play_footfall = plain<uint32_t(const addr*, const Vector*, uint32_t, uint32_t, uint32_t, Voice*)>(0x4f14e0);
-inline constexpr auto shoot_beam = plain<void(const void*)>(0x5a97d0);
 inline constexpr auto hide_model = plain<void(uint32_t, uint32_t)>(0x40d580);
 inline constexpr auto switch_effects_of = plain<void(uint32_t model, uint32_t on)>(0x4202e0);
 inline constexpr auto time_of = plain<void(uint32_t, uint32_t*)>(0x402020);
@@ -336,7 +336,6 @@ inline constexpr auto axis_of = plain<zge::x87(uint32_t, uint32_t)>(0x4cdb90);
 inline constexpr addr kIcemanCommandsTable = 0x7c3c04, kTargetSelectedText = 0x7c3cf8, kIcemanReticuleText = 0x7c3be4, kShowAim = 0x589560, kIcemanCommandsFile = 0x7c3d18;
 inline constexpr addr kCameraType = 0x822470, kFollowingCameraType = 0x82c814, kFreezableType = 0x828938;
 inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
-inline constexpr auto make_back_camera = method<CameraBehaviour*(void*, GameCamera*, Hero*)>(0x5c6cd0);
 inline constexpr auto is_on_screen = plain<uint32_t(const Vector*)>(0x4e11f0);
 struct DamageCry { uint32_t line; addr text; };          // "lightDamage", "mediumDamage", "heavyDamage"
 inline const DamageCry* damage_cries() { return guest::ptr<const DamageCry>(0x7d0038); }
@@ -670,9 +669,9 @@ inline constexpr auto angle_of_camera = plain<uint32_t(uint32_t)>(0x40eda0);
 inline constexpr auto place_on_screen = plain<uint32_t(uint32_t camera, const Vector*, Vector* to, uint32_t)>(0x45de30);
 // Small effects
 inline constexpr Global<PhysicsArray<Ptr<PictureFade>>> picture_fades{0x82d990};
-inline constexpr Global<PhysicsArray<Ptr<uint8_t>>> all_beams{0x82d950};
+inline constexpr Global<PhysicsArray<Ptr<FuryPicture>>> all_fury_pictures{0x82d950};
+inline constexpr addr kFuryPictureStepped = 0x5a9480;
 inline constexpr Global<float> added_meshes{0x85d224}, subtracted_meshes{0x85d228};
-inline constexpr auto update_beam = method<void(void*, float)>(0x5a95c0);
 inline constexpr auto find_picture = plain<const void*(uint32_t name)>(0x45e2e0);
 inline constexpr auto set_bloom_strength = plain<void(float)>(0x4743c0), set_bloom_extreme = plain<void(float)>(0x4743d0), set_bloom_light = plain<void(float)>(0x4743e0);
 inline constexpr auto set_saturation_color = plain<void(float)>(0x473690), set_saturation_alpha = plain<void(float)>(0x4736a0), set_saturation_added = plain<void(float)>(0x4736b0);

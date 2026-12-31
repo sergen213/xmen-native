@@ -74,8 +74,13 @@ struct SceneEvent {
 };
 static_assert(offsetof(SceneEvent, track) == 0x20);
 struct ActionEvent : SceneEvent {                  // two kinds: go to an event of an animation, stand for a time
-    uint32_t values[3];                            // 24
+    uint32_t values[3];                            // 24: track; animation and argument, or seconds and animation
+    void fire_advance(SceneInstance*), fire_idle(SceneInstance*); // queue a task for the computer player
 };
+struct BehaviourEvent : SceneEvent {               // switches what a computer player decides off and on
+    void fire_disable(SceneInstance*), fire_enable(SceneInstance*);
+};
+uint32_t find_boss(Entity*, uint32_t* to);         // visitor: 0 and the entity when its definition says boss
 struct SelectEvent : SceneEvent {                  // plays one of four scenes
     uint32_t library;                              // name; 0: the same as this one
     struct Choice { uint32_t scene; float probability; } choices[4];

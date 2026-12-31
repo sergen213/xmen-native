@@ -137,6 +137,8 @@ void group_grew(MissionListener* l, uint32_t group, uint32_t member) { report(l,
 void group_shrank(MissionListener* l, uint32_t group, uint32_t member) { report(l, name_hash(0, "GroupMemberRemove"), member, group); }
 void button_begins(MissionListener* l, const MissionButton* b) { report(l, name_hash(0, "BeginInteraction"), b->name, 0); }
 void button_finished(MissionListener* l, const MissionButton* b) { report(l, name_hash(0, "ButtonFinishInteraction"), b->name, 0); }
+// The original hands the scripts one word here: its argument slot, with the caller's stack behind it. Only the missions that listen
+// to buttons receive this (BridgeA, MMoldNCB), and they read no second word, so ours is 0 like that of the other two reports.
 void button_cancelled(MissionListener* l, const MissionButton* b) { report(l, name_hash(0, "CancelInteraction"), b->name, 0); }
 void entity_spawned(MissionListener* l, uint32_t spawner, uint32_t entity) { report(l, name_hash(0, "EntitySpawned"), entity, spawner); }
 void entity_hurt(MissionListener* l, uint32_t entity, uint32_t damage) { report(l, name_hash(0, "Damage"), entity, damage); }

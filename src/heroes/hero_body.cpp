@@ -367,25 +367,19 @@ Director* play_scene_of_message(Hero* h, const port::addr* arguments) {
 }
 namespace {
 void shoot_beams(Hero* h, uint32_t name) {         // the objects are a list: each one names the next
-    struct Beam {
-        uint32_t model;
-        int32_t whole_0, whole_4;
-        uint8_t first_flag, second_flag, third_flag, unknown_0f;
-        float number_c, number_10, number_14;
-    };
     for (; Entity* const o = name ? original::scene_object(name) : nullptr; ) {
         const auto data = [&] { return port::virtual_call<uint32_t>(o, 11); };
-        const port::Temporary<Beam> b;
-        b->model = h->model();
-        b->whole_4 = zge::whole_property(data(), 4, 4);
-        b->whole_0 = zge::whole_property(data(), 4, 0);
-        b->first_flag = zge::flag_property(data(), 2, 8);
-        b->second_flag = zge::flag_property(data(), 2, 9);
-        b->third_flag = zge::flag_property(data(), 2, 10);
-        b->number_c = float(zge::number_property(data(), 5, 0xc));
-        b->number_10 = float(zge::number_property(data(), 5, 0x10));
-        b->number_14 = float(zge::number_property(data(), 5, 0x14));
-        original::shoot_beam(&*b);
+        const port::Temporary<FuryShot> shot;
+        shot->figure = {h->model()};
+        shot->picture = zge::whole_property(data(), 4, 4);
+        shot->animation = zge::whole_property(data(), 4, 0);
+        shot->first_opacity = zge::flag_property(data(), 2, 8);
+        shot->last_opacity = zge::flag_property(data(), 2, 9);
+        shot->opacity = zge::flag_property(data(), 2, 10);
+        shot->fade_in = float(zge::number_property(data(), 5, 0xc));
+        shot->fade_out = float(zge::number_property(data(), 5, 0x10));
+        shot->lasts = float(zge::number_property(data(), 5, 0x14));
+        shoot_fury_picture(&*shot);
         name = uint32_t(zge::whole_property(data(), 4, 0x18));
     }
 }

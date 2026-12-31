@@ -11,7 +11,7 @@ inline constexpr uint32_t kPresetBytes = 0x18c;    // nine of them, behind the f
 inline const CameraPreset& preset() { return guest::ptr<const CameraPreset>(kCameraPresets)[guest::ref<uint32_t>(0x8d6eb8)]; }
 
 inline constexpr addr kGameCameraTable = 0x7c7004, kCameraEntityTable = 0x7ab5bc, kFollowCameraTable = 0x7c7384, kNoBehaviourTable = 0x7abff4;
-inline constexpr addr kFlightCameraTable = 0x7c89d0, kTurnCameraTable = 0x7c8a48, kFlyCameraTable = 0x7c8ad8, kModifierTable = 0x7c8ca8, kShakeTable = 0x7c8cc8, kSlidingCameraTable = 0x7c8ce8;
+inline constexpr addr kFlightCameraTable = 0x7c89d0, kTurnCameraTable = 0x7c8a48, kFlyCameraTable = 0x7c8ad8, kReverseCameraTable = 0x7c8c08, kModifierTable = 0x7c8ca8, kShakeTable = 0x7c8cc8, kSlidingCameraTable = 0x7c8ce8;
 inline constexpr addr kEndedRayHitsTable = 0x7bba20, kCameraText = 0x7c6fd8;
 inline constexpr float kSphereOfFlight = 0.150000006f;
 inline constexpr addr kHeroHeights = 0x8d6378;     // Camera.Char Offset
@@ -25,9 +25,8 @@ inline constexpr Tuning<float> sensitivity{0x8d635c}, middle_smoothing{0x8d6ed0}
 inline constexpr Tuning<uint8_t> smooths_middle{0x8d6ee8}, has_dead_zone{0x8d6f0c}, only_nearest_wall{0x82e228};
 inline constexpr Tuning<float> tilt_rate{0x8d6f90}, tilt_back_rate{0x8d6fa8}, radius_back_rate{0x8d6fc0}, sphere_radius{0x8d6fe4}, least_wall_distance{0x8d7014};
 inline constexpr Tuning<float> flight_smoothing{0x8d702c}, flight_angle{0x8d7044}, flight_height{0x8d705c}, turn_x{0x8d7074}, turn_y{0x8d708c}, turn_z{0x8d70a4};
-inline constexpr Tuning<float> slow_y{0x8d70d4}, slow_z{0x8d70ec}, fast_y{0x8d711c}, fast_z{0x8d7134};
+inline constexpr Tuning<float> slow_y{0x8d70d4}, slow_z{0x8d70ec}, fast_y{0x8d711c}, fast_z{0x8d7134}, reverse_y{0x8d7164}, reverse_z{0x8d717c};
 
-inline constexpr auto start_depth_of_field = method<void(GameCamera*)>(0x5c16b0);
 inline constexpr auto can_fade = plain<uint32_t(addr object)>(0x4dc6e0);   // a flag of its definition
 inline constexpr auto fades_not_in_hero_view = plain<uint32_t()>(0x4cb4c0), keeps_angle = plain<uint32_t()>(0x4cb460);
 inline constexpr auto set_alpha = plain<void(addr object, addr alphas, uint32_t alpha, uint32_t which)>(0x411f70);

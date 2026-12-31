@@ -157,10 +157,10 @@ struct TaskRunner {
     float slow_time, usual_speed;                          // of the animation
     float look_time;                                       // until it stops to look at the target, or finds it again
     uint32_t looks, look_kind;                             // 1: at its head; 2: aims at it
-    // Tasks that a director's events queued: 1 the first one waits, 2 one runs. A ring of 8 behind the object.
-    uint32_t sequence, sequence_at, sequence_end;
-    struct Queued { uint32_t task; TaskData* data_in_game; addr done; };
+    uint32_t sequence, sequence_at, sequence_end;          // of the queue: in use; the next to run; the next free
+    struct Queued { uint32_t task; Ptr<TaskData> data; addr then; } queued[8]; // what scenes want done one after another
 
+    int queue(uint32_t task, TaskData* data, addr then);   // `then`: code that hears when the one before is done; always 1
     void slow_down(float seconds);
     void push(Action*);
     void pop();

@@ -83,7 +83,7 @@ void end_effects() {
     end_electricity();
     destroy_storm_lightning();
     destroy_electric_arcs();
-    forget_beams();
+    forget_fury_pictures();
     remove_color_effects();
     end_second_screen_effect();
     stop_view_angle();
@@ -108,7 +108,7 @@ void update_effects(float seconds) {
         // Five arcs lie in one row: when one is too far away, all others behind it in the row are.
         for (uint32_t i = 0; i < *electric_arc_count;) i += (*electric_arcs)[i]->update(seconds, eye.get(), camera) ? 1 : kInRow - i % kInRow;
     }
-    update_beams(seconds);
+    update_fury_pictures(seconds);
     update_picture_fades(seconds);
     update_color_effects(float(seconds_of_step()));
     update_view_angle(seconds);

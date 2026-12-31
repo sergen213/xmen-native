@@ -331,7 +331,8 @@ void IcemanCommands::update_all(float seconds) {
     const bool looks_back = is_held(LookBehind);
     if (looks_back && !back_camera.get()) {
         void* const room = zge::operator_new(0x80);
-        back_camera = keep(room ? make_back_camera(room, v, hero.get()) : nullptr);
+        CameraBehaviour* const made = room ? construct_reverse_camera(static_cast<FlightCamera*>(room), v, hero.get()) : nullptr;
+        back_camera = keep(made);
         v->push(back_camera.get());
         v->jump();
     } else if (!is_held(LookBehind) && back_camera.get()) {

@@ -60,6 +60,16 @@ struct FadedObject : zge::HashEntry {
 };
 static_assert(sizeof(FadedObject) == 0x2c);
 
+// What the effect on the screen that blurs what is far away is made with.
+struct DepthOfField {
+    uint32_t size;                                 // of this
+    uint8_t version, strength, unknown_06[2];
+    float number_70, number_74;                    // of the level's settings, like the colour
+    uint32_t color;
+    uint32_t skeleton;                             // of the camera
+};
+static_assert(sizeof(DepthOfField) == 0x18);
+
 struct GameCamera : Entity {
     enum Flag : uint32_t { Blurs = 1, Fades = 2 };
     uint8_t unknown_10[0x10];
@@ -108,6 +118,10 @@ struct GameCamera : Entity {
     GameCamera* release(uint32_t how);
     void enter_level(), leave_level();
     void start(), stop();                          // with the settings of the level
+    void describe_depth_of_field(DepthOfField* to);
+    void start_depth_of_field();                   // if it does not run
+    void show_menu(uint32_t clears);               // of the front end: a level of its own, seen from its middle
+    void animate(uint32_t animation, uint32_t, uint32_t, uint32_t, uint32_t); // as any figure
     void jump(), jump_behind_hero();
     void update(float seconds), update_fades(float seconds);
     void let_fade(uint32_t on);
@@ -120,6 +134,7 @@ static_assert(offsetof(GameCamera, target_count) == 0xd0 && offsetof(GameCamera,
 Caster* construct_camera_caster(Caster*, uint32_t margin, uint32_t filter);
 void destroy_camera_caster(Caster*);
 void set_angle_from_track(uint32_t object, uint32_t, uint32_t channel, uint32_t track, float time); // a script moves the field of view
+void set_blur_from_track(uint32_t object, uint32_t, uint32_t channel, uint32_t track, float time);  // or the blur of movement
 
 // Follows a place a little late, from one step to the next.
 struct Damper {
@@ -228,7 +243,9 @@ struct TurnCamera : FlightCamera {                 // while he turns around: fro
     void choose(float);
 };
 FlightCamera* construct_fly_camera(FlightCamera*, GameCamera*, Hero*);
+FlightCamera* construct_reverse_camera(FlightCamera*, GameCamera*, Hero*); // looks back
 void choose_place_behind(FlightCamera*, float);
+void choose_place_ahead(FlightCamera*, float);
 
 // Along a path of the level. Where it is on it follows the hero; it looks at him or along a second path. The points of both paths give the
 // field of view, and how much of everything it does and how fast.

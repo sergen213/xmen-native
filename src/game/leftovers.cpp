@@ -36,6 +36,18 @@ void plan_leftovers(Plan& plan) {
     plan.jump(0x775e38, "ff2598a27a00", power);
     // The low bits of the form of a material's rows (chunk "MTLT") = 0: ecx holds a word that nothing set (not at the entry, which is bound).
     add_before(plan, 0x46c173, "83e13f0bc1", "33c9");
+    // heroes::FuryPicture: without a turning animation the sampled turn = 0 (its place is made there), and the fourth number
+    // of the place of a new picture = 0.
+    add_before(plan, 0x5a9180, "d9451433ff", "c744243000000000" "c744243400000000" "c744243800000000" "c744243c00000000");
+    add_before(plan, 0x5a97d9, "8b1554d98200", "c744242000000000");
+    // heroes::follow_locator: the place = 0 before it is read from the other object (mov [esp+0x20..0x2c]).
+    add_before(plan, 0x5b570e, "8b462c8b780c", "c744242000000000" "c744242400000000" "c744242800000000" "c744242c00000000");
+    // heroes::GameCamera::show_menu: the fourth numbers of the box of the menus' level = 0 (mov [esp+0x4c] and [esp+0x5c]).
+    add_before(plan, 0x5c1bf2, "8b0dacf3aa04", "c744244c00000000" "c744245c00000000");
+    // heroes::ActionEvent::fire_advance: the two places of the new task = 0 where nothing is copied into them.
+    std::string places;
+    for (uint32_t at = 0x10; at < 0x30; at += 4) places += "c74424" + dword(at).substr(0, 2) + dword(0);
+    add_before(plan, 0x5e610b, "8bf98b4728", places);
     // sounds::Bus::level: the smallest number that is not 0 (eax: the new bus).
     add_before(plan, 0x479b0c, "f30f100544098000", set("80", 0x04, 0x00800000));
     // menus::MessageDisplay::input_pause = 115 (esi).

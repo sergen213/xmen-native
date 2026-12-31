@@ -77,6 +77,12 @@ static void update_look(TaskRunner* runner, float dt) {
     if (runner->slow_time <= 0) original::set_animation_speed(runner->entity->model(), runner->usual_speed);
 }
 void update_look_and_speed(TaskRunner* runner, float dt) { update_look(runner, dt); }
+int TaskRunner::queue(uint32_t task, TaskData* data_, addr then) {
+    if (!sequence) sequence = 1;
+    queued[sequence_end] = {task, to_ptr(data_), then};
+    if (++sequence_end >= 8) sequence_end = 0;
+    return 1;
+}
 int update_tasks(TaskRunner* runner, float dt) {
     if (dt == 0) return 0;
     update_look(runner, dt);

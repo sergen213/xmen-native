@@ -702,6 +702,7 @@ template <port::addr Table> FlightCamera* FlightCamera::release_flight(uint32_t 
     if (how & 1) zge::operator_delete(this);
     return this;
 }
+template FlightCamera* FlightCamera::release_flight<kFlightCameraTable>(uint32_t);
 template FlightCamera* FlightCamera::release_flight<kTurnCameraTable>(uint32_t);
 template FlightCamera* FlightCamera::release_flight<kFlyCameraTable>(uint32_t);
 void FlightCamera::begin_flight() {
@@ -808,6 +809,29 @@ FlightCamera* construct_fly_camera(FlightCamera* f, GameCamera* c, Hero* h) {
     f->construct_flight(c, h);
     f->table = kFlyCameraTable;
     return f;
+}
+FlightCamera* construct_reverse_camera(FlightCamera* f, GameCamera* c, Hero* h) {
+    f->construct_flight(c, h);
+    f->table = kReverseCameraTable;
+    return f;
+}
+// In front of him, looking back.
+void choose_place_ahead(FlightCamera* f, float) {
+    static const float kNoSide = 0, kNearest = 0.100000001f;
+    const StackMatrix axes;
+    port::virtual_call<void>(f->hero.get(), 14, axes.get());
+    const Vector &side = axes.get()->row[0], &up = axes.get()->row[1], &ahead = axes.get()->row[2];
+    const x87 back = -x87(float(reverse_y)), forward = x87(float(reverse_z));
+    const auto part = [&](float Vector::* k) { return float((forward * (ahead.*k) + back * (up.*k)) + x87(side.*k) * kNoSide); };
+    f->offset.x = part(&Vector::x);
+    f->offset.y = part(&Vector::y);
+    f->offset.z = part(&Vector::z);
+    const Vector behind{-ahead.x, -ahead.y, -ahead.z, 0};
+    x87 distance = -(x87(behind.z) * f->offset.z + x87(behind.y) * f->offset.y + x87(behind.x) * f->offset.x);
+    if (!(distance > kNearest)) distance = kNearest;
+    f->look.x = float(float(x87(behind.x) * distance) + x87(f->offset.x));
+    f->look.y = float(float(x87(behind.y) * distance) + x87(f->offset.y));
+    f->look.z = float(float(x87(behind.z) * distance) + x87(f->offset.z));
 }
 // The faster he is the farther behind. As long as he has chosen a target the camera shows both.
 void choose_place_behind(FlightCamera* f, float) {
