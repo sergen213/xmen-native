@@ -13,6 +13,7 @@ test, Jolt can answer rays and shapes on their way.**
 | `havok` | Havok alone, as the original program has it; for comparisons |
 | `jolt` | As `areas`, and Jolt answers rays (0x6f5f20), moving shapes (0x6f6620, 0x6f9d80, 0x6fd8f0), so also what characters bump into, and what a shape touches (0x6fdba0, 0x6f9060, 0x6f9210). Falling bodies and joints stay with Havok |
 | `bodies` | As `jolt`, and Jolt also moves loose bodies and ragdolls. Havok still makes the same step before, for contact events, sleep and the boxes of moving bodies |
+| `own` | Only our objects (shapes, bodies, world, phantoms, joints, ragdolls) and our step; nothing of Havok is made or stepped. Works with `XMN_PORT=native` and `original`. See "Our step" |
 | `compare` | Havok answers the game, Jolt gets the same questions; `XMN_PHYSICS_REPORT=FILE` lists how far it is off. |
 | `boxes` | Havok answers, and our broad phase (`src/physics/broad_phase.h`) gets the same calls; `compare` does this too. See "The broad phase" below |
 
@@ -331,7 +332,7 @@ microseconds of the 38 (*estimate*). The heaviest mission, 12, has 168 against 1
 helpers. 913 functions of Havok are entered without, 889 with `areas`; none is new.
 
 ## Jolt takes over the step for good: design, 30 December 2026
-Nothing of this is built. The step is 0x6f5e80 (`hkWorld::stepDeltaTime`); today `XMN_PHYSICS=bodies` lets Havok make it first and Jolt after it.
+Built with `XMN_PHYSICS=own` (see "Our step" below; it is not the default yet). The step is 0x6f5e80 (`hkWorld::stepDeltaTime`); today `XMN_PHYSICS=bodies` lets Havok make it first and Jolt after it.
 
 ### Used code of Havok
 `XMN_COVERAGE` over the functions of Havok, missions 1 to 24. KB are the sizes of the functions that run.
@@ -422,6 +423,33 @@ Havok's course cannot come out of another engine, so today's recordings end with
 
 **To decide** before slice 5: that equality with the original program ends for everything the physics moves, and that the autopilot's scripts are made
 again for the new course.
+
+## Our step (`XMN_PHYSICS=own`, 31 December 2026)
+`src/bodies/own.cpp` installs our functions at Havok's entries, `step.cpp` steps, `contacts.cpp` tells the game who touched whom. The broad
+phase and the lists of phantoms are those of `src/havok`, on our objects; the questions of the game are answered by `src/havok/bindings.cpp` out of
+our world. A trigger has an agent of ours in a caching phantom's list.
+
+One step: Jolt; places and speeds into the records; boxes in our broad phase in the order in which the bodies came into the world, phantoms told;
+contacts that began and ended, to the listeners of the first body, then of the second; then what waited while the world was locked. No listener of
+the game can refuse a contact: `Destructible::collided` writes 0 into a status word (event +1c) that is 0 already.
+
+**Runs**, 31 December 2026, missions 1 to 28 with the autopilot and its scripts for Havok's course: 1 to 6, 10, 11, 13, 14, 16, 18, 19 and 21 to 24
+end as the script says (mission 1 loses the fight against Sabretooth and goes on). Not through:
+
+| Mission | Where the script stops |
+|---|---|
+| 7, 17, 20, 27 | The hero is killed (27 also with `XMN_PHYSICS=jolt`, at the same step) |
+| 8, 15, 28 | A fight does not end in time |
+| 9 | Cannot get to an enemy |
+| 12 | All places of the script reached, then the mission fails while it waits to be won |
+| 25 | A teleport is not aimed in time |
+| 26 | One of the things to douse stays undamaged, 126 m away |
+
+`XMN_PORT=original` and `native` gave equal state logs in missions 1, 2 and 5, and two native runs of them too. Of Havok, 31 functions (1.9 KB, most
+of them empty methods) still run in mission 1.
+
+**Not done:** bodies that fall or are led do not tell triggers in the step (characters do, through their phantoms); the order of a step's contacts and
+phantoms was not compared with Havok's from the same state.
 
 ## Fields of Havok's objects that the game reads and writes (measured on 30 December 2026)
 Missions 1 to 24, `XMN_PORT=native`, all 24 finished (23 on their recorded course; mission 16 left it at step 7,720, probably because Havok's blocks
