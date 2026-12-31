@@ -135,10 +135,15 @@ addr make_agent(addr input, addr first, addr second, addr contact_manager) {
     const uint32_t kind = ref<uint8_t>(dispatcher + (ref<uint8_t>(input + 0xc) ? 0x590u : 0x190u) + first_type * 32 + second_type);
     return guest::call(ref<addr>(dispatcher + 0x990 + 20 * kind), {first, second, input, contact_manager});
 }
+addr (*g_agents)(addr phantom, addr other) = nullptr;
 void add_to_caching(guest::Call& c) {                      // (other)
     const addr phantom = c.r.ecx, other = c.args[0];
     if (!shape_of(other) || refused(phantom, other)) return;
     Cached& entry = new_entry<Cached>(phantom + kListOfShape);
+    if (g_agents) {
+        entry = {g_agents(phantom, other), other};
+        return;
+    }
     const addr input = ref<HavokWorld>(ref<addr>(phantom + kWorldOfPhantom)).collision_input;
     ref<addr>(input + 0x30) = ref<addr>(input) + 0x1a50;   // the quality of this kind of pair, of the dispatcher
     ref<uint8_t>(input + 0xc) = 0;
@@ -193,7 +198,7 @@ void update_shape_filters(guest::Call& c) {
     const Array& list = ref<Array>(phantom + kListOfShape);
     for (int32_t i = 0; i < list.count; ++i) {
         const Cached& entry = ref<Cached>(list.items + sizeof(Cached) * uint32_t(i));
-        virtual_call<void>(ptr(entry.agent), kAgentShapeFilter, collidable_of(phantom), entry.other,
+        if (entry.agent) virtual_call<void>(ptr(entry.agent), kAgentShapeFilter, collidable_of(phantom), entry.other,
                            ref<HavokWorld>(ref<addr>(phantom + kWorldOfPhantom)).collision_input);
     }
 }
@@ -470,6 +475,43 @@ constexpr port::Binding kLists[] = {
 };
 } // namespace
 
+void use_agents(addr (*make)(addr phantom, addr other)) { g_agents = make; }
+void box_in(addr world, addr thing) {
+    if (!shape_of(collidable_of(thing)) && is_body(thing)) return;
+    const Local<HavokBox> box;
+    if (is_body(thing)) box_of_shape(thing, transform_of(collidable_of(thing)), half_contact_distance(world), box.at);
+    else virtual_call<void>(ptr(thing), kCalculateBox, box.at);
+    add(ref<HavokWorld>(world), thing, box.at);
+}
+void box_out(addr world, addr thing) {
+    if (!shape_of(collidable_of(thing)) && is_body(thing)) return;
+    remove(ref<HavokWorld>(world), thing);
+}
+void boxes_moved(addr world, std::span<const addr> things) {
+    const HavokWorld& w = ref<HavokWorld>(world);
+    std::vector<HandlePair> begin, end;
+    const Local<HavokBox> box;
+    for (const addr thing : things) {
+        if (!shape_of(collidable_of(thing))) continue;
+        box_of_shape(thing, transform_of(collidable_of(thing)), half_contact_distance(world), box.at);
+        move_box(w.broad_phase, handle_of(thing), box_at(box.at), begin, end);
+    }
+    if (begin.empty() && end.empty()) return;
+    const auto [begun, ended] = physics::drop_named_in_both(std::span(begin), std::span(end));
+    begin.resize(begun), end.resize(ended);
+    end_pairs(w, end);
+    begin_pairs(w, begin);
+}
+void judge_body(addr world, addr body) {
+    if (!shape_of(collidable_of(body))) return;
+    const HavokWorld& w = ref<HavokWorld>(world);
+    std::vector<HandlePair> pairs;
+    overlaps_of(w.broad_phase, handle_of(body), pairs);
+    for (const HandlePair& p : pairs) {
+        const addr other = collidable_at(p.second);
+        if (p.second != handle_of(body) && ref<Handle>(p.second).kind == kPhantomKind) judge_again(owner_of(other), collidable_of(body), w.filter);
+    }
+}
 std::span<const port::Binding> entry_bindings() { return kEntries; }
 std::span<const port::Binding> list_bindings() { return kLists; }
 } // namespace xmn::havok

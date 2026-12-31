@@ -36,10 +36,21 @@ bool g_compare = false, g_doubt = false, g_asking = false; // doubt: Jolt answer
                                                            // the comparison itself, which Havok alone answers
 bool g_boxes = false;                                      // Havok's broad phase is compared with ours
 
+// A trigger (hkBvShape: a box around a hkPhantomCallbackShape): nothing hits it.
+constexpr addr kTrigger = 0x7b9c30;
+
+physics::World& twin_world(addr world) { return twin().world(world); }
+physics::ShapeRef twin_shape(addr shape) { return twin().shape(shape); }
+addr twin_collidable(physics::BodyId id) { return twin().collidable(id); }
+uint32_t twin_order(physics::BodyId id) { return twin().order(id); }
+bool twin_ball_capsule(addr asker, addr other) { return ref<addr>(asker) == 0x7f1230 && ref<addr>(other) == 0x7f0fc4; }
+Source g_source{&twin_world, &twin_shape, &twin_collidable, &twin_order, &twin_ball_capsule};
+
 // ---- rays
 bool sooner(const Hit& a, const Hit& b);
 std::vector<Hit> ray_hits(addr world, const Ray& ray) {
-    auto hits = twin().world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter));
+    auto hits = g_source.world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter),
+                                                        [](physics::BodyId id) { return shape_of(g_source.collidable(id)) != kTrigger; });
     std::ranges::stable_sort(hits, [](const Hit& x, const Hit& y) { return sooner(x, y); });
     return hits;
 }
@@ -65,7 +76,7 @@ void cast_ray(guest::Call& c) {
         if (hit.fraction > to.until) break;
         const port::Temporary<Surface> surface;
         *surface = {{hit.normal.x, hit.normal.y, hit.normal.z, 0}, hit.part, hit.fraction};
-        port::virtual_call<void>(&to, 0, twin().collidable(hit.body), &*surface);
+        port::virtual_call<void>(&to, 0, g_source.collidable(hit.body), &*surface);
     }
 }
 
@@ -81,31 +92,31 @@ struct Answers { std::vector<Hit> hits; std::vector<Near> start; };
 // Who asks what: `phantom` is 0 for a question to the whole world, else only the things on its list count.
 struct Question { addr world, asker; const Cast& cast; addr phantom = 0; uint32_t stride = 0; };
 bool may_answer(const Question& q, physics::BodyId id) {
-    const addr other = twin().collidable(id);
-    return other != q.asker && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
+    const addr other = g_source.collidable(id);
+    return other != q.asker && shape_of(other) != kTrigger && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
 }
 // Two things at the same distance, such as two enemies in one blow: the one first that came first.
-bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && twin().order(x) < twin().order(y); }
+bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && g_source.order(x) < g_source.order(y); }
 bool sooner(const Hit& a, const Hit& b) { return sooner(a.fraction, a.body, b.fraction, b.body); }
 bool sooner(const Near& a, const Near& b) { return sooner(a.distance, a.body, b.distance, b.body); }
 void sort_as_havok(const Question& q, auto& found) {
     if (!q.phantom) std::ranges::stable_sort(found, [](const auto& x, const auto& y) { return sooner(x, y); });
     else std::ranges::stable_sort(found, [&](const auto& x, const auto& y) {
-        return x.body != y.body && place_in_list(q.phantom, twin().collidable(x.body), q.stride) > place_in_list(q.phantom, twin().collidable(y.body), q.stride);
+        return x.body != y.body && place_in_list(q.phantom, g_source.collidable(x.body), q.stride) > place_in_list(q.phantom, g_source.collidable(y.body), q.stride);
     });
 }
 Answers cast_answers(const Question& q, bool wants_start) {
     const auto& [world, asker, cast, phantom, stride] = q;
-    physics::World& w = twin().world(world);
-    const auto shape = twin().shape(shape_of(asker));
+    physics::World& w = g_source.world(world);
+    const auto shape = g_source.shape(shape_of(asker));
     const auto from = place(transform_of(asker));
     auto f = filter(filter_of(asker));
     f.all = phantom != 0;
     const auto others = [&](physics::BodyId id) { return may_answer(q, id); };
     Answers a{w.cast_shape_surfaces(shape, from, vec(cast.to), f, others, cast.more_depth), {}};
     // Havok's agent for these two has the capsule second, and names the place on the second one.
-    if (ref<addr>(shape_of(asker)) == 0x7f1230)
-        for (Hit& h : a.hits) if (h.fraction <= 0 && ref<addr>(shape_of(twin().collidable(h.body))) == 0x7f0fc4) h.place = h.own;
+    for (Hit& h : a.hits)
+        if (h.fraction <= 0 && g_source.ball_meets_capsule(shape_of(asker), shape_of(g_source.collidable(h.body)))) h.place = h.own;
     if (wants_start) a.start = w.near(shape, from, cast.start_within, f, others);
     sort_as_havok(q, a.hits), sort_as_havok(q, a.start);
     return a;
@@ -115,11 +126,11 @@ void answer_cast(const Question& q, Collector* hits, Collector* start) {
     const Answers a = cast_answers(q, start);
     if (start) for (const Near& n : a.start) {
         if (n.distance > start->until) continue;           // not break: they need not come nearest first
-        give(*start, asker, twin().collidable(n.body), n.part, n.place, n.normal, n.distance);
+        give(*start, asker, g_source.collidable(n.body), n.part, n.place, n.normal, n.distance);
     }
     if (hits) for (const Hit& h : a.hits) {
         if (h.fraction > hits->until) continue;
-        give(*hits, asker, twin().collidable(h.body), h.part, h.place, h.normal, h.fraction);
+        give(*hits, asker, g_source.collidable(h.body), h.part, h.place, h.normal, h.fraction);
     }
 }
 void compare(const Question& q, bool wants_start) {
@@ -145,10 +156,9 @@ void cast_in_world(guest::Call& c) {                       // hkWorld::linearCas
         answer_cast(q, guest::ptr<Collector>(hits), guest::ptr<Collector>(start));
     }
 }
-// A trigger (hkBvShape: a box around a hkPhantomCallbackShape) is told who comes and goes by its agent, while a caching phantom asks what it meets:
+// A trigger (kTrigger) is told who comes and goes by its agent, while a caching phantom asks what it meets:
 // comes, when the way hits the box or begins near it, and goes, when a later question finds neither. Nothing else in the game would tell it about
 // characters. The agents belong to Havok's list, which also signs off what disappears, so they stay with it until areas and lists are ours.
-constexpr addr kTrigger = 0x7b9c30;
 template <class F> void each_trigger(addr phantom, F&& tell) {
     const List& near = ref<List>(phantom + 0x120);         // the game may change it when it hears of somebody
     for (int32_t i = near.count; i-- > 0;) {
@@ -205,10 +215,10 @@ void closest_points(guest::Call& c) {
     const auto answers = [&] {
         const Cast none{};
         const Question q{world, asker, none, phantom, 8};
-        physics::World& w = twin().world(world);
+        physics::World& w = g_source.world(world);
         auto f = filter(filter_of(asker));
         f.all = true;
-        auto found = w.near(twin().shape(shape_of(asker)), place(transform_of(asker)), within, f, [&](physics::BodyId id) { return may_answer(q, id); });
+        auto found = w.near(g_source.shape(shape_of(asker)), place(transform_of(asker)), within, f, [&](physics::BodyId id) { return may_answer(q, id); });
         sort_as_havok(q, found);
         return found;
     };
@@ -226,7 +236,7 @@ void closest_points(guest::Call& c) {
     each_trigger(phantom, [&](void* agent, addr other) { port::virtual_call<void>(agent, 3, asker, other, ref<addr>(world + 0x74), to); });
     Collector& points = ref<Collector>(to);
     for (const Near& n : answers())
-        if (n.distance <= points.until) give(points, asker, twin().collidable(n.body), n.part, n.place, n.normal, n.distance);
+        if (n.distance <= points.until) give(points, asker, g_source.collidable(n.body), n.part, n.place, n.normal, n.distance);
 }
 
 // ---- what a shape of the game touches where it is, asked of the whole world
@@ -234,8 +244,8 @@ struct Input { uint32_t dispatcher, unknown_04; float within; }; // hkCollisionI
 std::vector<Near> near_in_world(addr world, addr asker, float within) {
     const Cast none{};
     const Question q{world, asker, none};
-    physics::World& w = twin().world(world);
-    auto found = w.near(twin().shape(shape_of(asker)), place(transform_of(asker)), within, filter(filter_of(asker)), [&](physics::BodyId id) { return may_answer(q, id); });
+    physics::World& w = g_source.world(world);
+    auto found = w.near(g_source.shape(shape_of(asker)), place(transform_of(asker)), within, filter(filter_of(asker)), [&](physics::BodyId id) { return may_answer(q, id); });
     sort_as_havok(q, found);
     return found;
 }
@@ -253,7 +263,7 @@ void find_contacts(guest::Call& c) {                       // hkWorld::getCloses
     if (g_compare) return;
     Collector& points = ref<Collector>(c.args[2]);
     for (const Near& n : near_in_world(world, asker, within))
-        if (n.distance <= points.until) give(points, asker, twin().collidable(n.body), n.part, n.place, n.normal, n.distance);
+        if (n.distance <= points.until) give(points, asker, g_source.collidable(n.body), n.part, n.place, n.normal, n.distance);
 }
 void collect_touched(guest::Call& c) {                     // hkWorld::getPenetrations(collidable, input, pairs)
     const addr world = c.r.ecx, asker = c.args[0], input = c.args[1], pairs = c.args[2];
@@ -274,7 +284,35 @@ void collect_touched(guest::Call& c) {                     // hkWorld::getPenetr
     struct Pairs { addr table; uint8_t has_enough; };      // hkCdBodyPairCollector
     for (const Near& n : touched()) {
         if (ref<Pairs>(pairs).has_enough) return;
-        port::virtual_call<void>(guest::ptr(pairs), 1, asker, twin().collidable(n.body));
+        port::virtual_call<void>(guest::ptr(pairs), 1, asker, g_source.collidable(n.body));
+    }
+}
+
+// ---- a phantom asks what it touches where it is, without agents. Havok's own go through its dispatcher, so with XMN_PHYSICS=own these stand in:
+// hkSimpleShapePhantom::getClosestPoints(points), and getPenetrations(pairs) of both kinds of shape phantoms. Only what is on the list counts.
+std::vector<Near> near_in_list(addr phantom, uint32_t stride, float within) {
+    const addr world = ref<addr>(phantom + 8), asker = collidable_of(phantom);
+    const Cast none{};
+    const Question q{world, asker, none, phantom, stride};
+    physics::World& w = g_source.world(world);
+    auto f = filter(filter_of(asker));
+    f.all = true;
+    auto found = w.near(g_source.shape(shape_of(asker)), place(transform_of(asker)), within, f, [&](physics::BodyId id) { return may_answer(q, id); });
+    sort_as_havok(q, found);
+    return found;
+}
+void phantom_points(guest::Call& c) {
+    const addr phantom = c.r.ecx, asker = collidable_of(phantom);
+    Collector& points = ref<Collector>(c.args[0]);
+    for (const Near& n : near_in_list(phantom, 4, contact_distance_of(ref<addr>(phantom + 8))))
+        if (n.distance <= points.until) give(points, asker, g_source.collidable(n.body), n.part, n.place, n.normal, n.distance);
+}
+template <uint32_t Stride> void phantom_penetrations(guest::Call& c) {
+    const addr phantom = c.r.ecx, asker = collidable_of(phantom), pairs = c.args[0];
+    struct Pairs { addr table; uint8_t has_enough; };      // hkCdBodyPairCollector
+    for (const Near& n : near_in_list(phantom, Stride, 0)) {
+        if (ref<Pairs>(pairs).has_enough) return;
+        if (n.distance < 0) port::virtual_call<void>(guest::ptr(pairs), 1, asker, g_source.collidable(n.body));
     }
 }
 
@@ -302,8 +340,14 @@ constexpr port::Binding kTable[] = {
     method(0x6f9060, "havok::find_contacts", &find_contacts, 3),
     method(0x6f9210, "havok::collect_touched", &collect_touched, 3),
 };
+constexpr port::Binding kOwnQuestions[] = {
+    method(0x6fa060, "havok::phantom_points", &phantom_points, 1),
+    method(0x6fa0f0, "havok::phantom_penetrations", &phantom_penetrations<4>, 1),
+    method(0x6fdbf0, "havok::caching_penetrations", &phantom_penetrations<8>, 1),
+};
 } // namespace
 
+void use_source(const Source& source) { g_source = source; }
 void install() {
     port::install(own_bindings(), port::mode_from_environment());
     const char* const v = std::getenv("XMN_PHYSICS");
@@ -312,8 +356,8 @@ void install() {
     // Havok's: what our broad phase holds is not part of the program's memory, so whatever reaches it cannot be compared.
     const std::string_view wish = v && *v ? v : mode == port::Mode::Native ? "areas" : "havok";
     if (wish == "havok") return;
-    if (wish != "areas" && wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes") {
-        log::error(log::Cat::Compat, "XMN_PHYSICS={} is not one of areas, jolt, bodies, compare, boxes, havok", wish);
+    if (wish != "areas" && wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes" && wish != "own") {
+        log::error(log::Cat::Compat, "XMN_PHYSICS={} is not one of areas, jolt, bodies, compare, boxes, own, havok", wish);
         return;
     }
     g_boxes = wish == "compare" || wish == "boxes";
@@ -331,6 +375,12 @@ void install() {
     }
     if (wish == "areas") {
         log::info(log::Cat::App, "areas are ours: broad phase and lists; everything else is Havok's");
+        return;
+    }
+    if (wish == "own") {                                   // the questions here, all else is bodies::install_own()
+        port::install(std::span(kTable).subspan(0, 1), port::Mode::Native);
+        port::install(std::span(kTable).subspan(2), port::Mode::Native);
+        port::install(kOwnQuestions, port::Mode::Native);
         return;
     }
     g_compare = wish == "compare", g_bodies = wish == "bodies";

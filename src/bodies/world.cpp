@@ -6,6 +6,7 @@
 namespace xmn::bodies {
 namespace {
 std::vector<World*> g_worlds;                              // the game has one at a time
+const WorldHooks* g_hooks = nullptr;
 
 physics::Vec3 vec(const Vector& v) { return {v.x, v.y, v.z}; }
 physics::Quat quat(const Quaternion& q) { return {q.x, q.y, q.z, q.w}; }
@@ -18,9 +19,15 @@ void motion_changed(addr motion) {
 }
 } // namespace
 
+void use_world_hooks(const WorldHooks* hooks) { g_hooks = hooks; }
 World::World(addr record, bool jolt) : record_(record) {
     std::memset(touched_, 0xff, sizeof touched_);
-    if (jolt) jolt_ = std::make_unique<physics::World>(physics::World::Settings{.gravity = vec(this->record().gravity)});
+    if (jolt) {
+        physics::World::Settings settings{.gravity = vec(this->record().gravity)};
+        // Contacts begin as far apart as the original's (hkCollisionInput, its tolerance).
+        if (const addr input = this->record().collision_input) settings.look_ahead = guest::ref<float>(input + 8);
+        jolt_ = std::make_unique<physics::World>(settings);
+    }
     g_worlds.push_back(this);
     on_motion_changed(&motion_changed);
 }
@@ -54,6 +61,7 @@ void World::run_waiting() {
     now.swap(queue_);                                      // what they do may wait again
     for (const Waiting& w : now) {
         Body* const b = guest::ptr<Body>(w.things[0]);
+        // (the hook for what waited comes behind the loop)
         switch (w.op) {
         case Op::Add: add(w.things, w.activate); break;
         case Op::Remove: remove(w.things); break;
@@ -66,6 +74,7 @@ void World::run_waiting() {
         if (w.op != Op::AddPhantom && w.op != Op::RemovePhantom)
             for (const addr thing : w.things) remove_user(guest::ptr<Body>(thing));
     }
+    if (g_hooks) g_hooks->waited(*this);
 }
 
 // ---- Jolt ----------------------------------------------------------------------------------------------------------------------------------
@@ -98,6 +107,7 @@ void World::put_in_jolt(Body& b, Entry& e) {
     if (e.id == physics::kNoBody) return;
     jolt_->set_velocity(e.id, vec(m.speed), vec(m.spin));
     if (e.sleeping) jolt_->put_to_sleep(e.id);
+    if (g_hooks) g_hooks->in_jolt(*this, &b, e.id);
 }
 void World::take_from_jolt(Entry& e) {
     if (jolt_ && e.id != physics::kNoBody) jolt_->remove(e.id);
@@ -145,6 +155,8 @@ void World::add(std::span<const addr> bodies, bool activate) {
         by_motion_[b.motion] = body;
         put_in_jolt(b, e);
     }
+    if (g_hooks)
+        for (const addr body : bodies) g_hooks->entered(*this, guest::ptr<Body>(body));
     for (const addr body : bodies) {
         tell_and_tidy(record().listeners, kAdded, body, teller());
         tell_listeners(guest::ptr<Body>(body)->entity_listeners, kAdded, body, teller());
@@ -169,6 +181,7 @@ void World::remove(std::span<const addr> bodies) {
     for (const addr body : bodies) {
         Body* const b = guest::ptr<Body>(body);
         if (!b->world) continue;
+        if (g_hooks) g_hooks->left(*this, b);
         std::erase(bodies_, body);
         if (const auto at = entries_.find(body); at != entries_.end()) by_motion_.erase(at->second.motion), entries_.erase(at);
         b->world = 0;
@@ -218,6 +231,7 @@ void World::moved(Body* b) {
     lock();
     if (const auto at = entries_.find(guest::to_guest(b)); at != entries_.end() && at->second.id != physics::kNoBody)
         jolt_->set_place(at->second.id, place_of(motion_of(*b)));
+    if (g_hooks) g_hooks->moved(*this, b);
     if (record().wake_moved) wake(b);
     unlock();
 }
@@ -231,11 +245,14 @@ void World::set_shape(Body* b, addr shape) {
     tell_and_tidy(record().listeners, kShapeSet, body, teller());
     tell_listeners(b->entity_listeners, kShapeSet, body, teller());
     if (at != entries_.end()) put_in_jolt(*b, at->second);
+    if (g_hooks && at != entries_.end()) g_hooks->moved(*this, b);
     unlock();
 }
 void World::refilter(Body* b) {
     const auto at = entries_.find(guest::to_guest(b));
-    if (at == entries_.end() || at->second.id == physics::kNoBody) return;
+    if (at == entries_.end()) return;
+    if (g_hooks) g_hooks->refiltered(*this, b);
+    if (at->second.id == physics::kNoBody) return;
     match_touching();
     jolt_->set_filter(at->second.id, filter_of(b->filter));
 }
