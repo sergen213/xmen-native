@@ -42,6 +42,7 @@ void restore_states(const uint32_t (&states)[0x1d6]);       // ~0: leave it alon
 
 // ---- start, loop and end ----------------------------------------------------------------------------------------------------------------
 int32_t start(addr instance, addr, addr, int32_t);          // WinMain
+int32_t start_and_end(addr instance, addr, addr, int32_t);  // then what the program noted for its end, which msvcr71 ran
 int start_texts();                                          // while the program is loaded
 bool has_direct3d();                                        // its files are there
 void name_keys();

@@ -1,8 +1,12 @@
 #include "zge/tuning.h"
+#include "zge/bindings.h"
+#include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
 #include "core/c_library.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <xmmintrin.h>
@@ -145,5 +149,92 @@ TuningVariable* create(TuningVariable* v, TuningKind kind, const char* name, con
 void forget(TuningVariable* v) {
     v->table = original::kTuningBaseTable;
     v->name = {};
+}
+TuningVariable* delete_tuning(TuningVariable* v, uint32_t release) {
+    forget(v);
+    if (release & 1) operator_delete(v);
+    return v;
+}
+TuningVariable* delete_loaded_tuning(LoadedTuning* v, uint32_t release) {
+    v->own_name.destroy();
+    return delete_tuning(v, release);
+}
+
+namespace {
+constexpr uint32_t kDescriptionRoom = 256;
+char* description() { return guest::ptr<char>(original::kTuningDescription); }
+// The name without its groups.
+const char* short_name(const TuningVariable* v) {
+    const char* const name = v->name.get();
+    if (!name) return nullptr;
+    const char* const point = std::strrchr(name, '.');
+    return point ? point + 1 : name;
+}
+char* describe_range(const TuningVariable* v, const double (&numbers)[4]) { // smallest, largest, step, value
+    uint32_t words[9] = {guest::to_guest(short_name(v))};
+    std::memcpy(words + 1, numbers, sizeof numbers);
+    c_library::format(description(), "<Variable Name=\"%s\" Min=\"%f\" Max=\"%f\" Increment=\"%f\" Value=\"%f\" />", words);
+    return description();
+}
+template <class T> char* describe_as(const TuningVariable* v) {
+    const auto number = [](const Number& n) { return double(std::bit_cast<T>(n.bits)); };
+    return describe_range(v, {number(v->number.low), number(v->number.high), number(v->number.step), number(v->number.value)});
+}
+// Between smallest and largest, as the original compares.
+void keep_float(TuningVariable* v, float next) {
+    const float low = number(v->number.low), high = number(v->number.high);
+    const float capped = high > next ? next : high;
+    v->number.value = capped > low ? (high > next ? next : high) : low;
+}
+template <class T> void keep_whole(TuningVariable* v, uint32_t next) {
+    const T low = T(v->number.low.bits), high = T(v->number.high.bits), now = T(next);
+    v->number.value = uint32_t(std::min(now, high) <= low ? low : now < high ? now : high);
+}
+uint32_t signed_steps(const TuningVariable* v, float steps) {
+    return uint32_t(_mm_cvttss_si32(_mm_set_ss(float(int32_t(v->number.step.bits)) * steps)));
+}
+uint32_t unsigned_steps(const TuningVariable* v, float steps) {
+    return uint32_t(whole_towards_zero(x87(v->number.step.bits) * steps));
+}
+char* value_as(const char* form, uint32_t first, uint32_t second) {
+    const port::Temporary<std::array<uint32_t, 2>> words;
+    *words = {first, second};
+    return format_in_turn(form, guest::to_guest(words->data()));
+}
+} // namespace
+char* describe_float(const TuningVariable* v) { return describe_as<float>(v); }
+char* describe_unsigned(const TuningVariable* v) { return describe_as<uint32_t>(v); }
+char* describe_signed(const TuningVariable* v) { return describe_as<int32_t>(v); }
+char* describe_bool(const TuningVariable* v) {
+    const uint32_t words[2] = {guest::to_guest(short_name(v)), reinterpret_cast<const uint8_t&>(v->number)};
+    c_library::format(description(), "<Variable Name=\"%s\" Min=\"0\" Max=\"1\" Increment=\"1\" Value=\"%d\" />", words);
+    return description();
+}
+void raise_float(TuningVariable* v, float steps) { keep_float(v, number(v->number.step) * steps + number(v->number.value)); }
+void lower_float(TuningVariable* v, float steps) { keep_float(v, number(v->number.value) - number(v->number.step) * steps); }
+void raise_unsigned(TuningVariable* v, float steps) { keep_whole<uint32_t>(v, v->number.value.bits + unsigned_steps(v, steps)); }
+void lower_unsigned(TuningVariable* v, float steps) { keep_whole<uint32_t>(v, v->number.value.bits - unsigned_steps(v, steps)); }
+void raise_signed(TuningVariable* v, float steps) { keep_whole<int32_t>(v, v->number.value.bits + signed_steps(v, steps)); }
+void lower_signed(TuningVariable* v, float steps) { keep_whole<int32_t>(v, v->number.value.bits - signed_steps(v, steps)); }
+void set_true(TuningVariable* v, float) { reinterpret_cast<uint8_t&>(v->number) = 1; }
+void set_false(TuningVariable* v, float) { reinterpret_cast<uint8_t&>(v->number) = 0; }
+char* float_text(const TuningVariable* v) {
+    const uint64_t bits = std::bit_cast<uint64_t>(double(number(v->number.value)));
+    return value_as("%.4f", uint32_t(bits), uint32_t(bits >> 32));
+}
+char* whole_text(const TuningVariable* v) { return value_as("%d", v->number.value.bits, 0); }
+const char* bool_text(const TuningVariable* v) { return guest::ptr<const char>(reinterpret_cast<const uint8_t&>(v->number) ? original::kTrueText : original::kFalseText); }
+TuningVariable* find_starting(TuningTable* t, const char* prefix, int32_t start, int32_t* found) {
+    const int32_t count = port::virtual_call<int32_t>(t, Count);
+    const size_t length = std::strlen(prefix);
+    for (int32_t i = start; i < count; ++i) {
+        auto* const v = port::virtual_call<TuningVariable*>(t, At, i);
+        if (v->name && !strncasecmp(v->name.get(), prefix, length)) {
+            if (found) *found = i;
+            return v;
+        }
+    }
+    if (found) *found = -1;
+    return nullptr;
 }
 } // namespace xmn::zge

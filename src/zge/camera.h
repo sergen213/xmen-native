@@ -146,6 +146,7 @@ void perspective(Matrix* to, float angle, float aspect, float near, float far);
 void set_flat_projection(Camera*, x87 half_angle, float near, float far);
 int init_camera_views(Camera*);                         // the projections and what its sections start with; always 1
 int release_camera_pictures(Camera*);                   // always 1
+int destroy_pooled_camera(Camera*);                     // the destructor of the pool of cameras; 1
 void create_screen_pictures(Camera*);                   // the two as large as the screen, if there are none or its width has changed
 void create_bloom_pictures(Camera*);                    // the four of the bloom, each half as large, and one more of the second size
 void create_shadow_pictures(Camera*);                   // of the camera of the world; the others have none

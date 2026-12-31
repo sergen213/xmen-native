@@ -16,6 +16,7 @@ struct Particle {
     Ptr<Emitter> emitter;
 };
 static_assert(sizeof(Particle) == 0x34);
+void begin_again(EmitterKind*, Particle* oldest);        // the oldest one ends and begins again as the youngest
 Particle* next(const EmitterKind*, const Particle*);     // the younger one; 0 behind the last
 float age_of(const EmitterKind*, const Particle*);       // seconds
 Vector* place_now(const Particle*, const EmitterKind*, Vector* to, Vector* velocity);

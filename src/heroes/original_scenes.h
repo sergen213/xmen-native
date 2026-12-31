@@ -66,7 +66,7 @@ inline constexpr auto add_object = method<uint32_t(addr, uint32_t, const char*, 
 inline constexpr auto remove_object = method<void(addr, Entity*)>(0x41dfb0);
 
 // Events
-inline constexpr auto find_scene_library = plain<addr(uint32_t)>(0x409ae0);
+inline constexpr addr kSceneLibraries = 0x49b5060;        // a tree, by hash of the name
 inline constexpr auto switch_splines = plain<void(void*, uint32_t, uint32_t)>(0x4f8c90);
 inline constexpr auto health_state_of = plain<HealthState*(uint32_t)>(0x4cf250);
 inline constexpr auto make_tracker = method<void(addr)>(0x60b0d0), destroy_tracker = method<void(addr)>(0x60b100);

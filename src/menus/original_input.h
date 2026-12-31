@@ -50,7 +50,6 @@ struct PadDevices { uint32_t is_ready; Ptr<zge::Pool> all; uint32_t used; };    
 inline PadDevices& pad_devices() { return guest::ref<PadDevices>(0x4aa9978); }
 inline uint32_t& pads_before() { return guest::ref<uint32_t>(0x8e0b58); }
 inline uint8_t vibration_is_on() { return guest::ref<uint8_t>(0x8385a0); }
-inline constexpr auto close_log = plain<void()>(0x41f990);
 inline Packet& last_packet() { return guest::ref<Packet>(0x8e02e4); }
 inline uint32_t& mode_of_main_program() { return guest::ref<uint32_t>(0x8e0340); }                                                                // 0 in play and in the menus
 inline uint8_t& leaves_page() { return guest::ref<uint8_t>(0x8e030e); }

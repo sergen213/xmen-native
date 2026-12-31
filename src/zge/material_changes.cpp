@@ -98,6 +98,15 @@ int add_changes(Material* m) {                           // 0: it has some
     return 1;
 }
 MaterialChange* change_of(const Material* m, uint32_t i) { return m->changes ? m->changes->items[i].get() : nullptr; }
+int take_object_of_slide(GraphicObject* o, MaterialChanges* all) {
+    for (uint32_t i = 0; i < all->count; ++i) {
+        MaterialChange* const c = all->items[i].get();
+        if (!c || o->name != c->moving.object_name) continue;
+        c->moving.object = ptr_to(o);
+        return 0;
+    }
+    return 1;
+}
 void* moving_part(MaterialChange* c) { return c->kind == MaterialChange::MovingWithPalette || c->kind == MaterialChange::Moving ? &c->moving : nullptr; }
 
 void add_pictures(uint32_t i, Material* m, const PictureSettings* s) {
@@ -122,6 +131,25 @@ void add_pictures(uint32_t i, Material* m, const PictureSettings* s) {
     p.forwards = 1;
     p.now = 0;
     p.left = p.each;
+}
+void set_moving(MaterialChanges* all, uint32_t i, const MovingSettings* s);
+void add_moving_with_palette(Material* m, uint32_t place, const PaletteSettings* s) {
+    constexpr uint32_t kRecordBytes = 0x11b0;            // all that the original clears
+    add_changes(m);
+    MaterialChanges* const all = m->changes.get();
+    if (all->count <= place) all->count = uint8_t(place + 1);
+    auto* const c = static_cast<MaterialChange*>(take(pool(kItems)));
+    all->items[place] = ptr_to(c);
+    std::memset(static_cast<void*>(c), 0, kRecordBytes);
+    c->kind = MaterialChange::MovingWithPalette;
+    set_moving(all, place, s);
+    const addr record = guest::to_guest(c);
+    c->moving.duration = s->duration;
+    ref<uint32_t>(record + 0x7c) = s->unknown_2c;
+    std::memcpy(guest::ptr<void>(record + 0x88), s->colours, sizeof s->colours);
+    uint32_t& flags = ref<uint32_t>(record + 0x74);
+    flags = (flags & ~1u) | (s->flags & 1);
+    c->moving.time = 0;
 }
 void set_moving(MaterialChanges* all, uint32_t i, const MovingSettings* s) {
     auto& m = all->items[i]->moving;

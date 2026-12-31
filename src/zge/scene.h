@@ -64,6 +64,7 @@ void attach(SceneObject*, SceneObject* parent, ModelPart*); // part 0: to the ob
 void detach(SceneObject*, uint32_t children_too);       // from its parent; children_too: they lose theirs
 const char* text_of(SceneObject*);                      // "" if it has none
 uint32_t name_of(SceneObject*);
+int compare_objects(SceneObject* const*, SceneObject* const*); // by name, to sort them; equal names count as larger
 int visit_children(SceneObject*, VisitObject, void* context); // always 1
 int visit_kind(VisitObject, int32_t kind, void* context); // always 1
 SceneObject* find_child(SceneObject*, uint32_t name);   // the last one with this name, at any depth

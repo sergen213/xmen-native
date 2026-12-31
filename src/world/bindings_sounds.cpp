@@ -330,6 +330,7 @@ constexpr port::Binding kSoundEvents[] = {
     function<&class_name<0x7abad4>>(0x5eab10, "world::class_name<0x7abad4>"),
     function<&class_name<0x7ababc>>(0x5eaba0, "world::class_name<0x7ababc>"),
     function<&class_name<0x7abaac>>(0x5eacc0, "world::class_name<0x7abaac>"),
+    function<&class_name<0x7aba90>>(0x5ead00, "world::class_name<0x7aba90>"),
     function<&class_name<0x7aba80>>(0x5eadb0, "world::class_name<0x7aba80>"),
     function<&class_name<0x7aba48>>(0x5eae70, "world::class_name<0x7aba48>"),
     function<&class_name<0x7aba38>>(0x5eae80, "world::class_name<0x7aba38>"),

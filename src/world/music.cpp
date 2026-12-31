@@ -1,3 +1,4 @@
+#include "zge/program_exit.h"
 #include "sounds/stream_voices.h"
 #include "world/music.h"
 #include "zge/original.h"
@@ -40,7 +41,7 @@ void construct_music() {
         m.flags &= ~(Music::Counts | Music::IsListed);
         m.link.next = m.link.previous = to_ptr(&m.link);
     }
-    zge::original::c_atexit(old::kEndMusicTable);
+    zge::at_exit(old::kEndMusicTable);
 }
 void destruct_music() {
     for (uint32_t i = old::kMusics; i--;) {

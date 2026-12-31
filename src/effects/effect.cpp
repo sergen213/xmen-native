@@ -241,6 +241,35 @@ void Effect::turn(Effect* e, uint32_t on) {
     }
     e->is_on = on;
 }
+void stop_effect_of_moved_holder(void*, Effect* e) { Effect::stop(e); }
+Order* delete_order(Order* o, uint32_t release) {
+    o->table = old::kOrderTable;
+    if (o->holder) {
+        port::virtual_call<void>(o->holder.get(), 0, 1u);
+        o->holder = {};
+    }
+    if (release & 1) old::effect_heap->release(o);
+    return o;
+}
+void let_go_of_all_effects() {
+    zge::HashTable* const all = &*old::effects;
+    for (zge::HashEntry* entry = zge::first(all); entry;) {
+        zge::HashEntry* const next = zge::following(all, entry);
+        Effect* const e = guest::ptr<Effect>(guest::to_guest(entry) - offsetof(Effect, entry));
+        entry = next;
+        Part* const root = e->root.get();
+        if (!root) continue;
+        if (root->flags & StaysWithPart) {
+            forget_part_effects(root, 1);
+            continue;
+        }
+        if (e->reference) {
+            *e->reference = {};
+            e->reference = {};
+        }
+        e->users = 0;
+    }
+}
 void Effect::stop(Effect* e) {
     if (e->reference) {
         *e->reference = {};

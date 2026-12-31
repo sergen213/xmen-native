@@ -8,6 +8,7 @@ char* copy_part(char* to, const char* from, uint32_t count); // at most count ch
 char* append_text(char* to, const char* from);
 uint32_t text_length(const char*);
 
+char* to_upper_case(char* text);                         // a to z, in place, as _strupr in the "C" locale; gives the text
 // Everything in the data files is found by this number: ELF hash with 28 bits, upper and lower case are the same.
 // `start` continues the number of a text that stands in front; 0 for a whole name.
 constexpr uint32_t name_hash(uint32_t start, const char* text) {

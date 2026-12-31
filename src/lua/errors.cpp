@@ -1,4 +1,5 @@
 // ldo.c and ldebug.c, the part that raises and catches.
+#include "zge/program_exit.h"
 #include "lua/errors.h"
 #include "core/log.h"
 #include "lua/lua.h"
@@ -61,7 +62,7 @@ void throw_status(State* l, int32_t status) {
         throw Failure{status};
     }
     guest::call(l->global->panic, {guest::to_guest(l)});   // nobody catches: the program ends
-    original::exit_program(1);
+    zge::exit_program(1);
     std::abort();
 }
 

@@ -1,3 +1,4 @@
+#include "zge/program_exit.h"
 #include "sounds/voices.h"
 #include "sounds/stream_voices.h"
 #include "world/sound_slot.h"
@@ -334,7 +335,7 @@ void update_sources(float) {
 static Speech* speech_at(const zge::Link* l) { return guest::ptr<Speech>(guest::to_guest(l) - offsetof(Speech, link)); }
 void construct_speech_slots() {
     for (uint32_t i = 0; i < old::kSpeeches; ++i) VoiceSlot::construct(&guest::ptr<Speech>(old::kSpeechMemory)[i].slot);
-    zge::original::c_atexit(old::kEndSpeechSlots);
+    zge::at_exit(old::kEndSpeechSlots);
 }
 void destruct_speech_slots() {
     for (uint32_t i = old::kSpeeches; i--;) VoiceSlot::destruct(&guest::ptr<Speech>(old::kSpeechMemory)[i].slot);

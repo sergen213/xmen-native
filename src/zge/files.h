@@ -29,6 +29,13 @@ static_assert(sizeof(FileSystem) == 0x50 && sizeof(File) == 0x8c);
 
 // `done` not 0: the work goes to another thread, which calls it at the end. The result then says nothing.
 uint32_t read(File*, void* to, uint32_t bytes, addr done = 0); // how many there were
+uint32_t write(File*, const void* from, uint32_t bytes, addr done = 0); // the position goes on by `bytes`, whatever was written
+int position(File*, uint32_t* to, addr done = 0);       // always 1
+int close_pooled_file(File*);                           // the destructor of the pool of files; 1
+// A record of what was pressed, which a developer's build of the game can write or play: writes what is left and closes it. 1.
+int close_input_record();
+int not_permitted();                                    // functions that a file system of memory does not have; 0
+int not_supported();
 int seek(File*, int32_t to, uint32_t origin = 0, addr done = 0); // origin: 0 start, 1 here, 2 end
 int size(File*, uint32_t* to, addr done = 0);
 int close(File*, addr done = 0);                        // 0 if it does not work

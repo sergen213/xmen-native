@@ -1,3 +1,4 @@
+#include "zge/containers.h"
 #include "world/engine_hooks.h"
 #include "world/game_state.h"
 #include "world/program.h"
@@ -16,7 +17,7 @@ constexpr uint32_t kDirect = 5;                            // kind of memory
 // ---- memory
 void* hook_allocate(uint32_t bytes) { return old::allocate_with_line(bytes, kDirect, text::kDirectAllocate); }
 void* hook_allocate_aligned(uint32_t alignment, uint32_t bytes) { return old::allocate_aligned(alignment, bytes, kDirect, text::kDirectAligned); }
-void* hook_allocate_zeroed(uint32_t count, uint32_t bytes) { return old::allocate_zeroed(count, bytes, kDirect, text::kDirectZeroed); }
+void* hook_allocate_zeroed(uint32_t count, uint32_t bytes) { return zge::allocate_cleared(count, bytes); }
 void hook_release(void* memory) { old::release_memory(memory); }
 void* hook_resize(void* memory, uint32_t bytes) { return old::resize(memory, bytes, kDirect, text::kDirectResize); }
 int install_memory_hooks() {
@@ -83,7 +84,7 @@ void StepLog::add(float dt) {
         for (uint32_t i = 0; i < log.count; ++i) {
             port::Temporary<Line> line;
             const int length = std::snprintf(line->text, sizeof line->text, "%8.6f\n", double(steps[i] * x87(kSeconds)));
-            old::write_file(file, &*line, uint32_t(length), 0);
+            zge::write(file, &*line, uint32_t(length));
         }
         zge::close(file);
     }

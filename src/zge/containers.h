@@ -94,6 +94,8 @@ struct HashEntry : Link { uint32_t key; Ptr<HashTable> table; };
 static_assert(sizeof(HashEntry) == 16);
 
 int create(HashTable*, uint32_t size);                  // always 1
+void* allocate_ring_link();                             // the usual `allocate` of a ring
+void* allocate_cleared(uint32_t count, uint32_t bytes); // from the engine's heap; 0 if there is nothing to give
 void destroy(HashTable*);
 void create(HashEntry*);
 void insert(HashTable*, HashEntry*);                    // behind entries with the same place

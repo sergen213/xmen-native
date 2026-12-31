@@ -1,5 +1,6 @@
 // The functions that run before WinMain and after it: constructors and destructors of global objects. What each of them does is one row
 // of a table. The rows were taken from the program with a script; addresses are those of the original.
+#include "zge/program_exit.h"
 #include "zge/shader_store.h"
 #include "zge/bindings.h"
 #include "zge/memory.h"
@@ -4452,12 +4453,12 @@ void do_tuning(const TuningRow* row) {
         create(ptr<TuningVariable>(row->object), row->kind, ptr<const char>(row->name), row->range, table);
         if (row->end) break;
     }
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_forget(const ForgetRow* row) { for (uint32_t i = 0; i < row->count; ++i) forget(ptr<TuningVariable>(row->first + i * row->distance)); }
 void do_pool(const PoolRow* row) {
     ptr<ClassPool>(row->object)->create(ptr<Heap>(row->heap ? row->heap : original::kEngineHeap), row->line, row->bytes, row->per_chunk, row->alignment, ptr<const char>(row->file), 0, true);
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_pool_end(const EndRow* row) { ptr<ClassPool>(row->object)->leave_list(); }
 void do_hash(const HashRow* row) { ref<uint32_t>(row->variable) = name_hash(0, ptr<const char>(row->text ? row->text : ref<addr>(row->text_variable))); }
@@ -4473,7 +4474,7 @@ void do_set(const SetRow* row) {
     do ref<uint32_t>(row->place) = row->copy ? ref<uint32_t>(row->value) : row->value;
     while (++row != std::end(kSets) && !row->at.function);
 }
-void do_exit(const EndRow* row) { original::c_atexit(row->object); }
+void do_exit(const EndRow* row) { at_exit(row->object); }
 void do_nothing(const EndRow*) {}
 void do_havok_array(const HavokRow* row) {
     struct Array { AnyPtr items; int32_t count; uint32_t room; }; // the top bit of room: the memory is not its own
@@ -4485,7 +4486,7 @@ void do_single(const SingleRow* row) {
     call(original::kSingleBase, row->object);
     ref<addr>(row->pointer) = row->object;
     ref<addr>(row->object) = row->table;
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_single_end(const SingleEndRow* row) {
     ref<addr>(row->object) = row->table;
@@ -4495,7 +4496,7 @@ void do_single_end(const SingleEndRow* row) {
 void do_object(const ObjectRow* row) {
     if (row->with_zero) call(row->constructor, row->object, 0u);
     else call(row->constructor, row->object);
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_object_end(const ObjectEndRow* row) { call(row->destructor, row->object); }
 
@@ -4517,7 +4518,7 @@ void do_built_stages(const BuiltStagesRow* row) {
 }
 void do_several(const SeveralRow* row) {
     for (uint32_t i = 0; i < row->count; ++i) call(row->function, row->first + i * row->distance);
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_several_end(const SeveralRow* row) {
     for (uint32_t i = row->count; i--;) call(row->function, row->first + i * row->distance);
@@ -4538,7 +4539,7 @@ void do_array(const ArrayRow* row) {
     a.items = guest::to_guest(c_malloc(row->bytes));
     a.room = int32_t(row->room);
     a.count = 0;
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_array_end(const ArrayRow* row) {
     Array& a = ref<Array>(row->array);
@@ -4550,7 +4551,7 @@ void do_list(const ListRow* row) {
     auto& list = ref<ResourceList>(row->list);
     list.head = {guest::to_guest(ResourceList::create_head())};
     list.count = 0;
-    original::c_atexit(row->end);
+    at_exit(row->end);
 }
 void do_list_end(const ListRow* row) { ref<ResourceList>(row->list).destroy(); }
 void do_block_end(const EndRow* row) {
@@ -4615,7 +4616,7 @@ void create_xbox_resources() {
     start_free_space(x, x.from, x.size);
     point_at_name(x);
     x.unknown_5c = 0;
-    original::c_atexit(original::kEndXboxResources);
+    at_exit(original::kEndXboxResources);
 }
 
 // Every function gets the handler of its table, which finds the row by the address.

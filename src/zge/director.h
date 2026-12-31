@@ -81,6 +81,12 @@ struct Director {                                       // a running script
 
     Director* create(Script*, uint32_t);
     void destroy();
+    // the rest of the functions of its table that no script of the game reaches
+    static Director* destroy_and_give_back(Director*, uint32_t release); // slot 0; release & 1: the record, too
+    static SceneObject* find_named(Director*, uint32_t name, uint16_t* of_level, uint16_t* unused, uint32_t kind); // slot FindObject
+    static SceneObject* copy_of(Director*, SceneObject* source, uint32_t instance, uint32_t flags, const char* entity); // slot Spawn
+    static Director* child_of(Director*, Script*, uint32_t flags);      // slot CallScript: a new director for the script
+    static void let_go(Director*, SceneObject*, uint32_t unused, uint32_t own); // slot Release
     void initialize();
     bool update(float seconds);                         // false: it is over
     void start(uint32_t pause);

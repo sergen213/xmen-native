@@ -1,3 +1,4 @@
+#include "zge/files.h"
 #include "sidecar/package.h"
 #include "sidecar/runtime.h"
 #include "sidecar/services.h"
@@ -49,6 +50,9 @@ AllFonts* original_fonts() { return old::fonts().get(); }
 void set_fonts(AllFonts* f) { old::fonts() = ptr_to(f); }
 
 const Glyph* glyph_of(const TextLayout* t, uint16_t letter) { return t->chart->glyph(letter); }
+
+// The end of the empty screen mode that ScreenModes::mode() hands out: its text is emptied.
+void end_empty_screen_mode() { guest::ref<uint8_t>(0x8ddaf8) = 0; }
 
 constexpr port::Binding kMaps[] = {
     method<&glyph_of>(0x60c120, "sidecar::TextLayout::glyph"),
@@ -406,7 +410,7 @@ template <auto Ask> int ask_storage(Storage* s, uint32_t* to) {
     *to = *answer;
     return 1;
 }
-int place_in_storage(zge::File* f, uint32_t* to, addr done) { return old::place_in_file(f, to, done); }
+int place_in_storage(zge::File* f, uint32_t* to, addr done) { return zge::position(f, to, done); }
 void add_storage_user(Storage* s) { ++s->users; }
 int open_storage(Storage* s, const char* path) { return s->open(path); }
 
@@ -534,6 +538,7 @@ constexpr port::Binding kFrontEnd[] = {
     function<&card_taken_out>(0x614d50, "sidecar::card_taken_out"),
     function<&show_profile>(0x614da0, "sidecar::show_profile"),
     method<plain<&ScreenModes::mode>>(0x6151f0, "sidecar::ScreenModes::mode"),
+    function<&end_empty_screen_mode>(0x7a4700, "sidecar::end_empty_screen_mode"),
     method<&push_screen_mode>(0x61f3a0, "sidecar::ScreenModes::push"),
     function<&saved>(0x615240, "sidecar::saved"),
     method<plain<&Saves::save>>(0x615290, "sidecar::Saves::save"),

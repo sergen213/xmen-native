@@ -1,6 +1,7 @@
 #pragma once
 // The libraries of the game: "Scene.Txt" names every scene, model and animation file; what is loaded from them is remembered until the level
 // or the picture set that asked for it goes away.
+#include "zge/math.h"
 #include "zge/chunk_file.h"
 #include "zge/containers.h"
 
@@ -72,6 +73,8 @@ int load_model_memory(LoadRequest*);
 
 PictureSet* picture_set();                              // 0 when none is open
 PictureSet* create_picture_set();
+// The same with a level, for the menus' camera: its own list of files, and a level of this box and sector size if there is none yet.
+PictureSet* create_picture_set_with_level(const Vector* sector_size, const Box* box);
 int close_picture_set(PictureSet*);                     // always 1
 uint32_t* add_picture_file(PictureSet*, const char* name);  // the slot of the file, 0 if it was not read
 uint32_t* load_animations(PictureSet*, uint32_t name);

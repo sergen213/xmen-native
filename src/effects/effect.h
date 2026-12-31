@@ -122,6 +122,11 @@ void forget_reference(Ptr<Effect>*);
 void set_reference(Ptr<Effect>*, Effect*);
 int draw_effect(Effect*);                                  // called every frame
 void tell_effect_that_holder_is_gone(void* holder, Effect*);
+// What only the restart of a mission's objectives asks for: every running effect is let go by whoever holds it; one that stays with its
+// part forgets the effects that its elements have made.
+void let_go_of_all_effects();
+void stop_effect_of_moved_holder(void* holder, Effect*); // what a director's holder of an effect tells when it is moved away
+Order* delete_order(Order*, uint32_t release);           // slot 0; release & 1: the memory too
 
 // The side of an effect that its parts ask for places.
 struct EffectGiver : PlaceGiver {
@@ -152,6 +157,7 @@ void stop_part(Part*, uint32_t children);
 void restart_part(Part*, float seconds);
 void finish_part(Part*, uint32_t children);
 void begin_part(Part*, uint32_t children);
+void forget_part_effects(Part*, uint32_t children);      // its element lets go of the effects that it has made
 void let_go_of_part(PlaceGiver*);
 uint32_t is_part_on(Part*);
 uint32_t part_is_done(Part*);                              // and all of its children
@@ -160,6 +166,7 @@ int update(Part*, PlaceGiver*, const float* seconds);
 int draw(Part*, PlaceGiver*, const void*);
 int drop_pictures(Part*, PlaceGiver*, const void*);
 int stop(Part*, PlaceGiver*, const void*);
+int forget_effects(Part*, PlaceGiver*, const void*);
 int restart(Part*, PlaceGiver*, const float* seconds);
 int let_go(Part*, PlaceGiver*, const void*);
 int finish(Part*, PlaceGiver*, const void*);

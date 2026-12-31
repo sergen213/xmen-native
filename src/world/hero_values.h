@@ -46,6 +46,8 @@ struct CatalogFile {                                       // "xmenCatalogAnimLi
 
     static uint32_t is_loaded(CatalogFile*);
     static uint32_t is_done(CatalogFile*);                 // loaded or failed
+    static uint32_t library_of(const CatalogFile*);        // slot 6
+    static CatalogFile* destroy_base(CatalogFile*, uint32_t how); // slot 0 of "xmenCatalogItem", which holds nothing
     static void release(CatalogFile*);
     static CatalogFile* destroy(CatalogFile*, uint32_t how);
     static void opened(uint32_t library, CatalogFile*);

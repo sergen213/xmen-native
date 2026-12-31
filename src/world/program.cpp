@@ -1,3 +1,4 @@
+#include "zge/program_exit.h"
 #include "zge/director.h"
 #include "zge/frame.h"
 #include "zge/scene_effects.h"
@@ -196,7 +197,7 @@ void* tuning_table() {
     if (!(old::tuning_is_made() & 1)) {
         old::tuning_is_made() |= 1;
         NumberTable::construct(table);
-        old::at_exit(old::kDestroyTuning);
+        zge::at_exit(old::kDestroyTuning);
     }
     return table;
 }

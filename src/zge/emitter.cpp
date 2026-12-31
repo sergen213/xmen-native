@@ -1,3 +1,4 @@
+#include "zge/geometry_file.h"
 #include "zge/textures.h"
 #include "zge/emitter.h"
 #include "zge/particle.h"
@@ -335,6 +336,26 @@ Emitter* create_emitter(EmitterKind* k, void* material) {
     at<uint32_t>(e, 0xc) = 0;
     return e;
 }
+void take_kind_time(Emitter* e) {
+    at<uint32_t>(e, 0x9c) = ref<uint32_t>(guest::to_guest(e->settings.get()) + offsetof(EmitterKind, settings) + offsetof(EmitterSettings, time));
+    if (e->flags & Timed) return;
+    append(timed(), e);
+    e->flags |= Timed;
+}
+void restart_emitter_time(Emitter* e, uint32_t wake) {
+    EmitterKind* const k = static_cast<EmitterKind*>(e->settings.get());
+    at<float>(e, 0x9c) = k->settings.time;
+    if (k->settings.time != 0 && !(e->flags & Timed)) {
+        append(timed(), e);
+        e->flags |= Timed;
+    }
+    if (wake) k->flags |= EmitterKind::Visible | 0x2000;
+}
+int give_back_force(void* force) {
+    give_back(pool(kForces), force);
+    return 1;
+}
+int read_emitter_group(ChunkReader* r) { return read_inner(r, nullptr) != 0; }
 void forget_time(Emitter* e) {
     if (!(e->flags & Timed)) return;
     remove(timed(), e);

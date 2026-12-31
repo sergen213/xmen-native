@@ -11,7 +11,7 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-enum Work : uint32_t { WorkExists = 8, WorkOpen = 11, WorkClose = 12, WorkRead = 13, WorkSeek = 15, WorkSize = 17 };
+enum Work : uint32_t { WorkExists = 8, WorkOpen = 11, WorkClose = 12, WorkRead = 13, WorkWrite = 14, WorkSeek = 15, WorkPosition = 16, WorkSize = 17 };
 template <class T> uint32_t word(T v) { if constexpr (std::is_pointer_v<T>) return guest::to_guest(v); else return uint32_t(v); }
 // Gives the work to the thread that reads files. False: do it here.
 template <class... A> bool later(Work kind, addr done, A... args) {
@@ -32,6 +32,42 @@ uint32_t read(File* f, void* to, uint32_t bytes, addr done) {
     f->position += count;
     ref<uint32_t>(original::kBytesRead) += count;
     return count;
+}
+uint32_t write(File* f, const void* from, uint32_t bytes, addr done) {
+    if (!bytes) return 0;
+    if (later(WorkWrite, done, f, from, bytes, done)) return bytes;
+    f->position += bytes;
+    return f->system->write(f, from, bytes, done);
+}
+int position(File* f, uint32_t* to, addr done) {
+    if (!later(WorkPosition, done, f, to, done) && to) *to = f->position;
+    return 1;
+}
+int close_pooled_file(File* f) {
+    close(f, 0);
+    return 1;
+}
+int close_input_record() {
+    auto& file = ref<Ptr<File>>(original::kInputRecord);
+    if (!file) return 1;
+    auto& buffer = ref<AnyPtr>(original::kInputRecordBuffer);
+    auto& mode = ref<uint32_t>(original::kInputRecordMode);
+    const uint32_t used = ref<uint32_t>(original::kInputRecordUsed);
+    if (mode == 1 && used) write(file.get(), buffer.get(), used);
+    close(file.get());
+    file = {};
+    engine_heap().release(buffer.get());
+    buffer = {};
+    mode = 0;
+    return 1;
+}
+int not_permitted() {
+    set_file_error("Function not permitted on this device");
+    return 0;
+}
+int not_supported() {
+    set_file_error("Function not supported on this device");
+    return 0;
 }
 int seek(File* f, int32_t to, uint32_t origin, addr done) {
     const uint32_t position = origin == 0 ? uint32_t(to) : origin == 1 ? f->position + uint32_t(to) : origin == 2 ? ~0u : 0;

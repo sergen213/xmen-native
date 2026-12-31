@@ -215,6 +215,7 @@ Entity* entity_of(const SceneObject*);
 int remove_scene_object(SceneObject*, void*);           // with everything below it; always 1
 void* brain_of(const Entity*);                         // of the thing that owns the graphic object
 uint32_t entity_type();
+const char* entity_type_name();                         // slot 9 of an entity's table
 
 Zone* zone_at(const Vector*);                           // 0: outside of all
 void move_emitter(Emitter*, const Matrix*);

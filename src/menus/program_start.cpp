@@ -1,4 +1,5 @@
 // Start and end of the program.
+#include "zge/program_exit.h"
 #include "menus/original_program.h"
 #include "world/engine_hooks.h"
 #include "zge/engine.h"
@@ -64,7 +65,7 @@ int start_texts() {
     original::texts() = zge::ptr_to(input::open_text_file("dict_en.txt", nullptr));
     if (has_direct3d()) return 0;
     show_message("D3DERROR");
-    original::c_exit(0);
+    zge::exit_program(0);
     return 0;
 }
 bool has_direct3d() {
@@ -194,6 +195,11 @@ void end_engine() {
 }
 
 // ---- the program ------------------------------------------------------------------------------------------------------------------------
+int32_t start_and_end(addr instance, addr previous, addr command, int32_t shown) {
+    const int32_t code = start(instance, previous, command, shown);
+    zge::run_exit_functions();
+    return code;
+}
 int32_t start(addr, addr, addr, int32_t) {
     constexpr uint32_t kShown = 10;
     if (runs_already()) {
@@ -213,7 +219,7 @@ int32_t start(addr, addr, addr, int32_t) {
     input::prepare_settings();
     if (!start_engine(nullptr, uint32_t(original::window_width()), uint32_t(original::window_height()), 0)) {
         show_message("UNABLE_TO_INIT_D3D");
-        original::c_exit(0);
+        zge::exit_program(0);
     }
     make_pointer();
     original::call_windows<int32_t>(original::kShowWindow, original::window(), kShown);

@@ -60,6 +60,7 @@ struct SceneInstance {
 static_assert(offsetof(SceneInstance, objects) == 0x24 && offsetof(SceneInstance, object_count) == 0x38 && offsetof(SceneInstance, listener_table) == 0x90 && offsetof(SceneInstance, extra) == 0xb0);
 void forget_child(port::addr listener, uint32_t child); // the table at +90 of the parent
 void end_all_scenes();
+port::addr find_scene_library(uint32_t name);            // among those that are loaded; 0: there is none of this name
 uint32_t place_free_scene(SceneInstance*, const Matrix*);
 
 struct SceneEvent {

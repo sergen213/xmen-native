@@ -1,4 +1,5 @@
 // Objects of the game that are made before WinMain and taken away after it; the tuning values and the rest of them are in zge.
+#include "zge/program_exit.h"
 #include "world/bindings.h"
 #include "world/mission.h"
 #include "world/music.h"
@@ -24,7 +25,7 @@ void construct_alkali_mission() {                          // heroes::AlkNCC
     ref<addr>(kAlkaliPointer) = kAlkali;
     ref<addr>(guest::to_guest(m)) = kAlkaliTable;
     for (const addr sound : kAlkaliSounds) NamedSound::construct(ptr<NamedSound>(sound), 0);
-    zge::original::c_atexit(kEndAlkali);
+    zge::at_exit(kEndAlkali);
 }
 void destruct_alkali_mission() {
     NamedSound::destruct(ptr<NamedSound>(kAlkaliSounds[1]));
@@ -38,7 +39,7 @@ void construct_chase_mission() {                           // heroes::ChaseBB
     ref<addr>(kChasePointer) = kChase;
     ref<addr>(kChase) = kChaseTable;
     ref<uint32_t>(kChaseWord) = 0;
-    zge::original::c_atexit(kEndChase);
+    zge::at_exit(kEndChase);
 }
 void destruct_mold_mission() {                             // heroes::MMoldNCA
     VoiceSlot::destruct(ptr<VoiceSlot>(kMoldVoice));

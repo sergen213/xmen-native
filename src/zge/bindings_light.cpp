@@ -15,6 +15,8 @@
 #include "zge/xml_loader.h"
 
 namespace xmn::zge {
+struct ObjectSearch;
+int count_object(GraphicObject*, ObjectSearch*);
 struct LightSearch;
 int find_zone_of_object(GraphicObject*, void*);
 struct SectorContents;
@@ -212,6 +214,7 @@ constexpr port::Binding kLevel[] = {
     registers<&add_to_level, At::None, At::Eax>(0x443240, "zge::add_to_level"),
     registers<&remove_from_level, At::None, At::Eax>(0x4432b0, "zge::remove_from_level"),
     registers<&find_graphic_object, At::Eax, At::Ecx, At::Edx, At::Stack>(0x443330, "zge::find_graphic_object"),
+    function<&count_object>(0x443300, "zge::count_object_of_name"),
 };
 constexpr port::Binding kLevelFiles[] = {
     registers<&make_room_for_materials, At::None, At::Edi, At::Ebx>(0x446370, "zge::make_room_for_materials"),

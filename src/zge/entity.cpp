@@ -383,4 +383,5 @@ void* Entity::unknown_12() const {
     }
 }
 uint32_t entity_type() { return ref<uint32_t>(original::kEntityType); }
+const char* entity_type_name() { return guest::ptr<const char>(ref<addr>(original::kEntityTypeName)); }
 } // namespace xmn::zge

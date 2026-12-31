@@ -5,6 +5,7 @@
 #include "zge/model.h"
 #include "zge/original.h"
 #include "zge/text.h"
+#include <algorithm>
 #include <bit>
 #include <cstring>
 
@@ -107,6 +108,58 @@ void delete_animation_scripts() {
     if (!current().count) return;
     current().count = 0;
     free_memory(current());
+}
+void set_script_camera(uint32_t object) { ref<uint32_t>(original::kScriptObject) = object; }
+// The original would read the animations of the scripts out of a pack at 0x4aaf434; nothing ever opens it.
+void forget_started_by_script() {
+    ref<uint32_t>(original::kScriptToTheEnd) = 1;
+    auto& started = ref<uint32_t>(original::kStartedCount);
+    for (uint32_t i = 0; i < started; ++i) {
+        const Ptr<SceneObject>* const list = ptr<Ptr<SceneObject>>(original::kStarted);
+        if (!find_animated(list[i].get())) continue;
+        finish_animation(list[i].get());
+        if (AnimatedObject* const a = find_animated(list[i].get())) remove(a);
+    }
+    auto& stored = ref<uint32_t>(original::kStoredCount);
+    for (uint32_t i = 0; i < stored; ++i) {
+        const addr a = ptr<StoredAnimation>(original::kStoredAnimations)[i].animation.value;
+        const addr memory = ref<addr>(original::kScriptAnimations);
+        if (a && (a < memory || a > memory + ref<uint32_t>(original::kScriptAnimationBytes))) destroy(guest::ptr<Animation>(a));
+    }
+    stored = 0;
+    started = 0;
+    ref<uint32_t>(original::kScriptPack) = 0;
+    ref<uint32_t>(original::kScriptRuns) = 0;
+    ref<uint32_t>(original::kScriptToTheEnd) = 0;
+}
+void run_named_script(uint32_t name, uint32_t to_the_end) {
+    const uint32_t wide = ref<uint32_t>(original::kWideRotations);
+    forget_started_by_script();
+    ref<uint32_t>(original::kLevelMemory) = ref<uint32_t>(original::kScriptAnimations);
+    ref<uint32_t>(original::kWideRotations) = 1;
+    ref<uint32_t>(original::kLevelMemoryLeft) = ref<uint32_t>(original::kScriptAnimationBytes);
+    ref<uint32_t>(original::kStoredCount) = 0;
+    ref<uint32_t>(original::kStartedCount) = 0;
+    ref<uint32_t>(original::kScriptRuns) = 1;
+    ref<uint32_t>(original::kScriptToTheEnd) = to_the_end;
+    for (const AnimationScripts* file = &current(); file; file = file->next.get()) {
+        for (uint32_t i = 0; i < file->count; ++i) {
+            const AnimationScript& s = file->scripts.get()[i];
+            if (s.name != name) continue;
+            const uint32_t* commands = s.commands.get();
+            if (s.parts[AnimationScript::WithObject] && to_the_end) commands = s.parts[AnimationScript::WithObject].get();
+            // What an earlier script of this name has stored is sorted and forgotten.
+            auto* const stored = ptr<StoredAnimation>(original::kStoredAnimations);
+            const uint32_t count = ref<uint32_t>(original::kStoredCount);
+            if (count) std::stable_sort(stored, stored + count, [](const StoredAnimation& a, const StoredAnimation& b) { return a.unknown_08 < b.unknown_08; });
+            for (uint32_t j = 0; j < count; ++j) stored[j].animation = {};
+            run_script(commands, to_the_end);
+        }
+    }
+    if (wide <= 1) ref<uint32_t>(original::kWideRotations) = wide;
+    if (!to_the_end) return;
+    update_all_animations(0);
+    forget_started_by_script();
 }
 addr read_script(ChunkReader* r) {
     AnimationScripts& all = current();

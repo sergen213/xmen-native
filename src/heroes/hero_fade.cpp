@@ -1,3 +1,4 @@
+#include "zge/animation.h"
 #include "zge/graphic_object.h"
 #include "heroes/hero_fade.h"
 #include "heroes/geometry.h"
@@ -152,7 +153,7 @@ void update_samurai_teleports(float seconds) {
             change(&t->width, part, !appears);
             const StackObject<Vector> size;
             *size = {t->width.now, t->height.now, t->width.now, 0};
-            set_size(t->node, size.get());
+            zge::set_scale(guest::ptr<zge::BonePose>(t->node), reinterpret_cast<const zge::Vector*>(size.get()));
         }
         mark_changed(t->model);
         refresh_pose(t->model);

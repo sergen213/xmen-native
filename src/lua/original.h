@@ -38,5 +38,4 @@ inline const addr kPowFunction = 0x720f30;                                   // 
 inline const addr kGfindNext = 0x722390;                                     // the function that string.gfind returns
 
 // The C library of the program ends the process.
-inline constexpr auto exit_program = plain<void(int32_t)>(0x775ae6);                                   // exit
 }

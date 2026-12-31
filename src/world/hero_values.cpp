@@ -1,3 +1,4 @@
+#include "zge/program_exit.h"
 #include "world/hero_values.h"
 #include "world/original.h"
 #include "world/physics_original.h"
@@ -16,7 +17,7 @@ HeroValues* all_values() {
     if (uint32_t& made = guest::ref<uint32_t>(old::kHeroValuesAreMade); !(made & 1)) {
         made |= 1;
         HeroValues::construct(v);
-        old::at_exit(old::kDestroyHeroValues);
+        zge::at_exit(old::kDestroyHeroValues);
     }
     return v;
 }
@@ -131,6 +132,12 @@ uint8_t Catalog::is_done(Catalog* c) {
     for (int32_t i = 0; i < c->count; ++i)
         if (!port::virtual_call<uint8_t>(c->items.get()[i].get(), CatalogFile::IsDone)) return 0;
     return 1;
+}
+uint32_t CatalogFile::library_of(const CatalogFile* f) { return f->library; }
+CatalogFile* CatalogFile::destroy_base(CatalogFile* f, uint32_t how) {
+    f->table = kBaseTable;
+    if (how & 1) zge::operator_delete(f);
+    return f;
 }
 uint32_t CatalogFile::is_loaded(CatalogFile* f) { return port::virtual_call<int32_t>(f, State) == Loaded; }
 uint32_t CatalogFile::is_done(CatalogFile* f) {

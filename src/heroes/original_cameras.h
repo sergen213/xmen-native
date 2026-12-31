@@ -34,8 +34,6 @@ inline constexpr auto set_alpha = plain<void(addr object, addr alphas, uint32_t 
 inline constexpr auto scene_object_of = method<uint32_t(void*)>(0x4127a0);
 inline constexpr auto restart_poses = plain<void(uint32_t)>(0x4178a0), delete_poses = plain<void(uint32_t)>(0x417a20);
 inline constexpr auto enter_game_state = plain<void(uint32_t)>(0x4d13e0);
-inline constexpr auto set_camera_of_screens = plain<void(uint32_t)>(0x424730);
-inline constexpr auto draw_screen = plain<void(uint32_t name, uint32_t)>(0x424740);
 inline constexpr auto set_angle = plain<void(uint32_t object, int32_t angle)>(0x40e870);
 inline constexpr auto set_background_color = plain<void(uint32_t camera, const uint32_t*)>(0x40f560), set_fog_color = plain<void(uint32_t camera, const uint32_t*)>(0x40f580);
 inline constexpr auto set_far = plain<float(uint32_t camera, float)>(0x40edb0), set_fog_near = plain<float(uint32_t camera, float)>(0x40f5a0), set_fog_far = plain<float(uint32_t camera, float)>(0x40f5c0);

@@ -6,6 +6,7 @@
 #include "zge/director.h"
 #include "zge/emitter.h"
 #include "zge/files.h"
+#include "zge/level.h"
 #include "zge/memory.h"
 #include "zge/navigation_graph.h"
 #include "zge/paths.h"
@@ -335,6 +336,13 @@ PictureSet* create_picture_set() {
     ++open_sets();
     std::memset(static_cast<void*>(&the_set()), 0, sizeof(PictureSet));
     return &the_set();
+}
+PictureSet* create_picture_set_with_level(const Vector* sector_size, const Box* box) {
+    PictureSet* const set = create_picture_set();
+    if (set->current) return nullptr;                    // never: it is new
+    set->current = {original::kMenuLibrary};
+    create_level(box, sector_size);
+    return set;
 }
 int close_picture_set(PictureSet* set) {
     if (!set) return 1;

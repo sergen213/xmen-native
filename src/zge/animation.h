@@ -140,6 +140,7 @@ BonePose* find_bone(SceneObject*, uint32_t name);      // of the main pose
 void mark_changed(SceneObject*);                        // it and everything above it
 void set_turn(BonePose*, const Quaternion*);
 void set_place(BonePose*, const Vector*);
+void set_scale(BonePose*, const Vector*);
 void set_bone_weight(SceneObject*, uint32_t pose, uint32_t bone, float weight);
 void set_mode(SceneObject*, uint32_t pose, uint16_t mode);
 uint32_t bone_name(SceneObject*, uint32_t index);

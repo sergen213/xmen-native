@@ -129,6 +129,11 @@ Emitter* copy_emitter(const Emitter*, uint32_t own_kind);
 int release_emitter(Emitter*);                           // always 1
 Emitter* find_emitter(uint32_t name);
 void move_emitter(Emitter*, const Matrix*);
+// The life of an emitter of a kind with a time begins again; wake != 0: and its kind is seen and started again.
+void restart_emitter_time(Emitter*, uint32_t wake);
+void take_kind_time(Emitter*);                           // the same without asking whether the kind has a time
+int give_back_force(void* force);                        // the destructor of the pool of forces; 1
+int read_emitter_group(ChunkReader*);                    // the chunk ZPEC: the chunks inside. 1 if all of them were read
 // fractions: the channels from 0 to 1 instead of 0 to 255, and eight entries whose alpha says how strong the picture is (for the shaders)
 void set_colours(ParticleColours*, uint32_t count, const uint8_t (*colours)[4], const float* sizes, uint32_t fractions); // count 0: white
 void set_up_fading(EmitterKind*);                        // what follows from the settings for the life of a particle

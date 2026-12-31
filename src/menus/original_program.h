@@ -21,7 +21,6 @@ inline addr create_direct3d(uint32_t version) { return port::Original<addr(uint3
 inline int32_t create_sound(addr device, addr* sound, addr outer) {
     return port::Original<int32_t(addr, addr*, addr)>::call(guest::find_export("dsound", "DirectSoundCreate8"), port::Convention::Stdcall, device, sound, outer);
 }
-inline constexpr auto c_exit = plain<void(int32_t)>(0x775ae6);
 // ---- files of saved games
 inline constexpr addr kFindNextFile = 0x7aa084, kDeleteFile = 0x7aa058, kRemoveDirectory = 0x7aa070;
 inline char* games_folder() { return guest::ptr<char>(0x83b508); } // "My Games\"

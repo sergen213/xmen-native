@@ -68,6 +68,8 @@ constexpr port::Binding kProgram[] = {
     method<&Catalog::destroy>(0x5fec50, "world::Catalog::destroy"),
     method<&Catalog::add>(0x5feb10, "world::Catalog::add"),
     method<&Catalog::is_done>(0x5fe900, "world::Catalog::is_done"),
+    method<&CatalogFile::destroy_base>(0x5fe8d0, "world::CatalogFile::destroy_base"),
+    method<&CatalogFile::library_of>(0x5fead0, "world::CatalogFile::library_of"),
     method<&CatalogFile::is_loaded>(0x5fe890, "world::CatalogFile::is_loaded"),
     method<&CatalogFile::is_done>(0x5fe8a0, "world::CatalogFile::is_done"),
     function<&CatalogFile::opened>(0x5fe930, "world::CatalogFile::opened"),

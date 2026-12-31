@@ -1,3 +1,4 @@
+#include "zge/files.h"
 #include "menus/original_input.h"
 #include "zge/renderer.h"
 #include <algorithm>
@@ -303,7 +304,7 @@ uint32_t tell_player(PadDevice* d) {
 int update_pads() {
     if (original::Pads& all = original::pads(); all.closes_log) {
         all.closes_log = 0;
-        original::close_log();
+        zge::close_input_record();
     }
     return update_devices();
 }

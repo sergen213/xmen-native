@@ -1,6 +1,7 @@
 #include "zge/level.h"
 #include "zge/node_looks.h"
 #include "zge/director.h"
+#include "zge/animation_script.h"
 #include "zge/libraries.h"
 #include "heroes/camera.h"
 #include "heroes/geometry.h"
@@ -368,8 +369,8 @@ uint32_t GameCamera::receive_message(uint32_t message, addr arguments) {
     constexpr uint32_t kEndGame = 0x27c0cb4, kPassOn = 0x8e0c244, kAnswersOne = 0x8e0c245;
     switch (message) {
     case kEndGame:
-        set_camera_of_screens(model());
-        draw_screen(arguments, 0);
+        zge::set_script_camera(model());
+        zge::run_named_script(arguments, 0);
         enter_game_state(4);
         return 1;
     case kPassOn: {

@@ -68,6 +68,13 @@ void drop_overlays(AnimatedObject* a) {
 
 Tree& animated_objects() { return ref<Tree>(original::kAnimatedObjects); }
 AnimatedObject* find_animated(SceneObject* o) { return find<AnimatedObject>(animated_objects(), guest::to_guest(o)); }
+uint32_t newest_run_of(SceneObject* o, uint32_t pose) {
+    AnimatedObject* const a = find_animated(o);
+    if (!a) return 0;
+    for (Link* l = a->requests.last.get(); l; l = l->previous.get())
+        if (const auto* const r = static_cast<const AnimationRequest*>(l); r->pose->name == pose) return r->run;
+    return 0;
+}
 
 int play(SceneObject* o, uint32_t pose, Animation* animation, float blend, uint32_t flags, addr stepped, void* context) {
     AnimatedObject* a = find_animated(o);

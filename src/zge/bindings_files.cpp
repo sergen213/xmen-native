@@ -42,6 +42,13 @@ uint32_t read_part(ChunkReader* r, void* to, uint32_t bytes) { return r->read(to
 
 constexpr port::Binding kFiles[] = {
     function<&queue_work>(0x406170, "zge::queue_file_work"),
+    function<&close_pooled_file>(0x406310, "zge::close_pooled_file"),
+    function<&close_input_record>(0x41f990, "zge::close_input_record"),
+    registers<&set_file_error, At::None, At::Eax>(0x406330, "zge::set_file_error"),
+    function<&write>(0x406a40, "zge::File.write"),
+    function<&position>(0x406b20, "zge::File.position"),
+    function<&not_permitted>(0x409180, "zge::file_function_not_permitted"),
+    function<&not_supported>(0x409300, "zge::file_function_not_supported"),
     function<&start_files>(0x406370, "zge::start_files"),
     function<&end_files>(0x406420, "zge::end_files"),
     registers<&path_in_system, At::Eax, At::Eax, At::Stack>(0x406220, "zge::path_in_system"),

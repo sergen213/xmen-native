@@ -279,6 +279,7 @@ int visit_children(SceneObject* o, VisitObject visit, void* context) {
 
 // ---- finding ------------------------------------------------------------------------------------------------------------------------
 uint32_t name_of(SceneObject* o) { return o->type && o->type->name ? o->type->name(o) : 0; }
+int compare_objects(SceneObject* const* a, SceneObject* const* b) { return name_of(*a) < name_of(*b) ? -1 : 1; }
 const char* text_of(SceneObject* o) {
     const char* const text = o->type && o->type->text ? o->type->text(o) : nullptr;
     return text ? text : ptr<const char>(original::kNoText);

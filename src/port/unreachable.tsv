@@ -25,3 +25,4 @@
 411630	draws the Single list, which takes materials of kind type 10 (StencilMask) alone; StencilMask is chosen for material type 10 only and no MTLS of any file of the game has 10
 4213f0	draws a mirror: mirrors are made only by the reader of the chunk SDRD (0x4aff70), and no file of the game has one (all files and archive entries scanned)
 421830	draws a mirror that has been passed: as 0x4213f0
+0077656e	not a function that anything points to: the word at 0x7f7d68 is the text "new" (6e 65 77 00), which tools/port_reach.py reads as a table of a class

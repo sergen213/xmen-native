@@ -47,7 +47,7 @@ constexpr port::Binding kProgram[] = {
     function<&lose_focus>(0x623cd0, "menus::program::lose_focus"),
     function<&end_devices>(0x623cf0, "menus::program::end_devices"),
     function_std<&hear>(0x623d20, "menus::program::hear"),
-    function_std<&start>(0x623ef0, "menus::program::start"),
+    function_std<&start_and_end>(0x623ef0, "menus::program::start"),
     function<&make_folders>(0x62c780, "menus::program::make_folders"),
     function<&allocate_for_library>(0x62e950, "menus::program::allocate_for_library"),
     function<&decode>(0x62ef30, "menus::program::decode"),

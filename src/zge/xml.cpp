@@ -1,3 +1,4 @@
+#include "zge/program_exit.h"
 #include "zge/xml.h"
 #include "zge/files.h"
 #include "zge/memory.h"
@@ -271,7 +272,7 @@ const String& character_set(uint32_t flag, addr object, const char* characters, 
     if (!(made & flag)) {
         made |= flag;
         set.create(characters);
-        original::c_atexit(end);
+        at_exit(end);
     }
     return set;
 }
