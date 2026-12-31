@@ -97,13 +97,7 @@ Motion* create_motion(uint32_t type, const MotionInfo& info) { // 0x6fa630
 // ---- the size of a shape ------------------------------------------------------------------------------------------------------------------
 void box_of(addr shape, Box* to) {                         // as the shape stands, without a tolerance
     constexpr Matrix kHere{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
-    const Shape* const s = guest::ptr<Shape>(shape);
-    if (kind_of(s) != Kind::Unknown) return bounds(s, &kHere, 0, to);
-    const port::Temporary<Matrix> place;
-    const port::Temporary<Box> box;
-    *place = kHere;
-    port::virtual_call<void>(guest::ptr(shape), 3, guest::to_guest(&*place), 0u, guest::to_guest(&*box));
-    *to = *box;
+    bounds(guest::ptr<Shape>(shape), &kHere, 0, to);
 }
 // The radius of the body around its centre of mass (0x6fa930); size: of the shape's box.
 void measure(addr shape, Motion& m, float (&size)[3]) {
