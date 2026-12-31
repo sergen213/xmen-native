@@ -208,7 +208,7 @@ inline constexpr OriginalText kAllocatorTakes{0x7d08d8}, kAllocatorResizes{0x7d0
 inline constexpr auto allocate_aligned = plain<void*(uint32_t alignment, uint32_t bytes, uint32_t zone, const char* name)>(0x405c20);
 inline constexpr auto resize = plain<void*(void*, uint32_t bytes, uint32_t zone, const char* name)>(0x405c60);
 inline int32_t& pictures_of_allocator() { return guest::ref<int32_t>(0x8dd030); }
-inline constexpr auto start_objects = plain<void(ScriptAllocator*)>(0x72f7b0), start_scripts = plain<void(ScriptAllocator*)>(0x71bca0);
+inline constexpr auto start_objects = plain<void(ScriptAllocator*)>(0x72f7b0);
 inline constexpr auto end_objects = plain<void()>(0x72f9c0);
 inline constexpr addr kDrawHost = 0x611300, kDoNothing = 0x594ff0;
 inline constexpr addr kTakeWindowsMemory = 0x7aa134, kReleaseWindowsMemory = 0x7aa138; // pointers to functions of Windows

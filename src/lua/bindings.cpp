@@ -152,6 +152,7 @@ void script_error_call(guest::Call& c) {                  // luaL_error(L, forma
 }
 
 constexpr Binding kInterface[] = {
+    registers<&api::pseudo, At::Eax, At::Eax, At::Edx>(0x71e980, "lua::api::pseudo"),
     function<&api::get_top>(0x71ea30, "lua::api::get_top"),
     function<&api::set_top>(0x71ea40, "lua::api::set_top"),
     function<&api::insert>(0x71eaa0, "lua::api::insert"),
@@ -255,14 +256,6 @@ constexpr Binding kLoader[] = {
     function<&create_reserved_words>(0x728bd0, "lua::create_reserved_words"),
 };
 
-// Every one of these may be called by code of the program and may raise: errors.h.
-template <const auto& Table, size_t I> void raising(guest::Call& c) { caught<Table[I].run>(c); }
-template <const auto& Table, size_t... I> constexpr std::array<Binding, sizeof...(I)> guard(std::index_sequence<I...>) {
-    std::array<Binding, sizeof...(I)> all{Table[I]...};
-    ((all[I].run = &raising<Table, I>), ...);
-    return all;
-}
-template <const auto& Table> constexpr auto kGuarded = guard<Table>(std::make_index_sequence<std::size(Table)>());
 } // namespace
 
 std::vector<std::span<const Binding>> bindings() { return {kGuarded<kData>, kGuarded<kStates>, kGuarded<kCollector>, kGuarded<kCalls>, kGuarded<kInterface>, kGuarded<kLoader>}; }

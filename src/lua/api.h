@@ -5,6 +5,7 @@
 namespace xmn::lua::api {
 inline constexpr int32_t kRegistry = -10000, kGlobals = -10001; // places that are no stack index
 
+Value* pseudo(State*, int32_t index);                                             // the place of an index that is not above 0
 int32_t get_top(State*);
 void set_top(State*, int32_t index);
 void insert(State*, int32_t index);

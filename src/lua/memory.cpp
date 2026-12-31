@@ -2,17 +2,18 @@
 #include "lua/errors.h"
 #include "lua/lua.h"
 #include "lua/original.h"
+#include "sidecar/script.h"
 
 namespace xmn::lua {
 void* reallocate(State* l, void* block, uint32_t old_size, uint32_t size) {
     if (size == 0) {
         if (!block) return nullptr;
-        original::release(block);
+        sidecar::script_free(block);
         block = nullptr;
     } else if (size >= 0xfffffffdu) {
         run_error(l, original::kBlockTooBig);
     } else {
-        block = original::allocate(block, size);
+        block = sidecar::script_resize(block, size);
         if (!block) {
             if (!l) return nullptr;
             throw_status(l, kMemoryError);
