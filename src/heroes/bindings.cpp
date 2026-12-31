@@ -1928,6 +1928,7 @@ constexpr port::Binding kTeleportSmoke[] = {
     method<zge::plain<&TeleportSmoke::create>>(0x5a22b0, "heroes::TeleportSmoke::create"),
     method<zge::plain<&ParticleEffect::release_particles_of>>(0x5a24b0, "heroes::ParticleEffect::release"),
     method<zge::plain<&TeleportSmoke::update>>(0x5a2520, "heroes::TeleportSmoke::update"),
+    method<zge::plain<&TeleportSmoke::start_particles>>(0x5a2d30, "heroes::TeleportSmoke::start_particles"),
     function<&make_teleport_smoke>(0x5a31c0, "heroes::make_teleport_smoke"),
     method<zge::plain<&TeleportSmoke::release_smoke>>(0x5a3260, "heroes::TeleportSmoke::release_smoke"),
     function<&destroy_teleport_smoke>(0x5a3320, "heroes::destroy_teleport_smoke"),

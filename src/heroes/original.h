@@ -657,7 +657,6 @@ inline constexpr Global<Ptr<TeleportSmoke>> teleport_smokes{0x8d06a0}, current_s
 inline constexpr Global<uint32_t> current_smoke_index{0x8d06a4}, smoke_uses_voice{0x8d069c};
 inline constexpr Global<uint32_t[4]> nightcrawler_materials{0x8d0684};
 inline constexpr Global<float> time_since_appearing{0x8d0694}, nightcrawler_opacity{0x82d8ac};
-inline constexpr auto start_smoke_particles = method<void(TeleportSmoke*, Hero*)>(0x5a2d30);
 inline constexpr auto end_smoke_particles = method<void(TeleportSmoke*, Hero*)>(0x5a29f0);
 inline constexpr auto make_mesh_node = plain<uint32_t(uint32_t, uint32_t)>(0x42d8f0);
 inline constexpr auto destroy_node = plain<void(uint32_t, uint32_t)>(0x42de60);

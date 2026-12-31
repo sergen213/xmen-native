@@ -4,6 +4,7 @@
 #include "world/entity.h"
 #include "world/entity_life.h"
 #include "world/sights.h"
+#include "world/movement_tools.h"
 #include "zge/runtime_types.h"
 #include <cstring>
 #include <utility>
@@ -265,6 +266,42 @@ bool dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5)
 bool refuses(Accepts accepts, void* entity, void* context) {
     return accepts && !port::Original<uint8_t(void*, void*)>::call(accepts, port::Convention::Cdecl, entity, context);
 }
+} // namespace
+
+// Adds to `push` what keeps it off every other that stands close and before it, the hero excepted; the closer, the stronger.
+void keep_off_others(AIEntity* e, Vec* push) {
+    Local<Vec> way;
+    const Vec& wanted = e->velocity_wanted;
+    moves::put(*way, wanted);
+    normalize(*way, root(squared_xyz(wanted.x, wanted.y, wanted.z)));
+    const float margin = original::ally_distance();
+    Vec mine{};
+    if (const Vec* const place = port::virtual_call<const Vec*>(e, 13)) moves::put(mine, *place);
+    Local<Box> box;
+    box->low = {mine.x + -margin, mine.y + -margin, mine.z + -margin, -margin};
+    box->high = {mine.x + margin, mine.y + margin, mine.z + margin, margin};
+    const Touching near(&*box);
+    const int32_t count = near.count();
+    Vec theirs = mine;                             // kept from the one before when one has no place
+    for (int32_t i = 0; i < count; ++i) {
+        BodyPlace* const touched = near[i];
+        if (!touched) continue;
+        void* const other = entity_of_place(guest::to_guest(touched));
+        const bool hero = original::cast<void>(other, original::kCharacterType) != nullptr;
+        if (!other || hero || other == e) continue;
+        if (const Vec* const place = port::virtual_call<const Vec*>(other, 13)) moves::put(theirs, *place);
+        Local<Vec> from;
+        from->x = float(x87(mine.x) - theirs.x), from->y = float(x87(mine.y) - theirs.y), from->z = float(x87(mine.z) - theirs.z);
+        float nearness = 1;
+        if (is_nowhere(*from)) from->x = 0, from->y = 0, from->z = 1;
+        else nearness = float(1 / normalize(*from, root(squared_zyx(from->x, from->y, from->z))));
+        if (x87(way->z) * from->z + x87(way->y) * from->y + x87(way->x) * from->x > 0) continue;
+        const x87 by = x87(original::ally_push()) * nearness;
+        moves::scale(*from, by);
+        push->x = from->x + push->x, push->y = from->y + push->y, push->z = from->z + push->z;
+    }
+}
+namespace {
 constexpr float kWorst = -9999, kFar = 1e8f;
 // The two ends of the view, at least `half` apart in every direction.
 void widen(float& low, float& high, float half) {

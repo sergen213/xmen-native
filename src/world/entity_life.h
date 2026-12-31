@@ -77,6 +77,7 @@ void set_entity_velocity(AIEntity*, const Vec*, uint8_t at_once, uint8_t keeps_h
 void set_body_place(AIEntity*, const Vec*);
 void collect_bodies(AIEntity*, void* array);
 void set_ignores_heroes(AIEntity*, uint8_t on);
+void keep_off_others(AIEntity*, Vec* push);         // defined with the queries of the world, aiming.cpp
 void forget_ignored(addr proxy, addr collidable);
 void set_fixed(AIEntity*, uint32_t moves);
 addr has_place(AIEntity*, const Vec* place, uint32_t by_shape, void* without);
