@@ -30,6 +30,8 @@ int model_scaled(SceneObject*, const Vector*);
 void model_posed(SceneObject*, Pose*);
 int model_shown(GraphicObject*);
 uint32_t model_name(SceneObject*);
+int model_hidden(SceneObject*, uint32_t hidden);
+const char* model_text(SceneObject*);
 uint32_t bone_count_of(SceneObject*);
 void bone_names_of(SceneObject*, uint32_t*);
 ModelPart* parts_of(SceneObject*);
@@ -95,6 +97,8 @@ constexpr port::Binding kModelObjects[] = {
     function<&model_moved>(0x4582d0, "zge::model_moved"),
     function<&model_turned>(0x458300, "zge::model_turned"),
     function<&model_scaled>(0x458340, "zge::model_scaled"),
+    function<&model_hidden>(0x458350, "zge::model_hidden"),
+    function<&model_text>(0x458400, "zge::model_text"),
     function<&model_name>(0x4583e0, "zge::model_name"),
     function<&model_posed>(0x4583f0, "zge::model_posed"),
     registers<&create_model_object, At::Eax, At::Eax>(0x458450, "zge::create_model_object"),

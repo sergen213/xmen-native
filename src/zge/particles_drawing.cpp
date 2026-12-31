@@ -180,6 +180,13 @@ void colour_at(const ParticleColours* c, Vector* colour, float part, float* size
     colour->w = a.w * left + b.w * way;
     *size = c->sizes[i] * left + c->sizes[i + 1] * way;
 }
+void draw_by_depth(Emitter* e) {                         // those that draw_by_kind() put into the table
+    switch (uint32_t(static_cast<const EmitterKind*>(e->settings.get())->type())) {
+    case Billboard: case Poly: case FixedBillboard: draw_as_squares(e); break;
+    case Spark: draw_as_lines(e); break;
+    case OfGeometry: case 5: draw_as_meshes(e); break;   // no name of a file gives 5
+    }
+}
 void draw_by_kind(Emitter* e, DepthTable* from_behind) {
     const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
     const uint32_t type = uint32_t(k->type());

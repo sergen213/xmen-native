@@ -157,6 +157,8 @@ inline constexpr addr Chrome = 0x8b95c4, ChromeSub = 0x8b9654, ChromeAdd = 0x8b9
 inline constexpr addr DecalSub = 0x8b9b10, DecalAdd = 0x8b9c48, pre_1 = 0x8ad084, vertex_3 = 0x8affd4, pre_1_globalAlpha = 0x8ad0f4, Vertex_ScreenSpace_XF = 0x8b0288;
 inline constexpr addr mtl_FSHeatHaze = 0x8ace0c, mtl_DepthOfField = 0x8acd34;
 inline constexpr addr mtl_FSFilter_ColorMtx = 0x8acea8, mtl_FSFilter_ColorMtxNV = 0x8acfac;
+inline constexpr addr vertex_1 = 0x8afdb0, normal_1 = 0x8b11d4, Iceman_prelight = 0x8b2834;
+inline constexpr addr IceManPixels = 0x8b8fd0;              // a pixel shader without a name of its own
 } // namespace piece
 namespace kinds {                                          // where the pointer to the MaterialKinds is, by the class of the first part
 inline constexpr addr Alpha = 0x8a67bc, AlphaBright = 0x8ba778, NormalMap = 0x8ba784, Standard = 0x8a6f64, AlphaAtten = 0x8a67c0, AlphaCull = 0x8a67c4;

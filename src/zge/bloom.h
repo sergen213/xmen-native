@@ -60,6 +60,7 @@ BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument*);
 void* destroy_plain_event(void* event, uint32_t with_memory);         // of the plain event's table
 void* destroy_plain_procedure(void* procedure, uint32_t with_memory); // of the plain procedure's table
 int create_bloom(RunningEffect*, const BloomSettings*); // the same for changing it; always 1
+void stop_bloom(RunningEffect*);                        // the section the camera draws no longer shows it
 Camera* camera_with_pictures();                          // the first of the world that has pictures, and 0 without one
 void remove_bloom();
 void reset_saturation(Camera*);
