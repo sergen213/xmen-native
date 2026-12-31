@@ -190,7 +190,7 @@ constexpr port::Binding kPlay[] = {
 };
 constexpr port::Binding kAttack[] = {
     method<&RangedAttackAction::start>(0x5335f0, "world::RangedAttackAction::start"),
-    method<&RangedAttackAction::end>(0x52d670, "world::RangedAttackAction::end"),
+    // RangedAttackAction::end is the same code as CombatMoveAction::end, bound above.
     method<&RangedAttackAction::event>(0x5338a0, "world::RangedAttackAction::event"),
     method<&MeleeAttackAction::start>(0x52fc40, "world::MeleeAttackAction::start"),
     method<&MeleeAttackAction::update>(0x5303b0, "world::MeleeAttackAction::update"),

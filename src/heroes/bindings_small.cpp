@@ -1,6 +1,7 @@
 // The small functions of the virtual tables of the world and the game, which have one of a few forms: a value, a field, a part of the
 // object, a function of the whole object called through one of its parts, a destructor that only calls the one of the class before.
 #include "heroes/bindings.h"
+#include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/bind.h"
 
