@@ -3,6 +3,7 @@
 // world is locked, so what a listener changes waits.
 #include "bodies/own.h"
 #include "port/port.h"
+#include "zge/physics_memory.h"
 
 namespace xmn::bodies::own {
 namespace {
@@ -59,9 +60,9 @@ void tell_contacts(State& s) {
         now.swap(s.events);
         for (const Event& e : now) {
             if (e.begins) {
-                const port::Temporary<Point> point;
+                const zge::AlignedTemporary<Point> point;     // the game reads it with SSE
                 *point = {e.place, e.normal};
-                const port::Temporary<Piece> first, second;
+                const zge::AlignedTemporary<Piece> first, second;
                 const port::Temporary<Added> added;
                 *added = {named(e.first, e.first_part, *first), named(e.second, e.second_part, *second), 1, 0, to_guest(&*point), 0, e.speed, 0, 0, 0};
                 tell(e.first, *added, kContactAdded), tell(e.second, *added, kContactAdded);

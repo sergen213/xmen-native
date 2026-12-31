@@ -7,6 +7,7 @@
 #include "havok/own_bindings.h"
 #include "havok/phantoms.h"
 #include "havok/twin.h"
+#include "zge/physics_memory.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -74,7 +75,7 @@ void cast_ray(guest::Call& c) {
     Collector& to = ref<Collector>(c.args[1]);
     for (const Hit& hit : ray_hits(world, ray)) {
         if (hit.fraction > to.until) break;
-        const port::Temporary<Surface> surface;
+        const zge::AlignedTemporary<Surface> surface;
         *surface = {{hit.normal.x, hit.normal.y, hit.normal.z, 0}, hit.part, hit.fraction};
         port::virtual_call<void>(&to, 0, g_source.collidable(hit.body), &*surface);
     }
@@ -82,9 +83,9 @@ void cast_ray(guest::Call& c) {
 
 // ---- shapes on their way
 void give(Collector& to, addr asker, addr other, uint32_t part, Vec3 place, Vec3 normal, float distance) {
-    const port::Temporary<Part> piece;
+    const zge::AlignedTemporary<Part> piece;
     *piece = {shape_of(other), part, transform_of(other), other};
-    const port::Temporary<Point> point;
+    const zge::AlignedTemporary<Point> point;
     *point = {{place.x, place.y, place.z, 0}, {normal.x, normal.y, normal.z, distance}, asker, part == physics::kNoPart ? other : guest::to_guest(&*piece)};
     port::virtual_call<void>(&to, 1, &*point);
 }

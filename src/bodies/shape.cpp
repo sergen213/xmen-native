@@ -2,6 +2,7 @@
 #include "bodies/shape.h"
 #include "core/log.h"
 #include "port/port.h"
+#include "zge/physics_memory.h"
 #include "zge/physics_original.h"
 #include "zge/rotations.h"
 #include <cmath>
@@ -108,7 +109,7 @@ void slot_cast_collect(guest::Call& c) {
         normal = {m.row[0].x * n.x + m.row[1].x * n.y + m.row[2].x * n.z, m.row[0].y * n.x + m.row[1].y * n.y + m.row[2].y * n.z,
                   m.row[0].z * n.x + m.row[1].z * n.y + m.row[2].z * n.z, 0};
     }
-    const port::Temporary<RayOutput> out;
+    const zge::AlignedTemporary<RayOutput> out;              // the game's collectors copy the normal with SSE
     *out = {normal, hit->part == physics::kNoPart ? ~0u : hit->part, hit->fraction};
     const port::Temporary<RayBody> piece;
     addr told = body;
