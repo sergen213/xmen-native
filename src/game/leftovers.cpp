@@ -2,6 +2,7 @@
 // the original's own code does the same, for XMN_PORT=original and check. All of it is code in the guest, not a call to us, so that a
 // comparison can follow a function through it.
 #include "game/internal.h"
+#include <cmath>
 #include <string>
 
 namespace xmn::game {
@@ -24,9 +25,15 @@ void add_before(Plan& plan, guest::addr where, std::string_view expected, const 
     }
     plan.jump(where, expected, stub);
 }
+void power_in_place(double* base_and_exponent) { base_and_exponent[0] = std::pow(base_and_exponent[0], base_and_exponent[1]); }
 } // namespace
 
 void plan_leftovers(Plan& plan) {
+    // The original's pow is that of our functions (zge::power): msvcr71's differs in the last bit, once in a thousand calls.
+    // sub esp,16; fstp [esp+8]; fstp [esp]; push esp; call power_in_place; fld [esp+4]; add esp,20; ret
+    const guest::addr power = place_code("83ec10" "dd5c2408" "dd1c24" "54" "e800000000" "dd442404" "83c414" "c3");
+    guest::ref<uint32_t>(power + 12) = guest::cdecl_thunk<&power_in_place>("power_in_place") - (power + 16);
+    plan.jump(0x775e38, "ff2598a27a00", power);
     // sounds::Bus::level: the smallest number that is not 0 (eax: the new bus).
     add_before(plan, 0x479b0c, "f30f100544098000", set("80", 0x04, 0x00800000));
     // menus::MessageDisplay::input_pause = 115 (esi).

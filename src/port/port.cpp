@@ -79,7 +79,7 @@ bool harmless(std::string_view name) {
         "HeapDestroy", "IsProcessorFeaturePresent", "GetModuleHandleA", "GetVersion", "GetVersionExA", "InterlockedExchangeAdd", "GetCurrentProcess",
         "GetProcAddress", "LoadLibraryA", "FreeLibrary", "GetSystemInfo",
         "obj_add_ref", "obj_release", "device_add_ref", "t_GetLevelDesc", "t_GetSurfaceLevel", "s_GetDesc" /* on_host_event() sees when they do more */,
-        "shader_code_release", "shader_code_words"};
+        "shader_code_release", "shader_code_words", "power_in_place"};
     return std::ranges::find(kNames, name) != std::end(kNames);
 }
 // A function may begin with a jump of its own, but that stays inside the module. Hooks and patches jump to our code.
