@@ -59,12 +59,14 @@ Vector* pivot_in_parent(addr data) {
 }
 void wake(addr body) { guest::thiscall(kWakeBody, body); }
 void (*g_frames)(addr, const BonePlace&, bool);            // watch_frames
+void (*g_mover)(addr, const BonePlace&);                   // use_frame_mover
 
 // The frame of a body moves to `pivot` within it: its shape is wrapped in one that is shifted the other way, so nothing moves in the world.
 void move_frame_to(const BonePlace& pivot, addr body) {
     const port::Temporary<uint32_t> same;
     pivot.same(reinterpret_cast<bool*>(&*same), ptr<BonePlace>(kNoTransform), 0.001f);
     if (uint8_t(*same) != 0) return;
+    if (g_mover) return g_mover(body, pivot);
     if (g_frames) g_frames(body, pivot, false);
     struct Locals {
         BonePlace old_frame, new_frame, back;
@@ -300,4 +302,5 @@ void set_pose(const zge::original::RagdollBodies* ragdoll, const BonePlace* pose
         virtual_call<void>(ptr(body_of(body).motion), 22, kZero); // its spin
     }
 }
+void use_frame_mover(void (*move)(addr body, const BonePlace& pivot)) { g_mover = move; }
 } // namespace xmn::havok

@@ -2,6 +2,7 @@
 #include "bodies/shape.h"
 #include "core/log.h"
 #include "port/port.h"
+#include "zge/physics_memory.h"
 #include "zge/physics_original.h"
 #include "zge/rotations.h"
 #include <cmath>
@@ -91,6 +92,33 @@ void slot_cast(guest::Call& c) {
     ref<uint8_t>(c.args[0]) = nearer;
     c.r.eax = c.args[0];
 }
+// castRayWithCollector: (ray, body, collector). The collector hears of the nearest surface only, with its normal in the body's parent; a list,
+// mesh or tree names the part through a body of its own below the one asked, as the original does.
+struct RayBody { addr shape; uint32_t key; addr transform, parent; };
+void slot_cast_collect(guest::Call& c) {
+    Shape* const s = self(c);
+    if (kind_of(s) == Kind::Trigger) return;
+    const auto& ray = *guest::ptr<RayInput>(c.args[0]);
+    const addr body = c.args[1], collector = c.args[2];
+    const auto hit = cast_ray(s, ray.from, ray.to);
+    if (!hit || !(hit->fraction < ref<float>(collector + 4))) return;
+    Vector normal = hit->normal;
+    if (const addr at = guest::ref<RayBody>(body).transform) {
+        const Matrix& m = *guest::ptr<Matrix>(at);
+        const Vector n = hit->normal;
+        normal = {m.row[0].x * n.x + m.row[1].x * n.y + m.row[2].x * n.z, m.row[0].y * n.x + m.row[1].y * n.y + m.row[2].y * n.z,
+                  m.row[0].z * n.x + m.row[1].z * n.y + m.row[2].z * n.z, 0};
+    }
+    const zge::AlignedTemporary<RayOutput> out;              // the game's collectors copy the normal with SSE
+    *out = {normal, hit->part == physics::kNoPart ? ~0u : hit->part, hit->fraction};
+    const port::Temporary<RayBody> piece;
+    addr told = body;
+    if (hit->part < uint32_t(kind_of(s) == Kind::List ? child_count(s) : 0)) {
+        const addr part = guest::to_guest(child(s, hit->part, nullptr)); // a mesh makes its parts anew, they pass as the whole
+        if (part) *piece = {part, hit->part, guest::ref<RayBody>(body).transform, body}, told = guest::to_guest(&*piece);
+    }
+    port::virtual_call<void>(guest::ptr(collector), 0, told, guest::to_guest(&*out));
+}
 void slot_count(guest::Call& c) {                          // containers: the children; convex points: one sphere for each
     const Shape* const s = self(c);
     if (kind_of(s) != Kind::Points) { c.r.eax = uint32_t(child_count(s)); return; }
@@ -113,6 +141,7 @@ addr make_table(Kind kind) {
     slots[2] = {&slot_type, 0};
     slots[3] = {&slot_bounds, 3};
     slots[5] = {&slot_cast, 3};
+    slots[6] = {&slot_cast_collect, 3};
     if (kind == Kind::Points) slots[7] = {&slot_count, 1};
     if (container) slots[7] = {&slot_count, 0}, slots[8] = {&slot_first, 0}, slots[9] = {&slot_next, 1}, slots[10] = {&slot_child, 2};
     if (kind == Kind::Mesh) slots[12] = {&slot_add_part, 1};

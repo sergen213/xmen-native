@@ -1,5 +1,6 @@
 #include "app/session.h"
 #include "bodies/body_compare.h"
+#include "bodies/own.h"
 #include "bodies/own_bindings.h"
 #include "bodies/ragdoll_compare.h"
 #include "core/log.h"
@@ -101,6 +102,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     havok::install();
     bodies::install();                                     // beside Havok while it steps
     bodies::install_bodies();
+    bodies::install_own();                                 // XMN_PHYSICS=own
     if (bodies::comparing()) havok::watch_properties(&bodies::watch_property);
     bodies::install_ragdolls();
     if (bodies::comparing_ragdolls()) havok::watch_frames(&bodies::ragdolls::watch_frame);

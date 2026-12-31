@@ -40,6 +40,18 @@ static_assert(sizeof(WorldRecord) == 0x290 && offsetof(WorldRecord, gravity) == 
               offsetof(WorldRecord, filter) == 0x78 && offsetof(WorldRecord, held) == 0x90 && offsetof(WorldRecord, wake_moved) == 0x9e &&
               offsetof(WorldRecord, phantoms) == 0xb0 && offsetof(WorldRecord, listeners) == 0xc8 && offsetof(WorldRecord, step_time) == 0x150);
 
+class World;
+// What the areas and the step hear when the bodies are ours for good (own.h). `left` comes while the body is still in the world.
+struct WorldHooks {
+    void (*entered)(World&, Body*);
+    void (*left)(World&, Body*);
+    void (*moved)(World&, Body*);                          // its box: a new place or shape
+    void (*refiltered)(World&, Body*);
+    void (*in_jolt)(World&, Body*, physics::BodyId);       // it has this body in Jolt now
+    void (*waited)(World&);                                // what waited has been done
+};
+void use_world_hooks(const WorldHooks*);                   // null: none
+
 class World {
 public:
     // The record lies in the program's memory; the caller has set gravity, filter and ends. Jolt: whether the bodies also live there.

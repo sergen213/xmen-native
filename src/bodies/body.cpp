@@ -57,7 +57,12 @@ void motion_slots(MotionKind k, Slot (&s)[kSlots]) {
     s[13] = {[](guest::Call& c) { set_inertia_inverse(motion(c), kind(c), at<Matrix>(c.args[0])->row); changed(c); }, 1};
     s[15] = {[](guest::Call& c) { get_inertia_inverse_world(motion(c), kind(c), at<Matrix>(c.args[0])); }, 1};
     s[14] = s[15];
-    if (has_box_inertia(k)) s[14] = {};
+    if (has_box_inertia(k))                                // of a box in its own axes: the diagonal that it keeps (0x708930)
+        s[14] = {[](guest::Call& c) {
+            const Vector& own = motion(c).box_inverse;
+            Matrix* const to = at<Matrix>(c.args[0]);
+            to->row[0] = {own.x, 0, 0, 0}, to->row[1] = {0, own.y, 0, 0}, to->row[2] = {0, 0, own.z, 0};
+        }, 1};
     s[16] = {[](guest::Call& c) { set_centre_of_mass(motion(c), at<Vector>(c.args[0])); changed(c); }, 1};
     s[17] = {[](guest::Call& c) { set_position(motion(c), at<Vector>(c.args[0])); changed(c); }, 1};
     s[18] = {[](guest::Call& c) { set_turn(motion(c), at<Quaternion>(c.args[0])); changed(c); }, 1};

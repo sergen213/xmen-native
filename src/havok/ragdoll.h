@@ -31,6 +31,8 @@ static_assert(offsetof(BodyFields, motion) == 0x50);
 struct JointFields { uint8_t unknown_00[0xc]; addr data, child, parent; }; // hkConstraintInstance
 
 // A comparison (src/bodies/ragdoll_compare.cpp) is told around each move of a body's frame; done: after it.
+// Who moves a body's frame instead: our physics, whose shapes and bodies are its own (bodies/own.cpp).
+void use_frame_mover(void (*move)(addr body, const BonePlace& pivot));
 void watch_frames(void (*watch)(addr body, const BonePlace& pivot, bool done));
 
 // The data of a joint. Places and axes are four floats; axes are made unit vectors by the length of their first three.
