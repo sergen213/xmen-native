@@ -45,6 +45,8 @@ constexpr port::Binding kShaders[] = {
     registers<plain<&State::use_texture_scale>, At::None, At::Esi, At::Eax, At::Ebx>(0x488a20, "zge::ShaderState.use_texture_scale"),
     registers_std<plain<&State::set_depth_range>, At::None, At::Stack, At::Xmm1, At::Xmm2>(0x488ad0, "zge::ShaderState.set_depth_range"),
     registers_std<plain<&State::set_fog>, At::None, At::Stack, At::Xmm0>(0x488b40, "zge::ShaderState.set_fog"),
+    registers_std<+[](const uint8_t* rgba, State* s, float power) { s->set_specular(rgba, power); }, At::None, At::Eax>(0x489a50, "zge::ShaderState.set_specular"),
+    registers_std<+[](State* s, const uint8_t* rgba, float shine) { s->set_shiny_diffuse(rgba, shine); }, At::None, At::Esi, At::Eax>(0x489b10, "zge::ShaderState.set_shiny_diffuse"),
     registers_std<+[](const Vector* tint, State* s, ShaderKey* key, uint32_t kind, uint32_t vertices, const Ptr<Light>* lights, int32_t count) { return s->set_lights(tint, key, kind, vertices, lights, count); }, At::Eax, At::Eax>(0x488b90, "zge::ShaderState.set_lights"),
     method<plain<&State::matrix>>(0x488f70, "zge::ShaderState.matrix"),
     registers_std<plain<&State::set_matrix>, At::None, At::Edx, At::Eax>(0x489250, "zge::ShaderState.set_matrix"),

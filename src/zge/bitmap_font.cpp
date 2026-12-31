@@ -1,5 +1,6 @@
 #include "zge/bitmap_font.h"
 #include "zge/device.h"
+#include "zge/memory.h"
 #include "zge/picture_textures.h"
 #include <algorithm>
 #include <cstring>
@@ -40,5 +41,17 @@ int32_t BitmapFont::prepare(guest::addr on, const uint8_t* picture, uint32_t byt
     std::memcpy(&place_count, count, sizeof place_count);
     places = ptr_to(reinterpret_cast<const uint8_t*>(count + 2));
     return 0;
+}
+int end_dormant_font() {
+    uint32_t& made = guest::ref<uint32_t>(0x4ab07c4);
+    if (!made) return 0;
+    BitmapFont* const font = guest::ref<Ptr<BitmapFont>>(0x4ab07c8).get();
+    font->clear();
+    if (font) {
+        font->clear();                                   // its destructor
+        operator_delete(font);
+    }
+    made = 0;
+    return 1;
 }
 } // namespace xmn::zge

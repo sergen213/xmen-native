@@ -51,6 +51,7 @@ uint8_t picture_by_life(const uint32_t* look, const FlipState*);
 uint8_t picture_in_loop(const uint32_t* look, const FlipState*);
 uint8_t picture_forth_and_back(const uint32_t* look, const FlipState*);
 uint8_t picture_in_own_loop(const uint32_t* look, const FlipState*);
+uint8_t picture_first_only(const uint32_t* look, const FlipState*); // the first, always. A menu class has it as its answer "no", too
 void start_flipbook(FlipBook*, const uint32_t* look);
 void next_picture(FlipBook*, const Particle*, float age, float part, float* left, float* right, float* top, float* bottom);
 void make_corners(EmitterKind*);

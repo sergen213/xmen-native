@@ -1,5 +1,7 @@
 #include "world/paths.h"
 #include "world/original.h"
+#include <algorithm>
+#include <array>
 
 namespace xmn::world {
 using guest::ptr;
@@ -78,17 +80,53 @@ x87 nearest_on_path(const Path* path, const Vec* place) {
     return nearest_on_whole_path(place, path, &distance);
 }
 
+FastPathPlace* nearest_on_fast_path(const FastPath* path, const Vec* place, FastPathPlace* to) {
+    const FastPathPoint* const points = path->points.begin();
+    const auto from = [&](int32_t i) { return std::array<x87, 3>{x87(place->x) - points[i].place.x, x87(place->y) - points[i].place.y, x87(place->z) - points[i].place.z}; };
+    float best = 3.40282347e+38f;
+    int32_t at = 0;
+    for (int32_t i = 0; i < path->points.count; ++i) {
+        const auto d = from(i);
+        const float far = float(root(d[2] * d[2] + d[1] * d[1] + d[0] * d[0]));
+        if (best > far) best = far, at = i;
+    }
+    // The straight piece that begins at the nearest point; at the end, the one that ends there.
+    int32_t next = at + 1;
+    if (at == path->points.count - 1) next = at, at = at - 1;
+    const auto a = from(at);
+    const x87 x = x87(points[next].place.x) - points[at].place.x, y = x87(points[next].place.y) - points[at].place.y, z = x87(points[next].place.z) - points[at].place.z;
+    const x87 dot = z * a[2] + y * a[1] + x * a[0];
+    const float kept_z = float(z);                       // its square is taken of the stored number
+    // Lengths along the piece, not parts of it, although it is used as one.
+    const float along = float(dot / root(x87(kept_z) * kept_z + y * y + x * x));
+    to->path = {guest::to_guest(path)};
+    to->list = {{guest::to_guest(to->list_room)}, 0, movement::Array<uint32_t>::kForeign | 4};
+    to->point = uint32_t(at);
+    to->part = !(1.0f > along) ? 1.0f : along > 0 ? along : 0.0f;
+    return to;
+}
+Vec* fast_path_position(const FastPathPlace* place, Vec* to) {
+    const FastPath* const path = place->path.get();
+    const FastPathPoint* const points = path->points.begin();
+    const int32_t count = path->points.count, point = int32_t(place->point);
+    const int32_t first = point > count ? count : point;
+    const int32_t next = point < count - 1 ? std::min(point + 1, count) : std::min(point, count);
+    const Vec a = points[first].place, b = points[next].place;
+    const float x = (b.x - a.x) * place->part + a.x, y = (b.y - a.y) * place->part + a.y, z = (b.z - a.z) * place->part + a.z;
+    *to = {x, y, z, z};
+    return to;
+}
 FastPathPlace* find_fast_path_place(const Vec* place, LevelObjects* objects, FastPathPlace* result, uint8_t asker) {
     const movement::ObjectMap& paths = objects->npsp;
     struct Work { FastPathPlace best, other, found; Vec at; };
     const port::Temporary<Work> work;
     // The nearest place of one path, and how far it is.
     const auto look = [&](int32_t i, FastPathPlace& into) -> x87 {
-        const FastPathPlace* const near = original::nearest_on_fast_path(ptr<FastPath>(paths.value(i)), place, &work->found);
+        const FastPathPlace* const near = nearest_on_fast_path(ptr<FastPath>(paths.value(i)), place, &work->found);
         into.path = near->path;
         into.point = near->point;
         into.part = near->part;
-        const Vec* const at = original::fast_path_position(&into, &work->at);
+        const Vec* const at = fast_path_position(&into, &work->at);
         const x87 x = place->x - x87(at->x), y = place->y - x87(at->y), z = place->z - x87(at->z);
         return root(z * z + y * y + x * x);
     };

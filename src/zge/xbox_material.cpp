@@ -22,8 +22,8 @@ void set_colours(const Material* m) {
         s->set_diffuse(m->diffuse);
         device::set_state(device::SpecularEnable, 0);
     } else if (!(m->look & Material::HasNormals)) {
-        original::set_shiny_diffuse(guest::to_guest(s), m->diffuse, m->shine);
-        original::set_specular(m->specular, guest::to_guest(s), m->shine_power);
+        s->set_shiny_diffuse(m->diffuse, m->shine);
+        s->set_specular(m->specular, m->shine_power);
         device::set_state(device::SpecularEnable, 1);
     }
 }

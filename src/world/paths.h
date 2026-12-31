@@ -30,4 +30,6 @@ x87 progress_near(const zge::Path*, const Vec* place, uint32_t* segment);
 x87 nearest_on_path(const zge::Path*, const Vec* place);
 // The nearest place of any fast path that the asker may use; if the first one is barred to it, any other one replaces it.
 FastPathPlace* find_fast_path_place(const Vec* place, LevelObjects*, FastPathPlace* result, uint8_t asker);
+FastPathPlace* nearest_on_fast_path(const FastPath*, const Vec* place, FastPathPlace* to); // the straight piece at the nearest point
+Vec* fast_path_position(const FastPathPlace*, Vec* to);
 } // namespace xmn::world

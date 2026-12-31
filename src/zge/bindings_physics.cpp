@@ -35,6 +35,7 @@ uint32_t may_be_ragdoll_of(const SceneObject* o) { return may_be_ragdoll(o); }
 // The original hands the places over as the arrays that hold them.
 void bone_places_of(const Ragdoll* r, const Ptr<BonePlace>* to, uint32_t space) { r->bone_places(to->get(), space); }
 void body_pose_of(const Ragdoll* r, const Ptr<BonePlace>* to) { r->body_pose(to->get()); }
+uint32_t ragdoll_in_world(const Ragdoll* r) { return r->in_world(); }
 void model_pose_of(const Ragdoll* r, const Ptr<BonePlace>* to) { r->model_pose(to->get()); }
 void start_pose_of(const Ragdoll* r, const Ptr<ModelPart>* parts, const Matrix* places, const Ptr<BonePlace>* to, BonePlace* root) { r->start_pose(parts, places, to->get(), root); }
 } // namespace
@@ -73,6 +74,7 @@ constexpr port::Binding kSingleBodies[] = {
     function<&bodies_follow>(0x457130, "zge::bodies_follow"),
     method<plain<&SingleBody::enter>>(0x4571b0, "zge::SingleBody.enter"),
     method<plain<&SingleBody::leave>>(0x4571f0, "zge::SingleBody.leave"),
+    method<plain<&SingleBody::in_world>>(0x457220, "zge::SingleBody.in_world"),
     method<plain<&SingleBody::restart>>(0x457240, "zge::SingleBody.restart"),
     method<plain<&SingleBody::lead>>(0x4572c0, "zge::SingleBody.lead"),
     function<&single_body>(0x457520, "zge::single_body"),
@@ -173,7 +175,9 @@ constexpr port::Binding kRagdoll[] = {
     registers<plain<&Ragdoll::make_mappers>, At::None, At::Eax>(0x469e20, "zge::Ragdoll.make_mappers"),
     registers_std<plain<&Ragdoll::make>, At::Eax, At::Ecx, At::Eax>(0x46a010, "zge::Ragdoll.make"),
     method<plain<&Ragdoll::pose>>(0x46a160, "zge::Ragdoll.pose"),
+    method<plain<&Ragdoll::enter>>(0x46a250, "zge::Ragdoll.enter"),
     method<plain<&Ragdoll::leave>>(0x46a3c0, "zge::Ragdoll.leave"),
+    method<&ragdoll_in_world>(0x46a4a0, "zge::Ragdoll.in_world"),
     method<plain<&Ragdoll::follow>>(0x46a940, "zge::Ragdoll.follow"),
     method<plain<&Ragdoll::lead>>(0x46ada0, "zge::Ragdoll.lead"),
     method<plain<&Ragdoll::body_of_bone>>(0x46b4f0, "zge::Ragdoll.body_of_bone"),

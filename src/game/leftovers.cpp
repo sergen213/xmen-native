@@ -34,6 +34,8 @@ void plan_leftovers(Plan& plan) {
     const guest::addr power = place_code("83ec10" "dd5c2408" "dd1c24" "54" "e800000000" "dd442404" "83c414" "c3");
     guest::ref<uint32_t>(power + 12) = guest::cdecl_thunk<&power_in_place>("power_in_place") - (power + 16);
     plan.jump(0x775e38, "ff2598a27a00", power);
+    // The low bits of the form of a material's rows (chunk "MTLT") = 0 (the word below the return address, before sub esp,8).
+    add_before(plan, 0x46c150, "83ec088b0c24", "c74424f800000000");
     // sounds::Bus::level: the smallest number that is not 0 (eax: the new bus).
     add_before(plan, 0x479b0c, "f30f100544098000", set("80", 0x04, 0x00800000));
     // menus::MessageDisplay::input_pause = 115 (esi).

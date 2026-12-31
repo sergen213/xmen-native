@@ -32,6 +32,10 @@ int by_material(const SortedGroup*, const SortedGroup*);
 void draw_object(GraphicObject*);                        // all groups
 void draw_mixed_object(GraphicObject*);                  // only those that let the picture behind them through
 void draw_waving_object(GraphicObject*);                 // only haze and ripples; fades close to the camera
+void draw_normal_mapped_object(GraphicObject*);          // only groups with a normal map, one round for each pair of lights
+void draw_glow_object(GraphicObject*);                   // the glow of the groups with a picture of high range
+void draw_plain_object(GraphicObject*);                  // every group, with a mask of its own
+void prepare_ripple_object(GraphicObject*);              // draws nothing
 void draw_sorted_groups();                               // by material, and empties the list
 void draw_sorted_kinds();                                // the same list for groups with materials of several kinds
 // ---- Iceman ----

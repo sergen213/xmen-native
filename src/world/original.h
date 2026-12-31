@@ -99,8 +99,6 @@ inline constexpr addr kWayCost = 0x437f90, kWalkTable = 0x7bc728; // kWayCost: w
 // effects::nearest_on_curve, not in this branch: how far along the Bezier curve the place nearest to `to` is, 0 to 1
 inline constexpr port::OriginalAt<float(const zge::Vector* four, uint32_t steps, const Vec* to, float* distance), port::At::Xmm0, port::At::Eax, port::At::Edx, port::At::Esi, port::At::Ebx> nearest_on_curve{0x44c430};
 inline uint32_t curve_steps() { return guest::ref<uint32_t>(0x4aaf4c0); } // of that search; 0: ten
-inline constexpr port::OriginalAt<FastPathPlace*(const FastPath*, const Vec* place, FastPathPlace* to), port::At::Eax, port::At::Eax, port::At::Edi, port::At::Stack> nearest_on_fast_path{0x45f650};
-inline Vec* fast_path_position(const FastPathPlace* place, Vec* to) { return port::Original<Vec*(const FastPathPlace*, Vec*)>{"xmen", 0x45faa0, port::Convention::Thiscall}(place, to); }
 inline uint32_t& corner_kind() { return guest::ref<uint32_t>(0x827d28); }
 inline uint32_t& way_kind() { return guest::ref<uint32_t>(0x827d2c); }
 inline Pool& walk_pool() { return guest::ref<Pool>(0x8ccdf0); }
@@ -206,8 +204,6 @@ struct EffectOrder {                                       // VFXInstanceInfo: w
 static_assert(offsetof(EffectOrder, owner) == 0x88 && sizeof(EffectOrder) == 0xa0);
 namespace original {
 inline Ptr<LevelObjects>& level_objects_memory() { return guest::ref<Ptr<LevelObjects>>(0x49ce17c); }
-inline void release_npsp_value(void* v) { port::OriginalAt<void(void*), port::At::None, port::At::Edi>{0x460030}(v); }
-inline void release_npit_value(addr v) { port::Original<void(addr)>{"xmen", 0x4b78c0, port::Convention::Stdcall}(v); }
 inline constexpr addr kEffectOrderTable = 0x7bb1a4;
 inline constexpr auto construct_hash_entry = plain<void(void*)>(0x404d40);
 inline constexpr auto end_effect_at = method<void(addr effect, addr other)>(0x44e750);
@@ -558,7 +554,6 @@ inline uint32_t* wall_names() { return guest::ptr<uint32_t>(0x8c4620); }
 // lines and triangles of a mesh; lengths in metres, some are tuning
 inline constexpr auto lock_corners = method<void(addr corners, uint32_t)>(0x454fd0), unlock_corners = method<void(addr corners, uint32_t)>(0x455070);
 inline constexpr auto corners_of_line = plain<void(addr mesh, uint32_t line, Ptr<const uint16_t>*)>(0x451bc0);
-inline constexpr auto corners_of_triangle = plain<uint32_t(addr mesh, uint32_t triangle, Ptr<const uint16_t>*)>(0x451990);
 inline constexpr auto read_corner = plain<void(addr mesh, uint32_t corner, Vec*)>(0x451f00);
 inline constexpr auto nearest_on_line = plain<void(const Vec* from, const Vec* to, const Vec* direction, const Vec* place, Vec* found)>(0x44cc00);
 inline float edge_tolerance() { return guest::ref<float>(0x8c4630); }

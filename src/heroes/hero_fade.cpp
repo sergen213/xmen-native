@@ -1,4 +1,5 @@
 #include "zge/animation.h"
+#include "zge/material.h"
 #include "zge/graphic_object.h"
 #include "heroes/hero_fade.h"
 #include "heroes/geometry.h"
@@ -162,7 +163,7 @@ void update_samurai_teleports(float seconds) {
         move_model(t->model, &t->place);
         const x87 opacity = (x87(t->opacity.to) - t->opacity.from) * part + t->opacity.now;
         t->opacity.now = (appears ? opacity > t->opacity.to : opacity < t->opacity.to) ? float(opacity) : t->opacity.to;
-        for (const uint32_t material : (*silver_samurai)->materials) set_colour(material, 0, 1, int32_t(int64_t(x87(t->opacity.now))));
+        for (const uint32_t material : (*silver_samurai)->materials) zge::set_material_opacity(guest::ptr<zge::Material>(material), 0, 1, uint32_t(int64_t(x87(t->opacity.now))));
         if ((*silver_samurai)->time < t->seconds) continue;
         show_node(model_of(reinterpret_cast<Entity*>(silver_samurai->get())), 0, 1);
         zge::operator_delete(all.data.get()[i].get());

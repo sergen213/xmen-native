@@ -299,6 +299,19 @@ void ShaderState::set_diffuse(const uint8_t* rgba) {
     const auto part = [&](uint32_t i) { return float(rgba[i]) * kPart; };
     set_constant(Diffuse, rgba[3] ? Vector{part(0), part(1), part(2), part(3)} : Vector{1, 1, 1, 1});
 }
+void ShaderState::set_shiny_diffuse(const uint8_t* rgba, float shine) {
+    static const float kPart = 0.00392156886f;
+    const auto part = [&](uint32_t i) { return float(rgba[i]) * kPart; };
+    set_constant(Diffuse, rgba[3] ? Vector{part(0), part(1), part(2), shine} : Vector{1, 1, 1, shine});
+}
+void ShaderState::set_specular(const uint8_t* rgba, float power) {
+    static const float kPart = 0.00392156886f;
+    constexpr uint32_t kSpecularMaterialSource = 146, kOfTheMaterial = 0;
+    const auto part = [&](uint32_t i) { return float(rgba[i]) * kPart; };
+    const Vector colour{part(0), part(1), part(2), power};
+    device::set_state(kSpecularMaterialSource, kOfTheMaterial);
+    set_constant(Screen, colour);
+}
 void ShaderState::set_screen_size(float z, float w) {
     const auto& size = ref<uint32_t[2]>(original::kScreenSize);
     set_constant(Screen, {float(1.0f / unsigned_number(size[0])), float(1.0f / unsigned_number(size[1])), z, w});

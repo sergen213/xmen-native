@@ -27,6 +27,7 @@ int delete_object(TreeNode*);
 int delete_action(TreeNode*);
 void clear_script(Script*);
 int leave_script_node(TreeNode*);
+uint32_t delete_trigger(TreeNode*);
 void clear_library(ScriptLibrary*);
 ScriptLibrary* add_library(uint32_t name);
 int search_library(ScriptLibrary*, ScriptSearch*);
@@ -91,6 +92,9 @@ constexpr port::Binding kScripts[] = {
     function<&find_part_of>(0x458890, "zge::find_part_of"),
     registers<&clear_library, At::None, At::Eax>(0x478ff0, "zge::ScriptLibrary.clear"),
     function<&leave_script_node>(0x479070, "zge::leave_script_node"),
+    function<&take_part_container>(0x44de20, "zge::take_part_container"),
+    function<&take_scene_sound_room>(0x44ddc0, "zge::take_scene_sound_room"),
+    function<&delete_trigger>(0x4790a0, "zge::delete_trigger"),
     registers<&create_object, At::Eax, At::Eax, At::Ecx>(0x4b5680, "zge::ScriptObject.create"),
     method<&destroy_object>(0x4b5740, "zge::ScriptObject.destroy"),
 };

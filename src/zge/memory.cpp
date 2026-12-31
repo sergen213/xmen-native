@@ -561,4 +561,17 @@ void release_class_pools() { for (ClassPool* p = ref<Ptr<ClassPool>>(original::k
 
 void* copy_bytes(void* to, const void* from, uint32_t count) { return std::memcpy(to, from, count); }
 void* fill_bytes(void* to, uint32_t value, uint32_t count) { return std::memset(to, uint8_t(value), count); }
+void drop_empty_pool_set(addr owner) {
+    auto* const pools = ptr<Ptr<Pool>>(owner + 0x54);
+    for (uint32_t i = 0; i < 24; ++i) {
+        Pool* const p = pools[i].get();
+        if (!p) return;
+        if (!p->used.count) {
+            destroy(p);
+            pools[i] = {};
+            return;
+        }
+        drop_empty_chunks(p);
+    }
+}
 } // namespace xmn::zge

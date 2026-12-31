@@ -379,8 +379,6 @@ inline constexpr auto mesh_of_skeleton = plain<uint32_t(uint32_t)>(0x45b8f0);
 inline constexpr auto mesh_data = plain<uint32_t(uint32_t, uint32_t)>(0x450030), first_part = plain<uint32_t(uint32_t, uint32_t)>(0x44fcc0);
 inline constexpr auto parts_of_mesh = plain<uint32_t(uint32_t)>(0x46cd60);
 inline constexpr auto materials = plain<uint32_t(uint32_t, uint32_t)>(0x451750);
-inline constexpr auto has_colour = plain<uint32_t(uint32_t, uint32_t, uint32_t)>(0x46ce00);
-inline constexpr auto set_colour = plain<void(uint32_t, uint32_t, uint32_t, int32_t)>(0x46cd70);
 
 // Nightcrawler
 inline constexpr auto model_of = method<uint32_t(Entity*)>(0x4128d0);

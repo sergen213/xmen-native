@@ -31,6 +31,7 @@ void fill_surface(const Image*, guest::addr surface);
 int read_picture_chunk(ChunkReader*, Texture*, uint32_t format);
 int read_bmp_chunk(ChunkReader*, port::Ptr<Texture>* texture); // "TBMP"
 int read_zmp_chunk(ChunkReader*, port::Ptr<Texture>* texture); // "TZMP"
+int read_tga_chunk(ChunkReader*, port::Ptr<Texture>* texture); // "TTGA"
 
 // ---- readers of chunks; context: the address of the variable with the texture ----
 int read_texture_chunk(ChunkReader*, void* context);    // "TXRC": a texture with all it holds; the context goes on to the game's hook

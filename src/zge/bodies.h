@@ -30,6 +30,7 @@ struct SingleBody : BodyLink {
     void enter();                                        // into the world
     void leave();
     void restart();                                      // as the file describes it, at the place of the object
+    uint32_t in_world() const;
 };
 static_assert(sizeof(SingleBody) == 0xa8);
 void set_body_place(RigidBody*, const Matrix*);          // at once

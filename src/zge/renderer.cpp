@@ -1,3 +1,4 @@
+#include "zge/bitmap_font.h"
 #include "zge/level.h"
 #include "zge/renderer.h"
 #include "zge/screen.h"
@@ -147,7 +148,7 @@ void set_clears_depth(Camera* c, uint32_t clears) { c->clears_depth[c->section] 
 int end_dormant_effect() {
     uint32_t& flags = ref<uint32_t>(original::kDormantFlags);
     if (!(flags & 1)) return 1;
-    if (!original::end_dormant_font()) return 0;
+    if (!end_dormant_font()) return 0;
     addr& pool = ref<addr>(original::kDormantPool);
     destroy(guest::ptr<Pool>(pool));
     pool = 0;

@@ -171,11 +171,8 @@ inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWanted
 inline constexpr addr kStandardFilter = 0x85db10, kStandardMipFilter = 0x85db0c, kFullAlpha = 0x85ebe0;
 struct PieceTables { addr prelight[2], light1[4], light2[4], light3[4], light4[4], wave[4]; }; // of ShaderPiece*, filled when the program starts
 inline constexpr addr kPieceTables = 0x4ab6a18;
-inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { port::OriginalAt<void(addr, const uint8_t*, float), port::At::None, port::At::Esi, port::At::Eax>{0x489b10}(state, rgba, shine); } // no mission does it
-inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
 inline constexpr addr kMaterialSteps = 0x7f8238;
-inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
 inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step
     using port::At;
     switch (step) {
@@ -206,7 +203,6 @@ inline constexpr addr kShapeCorners = 0x4a3d3e0, kShapeTriangles = 0x49cf3c8;
 // ---- the part that the PC never starts (renderer.cpp) ----
 inline constexpr addr kDormantFlags = 0x4a477f0, kDormantUpdate = 0x4a477f8, kDormantDraw = 0x4a477fc, kDormantPool = 0x4a48030;
 inline constexpr addr kDormantBlocks[] = {0x4a48014, 0x4a48018}, kDormantMaterials[] = {0x4a4801c, 0x4a48028};
-inline int end_dormant_font() { return port::Original<int()>{"xmen", 0x4b9380, port::Convention::Cdecl}(); } // releases a BitmapFont; 0: there is none
 // ---- the level ----
 inline constexpr addr kLevelColour = 0x4a91294, kLevelMode = 0x4a91298; // that the camera of the game gives for the level
 inline constexpr addr kLevelGrid = 0x4bdf170, kLook = 0x4bdf168, kZonePool = 0x4a912a4;
@@ -232,11 +228,10 @@ inline constexpr addr kReadScenePoint = 0x434af0, kReadSceneData = 0x434ca0, kRe
 // ---- libraries (libraries.cpp) ----
 inline constexpr addr kLibrariesStarted = 0x49cdea0, kPictureSet = 0x49cdea4, kMenuLibrary = 0x49cdd78, kOpenPictureSets = 0x49cdf00, kLoadedObjectPool = 0x49cdf04, kLibraryEntryPool = 0x49cdf08;
 inline constexpr addr kLibraryEntries = 0x49cdf0c, kCommonEntry = 0x49cdf10, kDataFolder = 0x49cdfb8, kFullPath = 0x49cde20, kLastSceneNames = 0x49ce0d8, kLoaders = 0x85ce44;
-inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kShowLoadingScreen = 0x4b7880, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
+inline constexpr addr kDestroyLibraryEntry = 0x431560, kSceneCommonWord = 0x7fa7c8, kReadSceneTexts = 0x433050, kNotFirstFile = 0x49cf0c4, kReadingLoadingScreen = 0x49cf0c8, kPicturesReady = 0x49c582c, kAttachIfThere = 0x4660d0;
 inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Convention::Cdecl}(); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
-inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
 // ---- the loading picture (loading_picture.cpp) ----
 inline constexpr addr kPictureThread = 0x49cdd4c, kPictureThreadRuns = 0x49cdd50, kPictureUnknown = 0x49cdd68, kPictureSeconds = 0x49cdd6c, kPictureTexture = 0x49cdd70, kPictureGone = 0x49cf1ac;
 inline constexpr addr kDeviceSemaphore = 0x4aaf464, kTexturesLost = 0x8e0400, kPictureStreamSet = 0x4ab6b14, kPictureStreamOwner = 0x8a6f64, kBackWidth = 0x838578, kBackHeight = 0x83857c;
@@ -280,7 +275,6 @@ inline constexpr addr kSpawnDelayed = 0x43d3f0, kCallScript = 0x43d490, kContain
 inline constexpr addr kDeleteScriptObject = 0x4314f0, kDeleteAction = 0x431510, kLeaveScript = 0x479070, kDeleteTrigger = 0x4790a0, kSearchLibrary = 0x40bcb0, kLinkScriptObject = 0x409db0, kLinkAction = 0x409cc0;
 inline constexpr addr kActionType = 0x8baf90, kActionWithObject = 0x8baf64, kActionWithSecondObject = 0x8baf38, kMakeSaturationStep = 0x5e9d00, kMakeCallStep = 0x5e66e0; // type descriptors
 inline void* take_container() { return port::Original<void*(uint32_t)>{"xmen", 0x44ddf0, port::Convention::Cdecl}(40); }
-inline void* take_part_container() { return port::Original<void*()>{"xmen", 0x44de20, port::Convention::Cdecl}(); }
 inline void effect_moved(void* e) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x44e3a0}(e); }
 inline void end_effect(void* e) { port::Original<void(void*)>{"xmen", 0x44e950, port::Convention::Thiscall}(e); }
 // ---- calls in every frame ----

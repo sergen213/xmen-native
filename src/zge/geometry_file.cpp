@@ -128,6 +128,7 @@ int read_mesh_values(ChunkReader* r, GeometryReading* reading, uint32_t part) {
     return 1;
 }
 int read_buffer_14(ChunkReader* r, GeometryReading* reading) { return read_mesh_values(r, reading, Mesh::Buffer14); }
+int read_buffer_12(ChunkReader* r, GeometryReading* reading) { return read_mesh_values(r, reading, Mesh::Buffer12); }
 int read_picture(ChunkReader* r, void*) {
     uint32_t& count = ref<uint32_t>(kPictureCount);
     if (count >= kMostPictures) return 0;

@@ -182,6 +182,12 @@ Material* find_material_with(uint32_t texture, uint32_t index); // by the name o
 Material* find_material(const MaterialSet*, uint32_t name);
 uint16_t material_count(const MaterialSet*);
 void set_material_state(Material*, uint32_t state, uint32_t value, uint8_t layer);
+// How much of a material shows, kind 1: its second layer, value 0 to 255 is the alpha of it; 2: the whole material. 0: no material
+// or another kind.
+int set_material_opacity(Material*, uint32_t unused, uint32_t kind, uint32_t value);
+// Kind 1 gives the material's own alpha, any other kind 0, both in the same number; 0: no material.
+uint32_t* material_opacity(const Material*, uint32_t unused, uint32_t kind);
+int read_material_rows(ChunkReader*, Material*);         // "MTLT"
 void set_added_particles(float);                         // of flat pictures, by how their material is mixed into the picture
 void set_subtracted_particles(float);
 void set_merged_particles(float);

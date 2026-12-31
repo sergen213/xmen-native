@@ -3,6 +3,7 @@
 #include "zge/bind.h"
 #include "zge/bindings.h"
 #include "zge/containers.h"
+#include "zge/entity.h"
 #include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/priority_queue.h"
@@ -13,6 +14,7 @@
 
 namespace xmn::zge {
 namespace {
+const Vector* model_place(const ModelInstance* m) { return &m->place; }
 using port::At;
 using port::function;
 using port::function_std;
@@ -158,6 +160,8 @@ constexpr port::Binding kMemory[] = {
     registers<&give_back_all, At::None, At::Ecx>(0x4629f0, "zge::Pool.give_back_all"),
     registers<&drop_empty_chunks, At::None, At::Edi>(0x462a50, "zge::Pool.drop_empty_chunks"),
     function<&drop_empty_pool_chunks>(0x462b40, "zge::drop_empty_pool_chunks"),
+    method<&drop_empty_pool_set>(0x463be0, "zge::drop_empty_pool_set"),
+    function<&model_place>(0x45b0d0, "zge::model_place"),
     function<&resize_block>(0x462480, "zge::resize_block"),
     method<&set_pool_kind>(0x409720, "zge::ClassPool.set_kind"),
     method<plain<&ClassPool::leave_list>>(0x409730, "zge::ClassPool.leave_list"),
