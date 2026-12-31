@@ -104,8 +104,6 @@ The blow direction of Nightcrawler's attack (`heroes::NightcrawlerCommands::atta
 before (first read at 0x58b3a1); the rewritten function hands it on (`take_blow_direction`).
 
 Read before they are set, too, but left alone, because nothing but a picture or a sound depends on them:
-- **Angle of flames** (`zge::start_plain`, 0x4445b0): the original takes what the last particle left on the stack, ours takes another leftover. Seen in mission 13: the fire
-  in the glow of the phoenix is turned otherwise; a few hundred points of the picture differ. The course is equal.
 
 ## Seen on a real graphics card, 28 December 2026
 GeForce GTX 1080 Ti, OpenGL, Classic, 640x480, original against rewritten functions, one or two pictures of each of the missions 1 to 24 (steps 600 and 1800): 41 of 48 are equal

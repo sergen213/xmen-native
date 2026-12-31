@@ -237,6 +237,7 @@ Particle* add_particle(EmitterKind* k, const Birth* b) {
 }
 Particle* start_plain(EmitterKind* k, uint32_t, float time) {
     const AlignedTemporary<Birth> b;
+    b->angle = 0;                                        // the original leaves it unset (src/game/leftovers.cpp)
     begin(k, &*b, time);
     return add_particle(k, &*b);
 }
@@ -262,6 +263,7 @@ Particle* start_emitter(EmitterKind* k, uint32_t, float time) {
 Particle* start_in_a_row(EmitterKind* k, uint32_t, float) { // each one is a little older and lower than the one before
     const AlignedTemporary<Birth> b;
     const float part = float(int32_t(k->elements)) / float(int32_t(k->element_words));
+    b->angle = 0;                                        // unset in the original, as in start_plain
     b->place = {0, 0 - number(k, 0x214) * part, 0, 0};
     b->velocity = {0, 0, 0, 0};
     if (const Emitter* const e = k->emitter.get(); e && k->flags & EmitterKind::Fresh) {

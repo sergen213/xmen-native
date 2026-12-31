@@ -66,6 +66,12 @@ void plan_leftovers(Plan& plan) {
     guest::ref<uint32_t>(stored + 16) = 0x59c384 - (stored + 20);
     plan.jump(0x59c344, "39860c090000", compared);
     plan.jump(0x59c37e, "89860c090000", stored);
+    // zge::Birth::angle = 0 (at +0x48 of the record on the stack), in front of the calls that hand the record on without it: a plain start,
+    // a row, a place on a skeleton and a place given from outside. With leftovers there, flames are turned by a chance angle.
+    add_before(plan, 0x4445cb, "8d54241852", "c784246000000000000000");
+    add_before(plan, 0x444e04, "8d4424105056", "c744245800000000");
+    add_before(plan, 0x5baa94, "8d4c24485157", "c784249000000000000000");
+    add_before(plan, 0x5ba8b7, "8d54242c52", "c784247400000000000000");
     // Kept fields of two class pools start at 0 in a new chunk (esi: the pool, eax: the chunk, after the list is linked).
     // mov [edx],0 comes first; then for pool 0x8cca30 the three numbers at +0x20 of every element, for 0x8cca9c the one at +0x38.
     const std::string start = "608b58040fb74e120fb75614";   // pushad; ebx: first element, ecx: how many, edx: from one to the next

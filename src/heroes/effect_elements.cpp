@@ -591,7 +591,7 @@ void SkeletonEmitter::find(float part, uint32_t* from, float* rest) {
 }
 uint32_t place_particle(uint32_t definition) {     // called by the particles for each new one
     static const float kUnit = 4.65661287e-10f;
-    struct Birth { Vector place, velocity; };
+    struct Birth { Vector place, velocity; uint32_t rest[12]; }; // rest: 0; the original leaves the angle in it unset (src/game/leftovers.cpp)
     const StackObject<Vector> at;
     const StackObject<Birth> birth;
     get_particle_place(definition, at.get());
