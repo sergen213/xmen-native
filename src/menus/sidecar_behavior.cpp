@@ -244,17 +244,6 @@ bool Text::hear(Part* p, Event* e) {
 }
 
 // ---- factories -------------------------------------------------------------------------------------------------------------------------------
-void Guid::read(const char* text) {
-    std::fill(std::begin(bytes), std::end(bytes), uint8_t(0));
-    uint32_t digits = 0;                                    // two in each byte, the last byte first
-    for (; *text; ++text) {
-        const char c = *text;
-        if (c == '{' || c == '}' || c == '-') continue;
-        const int value = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
-        if (value >= 0) bytes[15 - digits / 2] |= uint8_t(value << (digits & 1 ? 0 : 4));
-        ++digits;
-    }
-}
 void register_behaviors() {
     uint32_t line = original::kFirstFactoryLine;
     for (const auto& [name, table] : original::kBehaviors) {

@@ -1,4 +1,5 @@
 #include "menus/sidecar_library.h"
+#include "sidecar/package.h"
 #include "menus/input.h"
 #include "menus/original_sidecar.h"
 #include "world/game_state.h"
@@ -117,22 +118,21 @@ void Storage::remove_user() {
     sidecar::release(this, original::kStorageAtEnd);
 }
 int PackageFactory::create(const char* path, addr* package, void* done) {
-    enum Function : uint32_t { ReadFrom = 11 };
     auto* const s = static_cast<Storage*>(sidecar::take(sizeof(Storage), original::kNewStorage));
     s->construct();
     if (!s->open(path)) {
         tell_done(done, 0, 0);
         return 0;
     }
-    const addr made = original::make_package();
-    const int worked = port::virtual_call<int>(guest::ptr(made), ReadFrom, s, 0u);
+    xmn::sidecar::Package* const made = xmn::sidecar::make_package();
+    const int worked = port::virtual_call<int>(made, xmn::sidecar::Package::Open, s, 0u);
     port::virtual_call<void>(s, original::StorageRemoveUser);
     if (worked != 1) {
         tell_done(done, 0, 0);
         return 0;
     }
-    *package = made;
-    tell_done(done, made, 1);
+    *package = guest::to_guest(made);
+    tell_done(done, *package, 1);
     return 1;
 }
 

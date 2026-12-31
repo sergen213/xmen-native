@@ -454,8 +454,8 @@ void players(Devices* d) {                                  // what the game ask
         std::fprintf(out, " %x %x\n", two[0], two[1]);
     }
     // The pads that the game has now go on with these devices for a while.
-    sidecar::WindowState& w = own::window_state();
-    const sidecar::WindowState window_before = w;
+    menus::sidecar::WindowState& w = own::window_state();
+    const menus::sidecar::WindowState window_before = w;
     const uint32_t mode_before = own::mode_of_main_program();
     const uint8_t focus_before = own::pad_has_focus(), runs_before = own::front_end_runs(), lost_before = own::any_device_is_lost();
     own::any_device_is_lost() = 0;

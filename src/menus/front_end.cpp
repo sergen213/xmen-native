@@ -349,7 +349,7 @@ void FrontEnd::add_level(int32_t level, const char* title, const Ptr<const char>
 }
 void FrontEnd::list_levels() {
     // A title, then its stages: these begin with a dot. "!!" in front of a title hides them.
-    tree->call(Tree::Clear, static_cast<const char*>(names::kLevels));
+    tree->call(Tree::Remove, static_cast<const char*>(names::kLevels));
     listen(names::kStageToLaunch);
     uint32_t left = world::level_name_count();
     const Ptr<const char>* name = original::level_name_table();

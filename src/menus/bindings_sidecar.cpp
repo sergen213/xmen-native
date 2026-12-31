@@ -189,12 +189,10 @@ void destroy_text(Text* t) {
     sidecar::release(t, {old::kText.source, old::kText.deleted_at});
 }
 void* memory_service() { return old::service(old::kMemoryService); }
-Guid* read_guid(Guid* g, const char* text) { g->read(text); return g; }
 
 constexpr port::Binding kBehaviors[] = {
     method<&destruct_behavior>(0x60b920, "sidecar::Behavior::destruct"),
     function<&memory_service>(0x60bb70, "sidecar::memory_service"),
-    method<&read_guid>(0x60e200, "sidecar::Guid::read"),
     function<&register_behaviors>(0x60f850, "sidecar::register_behaviors"),
     method<&assign_factory>(0x60be60, "sidecar::Factory::assign"),
     method<&release_factory<old::kCanvas>>(0x60b930, "sidecar::release_canvas_factory"),
