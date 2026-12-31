@@ -166,6 +166,16 @@ void add_moving(Material* m, uint32_t i, const MovingSettings* s) {
     put_change(m, i, MaterialChange::Moving);
     set_moving(m->changes.get(), i, s);
 }
+void add_palette(Material* m, uint32_t i, const PaletteSettings* s) {
+    MaterialChange* const c = put_change(m, i, MaterialChange::MovingWithPalette);
+    set_moving(m->changes.get(), i, &s->moving);
+    auto& p = c->moving;
+    p.duration = s->duration;
+    p.unknown_74[2] = s->unknown_2c;
+    for (uint32_t k = 0; k < 3; ++k) p.channels[k] = s->channels[k];
+    p.unknown_74[0] = (p.unknown_74[0] & ~1u) | (s->flags & 1);
+    p.time = 0;
+}
 void set_waves(uint32_t i, MaterialChanges* all, const WaveDescription* s) {
     WaveSettings& w = all->items[i]->waves;
     w.count = s->count;

@@ -31,6 +31,7 @@ constexpr port::Binding kMaterials[] = {
     registers<&flatten, At::None, At::Ecx, At::Edx>(0x43f210, "zge::flatten"),
     registers<&add_blinking, At::None, At::Eax, At::Ebx>(0x43f2c0, "zge::add_blinking"),
     registers<&add_moving, At::None, At::Eax, At::Ebx>(0x43f350, "zge::add_moving"),
+    registers<&add_palette, At::None, At::Eax, At::Ebx>(0x43f3a0, "zge::add_palette"),
     registers<&add_pictures, At::None, At::Eax>(0x43f490, "zge::add_pictures"),
     registers<&copy_changes, At::None, At::Eax>(0x43f670, "zge::copy_changes"),
     registers<&release_changes, At::None, At::Eax>(0x43f740, "zge::release_changes"),

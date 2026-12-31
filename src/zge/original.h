@@ -181,19 +181,6 @@ inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Draw
 inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
-inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step
-    using port::At;
-    switch (step) {
-    case 10: port::OriginalAt<void(addr, Material*), At::None, At::Edx, At::Eax>{0x4c99d0}(record, m); return true;
-    case 16: port::OriginalAt<void(addr, Material*), At::None, At::Esi>{0x4c96a0}(record, m); return true;
-    case 18: port::OriginalAt<void(Material*, addr), At::None, At::Ebx>{0x4c94c0}(m, record); return true;
-    case 19: port::OriginalAt<void(addr, Material*), At::None, At::Ecx, At::Eax>{0x4ca5b0}(record, m); return true;
-    case 23: port::OriginalAt<void(Material*, addr), At::None, At::Eax>{0x4ca720}(m, record); return true;
-    case 24: port::OriginalAt<void(Material*, addr), At::None, At::Eax>{0x4c9570}(m, record); return true;
-    case 26: port::OriginalAt<void(addr, Material*), At::None, At::Ebx>{0x4ca0a0}(record, m); return true;
-    default: return false;
-    }
-}
 // ---- start and end of the engine ----
 inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile = 0x49c5830, kUpdateGame = 0x49c5834, kSceneFileText = 0x49c57a8, kSecond = 0x49c5840, kFrameRate = 0x49c5844, kFrameTime = 0x49c5848, kFramesOfSecond = 0x49c584c;
 inline constexpr addr kEngineFlags = 0x49c5854, kFramesRun = 0x4bdf17c, kWantedFrameTime = 0x4aaf4b0, kGameEnds = 0x85cd94, kTexturesAllocate = 0x4a9f498, kTexturesReady = 0x4aaf614, kLevelsReady = 0x4aaacd8, kGameUpdate = 0x4d8090;
