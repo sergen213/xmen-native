@@ -2,6 +2,7 @@
 #include "heroes/hero.h"
 #include "menus/displays.h"
 #include "menus/original.h"
+#include "menus/pause.h"
 #include "menus/radar.h"
 #include "menus/start.h"
 #include "world/objectives.h"
@@ -40,6 +41,21 @@ void open_objectives() {
 }
 void show_state(uint32_t state) { original::displays().hero->show_state(state); }
 void set_length_of_health(float factor) { original::displays().hero->set_length_of_health(factor); }
+
+// ---- the pause menu: the game's state 5 and the commands of its scripts
+constexpr port::Binding kPause[] = {
+    function<&pause::begin>(0x4d9f30, "menus::pause::begin"),
+    function<&pause::end>(0x4d9330, "menus::pause::end"),
+    function<&pause::step>(0x4da2a0, "menus::pause::step"),
+    function<&pause::get_hero>(0x4d92e0, "menus::pause::get_hero"),
+    function<&pause::advance>(0x4d9320, "menus::pause::advance"),
+    function<&pause::restart_level>(0x4d9740, "menus::pause::restart_level"),
+    function<&pause::resume>(0x4d9780, "menus::pause::resume"),
+    function<&pause::quit>(0x4d97d0, "menus::pause::quit"),
+    function<&pause::get_option>(0x4d9930, "menus::pause::get_option"),
+    function<&pause::set_option>(0x4d9a80, "menus::pause::set_option"),
+    function<&pause::play_sound>(0x4d9c70, "menus::pause::play_sound"),
+};
 
 constexpr port::Binding kDisplays[] = {
     function<&tell_hero<76>>(0x616d60, "menus::tell_hero_76"),
@@ -248,7 +264,7 @@ constexpr port::Binding kRadar[] = {
 
 std::vector<std::span<const port::Binding>> bindings() {
     std::vector<std::span<const port::Binding>> all = bindings_of_library();
-    all.insert(all.end(), {kDisplays, kStart, kRadar});
+    all.insert(all.end(), {kDisplays, kStart, kRadar, kPause});
     for (const auto table : bindings_of_front_end()) all.push_back(table);
     for (const auto table : bindings_of_input()) all.push_back(table);
     for (const auto table : bindings_of_keys()) all.push_back(table);

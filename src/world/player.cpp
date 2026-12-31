@@ -71,7 +71,7 @@ int PlayerSpawn::turn_axes(PlayerSpawn* s, Matrix* to) {
 }
 namespace {
 struct SpawnSearch { Vec from; uint32_t type; Ptr<zge::Entity> found; float best; };
-constexpr addr kConsiderSpawn = 0x4da6c0;
+constexpr addr kConsiderSpawn = 0x4da6c0;            // consider_player_spawn
 }
 int consider_player_spawn(PlayerSpawn* s, void* search) {
     SpawnSearch& context = *static_cast<SpawnSearch*>(search);

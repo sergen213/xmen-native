@@ -14,6 +14,11 @@ void set_tables(Target* t) {
     t->watcher = old::kTargetWatcherTable;
 }
 }
+Target* Target::create(const char* name, const void* source) {
+    constexpr uint32_t kRoom = 0x4b0;                      // 8 bytes more than the class needs
+    auto* const t = static_cast<Target*>(zge::operator_new(kRoom));
+    return t ? construct(t, name, source) : nullptr;
+}
 Target* Target::construct(Target* t, const char* name, const void* source) {
     construct_anim_object(t, name, source);
     t->watcher = old::kNoTargetWatcherTable;

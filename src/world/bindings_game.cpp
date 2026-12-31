@@ -217,6 +217,7 @@ constexpr port::Binding kSession[] = {
     method<&Player::update>(0x4da5e0, "world::Player::update"),
     method<&Player::destroy>(0x4da600, "world::Player::destroy"),
     method<&PlayerSpawn::message>(0x4da670, "world::PlayerSpawn::message"),
+    function<&consider_player_spawn>(0x4da6c0, "world::consider_player_spawn"),
     method<&PlayerSpawn::type>(0x4da760, "world::PlayerSpawn::type"),
     function<&PlayerSpawn::create>(0x4da770, "world::PlayerSpawn::create"),
     method<&destroy_plain_entity>(0x4da970, "world::destroy_plain_entity"),

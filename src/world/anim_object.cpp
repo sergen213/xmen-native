@@ -140,6 +140,10 @@ uint32_t step_mark(const AnimationMark* mark, const Vec* where, uint32_t velocit
 }
 
 // ---- xmenAnimObj
+AnimObject* create_anim_object(const char* name, const void* source) {
+    auto* const o = static_cast<AnimObject*>(zge::operator_new(sizeof(AnimObject)));
+    return o ? construct_anim_object(o, name, source) : nullptr;
+}
 AnimObject* construct_anim_object(AnimObject* o, const char* name, const void* source) {
     old::construct_entity(o, name, source);
     return begin(o);
