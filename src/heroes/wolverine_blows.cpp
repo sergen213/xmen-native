@@ -254,8 +254,12 @@ void WolverineCommands::place_impaled(Entity* victim) {
     place->x = float(x87(float(x87(kDistance) * ahead.x)) + here.x);
     place->y = float(x87(float(x87(kDistance) * ahead.y)) + here.y);
     place->z = float(x87(float(x87(kDistance) * ahead.z)) + here.z);
-    if (fighter) fighter->teleport(place.get());
-    else port::virtual_call<void>(victim, 2, place.get());
+    if (fighter) {
+        fighter->teleport(place.get());
+        port::virtual_call<void>(fighter, 2, place.get());
+    } else {
+        port::virtual_call<void>(victim, 2, place.get());
+    }
     const StackMatrix axes;
     hero->read_orientation(axes.get());
     port::virtual_call<void>(victim, 3, axes.get());
