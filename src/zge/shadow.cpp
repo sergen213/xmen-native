@@ -322,34 +322,39 @@ int clip_to_volume(Vector* a, Vector* b, const ViewVolume* v) {
 
 // ---- the shadow of an object without a shadow of its own shape ----------------------------------------------------------------------------------
 namespace {
-// An upright cone without its tip, 16 sides, along z and around the origin, wide at the near end.
+// An upright cone without its tip, 16 sides, along z and around the origin, wide at the near end. Its points are those of D3DXCreateCylinder bit by
+// bit: an end of a shadow can lie in the ground, and then the last digit decides about a strip of the picture.
 struct Cone { addr vertices, indices; };
-constexpr uint32_t kConeForm = 0x8c00, kSides = 16, kConeVertices = 2 * (kSides + 1), kConeTriangles = 4 * kSides;
+Cone* g_cone;                                            // in guest memory, which a comparison puts back
+constexpr uint32_t kConeForm = 0x8c00, kSides = 16, kRings = 3, kConeVertices = 2 + kRings * kSides, kConeTriangles = 4 * kSides;
+struct ConeVertex { float x, y, z, normal[3]; uint32_t colour; float u, v; }; // kConeForm; only the place matters
 Cone make_cone(float length) {
-    struct Vertex { float x, y, z, normal[3]; uint32_t colour; float u, v; }; // kConeForm; only the place matters
     struct Triangle { uint16_t corner[3]; };
-    constexpr float kNear = 1.5f, kFar = 0.3f;
-    constexpr uint32_t kIndex16 = 101, kManaged = 1, kRing = kSides + 1; // an end: its middle, then the ring
-    Vertex vertices[kConeVertices]{};
-    Triangle triangles[kConeTriangles];
-    Triangle* next_triangle = triangles;
-    for (const uint32_t first : {0u, kRing}) {
-        const float z = first ? length / 2 : -length / 2, radius = first ? kFar : kNear;
-        vertices[first].z = z;
-        for (uint32_t i = 0; i < kSides; ++i) {
-            const float angle = float(i) * (2 * 3.14159265f / kSides);
-            Vertex& v = vertices[first + 1 + i];
-            v.x = std::sin(angle) * radius;
-            v.y = std::cos(angle) * radius;
-            v.z = z;
+    constexpr float kNear = 1.5f, kFar = 0.3f, kPi = 3.14159265f;
+    constexpr uint32_t kIndex16 = 101, kManaged = 1;
+    static volatile const float kSideNear = kNear;       // the side ends a little inside of its lid: 1.5 + (0.3 - 1.5) in floats
+    const float radius[kRings] = {kNear, kSideNear + (kFar - kSideNear), kFar}; // of the near end, of the side at the far end, of the far lid
+    const float half = length / 2;
+    ConeVertex vertices[kConeVertices]{};
+    vertices[0].z = -half;                               // the middles of the lids, then the rings
+    vertices[1].z = half;
+    const auto point = [](uint32_t ring, uint32_t side) { return uint16_t(2 + ring * kSides + side % kSides); };
+    for (uint32_t i = 0; i < kSides; ++i) {
+        const float angle = float(i) * (2 * kPi / kSides), sine = float(std::sin(double(angle))), cosine = float(std::cos(double(angle)));
+        for (uint32_t ring = 0; ring < kRings; ++ring) {
+            ConeVertex& v = vertices[point(ring, i)];
+            v.x = sine * radius[ring];
+            v.y = cosine * radius[ring];
+            v.z = ring ? half : -half;
         }
     }
+    Triangle triangles[kConeTriangles];
     for (uint32_t i = 0; i < kSides; ++i) {
-        const auto here = uint16_t(1 + i), next = uint16_t(1 + (i + 1) % kSides), far_here = uint16_t(here + kRing), far_next = uint16_t(next + kRing);
-        *next_triangle++ = {{0, here, next}};
-        *next_triangle++ = {{far_here, uint16_t(kRing), far_next}};
-        *next_triangle++ = {{here, far_here, next}};
-        *next_triangle++ = {{next, far_here, far_next}};
+        Triangle* const t = triangles + 4 * i;
+        t[0] = {{0, point(0, i), point(0, i + 1)}};
+        t[1] = {{point(2, i), 1, point(2, i + 1)}};
+        t[2] = {{point(0, i), point(1, i), point(0, i + 1)}};
+        t[3] = {{point(0, i + 1), point(1, i), point(1, i + 1)}};
     }
     const port::Temporary<Cone> made;
     *made = {};
@@ -363,12 +368,13 @@ Cone make_cone(float length) {
 }
 } // namespace
 
+void prepare_flat_shadow() { if (!g_cone) g_cone = guest::ptr<Cone>(guest::alloc(sizeof(Cone))); }
 void draw_flat_shadow(GraphicObject* o) {
     using namespace device;
     static const float kHalf = 0.5f, kAbove = 10;
     constexpr uint32_t kAllColours = 15, kAddition = 1, kNoCull = 1, kSelectFirst = 2, kDisable = 1, kDiffuse = 0, kAll = 0xff;
     const float z = (o->box.low.z - o->box.high.z) * kHalf, x = (o->box.low.x - o->box.high.x) * kHalf, y = (o->box.low.y - o->box.high.y) * kHalf;
-    static Cone cone;                                    // as long as the first object asks for; it stays
+    Cone& cone = *g_cone;                                // as long as the first object asks for; it stays
     if (!cone.indices) cone = make_cone(float(square_root(x87(z * z + x * x)) * kAbove * 2));
     if (!cone.indices) return;
 
@@ -414,7 +420,7 @@ void draw_flat_shadow(GraphicObject* o) {
     shader_state()->set_world(&*place);
     ref<Ptr<MaterialKind>>(ref<addr>(original::kStandardKinds))->draw(nullptr, 0, kConeForm);
 
-    use_vertices(cone.vertices, stride_of(kConeForm));
+    use_vertices(cone.vertices, sizeof(ConeVertex));
     use_indices(cone.indices);
     for (const bool inside : {true, false}) {
         set_state(CullMode, inside ? CounterClockwise : Clockwise);

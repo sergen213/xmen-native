@@ -1,6 +1,7 @@
 #pragma once
 // Shaders are written as text, out of pieces, when a material needs one for the first time, and stay until the end.
 #include "zge/shader_state.h"
+#include <string_view>
 
 namespace xmn::zge {
 struct ShaderPiece : HashEntry {                         // key: of the name
@@ -21,6 +22,18 @@ struct StoredShader {
     uint8_t first_constant;                              // 0xff: none yet
 };
 static_assert(offsetof(StoredShader, key) == 0x18 && sizeof(StoredShader) == 0x24);
+
+// What the assembler gives. The original's functions take it for an ID3DXBuffer, whose methods stay the program's: they read these fields, and Release
+// deletes nothing while a user is left.
+struct ShaderCode {
+    static constexpr addr kTable = 0x7e41e4;
+    addr table;
+    uint32_t users, bytes;
+    addr code;                                           // the words
+    uint32_t words[0x1000];
+};
+void prepare_assembler();                                // before the game starts
+ShaderCode* assemble(std::string_view text);             // 0: the text has a mistake. Good until seven more are made
 
 void start_shaders();
 void end_shaders(ShaderState*);

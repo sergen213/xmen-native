@@ -57,7 +57,11 @@ void order_begin() {
     const char* const path = std::getenv("XMN_ORDER");
     const char* const list = std::getenv("XMN_ORDER_FUNCTIONS");
     if (!path || !list) return;
-    if (const char* const full = std::getenv("XMN_ORDER_FULL")) std::sscanf(full, "%u:%u", &g_first, &g_last);
+    if (const char* const full = std::getenv("XMN_ORDER_FULL")) {
+        char* end = nullptr;
+        g_first = uint32_t(std::strtoul(full, &end, 10));
+        g_last = *end == ':' ? uint32_t(std::strtoul(end + 1, nullptr, 10)) : g_first;
+    }
     std::vector<addr> found;
     std::ifstream file(list);
     for (std::string line; std::getline(file, line);)
