@@ -10,6 +10,7 @@ struct TargetChoice;
 struct TargetPictures;
 struct AttackList;
 struct BlowQuery;
+void play_climbing(uint8_t* playing, uint8_t* sounds, uint32_t on, const Vector* where, const Vector* velocity, uint32_t material);
 struct NightcrawlerCommands : Commands {
     uint8_t unknown_748[4];
     Ptr<Nightcrawler> hero;                        // 74c
@@ -21,7 +22,7 @@ struct NightcrawlerCommands : Commands {
     float relocations;                             // 7b4: one after the other; from a table of levels, thus a float
     uint32_t near_target;                          // 7b8: as an object of the first unknown type
     uint32_t climbing_flags;                       // 7bc
-    enum Group : uint8_t { Moving = 0, Climbing = 1, Teleporting = 5, Attacking = 7 };
+    enum Group : uint8_t { Moving = 0, Climbing = 1, Teleporting = 5, Attacking = 7, KnockedDown = 8 };
     enum MovingAction : uint8_t { Vaults = 0xc, IsHit = 0xe, UsesObject = 0x12 };
     enum ClimbingAction : uint8_t {
         JumpsOffWall = 2, RunsOnWall = 4, SitsInCorner = 7, Hangs = 8, StopsAlongEdge = 9, MovesAlongEdge = 0xa, Swings = 0xb, GrabsEdge = 0xc, GrabsCorner = 0xd,
@@ -58,6 +59,7 @@ struct NightcrawlerCommands : Commands {
     uint32_t teleport(Vector* direction, uint32_t kind, uint32_t unused);
     uint32_t teleport_beyond(Vector* direction, uint32_t kind, float distance);
     uint32_t fly_to_place(float seconds);
+    uint32_t knocked_down_step(float seconds);     // command 8
     uint32_t move(float seconds), climb_step(float seconds), attack_step(float seconds), attack(float seconds);
     uint32_t begins_ground_blow(), begins_air_blow(), begins_teleport_blow_on_ground(), begins_teleport_blow_in_air(), begins_climbing();
     void begin_teleport(), end_teleport();

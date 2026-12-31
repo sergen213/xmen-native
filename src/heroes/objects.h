@@ -13,7 +13,7 @@ namespace xmn::heroes {
 using port::Ptr;
 consteval uint32_t operator""_id(const char* text, size_t) { return zge::name_hash(0, text); }
 
-enum class Kind : uint8_t { Group, Fighter, Spawn, Character, Wolverine, Trigger, Sabretooth, Button, SpawnManager, Animated, Destructible, Target }; // of an entity
+enum class Kind : uint8_t { Group, Fighter, Spawn, Character, Wolverine, Trigger, Sabretooth, Button, SpawnManager, Animated, Destructible, Target, TriggerHurt }; // of an entity
 
 using zge::Vector;
 using zge::Matrix;

@@ -58,6 +58,7 @@ struct ScriptTrigger : TreeNode { uint32_t unknown_14, users, unknown_1c; };
 
 struct RunningAction { addr table; Link link; };        // begun by an action, goes on over several frames
 struct Tracker : TreeNode {};                           // key: address of an instance
+struct Effect;
 struct Director {                                       // a running script
     enum Slot : uint32_t { SlotDestroy = 0, Update = 1, Start = 3, FindObject = 5, Spawn = 6, SpawnEffect = 7, CallScript = 8, ChildCount = 9, Child = 10, Release = 12, Goes = 13, Rewind = 15, Place = 17 };
     addr table;
@@ -96,6 +97,7 @@ struct Director {                                       // a running script
     void drop_objects();
     void replace(uint32_t name, SceneObject*);
     bool find(uint32_t name, Ptr<SceneObject>* object, Ptr<ScriptObject>* definition) const;
+    Effect* find_effect(uint32_t name);                 // among the effects that stand with its objects; 0: none
 };
 static_assert(sizeof(Director) == 0x88 && offsetof(Director, last_time) == 0x58 && offsetof(Director, tracker) == 0x80);
 

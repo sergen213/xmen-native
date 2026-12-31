@@ -2,6 +2,7 @@
 // Running scenes ("directors") of the game: which objects their tracks move, scenes within scenes, and events on their time line.
 #include "heroes/hero_parts.h"
 
+namespace xmn::zge { struct Effect; }
 namespace xmn::heroes {
 // A list of the engine that keeps its own place while it is gone through, so that elements can be removed on the way.
 struct CursorArray {
@@ -40,6 +41,7 @@ struct SceneInstance {
     SceneInstance* play_within(const void* definition_, uint32_t as_child);
     SceneInstance* play_within_with_reference(const void* definition_, uint32_t as_child);
     void add_watcher(port::addr listener);
+    zge::Effect* find_effect_of_reference(uint32_t name) const;
     void tell_watchers();
     void adopt(SceneInstance* child);
 

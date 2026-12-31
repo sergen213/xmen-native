@@ -142,6 +142,11 @@ SceneInstance* SceneInstance::play_within_with_reference(const void* definition_
     if (as_child) adopt(s);
     return s;
 }
+// The effect of that name in the director that it refers to.
+zge::Effect* SceneInstance::find_effect_of_reference(uint32_t name) const {
+    auto* const referred = guest::ptr<zge::Director>(extra);
+    return referred ? referred->find_effect(name) : nullptr;
+}
 void SceneInstance::add_watcher(addr listener) {
     if (listener && !contains(watchers.get(), listener)) add_to_array(guest::to_guest(watchers.get()), guest::ptr<void>(listener));
 }

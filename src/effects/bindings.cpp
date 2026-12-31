@@ -1,3 +1,4 @@
+#include "heroes/trail_element.h"
 #include "effects/containers.h"
 #include "effects/definitions.h"
 #include "effects/bindings.h"
@@ -105,6 +106,8 @@ constexpr port::Binding kDefinitions[] = {
     method<&release_definition<original::kDirectorTable>>(0x5ed290, "effects::DirectorDefinition::release"),
     method<&BeamDefinition::release>(0x5ecef0, "effects::BeamDefinition::release"),
     method<&ScorchMarkDefinition::release>(0x5ed5c0, "effects::ScorchMarkDefinition::release"),
+    method<&TrailDefinition::release>(0x5ed060, "effects::TrailDefinition::release"),
+    method<&make_element<heroes::TrailElement, 0x8d5fb4>>(0x5ed010, "effects::TrailDefinition::make_element"),
     method<&GroupDefinition::release>(0x5eda70, "effects::GroupDefinition::release"),
     method<&GroupDefinition::destruct>(0x5eda90, "effects::GroupDefinition::destruct"),
     method<&SoundDefinition::release>(0x5edde0, "effects::SoundDefinition::release"),

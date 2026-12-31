@@ -187,6 +187,15 @@ struct ScorchMarkDefinition : Definition {                 // pictures on walls
     static ScorchMarkDefinition* construct(ScorchMarkDefinition*, uint32_t name);
     static ScorchMarkDefinition* release(ScorchMarkDefinition*, uint32_t how);
 };
+struct TrailDefinition : Definition {                       // a ribbon behind what moves
+    float max_length, min_length, shrink;                  // 34; shrink: per second, while it does not move
+    addr texture;                                          // 40: material
+    float start_width, end_width, repeats, picture_right, picture_bottom; // 44
+    float color[4];                                        // 58
+    uint32_t points, turns, passes;                        // 68: of the ribbon that is drawn
+    float spacing;                                         // 74: one point is kept for each 60th of this
+    static TrailDefinition* release(TrailDefinition*, uint32_t how);
+};
 static_assert(sizeof(TransformDefinition) == 0x68 && sizeof(ActionDefinition) == 0x54 && sizeof(DirectorDefinition) == 0x38 && sizeof(LightDefinition) == 0x64);
 static_assert(sizeof(ModelDefinition) == 0x48 && sizeof(LightningDefinition) == 0xb4 && offsetof(LightningDefinition, near_limit) == 0xa4 && sizeof(EmitterDefinition) == 0x90);
 static_assert(offsetof(EmitterDefinition, burst) == 0x80 && sizeof(GroupDefinition) == 0x3c && sizeof(BeamDefinition) == 0x94 && offsetof(BeamDefinition, repeats) == 0x58);

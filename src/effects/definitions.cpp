@@ -172,6 +172,14 @@ ScorchMarkDefinition* ScorchMarkDefinition::release(ScorchMarkDefinition* d, uin
     return d;
 }
 
+TrailDefinition* TrailDefinition::release(TrailDefinition* d, uint32_t how) {
+    d->table = old::kTrailTable;
+    if (d->texture) old::release_material(d->texture);
+    xmn::effects::Definition::destruct(d);
+    if (how & 1) xmn::effects::release_definition_memory(d);
+    return d;
+}
+
 // ---- sounds ------------------------------------------------------------------------------------------------------------------------
 SoundDefinition* SoundDefinition::construct(SoundDefinition* d, uint32_t name) {
     xmn::effects::Definition::construct(d, name);

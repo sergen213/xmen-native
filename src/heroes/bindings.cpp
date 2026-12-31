@@ -1,4 +1,6 @@
+#include <cstring>
 #include "world/mission.h"
+#include "heroes/trail_element.h"
 #include "heroes/bindings.h"
 #include "heroes/critical_strikes.h"
 #include "heroes/effects.h"
@@ -94,6 +96,13 @@ void contact_of_nightcrawler(void* part, const ContactPoint* c) {
     if (m.state != kTeleports && !(m.teleport_flags & 1)) contact_of(part, c);
 }
 void push_of(void* part, void*, const PushInput* input, PushOutput* output) { push(whole(part, kCapsulePart), input, output); }
+// While Nightcrawler teleports or touches nothing, nothing pushes him either.
+void push_of_nightcrawler(void* part, void* unused, const PushInput* input, PushOutput* output) {
+    constexpr uint32_t kTeleports = 0x17;
+    const Mover& m = *whole(part, kCapsulePart)->mover;
+    if (m.state != kTeleports && !(m.teleport_flags & 1)) push_of(part, unused, input, output);
+    else std::memset(output, 0, 16);
+}
 void feel_walls_of(Iceman* i, uint32_t) { i->feel_walls(); }
 uint32_t take_damage_of_iceman(Health* h, Damage* damage, float* taken) { return guest::ptr<Iceman>(guest::to_guest(h) - offsetof(Hero, health))->take_damage(damage, taken); }
 uint32_t take_damage_of_wolverine(Health* h, Damage* damage, float* taken) { return guest::ptr<Wolverine>(guest::to_guest(h) - offsetof(Hero, health))->take_damage(damage, taken); }
@@ -347,6 +356,54 @@ constexpr port::Binding kLevels[] = {
     function<&update<0x8cf4f8>>(0x5771e0, "heroes::MMoldNCA::update"),
     function<&reset<0x8cf4f8>>(0x577200, "heroes::MMoldNCA::reset"),
     function<&call_by_name<0x8cf4f8>>(0x577240, "heroes::MMoldNCA::call_by_name"),
+    method<&event<MMoldIMA>>(0x576070, "heroes::MMoldIMA::event"),
+    method<&start<0x576610, 0x576630>>(0x5765e0, "heroes::MMoldIMA::start"),
+    method<&provide<0x576670>>(0x576650, "heroes::MMoldIMA::provide"),
+    function<&begin<0x8cf49c>>(0x576020, "heroes::MMoldIMA::begin"),
+    function<&end<0x8cf49c>>(0x576030, "heroes::MMoldIMA::end"),
+    function<&update<0x8cf49c>>(0x576610, "heroes::MMoldIMA::update"),
+    function<&reset<0x8cf49c>>(0x576630, "heroes::MMoldIMA::reset"),
+    function<&call_by_name<0x8cf49c>>(0x576670, "heroes::MMoldIMA::call_by_name"),
+    method<zge::plain<&MMoldNCA::enter_second_node>>(0x576760, "heroes::MMoldNCA::enter_second_node"),
+    method<&event<MMoldNCB>>(0x579920, "heroes::MMoldNCB::event"),
+    method<&start<0x5789e0, 0x578a00>>(0x5789b0, "heroes::MMoldNCB::start"),
+    method<&provide<0x578a40>>(0x578a20, "heroes::MMoldNCB::provide"),
+    function<&begin<0x8cf588>>(0x5785e0, "heroes::MMoldNCB::begin"),
+    function<&end<0x8cf588>>(0x5785f0, "heroes::MMoldNCB::end"),
+    function<&update<0x8cf588>>(0x5789e0, "heroes::MMoldNCB::update"),
+    function<&reset<0x8cf588>>(0x578a00, "heroes::MMoldNCB::reset"),
+    function<&call_by_name<0x8cf588>>(0x578a40, "heroes::MMoldNCB::call_by_name"),
+    method<zge::plain<&MMoldNCB::create_banks>>(0x579700, "heroes::MMoldNCB::create_banks"),
+    method<zge::plain<&MMoldNCB::create_guardians>>(0x579780, "heroes::MMoldNCB::create_guardians"),
+    method<zge::plain<&MMoldNCB::remove_banks>>(0x578390, "heroes::MMoldNCB::remove_banks"),
+    method<zge::plain<&MMoldNCB::remove_guardians>>(0x5783d0, "heroes::MMoldNCB::remove_guardians"),
+    method<zge::plain<&MMoldNCB::hide_guardians>>(0x578630, "heroes::MMoldNCB::hide_guardians"),
+    method<zge::plain<&MMoldNCB::wake_guardians>>(0x578680, "heroes::MMoldNCB::wake_guardians"),
+    method<zge::plain<&MMoldNCB::reset_banks>>(0x578e40, "heroes::MMoldNCB::reset_banks"),
+    method<zge::plain<&MMoldNCB::guardian_destroyed>>(0x578a60, "heroes::MMoldNCB::guardian_destroyed"),
+    method<zge::plain<&MMoldNCB::bank_destroyed>>(0x578b90, "heroes::MMoldNCB::bank_destroyed"),
+    method<zge::plain<&GuardianCrystal::construct>>(0x579390, "heroes::GuardianCrystal::construct"),
+    method<zge::plain<&GuardianCrystal::destruct>>(0x579620, "heroes::GuardianCrystal::destruct"),
+    method<zge::plain<&GuardianCrystal::destroy>>(0x579900, "heroes::GuardianCrystal::destroy"),
+    method<zge::plain<&GuardianCrystal::set_state>>(0x578430, "heroes::GuardianCrystal::set_state"),
+    method<zge::plain<&GuardianCrystal::damaged>>(0x578f10, "heroes::GuardianCrystal::damaged"),
+    method<&GuardianCrystal::mark_position>(0x578970, "heroes::GuardianCrystal::mark_position"),
+    method<&GuardianCrystal::mark_shown>(0x579600, "heroes::GuardianCrystal::mark_shown"),
+    method<zge::plain<&MemoryBank::construct>>(0x578fb0, "heroes::MemoryBank::construct"),
+    method<zge::plain<&MemoryBank::destruct>>(0x5792b0, "heroes::MemoryBank::destruct"),
+    method<zge::plain<&MemoryBank::destroy>>(0x5798e0, "heroes::MemoryBank::destroy"),
+    method<zge::plain<&MemoryBank::set_state>>(0x5787c0, "heroes::MemoryBank::set_state"),
+    method<zge::plain<&MemoryBank::damaged>>(0x578ef0, "heroes::MemoryBank::damaged"),
+    method<&MemoryBank::mark_position>(0x578780, "heroes::MemoryBank::mark_position"),
+    method<&MemoryBank::mark_shown>(0x579280, "heroes::MemoryBank::mark_shown"),
+    method<&event<MMoldWOB>>(0x57a1c0, "heroes::MMoldWOB::event"),
+    method<&start<0x57acf0, 0x57ad10>>(0x57acc0, "heroes::MMoldWOB::start"),
+    method<&provide<0x57ad50>>(0x57ad30, "heroes::MMoldWOB::provide"),
+    function<&begin<0x8cf660>>(0x57a170, "heroes::MMoldWOB::begin"),
+    function<&end<0x8cf660>>(0x57a180, "heroes::MMoldWOB::end"),
+    function<&update<0x8cf660>>(0x57acf0, "heroes::MMoldWOB::update"),
+    function<&reset<0x8cf660>>(0x57ad10, "heroes::MMoldWOB::reset"),
+    function<&call_by_name<0x8cf660>>(0x57ad50, "heroes::MMoldWOB::call_by_name"),
     method<&event<NuclearA>>(0x57b8b0, "heroes::NuclearA::event"),
     method<&start<0x57b510, 0x57b530>>(0x57b4e0, "heroes::NuclearA::start"),
     method<&provide<0x57b570>>(0x57b550, "heroes::NuclearA::provide"),
@@ -664,6 +721,8 @@ constexpr port::Binding kHeroBody[] = {
     method<&contact_of>(0x5cebd0, "heroes::contact_of"),
     method<&contact_of_nightcrawler>(0x5d67b0, "heroes::contact_of_nightcrawler"),
     method<&push_of>(0x5cd850, "heroes::push_of"),
+    method<&push_of_nightcrawler>(0x5d6760, "heroes::push_of_nightcrawler"),
+    method<&play_climbing>(0x5d7100, "heroes::play_climbing"),
 };
 
 constexpr port::Binding kIceman[] = {
@@ -905,6 +964,7 @@ constexpr port::Binding kScenes[] = {
     method<zge::plain<&SceneInstance::destroy_base>>(0x5e5510, "heroes::SceneInstance::destroy_base"),
     method<zge::plain<&SceneInstance::construct_free>>(0x5e5a00, "heroes::SceneInstance::construct_free"),
     method<zge::plain<&SceneInstance::construct_with_reference>>(0x5e5a80, "heroes::SceneInstance::construct_with_reference"),
+    method<zge::plain<&SceneInstance::find_effect_of_reference>>(0x5e5a60, "heroes::SceneInstance::find_effect_of_reference"),
     method<zge::plain<&SceneInstance::release_base>>(0x5e5910, "heroes::SceneInstance::release_base"),
     method<zge::plain<&SceneInstance::release_free>>(0x5e59a0, "heroes::SceneInstance::release_free"),
     method<zge::plain<&SceneInstance::release_with_reference>>(0x5e5b80, "heroes::SceneInstance::release_with_reference"),
@@ -1102,6 +1162,7 @@ constexpr port::Binding kNightcrawlerCommands[] = {
     method<zge::plain<&NightcrawlerCommands::climb_step>>(0x590b70, "heroes::NightcrawlerCommands::climb_step"),
     method<zge::plain<&NightcrawlerCommands::attack_step>>(0x58e690, "heroes::NightcrawlerCommands::attack_step"),
     method<zge::plain<&NightcrawlerCommands::fly_to_place>>(0x58de40, "heroes::NightcrawlerCommands::fly_to_place"),
+    method<zge::plain<&NightcrawlerCommands::knocked_down_step>>(0x58a180, "heroes::NightcrawlerCommands::knocked_down_step"),
     method<zge::plain<&NightcrawlerCommands::begins_ground_blow>>(0x58e1d0, "heroes::NightcrawlerCommands::begins_ground_blow"),
     method<zge::plain<&NightcrawlerCommands::begins_air_blow>>(0x58e2c0, "heroes::NightcrawlerCommands::begins_air_blow"),
     method<zge::plain<&NightcrawlerCommands::begins_teleport_blow_on_ground>>(0x58e3b0, "heroes::NightcrawlerCommands::begins_teleport_blow_on_ground"),
@@ -1687,6 +1748,13 @@ constexpr port::Binding kEffectElements[] = {
     function<&take_from<0x8d5f1c>>(0x5be2a0, "heroes::take_mark_element"),
     function<&take_from<0x8d5f40>>(0x5be3f0, "heroes::take_sound_element"),
     function<&take_from<0x8d5f6c>>(0x5be780, "heroes::take_target_element"),
+    function<&take_from<0x8d5fb4>>(0x5bef80, "heroes::take_trail_element"),
+    method<zge::plain<&TrailRing::next>>(0x5be870, "heroes::TrailRing::next"),
+    method<zge::plain<&TrailElement::create>>(0x5be8a0, "heroes::TrailElement::create"),
+    method<zge::plain<&TrailElement::update>>(0x5beae0, "heroes::TrailElement::update"),
+    method<zge::plain<&TrailElement::draw>>(0x5bef40, "heroes::TrailElement::draw"),
+    method<zge::plain<&TrailElement::end_trail>>(0x5befb0, "heroes::TrailElement::end_trail"),
+    method<zge::plain<&TrailElement::release>>(0x5bf000, "heroes::TrailElement::release"),
     function<&take_from<0x8d5fd8>>(0x5bfd70, "heroes::take_transform_element"),
     function<&take_from<0x8d5ffc>>(0x5bfed0, "heroes::take_adsr_function"),
     function<&take_from<0x8d6020>>(0x5c0030, "heroes::take_curve_function"),

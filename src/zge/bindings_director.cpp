@@ -117,6 +117,8 @@ constexpr port::Binding kDirectors[] = {
     method<plain<&Director::replace>>(0x43d560, "zge::Director.replace"),
     registers_std<plain<&Director::run_until>, At::None, At::Edi>(0x43d660, "zge::Director.run_until"),
     method<&update_director>(0x43d740, "zge::Director.update"),
+    method<plain<&Director::find_effect>>(0x43b010, "zge::Director.find_effect_of_table"),
+    function<plain<&Director::find_effect>>(0x43d7e0, "zge::Director.find_effect"),
     registers<plain<&Director::restart>, At::None, At::Eax>(0x43da00, "zge::Director.restart"),
     method<plain<&Director::start>>(0x43dac0, "zge::Director.start"),
     function<&drop_directors_of>(0x43dbf0, "zge::drop_directors_of"),
