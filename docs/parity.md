@@ -78,6 +78,7 @@ The values are what the original usually finds, sampled in 24 missions and 24 re
 | Word | We set | What the original mostly finds |
 |---|---|---|
 | `sounds::Bus::level` | `FLT_MIN` | a stale pointer, about 1e-36, in 4,800 of 4,800 |
+| low two bits of the form of a material's rows (chunk `MTLT`, `zge::read_material_rows`) | 0 | not sampled; no mission reads such a chunk |
 | `menus::MessageDisplay::input_pause` | 115 | 115 in 71 of 72 |
 | `world::AIDefinition::looks_around` | 1 | not 0 in 85 % of later uses, 50 % of first uses |
 | `world::IdleAction::limited`, `time` | 1, 0 | not 0 in 99 %, the time run out: the action ends at once |
