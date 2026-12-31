@@ -6,9 +6,7 @@
 #include "zge/library_math.h"
 #include "zge/picture_textures.h"
 #include "zge/shadow.h"
-#include "shader/assemble.h"
-#include <algorithm>
-#include <atomic>
+#include "zge/shader_store.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -44,37 +42,13 @@ int read_dds_picture(ChunkReader*, void*) {
 }
 int32_t prepare_font(BitmapFont* f, addr device, const uint8_t* picture, uint32_t bytes, const BitmapFont::Letters* l) { return f->prepare(device, picture, bytes, l); }
 
-// ---- shaders. D3DXAssembleShader, for the original's own functions; ours call shader::assemble() (shader_store.cpp). The library answers with an
-// ID3DXBuffer, whose methods stay the program's: they read these fields, and Release deletes nothing while a user is left. Every caller is done with
-// the code before it asks again.
-struct CodeBuffer {
-    static constexpr addr kTable = 0x7e41e4;
-    addr table;
-    uint32_t users, bytes;
-    addr code;
-    uint32_t words[0x1000];
-};
-constexpr uint32_t kCodeBuffers = 8;
-struct CodeBuffers {
-    std::atomic<uint32_t> turn;                          // in guest memory as well: a repeated comparison must get the same buffer
-    uint32_t padding[3];
-    CodeBuffer buffer[kCodeBuffers];
-};
-CodeBuffers* g_code;                                     // taken at the start: inside a comparison the heap must not move
+// ---- shaders. D3DXAssembleShader, for the original's own functions
 int32_t assemble_shader(const char* text, uint32_t length, addr, addr, uint32_t, addr* code, addr* mistakes) {
     constexpr int32_t kInvalidData = int32_t(0x88760b59);
     if (mistakes) *mistakes = 0;
-    if (code) *code = 0;
-    std::vector<uint32_t> words;
-    if (!shader::assemble({text, strnlen(text, length)}, words) || words.size() > std::size(g_code->buffer[0].words)) return kInvalidData;
-    CodeBuffer& b = g_code->buffer[g_code->turn++ % kCodeBuffers];
-    b.table = CodeBuffer::kTable;
-    b.users = 2;                                         // the caller and we
-    b.bytes = uint32_t(words.size() * 4);
-    b.code = guest::to_guest(b.words);
-    std::ranges::copy(words, b.words);
-    if (code) *code = guest::to_guest(&b);
-    return 0;
+    ShaderCode* const made = assemble({text, strnlen(text, length)});
+    if (code) *code = guest::to_guest(made);
+    return made ? 0 : kInvalidData;
 }
 
 // The game enters the arithmetic through jumps into a table at 0x842f10 that the library fills for the processor. The jumps (0x669..., 0x66a...,
@@ -114,7 +88,7 @@ constexpr port::Binding kLibrary[] = {
 };
 }
 std::vector<std::span<const port::Binding>> d3dx_bindings() {
-    if (!g_code) g_code = guest::ptr<CodeBuffers>(guest::alloc(sizeof(CodeBuffers)));
+    prepare_assembler();
     prepare_flat_shadow();
     return {kLibrary};
 }
