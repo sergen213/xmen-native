@@ -1,0 +1,14 @@
+# Danger Room C, Nightcrawler: closes the opening hints, then runs about
+wait_state message
+wait_steps 30
+pad a
+wait_steps 40
+pad a
+wait_steps 40
+pad a
+wait_state play
+state
+auto play until state message steps 2000
+state
+wait_steps 500
+state

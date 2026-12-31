@@ -27,6 +27,7 @@
 #include "zge/text.h"
 #include "core/c_library.h"
 #include <cstdio>
+#include <strings.h>
 
 namespace xmn::world {
 using zge::name_hash;
@@ -121,6 +122,28 @@ const char* LevelNames::directory(LevelNames* n, uint32_t level) {
     char* const to = fresh_text(n);
     const Name name = is_own(level) ? name_of_own(n, level) : name_of_other(n, level);
     return put(to, "%s%s\\%s", base(), name.group, name.level);
+}
+namespace {
+// The number of a stage in a list of names, where behind the name of a mission come those of its stages, each with a dot in front.
+int32_t stage_in(const Ptr<char>* names, uint32_t count, const char* mission, const char* stage) {
+    int32_t number = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (*names[i].get() == '.') {
+            ++number;
+            continue;
+        }
+        if (strcasecmp(names[i].get(), mission) != 0) continue;
+        for (uint32_t k = i + 1; k < count; ++k, ++number)
+            if (strcasecmp(names[k].get() + 1, stage) == 0) return number;
+    }
+    return -1;
+}
+} // namespace
+int32_t LevelNames::number_of(LevelNames* l, const char* mission, const char* stage) {
+    const int32_t own = stage_in(guest::ptr<Ptr<char>>(original::kOwnLevelNames), kNames, mission, stage);
+    if (own >= 0) return own;
+    const int32_t other = stage_in(l->lines.get(), l->other_count, mission, stage);
+    return other >= 0 ? other + int32_t(kOwn) : -1;
 }
 const char* LevelNames::short_name(LevelNames* n, uint32_t level) {
     char* const to = fresh_text(n);

@@ -24,6 +24,7 @@ struct LevelNames {                                        // the only one lies 
     static const char* folder(LevelNames*, uint32_t level); // of the objectives
     static const char* directory(LevelNames*, uint32_t level);
     static const char* short_name(LevelNames*, uint32_t level);
+    static int32_t number_of(LevelNames*, const char* mission, const char* stage); // -1: there is none
     static uint32_t loading_time(LevelNames*, uint32_t level); // milliseconds, about
     static int32_t program(LevelNames*, int32_t level);    // kNoProgram
 };

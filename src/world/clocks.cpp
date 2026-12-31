@@ -83,6 +83,19 @@ int Clocks::stop(Clocks* c, uint32_t number) {
     zge::operator_delete(t);
     return result;
 }
+int32_t Clocks::time_of(Clocks* c, uint32_t number) {
+    const Timer* const t = find(c, number);
+    if (!t) return 0;
+    if (t->is_shown) return c->value;
+    const zge::QueueEntry* const due = c->queue.entries.get();
+    for (int32_t i = 1; i <= c->queue.used; ++i) if (timer_of(due[i]) == t) return int32_t(due[i].key - c->now);
+    return 0;
+}
+void Clocks::add_time(Clocks* c, int32_t milliseconds_more) {
+    if (!c->shown) return;
+    c->value += milliseconds_more;
+    old::show_clock_change(old::clock_display(), milliseconds_more);
+}
 void Clocks::update(Clocks* c, float dt) {
     const int32_t passed = milliseconds(dt);
     c->now += uint32_t(passed);

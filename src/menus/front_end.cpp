@@ -271,7 +271,7 @@ void FrontEnd::launch_level() {
     original::start_values().debug_is_on = 1;
     text(names::kMissionToLaunch, mission->data(), original::kNoText);
     text(names::kStageToLaunch, stage->data(), original::kNoText);
-    const int32_t level = original::level_named(original::levels(), mission->data(), stage->data());
+    const int32_t level = world::LevelNames::number_of(guest::ptr<world::LevelNames>(original::levels()), mission->data(), stage->data());
     if (level < 0 || level == kConsoleFrontEnd) { // the original goes on, with a level without a character or none
         log::warn(log::Cat::Missions, "the front end of the console version cannot be started as a level; the list opens again");
         original::enter_state(Menu);                        // after a choice the list accepts no input
