@@ -465,6 +465,13 @@ inline constexpr addr kIceBeamUpgrades = 0x8c5380, kStabilityUpgrades = 0x8c5530
 inline constexpr addr kNightcrawlerUpgrades = 0x8c74c8;     // six levels for each upgrade
 inline constexpr addr kComboDamage[] = {0x8c7d08, 0x8c7d50, 0x8c7d98, 0x8c7de0, 0x8c7e28, 0x8c7e58};
 
+// The Danger Rooms that are races. Each keeps the number of its clock and two times to beat: minutes, seconds and milliseconds,
+// three tuning values one after the other.
+struct DangerRoom { addr clock, goal, better_goal; };
+inline constexpr DangerRoom kDangerA{0x8cf3a8, 0x8c4c18, 0x8c4c60}, kDangerC{0x8cf3d0, 0x8c4ca8, 0x8c4cf0}, kDangerE{0x8cf41c, 0x8c4d38, 0x8c4d80};
+inline constexpr addr kDangerGenerators = 0x82bd60;    // of DangerE: 14 names
+inline constexpr addr kDangerGeneratorMarks = 0x8cf420; // and the marker of each
+
 // Mission data outside the objects
 template <class T> struct Global {
     addr at;

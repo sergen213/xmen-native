@@ -53,6 +53,8 @@ struct Clocks {
     static uint32_t show(Clocks*, float seconds, uint32_t receiver, uint32_t message, uint32_t data, uint32_t counts_up, uint32_t tells_nobody);
     static Timer* find(Clocks*, uint32_t number);
     static int stop(Clocks*, uint32_t number);
+    static int32_t time_of(Clocks*, uint32_t number);     // of the one on the screen what it shows; else how long until it is due
+    static void add_time(Clocks*, int32_t milliseconds);  // to the one on the screen
     static void restart(Clocks*);
     static void update(Clocks*, float dt);
     static void clear(Clocks*);

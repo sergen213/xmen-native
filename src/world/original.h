@@ -908,6 +908,7 @@ inline addr clock_display() { return guest::ref<addr>(0x8ddb4c); }
 inline constexpr auto show_clock = method<void(addr display, uint32_t)>(0x616ef0);
 inline constexpr auto hide_clock = method<void(addr display, uint32_t)>(0x616f20);
 inline constexpr auto set_clock = method<void(addr display, int32_t milliseconds)>(0x619730);
+inline constexpr auto show_clock_change = method<void(addr display, int32_t milliseconds)>(0x6197e0);
 inline constexpr auto find_in_class = method<addr(addr objects, uint32_t type, uint32_t name)>(0x43ab30);
 inline bool front_end_runs() { return guest::ref<uint32_t>(0x8bdd3c) != 0; }
 inline void* objective_manager() { return guest::ptr(guest::ref<addr>(0x8cad90)); }

@@ -520,4 +520,25 @@ private:
     void call_flock(), tank_destroyed(), put_bird(Entity*), forget_progress(), update_music();
 };
 static_assert(offsetof(NuclearD, lost) == 0x88 && offsetof(NuclearD, chosen) == 0xa8 && sizeof(NuclearD) == 0xc8);
+
+// ---- levels outside the campaign -------------------------------------------------------------------------------
+// The Danger Rooms with a program are races against the clock; DangerD and DangerF have none.
+struct DangerA : Mission { bool on(int32_t in, const Notice&); };
+struct DangerC : Mission { bool on(int32_t in, const Notice&); };
+struct DangerE : Mission {                         // the generators of three halls, then the last wave
+    enum State { Racing, SecondHall, ThirdHall, LastWave };
+    bool on(int32_t in, const Notice&);
+private:
+    bool always(const Notice&), called(const Notice&);
+};
+struct Elijah : Mission {
+    enum State { Start, Counting, Waiting, End };
+    uint32_t counted;                              // calls of IncrementCount; with the third the next state
+    bool on(int32_t in, const Notice&);
+};
+static_assert(offsetof(Elijah, counted) == 0x20);
+// Fights against waves; the mission says which one is beaten.
+struct Melee1 : Mission { bool on(int32_t in, const Notice&); };
+struct Melee2 : Mission { bool on(int32_t in, const Notice&); };
+struct Melee3 : Mission { bool on(int32_t in, const Notice&); };
 } // namespace xmn::heroes
