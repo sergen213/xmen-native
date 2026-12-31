@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Plays missions of the campaign with the rewritten functions and compares the course with that of the original program.
-#   scripts/port/check.sh PROGRAM OUTPUT_DIR MODE [MISSION...]     MODE: native, check, original or record; MISSION: 01 to 24 (default: all)
+#   scripts/port/check.sh PROGRAM OUTPUT_DIR MODE [MISSION...]     MODE: native, check, original or record; MISSION: 01 to 28 (default: all with a recording)
 # native: the new functions play. The log of every step must equal the recorded one of the original.
 # check: every new function also runs beside the original from the same state; result and memory must be equal. Slower.
 # Needs from your own copy: XMN_GAME_DIR, and XMN_CHAIN (default .local/campaign) with the saves "after-NN-Name" and logs "logs/NN-Name.log"
@@ -27,7 +27,8 @@ limit=$(for v in XMN_PORT_ONLY XMN_PORT_SKIP; do [[ -z ${!v-} ]] || echo "LIMITE
 [[ $mode == original || -z $limit ]] || echo "$limit" >&2
 slot=(); ! command -v cpu-slot > /dev/null || slot=(cpu-slot)
 play() { # name start finish previous
-    local want= got parts=("$2" "$1" "$3" arrive)
+    local want= got parts=("$2" "$1" "$3")
+    [[ $3 == credits ]] || parts+=(arrive)            # nothing comes after the credits
     if [[ $course == restart ]]; then
         read -ra parts <<< "$(sed -n "s/^$1 *//p" "$root/scripts/campaign/restarts.list")"
         ((${#parts[@]})) || parts=("$1@50" restart restart)
