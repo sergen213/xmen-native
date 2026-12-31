@@ -1277,6 +1277,7 @@ constexpr port::Binding kProjectiles[] = {
     function<&destroy_projectiles>(0x4dafb0, "heroes::destroy_projectiles"),
     function<&move_projectiles>(0x4db020, "heroes::move_projectiles"),
     function<&throw_projectile>(0x4db090, "heroes::throw_projectile"),
+    function<&throw_projectile>(0x4db120, "heroes::throw_projectile_thunk"),
     function<&number_at<0x8cfe4c>>(0x5a1c40, "heroes::projectile.9mmSldGrntNC.Range"),
     function<&number_at<0x8cfe64>>(0x5a1c50, "heroes::projectile.9mmSldGrntNC.Speed"),
     function<&number_at<0x8cfe7c>>(0x5a1c60, "heroes::projectile.9mmSldGrntNC.Damage"),

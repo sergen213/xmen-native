@@ -271,7 +271,15 @@ constexpr port::Binding kReaders[] = {
     function<&define_sound>(0x5fa6d0, "effects::define_sound"),
     function<&define_scorch_mark>(0x5fd920, "effects::define_scorch_mark"),
 };
+// What kind of element a definition describes (its virtual function 2), of the classes that only answer that here.
+template <uint32_t Kind> uint32_t kind_of_element(const Definition*) { return Kind; }
 constexpr port::Binding kSystem[] = {
+    method<&kind_of_element<8>>(0x5ecdc0, "effects::TargetDefinition::kind"),
+    method<&kind_of_element<12>>(0x5eccd0, "effects::ActionDefinition::kind"),
+    method<&kind_of_element<13>>(0x5ed280, "effects::DirectorDefinition::kind"),
+    method<&kind_of_element<14>>(0x5ed300, "effects::MessageDefinition::kind"),
+    method<&kind_of_element<16>>(0x5ed450, "effects::SaturationDefinition::kind"),
+    method<&kind_of_element<18>>(0x5ed5b0, "effects::ScorchMarkDefinition::kind"),
     port::registers<xmn::zge::plain<&Order::copy>, port::At::None, port::At::Eax, port::At::Edx>(0x44d410, "effects::Order.copy"),
     method<&tell_giver<6>>(0x44d680, "effects::tell_giver_6"),
     port::registers<xmn::zge::plain<&Effect::find_world>, port::At::None, port::At::Edi, port::At::Esi>(0x44d8c0, "effects::Effect::find_world"),
