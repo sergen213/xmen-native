@@ -1,0 +1,80 @@
+# Master Mold, the core (Nightcrawler): three times over, a shield crystal is shattered, the guardian crystals that it reveals are
+# smashed and the memory bank is torn out. Demons come on until the bank lies open; he keeps ahead of them by teleports and fights
+# and heals only then. The yaw and pitch of a teleport are where the game showed the place before.
+wait_state play
+wait_steps 30
+auto hop -36 -23 -14 within 3 steps 2000
+auto destroy TDestructible_CrystalSheildB01 leap 12 steps 2000
+auto hop -26.94 -32 7 within 3 steps 2000
+auto destroy TDestructible_Guardian01 leap 12 steps 2000
+auto hop -40.47 -22.8 -36.86 within 3 steps 2000
+auto destroy TDestructible_Guardian02 leap 12 steps 2000
+wait_steps 1
+auto fight radius 30 steps 3000
+wait_steps 1
+auto heal steps 1500
+auto use Button_MemoryBank01 steps 1500
+auto hop -6 -22.9 -33 within 3 steps 2000
+auto destroy TDestructible_CrystalSheildB02 leap 12 steps 2000
+auto fight radius 10 steps 1500
+auto heal steps 1500
+auto hop -10.61 -22.7 -71.15 within 3 steps 2500
+auto destroy TDestructible_Guardian04 leap 12 steps 2000
+auto fight radius 10 steps 1500
+auto heal steps 1500
+auto hop 17.44 -22.75 -29.97 within 3 steps 2500
+auto destroy TDestructible_Guardian06 leap 12 steps 2000
+auto fight radius 10 steps 1500
+auto heal steps 1500
+auto hop -42.32 -22.7 -17.87 within 3 steps 2500
+auto destroy TDestructible_Guardian03 leap 12 steps 2000
+auto fight radius 10 steps 1500
+auto heal steps 1500
+auto hop 23.47 -27.56 45.72 within 3 steps 2500
+auto destroy TDestructible_Guardian05 leap 12 steps 2000
+auto fight radius 20 steps 3000
+auto heal steps 1500
+wait_steps 1
+auto use Button_MemoryBank02 steps 2000
+auto hop -35.6 -22.9 -40 within 3 steps 2500
+auto destroy TDestructible_CrystalSheildB03 leap 12 steps 2000
+auto teleport -29.06 -26.74 -46.51 within 2 yaw 23 pitch -32 steps 900
+auto teleport -20.64 -26.75 -51.03 within 2 yaw 16 pitch -1 steps 900
+auto teleport -10.59 -31.66 -56.47 within 2 yaw 6 pitch -37 steps 900
+auto teleport -4.24 -31.66 -59.53 within 2 yaw 15 pitch -10 steps 900
+auto teleport 10.49 -29.14 -66.99 within 2 yaw -1 pitch -6 steps 900
+auto teleport 10.50 -26.96 -67.09 within 3 steps 900
+auto destroy TDestructible_Guardian13 leap 12 hunt 30 steps 4000
+auto hop -8.51 -29.01 -64.87 within 5 steps 2000
+auto teleport -4.23 -29.42 -59.53 within 2 yaw -33 pitch 12 steps 900
+auto teleport -2.85 -31.46 -49.18 within 2 yaw -7 pitch 11 steps 900
+auto teleport 2.19 -32.09 -37.28 within 2 yaw 8 pitch 7 steps 900
+auto teleport 6.60 -32.89 -24.83 within 2 yaw 5 pitch 3 steps 900
+auto teleport -1.11 -32.89 -15.11 within 2 yaw 24 pitch -7 steps 900
+auto destroy TDestructible_Guardian08 leap 12 hunt 30 steps 4000
+auto teleport 3.39 -32.89 -7.66 within 2 yaw -0 pitch -19 steps 900
+auto teleport -0.16 -32.89 7.00 within 2 yaw 0 pitch -16 steps 900
+auto teleport 0.34 -28.43 16.33 within 3 steps 900
+auto destroy TDestructible_Guardian11 leap 12 hunt 30 steps 4000
+auto teleport 1.95 -28.43 16.90 within 2 yaw -14 pitch -38 steps 900
+auto destroy TDestructible_Guardian09 leap 12 hunt 30 steps 4000
+auto hop 15.90 -31.75 24.70 within 5 steps 2000
+auto teleport 22.59 -31.75 15.16 within 2 yaw -43 pitch -33 steps 900
+auto destroy TDestructible_Guardian07 leap 12 hunt 30 steps 4000
+auto teleport 15.29 -31.75 39.43 within 2 yaw 3 pitch -39 steps 900
+auto destroy TDestructible_Guardian12 leap 12 hunt 30 steps 4000
+auto teleport 5.24 -32.27 34.04 within 2 yaw 69 pitch -20 steps 900
+auto destroy TDestructible_Guardian10 leap 12 hunt 30 steps 4000
+auto teleport -5.52 -32.52 22.62 within 2 yaw 110 pitch -41 steps 900
+auto teleport -8.07 -32.48 11.79 within 2 yaw 2 pitch -11 steps 900
+auto teleport -12.63 -32.48 -1.32 within 2 yaw -7 pitch -15 steps 900
+auto teleport -2.57 -32.89 -18.04 within 2 yaw 80 pitch -13 steps 900
+auto teleport -14.36 -32.87 -27.94 within 2 yaw -17 pitch -10 steps 900
+auto teleport -14.00 -25.30 -43.83 within 2 yaw 79 pitch 10 steps 900
+auto teleport -29.06 -26.74 -46.51 within 2 yaw 1 pitch -49 steps 900
+auto fight radius 20 steps 3000
+auto heal steps 1500
+auto hop -35.6 -22.9 -42 within 3 steps 3000
+auto use Button_MemoryBank03 steps 2000
+wait_steps 200
+auto wait until won steps 900

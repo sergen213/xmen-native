@@ -130,7 +130,7 @@ private:
         if (hop_rest > 0) { if (hop_rest-- > 24) press(RB); return true; }
         const float distance = length(goal - w.player.position), gain = distance - length(goal - w.teleport_to);
         if (w.can_teleport && gain > std::max(1.5f, std::min(9.f, distance * 0.6f) - 0.08f * float(hop_search))) {
-            log(std::format("hops to {}, {:.1f} m nearer to {}", text_of(w.teleport_to), gain, text_of(goal)));
+            log(std::format("hops to {}, {:.1f} m nearer to {}; aim {}", text_of(w.teleport_to), gain, text_of(goal), offset(w.teleport_to)));
             return start_hop();
         }
         if (hop_search > 200) {                   // nothing leads nearer from here: any other place, and try again from there
