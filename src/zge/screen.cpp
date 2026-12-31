@@ -1,4 +1,5 @@
 #include "zge/screen.h"
+#include "zge/screen_filters.h"
 #include "zge/bitmap_font.h"
 #include "zge/camera.h"
 #include "zge/device.h"
@@ -357,7 +358,7 @@ int draw_everything() {
         draw_camera_picture(c, 0, 0, nullptr, 0);
     }
     if (ref<uint8_t>(original::kViewsAreOutdated)) ref<uint8_t>(original::kViewsAreOutdated) = 0;
-    if (ref<uint8_t>(original::kPictureStates) & kEffectAfterCameras) original::draw_effect_after_cameras();
+    if (ref<uint8_t>(original::kPictureStates) & kEffectAfterCameras) draw_filter();
     if (!drawn) device::clear(kAllTargets, background_of(camera_at(original::kMainCamera).get()));
     shader_state()->forget_shader();
     device::forget_states();
