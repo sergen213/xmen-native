@@ -231,7 +231,7 @@ private:
         w.idle = false;
     }
     void settle(std::unique_lock<std::mutex>& l, Workers::iterator it) {
-        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(60); // a busy machine is no reason to go on without it
         while (!it->second.idle && !it->second.object->signaled() && !has_exited()) {
             changed_.wait_for(l, std::chrono::microseconds(200));
             if (std::chrono::steady_clock::now() > end) { log::warn(Cat::Compat, "the thread at {:#x} does not come to rest; this run may not repeat", it->second.entry); return; }
