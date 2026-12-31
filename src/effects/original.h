@@ -75,7 +75,7 @@ inline constexpr addr kTemplateElementTable = 0x7c6d0c, kMessageElementTable = 0
 inline constexpr addr kLensFlareOrder = 0x8d5c90;              // what the effect "LensFlare" is created with, one for all
 inline constexpr addr kTemplateFunctionTable = 0x7cea20;
 inline constexpr addr kSoundSetTable = 0x7ceb90, kSoundSetBaseTable = 0x7ac244;
-inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74, kTemplateTable = 0x7cea20, kTemplateInstanceTable = 0x7c6f88, kTemplateText = 0x7ce724;
+inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74;
 struct PartTables { addr part, place; };                   // a part is also something that gives a place
 inline constexpr PartTables kTransformPart{0x7ceadc, 0x7ceaa4}, kGroupPart{0x7ceb40, 0x7ceb08}, kTargetPart{0x7ce798, 0x7ce760}, kPart{0x7facb0, 0x7fac78};
 inline constexpr PartTables kBaseTables{0x7fb17c, 0x7fb144}, kEffectTables{0x7fac0c, 0x7fabd4}; // of the link to what it hangs on, and as a giver of places

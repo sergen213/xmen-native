@@ -98,11 +98,6 @@ constexpr port::Binding kFunctions[] = {
     function<&define_sine>(0x5efec0, "effects::define_sine"),
     function<&define_curve>(0x5f0060, "effects::define_curve"),
     function<&define_switch>(0x5f0230, "effects::define_switch"),
-    function<&define_template>(0x5ef930, "effects::define_template"),
-    method<&release_function<original::kTemplateTable>>(0x5ed630, "effects::TemplateDefinition::release"),
-    method<&make_template_instance>(0x5ed600, "effects::TemplateDefinition::make_function"),
-    method<&release_template_instance>(0x5c0720, "effects::release_template_instance"),
-    method<&step_template_instance>(0x5c06d0, "effects::step_template_instance"),
 };
 constexpr port::Binding kDefinitions[] = {
     method<&make_element<heroes::ActionElement, 0x8d5b98>>(0x5ecc90, "effects::ActionDefinition::make_element"),

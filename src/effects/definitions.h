@@ -294,5 +294,5 @@ uint32_t define_adsr(addr, zge::XmlDocument*);
 uint32_t define_perlin(addr, zge::XmlDocument*);
 uint32_t define_sine(addr, zge::XmlDocument*);
 uint32_t define_curve(addr, zge::XmlDocument*);
-uint32_t define_template(addr, zge::XmlDocument*), define_switch(addr, zge::XmlDocument*);
+uint32_t define_switch(addr, zge::XmlDocument*);
 } // namespace xmn::effects
