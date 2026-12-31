@@ -42,11 +42,9 @@ TrailElement* TrailElement::create(const void* from) {
     last[0] = last[1] = last[2] = last[3] = 0;
     capacity = std::max(std::min(capacity, kMostKept), point_count);
     auto* const r = static_cast<TrailRing*>(zge::operator_new(sizeof(TrailRing)));
-    if (r) {
-        r->unused_04 = r->capacity = capacity;
-        r->newest_read = r->newest = r->cursor = 0;
-        r->places = keep(static_cast<StripPoint*>(zge::operator_new(capacity * sizeof(StripPoint))));
-    }
+    r->unused_04 = r->capacity = capacity;          // without memory the original stops here too
+    r->newest_read = r->newest = r->cursor = 0;
+    r->places = keep(static_cast<StripPoint*>(zge::operator_new(capacity * sizeof(StripPoint))));
     ring = keep(r);
     r->cursor = r->newest;
     clear(r->places.get()[r->cursor], 0);
