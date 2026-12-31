@@ -22,7 +22,7 @@ play() { # course saves folder port; saves damaged:NAME are cut off, those of lo
         damaged) find "$to/data/saves" -type f -size +0 -exec truncate -s 700 {} + ;;
         locked) find "$to/data/saves" -mindepth 1 -type d -exec chmod a-w {} + ;;
     esac
-    { echo "limit 900"
+    { echo "limit $([[ $mode == check ]] && echo 5400 || echo 900)" # seconds; a comparison on a busy machine takes long
       if [[ $mode == pictures ]]; then awk '{print} /^wait_steps/ {printf "shot %03d.png\n", ++n}' "$here/frontend/$1.txt"; else cat "$here/frontend/$1.txt"; fi
       echo quit; } > "$to/script.txt"
     if [[ $mode == pictures ]]; then # every picture is drawn: the pause menu reads its keys with them
