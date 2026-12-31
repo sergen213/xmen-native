@@ -161,6 +161,8 @@ struct Mobile : AnimObject {
     static int set_velocity_of_body(Mobile*, const Vec*);
     // of the objects inside it; they get their own address
     static int hurt(addr damage_interface, Damage*, HealthPools::Result* to);
+    static uint32_t directors_are_over(Mobile*);
+    static uint32_t can_be_targeted(addr watcher);         // while it lives, if the order made it a target
     static x87 points_now(addr damage_interface, uint32_t pool);
     static x87 most_points(addr damage_interface, uint32_t pool);
     static uint32_t is_dead(addr damage_interface);

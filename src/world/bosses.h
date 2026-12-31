@@ -29,6 +29,9 @@ struct Sabretooth : AIEntity {
     float rest;
 };
 static_assert(offsetof(Sabretooth, wounds) == 0x860 && offsetof(Sabretooth, rest) == 0x878);
+// While he rests between two steps his wounds close and he gets health back. upper, lower: of the phase, percent of his health; percent:
+// what he has; rate: what a rest gives back; seconds: how long the rest is.
+void heal_sabretooth(Sabretooth*, float upper, float lower, float percent, float rate, float seconds, float dt);
 Sabretooth* construct_sabretooth(Sabretooth*, const char* name, const void* source);
 uint32_t sabretooth_type(AIEntity*);
 void reset_sabretooth(Sabretooth*);

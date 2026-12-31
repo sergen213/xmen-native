@@ -247,13 +247,13 @@ void look_at_triangles(EdgeSearch* s, const Movement& m, addr object, addr mesh,
 }
 // Tells what the physics finds around a phantom.
 struct Around {
-    Local<old::TouchedPlaces> places;
+    Local<TouchedPlaces> places;
     explicit Around(addr phantom) {
-        old::construct_touched(&*places);
+        TouchedPlaces::construct(&*places);
         port::virtual_call<void>(guest::ptr(phantom), 14, &*places);
     }
-    ~Around() { old::destruct_touched(&*places); }
-    std::span<const old::TouchedPlaces::Item> items() const { return {places->items.get(), uint32_t(std::max(places->count, 0))}; }
+    ~Around() { TouchedPlaces::destruct(&*places); }
+    std::span<const TouchedPlaces::Item> items() const { return {places->items.get(), uint32_t(std::max(places->count, 0))}; }
 };
 // The original copies its local variables whole: these words are never set.
 void mark_unset(Rail* r) {

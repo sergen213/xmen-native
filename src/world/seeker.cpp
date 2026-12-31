@@ -184,12 +184,12 @@ int Seeker::message(Seeker* s, uint32_t name, void* data) {
     default: return 0;
     }
 }
-// It touches a body that belongs to nobody. The original looks at its own side of the pair in both cases.
+// It explodes when the other side of the pair is a body that belongs to no entity.
 void Seeker::touches(Seeker* s, const void* news) {
     if (!s->explodes_by_touch || !definition(s)->explosion.on_collision) return;
     const auto* const pair = static_cast<const addr*>(news);
     const addr mine = guest::ref<addr>(s->mobile->proxy + 0x30) + 0x14;
-    const addr place = pair[8] == mine ? pair[8] : pair[10] == mine ? pair[10] : 0;
+    const addr place = pair[8] != mine ? pair[8] : pair[10] != mine ? pair[10] : 0;
     if (entity_of_place(place)) return;
     const auto& body = guest::ref<old::BodyPlace>(place);
     if (body.kind != old::BodyPlace::OfBody || !body.owner()) return;

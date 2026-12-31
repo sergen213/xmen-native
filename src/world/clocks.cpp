@@ -25,6 +25,11 @@ void hide(Clocks* c) {
     old::hide_clock(old::clock_display(), 0);
 }
 }
+void start_clock(float seconds, uint32_t receiver, uint32_t message, uint32_t data, uint32_t shown) {
+    Clocks* const c = clocks();
+    if (shown) Clocks::show(c, seconds, receiver, message, data, 0, 0);
+    else Clocks::add(c, seconds, receiver, message, data);
+}
 Clocks* clocks() {
     Ptr<Clocks>& all = old::all_clocks();
     if (!all) {

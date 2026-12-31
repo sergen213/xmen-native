@@ -1,3 +1,5 @@
+#include "movement/proxy.h"
+#include "zge/entity.h"
 #include "world/behavior_tree.h"
 #include "world/entity.h"
 #include "world/places.h"
@@ -18,11 +20,24 @@ int within_active_time(const BehaviorSettings* settings, const BehaviorRecord* r
 BehaviorSettings* settings_of_node(BehaviorTree* tree, uint32_t node) { return settings_at(tree->nodes.get(), int32_t(node)); }
 
 // ---- conditions
+x87 target_speed_factor(AIEntity* entity) {
+    void* const character = original::cast<void>(entity->target.get(), original::kCharacterType);
+    if (!character) return 0;
+    constexpr uint32_t kProxy = 59;                        // slot of a character
+    const movement::Vector speed = *port::virtual_call<const movement::Proxy*>(character, kProxy)->get_speed();
+    Local<Vec> back, turn, local;
+    *back = {-speed.x, 0, -speed.z, 0};
+    port::virtual_call<int>(entity, zge::Entity::GetTurn, &*turn);
+    to_local(&*local, &*turn, &*back);
+    const x87 factor = x87(local->z) * (1.0f / 7);
+    if (factor > 1) return 1;
+    return factor < -1 ? x87(-1) : factor;
+}
 int range_allows(BehaviorTree* tree, BehaviorSettings* s) {
     if (near_zero(float(s->max_range - x87(s->min_range)))) return true;
     const float distance = tree->owner->sight()->distance;
     x87 adjust = 0;
-    if (s->dist_adjust_pct != 0) adjust = original::target_speed_factor(tree->owner.get()) * x87(s->dist_adjust_pct);
+    if (s->dist_adjust_pct != 0) adjust = target_speed_factor(tree->owner.get()) * x87(s->dist_adjust_pct);
     if (distance < s->min_range) return false;
     return !(s->max_range > s->min_range && adjust + s->max_range < distance);
 }

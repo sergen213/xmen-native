@@ -1,4 +1,5 @@
 // Tasks that mostly play an animation: waiting, blocking, circling, spawning, teleporting, being hurt, dying.
+#include "zge/animation_player.h"
 #include "zge/graphic_object.h"
 #include "zge/scene.h"
 #include "world/level_things.h"
@@ -261,6 +262,47 @@ int CombatAdjustAction::update(CombatAdjustAction* self, AIEntity* entity, float
     return go_on(entity, dt);
 }
 int CombatAdjustAction::event(CombatAdjustAction* self, AIEntity*, Event* e) { return met_something(e, self->met_ally, self->met_wall); }
+int CombatMoveAction::start(CombatMoveAction* self, AIEntity* entity, CombatMoveTask* data) {
+    entity->tasks->look_at_target(0);
+    self->looked = 0;
+    entity->flags_510 &= ~2u;
+    self->task = to_ptr(data);
+    self->attack = data->attack;
+    AttackInfo* const attack = find_attack(entity, data->attack);
+    set_direction(entity, attack->direction);
+    entity->speed = std::bit_cast<float>(attack->forward_speed);
+    if (entity->flies()) self->time = 1;
+    return 1;
+}
+int CombatMoveAction::update(CombatMoveAction* self, AIEntity* entity, float dt) {
+    constexpr float kFacesWell = 2;                        // degrees
+    const bool walking = entity->tasks->own_mover() != nullptr;
+    if (!self->started) {
+        self->started = 1;
+        if (!walking) {
+            self->started = uint32_t(turn_toward_target(entity, &self->turn, kFacesWell, 1, dt));
+            if (!self->started) return 0;
+        }
+        entity->play(original::find_animation(self->task->animation), 0.1f, 4, walking ? 0 : original::kAnimationEvent);
+        return 0;
+    }
+    entity->call<const Vec*>(zge::Entity::GetPlace);
+    if (!walking) turn_toward_target(entity, &self->turn, kFacesWell, 0, dt);
+    if (!self->looked) self->looked = 1;
+    else if (zge::has_ended(entity->call<zge::SceneObject*>(zge::Entity::GetSceneObject))) return 1;
+    if (entity->flies()) {
+        const x87 left = self->time - x87(dt);
+        self->time = left;
+        if (left < 0) return 1;
+    }
+    return !step_is_free(entity, dt);
+}
+int CombatMoveAction::end(CombatMoveAction*, AIEntity* entity) {
+    entity->flags_510 |= 2;
+    entity->blended_animation = 0;
+    entity->tasks->stop_looking(0.1f);
+    return 1;
+}
 int CircleAction::start_left(CircleAction* self, AIEntity* entity, TaskData*) { return circle(self, entity, Direction::Left); }
 int CircleAction::start_right(CircleAction* self, AIEntity* entity, TaskData*) { return circle(self, entity, Direction::Right); }
 int CircleAction::update_left(CircleAction* self, AIEntity* entity, float dt) { return circle_on(self, entity, dt, ".strafe.left"); }

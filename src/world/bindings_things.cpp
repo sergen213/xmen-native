@@ -73,6 +73,7 @@ constexpr port::Binding kThings[] = {
     method<&Target::update>(0x508730, "world::Target::update"),
     method<&Clocks::restart>(0x508d30, "world::Clocks::restart"),
     method<&Clocks::find>(0x508d40, "world::Clocks::find"),
+    function<&start_clock>(0x505c40, "world::start_clock"),
     function<&clocks>(0x508d80, "world::clocks"),
     method<&Clocks::add>(0x508dd0, "world::Clocks::add"),
     method<&Clocks::show>(0x508e40, "world::Clocks::show"),

@@ -39,6 +39,8 @@ constexpr port::Binding kMobiles[] = {
     method<&Mobile::death_is_over>(0x4fb540, "world::Mobile::death_is_over"),
     method<&Mobile::explode>(0x4fb570, "world::Mobile::explode"),
     method<&Mobile::distance_left>(0x4fb630, "world::Mobile::distance_left"),
+    method<&Mobile::can_be_targeted>(0x4fa4a0, "world::Mobile::can_be_targeted"),
+    method<&Mobile::directors_are_over>(0x4fa6d0, "world::Mobile::directors_are_over"),
     method<&Mobile::points_now>(0x4fb6b0, "world::Mobile::points_now"),
     method<&Mobile::most_points>(0x4fb6d0, "world::Mobile::most_points"),
     method<&Mobile::is_dead>(0x4fb6e0, "world::Mobile::is_dead"),

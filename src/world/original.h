@@ -147,7 +147,6 @@ inline constexpr auto nearest_team = method<Team*(TeamManager*, AIEntity*, float
 inline constexpr addr kRayHitsTable = 0x7bba50, kNoRayHitsTable = 0x7bba20;
 // Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
 inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
-inline constexpr auto target_speed_factor = plain<float(AIEntity*)>(0x52c0b0);
 inline constexpr auto player_character = plain<void*(uint32_t)>(0x5cd600);
 inline constexpr auto player_object = plain<addr(uint32_t)>(0x4da660);
 
@@ -403,7 +402,6 @@ inline uint32_t& sabretooth_type() { return guest::ref<uint32_t>(0x8cd018); }
 inline constexpr auto show_wounds = plain<void(float percent)>(0x617420);
 inline constexpr auto prepare_figure = plain<void(addr model)>(0x5b7950);
 inline constexpr auto game_settings = plain<addr()>(0x611c70);
-inline constexpr auto heal_sabretooth = method<void(AIEntity*, float before, float least, float percent, float, float seconds, float dt)>(0x53f0d0);
 // Numbers of the file that tunes the game. 0 to 9: health and rest of the phases, 10: last health, 11: healing, 15 to 19: of the healing, 20.
 inline float sabretooth_number(uint32_t i) {
     static constexpr addr kNumbers[] = {0x8cd024, 0x8cd03c, 0x8cd054, 0x8cd06c, 0x8cd084, 0x8cd09c, 0x8cd0b4, 0x8cd0cc, 0x8cd0e4, 0x8cd0fc, 0x8cd114, 0x8cd12c,
@@ -433,13 +431,17 @@ inline constexpr auto release_block = plain<void(void*, uint32_t bytes)>(0x405ca
 
 // ---- turrets
 inline constexpr addr kTurretTable = 0x7bf2f4, kTurretDamageTable = 0x7bf2bc, kTurretWatcherTable = 0x7bf2a8, kTurretBlipTable = 0x7bf28c;
-inline constexpr addr kTurretAttackTable = 0x7bf484, kProjectileTurretAttackTable = 0x7bf494, kIsTurretPart = 0x54cd40;
+inline constexpr addr kTurretAttackTable = 0x7bf484, kProjectileTurretAttackTable = 0x7bf494, kLaserTurretAttackTable = 0x7bf4a4, kIsTurretPart = 0x54cd40;
+inline constexpr addr kBurnInBeam = 0x54e090, kBeamSweep = 0x8cdffc; // the visitor of a laser's beam and what it works with
+// Turret.BeamRadius, Turret.LazerBeamDamage and Turret.LaserGracePeriod of the file that tunes the game.
+inline float beam_radius_number() { return guest::ref<float>(0x8cdfe0); }
+inline float beam_damage_number() { return guest::ref<float>(0x8ce020); }
+inline float beam_grace_number() { return guest::ref<float>(0x8ce038); }
 inline uint32_t& turret_type() { return guest::ref<uint32_t>(0x8cdee4); }
 inline float turret_number(uint32_t i) { return guest::ref<float>(0x8cdef0 + i * 0x18); }
 inline void* yaw_handler() { return guest::ptr(guest::ref<addr>(0x8cdff0)); }
 inline void* pitch_handler() { return guest::ptr(guest::ref<addr>(0x8cdff4)); }
 inline constexpr auto visit_tree = plain<int(void* object, addr visitor, void* context)>(0x42e790);
-inline constexpr auto construct_laser_attack = method<void*(void*, void* turret)>(0x54eb80); // no level has one
 inline constexpr auto find_projectile = plain<addr(uint32_t kind)>(0x4da9a0);
 
 // ---- levels
@@ -853,7 +855,7 @@ inline char* text_with_controls() { return guest::ptr<char>(0x8cadf8); }
 inline uint32_t& end_step() { return guest::ref<uint32_t>(0x8cad94); }  // of what happens after the mission
 inline uint32_t& may_show_text() { return guest::ref<uint32_t>(0x8ca988); }
 inline uint8_t& shows_all_objectives() { return guest::ref<uint8_t>(0x8cade8); }
-inline uint8_t& flushes_objectives() { return guest::ref<uint8_t>(0x8cadf4); }
+inline uint8_t& fails_mission() { return guest::ref<uint8_t>(0x8cadf4); }
 inline uint32_t time_per_word() { return guest::ref<uint32_t>(0x8cada0); }
 inline uint32_t least_text_time() { return guest::ref<uint32_t>(0x8cadb8); }
 inline uint32_t most_text_time() { return guest::ref<uint32_t>(0x8cadd0); }
@@ -891,7 +893,6 @@ inline constexpr auto close_victory = plain<void()>(0x617970);
 inline constexpr port::Original<addr()> kInputOfMenu = plain<addr()>(0x4d30e0);
 template <class T> T* input_of_menu() { return guest::ptr<T>(kInputOfMenu()); }
 inline constexpr auto show_all_objectives = method<void(void* manager)>(0x502b60);
-inline constexpr auto flush_objectives = method<void(void* manager)>(0x5019b0);
 inline constexpr auto restart_objectives = method<void(void* manager)>(0x5031c0);
 // ---- targets, pickups, clocks, alarms, sounds at a place
 inline constexpr addr kTargetTable = 0x7b99e4, kTargetDamageTable = 0x7b99ac, kTargetInnerTable = 0x7b99a4, kTargetWatcherTable = 0x7b9990, kNoTargetWatcherTable = 0x7b8674,

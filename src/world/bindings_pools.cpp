@@ -26,6 +26,7 @@ constexpr port::Binding kPools[] = {
     function<&take_from<0x8cc7dc>>(0x52d8a0, "world::take_from<0x8cc7dc>"),
     function<&take_from<0x8cc800>>(0x52d930, "world::take_from<0x8cc800>"),
     function<&take_from<0x8cc850>>(0x52e420, "world::take_from<0x8cc850>"),
+    function<&take_from<0x8cc7b8>>(0x52d6b0, "world::take_from<0x8cc7b8>"),
     function<&take_from<0x8cc88c>>(0x52ec00, "world::take_from<0x8cc88c>"),
     function<&take_from<0x8cc8f8>>(0x52eff0, "world::take_from<0x8cc8f8>"),
     function<&give_to<0x8cc8f8>>(0x52f020, "world::give_to<0x8cc8f8>"),

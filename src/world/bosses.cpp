@@ -165,12 +165,33 @@ void reset_sabretooth(Sabretooth* e) {
     original::show_wounds(e->wounds);
     show_health(e);
 }
+constexpr uint32_t kUnbeaten = 0x800;                      // of flags_504
+void heal_sabretooth(Sabretooth* e, float upper, float lower, float percent, float rate, float seconds, float dt) {
+    constexpr float kPercent = 100;
+    const x87 wounds = (upper - x87(percent)) * kPercent / (upper - x87(lower));
+    e->wounds = wounds;
+    if (wounds < 0) e->wounds = 0;
+    if (!(e->flags_504 & kUnbeaten)) return;
+    const x87 left = e->rest - x87(dt);
+    const float rest = left;
+    e->rest = rest;
+    if (left > 0) {
+        const x87 part = 1 / x87(seconds);
+        const x87 closed = rest * part * kPercent;
+        if (closed > e->wounds) e->wounds = closed;
+        change_pool(health_pools(e), float(-(part * e->bonus_factor * rate * dt)), 0); // a negative amount heals
+        return;
+    }
+    e->flags_504 &= ~kUnbeaten;
+    if (e->tasks->current != uint32_t(Task::MeleeAttack)) e->vulnerable = 0;
+    constexpr uint32_t kPlayDirector = 123;
+    if (const uint32_t director = director_named(e->definition.get(), name_hash(0, "TurnFuryOff"))) e->call<void>(kPlayDirector, director, 1u);
+}
 void update_sabretooth(Sabretooth* e, float dt) {
     void* const interface = &e->damage_interface;
     const float health = port::virtual_call<float>(interface, 1, 0);
     const x87 percent = health / port::virtual_call<x87>(interface, 2, 0) * 100;
     const auto number = original::sabretooth_number;
-    constexpr uint32_t kUnbeaten = 0x800;
     const auto next = [&](float rest) {
         ++e->phase;
         e->rest = rest;
@@ -183,7 +204,7 @@ void update_sabretooth(Sabretooth* e, float dt) {
         // Two numbers for each phase: its lowest health, and the seconds of rest behind it. The sixth rests as long as the fifth.
         const uint32_t i = phase - 1;
         if (percent <= number(i * 2)) next(number(phase == 6 ? 9 : i * 2 + 1));
-        else original::heal_sabretooth(e, number(i * 2 - 2), number(i * 2), float(percent), number(14 + i), number(i * 2 - 1), dt);
+        else heal_sabretooth(e, number(i * 2 - 2), number(i * 2), float(percent), number(14 + i), number(i * 2 - 1), dt);
     } else if (phase == 7 && e->rest > 0) {
         e->rest = e->rest - x87(dt);
         change_pool(health_pools(e), float(-(number(20) / x87(number(9)) * dt)), 0);

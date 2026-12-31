@@ -15,6 +15,8 @@ constexpr port::Binding kObjectives[] = {
     method<&ObjectiveManager::play>(0x500d20, "world::ObjectiveManager::play"),
     function<&name_of_control>(0x500d70, "world::name_of_control"),
     function<&with_controls>(0x500e30, "world::with_controls"),
+    method<&ObjectiveManager::fail>(0x5019b0, "world::ObjectiveManager::fail"),
+    method<&ObjectiveManager::fail_at_once>(0x501a50, "world::ObjectiveManager::fail_at_once"),
     method<&ObjectiveManager::fade>(0x501080, "world::ObjectiveManager::fade"),
     method<&ObjectiveManager::clear_texts>(0x501160, "world::ObjectiveManager::clear_texts"),
     method<&ObjectiveManager::darken>(0x501220, "world::ObjectiveManager::darken"),

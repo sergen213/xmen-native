@@ -33,7 +33,7 @@ void destruct_teleport(TeleportAction* self) {
 }
 void destruct_action(Action* self) { self->table = original::kActionTable; }
 
-constexpr ActionClass kAdvance{0x8cc704, 0x7ad618}, kAmbush{0x8cc728, 0x7bbad8}, kBlock{0x8cc74c, 0x7bbb24}, kCombatAdjust{0x8cc794, 0x7bbba8},
+constexpr ActionClass kAdvance{0x8cc704, 0x7ad618}, kAmbush{0x8cc728, 0x7bbad8}, kBlock{0x8cc74c, 0x7bbb24}, kCombatAdjust{0x8cc794, 0x7bbba8}, kCombatMove{0x8cc7b8, 0x7bbbf8},
     kDelay{0x8cc7dc, 0x7bbc44}, kDespawn{0x8cc800, 0x7bbc8c}, kFlyOnSpline{0x8cc850, 0x7bbcf4}, kFlyOnSplineVReg{0x8cc88c, 0x7bbd54},
     kFlyVertical{0, 0x7ad680}, kFlyDown{0x8cc8f8, 0x7ad6b4}, kMagicAttack{0x8cc96c, 0x7bbec8}, kMeleeAttack{0x8cc990, 0x7bbf18}, kMoveToPoint{0x8cca30, 0x7bc044},
     kPatrol{0x8cca9c, 0x7bc0d4}, kPlayAnim{0x8ccac0, 0x7bc190}, kRangedAttack{0x8ccae4, 0x7bc1dc}, kSearch{0x8ccb08, 0x7bc22c}, kSpawn{0x8ccb2c, 0x7bc294},
@@ -52,6 +52,9 @@ constexpr port::Binding kClasses[] = {
     function<&create<kCombatAdjust, CombatAdjustAction>>(0x4d3f80, "world::CombatAdjustAction::create"),
     method<&construct<kCombatAdjust, CombatAdjustAction>>(0x52d270, "world::CombatAdjustAction::construct"),
     method<&delete_action<kCombatAdjust>>(0x52d480, "world::CombatAdjustAction::destroy"),
+    function<&create<kCombatMove, CombatMoveAction>>(0x4d3fa0, "world::CombatMoveAction::create"),
+    method<&construct<kCombatMove, CombatMoveAction>>(0x52d4b0, "world::CombatMoveAction::construct"),
+    method<&delete_action<kCombatMove>>(0x52d6e0, "world::CombatMoveAction::destroy"),
     function<&create<kDelay, DelayAction>>(0x4d3fc0, "world::DelayAction::create"),
     method<&construct<kDelay, DelayAction>>(0x52d730, "world::DelayAction::construct"),
     method<&delete_action<kDelay>>(0x52d8d0, "world::DelayAction::destroy"),
@@ -138,6 +141,9 @@ constexpr port::Binding kPlay[] = {
     method<&CombatAdjustAction::start>(0x52d290, "world::CombatAdjustAction::start"),
     method<&CombatAdjustAction::update>(0x52d3a0, "world::CombatAdjustAction::update"),
     method<&CombatAdjustAction::event>(0x52d2c0, "world::CombatAdjustAction::event"),
+    method<&CombatMoveAction::start>(0x52d4d0, "world::CombatMoveAction::start"),
+    method<&CombatMoveAction::update>(0x52d540, "world::CombatMoveAction::update"),
+    method<&CombatMoveAction::end>(0x52d670, "world::CombatMoveAction::end"),
     method<&CircleAction::start_left>(0x534a60, "world::CircleAction::start_left"),
     method<&CircleAction::start_right>(0x534bd0, "world::CircleAction::start_right"),
     method<&CircleAction::update_left>(0x534ab0, "world::CircleAction::update_left"),

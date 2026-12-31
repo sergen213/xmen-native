@@ -105,6 +105,8 @@ struct ObjectiveManager {
     static int message(ObjectiveManager*, uint32_t name, void* data);
     static void add_text(ObjectiveManager*, ScreenText*);
     static void clear_texts(ObjectiveManager*);
+    static void fail(ObjectiveManager*);                   // the mission is lost: says so, and the next state waits
+    static void fail_at_once(ObjectiveManager*);           // and drops what is still on the screen
     static void show_text(ObjectiveManager*, const char* text, uint32_t stops_game, uint32_t kind);
     static void show_named_text(ObjectiveManager*, uint32_t name, uint32_t stops_game, uint32_t kind);
     static void play(ObjectiveManager*, uint32_t effect);

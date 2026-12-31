@@ -26,6 +26,8 @@ constexpr port::Binding kAiming[] = {
     function<&explode>(0x4e2260, "world::explode"),
     function<&find_victim>(0x4e2800, "world::find_victim"),
     function<&find_accepted>(0x4e2840, "world::find_accepted"),
+    method<&TouchedPlaces::construct>(0x4de950, "world::TouchedPlaces::construct"),
+    method<&TouchedPlaces::destruct>(0x4de980, "world::TouchedPlaces::destruct"),
     function<&room_in_physics>(0x4e2880, "world::room_in_physics"),
 };
 }

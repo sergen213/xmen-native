@@ -64,6 +64,7 @@ constexpr port::Binding kSpawners[] = {
     method<&Spawner::member_gone>(0x507520, "world::Spawner::member_gone"),
     method<&Spawner::update>(0x5075a0, "world::Spawner::update"),
     method<&Spawner::start>(0x507680, "world::Spawner::start"),
+    method<&Spawner::remove_mobiles>(0x5076d0, "world::Spawner::remove_mobiles"),
     method<&Spawner::show_point>(0x507710, "world::Spawner::show_point"),
     method<&Spawner::show>(0x507780, "world::Spawner::show"),
     method<&Spawner::spawn_at>(0x5077f0, "world::Spawner::spawn_at"),

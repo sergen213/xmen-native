@@ -35,7 +35,7 @@ int32_t push_screen_mode(ScreenModes* to, uint64_t a, uint64_t b, uint64_t c, ui
 }
 int has_font(const TextLayout* t) { return t->has_font(); }
 void clear_glyphs(List<PlacedGlyph>* l) { clear(l); }
-void clear_all_lines(List<Line>* l) { while (Line* const i = l->first.get()) remove(l, i); }
+void clear_all_lines(List<Line>* l) { clear(l); }
 void add_glyph(List<PlacedGlyph>* to, Ptr<PlacedGlyph>* made, const PlacedGlyph* from) { *made = ptr_to(add(to, from->glyph.get(), from->x)); }
 void remove_line(List<Line>* l, const Ptr<Line>* i) { remove(l, i->get()); }
 template <class M, void (*Clear)(M*)> void clear_map(M* m) { Clear(m); }

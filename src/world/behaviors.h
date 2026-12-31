@@ -13,6 +13,8 @@ XMN_CONDITION(advance_to_melee); XMN_START(advance_to_melee);
 void play_task_update(Behavior*, BehaviorTree*, float);
 XMN_CAN_START(circle); XMN_START(circle);
 XMN_CONDITION(combat_adjust); XMN_CAN_START(combat_adjust); XMN_START(combat_adjust);
+XMN_CAN_START(combat_move); XMN_START(combat_move);
+int combat_move_running(Behavior*);
 XMN_CONDITION(melee_backout); XMN_START(melee_backout);
 XMN_CONDITION(flee); XMN_CAN_START(flee); XMN_START(flee);
 XMN_CONDITION(fly); XMN_CAN_START(fly); XMN_START(fly);
