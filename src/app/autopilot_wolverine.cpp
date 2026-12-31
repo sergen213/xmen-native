@@ -132,7 +132,7 @@ private:
         }
         return best;
     }
-    void attack(const Thing& wanted) override { fight(wanted); keep_off_fire(); }
+    void attack(const Thing& wanted) override { if (!retreat()) fight(wanted); keep_off_fire(); }
     // Plates in the floor that let flames out under him: slides along them instead of stepping on them.
     void keep_off_fire() {
         if (!pad.x && !pad.y) return;
@@ -348,6 +348,60 @@ private:
             else rest(0.95f);
         }
     }
+    // "retreat": below so many percent of his health he gets away and heals before the order goes on. He goes back to the place
+    // where he has stood that is farthest from everybody; after ten seconds without getting healthier he fights on for a while.
+    std::vector<Vec> stood;
+    bool retreating = false;
+    float healed = 0;
+    int unhealed = 0;
+    uint64_t not_before = 0;
+    bool retreat() {
+        if (stood.empty() || length(stood.back() - w.player.position) > 3) stood.push_back(w.player.position);
+        if (stood.size() > 64) stood.erase(stood.begin());
+        const float health = w.player.health, most = w.player.max_health;
+        if (health >= 0.95f * most || w.power_on) retreating = false;
+        else if (!retreating && health < order.number("retreat", 0) / 100 * most && w.step >= not_before) {
+            retreating = true;
+            unhealed = resting = 0;
+            healed = health;
+            log(std::format("retreats at {:.0f} health", health));
+        }
+        if (!retreating) return false;
+        if (health > healed) unhealed = 0, healed = health;
+        if (++unhealed > 300) {
+            log(std::format("cannot heal now, goes on at {:.0f} health", health));
+            retreating = false;
+            not_before = w.step + 600;
+            return false;
+        }
+        const auto room = [&](Vec place) {
+            float least = 30;
+            for (const Thing& t : w.things) if (enemy(t)) least = std::min(least, length(t.position - place));
+            return least;
+        };
+        rhythm = 0;
+        // Somebody strikes within his reach: blocks, or he would be beaten down on the way.
+        if (std::ranges::any_of(w.things, [&](const Thing& t) { return enemy(t) && t.task == kStrikes && length(t.position - w.player.position) < style(t).reach; })) {
+            resting = 0;
+            plan = "getting away to heal: blocks";
+            press(RB);
+            path.clear();
+            return true;
+        }
+        if (room(w.player.position) > 8 && (w.can_heal || resting)) {
+            if (++resting % 60 == 59) resting = 0;    // let go now and then, or it may not begin
+            plan = "getting away to heal: heals";
+            heal_button();
+            return true;
+        }
+        resting = 0;
+        Vec best = stood.front();
+        for (const Vec& place : stood)
+            if (room(place) - 0.1f * length(place - w.player.position) > room(best) - 0.1f * length(best - w.player.position)) best = place;
+        plan = "getting away to heal";
+        approach(best, 1.5f);
+        return true;
+    }
     void own_order() override {
         if (order.verb == "dismantle") return dismantle();
         if (order.verb == "duel") return duel();
@@ -357,7 +411,7 @@ private:
     }
 };
 constexpr Verb kVerbs[] = {{"heal", Takes::Nothing}, {"clear", Takes::Nothing}, {"fortitude", Takes::Name}, {"duel", Takes::Place}, {"dismantle", Takes::Name}};
-constexpr std::string_view kNumbers[] = {"low", "evade", "from", "to", "block", "rest", "leap", "air", "beat"}; // blocks blows that began so many steps ago; heals below so many percent of health between fights
+constexpr std::string_view kNumbers[] = {"low", "evade", "from", "to", "block", "rest", "leap", "air", "beat", "retreat"}; // blocks blows that began so many steps ago; heals below so many percent of health between fights; below so many percent in a fight he gets away and heals
 } // namespace
 const Character wolverine{0, "Wolverine", kVerbs, kNumbers, [](const Session& s) -> std::unique_ptr<Pilot> { return std::make_unique<Wolverine>(s); }};
 } // namespace xmn::app::autopilot
