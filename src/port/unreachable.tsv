@@ -15,3 +15,7 @@
 005a6c40	electricity bolt shapes: only the update of the bolt list calls it (0x5a8190), and nothing ever adds a bolt: the list at 0x82d924 and its counter 0x8d0dcc are only used by the level start, end and update
 005a8190	as 0x5a6c40: moves one bolt of the list that nothing fills
 005a63c0	as 0x5a6c40: ends one bolt of the list that nothing fills
+00594b10	slot 3 of the table of a plain Commands (0x7c3a4c): only Hero::make_commands makes one, for a hero that is neither Wolverine, Nightcrawler nor Iceman, and there are only these three (0x5cf860 is called by their constructors alone); destructors put the table back just before they free
+005948b0	as 0x594b10, its only caller
+00594a90	as 0x594b10, its only caller
+005829a0	slot 8 of the table of a plain Commands, as 0x594b10
