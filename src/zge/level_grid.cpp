@@ -95,14 +95,16 @@ int create_sectors(LevelGrid* g) {
 }
 int destroy_sector(Sector* s, const LevelGrid* g) {
     const auto number = [&](float Vector::*c) { return int32_t(float((x87(s->low.*c) - x87(g->low.*c)) / x87(g->size.*c) + x87(0.01f))); };
-    const int32_t x = number(&Vector::x), y = number(&Vector::y), z = number(&Vector::z);
+    destroy_sector_at(s, g, number(&Vector::x), number(&Vector::y), number(&Vector::z));
+    return 1;
+}
+void destroy_sector_at(Sector* s, const LevelGrid* g, int32_t x, int32_t y, int32_t z) {
     for (Ptr<PointerArray>* const a : {&s->objects, &s->lights, &s->unknown_38}) {
         if (*a) destroy(a->get());
         *a = {};
     }
     *place_of(g, x, y, z) = {};
     give_back(static_cast<Pool*>(g->sector_pool.get()), s);
-    return 1;
 }
 void find_zones_of_sectors() {
     const LevelGrid* const g = level_grid();

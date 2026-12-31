@@ -1,5 +1,6 @@
 #include "sounds/banks.h"
 #include "sounds/channels.h"
+#include "zge/memory.h"
 #include <cstring>
 #include <limits>
 
@@ -162,7 +163,7 @@ uint32_t open_bank(const char* path, uint32_t with_samples, uint16_t* number) {
         Bank& b = bank(*number);
         b.flags |= Bank::OwnsMemory;
         auto* const t = static_cast<Tables*>(memory);
-        if (with_samples) shrink_block(memory, t->end);    // the samples have been decoded into memory of their own
+        if (with_samples) zge::resize_block(memory, t->end); // the samples have been decoded into memory of their own
         else std::strcpy(b.path, path);
     }
     call_system<uint32_t>(kCloseHandle, file);

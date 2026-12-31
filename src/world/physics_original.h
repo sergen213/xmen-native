@@ -166,7 +166,6 @@ struct PhantomTouches { uint32_t unknown_00; addr shape_place; uint32_t refused;
 struct BodyTouches { Ptr<BodyPlace> first; uint32_t place, unknown_08[2], speed, unknown_14, unknown_18; };
 struct BodyLeaves { uint32_t unknown_00[2]; addr body; };
 struct PlacePair { addr first, second; };                  // hkBroadPhaseHandlePair
-inline constexpr auto place_of_handle = plain<BodyPlace*(addr handle)>(0x4578f0);
 inline int kind_of_phantom(addr p) { return port::virtual_call<int>(guest::ptr(p), 4); }
 enum : int { PhantomOfEntity = 4, ProxyPhantom = 5 };      // the two kinds of the game's own phantoms
 inline void* entity_of_phantom(addr p) { return guest::ptr(guest::ref<addr>(p + 0x130)); }

@@ -1,4 +1,5 @@
 #include "zge/drawable.h"
+#include "zge/device.h"
 #include "zge/math.h"
 #include "zge/original.h"
 #include <algorithm>
@@ -11,6 +12,7 @@ using guest::ptr;
 using guest::ref;
 namespace {
 constexpr addr kTable = 0x7fae7c, kStrides = 0x8bbe98, kForms = 0x8bb598;
+constexpr addr kLockedFrom = 0x4aaf4cc, kLockedBytes = 0x4aaf4d0; // of the last lock_vertices()
 constexpr uint32_t kDynamic = 0x200, kIndex16 = 0x65;
 constexpr uint32_t kFar = 999999;                        // more than any index
 constexpr uint16_t kIndex = 0x3fff;                      // the rest of an index in a strip is something else
@@ -238,6 +240,11 @@ void SkinParts::add(const SkinPart& p) {
     }
     port::garbage(last.get()[-1].unknown_a0, sizeof p.unknown_a0); // never set, and it comes from the stack
 }
+void SkinParts::construct(SkinPart* to, const SkinPart* from) { if (to) std::memcpy(static_cast<void*>(to), from, sizeof(SkinPart)); }
+SkinPart* SkinParts::copy_to_new(const SkinPart* first, const SkinPart* last, SkinPart* to) {
+    for (; first != last; ++first, ++to) construct(to, first);
+    return to;
+}
 void SkinParts::construct_copies(SkinPart* first, uint32_t n, const SkinPart* value) { std::fill_n(first, n, *value); }
 SkinPart* SkinParts::fill(SkinParts*, SkinPart* first, uint32_t n, const SkinPart* value) {
     construct_copies(first, n, value);
@@ -278,10 +285,10 @@ void SkinParts::clear() {
     if (first) original::c_free(first.get());
     first = last = end = {};
 }
-void SkinParts::assign(const SkinParts* from) {
-    if (from == this) return;
+SkinParts* SkinParts::assign(const SkinParts* from) {
+    if (from == this) return this;
     const uint32_t n = from->count();
-    if (!n) { clear(); return; }
+    if (!n) { clear(); return this; }
     if (!first || n > uint32_t(end.get() - first.get())) {
         if (first) original::c_free(first.get());
         first = ptr_to(static_cast<SkinPart*>(original::c_malloc(n * uint32_t(sizeof(SkinPart)))));
@@ -289,6 +296,21 @@ void SkinParts::assign(const SkinParts* from) {
     }
     std::memmove(first.get(), from->first.get(), n * sizeof(SkinPart));
     last = ptr_to(first.get() + n);
+    return this;
+}
+void Drawable::lock_vertex_copy(uint32_t first, uint32_t) { vertex_memory = vertices->copy + stride_of(form) * first; }
+void Drawable::lock_index_copy(uint32_t first, uint32_t) { locked_indices = indices->copy + first * 2; }
+void Drawable::lock_vertices(uint32_t first, uint32_t count) {
+    const uint32_t from = stride_of(form) * first, bytes = stride_of(form) * count;
+    ref<uint32_t>(kLockedFrom) = from;
+    ref<uint32_t>(kLockedBytes) = bytes;
+    vertex_memory = guest::to_guest(device::lock(vertices->buffer, from, bytes));
+}
+void Drawable::unlock_vertices() {
+    start_render_buffers();
+    keep_copy(vertices.get(), guest::ptr(vertex_memory), ref<uint32_t>(kLockedFrom), ref<int32_t>(kLockedBytes));
+    device::unlock(vertices->buffer);
+    vertex_memory = 0;
 }
 void DrawGroup::copy(const DrawGroup* from) {
     std::memcpy(static_cast<void*>(this), from, offsetof(DrawGroup, parts));

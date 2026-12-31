@@ -139,6 +139,8 @@ constexpr port::Binding kMemory[] = {
     function<&give_back>(0x462990, "zge::Pool.give_back"),
     registers<&give_back_all, At::None, At::Ecx>(0x4629f0, "zge::Pool.give_back_all"),
     registers<&drop_empty_chunks, At::None, At::Edi>(0x462a50, "zge::Pool.drop_empty_chunks"),
+    function<&drop_empty_pool_chunks>(0x462b40, "zge::drop_empty_pool_chunks"),
+    function<&resize_block>(0x462480, "zge::resize_block"),
     method<&set_pool_kind>(0x409720, "zge::ClassPool.set_kind"),
     method<plain<&ClassPool::leave_list>>(0x409730, "zge::ClassPool.leave_list"),
     method<plain<&ClassPool::create>>(0x409760, "zge::ClassPool.create"),

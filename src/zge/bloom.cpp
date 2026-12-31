@@ -35,20 +35,21 @@ void set_values(BloomSettings* s, float light, float extreme, float strength, ui
 } // namespace
 
 // ---- events ------------------------------------------------------------------------------------------------------------------------------
-BloomEvent* BloomEvent::create(ScriptObject* of, const BloomEvent& values) {
+BloomEvent* BloomEvent::construct(uint32_t of_event, ScriptObject* of, float at, float lasts, uint32_t shown, float luminance, uint32_t levels, float above, float amount,
+                                  uint32_t pass, uint32_t clear, uint32_t save, uint32_t use_saved) {
     table = kEventTable;
-    time = values.time;
-    event = values.event;
-    shows = values.shows;
-    light = values.light;
-    blur_levels = values.blur_levels;
-    extreme = values.extreme;
-    strength = values.strength;
-    duration = values.duration;
-    section = values.section;
-    clears_depth = values.clears_depth;
-    saves = values.saves;
-    uses_saved = values.uses_saved;
+    time = at;
+    event = of_event;
+    shows = shown;
+    light = luminance;
+    blur_levels = levels;
+    extreme = above;
+    strength = amount;
+    duration = lasts;
+    section = pass;
+    clears_depth = clear;
+    saves = save;
+    uses_saved = use_saved;
     camera = ptr_to(of);
     node.key = event ? event : std::bit_cast<uint32_t>(time);
     if (!ref<uint32_t>(kBloomEffect)) {
@@ -80,7 +81,8 @@ BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument* x) {
     read_flag(x, "clearZ", 0, reinterpret_cast<int32_t*>(&v->clears_depth));
     read_flag(x, "save", 0, reinterpret_cast<int32_t*>(&v->saves));
     read_flag(x, "use_save", 0, reinterpret_cast<int32_t*>(&v->uses_saved));
-    return static_cast<BloomEvent*>(ref<ClassPool>(kEventPool).take())->create(camera, *v);
+    auto* const made = static_cast<BloomEvent*>(ref<ClassPool>(kEventPool).take());
+    return made->construct(v->event, camera, v->time, v->duration, v->shows, v->light, v->blur_levels, v->extreme, v->strength, v->section, v->clears_depth, v->saves, v->uses_saved);
 }
 void BloomEvent::run(Director* d) {
     if (!d->objects) return;

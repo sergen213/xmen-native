@@ -85,6 +85,7 @@ constexpr port::Binding kPicture[] = {
     registers<&blur_with, At::Eax, At::Ecx, At::Eax>(0x4a8b10, "zge::blur"),
     function<&create_bloom>(0x4743f0, "zge::create_bloom"),
     method<&destroy_bloom_event>(0x474ce0, "zge::BloomEvent.destroy"),
+    registers_std<plain<&BloomEvent::construct>, At::Eax, At::Eax, At::Ecx, At::Edx, At::Xmm0>(0x475050, "zge::BloomEvent.construct"),
     function<&read_bloom_event>(0x474d00, "zge::read_bloom_event"),
     method<&run_bloom_event>(0x475110, "zge::BloomEvent.run"),
     function<&remove_bloom>(0x475500, "zge::remove_bloom"),

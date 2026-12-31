@@ -317,7 +317,7 @@ addr geometry_of(addr object) {
 }
 int surface_of_part(addr object, uint32_t part, uint32_t* to) {
     *to = 0;
-    const addr properties = object ? old::properties_of_part(object, part) : 0;
+    const addr properties = object ? zge::user_data_of_part(guest::ptr<zge::Shape>(object), int32_t(part)) : 0;
     if (!properties) return 0;
     *to = zge::flag_property(properties, 2, 0);
     return 1;

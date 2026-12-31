@@ -58,7 +58,7 @@ void create_bone_bodies(AIEntity* e) {
             first = guest::to_guest(guest::ptr<zge::SingleBody>(original::allocate(0xc0))->create(guest::ptr<zge::GraphicObject>(look), guest::ptr<zge::RigidBody>(body), guest::ptr<const zge::Matrix>(original::kBodyOwnerPlace)));
             original::add_user(body);
         }
-        const int32_t bone = original::bone_of_shape(shape);
+        const int32_t bone = int32_t(guest::ptr<zge::BodyDescription>(shape)->bone);
         original::set_body_property(body, 2, uint32_t(bone), uint32_t(bone >> 31));
         original::mark_property_padding(body);
         original::add_body(zge::physics_world(), body, 1);
@@ -72,7 +72,7 @@ void move_bone_bodies(AIEntity* e, float dt) {
         const addr shape = original::shape_at(shapes, i);
         Local<Matrix> to, bone;
         original::matrix_of_shape(shape, &*to);
-        original::matrix_of_bone(model, original::bone_with_number(model, original::bone_of_shape(shape)), &*bone, 0);
+        original::matrix_of_bone(model, original::bone_with_number(model, int32_t(guest::ptr<zge::BodyDescription>(shape)->bone)), &*bone, 0);
         zge::multiply(engine(&*to), *engine(&*to), *engine(&*bone));
         to->right.w = to->up.w = to->forward.w = to->position.w = 0;
         const addr body = e->bone_bodies.get()[i];

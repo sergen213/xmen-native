@@ -321,7 +321,7 @@ int find_next_wall(MovingHero* h, WallPart* to, addr phantom, float most_ahead, 
     const Around around(phantom);
     for (const auto& item : around.items()) {
         if (item.unknown_0c == kNoPart) continue;
-        const uint32_t part = old::material_number(item.place, item.unknown_0c);
+        const uint32_t part = uint32_t(zge::part_of_key(0, int32_t(item.unknown_0c)));
         const addr object = old::material_owner(item.place), mesh = mesh_of(object);
         if (!mesh) continue;
         const addr asset = at_offset<addr>(object, 0x180);

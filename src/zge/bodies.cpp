@@ -5,6 +5,8 @@
 #include "zge/original.h"
 #include "zge/physics_world.h"
 #include "zge/shape_file.h"
+#include <array>
+#include <cstring>
 
 namespace xmn::zge {
 using guest::ref;
@@ -98,6 +100,31 @@ SingleBody* SingleBody::create(GraphicObject* o, RigidBody* b, const Matrix* m) 
     follow(0, 0);
     set_owner(b, this);
     return this;
+}
+int32_t part_of_key(addr, int32_t key) { return key == -1 ? -1 : key & 0xfffff; }
+addr owner_of_collidable(addr c) { return c + uint32_t(int32_t(ref<int8_t>(c + 5))); }
+uint32_t user_data_of_part(Shape* s, int32_t key) {
+    constexpr uint32_t kChildShape = 10, kContainerOfTree = 0xc, kUserData = 8, kRoomForChild = 0x200;
+    if (!s) return 0;
+    if (type_of(s) == ShapeType::Tree) s = guest::ptr<Shape>(ref<addr>(guest::to_guest(s) + kContainerOfTree));
+    if (type_of(s) == ShapeType::Mesh) {                 // a number for every part
+        const addr all = ref<addr>(guest::to_guest(s) + kUserData);
+        return all ? ref<uint32_t>(all + uint32_t(part_of_key(0, key)) * 4) : 0;
+    }
+    const ShapeType type = type_of(s);
+    if (type == ShapeType{2} || type == ShapeType::List || type == ShapeType{13}) { // of many shapes
+        const AlignedTemporary<std::array<uint8_t, kRoomForChild>> room;
+        const addr child = port::virtual_call<addr>(s, kChildShape, key, room->data());
+        return child ? ref<uint32_t>(child + kUserData) : 0;
+    }
+    return ref<uint32_t>(guest::to_guest(s) + kUserData);
+}
+void copy_axes_and_place(void* to, const void* from) {
+    for (uint32_t row = 0; row < 4; ++row) std::memmove(static_cast<float*>(to) + row * 4, static_cast<const float*>(from) + row * 4, 3 * sizeof(float));
+}
+void copy_axes_flat(void* to, const void* from) {
+    copy_axes_and_place(to, from);
+    for (uint32_t row = 0; row < 4; ++row) static_cast<float*>(to)[row * 4 + 3] = 0;
 }
 void SingleBody::end() {
     port::virtual_call<void>(this, Leave);

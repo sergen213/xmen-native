@@ -392,7 +392,7 @@ void Mobile::rotate(Mobile* m, const Vec* to) {
         Local<Matrix> axes, transform;
         *axes = axes_of_rotation(*rotation);
         m->call<int>(PlaceOf, &axes->position);
-        old::matrix_to_physics(&*transform, &*axes);
+        zge::copy_axes_flat(&*transform, &*axes);
         old::move_phantom(m->phantom, &*transform);
     }
     m->call<int>(SetTurn, &*rotation);
@@ -400,14 +400,14 @@ void Mobile::rotate(Mobile* m, const Vec* to) {
 int Mobile::axes_of(Mobile* m, Matrix* to) {
     if (m->call<int>(0)) return m->entity()->matrix(moves::engine(to));
     if (!m->phantom) return 0;
-    old::matrix_from_physics(to, &old::transform_of_phantom(m->phantom));
+    zge::copy_axes_and_place(to, &old::transform_of_phantom(m->phantom));
     return 1;
 }
 int Mobile::turn_of(Mobile* m, Vec* to) {
     if (m->call<int>(0)) return m->entity()->turn(reinterpret_cast<zge::Quaternion*>(to));
     if (!m->phantom) return 0;
     Local<Matrix> axes;
-    old::matrix_from_physics(&*axes, &old::transform_of_phantom(m->phantom));
+    zge::copy_axes_and_place(&*axes, &old::transform_of_phantom(m->phantom));
     old::rotation_of(to, &*axes);
     return 1;
 }

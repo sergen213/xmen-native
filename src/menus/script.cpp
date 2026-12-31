@@ -333,7 +333,7 @@ Slot* Slot::load(ScriptReader* r, zge::Pack* from, const char* script) {
     next_found = 0;
     for (uint32_t i = 0; i < 4; ++i) names_found[i] = 0, found[i] = {};
     if (!zge::select(from, word(script))) return nullptr;
-    const PackedSize size = size_of_selected(from);
+    const PackedSize size = packed_size(from);
     void* const data = work_memory(size.room);
     zge::read_selected(from, data, 0);
     r->cut(static_cast<const char*>(data), size.bytes);

@@ -100,6 +100,32 @@ void add_light(ParticleColours* to, const ParticleColours* from, const Vector* l
         to->colours[i] = {up_to(light->x + c.x), up_to(c.y + light->y), up_to(c.z + light->z), c.w};
     }
 }
+void set_colours(ParticleColours* to, uint32_t count, const uint8_t (*colours)[4], const float* sizes, uint32_t fractions) {
+    constexpr float kOfByte = 0.00392156886f, kBetween = 0.142857149f;
+    constexpr uint8_t kWhite[1][4] = {{0xff, 0xff, 0xff, 0xff}};
+    constexpr float kFull = 1;
+    if (!count) count = 1, colours = kWhite, sizes = &kFull;
+    to->count = count;
+    to->steps = float(count - 1);
+    for (uint32_t i = 0; i < count; ++i) {
+        Vector& c = to->colours[i];
+        c = {float(colours[i][0]), float(colours[i][1]), float(colours[i][2]), float(colours[i][3])};
+        if (fractions) c.x *= kOfByte, c.y *= kOfByte, c.z *= kOfByte, c.w *= kOfByte;
+        std::memcpy(to->sizes + i, sizes + i, sizeof(float));
+    }
+    if (!fractions) return;
+    // The shaders take eight entries, whatever the file has.
+    const port::Temporary<ParticleColours> even;
+    even->colours[0] = to->colours[0];
+    even->colours[ParticleColours::kMost - 1] = to->colours[count - 1];
+    even->sizes[0] = to->sizes[0];
+    even->sizes[ParticleColours::kMost - 1] = to->sizes[count - 1];
+    for (uint32_t i = 1; i < ParticleColours::kMost - 1; ++i) colour_at(to, &even->colours[i], float(int32_t(i)) * kBetween, &even->sizes[i]);
+    std::memcpy(to->colours, even->colours, sizeof to->colours);
+    std::memcpy(to->sizes, even->sizes, sizeof to->sizes);
+    to->steps = float(ParticleColours::kMost - 1);
+    to->count = ParticleColours::kMost;
+}
 void colour_at(const ParticleColours* c, Vector* colour, float part, float* size) {
     if (c->count == 1) {
         *colour = c->colours[0];
@@ -250,7 +276,7 @@ void draw_as_squares(Emitter* e) {
     const EmitterSettings& s = k->settings;
     const float turn = s.angle, slows = s.slows;         // turn: in a second
     float turn_slows = s.turn_slows * (turn > 0 ? 1.0f : -1.0f);
-    if (s.flags & TurnsFromStart) turn_slows = turn_slows - k->unknown_44 * turn;
+    if (s.flags & TurnsFromStart) turn_slows = turn_slows - k->per_life * turn;
     const float turns_until = s.flags & TurnsBack && 0 > turn_slows * turn ? 0 - turn / turn_slows : kNever;
     const float moves_until = s.flags & ComesToRest && 0 > slows ? 0 - s.speed / slows : kNeverStops;
     float high = 1;                                      // height of a picture for its width
@@ -268,7 +294,7 @@ void draw_as_squares(Emitter* e) {
     sizes->z = k->size_from;
     sizes->w = k->size_from * high;
     if (ref<uint8_t>(kLargerPictures) && from && (from->name == 0x12a38f5 || from->name == 0x18d28b5)) shown = 1.2f;
-    state->set_waves(ptr<const Vector>(guest::to_guest(k->force)), turn, k->force[3] > 0 ? k->unknown_44 : 0, slows, moves_until, int32_t(k->colours.count), k->colours.steps * k->unknown_44,
+    state->set_waves(ptr<const Vector>(guest::to_guest(k->force)), turn, k->force[3] > 0 ? k->per_life : 0, slows, moves_until, int32_t(k->colours.count), k->colours.steps * k->per_life,
                      k->colours.colours, k->colours.sizes, &*sizes, shown, turn_slows * 0.5f, turns_until, m->unknown_6c, m->unknown_70);
     state->matrix(ShaderState::WorldView);
 

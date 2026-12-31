@@ -102,6 +102,8 @@ void* take(Pool*);
 void give_back(Pool*, void*);
 void give_back_all(Pool*);
 void drop_empty_chunks(Pool*);
+void drop_empty_pool_chunks();                          // of every pool
+void* resize_block(void*, uint32_t bytes);              // of the engine's heap: Heap::resize
 
 // ---- pool of a class ------------------------------------------------------------------------------------------------
 struct ClassPool {

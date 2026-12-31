@@ -253,7 +253,6 @@ inline constexpr auto refresh_filter = method<void(void* world, addr body, uint3
 
 // ---- functions of the game around it -----------------------------------------------------------------------------------------------
 inline constexpr auto entity_of = plain<addr(Collidable*)>(0x4e0630);
-inline constexpr auto collidable_of = plain<addr(addr)>(0x4578f0);
 inline constexpr auto read_material = plain<uint32_t(uint32_t, uint32_t, uint32_t*)>(0x4dc070);
 inline constexpr auto make_hero_phantom = method<PhysicsObject*(PhysicsObject*, Hero*, PhysicsObject*, const Matrix*, uint32_t)>(0x46be40);
 inline constexpr auto make_ray_hits = method<void(void*)>(0x52c180);

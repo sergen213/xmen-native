@@ -174,8 +174,9 @@ int read_light(ChunkReader* r, void*) {
         }
     }
     light_is_new(l);
-
-    // Its object, at the bone that it belongs to.
+    return attach_light(l);
+}
+int attach_light(Light* l) {
     if (!l->parent_name) {
         create_light_object(l, 1);
         return 1;

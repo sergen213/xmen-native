@@ -66,6 +66,7 @@ constexpr port::Binding kObjectTree[] = {
     function<&bring_up_to_date>(0x42f010, "zge::bring_up_to_date"),
     registers<&set_detail, At::None, At::Eax, At::Ecx>(0x42f060, "zge::set_detail"),
     function<&set_visible>(0x42f160, "zge::set_visible"),
+    registers<&show_whole_tree, At::Eax, At::Eax>(0x458370, "zge::show_whole_tree"),
     function<&show>(0x42f180, "zge::show"),
     function<&is_visible>(0x42f1c0, "zge::is_visible"),
     function<&set_kind_15>(0x42f1d0, "zge::set_kind_15"),

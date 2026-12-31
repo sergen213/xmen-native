@@ -55,6 +55,8 @@ constexpr port::Binding kHub[] = {
     method<plain<&ComponentHub::visit_all>>(0x43ad50, "zge::ComponentHub.visit_all"),
     method<plain<&ComponentHub::send_to>>(0x43adf0, "zge::ComponentHub.send_to"),
     method<plain<&ComponentHub::send>>(0x43ae50, "zge::ComponentHub.send"),
+    registers_std<plain<&ComponentHub::wait_to_add>, At::None, At::Esi, At::Stack>(0x43a780, "zge::ComponentHub.wait_to_add"),
+    registers_std<plain<&ComponentHub::visit_entries>, At::None, At::Eax, At::Stack, At::Ecx, At::Edx>(0x43ac90, "zge::ComponentHub.visit_entries"),
 };
 
 // Forms in which the original has make(): with the name of the class, and one for each kind of source.

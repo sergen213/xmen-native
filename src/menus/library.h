@@ -43,7 +43,7 @@ void load_library_file(Slot* in, uint32_t name, const char* path, Action* when_d
 void read_library(const Ptr<Library>*);
 void read_library_image(const Ptr<Library>*);               // the file is one picture
 struct PackedSize { uint32_t bytes, room; };
-PackedSize size_of_selected(const zge::Pack*);
+PackedSize packed_size(const zge::Pack*);                  // of the file that is selected, and the room that it takes
 
 addr font_of(Slot* library, const char* path);              // 0 if there is none
 addr make_white_material();

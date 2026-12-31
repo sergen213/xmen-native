@@ -15,6 +15,7 @@ void set_colour(SceneObject*, const uint8_t* rgba);
 void move_light(Light*, const Vector*);
 void light_is_new(Light*);                              // for its sectors
 int read_light(ChunkReader*, void*);                    // the chunk LITO; always 1
+int attach_light(Light*);                               // its object, at the bone of the object that it belongs to; always 1
 
 SceneObject* create_light_object(Light*, uint32_t listed); // listed: can be found by the name of the light
 Light* light_of(const SceneObject*);

@@ -78,6 +78,7 @@ namespace {
 using port::At;
 using port::function;
 using port::registers;
+using port::registers_std;
 constexpr port::Binding kEmitters[] = {
     function<&read_force>(0x43f800, "zge::read_force"),
     registers<&type_named, At::Eax, At::Esi>(0x43fa00, "zge::type_named"),
@@ -171,6 +172,12 @@ constexpr port::Binding kParticles[] = {
     function<&follow_path>(0x4460b0, "zge::follow_path"),
     registers<&set_programs, At::None, At::Eax>(0x446160, "zge::set_programs"),
     registers<&new_particle, At::Eax, At::Ecx>(0x4a9e40, "zge::new_particle"),
+    registers_std<&set_colours, At::None, At::Ebx>(0x4a9550, "zge::ParticleColours.set"),
+    registers<&set_up_fading, At::None, At::Esi>(0x4a9ba0, "zge::EmitterKind.set_up_fading"),
+    registers<&drop_spark_picture, At::None, At::Eax, At::Ecx>(0x4a9d60, "zge::drop_spark_picture"),
+    registers<&rebase_birth_times, At::None, At::Eax>(0x4a9dc0, "zge::EmitterKind.rebase_birth_times"),
+    function<&reset_depth_sort>(0x4a9e90, "zge::reset_depth_sort"),
+    function<&build_corners_of_seen_kinds>(0x4a9ef0, "zge::build_corners_of_seen_kinds"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> emitter_bindings() { return {kEmitters, kParticles}; }

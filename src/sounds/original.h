@@ -30,7 +30,6 @@ inline constexpr addr kMasterBus = 0x4a923d8, kMasterBusData = 0x85d368, kBusesA
 // ---- banks
 inline constexpr addr kBanks = 0x4a9b968, kCounts = 0x4aaf58c, kFileInfo = 0x4abf9a0, kToneShape = 0x85d6dc;
 inline constexpr auto prepare_bank = port::OriginalAt<uint32_t(uint16_t* number, uint32_t with_samples, void* tables), port::At::Eax, port::At::Eax, port::At::Ecx, port::At::Stack>{0x47e320}; // zge::add_bank
-inline constexpr auto shrink_block = plain<void(void*, uint32_t bytes)>(0x462480);
 // ---- channels: what DirectSound plays from memory
 inline constexpr addr kSlotOfTone = 0x4a92428, kSlots = 0x4a92638, kCached = 0x4a92968, kLibraryRuns = 0x4aaf550, kInUse = 0x4aaf554, kNextSlot = 0x4aaf558, kNextTone = 0x4aaf55c;
 inline constexpr addr kPrimaryBuffer = 0x4aaf560, kListener = 0x4aaf564, kUpdates = 0x4aaf568, kDirectSound = 0x4aaf56c, kIn3d = 0x85d384, kSoundingSlots = 0x4aaf544;

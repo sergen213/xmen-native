@@ -47,6 +47,9 @@ void destroy(DrawVertices*);
 void set_vertices_number(DrawVertices*, float);
 void set_vertex_colour(DrawVertices*, uint32_t index, const uint8_t* rgba);
 
+DrawCommands* init_commands(DrawCommands*, uint32_t bytes); // in memory that is there; gives it its bytes
+DrawListBuffers* init_buffers(uint32_t bytes, DrawListBuffers*); // both of them
+void release_commands(DrawListBuffers*);                   // both of them, not the pair itself
 DrawList* create_draw_list(uint32_t, uint32_t textures, uint32_t matrices, uint32_t blocks, uint32_t vertices); // how many of each it may hold
 void destroy(DrawList*);
 int begin(DrawList*);                                   // empties the other buffer; always 1

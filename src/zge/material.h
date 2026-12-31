@@ -164,6 +164,8 @@ Material* copy(const Material*);                         // shares its textures
 int release(Material*);                                  // 1: that was the last user
 int delete_material(Material*);                          // at once; always 1
 int read_material_chunk(ChunkReader*, Material*);        // always 1
+int read_material_chunks(ChunkReader*, void* context);   // a new material out of the chunks inside, told to whoever wants one; 0 without it
+int read_texture_layer(ChunkReader*, Material*);         // its use of one texture; always 1
 void add_texture(Material*, Texture*);                   // as one more layer; may be 0
 Material* find_material(uint32_t name, uint32_t index);  // the index-th with this name, or 0
 Material* find_material_with(uint32_t texture, uint32_t index); // by the name of its first texture

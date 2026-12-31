@@ -396,8 +396,8 @@ void read_figure(Spawner* s, uint32_t name, addr table) {
     zge::push_front(&all, &f->link);
     zge::Pack* const pack = old::figure_pack().get();
     zge::select(pack, f->name);
-    const uint32_t alignment = old::alignment_of_selected(pack);
-    f->size = (old::size_of_selected(pack) + alignment - 1) / alignment * alignment;
+    const uint32_t alignment = zge::alignment_of_selected(pack);
+    f->size = (zge::size_of_selected(pack) + alignment - 1) / alignment * alignment;
     void* const memory = zge::engine_heap().allocate(alignment, f->size);
     f->memory = {guest::to_guest(memory)};
     f->is_reading = 1;

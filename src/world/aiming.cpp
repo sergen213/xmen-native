@@ -250,7 +250,7 @@ public:
     }
     ~Touching() { if (!(pairs_->room & 0x80000000)) original::release_physics(pairs_->items.value, (pairs_->room & 0x3fffffff) * sizeof(original::PlacePair)); }
     int32_t count() const { return pairs_->count; }
-    BodyPlace* operator[](int32_t i) const { return original::place_of_handle(items()[i].second); }
+    BodyPlace* operator[](int32_t i) const { return guest::ptr<BodyPlace>(zge::owner_of_collidable(items()[i].second)); }
     void drop(int32_t i) { items()[i] = items()[--pairs_->count]; }
 };
 bool is_strange_phantom(const BodyPlace& p) {

@@ -133,7 +133,7 @@ uint32_t aim_throw(const Vector* from, const Vector* way, const Vector* speed, V
     uint32_t found = 0;
     const int32_t count = pairs->count;
     for (int32_t i = 0; i < count; ++i) {
-        const addr c = collidable_of(pairs->data.get()[i].collidable);
+        const addr c = zge::owner_of_collidable(pairs->data.get()[i].collidable);
         if (!c || !guest::ref<uint32_t>(c)) continue;
         const Vector place = place_of(c);
         Entity* const e = entity_at(guest::ptr<Collidable>(c));

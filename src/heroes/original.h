@@ -1,6 +1,7 @@
 #pragma once
 // Functions and data of the original that are not rewritten yet.
 #include "heroes/levels.h"
+#include "zge/physics_original.h"
 #include "zge/effect_order.h"
 #include "zge/properties.h"
 #include "heroes/hero_body.h"
@@ -614,7 +615,6 @@ inline constexpr auto move_flying_sound = method<void(uint8_t*, uint8_t*, float,
 inline constexpr auto end_flying_sound = method<void(uint8_t*, uint8_t*, const Vector*, uint32_t, uint32_t material, uint32_t, uint32_t)>(0x607190);
 inline constexpr auto set_sound_strength = method<void(uint8_t*, uint8_t*, float)>(0x53b890);
 inline constexpr auto material_of_kind = plain<uint32_t(uint32_t)>(0x5ff5e0);
-inline constexpr auto material_number = plain<uint32_t(Collidable*, uint32_t part)>(0x4578d0);
 inline constexpr auto meeting_place = plain<uint32_t(Vector*, const Vector* from, float speed, const Vector* target, const Vector* its_velocity)>(0x4e1260);
 inline constexpr auto turn_about = plain<void(Vector*, const Vector*, const Vector* axis, float degrees)>(0x4e1720);
 inline constexpr auto matrix_along = plain<void(Matrix*, const Vector*)>(0x5b2700);
@@ -696,7 +696,6 @@ inline constexpr addr kDrawWallPictures = 0x5ae240, kWallPictureSource = 0x7c5ed
 inline constexpr Global<Ptr<PatchPool>> patch_pool{0x8d5990};
 inline constexpr Global<Ptr<CornerRing>> corner_ring{0x8d5994};
 inline constexpr Global<uint32_t> wall_picture_listener{0x8d5998};
-inline constexpr auto matrix_from_physics = plain<void(Matrix* to, const Matrix* from)>(0x4577d0);
 inline constexpr auto take_patch_over = method<void(void*, Patch*)>(0x5adce0);
 // Iceman's trail
 inline constexpr auto count_skeleton_bones = plain<uint32_t(uint32_t)>(0x45b170);

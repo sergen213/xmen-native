@@ -37,7 +37,9 @@ struct BloomEvent : DirectorAction {
     float duration;                                      // 0: at once
     uint32_t section, clears_depth;
     uint32_t saves, uses_saved;                          // there is one place for each section
-    BloomEvent* create(ScriptObject* camera, const BloomEvent& values);
+    // In memory of the pool of such events. time in frames, event: 0 if the time says when.
+    BloomEvent* construct(uint32_t event, ScriptObject* camera, float time, float duration, uint32_t shows, float light, uint32_t blur_levels, float extreme, float strength,
+                          uint32_t section, uint32_t clears_depth, uint32_t saves, uint32_t uses_saved);
     BloomEvent* destroy(uint32_t with_memory);
     void run(Director*);
 };

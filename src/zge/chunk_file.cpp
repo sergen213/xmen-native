@@ -141,6 +141,15 @@ int read_chunks(ChunkReader* r, void* context) {
     }
     return result;
 }
+int handle_chunk(ChunkReader* r, void* context) {
+    if (r->level->position >= r->level->end) return 1;
+    const ChunkHandler* h = ptr<ChunkHandler>(ref<addr>(original::kChunkHandlers));
+    while (h && h->id != r->level->child_id) h = h->next.get();
+    if (!h) return 1;
+    if (!h->read.at_depth(12, r, context)) return 0;
+    if (r->after_each) r->after_each.at_depth(12, r, context);
+    return 1;
+}
 int set_progress(addr tell, void* context, float interval) {
     ref<Progress>(original::kProgress) = {{tell}, {guest::to_guest(context)}, interval};
     return 1;
@@ -248,6 +257,11 @@ uint32_t aligned(uint32_t entry, uint32_t usual) {      // the upper four bits: 
     return ((entry & 0xfffffff) + unit - 1) / unit * unit;
 }
 } // namespace
+uint32_t size_of_selected(const Pack* p) { return aligned(p->sizes.get()[p->current], 0); }
+uint32_t alignment_of_selected(const Pack* p) {
+    const uint32_t power = p->sizes.get()[p->current] >> 28;
+    return 1u << ((power ? power : 5) - 1);
+}
 Pack* open_pack(const char* path) {
     if (!exists(path, nullptr)) return nullptr;
     File* const f = open(path, 1);

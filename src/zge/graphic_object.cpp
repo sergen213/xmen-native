@@ -438,6 +438,11 @@ uint32_t show(GraphicObject* o, uint32_t visible, uint32_t with_children) {
     return before;
 }
 uint32_t is_visible(const GraphicObject* o) { return o->flags & kVisible; }
+int show_whole_tree(GraphicObject* o) {
+    while (o->links && o->links->parent) o = o->links->parent.get();
+    visit_tree(o, VisitGraphic{0x42f160}, ptr(uint32_t(1))); // set_visible()
+    return 1;
+}
 const char* text_of(const GraphicObject* o) { return o->text; }
 uint32_t exchange_default_mode(uint32_t mode) { return std::exchange(ref<uint32_t>(kDefaultMode), mode); }
 void set_mode_of(GraphicObject* o, uint32_t mode) { set_mode(o, mode); }

@@ -44,6 +44,7 @@ struct PairSearch {
     PhysicsArray<NamePair> chains, only_there, only_back; // given by hand. The game gives none
     bool find_single, find_chains;
     uint8_t unknown_32[2];
+    void free();                                         // the three lists
 };
 static_assert(sizeof(PairSearch) == 0x34);
 struct Mapper {

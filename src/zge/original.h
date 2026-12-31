@@ -248,7 +248,6 @@ inline int cdecl_int(addr f) { return port::Original<int()>{"xmen", f, port::Con
 inline void forget_clumps() { cdecl_int(0x4b6ec0); }
 inline void finish_level_grid() { cdecl_int(0x442e70); }
 inline void forget_level_grid(uint32_t grid) { port::OriginalAt<void(uint32_t), port::At::None, port::At::Eax>{0x442b70}(grid); }
-inline void drop_empty_pool_chunks() { cdecl_int(0x462b40); }
 inline void show_loading_screen() { cdecl_int(0x4c0ac0); }
 // ---- the loading picture (loading_picture.cpp) ----
 inline constexpr addr kPictureThread = 0x49cdd4c, kPictureThreadRuns = 0x49cdd50, kPictureUnknown = 0x49cdd68, kPictureSeconds = 0x49cdd6c, kPictureTexture = 0x49cdd70, kPictureGone = 0x49cf1ac;
@@ -324,8 +323,7 @@ inline constexpr addr kDrawSolidSection = 0x4add80, kDrawSection550 = 0x4ae7f0, 
 // How the buckets of the render lists are drawn.
 inline constexpr addr kDrawBucket = 0x411bf0, kDrawBucketAhead = 0x411c70, kDrawShadowedBucket = 0x411060, kDrawSingleBucket = 0x411630, kDrawFlatBucket = 0x4110d0;
 inline constexpr addr kQueryCounter = 0x7aa13c, kWaitForObjectAlertable = 0x7aa110; // of the imports
-inline void reset_depth_sort() { port::Original<void()>{"xmen", 0x4a9e90, port::Convention::Cdecl}(); }
-inline void step_unseen_emitters() { port::Original<void()>{"xmen", 0x4a9ef0, port::Convention::Cdecl}(); }
+inline void build_corners(void* kind) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x4bbfb0}(kind); } // of its pictures, for the shaders
 inline void draw_effect_after_cameras() { port::Original<void()>{"xmen", 0x4b04d0, port::Convention::Cdecl}(); } // no mission does it
 inline void save_screenshot() { port::Original<void()>{"xmen", 0x4aa970, port::Convention::Cdecl}(); }
 // The menus lie above the engine: it calls them where the original has them.

@@ -61,25 +61,25 @@ ProjectileHit* ProjectileHit::begin() {
 }
 void ProjectileHit::read_ray(const Ray* ray, const RayHits::Hit* h) {
     what = h->what;
-    material = material_number(what.get(), h->hit.part);
+    material = uint32_t(zge::part_of_key(0, int32_t(h->hit.part)));
     read_contact_place(&place, ray->from, ray->to, h->hit.distance);
     put(&normal, h->hit.normal);
 }
 void ProjectileHit::read_contact(const ContactPoint* c) {
     what = c->other;
-    material = material_number(what.get(), c->part);
+    material = uint32_t(zge::part_of_key(0, int32_t(c->part)));
     put(&place, c->place);
     put(&normal, c->normal);
 }
 void read_ray_hit(HitPlace* to, const Ray* ray, const RayHits::Hit* h) {
     to->what = h->what;
-    to->material = material_number(to->what.get(), h->hit.part);
+    to->material = uint32_t(zge::part_of_key(0, int32_t(h->hit.part)));
     read_contact_place(&to->place, ray->from, ray->to, h->hit.distance);
     put(&to->normal, h->hit.normal);
 }
 void read_contact_hit(HitPlace* to, const ContactPoint* c) {
     to->what = c->other;
-    to->material = material_number(to->what.get(), c->part);
+    to->material = uint32_t(zge::part_of_key(0, int32_t(c->part)));
     put(&to->place, c->place);
     put(&to->normal, c->normal);
 }

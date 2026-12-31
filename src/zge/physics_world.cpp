@@ -24,10 +24,9 @@ struct WorldInfo {                                       // hkpWorldCinfo
     uint32_t unknown_58[18];
 };
 static_assert(offsetof(WorldInfo, low) == 0x30 && offsetof(WorldInfo, filter) == 0x54 && sizeof(WorldInfo) == 0xa0);
-struct StepListeners {                                   // whoever wants to hear of each step
-    enum Slot : uint32_t { Before = 2, After = 3 };
-    addr table;
-    PhysicsArray<AnyPtr> all;
+struct Island {                                          // hkSimulationIsland: bodies that can touch each other
+    uint8_t unknown_00[0x34];
+    PhysicsArray<Ptr<RigidBody>> bodies;
 };
 struct ErrorReporter {                                   // zhkError, over hkDefaultError
     ShapeUser head;                                      // table, bytes and users; data begins the map of switched off messages
@@ -55,6 +54,54 @@ void release_user(addr at) {
     }
 }
 } // namespace
+
+struct StepListeners {
+    static constexpr addr kTable = 0x7fc6cc;
+    enum Slot : uint32_t { Before = 2, After = 3 };
+    addr table;
+    PhysicsArray<AnyPtr> all;
+};
+uint32_t create_step_listeners() {
+    if (!step_listeners()) {
+        auto* const l = static_cast<StepListeners*>(engine_heap().allocate(16, sizeof(StepListeners)));
+        if (l) *l = {StepListeners::kTable, {{}, 0, PhysicsArray<AnyPtr>::kForeign}};
+        ref<Ptr<StepListeners>>(kStepListeners) = {guest::to_guest(l)};
+    }
+    return step_listeners() != nullptr;
+}
+StepListeners* destroy(StepListeners* l, uint32_t release) {
+    l->table = StepListeners::kTable;
+    l->all.count = 0;
+    l->all.free();
+    if (release & 1) operator_delete(l);
+    return l;
+}
+void tell_before_step(float seconds) {
+    for (int32_t i = 0; i < step_listeners()->all.count; ++i) {
+        port::call_at_depth(16);
+        port::virtual_call<void>(step_listeners()->all[i].get(), StepListeners::Before, seconds);
+    }
+}
+void move_objects_to_bodies() {
+    constexpr uint32_t kIslands = 0x38;
+    const auto& islands = ref<PhysicsArray<Ptr<Island>>>(ref<addr>(kWorldAt) + kIslands);
+    for (int32_t i = 0; i < islands.count; ++i) {
+        const auto& bodies = islands[i]->bodies;
+        for (int32_t j = 0; j < bodies.count; ++j) {
+            const RigidBodyFields& b = fields(bodies[j].get());
+            if (b.stays) continue;
+            for (int32_t k = 0; k < b.properties.count; ++k) {
+                if (b.properties[k].key != kOwner) continue;
+                auto* const owner = static_cast<BodyLink*>(b.properties[k].value.get());
+                if (owner && !owner->is_ragdoll() && owner->leads) {
+                    port::call_at_depth(36);
+                    port::virtual_call<void>(owner, BodyLink::Lead);
+                }
+                break;
+            }
+        }
+    }
+}
 
 PhysicsMemory* memory_of_physics() { return physics_memory(); }
 void* physics_world() { return ptr(ref<addr>(kWorldAt)); }

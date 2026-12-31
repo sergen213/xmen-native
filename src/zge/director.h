@@ -123,6 +123,8 @@ struct Effect {
 };
 static_assert(offsetof(Effect, changed) == 0x91 && offsetof(Effect, held) == 0xa0 && offsetof(Effect, holder) == 0x124);
 SceneObject* create_effect_object(EffectObject*, Effect*); // its part
+struct Watch;                                             // on an object that a script uses
+void start_watch(Watch*, uint32_t object, const ScriptObject&); // the first user
 EffectObject* destroy_effect_object(EffectObject*, uint32_t with_memory);
 
 int start_directors();                                  // always 1

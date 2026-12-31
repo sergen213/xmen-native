@@ -54,10 +54,11 @@ struct ComponentHub {
     void search_classes(ComponentSearch*);              // all classes, for the one that holds the component
     void apply_removals();                              // what waited while a walk went on
     void apply_additions();
+    void wait_to_add(Component*);                       // until the walk is over
+    void visit_entries(PointerArray* of_class, addr visit, void* context); // one class, as a walk
 private:
     ComponentClass* find_class(uint32_t name) const;
     Component* find_waiting(uint32_t number) const;
-    void visit(ComponentClass*, addr visit, void* context);
     void walk_ended();
     std::pair<ComponentClass*, ComponentEntry*> find_entry(Component*);
     void drop_if_empty(ComponentClass*);

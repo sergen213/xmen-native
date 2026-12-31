@@ -495,15 +495,25 @@ void step_kind(EmitterKind* k) {
     }
     run_calls(k, 0);
 }
-namespace { void measure(EmitterKind* k) { port::OriginalAt<void(EmitterKind*), port::At::None, port::At::Eax>{0x4a9dc0}(k); } }
+void rebase_birth_times(EmitterKind* k) {
+    if (k->clock_before > k->clock && k->alive) {
+        for (addr p = k->oldest; p;) {
+            ptr<Particle>(p)->born -= kDay;
+            addr next = p + k->particle_bytes;
+            if (next == k->room_end) next = k->first;
+            p = next == k->next ? 0 : next;
+        }
+    }
+    k->clock_before = k->clock;
+}
 void update_kind(EmitterKind* k) {
     step_kind(k);
-    measure(k);
+    rebase_birth_times(k);
 }
 void update_emitter_kind(EmitterKind* k) {               // its particles are emitters
     if (!uint8_t(k->flags)) return;
     step_kind(k);
-    measure(k);
+    rebase_birth_times(k);
     const Matrix* const parent = k->emitter && !(k->flags & EmitterKind::Fresh) ? &k->emitter->matrix : nullptr;
     for (const Particle* p = oldest(k); p; p = next(k, p)) {
         Emitter* const e = p->emitter.get();

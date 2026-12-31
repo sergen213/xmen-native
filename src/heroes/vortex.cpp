@@ -194,7 +194,7 @@ void Vortex::catch_things(float seconds_) {
     find_in_box(physics(), box.get(), &*pairs);
     const int32_t count = pairs->count;
     for (int32_t i = 0; i < count; ++i) {
-        auto* const c = guest::ptr<Collidable>(collidable_of(pairs->data.get()[i].collidable));
+        auto* const c = guest::ptr<Collidable>(zge::owner_of_collidable(pairs->data.get()[i].collidable));
         if (!c || !c->shape) continue;
         Entity* e = nullptr;
         if (c->kind == Collidable::Phantom) {

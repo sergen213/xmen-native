@@ -28,9 +28,11 @@ struct SkinParts {                                       // std::vector
     Ptr<SkinPart> first, last, end;
     uint32_t count() const { return first ? uint32_t(last.get() - first.get()) : 0; }
     void add(const SkinPart&);
-    void assign(const SkinParts*);
+    SkinParts* assign(const SkinParts*);                 // this one
     void clear();
-    // The parts of std::vector behind `add`.
+    // The parts of std::vector behind `add` and `assign`.
+    static void construct(SkinPart* to, const SkinPart* from); // to 0: nothing
+    static SkinPart* copy_to_new(const SkinPart* first, const SkinPart* last, SkinPart* to); // the end of them
     static void construct_copies(SkinPart* first, uint32_t n, const SkinPart* value);
     static SkinPart* fill(SkinParts*, SkinPart* first, uint32_t n, const SkinPart* value); // the end of them
     static void insert_copies(SkinParts*, SkinPart* where, uint32_t n, const SkinPart* value);
@@ -49,6 +51,7 @@ struct DrawGroup {
     Ptr<uint16_t> index_copy;                            // +a5c
     Ptr<SkinVertex> vertex_copy;
     void copy(const DrawGroup*);
+    void forget_parts() { parts.first = parts.last = parts.end = {}; } // of memory that becomes a group
 };
 static_assert(offsetof(DrawGroup, constant) == 0x9a0 && offsetof(DrawGroup, parts) == 0xa48 && sizeof(DrawGroup) == 0xa64);
 struct Drawable {
@@ -88,6 +91,13 @@ struct Drawable {
     void unlock();
     void lock_all(uint8_t more);                         // more: the other vertices, too, not counted
     void unlock_all(uint8_t more);
+    // Locks of some vertices or indices alone, of the copies that the buffers keep or on the card.
+    void lock_vertex_copy(uint32_t first, uint32_t count);
+    void unlock_vertex_copy() { vertex_memory = 0; }
+    void lock_vertices(uint32_t first, uint32_t count);
+    void unlock_vertices();                              // the buffer keeps what was written
+    void lock_index_copy(uint32_t first, uint32_t count);
+    void unlock_index_copy() { locked_indices = 0; }
     Vector* place(uint32_t i, Vector* to);
     void set_place(uint32_t i, const Vector*);
     void set_normal(uint32_t i, const Vector*);
