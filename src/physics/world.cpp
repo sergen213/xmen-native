@@ -65,6 +65,8 @@ struct Accepted final : JPH::BodyFilter {
     }
 };
 
+} // namespace
+
 uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
     uint32_t part = kNoPart;
     for (const JPH::Shape* s = &whole;;) switch (s->GetSubType()) {
@@ -86,6 +88,7 @@ uint32_t part_of(const JPH::Shape& whole, JPH::SubShapeID at) {
     default: return part;
     }
 }
+namespace {
 
 // ---- slice 3: touches that begin, last and end -----------------------------------------------------------------------------------------
 struct Touches {
@@ -95,9 +98,9 @@ struct Touches {
         uint32_t seen = 0;                                 // the step that last found it
         bool refused = false, gone = false, asleep = false;
     };
-    struct Event { Touching what; Live live; };
+    struct Event { TouchPhase what; Live live; };
     bool wanted = false;
-    std::function<void(Touching, const Touch&)> listener;
+    std::function<void(TouchPhase, const Touch&)> listener;
     std::function<bool(const Touch&)> ask;
     std::unordered_map<JPH::SubShapeIDPair, Live> live;
     std::unordered_map<BodyId, uint64_t> order;
@@ -122,7 +125,7 @@ struct Touches {
         const bool asked = fresh || l.refused;
         if (asked) l.refused = ask && !ask(t);
         if (l.refused) settings.mIsSensor = true;
-        else events.push_back({asked ? Touching::Begins : Touching::Lasts, l});
+        else events.push_back({asked ? TouchPhase::Begins : TouchPhase::Lasts, l});
     }
     void lost(const JPH::SubShapeIDPair& key) {
         if (const auto at = live.find(key); at != live.end()) at->second.gone = true;
@@ -134,7 +137,7 @@ struct Touches {
             const bool moving = awake(l.touch.first) || awake(l.touch.second);
             if (l.gone && !moving) l.gone = false, l.asleep = true;
             if (l.gone || (l.asleep && l.seen != step && moving)) {
-                if (!l.refused) events.push_back({Touching::Ends, l});
+                if (!l.refused) events.push_back({TouchPhase::Ends, l});
                 at = live.erase(at);
             } else ++at;
         }
@@ -143,7 +146,7 @@ struct Touches {
         for (auto at = live.begin(); at != live.end();) {
             const Live& l = at->second;
             if (l.touch.first != body && l.touch.second != body) { ++at; continue; }
-            if (!l.refused) events.push_back({Touching::Ends, l});
+            if (!l.refused) events.push_back({TouchPhase::Ends, l});
             at = live.erase(at);
         }
         order.erase(body);
@@ -494,7 +497,7 @@ float World::mass(BodyId id) const {
     const float inverse = body.IsDynamic() ? body.GetMotionProperties()->GetInverseMass() : 0;
     return inverse > 0 ? 1 / inverse : 0;
 }
-void World::on_touch(std::function<void(Touching, const Touch&)> listener) {
+void World::on_touch(std::function<void(TouchPhase, const Touch&)> listener) {
     impl_->contacts.touches.listener = std::move(listener);
     impl_->contacts.touches.wanted = true;
 }

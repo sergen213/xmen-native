@@ -6,6 +6,8 @@
 #include "app/session.h"
 #include "app/state_trace.h"
 #include "core/log.h"
+#include "bodies/body_compare.h"
+#include "bodies/own_bindings.h"
 #include "havok/bindings.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
@@ -261,6 +263,8 @@ int main(int argc, char** argv) {
     game::restore_settings();
     port::coverage_end();
     havok::report();
+    bodies::report();
+    bodies::report_bodies();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();

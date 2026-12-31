@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace xmn::physics;
@@ -314,4 +315,74 @@ TEST(World, BodiesFallThroughGhosts) {
     for (int i = 0; i < 150; ++i) w.step(kStep);
     EXPECT_NEAR(w.place(b).position.y, 0.5f, 0.03f);
     EXPECT_NEAR(w.cast_ray({1.5f, 6, 0}, {1.5f, 0.1f, 0})->place.y, 2.5f, 1e-3f);
+}
+TEST(World, SleepBoundsCentreAndMassComeBack) {
+    World w({});
+    ground(w);
+    const BodyId b = w.add({.shape = box({0.5f, 0.5f, 0.5f}), .place = {{1, 0.5f, 0}, {}}, .motion = Motion::Free, .weight = Weight{.mass = 4, .inertia = {1, 1, 1}, .centre = {0.25f, 0, 0}}});
+    EXPECT_NEAR(w.mass(b), 4, 1e-4f);
+    EXPECT_NEAR(w.centre_of_mass(b).x, 1.25f, 1e-5f);
+    EXPECT_NEAR(w.bounds(b).least.x, 0.5f, 0.06f);
+    EXPECT_NEAR(w.bounds(b).most.y, 1, 0.06f);
+    EXPECT_FALSE(w.sleeping(b));
+    w.put_to_sleep(b);
+    EXPECT_TRUE(w.sleeping(b));
+    w.wake(b);
+    EXPECT_FALSE(w.sleeping(b));
+    const BodyId fixed = w.add({.shape = sphere(1)});
+    EXPECT_EQ(w.mass(fixed), 0);
+    EXPECT_FALSE(w.sleeping(fixed));
+}
+TEST(World, TouchBeginsOnceLastsAndEndsWhenTheyPart) {
+    World w({.gravity = {}});
+    const BodyId wall = w.add({.shape = box({0.5f, 2, 2}), .place = {{2, 0, 0}, {}}});
+    const BodyId b = ball(w, {0, 0, 0});
+    std::vector<TouchPhase> seen;
+    w.on_touch([&](TouchPhase phase, const Touch& t) {
+        EXPECT_EQ(t.first, wall);                          // it came first
+        EXPECT_EQ(t.second, b);
+        EXPECT_LT(t.normal.x, -0.9f);                      // from the wall to the ball
+        seen.push_back(phase);
+    });
+    w.set_velocity(b, {6, 0, 0}, {});
+    for (int i = 0; i < 12; ++i) w.step(kStep);
+    w.set_velocity(b, {-6, 0, 0}, {});
+    for (int i = 0; i < 12; ++i) w.step(kStep);
+    ASSERT_GE(seen.size(), 2u);
+    EXPECT_EQ(seen.front(), TouchPhase::Begins);
+    EXPECT_EQ(seen.back(), TouchPhase::Ends);
+    EXPECT_EQ(std::ranges::count(seen, TouchPhase::Begins), std::ranges::count(seen, TouchPhase::Ends));
+}
+TEST(World, SleepEndsNoTouchAndRemovingEndsItAtOnce) {
+    World w({});
+    ground(w);
+    const BodyId b = ball(w, {0, 0.6f, 0});
+    int begins = 0, ends = 0;
+    w.on_touch([&](TouchPhase phase, const Touch&) { begins += phase == TouchPhase::Begins, ends += phase == TouchPhase::Ends; });
+    for (int i = 0; i < 200; ++i) w.step(kStep);
+    ASSERT_TRUE(w.sleeping(b));
+    EXPECT_EQ(ends, 0);
+    w.wake(b);
+    for (int i = 0; i < 5; ++i) w.step(kStep);
+    EXPECT_EQ(ends, 0);
+    const int touching = begins;
+    w.remove(b);
+    EXPECT_EQ(ends, touching);
+}
+TEST(World, ARefusedTouchPassesThroughAndIsAskedAgain) {
+    World w({});
+    ground(w);
+    const BodyId pane = w.add({.shape = box({2, 0.1f, 2}), .place = {{0, 2, 0}, {}}});
+    const BodyId b = ball(w, {0, 3, 0});
+    int asked = 0, told = 0;
+    w.on_ask([&](const Touch& t) {
+        if (t.first != pane) return true;
+        ++asked;
+        return false;
+    });
+    w.on_touch([&](TouchPhase, const Touch& t) { told += t.first == pane; });
+    for (int i = 0; i < 150; ++i) w.step(kStep);
+    EXPECT_GT(asked, 1);
+    EXPECT_EQ(told, 0);
+    EXPECT_NEAR(w.place(b).position.y, 0.5f, 0.03f);       // through the pane onto the ground
 }

@@ -37,6 +37,12 @@ ShapeRef placed(ShapeRef, Place);
 ShapeRef together(std::span<const ShapeRef>);              // the place in this list, missing shapes counted, comes back in hits
 ShapeRef grown(ShapeRef, float by);                       // spheres, capsules and boxes, also placed ones; others stay as they are
 
+// ---- one shape alone (src/bodies) -----------------------------------------------------------------------------------------------------------
+struct ShapeHit { float fraction = 1; Vec3 normal; uint32_t part = 0xffffffff; }; // part as in Hit
+// The first surface that the way meets, in the shape's own space. A way that begins inside a closed shape does not hit it, as in the original;
+// triangles are hit from both sides.
+std::optional<ShapeHit> cast_ray(const ShapeRef&, Vec3 from, Vec3 to);
+
 enum class Motion : uint8_t { Fixed, Moved, Free };        // Moved: goes where the game puts it and pushes others; Free: falls
 using BodyId = uint32_t;
 constexpr BodyId kNoBody = 0xffffffff;
@@ -84,7 +90,7 @@ struct Contact { BodyId first, second; Vec3 place, normal; float speed = 0; bool
 struct Bounds { Vec3 least, most; };
 // Two parts of two bodies that touch. first came into the world before second; normal goes from the first to the second.
 struct Touch { BodyId first, second; uint32_t first_part = kNoPart, second_part = kNoPart; Vec3 place, normal; float speed = 0; };
-enum class Touching : uint8_t { Begins, Lasts, Ends };
+enum class TouchPhase : uint8_t { Begins, Lasts, Ends };
 // ---- end of slice 3 -----------------------------------------------------------------------------------------------------------------------
 
 // One thread at a time. Areas are not hit by rays, casts and overlaps. A shape that touches a surface at the start of its way hits it only when
@@ -128,7 +134,7 @@ public:
     float mass(BodyId) const;                              // 0: fixed or led
     // Told after a step, in the order in which the bodies came into the world, then by part: a touch begins once, lasts in every step after it and
     // ends once. Sleep ends nothing; removing a body ends its touches at once, inside remove().
-    void on_touch(std::function<void(Touching, const Touch&)>);
+    void on_touch(std::function<void(TouchPhase, const Touch&)>);
     // Asked inside the step, on the thread of the step, before a new touch: false lets the two pass through each other in this step; then it is
     // asked again in the next one, and nothing else is told. It must not change the world.
     void on_ask(std::function<bool(const Touch&)>);
