@@ -47,6 +47,8 @@ struct State {
     Count counts[kCalls];
     std::unordered_map<addr, addr> bodies;                 // theirs -> ours
     std::unordered_map<addr, addr> motions;                // their motion -> their body
+    std::unordered_map<addr, int32_t> pairs;               // their body -> its pairs when ours last took its users
+    std::vector<addr> busy;                                // bodies that a watched call is working on
     std::unordered_map<addr, std::unique_ptr<World>> worlds;   // by their world
     uint64_t reshaped = 0;                                 // shapes that Havok's ragdoll code wrote into bodies itself
     uint64_t bodies_made = 0, fields = 0, lists = 0, lists_differing = 0, told = 0, in_jolt = 0, not_in_jolt = 0;
@@ -62,13 +64,12 @@ thread_local addr t_dying = 0;                             // a body that is bei
 
 // A call that sets a value is the game's when its code is not Havok's, or when no watched function of Havok runs. In a step Havok's own code
 // calls many of them: there only the game's code counts, and what the step has done by then is taken over first.
+// Called by code of the game's program that is not Havok's.
+bool game_code(addr back) { return back >= kCodeFrom && back < kCodeTo && (back < kHavokFrom || back >= kHavokTo); }
 bool from_the_game(const guest::Call& c) {
-    if (t_replay) return false;
     const addr back = c.args[-1];
-    const bool game_code = back < kHavokFrom || back >= kHavokTo;
-    // The original of a watched function is called from a place outside of the program's code: what it jumps on to is not the game's call.
-    if (t_depth) return game_code && back >= kCodeFrom && back < kCodeTo;
-    return game_code || !t_stepping;
+    if (t_replay || t_depth) return game_code(back);       // else a jump on within a watched original, from a place outside of the code
+    return !t_stepping || back < kHavokFrom || back >= kHavokTo; // outside of a step every caller counts, ours too
 }
 void original(guest::Call& c) {
     ++t_depth;
@@ -143,12 +144,28 @@ void compare_motion(Difference& d, addr theirs, addr ours) {
         }
     }
 }
+World* world_of(addr theirs);
+// The changes that wait in a world keep a reference to their bodies, and Havok has some of its own that wait (pairs to look at again). So of a body's
+// users, those of the queues are told apart: this is what ours must have more than theirs.
+int32_t queue_refs(addr theirs, addr ours) {
+    int32_t n = 0;
+    for (const auto& [their_world, world] : state().worlds) {
+        const addr queue = ref<addr>(their_world + 0x80);
+        for (int32_t i = 0; i < ref<int32_t>(queue + 4); ++i) {
+            const addr op = ref<addr>(queue) + 16 * uint32_t(i);
+            n -= (ref<addr>(op + 4) == theirs) + (ref<addr>(op + 8) == theirs);
+        }
+        n += world->holds(ours);
+    }
+    return n;
+}
 bool their_sleep(addr theirs) {
     const addr island = ref<addr>(theirs + 0x54);
     return island && !ref<uint8_t>(island + 0x28);
 }
 void compare_body(Difference& d, addr theirs, addr ours) {
-    d.same("body", theirs, ours, 4, 4);                    // size, users
+    d.same("body", theirs, ours, 4, 2);                    // size
+    d.equal("users", uint16_t(ref<uint16_t>(theirs + 6) + queue_refs(theirs, ours)), ref<uint16_t>(ours + 6));
     d.equal("in a world", ref<addr>(theirs + 8) != 0, ref<addr>(ours + 8) != 0);
     d.same("body", theirs, ours, 0x0c, 8);
     d.same("body", theirs, ours, 0x14, 8);                 // shape, key
@@ -190,7 +207,6 @@ addr copy_motion(addr theirs, addr ours) {                 // ours: 0x100 bytes,
     if (!falls(k) && ref<addr>(theirs + 0xf0)) ref<addr>(ours + 0xf0) = copy_motion(ref<addr>(theirs + 0xf0), had ? kept : 0);
     return ours;
 }
-World* world_of(addr theirs);
 void take_membership(addr theirs, addr ours) {             // ours comes into its world or leaves it, as Havok's did
     Body* const b = guest::ptr<Body>(ours);
     const addr their_world = ref<addr>(theirs + 8);
@@ -222,7 +238,7 @@ void take_over(addr theirs, addr ours) {                   // every field: after
 }
 // What the game writes itself (docs/physics.md, "Written without a call of Havok"), and the counts that its own code keeps.
 void take_writes(addr theirs, addr ours) {
-    ref<uint16_t>(ours + 6) = ref<uint16_t>(theirs + 6);
+    ref<uint16_t>(ours + 6) = uint16_t(ref<uint16_t>(theirs + 6) + queue_refs(theirs, ours));
     ref<uint32_t>(ours + 0x0c) = ref<uint32_t>(theirs + 0x0c);
     ref<uint32_t>(ours + 0x10) = ref<uint32_t>(theirs + 0x10);
     ref<uint32_t>(ours + 0x30) = ref<uint32_t>(theirs + 0x30);
@@ -253,7 +269,7 @@ void compare_world(Difference& d, addr theirs, World& w) {
 struct Watch {
     Count& n;
     Difference d;
-    int32_t held = 0;                                      // pairs of the body before the call
+    bool nested = false;                                   // made inside another call on the same body: the outer one compares
     explicit Watch(Call k) : n(state().counts[k]) { ++n.calls; }
     ~Watch() {
         if (d.text.empty()) return;
@@ -286,6 +302,7 @@ void forget(addr theirs) {                                 // the body is gone, 
     guest::free(ours);
     std::erase_if(state().motions, [&](const auto& m) { return m.second == theirs; });
     state().bodies.erase(theirs);
+    state().pairs.erase(theirs);
 }
 // The twin of a body, with what the game wrote; 0: not one that we saw being made. A difference that is there before the call is counted and ended.
 addr twin_of(addr theirs, Watch& w) {
@@ -301,7 +318,12 @@ addr twin_of(addr theirs, Watch& w) {
         forget(theirs);
         return 0;
     }
-    w.held = pairs_of(theirs);
+    // Inside another call the record is half made: Havok counts the body once more while it works on it.
+    if (std::ranges::count(state().busy, theirs)) {
+        w.nested = true;
+        return ours;
+    }
+    state().pairs[theirs] = pairs_of(theirs);
     take_writes(theirs, ours);
     if (ref<addr>(theirs + 0x14) != ref<addr>(ours + 0x14)) {   // 0x717bf0, which gives a ragdoll's body a shifted shape
         ref<addr>(ours + 0x14) = ref<addr>(theirs + 0x14);
@@ -331,12 +353,32 @@ void note_motion(addr theirs) {
 }
 void compare_after(Watch& w, addr theirs, addr ours) {
     note_motion(theirs);
-    ref<uint16_t>(ours + 6) = uint16_t(ref<uint16_t>(ours + 6) + pairs_of(theirs) - w.held);
+    if (w.nested) return;
+    int32_t& seen = state().pairs[theirs];                 // a call inside this one has taken the users over by now
+    ref<uint16_t>(ours + 6) = uint16_t(ref<uint16_t>(ours + 6) + pairs_of(theirs) - seen);
+    seen = pairs_of(theirs);
     compare_body(w.d, theirs, ours);
     if (!w.d.text.empty()) take_over(theirs, ours);
 }
+// While it lives, a watched call is at work on this body.
+struct Busy {
+    explicit Busy(addr theirs) { state().busy.push_back(theirs); }
+    ~Busy() { state().busy.pop_back(); }
+    Busy(const Busy&) = delete;
+    Busy& operator=(const Busy&) = delete;
+};
+// Havok's islands belong to its step: when a call puts a body into another one, its sleep and the times of its sweep follow the island.
+void take_island(addr theirs, addr ours) {
+    Body* const b = guest::ptr<Body>(ours);
+    World* const w = b->world ? World::of(b->world) : nullptr;
+    if (!w || !ref<addr>(theirs + 8)) return;
+    w->note_sleep(b, their_sleep(theirs));
+    const addr m = ref<addr>(theirs + 0x50);
+    ref<uint32_t>(b->motion + 0x5c) = ref<uint32_t>(m + 0x5c);
+    ref<uint32_t>(b->motion + 0x6c) = ref<uint32_t>(m + 0x6c);
+}
 // A change of one body that needs nothing from the world.
-template <class F> void on_body(guest::Call& c, Call k, addr theirs, F&& mirror) {
+template <class F> void on_body(guest::Call& c, Call k, addr theirs, F&& mirror, bool moves_islands = false) {
     Watch w(k);
     if (theirs == t_dying)                                 // only the lists are left to compare
         if (const auto at = state().bodies.find(theirs); at != state().bodies.end()) {
@@ -349,7 +391,11 @@ template <class F> void on_body(guest::Call& c, Call k, addr theirs, F&& mirror)
     const addr ours = twin_of(theirs, w);
     if (!ours) return original(c);
     mirror(guest::ptr<Body>(ours), w);
-    original(c);
+    {
+        const Busy busy(theirs);
+        original(c);
+    }
+    if (moves_islands) take_island(theirs, ours);
     compare_after(w, theirs, ours);
 }
 World* world_of_ours(const Body* b) { return b->world ? World::of(b->world) : nullptr; }
@@ -362,7 +408,7 @@ World* world_of_ours(const Body* b) { return b->world ? World::of(b->world) : nu
 #define MADE(name) \
     void name(guest::Call& c) { \
         const std::lock_guard guard(state().lock); \
-        if (t_replay) return original(c);
+        if (t_replay && !game_code(c.args[-1])) return original(c);
 #define END }
 
 WATCHED(body_info)
@@ -400,7 +446,7 @@ MADE(delete_body)
 END
 MADE(motion_type)
     const uint32_t type = c.args[0], activation = c.args[1];
-    on_body(c, kMotionType, c.r.ecx, [&](Body* b, Watch&) { set_motion_of(b, type, activation != 0); });
+    on_body(c, kMotionType, c.r.ecx, [&](Body* b, Watch&) { set_motion_of(b, type, activation != 0); }, true);
 END
 void after_move(Body* b) {
     if (World* const world = world_of_ours(b)) world->moved(b);
@@ -597,7 +643,10 @@ void in_world(guest::Call& c, Call k, addr theirs, bool add, bool activate) {
     bool done = true;
     if (add) world->add(b, activate);
     else done = world->remove(b);
-    original(c);
+    {
+        const Busy busy(theirs);
+        original(c);
+    }
     if (!add) w.d.equal("result", ref<uint8_t>(result), done);
     if (add && b->world) {
         if (world->jolt_id(b) == physics::kNoBody) ++state().not_in_jolt;
@@ -618,17 +667,18 @@ void many(guest::Call& c, Call k, bool add, bool activate) {
         return original(c);
     }
     std::vector<addr> ours, theirs;
-    std::vector<int32_t> held;
     for (uint32_t i = 0; i < count; ++i) {
         const addr t = ref<addr>(list + 4 * i);
-        if (const addr o = twin_of(t, w)) theirs.push_back(t), ours.push_back(o), held.push_back(w.held);
+        if (const addr o = twin_of(t, w)) theirs.push_back(t), ours.push_back(o);
     }
     take_world(their_world, *world);
     if (add) world->add(ours, activate);
     else world->remove(ours);
+    state().busy.insert(state().busy.end(), theirs.begin(), theirs.end());
     original(c);
+    state().busy.resize(state().busy.size() - theirs.size());
     take_sleep(their_world);
-    for (size_t i = 0; i < ours.size(); ++i) w.held = held[i], compare_after(w, theirs[i], ours[i]);
+    for (size_t i = 0; i < ours.size(); ++i) compare_after(w, theirs[i], ours[i]);
     compare_world(w.d, their_world, *world);
 }
 MADE(add_bodies)
@@ -674,7 +724,7 @@ END
 MADE(remove_phantom)
     phantom(c, kRemovePhantom, false);
 END
-MADE(refilter)
+WATCHED(refilter)                                          // inside another call Havok's own, while it counts the body once more
     const addr their_world = c.r.ecx, theirs = c.args[0];
     Watch w(kFilter);
     World* const world = world_of(their_world);
@@ -694,16 +744,20 @@ void run_queue(guest::Call& c) {
     World* const world = world_of(their_world);
     if (!world) return replayed(c);
     Watch w(kQueue);
-    std::unordered_map<addr, int32_t> held;
+    w.d.equal("waiting", ref<uint32_t>(queue + 4), uint32_t(world->waiting())); // 0x6f5f60 has set the count in the world to 0
+    std::vector<addr> here;
     for (const auto& [theirs, ours] : state().bodies)
-        if (ref<addr>(theirs + 8) == their_world || guest::ptr<Body>(ours)->world) held[theirs] = pairs_of(theirs), take_writes(theirs, ours);
+        if ((ref<addr>(theirs + 8) == their_world || guest::ptr<Body>(ours)->world) && !std::ranges::count(state().busy, theirs))
+            here.push_back(theirs), state().pairs[theirs] = pairs_of(theirs), take_writes(theirs, ours);
+    state().busy.insert(state().busy.end(), here.begin(), here.end()); // their queue holds references until its end
     replayed(c);
+    state().busy.resize(state().busy.size() - here.size());
     take_world(their_world, *world);
     world->record().locked = 0;
     world->run_waiting();
     compare_world(w.d, their_world, *world);
-    for (const auto& [theirs, pairs] : held)
-        if (const auto at = state().bodies.find(theirs); at != state().bodies.end()) w.held = pairs, compare_after(w, theirs, at->second);
+    for (const addr theirs : here)
+        if (const auto at = state().bodies.find(theirs); at != state().bodies.end()) take_island(theirs, at->second), compare_after(w, theirs, at->second);
 }
 // The step is Havok's: afterwards ours takes over places, speeds and sleep.
 void step(guest::Call& c) {

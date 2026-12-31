@@ -38,6 +38,12 @@ void World::wait(Op op, std::span<const addr> things, uint32_t type, bool activa
     queue_.push_back({op, {things.begin(), things.end()}, type, activate});
     ++record().pending;
 }
+int32_t World::holds(addr body) const {
+    int32_t n = 0;
+    for (const Waiting& w : queue_)
+        if (w.op != Op::AddPhantom && w.op != Op::RemovePhantom) n += int32_t(std::ranges::count(w.things, body));
+    return n;
+}
 void World::unlock() {
     WorldRecord& r = record();
     if (--r.locked == 0 && r.pending && !r.held) run_waiting();

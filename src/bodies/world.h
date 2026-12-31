@@ -70,6 +70,7 @@ public:
     void note_sleep(const Body*, bool sleeping);           // what the step decided
     const std::vector<addr>& bodies() const { return bodies_; }
     size_t waiting() const { return queue_.size(); }
+    int32_t holds(addr body) const;                        // references to it that waiting changes keep
     physics::World* jolt() { return jolt_.get(); }
     physics::BodyId jolt_id(const Body*) const;            // kNoBody: not in Jolt
     void speeds_changed(addr motion);                      // of one of its bodies
