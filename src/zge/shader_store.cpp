@@ -2,8 +2,12 @@
 #include "zge/device.h"
 #include "zge/memory.h"
 #include "zge/text.h"
+#include "shader/assemble.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string_view>
+#include <vector>
 
 namespace xmn::zge {
 using guest::ptr;
@@ -20,13 +24,12 @@ addr& declaration(uint32_t n) { return ref<addr>(original::kDeclarations + n * 4
 uint32_t format_of(uint32_t vertices) { return (vertices & ShaderKey::Format) >> 9; }
 
 void release(addr object) { port::Original<uint32_t(addr)>::call(ref<addr>(ref<addr>(object) + 8), port::Convention::Stdcall, object); }
-// ID3DXBuffer
-addr contents(addr buffer) { return port::Original<addr(addr)>::call(ref<addr>(ref<addr>(buffer) + 12), port::Convention::Stdcall, buffer); }
-struct Code { addr code, mistakes; };
-// D3DXAssembleShader. shader::assemble() gives the same tokens, but the library takes blocks of the engine's heap and leaves its garbage in them,
-// and the course of a mission depends on that: IdleAction::limited is read before anybody has set it.
-int assemble(const char* text, uint32_t length, Code* to) {
-    return port::Original<int(const char*, uint32_t, addr, addr, uint32_t, addr*, addr*)>{"xmen", 0x66fd5d, port::Convention::Stdcall}(text, length, 0, 0, 0, &to->code, &to->mistakes);
+struct Code { uint32_t words[0x1000]; };                // for the device, which reads guest memory
+bool assemble(std::string_view text, Code* to) {
+    std::vector<uint32_t> code;
+    if (!shader::assemble(text, code) || code.size() > std::size(to->words)) return false;
+    std::ranges::copy(code, to->words);
+    return true;
 }
 
 // What the text calls the elements of a vertex.
@@ -75,12 +78,9 @@ void start_shaders() {
     create_vertex_formats();
 }
 int create_simple_shaders(ShaderState* s) {
-    static constexpr char kText[] = "vs.1.1\ndcl_position v0\nmov oPos,v0";
-    const port::Temporary<std::array<char, sizeof kText + 1>> text;
-    std::memcpy(text->data(), kText, sizeof kText);
     const port::Temporary<Code> made;
-    assemble(text->data(), sizeof kText - 1, &*made);
-    for (addr& shader : s->simple_shaders) if (!device::create_vertex_shader(contents(made->code), &shader)) return 0;
+    if (!assemble("vs.1.1\ndcl_position v0\nmov oPos,v0", &*made)) return 0;
+    for (addr& shader : s->simple_shaders) if (!device::create_vertex_shader(guest::to_guest(made->words), &shader)) return 0;
     return 1;
 }
 void create_vertex_formats() {
@@ -171,30 +171,24 @@ addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, u
     // 0x838574 says whether there are shaders: 1 from the start, and written once, with 1 (0x61f4f3), whatever the graphics card can do.
     // Without them the original compiles an empty one here.
     const port::Temporary<Code> made;
-    assemble(text, length, &*made);
-    if (made->mistakes) release(made->mistakes);
-    if (!made->code) return 0;
+    if (!assemble({text, length}, &*made)) return 0;
     const port::Temporary<addr> shader;
-    device::create_vertex_shader(contents(made->code), &*shader);
-    release(made->code);
+    device::create_vertex_shader(guest::to_guest(made->words), &*shader);
     return *shader;
 }
 addr compile_pixel_shader(const char* text) {
     const port::Temporary<Code> made;
-    if (assemble(text, text_length(text) + 1, &*made) < 0) copy_text(written().text, text);
-    if (made->mistakes) release(made->mistakes);
-    if (!made->code) return 0;
+    if (!assemble(text, &*made)) {
+        copy_text(written().text, text);
+        return 0;
+    }
     const port::Temporary<addr> shader;
-    device::create_pixel_shader(contents(made->code), &*shader);
-    release(made->code);
+    device::create_pixel_shader(guest::to_guest(made->words), &*shader);
     return *shader;
 }
 void create_blend_shader() {
-    const char* const text = ptr<char>(original::kBlendText);
     const port::Temporary<Code> made;
-    assemble(text, text_length(text), &*made);
-    device::create_pixel_shader(contents(made->code), ptr<addr>(original::kBlendShader));
-    release(made->code);
+    if (assemble(ptr<char>(original::kBlendText), &*made)) device::create_pixel_shader(guest::to_guest(made->words), ptr<addr>(original::kBlendShader));
 }
 
 // ---- choosing -------------------------------------------------------------------------------------------------------------
