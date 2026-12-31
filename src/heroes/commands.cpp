@@ -77,7 +77,7 @@ uint32_t Commands::jump_camera_on_press() {
     // A shoulder button stands for the trigger below it, too.
     const bool wants = mask == kLeftShoulder ? just_pressed(kLeftShoulder) || just_pressed(kLeftTrigger)
         : mask == kRightShoulder ? just_pressed(kRightShoulder) || just_pressed(kRightTrigger) : just_pressed(mask);
-    if (wants && player->camera) player->camera->jump();
+    if (wants && player->view) player->view->jump();
     return 1;
 }
 void Commands::read_held() {

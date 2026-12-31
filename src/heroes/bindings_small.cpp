@@ -142,7 +142,7 @@ constexpr port::Binding kSmall[] = {
     method<&of_part<0x1cc, 13, uint32_t>>(0x560190, "heroes::xmenStorm::add_hit_listener"),
     method<&of_part<0x1cc, 14, uint32_t>>(0x5601a0, "heroes::xmenStorm::remove_hit_listener"),
     method<&of_part<0x1cc, 11, uint32_t>>(0x5601b0, "heroes::xmenStorm::tell_hit"),
-    method<&of_part<-0x74, 30, uint32_t>>(0x560670, "heroes::xmenStorm::left_hold_place"),
+    method<&of_part<-0x74, 30, uint32_t>>(0x560670, "heroes::xmenStorm::slot_30_from_0x74"),
     method<&of_part<0xb4, 1>>(0x5cc870, "heroes::xmenMobile::slot_10"),
     method<&of_part<0, 48>>(0x5d4ba0, "heroes::xmenIceman::slot_49"),
     method<&one_after_another<2, 18>>(0x5e2c90, "heroes::xmenNightcrawlerTeleportAttackTargetList::slot_15"),

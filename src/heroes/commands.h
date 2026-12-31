@@ -11,9 +11,9 @@ struct Player {
     uint32_t unknown_00;
     uint8_t pad, unknown_05[0xcf];                 // number of the controller
     Ptr<Hero> hero;                                // d4
-    Ptr<GameCamera> camera;                        // d8
-    Ptr<GameCamera> view;
+    Ptr<GameCamera> view;                          // d8
 };
+static_assert(offsetof(Player, view) == 0xd8);
 static_assert(offsetof(Player, hero) == 0xd4);
 
 struct Commands {
