@@ -822,6 +822,7 @@ constexpr port::Binding kLevels[] = {
     method<&event<MMoldWOA>>(0x579da0, "heroes::MMoldWOA::event"),
     method<&start<0x57a0f0, 0x57a110>>(0x57a0c0, "heroes::MMoldWOA::start"),
     method<&provide<0x57a150>>(0x57a130, "heroes::MMoldWOA::provide"),
+    function<&begin<0x8cf630>>(0x579d50, "heroes::MMoldWOA::begin"),
     function<&end<0x8cf630>>(0x579d60, "heroes::MMoldWOA::end"),
     function<&update<0x8cf630>>(0x57a0f0, "heroes::MMoldWOA::update"),
     function<&reset<0x8cf630>>(0x57a110, "heroes::MMoldWOA::reset"),

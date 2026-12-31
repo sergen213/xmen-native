@@ -412,6 +412,7 @@ constexpr port::Binding kMove[] = {
     function<&outside_leash_condition>(0x542e50, "world::outside_leash_condition"),
     function<&inside_leash_condition>(0x542f80, "world::inside_leash_condition"),
     function<&target_inside_leash_condition>(0x5431f0, "world::target_inside_leash_condition"),
+    function<&not_foe_recoiling_condition>(0x542e10, "world::not_foe_recoiling_condition"),
 };
 constexpr port::Binding kCombat[] = {
     method<&attack_start>(0x541fe0, "world::attack_start"),
