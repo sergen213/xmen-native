@@ -4,6 +4,8 @@
 #include "heroes/mission.h"
 #include "heroes/original.h"
 #include "zge/runtime_types.h"
+#include "heroes/original_scenes.h"
+#include "zge/director.h"
 
 namespace xmn::heroes {
 namespace {
@@ -180,5 +182,14 @@ void Iceman::heal(float seconds) {
         original::hide_healing(original::hero_panel());
         healing_shown = 0;
     }
+}
+void Iceman::start_finishing_scene() {
+    end(scene_1500);
+    const void* const definition = zge::find_script(0x68eb34c);
+    void* const room = original::take_from_scene_pool(original::kReferenceScenePool);
+    auto* const made = reinterpret_cast<Director*>(room ? static_cast<SceneInstance*>(room)->construct_with_reference(definition, 1) : nullptr);
+    made->attach(guest::ref<uint32_t>(guest::to_guest(this) + 0x1288));
+    made->model = model();
+    made->start();                                 // nobody keeps it
 }
 } // namespace xmn::heroes

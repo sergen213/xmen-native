@@ -860,7 +860,8 @@ template <class T> struct Tuning {
     operator T() const { return guest::ref<T>(at); }
 };
 // How fast Iceman loses speed when he falls: set once, at the first use.
-inline constexpr Global<uint32_t> slowing_known{0x8cfc9c};
+inline constexpr Global<uint32_t> slowing_known{0x8cfc9c}, die_drag_known{0x8cfc94};
+inline constexpr Global<float> die_drag{0x8cfc90};
 inline constexpr Global<float> slowing{0x8cfc98};
 inline constexpr Global<int32_t> steps_until_landed{0x82c83c};
 inline constexpr Tuning<float> grind_radius{0x8c7078}, usual_flight_speed{0x8c8554}, iceman_reach{0x8d7f70}, iceman_angle_weight{0x8d7f88}, iceman_distance_weight{0x8d7fa0}, blow_push{0x82e710}, eye_height{0x7c3e64}, hail_angle{0x8c7ed0};

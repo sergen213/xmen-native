@@ -2,6 +2,12 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "core/c_library.h"
+#include "world/aiming.h"
+#include "world/health_pools.h"
+#include "world/objectives.h"
+#include "world/program.h"
+#include "world/sound_play.h"
+#include "zge/components.h"
 #include "zge/runtime_types.h"
 
 namespace xmn::heroes {
@@ -228,19 +234,39 @@ void IcemanCommands::end_turn_camera(float smoothing) {
     if (smoothing > kZero)
         if (FlightCamera* const c = following_camera(v)) c->smoothing = smoothing;
 }
-void IcemanCommands::begin_hit_camera() {
-    static const float kUp = -3, kBack = -5;
-    const Matrix& a = body().axes;
-    remove_camera(&turn_camera);
-    remove_camera(&back_camera);
-    if (hit_camera.get()) return;
+namespace {
+// A camera that slides after the hero from behind and above him, for `camera`.
+CameraBehaviour* camera_behind(GameCamera* camera, const Matrix& a) {
+    static const float kUp = -3, kBack = -5, kZero = 0;
     const StackObject<Vector> offset;
     offset->x = float((x87(kBack) * a.row[2].x + x87(kUp) * a.row[1].x) + x87(kZero) * a.row[0].x);
     offset->y = float((x87(kZero) * a.row[0].y + x87(kBack) * a.row[2].y) + x87(kUp) * a.row[1].y);
     offset->z = float((x87(kUp) * a.row[1].z + x87(kZero) * a.row[0].z) + x87(kBack) * a.row[2].z);
     void* const room = zge::operator_new(sizeof(SlidingCamera));
-    hit_camera = keep<CameraBehaviour>(room ? static_cast<SlidingCamera*>(room)->construct(view(), offset.get()) : nullptr);
+    return room ? static_cast<SlidingCamera*>(room)->construct(camera, offset.get()) : nullptr;
+}
+}
+void IcemanCommands::begin_hit_camera() {
+    const Matrix& a = body().axes;
+    remove_camera(&turn_camera);
+    remove_camera(&back_camera);
+    if (hit_camera.get()) return;
+    hit_camera = keep(camera_behind(view(), a));
     view()->push(hit_camera.get());
+}
+// When he begins to die: all his cameras go, one behind him stays.
+void IcemanCommands::begin_dying(uint32_t level, const Doing*) {
+    if (level) return;
+    const Matrix& a = body().axes;
+    GameCamera* const camera = the_camera();
+    for (Ptr<CameraBehaviour>* const c : {&turn_camera, &back_camera, &hit_camera}) {
+        if (!*c) continue;
+        camera->remove(c->get());
+        if (*c) (*c)->release();
+        *c = {};
+    }
+    hit_camera = keep(camera_behind(camera, a));
+    camera->push(hit_camera.get());
 }
 void IcemanCommands::end_hit_camera() {
     remove_camera(&hit_camera);
@@ -298,6 +324,208 @@ uint32_t IcemanCommands::die(float seconds) {
     if (action > 2) return 1;
     port::call_at_depth(0);
     return port::virtual_call<uint32_t>(this, action == 2 ? 59u : 58u, seconds);
+}
+// He is hit out of the sky: falls until he meets ground that is flat enough to lie on, or comes to rest.
+uint32_t IcemanCommands::die_in_flight(float seconds) {
+    enum : uint8_t { Begins = 0, Falls = 1 };
+    constexpr uint32_t kGrounded = 2, kPushed = 1;
+    constexpr Global<int32_t> steps_on_ground_wanted{0x82c838};
+    static const float kKeptOfPushed = 0.25f, kFromWall = 15, kDrop = 8, kMostPushed = 50, kMostFromWall = 20, kShortest = 4, kSteepest = 0.707099974f, kNone = 0, kDown = -1;
+    Mover& m = body();
+    uint32_t& on_ground = notes[1][0];
+    switch (phase) {
+    case Begins: {
+        on_ground = 0;
+        const bool pushed = action == kPushed;
+        x87 x;
+        float y, z, most;
+        Vector& v = m.velocity;
+        if (pushed) {
+            const Vector& push = hero->last_push;
+            x = push.x;
+            z = push.z;
+            y = -10;
+            most = kMostPushed;
+            v.x = float(x87(v.x) * kKeptOfPushed);
+            v.y = float(x87(v.y) * kKeptOfPushed);
+            v.z = float(x87(v.z) * kKeptOfPushed);
+        } else {
+            const Vector& wall = hero->wall;
+            x = x87(wall.x) * kFromWall;
+            z = float(x87(wall.z) * kFromWall);
+            y = float(x87(wall.y) * kFromWall - kDrop);
+            most = kMostFromWall;
+        }
+        x = x + v.x;
+        x87 along = x87(z) + v.z;
+        const x87 flat = zge::square_root(along * along + x * x);
+        const float length = float(flat);
+        x87 up = kNone;
+        if (flat > x87(most)) {
+            const float part = float(x87(most) / length);
+            x = x * part;
+            along = along * part;
+            up = x87(part) * kNone;
+        }
+        up = up + y;
+        v.x = float(x);
+        v.y = float(up);
+        v.z = float(along);
+        body().speed = float(zge::square_root(along * along + x * x + up * up));
+        hero->freeze_pose();
+        port::virtual_call<void>(hero.get(), 27, find_animation_by_hash(pushed ? 0xc86d814 : 0xdad8de4), 0.2f, 0u, 0u, 0u, 0xcc2d324u, 0u);
+        hero->reset_weights();
+        set_mover_state(hero.get(), 6);
+        port::virtual_call<void>(this, 46, 1.0f, 1.0f, 1000u);
+        return next_phase();
+    }
+    case Falls: {
+        if (!(*die_drag_known & 1)) {
+            *die_drag_known |= 1;
+            *die_drag = seconds;                   // the length of the first step, kept
+        }
+        Vector& v = m.velocity;
+        v.x = float(-x87(v.x) * *die_drag + v.x);
+        v.z = float(-x87(v.z) * *die_drag + v.z);
+        body().speed = float(zge::square_root(x87(v.x) * v.x + x87(v.y) * v.y + x87(v.z) * v.z));
+        const bool grounded = m.state == kGrounded;
+        if (grounded) ++on_ground;
+        else on_ground = 0;
+        if (int32_t(on_ground) < *steps_on_ground_wanted && since[2] < kShortest) return 1;
+        const auto level = [&] {
+            xmn::world::level_basis(reinterpret_cast<xmn::world::Matrix*>(&m.axes), reinterpret_cast<const xmn::world::Vec*>(&m.axes.row[2]));
+            return next_phase();
+        };
+        if (!grounded) return level();
+        Vector& up = m.axes.row[1];
+        const Vector& normal = guest::ref<Vector>(guest::to_guest(&m) + 0x2d0);
+        up.x = normal.x, up.y = normal.y, up.z = normal.z;
+        const float nx = up.x, ny = up.y, nz = up.z;
+        if (!(x87(kNone) * nz + x87(kDown) * ny + x87(kNone) * nx >= x87(kSteepest))) return level();
+        up.x = -up.x, up.y = -up.y, up.z = -up.z;
+        Vector &across = m.axes.row[0], &ahead = m.axes.row[2];
+        {
+            const float x = float(x87(ahead.z) * up.y - x87(ahead.y) * up.z), y = float(x87(ahead.x) * up.z - x87(up.x) * ahead.z),
+                        z = float(x87(up.x) * ahead.y - x87(ahead.x) * up.y);
+            across = {x, y, z, 0};
+        }
+        const float squared = float(x87(across.z) * across.z + x87(across.y) * across.y + x87(across.x) * across.x);
+        if (zge::absolute(squared) < kNothing) return level();
+        const x87 length = zge::square_root(x87(across.x) * across.x + x87(across.y) * across.y + x87(across.z) * across.z);
+        if (!(length > x87(kNone))) {
+            const StackObject<Vector> ones;
+            *ones = {1, 1, 1, 1};
+            normalize(&across, ones.get());
+        } else {
+            static const float kWhole = 1;
+            const x87 part = kWhole / length;
+            across.x = float(part * across.x), across.y = float(part * across.y), across.z = float(part * across.z);
+        }
+        {
+            const float x = float(x87(up.z) * across.y - x87(up.y) * across.z), y = float(x87(across.z) * up.x - x87(across.x) * up.z),
+                        z = float(x87(across.x) * up.y - x87(across.y) * up.x);
+            ahead = {x, y, z, 0};
+        }
+        return next_phase();
+    }
+    default:
+        change(1, 2);
+        return 0;
+    }
+}
+// Down where he is, without a flight: the mission is lost.
+uint32_t IcemanCommands::die_at_once(float) {
+    constexpr uint32_t kLies = 0x8b60034;
+    hero->mover->velocity = {};
+    body().speed = 0;
+    const auto hush = [&] {                        // the sounds of his flight end
+        const addr me = guest::to_guest(hero.get());
+        const auto* const sounds = guest::ptr<const world::SoundSet>(me ? me + 0x4c : 0);
+        const Vector* const at = hero->position();
+        auto* const player = guest::ptr<world::LoopPlayer>(me + 0x80);
+        world::VoiceSlot::forget(&player->ends[0]);
+        world::VoiceSlot::forget(&player->ends[1]);
+        world::LoopPlayer::update(player, sounds, 0, reinterpret_cast<const world::Vec*>(at), nullptr, 0, 1, &player->start, &player->ends[0], &player->ends[1], 0, 1, 0);
+    };
+    switch (phase) {
+    case 0:
+        port::virtual_call<void>(hero.get(), 27, find_animation_by_hash(kLies), 0.2f, 0u, 0u, 0u, guest::ref<uint32_t>(guest::to_guest(hero.get()) + 0x1334), 0u);
+        hero->reset_weights();
+        hush();
+        set_mover_state(hero.get(), 0x1f);
+        return next_phase();
+    case 1:
+        if (animation_finished(hero->model())) change(2, phase + 1u);
+        return 1;
+    default:
+        port::virtual_call<void>(this, 46, 0u, 0u, 0u);
+        world::ObjectiveManager::fail_at_once(guest::ptr<world::ObjectiveManager>(guest::ref<addr>(kObjectives)));
+        hush();
+        return 1;
+    }
+}
+// Takes from those whom he can finish what he lacks of his health, `amount` of it at most.
+void IcemanCommands::drain_victims(float amount) {
+    constexpr uint32_t kDrains = 0x15, kMayBeHurt = 0xc4, kHealthOfThing = 0xb0;
+    static const float kNone = 0;
+    if (!(amount > kNone)) return;
+    float total = 0;
+    for (int32_t i = 0; i < victims.count; ++i) {
+        const x87 lacking = x87(amount) - total;
+        const float left = float(lacking);
+        if (lacking <= x87(kNone)) break;
+        auto* const hub = reinterpret_cast<zge::ComponentHub*>(guest::ptr<uint8_t>(guest::ref<addr>(world::objects_of_mode() + 0xc) + 0x38));
+        zge::Component* const found = hub->find(victims.data.get()[i]);
+        if (!found) continue;
+        void* const thing = zge::dynamic_cast_to(found, kEntityType, type_of(Kind::Destructible));
+        if (!thing) continue;
+        const addr health = guest::to_guest(thing) + kHealthOfThing;
+        if (port::virtual_call<uint32_t>(guest::ptr(health), 5)) continue;
+        if (guest::ref<int32_t>(guest::to_guest(thing) + kMayBeHurt) < 0) continue;
+        if (port::virtual_call<x87>(guest::ptr(health), 1, 0u) <= x87(kNone)) continue;
+        const StackObject<Damage> damage;
+        make_damage(damage.get(), 0, 1, 0);
+        damage->attacker = {guest::to_guest(hero.get())};
+        damage->kind = kDrains;
+        const StackObject<world::HealthPools::Result> result;
+        damage->amount = left >= kNone ? left : 0;
+        port::virtual_call<void>(guest::ptr(health), 0, damage.get(), result.get());
+        total = float(x87(guest::ref<float>(guest::to_guest(result.get()))) + total);
+    }
+    float wanted = float(port::virtual_call<x87>(&hero->health, 1, 0u) + total);
+    if (!(port::virtual_call<x87>(&hero->health, 2, 0u) > x87(wanted))) wanted = float(port::virtual_call<x87>(&hero->health, 2, 0u));
+    hero->set_health(wanted);
+}
+// He drains those who can be finished until his animation ends.
+uint32_t IcemanCommands::finish_victim(float seconds) {
+    constexpr uint32_t kDrainsThem = 0x1c2cdec, kBusy = 0x20;
+    static const float kHalfSecond = 0.5f, kLeast = 0.100000001f;
+    Mover& m = body();
+    float& per_second = guest::ref<float>(guest::to_guest(&notes[1][0]));
+    switch (phase) {
+    case 0: {
+        hero->freeze_pose();
+        port::virtual_call<void>(hero.get(), 27, find_animation_by_hash(kDrainsThem), 0.2f, 0u, 0u, 0u, guest::ref<uint32_t>(guest::to_guest(hero.get()) + 0x1334), 0u);
+        hero->set_direction_weights(0, 0, 0);
+        velocity_before.x = m.velocity.x, velocity_before.y = m.velocity.y, velocity_before.z = m.velocity.z;
+        set_mover_state(hero.get(), kBusy);
+        m.velocity = {};
+        body().speed = 0;
+        hero->start_finishing_scene();
+        float length = kLeast;
+        if (!(playing_length(hero->model()) - kHalfSecond < x87(kLeast))) length = float(playing_length(hero->model()) - kHalfSecond);
+        per_second = float(port::virtual_call<x87>(&hero->health, 2, 0u) / length);
+        return next_phase();
+    }
+    case 1:
+        if (!healthy(hero.get())) drain_victims(float(x87(seconds) * per_second));
+        else hero->set_used(Power(0), true);
+        if (!animation_finished(hero->model())) return 1;
+        return next_phase();
+    default:
+        change(0, Flies);
+        return 0;
+    }
 }
 
 // ---- flying --------------------------------------------------------------------------------------------------------------------------

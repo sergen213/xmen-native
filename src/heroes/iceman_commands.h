@@ -77,6 +77,9 @@ struct IcemanCommands : Commands {
     void vibrate(float left, float right, uint32_t milliseconds);
 
     uint32_t fall(float seconds), fly(float seconds), die(float seconds);
+    uint32_t die_in_flight(float seconds), die_at_once(float), finish_victim(float seconds);
+    void begin_dying(uint32_t level, const Doing*);
+    void drain_victims(float amount);
     uint32_t fly_normally(float), turn_around(float), shoot_beam(float), throw_hail(float), stumble(float), block(float), stall(float), crash(float);
     void begin_flying(uint32_t level, const Doing*), end_flying(uint32_t level, const Doing*);
 
