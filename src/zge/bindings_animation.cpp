@@ -82,7 +82,6 @@ constexpr port::Binding kAnimation[] = {
 };
 
 int update_visited(AnimatedObject* a, const float* seconds) { return a->outside ? 1 : update(a, *seconds); }
-int start_of_main(SceneObject* o, float* to) { return start_of_last(o, to, Pose::kMain); }
 
 constexpr port::Binding kPlayers[] = {
     only_new_callers(function<&drop_requests>(0x402d50, "zge::drop_requests")),

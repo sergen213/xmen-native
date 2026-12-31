@@ -34,6 +34,11 @@ void NavMarker::destroy() {
     table = kNavMarkerTable;
     if (listener) remove_level_listener(listener);
 }
+NavMarker* NavMarker::destroy_with(uint32_t frees) {
+    destroy();
+    if (frees & 1) zge::operator_delete(this);
+    return this;
+}
 void NavMarker::set_target(const Vector* v) { put(&target, *v); }
 uint32_t draw_marker(NavMarker* m) {
     if (m) port::virtual_call<void>(m, 1);

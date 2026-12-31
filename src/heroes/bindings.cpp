@@ -1,10 +1,21 @@
 #include <cstring>
 #include "world/mission.h"
+#include "world/sound_slot.h"
 #include "heroes/trail_element.h"
 #include "heroes/bindings.h"
 #include "heroes/critical_strikes.h"
 #include "heroes/effects.h"
+#include "heroes/wall_pictures.h"
+#include "heroes/tracers.h"
+#include "heroes/sprite_strip.h"
+#include "heroes/nav_marker.h"
+#include "heroes/ice_trail.h"
+#include "heroes/effect_elements.h"
+#include "heroes/effect_definitions.h"
+#include "heroes/effect_bolts.h"
+#include "heroes/character_effects.h"
 #include "heroes/hero_body.h"
+#include "heroes/hero_slots.h"
 #include "heroes/projectiles.h"
 #include "heroes/teleport_smoke.h"
 #include "heroes/iceman.h"
@@ -57,6 +68,15 @@ template <addr Object, addr Table> Mission* destroy_level(Mission* m, uint32_t r
     return m;
 }
 template <class Level> uint32_t event(Level* m, int32_t state, uint32_t event, uint32_t name, addr data) { return m->on(state, {Event(event), name, data}); }
+// The end of a level that holds sounds of its own, the last one first.
+template <addr Object, addr Table, uint32_t... Sounds> Mission* destroy_level_with_sounds(Mission* m, uint32_t release) {
+    (world::NamedSound::destruct(reinterpret_cast<world::NamedSound*>(reinterpret_cast<uint8_t*>(m) + Sounds)), ...);
+    return destroy_level<Object, Table>(m, release);
+}
+Mission* destroy_mold_level(Mission* m, uint32_t release) {
+    world::VoiceSlot::destruct(reinterpret_cast<world::VoiceSlot*>(reinterpret_cast<uint8_t*>(m) + 0x58));
+    return destroy_level_with_sounds<0x8cf4f8, 0x7c2b24, 0x50, 0x48, 0x40, 0x38, 0x30>(m, release);
+}
 
 // Small functions of the virtual tables of the heroes, and of their part that takes damage.
 template <uint32_t Bone> void bone_place_of(Entity* e, Vector* to) { read_bone_place(e, Bone, to); }
@@ -390,6 +410,9 @@ constexpr port::Binding kLevels[] = {
     function<&reset<0x8ce764>>(0x564e30, "heroes::Elijah::reset"),
     function<&call_by_name<0x8ce764>>(0x564e70, "heroes::Elijah::call_by_name"),
     method<&destroy_level<0x8ce764, 0x7c0f20>>(0x564b90, "heroes::Elijah::destroy"),
+    method<&test_level_event>(0x564e90, "heroes::test_level_event"),
+    method<&fire_raptor_test_event>(0x565500, "heroes::fire_raptor_test_event"),
+    method<&raptor_test_event>(0x565ab0, "heroes::raptor_test_event"),
     method<&event<Melee1>>(0x567460, "heroes::Melee1::event"),
     method<&start<0x5676a0, 0x5676c0>>(0x567670, "heroes::Melee1::start"),
     method<&provide<0x567700>>(0x5676e0, "heroes::Melee1::provide"),
@@ -759,6 +782,8 @@ constexpr port::Binding kLevels[] = {
     method<&destroy_level<0x8ced50, 0x7c1744>>(0x567ee0, "heroes::Kate3::destroy"),
     method<&destroy_level<0x8ced74, 0x7c1774>>(0x568040, "heroes::AlkNCA::destroy"),
     method<&destroy_level<0x8cedc4, 0x7c194c>>(0x568b60, "heroes::AlkNCC::destroy"),
+    method<&destroy_level_with_sounds<0x8cedc4, 0x7c194c, 0x7c, 0x74>>(0x568c50, "heroes::AlkNCC::destroy_with_sounds"),
+    method<&destroy_level<0x8cef54, 0x7c1de4>>(0x56b650, "heroes::AlkWOB::destroy"),
     method<&destroy_level<0x8cee4c, 0x7c1b0c>>(0x56a230, "heroes::AlkNCD::destroy"),
     method<&destroy_level<0x8ceee4, 0x7c1bf0>>(0x56ab00, "heroes::AlkNCE::destroy"),
     method<&destroy_level<0x8cefd0, 0x7c1f48>>(0x56c630, "heroes::AlkWOC::destroy"),
@@ -771,6 +796,7 @@ constexpr port::Binding kLevels[] = {
     method<&destroy_level<0x8cf36c, 0x7c2888>>(0x5740d0, "heroes::ChaseBB::destroy"),
     method<&destroy_level<0x8cf49c, 0x7c2aa4>>(0x576040, "heroes::MMoldIMA::destroy"),
     method<&destroy_level<0x8cf4f8, 0x7c2b24>>(0x576b70, "heroes::MMoldNCA::destroy"),
+    method<&destroy_mold_level>(0x576c20, "heroes::MMoldNCA::destroy_with_sounds"),
     method<&destroy_level<0x8cf588, 0x7c2e60>>(0x578600, "heroes::MMoldNCB::destroy"),
     method<&destroy_level<0x8cf630, 0x7c3004>>(0x579d70, "heroes::MMoldWOA::destroy"),
     method<&destroy_level<0x8cf660, 0x7c3044>>(0x57a190, "heroes::MMoldWOB::destroy"),
@@ -984,6 +1010,27 @@ constexpr port::Binding kHeroes[] = {
     method<&is_dead>(0x5cc700, "heroes::is_dead"),
     method<&current_health>(0x5cfe00, "heroes::current_health"),
     method<zge::plain<&Hero::between_hands>>(0x5cc720, "heroes::Hero::between_hands"),
+    method<&update_cloths>(0x5cc530, "heroes::update_cloths"),
+    method<&play_by_name>(0x5cc580, "heroes::play_by_name"),
+    method<&left_hold_place>(0x5cc7b0, "heroes::left_hold_place"),
+    method<&push_hero>(0x5cd960, "heroes::push_hero"),
+    method<&revive_at_start>(0x5cf230, "heroes::revive_at_start"),
+    method<&lose_all_health>(0x5cfe90, "heroes::lose_all_health"),
+    method<&end_finishing_scene>(0x5d0500, "heroes::end_finishing_scene"),
+    method<&iceman_target>(0x5d0530, "heroes::iceman_target"),
+    method<&teleport_target_value>(0x5d5cc0, "heroes::teleport_target_value"),
+    method<&shows_no_combo>(0x5d6860, "heroes::shows_no_combo"),
+    method<&is_in_action_102>(0x5daf40, "heroes::is_in_action_102"),
+    method<&of_stance>(0x5db260, "heroes::of_stance"),
+    method<&follow_animation_place>(0x5db3d0, "heroes::follow_animation_place"),
+    method<&is_in_a_dive>(0x5db680, "heroes::is_in_a_dive"),
+    method<&lose_all_health_and_maximum>(0x5dc030, "heroes::lose_all_health_and_maximum"),
+    method<&add_fury>(0x5dc0e0, "heroes::add_fury"),
+    method<&restart_storm_animation>(0x5601d0, "heroes::restart_storm_animation"),
+    method<&storm_aim_place>(0x560240, "heroes::storm_aim_place"),
+    method<&health_is_gone>(0x5606a0, "heroes::health_is_gone"),
+    method<&leave_game>(0x5604a0, "heroes::leave_game"),
+    method<&bone_place_of<"Neck"_id>>(0x55c610, "heroes::bone_place_of<Neck>"),
     method<zge::plain<&Hero::stop_moving>>(0x5cc880, "heroes::Hero::stop_moving"),
     function<&profile_index_of>(0x5cc8b0, "heroes::profile_index_of"),
     function<&upgrade_of>(0x5cc8d0, "heroes::upgrade_of"),
@@ -1547,6 +1594,10 @@ constexpr port::Binding kIcemanCommands[] = {
     method<zge::plain<&IcemanCommands::update_all>>(0x587a20, "heroes::IcemanCommands::update_all"),
     method<zge::plain<&IcemanCommands::show_aim>>(0x589420, "heroes::IcemanCommands::show_aim"),
     method<zge::plain<&IcemanCommands::receive>>(0x587b70, "heroes::IcemanCommands::receive"),
+    method<zge::plain<&Commands::jump_camera_on_press>>(0x582690, "heroes::Commands::jump_camera_on_press"),
+    method<zge::plain<&IcemanCommands::hold_still_step>>(0x583be0, "heroes::IcemanCommands::hold_still_step"),
+    method<zge::plain<&IcemanCommands::leave_hit_camera>>(0x586100, "heroes::IcemanCommands::leave_hit_camera"),
+    method<zge::plain<&IcemanCommands::health_of_victims>>(0x586830, "heroes::IcemanCommands::health_of_victims"),
     method<zge::plain<&IcemanCommands::vibrate>>(0x583af0, "heroes::IcemanCommands::vibrate"),
     method<zge::plain<&IcemanCommands::fall>>(0x583820, "heroes::IcemanCommands::fall"),
     method<zge::plain<&IcemanCommands::die>>(0x583cc0, "heroes::IcemanCommands::die"),
@@ -1629,6 +1680,8 @@ constexpr port::Binding kNightcrawlerCommands[] = {
     method<zge::plain<&NightcrawlerCommands::climb_step>>(0x590b70, "heroes::NightcrawlerCommands::climb_step"),
     method<zge::plain<&NightcrawlerCommands::attack_step>>(0x58e690, "heroes::NightcrawlerCommands::attack_step"),
     method<zge::plain<&NightcrawlerCommands::fly_to_place>>(0x58de40, "heroes::NightcrawlerCommands::fly_to_place"),
+    method<&stick_points_off_wall>(0x58b580, "heroes::stick_points_off_wall"),
+    method<&grabs_next_wall>(0x58ce30, "heroes::grabs_next_wall"),
     method<zge::plain<&NightcrawlerCommands::knocked_down_step>>(0x58a180, "heroes::NightcrawlerCommands::knocked_down_step"),
     method<zge::plain<&NightcrawlerCommands::begins_ground_blow>>(0x58e1d0, "heroes::NightcrawlerCommands::begins_ground_blow"),
     method<zge::plain<&NightcrawlerCommands::begins_air_blow>>(0x58e2c0, "heroes::NightcrawlerCommands::begins_air_blow"),
@@ -1697,6 +1750,13 @@ constexpr port::Binding kWolverineCommands[] = {
     method<zge::plain<&WolverineCommands::walking_action>>(0x5986e0, "heroes::WolverineCommands::walking_action"),
     method<zge::plain<&WolverineCommands::begins>>(0x598880, "heroes::WolverineCommands::begins"),
     method<zge::plain<&WolverineCommands::wakes>>(0x595cc0, "heroes::WolverineCommands::wakes"),
+    port::registers<&is_finisher, port::At::Eax, port::At::Eax>(0x594ef0, "heroes::is_finisher"),
+    method<zge::plain<&WolverineCommands::update_fall>>(0x595190, "heroes::WolverineCommands::update_fall"),
+    method<zge::plain<&WolverineCommands::begin_floating>>(0x5953f0, "heroes::WolverineCommands::begin_floating"),
+    method<zge::plain<&WolverineCommands::stand_again>>(0x595420, "heroes::WolverineCommands::stand_again"),
+    method<zge::plain<&WolverineCommands::be_thrown>>(0x595450, "heroes::WolverineCommands::be_thrown"),
+    method<&forget_watched>(0x595850, "heroes::forget_watched"),
+    method<zge::plain<&WolverineCommands::update_boredom>>(0x599080, "heroes::WolverineCommands::update_boredom"),
     method<zge::plain<&WolverineCommands::align>>(0x595e90, "heroes::WolverineCommands::align"),
     method<zge::plain<&WolverineCommands::find_lying>>(0x598270, "heroes::WolverineCommands::find_lying"),
     method<zge::plain<&WolverineCommands::runs_into_wall>>(0x5985f0, "heroes::WolverineCommands::runs_into_wall"),
@@ -1927,6 +1987,7 @@ constexpr port::Binding kEffects[] = {
     method<zge::plain<&IceBoulder::destroy_boulder>>(0x5a5d10, "heroes::IceBoulder::destroy_boulder"),
     function<&new_ice_boulder>(0x5a5db0, "heroes::new_ice_boulder"),
     method<zge::plain<&IceBoulder::receive_message>>(0x5a5de0, "heroes::IceBoulder::receive_message"),
+    method<zge::plain<&IceBoulder::take_hit>>(0x5a5e30, "heroes::IceBoulder::take_hit"),
     method<zge::plain<&IceBoulder::place_at>>(0x5a5fa0, "heroes::IceBoulder::place_at"),
     function<&disarm_ice_boulders>(0x5a6080, "heroes::disarm_ice_boulders"),
     method<zge::plain<&IceBoulder::release_boulder>>(0x5a60e0, "heroes::IceBoulder::release_boulder"),
@@ -2076,6 +2137,22 @@ constexpr port::Binding kIceTrail[] = {
     method<zge::plain<&IceTrail::destroy>>(0x5ab790, "heroes::IceTrail::destroy"),
     method<zge::plain<&IceTrail::load>>(0x5ab7c0, "heroes::IceTrail::load"),
     method<zge::plain<&IceTrail::update>>(0x5abd50, "heroes::IceTrail::update"),
+    function<&matrix_away>(0x5b24d0, "heroes::matrix_away"),
+    function<&draw_strip_stretched>(0x5b4790, "heroes::draw_strip_stretched"),
+    function<&draw_strip_tiled>(0x5b47b0, "heroes::draw_strip_tiled"),
+    method<zge::plain<&CharacterEffects::play_blocked>>(0x5a4ea0, "heroes::CharacterEffects::play_blocked"),
+    method<&create_model_definition>(0x5b8140, "heroes::create_model_definition"),
+    method<zge::plain<&BeamElement::abandon_pictures>>(0x5b8c10, "heroes::BeamElement::abandon_pictures"),
+    method<zge::plain<&EmitterElement::take_value>>(0x5ba450, "heroes::EmitterElement::take_value"),
+    method<zge::plain<&LightningElement::abandon_pictures>>(0x5bc050, "heroes::LightningElement::abandon_pictures"),
+    method<zge::plain<&TransformElement::get_position_now>>(0x5bf6b0, "heroes::TransformElement::get_position_now"),
+    method<&put_anchor>(0x5aa870, "heroes::put_anchor"),
+    method<zge::plain<&IceTrail::drop_all_pieces>>(0x5ab040, "heroes::IceTrail::drop_all_pieces"),
+    method<&update_anchor>(0x5ab2a0, "heroes::update_anchor"),
+    method<zge::plain<&NavMarker::destroy_with>>(0x5ace80, "heroes::NavMarker::destroy_with"),
+    method<zge::plain<&Patch::take_over>>(0x5adce0, "heroes::Patch::take_over"),
+    method<&set_tracer_ends>(0x5b5ea0, "heroes::set_tracer_ends"),
+    function<&forget_tracer>(0x5b7880, "heroes::forget_tracer"),
     method<zge::plain<&IceTrail::add>>(0x5ac150, "heroes::IceTrail::add"),
     method<zge::plain<&IceTrail::create>>(0x5ac940, "heroes::IceTrail::create"),
     method<zge::plain<&IceTrail::move>>(0x5ac990, "heroes::IceTrail::move"),

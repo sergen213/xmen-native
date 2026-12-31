@@ -41,6 +41,7 @@ struct GroupDefinition : ElementDefinition {
     void turn_on(EffectOfElement*, uint32_t name); // the one with this name
 };
 struct TurnOn { uint32_t on, name, bits; port::addr shared; };
+void create_model_definition(ElementDefinition*, uint32_t shape, uint32_t name);
 void turn_on_if_named(const ElementDefinition*, uint32_t, const TurnOn*);
 void start_part_of_group(ElementDefinition*, void* parts, EffectOfElement*);
 void collect_target_part(EffectPart*, const uint32_t* list_and_name);

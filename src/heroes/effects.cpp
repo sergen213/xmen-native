@@ -4,6 +4,7 @@
 #include "zge/physics_world.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "world/ai_task.h"
 #include "heroes/wall_pictures.h"
 #include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
@@ -101,13 +102,48 @@ template <class T> T* mark_for(uint32_t material, T* marks, int32_t count) {
         if (marks[i].material == material) return &marks[i];
     return nullptr;
 }
+} // namespace
+namespace {
+// Makes a direction one long, where it stands; a direction of no length becomes (1, 1, 1) first.
+void make_unit(Vector* v) {
+    const x87 x = v->x, y = v->y, z = v->z;
+    const x87 length = zge::square_root(x * x + y * y + z * z);
+    if (length <= x87(0)) {
+        const port::Temporary<Vector> ones;
+        *ones = {1, 1, 1, 1};
+        zge::normalize(v, &*ones);
+        return;
+    }
+    const x87 factor = x87(1.0f) / length;
+    v->x = float(factor * x);
+    v->y = float(factor * y);
+    v->z = float(factor * z);
+}
+}
+void matrix_away(Matrix* to, Vector* direction) {
+    static const float kNearlyAlongX = 0.949999988f;
+    make_unit(direction);
+    Vector& ahead = to->row[1];
+    ahead.x = direction->x;
+    ahead.y = direction->y;
+    ahead.z = direction->z;
+    // Across it, and across one of two axes: the one that it does not run along.
+    const Vector axis = zge::absolute(direction->x) > kNearlyAlongX ? Vector{0, -1, 0, 0} : Vector{-1, 0, 0, 0};
+    const Vector d = *direction;
+    Vector& side = to->row[2];
+    side = {float(x87(axis.y) * d.z - x87(axis.z) * d.y), float(x87(axis.z) * d.x - x87(axis.x) * d.z), float(x87(axis.x) * d.y - x87(axis.y) * d.x), 0};
+    make_unit(&side);
+    const Vector s = side, a = ahead;
+    to->row[0] = {float(x87(a.y) * s.z - x87(a.z) * s.y), float(x87(a.z) * s.x - x87(s.z) * a.x), float(x87(s.y) * a.x - x87(a.y) * s.x), 0};
+}
+namespace {
 void start_mark(const void* definition, Entity* victim, const Vector* place, const Vector* normal) {
     Director* const made = new_free_director(definition);
     made->is_kept = 0;
     if (victim) made->model = victim->model();
     const StackMatrix axes;
     const StackObject<Quaternion> turn;
-    matrix_away(axes.get(), normal);
+    matrix_away(axes.get(), const_cast<Vector*>(normal)); // it is made one long where it stands
     turn_of_matrix(turn.get(), axes.get());
     guest::ref<Quaternion>(guest::to_guest(made) + 0x70) = *turn;
     put(&guest::ref<Vector>(guest::to_guest(made) + 0x60), *place);
@@ -226,6 +262,22 @@ void forget_ice_boulders() {
 void IceBoulder::hide() {
     show_model(this, 0);
     state &= Still | Arms;
+}
+uint32_t IceBoulder::take_hit(const xmn::world::Damage* damage) {
+    constexpr uint32_t kBreaks = 2, kBursts = 1;
+    if (!(state & kBreaks) || damage->amount < 1) return 0;
+    const auto broken = [&] { return uint32_t(destroyed()); };
+    if (!port::virtual_call<uint32_t>(&health, 0, damage, 0u) || !broken()) return broken();
+    if (state & kBursts) {
+        Ptr<ParticleEffect>* const set = particles()[*ice_boulder_burst];
+        if (++*ice_boulder_burst >= kSets) *ice_boulder_burst = 0;
+        const port::Temporary<Matrix> at;
+        *at = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
+        if (const Vector* const p = port::virtual_call<const Vector*>(this, 13)) std::memcpy(&at->row[3], p, 12); // its place
+        for (uint32_t i = 0; i < std::size(kParts); ++i) set[i]->start_at(&*at, 1);
+    }
+    if (*ice_boulder_listener) tell_ice_boulder_listener(*ice_boulder_listener, listener_argument);
+    return broken();
 }
 void IceBoulder::set_listener(uint32_t function, uint32_t argument) {
     *ice_boulder_listener = function;

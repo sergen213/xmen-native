@@ -35,4 +35,8 @@ Vector* place_of_bone(const ModelInstance*, const ModelPart*, Vector* to, uint32
 SceneObject* create_model_object(ModelInstance*);
 SceneObject* model_object_of(GraphicObject*, uint32_t listed); // makes the model, too; 0: the object belongs to another one. listed: can be found by its name
 void list_model(SceneObject*);
+struct SceneObject;
+void update_model_of(SceneObject*);                      // of its figure, for this step
+ModelPart* parts_of(SceneObject*);
+Matrix* bone_matrix_of(SceneObject*, const ModelPart*, Matrix*, uint32_t space);
 } // namespace xmn::zge

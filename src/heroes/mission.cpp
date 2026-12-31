@@ -26,6 +26,37 @@ void Mission::listen_to_damage(uint32_t object) { xmn::world::Mission::listen_to
 void Mission::listen_to_damage_of(uint32_t entity) { xmn::world::Mission::listen_to_damage_of(reinterpret_cast<world::Mission*>(this), guest::ptr<void>(entity)); }
 void Mission::ignore_damage(uint32_t object) { xmn::world::Mission::ignore_damage(reinterpret_cast<world::Mission*>(this), object); }
 
+namespace {
+enum : uint32_t { OnUpdate = uint32_t(world::Mission::Update), OnCall = uint32_t(world::Mission::Call), OnEnter = uint32_t(world::Mission::Enter),
+    OnLeave = uint32_t(world::Mission::Leave), OnReset = uint32_t(world::Mission::Reset) };
+world::Mission* base(Mission* m) { return reinterpret_cast<world::Mission*>(m); }
+constexpr const char* kFuelTank = "NucD_FuelTankDestroyed"; // a function for the scripts, and the name of its call
+// What all three answer in their states 0 and 1; true: the event is handled.
+uint32_t in_test_state(Mission* m, int32_t state, uint32_t event) {
+    if (state == 0 && event == OnUpdate) world::Mission::go_to(base(m), 1);
+    return (state == 0 || state == 1) && (event == OnUpdate || event == OnEnter || event == OnLeave || event == OnReset);
+}
+}
+
+uint32_t test_level_event(Mission* m, int32_t state, uint32_t event, uint32_t, port::addr) {
+    if (state < 0) return event == OnUpdate || event == OnEnter || event == OnLeave;
+    return in_test_state(m, state, event);
+}
+uint32_t fire_raptor_test_event(Mission* m, int32_t state, uint32_t event, uint32_t name, port::addr) {
+    if (state >= 0) return in_test_state(m, state, event);
+    if (event == OnEnter) m->provide({kFuelTank});
+    else if (event == OnLeave) m->withdraw({kFuelTank});
+    else return event == OnUpdate || (event == OnCall && name == zge::name_hash(0, kFuelTank));
+    return 1;
+}
+uint32_t raptor_test_event(Mission* m, int32_t state, uint32_t event, uint32_t name, port::addr) {
+    if (state >= 0) return in_test_state(m, state, event);
+    if (event == OnEnter) m->provide({kFuelTank});
+    else if (event == OnUpdate) m->withdraw({kFuelTank}); // the one above takes it back when it is left
+    else return event == OnLeave || (event == OnCall && name == zge::name_hash(0, kFuelTank));
+    return 1;
+}
+
 void play(uint32_t director) { original::play_director(director, 1, 0); }
 Ptr<Director> play_and_keep(uint32_t director) { return keep(original::play_director(director, 0, 0)); }
 void end(Ptr<Director>& kept) {

@@ -207,7 +207,7 @@ uint32_t WolverineCommands::move(float seconds) {
     case LandsFromBlow: return land_from_blow(seconds);
     case BecomesFurious: return become_furious(seconds);
     case Crouches: return crouch(seconds);
-    case IsBored: return update_boredom(this, seconds);
+    case IsBored: return update_boredom(seconds);
     case DivesAtEnemy: return dive_at_enemy(seconds);
     case LandsFromDive: return land_from_dive(seconds);
     case Lands: return land(seconds);
@@ -219,7 +219,7 @@ uint32_t WolverineCommands::fly(float seconds) {
     take_objects(seconds);
     switch (current) {
     case Moving: return action == Jumps ? jump(seconds) : 1;
-    case Falling: return update_fall(this, seconds);
+    case Falling: return update_fall(seconds);
     case Thrown:
         if (action == IsThrown) return update_thrown(seconds);
         if (action == FallsDown) return fall_down(seconds);

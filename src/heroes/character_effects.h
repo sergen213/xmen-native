@@ -42,6 +42,8 @@ struct CharacterEffects : zge::HashEntry {
     CharacterEvent* find_event(uint32_t name) const;
     uint32_t show_effect(uint32_t name, const SoundRequest*); // always 1
     uint32_t play(const SoundRequest*, bool shows);
+    // What is heard when a hit is blocked: a table of sounds by the surface, or one sound.
+    uint32_t play_blocked(const uint32_t* sound, const Vector* place, const Vector* velocity, uint32_t surface, uint32_t which);
     void play_sound(uint32_t sounds, const Vector* place, const Vector* velocity, const Vector* normal, uint32_t surface, uint32_t which);
     uint32_t show_event(const CharacterEvent*, uint32_t model, Ptr<uint8_t>* picture, uint32_t flags);
     uint32_t play_event(uint32_t name, uint32_t model, Ptr<uint8_t>* picture, uint32_t flags);

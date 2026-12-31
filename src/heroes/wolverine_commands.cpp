@@ -4,6 +4,7 @@
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
 #include "zge/runtime_types.h"
+#include "world/movement.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -215,6 +216,50 @@ uint32_t WolverineCommands::begins(uint32_t what) {
         return 1;
     }
     return 0;
+}
+uint32_t is_finisher(uint32_t move) { return (move >= 0x4e551 && move <= 0x4e555) || move == 0x4c96bc1 || move == 0x4c96bc2; }
+void forget_watched(uint8_t* listener, uint32_t entity) {
+    auto* const c = reinterpret_cast<WolverineCommands*>(listener - offsetof(WolverineCommands, listener));
+    const uint32_t mover = guest::to_guest(c->mover.get());
+    if (entity == guest::ref<uint32_t>(mover + 0x130)) guest::ref<uint32_t>(mover + 0x134) = 1;
+    c->watched = {};
+}
+void WolverineCommands::be_thrown(const Matrix* to) {
+    std::memcpy(&thrown_from, to, sizeof(Matrix)); // the place and what follows it
+    change(0, Thrown, IsThrown);
+}
+void WolverineCommands::begin_floating() {
+    set_mover_state(hero.get(), uint32_t(xmn::world::Move::ZeroGee));
+    change(0, Floating);
+}
+void WolverineCommands::stand_again() {
+    set_mover_state(hero.get(), uint32_t(xmn::world::Move::Stand));
+    change(0, Moving);
+}
+uint32_t WolverineCommands::update_fall(float) {
+    constexpr uint32_t kFloats = 0xa270711, kBlend = 0xcc2d324;
+    if (action == 0) {
+        port::virtual_call<void>(hero.get(), 27, find_animation_by_hash(kFloats), 0.150000006f, 1u, 0u, 0u, kBlend, 0u);
+        change(1, 1);
+        return 0;
+    }
+    const uint32_t m = guest::to_guest(mover.get());
+    if (action != 1 || (!guest::ref<uint32_t>(m + 0x298) && !guest::ref<uint32_t>(m + 0x28c) && guest::ref<uint32_t>(m + 0x2c0) != 2)) return 1;
+    stand_again();
+    return 0;
+}
+uint32_t WolverineCommands::update_boredom(float) {
+    constexpr uint32_t kBored = 0x500b361;
+    if (phase == 0) {
+        play_running(kBored, 0.200000003f, 0, 0);
+        change(2, 1);
+    } else if (phase == 1) {
+        if (begins(~0u)) return 0;
+        if (!ends_within(hero->model(), 0.0500000007f)) return 1;
+        change(1, 0);
+        return 0;
+    }
+    return 1;
 }
 uint32_t WolverineCommands::wakes(uint32_t changes) {
     if (!is_asleep || (is_none(move_stick[0]) && is_none(move_stick[1]))) return 0;

@@ -61,5 +61,6 @@ private:
 static_assert(offsetof(SpriteStrip, source) == 0x1c && offsetof(SpriteStrip, vertex_count) == 0x4c && offsetof(SpriteStrip, columns) == 0x74 && offsetof(SpriteStrip, vertices) == 0x88 && sizeof(SpriteStrip) == 0xa4);
 SpriteStrip* new_sprite_strip();
 void free_sprite_strip(SpriteStrip*);
+uint32_t draw_strip_stretched(SpriteStrip*), draw_strip_tiled(SpriteStrip*); // the calls of each frame, on the camera that draws
 void move_to_eye(uint32_t, StripPoint*, uint32_t count, const Matrix* eye); // method; the object is not used
 } // namespace xmn::heroes

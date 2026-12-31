@@ -11,6 +11,9 @@ struct TargetPictures;
 struct AttackList;
 struct BlowQuery;
 void play_climbing(uint8_t* playing, uint8_t* sounds, uint32_t on, const Vector* where, const Vector* velocity, uint32_t material);
+struct NightcrawlerCommands;
+uint32_t stick_points_off_wall(NightcrawlerCommands*); // towards the wall, or without the stick where he looks
+uint32_t grabs_next_wall(NightcrawlerCommands*);       // the command for the wall that he has met; 0: none
 struct NightcrawlerCommands : Commands {
     uint8_t unknown_748[4];
     Ptr<Nightcrawler> hero;                        // 74c

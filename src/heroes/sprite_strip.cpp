@@ -247,6 +247,14 @@ void SpriteStrip::finish(const Matrix* eye, Vector way, bool mirrors) const {
         if (mirrors) break;
     }
 }
+uint32_t draw_strip_stretched(SpriteStrip* s) {
+    if (s) s->draw_stretched(*current_camera);
+    return 1;
+}
+uint32_t draw_strip_tiled(SpriteStrip* s) {
+    if (s) s->draw_tiled(*current_camera, 1, 0.200000003f, nullptr, nullptr);
+    return 1;
+}
 void SpriteStrip::draw_stretched(uint32_t camera) {
     if (count < 2) return;
     filled = vertices[which];

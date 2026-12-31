@@ -73,6 +73,8 @@ Tracer* add_tracer(const TracerRequest*, float distance);
 TracerPlace* add_tracer_place(const TracerRequest*);
 void start_tracer(TracerRequest*), end_tracer(const TracerRequest*), stop_tracers_of(uint32_t model);
 uint32_t draw_tracers(Tracers*);
+void set_tracer_ends(Tracer*, const Vector* first, const Vector* second); // of its two edges, for the next step
+void forget_tracer(Ptr<Tracer>*);                                         // destroys it, if it is one of those that run
 bool start_tracers(), end_tracers();
 void clear_tracers(), update_tracers(float seconds);
 Entity* make_tracer_object(uint32_t name, const void* source);

@@ -153,6 +153,7 @@ struct TransformElement : EffectElement {          // a place that others hang o
     void* place_giver() const;
     void place_now(Matrix* to, uint32_t);
     void get_last_place(Vector* to) const;
+    void get_position_now(Vector* to, uint32_t passed_on); // of its own place under what it hangs on
 private:
     void set_own();
 };
@@ -200,6 +201,7 @@ struct EmitterElement : EffectElement {
     void update(float seconds);
     void stop();
     void restart(uint32_t);
+    void take_value(const uint32_t* message);      // a value of the running effect: the rate
     uint32_t finished() const { return flags & Over; }
     float* number(uint32_t name);
 };

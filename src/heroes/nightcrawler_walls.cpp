@@ -135,6 +135,40 @@ uint32_t looks_along_next_wall(Hero* h) {
     const float cosine = float(x87(n.z) * ahead.z + x87(n.y) * ahead.y + x87(n.x) * ahead.x);
     return x87(int32_t(int16_t(angle_of_cosine(cosine)))) * kDegrees - kRight <= x87(float(most));
 }
+// Whether the stick points along the wall that he is on: to one of its sides, within the angle of the game's setting.
+static uint32_t stick_runs_along_wall(NightcrawlerCommands* c) {
+    static const float kDegrees = 0.00549316406f;
+    constexpr Tuning<float> most{0x8c790c};
+    const port::Temporary<Vector> stick;
+    if (!wanted_direction(&*stick, c->hero.get(), 0)) return 0;
+    const Vector& n = at<Vector>(c->hero->mover.get(), 0x500);
+    const Vector& up = guest::ref<Vector>(kUp);
+    const float x = float(x87(up.z) * n.y - x87(up.y) * n.z), y = float(x87(up.x) * n.z - x87(up.z) * n.x), z = float(x87(up.y) * n.x - x87(up.x) * n.y);
+    const x87 scale = x87(1.0f) / zge::square_root(x87(z) * z + x87(y) * y + x87(x) * x);
+    const float cosine = float(x87(stick->z) * (z * scale) + x87(stick->y) * (y * scale) + x87(stick->x) * (x * scale));
+    return x87(int32_t(int16_t(angle_of_cosine(zge::absolute(cosine))))) * kDegrees <= x87(float(most));
+}
+uint32_t stick_points_off_wall(NightcrawlerCommands* c) {
+    constexpr uint8_t kTeleporting = NightcrawlerCommands::Teleporting;
+    const Mover* const m = c->hero->mover.get();
+    const port::Temporary<Vector> stick;
+    const uint32_t moved = wanted_direction(&*stick, c->hero.get(), 0);
+    const Vector& n = at<Vector>(m, 0x500);
+    if (moved) return float(x87(stick->z) * n.z + x87(stick->y) * n.y + x87(stick->x) * n.x) < kLessThanNothing;
+    // Without the stick: where he looks, or where his body does while he teleports not.
+    const Vector& way = c->current == kTeleporting ? m->axes.row[2] : at<Vector>(m, 0x360);
+    return x87(n.z) * way.z + x87(n.y) * way.y + x87(n.x) * way.x < x87(kLessThanNothing);
+}
+uint32_t grabs_next_wall(NightcrawlerCommands* c) {
+    constexpr uint32_t kRuns = NightcrawlerCommands::RunsOnWall, kJumpsOff = NightcrawlerCommands::JumpsOffWall;
+    if (stick_runs_along_wall(c)) {
+        c->change(0, NightcrawlerCommands::Climbing, kRuns, c->current == NightcrawlerCommands::Teleporting ? 0u : 1u);
+        return 1;
+    }
+    if (!stick_points_off_wall(c)) return 0;
+    c->change(0, NightcrawlerCommands::Climbing, kJumpsOff);
+    return 1;
+}
 uint32_t read_teleport_place(const void* target, Vector* to) {
     const auto* const t = static_cast<const Nightcrawler::Target*>(target);
     put(to, t->place);

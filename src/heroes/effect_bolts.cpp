@@ -244,6 +244,30 @@ BeamElement* BeamElement::create(const void* from) {
     last_mark = {};
     return this;
 }
+namespace {
+// What holds a picture is told that it is gone, and the picture that it has no users.
+void let_go(Ptr<EffectOfElement>* pictures, const uint32_t& count) {
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint32_t picture = pictures[i].value;
+        if (const uint32_t holder = guest::ref<uint32_t>(picture + 0x124)) {
+            guest::ref<uint32_t>(holder) = 0;
+            guest::ref<uint32_t>(picture + 0x124) = 0;
+        }
+        pictures[i]->users = 0;
+        pictures[i] = {};
+    }
+}
+}
+void BeamElement::abandon_pictures() {
+    let_go(pictures, picture_count);
+    picture_count = 0;
+    target_count = 0;
+}
+void LightningElement::abandon_pictures() {
+    let_go(pictures, picture_count);
+    picture_count = 0;
+    target_count = 0;
+}
 void BeamElement::forget_pictures() {
     EndPictures{pictures, &picture_count}.drop();
     target_count = 0;

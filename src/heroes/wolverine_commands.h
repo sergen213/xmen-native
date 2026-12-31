@@ -36,8 +36,10 @@ struct Heartbeat {
 };
 static_assert(sizeof(Heartbeat) == 0x34);
 
+uint32_t is_finisher(uint32_t move);               // whether this move of an enemy's reaction ends him
+void forget_watched(uint8_t* listener, uint32_t entity); // slot of the listener at 0x74c: whom he watches is gone
 struct WolverineCommands : Commands {
-    enum Command : uint8_t { Moving = 0, Falling = 2, Attacking = 3, FuryFinisher = 6, Thrown = 7, Defending = 8 };
+    enum Command : uint8_t { Moving = 0, Falling = 2, Attacking = 3, FuryFinisher = 6, Thrown = 7, Defending = 8, Floating = 10 };
     enum FinisherAction : uint8_t { SeeksVictim = 0, Pounces = 1, Stabs = 2, Misses = 3, FinishesOff = 4, KillsAtOnce = 0x64 };
     enum MovingAction : uint8_t {
         Stands = 0, Walks = 1, Jogs = 2, Runs = 3, RunsFromLanding = 5, StopsRunning = 6, Action7 = 7, Jumps = 0xa, IsHit = 0xe, IsCaught = 0xf, FallsAsleep = 0x10, Action11 = 0x11,
@@ -142,6 +144,11 @@ struct WolverineCommands : Commands {
 
     WolverineCommands* construct_for(Player*);
     void destroy_parts();
+    // ---- messages of scripts
+    void be_thrown(const Matrix* to);
+    void begin_floating(), stand_again();
+    uint32_t update_fall(float seconds);           // command Falling: until he has landed
+    uint32_t update_boredom(float seconds);
     void* destroy_with(uint32_t frees);
     void prepare(), reset_listener();
 

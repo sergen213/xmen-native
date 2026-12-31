@@ -33,7 +33,6 @@
 
 namespace xmn::heroes::original {
 inline constexpr addr kVortexTable = 0x7c21ec, kVictimTable = 0x7c21d8;
-inline constexpr auto push_hero = method<void(Hero*, const Vector* velocity)>(0x5cd960);
 inline constexpr auto turn_fighter = method<void(Fighter*, const Matrix*, uint32_t)>(0x5212a0);
 inline constexpr auto entity_of_body = plain<Entity*(Collidable*)>(0x457610);
 inline Entity* fallen_body(Fighter* f) { return guest::ref<Ptr<Entity>>(guest::to_guest(f) + 0x4d4).get(); }
@@ -332,23 +331,18 @@ inline constexpr auto time_of = plain<void(uint32_t, uint32_t*)>(0x402020);
 // Wolverine
 inline constexpr addr kLimbs = 0x82eac0;               // names of bones: hands, feet, head, pelvis
 inline constexpr auto remember_limb = method<void(uint8_t*, const uint32_t*)>(0x5a21c0);
-inline constexpr auto obey_17b87aa = method<void(WolverineCommands*, addr*)>(0x595450);
-inline constexpr auto obey_17b87ae = method<void(WolverineCommands*)>(0x5953f0);
-inline constexpr auto obey_17b87af = method<void(WolverineCommands*)>(0x595420);
 inline constexpr auto move_limb = method<void(uint8_t*, const void*)>(0x5a2220);
 inline constexpr addr kCommandsTable = 0x7c3a4c;
 inline constexpr auto axis_of = plain<zge::x87(uint32_t, uint32_t)>(0x4cdb90);
 inline constexpr addr kIcemanCommandsTable = 0x7c3c04, kTargetSelectedText = 0x7c3cf8, kIcemanReticuleText = 0x7c3be4, kShowAim = 0x589560, kIcemanCommandsFile = 0x7c3d18;
 inline constexpr addr kCameraType = 0x822470, kFollowingCameraType = 0x82c814, kFreezableType = 0x828938;
 inline constexpr auto end_iceman_list = method<void(void*)>(0x5e2850);
-inline constexpr auto nearest_victim = method<zge::x87(Commands*)>(0x586830);
 inline constexpr auto make_back_camera = method<CameraBehaviour*(void*, GameCamera*, Hero*)>(0x5c6cd0);
 inline constexpr auto is_on_screen = plain<uint32_t(const Vector*)>(0x4e11f0);
 struct DamageCry { uint32_t line; addr text; };          // "lightDamage", "mediumDamage", "heavyDamage"
 inline const DamageCry* damage_cries() { return guest::ptr<const DamageCry>(0x7d0038); }
 inline constexpr auto playing_length = plain<zge::x87(uint32_t)>(0x403290);
 inline constexpr auto rotate_about_x = plain<void(Matrix*, const Matrix*, int32_t)>(0x40feb0), rotate_about_y = plain<void(Matrix*, const Matrix*, int32_t)>(0x410000);
-inline constexpr auto end_finishing_scene = method<void(Iceman*)>(0x5d0500);
 inline constexpr auto entity_of_group = plain<Entity*(uint32_t)>(0x4128b0);
 inline constexpr auto show_hit = plain<void(uint32_t, uint32_t, Fighter*, uint32_t, const Vector*, const Vector*, uint32_t)>(0x5a5640);
 inline constexpr auto evades = method<uint32_t(Fighter*)>(0x522d30);
@@ -430,7 +424,6 @@ inline constexpr addr kIceBreath = 0x7cc46c;         // name of the picture
 inline constexpr auto make_picture = plain<uint8_t*(PictureRequest*)>(0x420200);
 inline constexpr auto keep_picture = method<void(Ptr<uint8_t>*, uint8_t*)>(0x44f7b0);
 inline constexpr auto picture_number = method<uint32_t(uint8_t*, uint32_t)>(0x44e530);
-inline constexpr auto clear_trail = method<void(IceTrail*)>(0x5ab040);
 inline constexpr auto bone_of_layer = plain<uint32_t(uint32_t, uint32_t)>(0x41a4b0);
 inline constexpr auto place_of_bone = plain<const Vector*(uint32_t)>(0x4cde00);
 inline constexpr auto turn_between = plain<void(Quaternion*, const Vector*, const Vector*)>(0x41c4a0);
@@ -589,13 +582,7 @@ inline constexpr auto closest_observer = method<void*(void*, Hero*)>(0x517580);
 inline constexpr auto make_say = method<void(void*, uint32_t)>(0x523be0);
 inline constexpr auto stop_effect = method<void(uint32_t)>(0x44e950);
 inline constexpr auto set_speed_of_player = plain<void(float)>(0x4d7f50);
-inline constexpr port::OriginalAt<uint32_t(uint32_t), port::At::Eax, port::At::Eax> is_finisher{0x594ef0};
-inline constexpr auto follow_animation_place = method<void(Hero*)>(0x5db3d0);
-inline constexpr auto update_fall = method<uint32_t(WolverineCommands*, float)>(0x595190);
-inline constexpr auto update_boredom = method<uint32_t(WolverineCommands*, float)>(0x599080);
-inline constexpr auto stick_points_off_wall = method<uint32_t(Commands*)>(0x58b580);
 inline constexpr auto has_arrived = plain<uint32_t(Mover*)>(0x4ee3a0);
-inline constexpr auto grabs_next_wall = method<uint32_t(Commands*)>(0x58ce30);
 inline constexpr auto begin_way = plain<uint32_t(Hero*, const Vector*, float, uint32_t)>(0x4ee660);
 inline constexpr auto can_go = plain<uint32_t(Hero*, const Vector*, float)>(0x4ee230);
 inline constexpr auto stop_ignoring = method<void(Capsule*, addr)>(0x522ef0);
@@ -639,8 +626,7 @@ inline constexpr auto move_particles = plain<void(uint32_t, const Matrix*)>(0x44
 inline constexpr Global<int32_t> bullet_mark_count{0x8d0758}, scratch_count{0x8d075c};
 inline constexpr Global<Ptr<BulletMark>> bullet_marks{0x8d0760};
 inline constexpr Global<Ptr<Scratch>> scratches{0x8d0764};
-inline constexpr auto matrix_away = plain<void(Matrix*, const Vector*)>(0x5b24d0);
-inline constexpr Global<uint32_t> ice_boulders_made{0x8d08ac}, next_ice_boulder{0x8d08b0}, ice_boulder_listener{0x8d08b4}, ice_boulder_group{0x8d08b8}, ice_boulder_layer{0x82d8e0};
+inline constexpr Global<uint32_t> ice_boulders_made{0x8d08ac}, next_ice_boulder{0x8d08b0}, ice_boulder_listener{0x8d08b4}, ice_boulder_burst{0x8d08a8}, ice_boulder_group{0x8d08b8}, ice_boulder_layer{0x82d8e0};
 inline constexpr auto construct_destructible = method<void(Destructible*, uint32_t, uint32_t)>(0x4f71c0);
 inline constexpr auto destroy_destructible = method<void(Destructible*)>(0x4f6440);
 inline constexpr auto destructible_message = method<uint32_t(Destructible*, uint32_t, uint32_t)>(0x4f62e0);
@@ -702,7 +688,6 @@ inline constexpr addr kDrawWallPictures = 0x5ae240, kWallPictureSource = 0x7c5ed
 inline constexpr Global<Ptr<PatchPool>> patch_pool{0x8d5990};
 inline constexpr Global<Ptr<CornerRing>> corner_ring{0x8d5994};
 inline constexpr Global<uint32_t> wall_picture_listener{0x8d5998};
-inline constexpr auto take_patch_over = method<void(void*, Patch*)>(0x5adce0);
 // Iceman's trail
 inline constexpr auto count_skeleton_bones = plain<uint32_t(uint32_t)>(0x45b170);
 inline constexpr addr kIceBoulderKind = 0x7acddc, kBreakPiece = 0x5aab20, kDropBroken = 0x5ab1f0;
@@ -715,8 +700,6 @@ inline constexpr auto set_bone_place = plain<void(uint32_t, const Vector*)>(0x41
 inline constexpr auto count_materials = plain<uint32_t(uint8_t*)>(0x46cbf0);
 inline constexpr auto first_material = plain<uint32_t(uint32_t, uint32_t)>(0x43df30);
 inline constexpr auto run_of_material = plain<float*(uint32_t)>(0x43df50);
-inline constexpr auto put_anchor = method<void(IceAnchor*, const Vector*, float)>(0x5aa870);
-inline constexpr auto update_anchor = method<void(IceAnchor*, float)>(0x5ab2a0);
 // Elements of effects and their functions
 struct JointSearches { float average; uint32_t steps, searches; };
 inline constexpr addr kDirectorElementTable = 0x7c649c, kTargetElementTable = 0x7c6c84, kSoundElementTable = 0x7c6bfc, kElementSoundsTable = 0x7c6bf4;
@@ -732,7 +715,6 @@ inline constexpr auto compare_text = plain<int32_t(const char*, const char*)>(0x
 inline constexpr auto create_definition = method<void(void*, uint32_t name)>(0x45e190);
 inline constexpr auto end_definition = method<void(void*)>(0x45e220);
 inline constexpr auto hold_definition = method<void(void*)>(0x45e2c0);
-inline constexpr auto create_model_definition = method<void(void*, uint32_t shape, uint32_t name)>(0x5b8140);
 inline constexpr auto allocate_definition = plain<void*(uint32_t bytes, uint32_t line, addr text)>(0x46bd10);
 inline constexpr auto free_definition = plain<void(void*)>(0x46bd30);
 inline constexpr auto time_of_particles = plain<x87(uint32_t)>(0x4417f0);
@@ -748,8 +730,6 @@ inline constexpr auto modifier_of_part = method<addr(void*, uint32_t kind)>(0x44
 inline constexpr auto forget_mask = method<void(void*)>(0x44e890);
 inline constexpr auto set_mask_definition = method<void(void*, uint32_t)>(0x44e8b0);
 inline constexpr auto restart_effect = method<void(void*, uint32_t)>(0x44ea10);
-inline constexpr auto forget_tracer = plain<void(Ptr<Tracer>*)>(0x5b7880);
-inline constexpr auto set_tracer_ends = method<void(Tracer*, const Vector*, const Vector*)>(0x5b5ea0);
 inline constexpr addr kAdsrTable = 0x7c6ea4, kCurveTable = 0x7c6ed0, kPerlinTable = 0x7c6efc, kSineTable = 0x7c6f34, kSwitchTable = 0x7c6f5c, kTemplateInstanceTable = 0x7c6f88;
 inline constexpr addr kStopEffectOf = 0x5bf800, kPlaceParticle = 0x5ba970, kEmitterBones = 0x82dbb8, kSerpentEmitterBones = 0x82dbe8, kEmitterCloneText = 0x7c66f4;
 inline constexpr uint32_t kOpacityName = 0x4614c1;

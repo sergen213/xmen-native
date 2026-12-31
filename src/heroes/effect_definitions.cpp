@@ -1,4 +1,5 @@
 #include "heroes/effect_definitions.h"
+#include "effects/definitions.h"
 #include "heroes/original.h"
 #include <algorithm>
 
@@ -52,6 +53,15 @@ ModelElement* make_model_element(ElementDefinition* d, void* made_from) {
     e->make_modifiers();
     return e;
 }
+void create_model_definition(ElementDefinition* d, uint32_t shape, uint32_t name) {
+    constexpr uint32_t kNone = 0x53425; // "NONE"
+    effects::Definition::construct(reinterpret_cast<effects::Definition*>(d), name);
+    set_table(d, kModelDefinitionTable);
+    const uint32_t at = guest::to_guest(d);
+    guest::ref<uint32_t>(at + 0x34) = shape;
+    guest::ref<float>(at + 0x38) = 1;
+    guest::ref<uint32_t>(at + 0x40) = kNone;
+}
 ElementDefinition* release_model_definition(ElementDefinition* d, uint32_t how) {
     set_table(d, kModelDefinitionTable);
     end_definition(d);
@@ -73,7 +83,7 @@ ElementDefinition* definition_named(const char* name) {
         const uint32_t shape = select_geometry(key);
         if (!shape) return nullptr;
         made = allocate_definition(kModelBytes, kLine, kModelText);
-        if (made) create_model_definition(made, shape, key);
+        if (made) create_model_definition(static_cast<ElementDefinition*>(made), shape, key);
     } else return nullptr;
     hold_definition(made);
     return static_cast<ElementDefinition*>(made);

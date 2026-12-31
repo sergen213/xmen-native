@@ -58,6 +58,7 @@ struct BeamElement : EffectElement {
     void update(float seconds);
     void draw();
     void forget_pictures();
+    void abandon_pictures();                       // lets go of them without ending them
     float* number(uint32_t name);
 private:
     void find_all_targets();
@@ -84,6 +85,7 @@ struct LightningElement : EffectElement {
     float size[2], new_rate;                       // 90
     uint32_t is_noted;                             // 9c: the effects of the character know that lightning runs over it
     uint32_t hidden;                               // a0: too near to the camera
+    void abandon_pictures();
     LightningElement* create(const void* from);
     void destroy();
     LightningElement* release(uint32_t how);

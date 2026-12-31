@@ -11,6 +11,7 @@ struct Player {
     uint32_t unknown_00;
     uint8_t pad, unknown_05[0xcf];                 // number of the controller
     Ptr<Hero> hero;                                // d4
+    Ptr<GameCamera> camera;                        // d8
     Ptr<GameCamera> view;
 };
 static_assert(offsetof(Player, hero) == 0xd4);
@@ -70,6 +71,7 @@ struct Commands {
     uint32_t mask_of(uint32_t button) { return buttons[button].mask; }
     x87 seconds_as(uint32_t button, uint32_t before) { return held_since[button][before]; }
     uint32_t is_held(uint32_t button);
+    uint32_t jump_camera_on_press();               // the button that sets the camera behind him again; 1
     void read_sticks();
     void read_held();
     void update_held(float seconds);

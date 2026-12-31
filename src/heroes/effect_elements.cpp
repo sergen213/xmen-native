@@ -1,6 +1,7 @@
 #include "zge/graphic_object.h"
 #include "heroes/effect_elements.h"
 #include "zge/physics_world.h"
+#include "zge/emitter.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
@@ -457,6 +458,25 @@ float* TransformElement::number(uint32_t name) {
     }
     return nullptr;
 }
+void TransformElement::get_position_now(Vector* to, uint32_t passed_on) {
+    void* const from = place_giver();
+    const Vector& p = own.row[3];
+    if ((flags & (Turns | Follows)) == (Turns | Follows)) {
+        const StackMatrix above;
+        port::virtual_call<void>(from, 2, above.get(), passed_on);
+        const Matrix& a = *above.get();
+        const auto part = [&](float Vector::*k) { return (a.row[0].*k * p.x + a.row[1].*k * p.y) + (a.row[2].*k * p.z + a.row[3].*k); };
+        const Vector sum{part(&Vector::x), part(&Vector::y), part(&Vector::z), 1};
+        *to = sum;
+    } else if (!(flags & Turns) && (flags & Follows)) {
+        const port::Temporary<Vector> at;
+        port::virtual_call<void>(from, 3, &*at, passed_on);
+        to->x = float(x87(at->x) + p.x);
+        to->y = float(x87(at->y) + p.y);
+        to->z = float(x87(at->z) + p.z);
+        to->w = 1;
+    } else *to = {p.x, p.y, p.z, 1};
+}
 void TransformElement::fix() {
     if (!(defined_as<TransformDefinition>().flags & 4) || flags & Fixed) return;
     port::virtual_call<void>(this, 16, &now, 0u);
@@ -684,6 +704,10 @@ void EmitterElement::stop() {
     }
     flags |= Stopped;
     set_particle_count(definition, 0);
+}
+void EmitterElement::take_value(const uint32_t* message) {
+    constexpr uint32_t kRate = 4;
+    if (message[3] == *emit_rate_name) zge::set_kind_number(guest::ptr<zge::EmitterKind>(definition), kRate, message[5]);
 }
 void EmitterElement::restart(uint32_t) {
     restart_particles(definition, defined_as<EmitterDefinition>().restarts_with);

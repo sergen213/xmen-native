@@ -410,6 +410,30 @@ uint32_t draw_tracers(Tracers* all) {
         if (Tracer& t = *all->all.data.get()[i]; t.runs == 1 || !t.faded) t.draw();
     return 1;
 }
+void set_tracer_ends(Tracer* t, const Vector* first, const Vector* second) {
+    const Vector* const at[2] = {first, second};
+    for (uint32_t i = 0; i < 2; ++i) {
+        t->edges[i].now.x = at[i]->x;
+        t->edges[i].now.y = at[i]->y;
+        t->edges[i].now.z = at[i]->z;
+    }
+}
+void forget_tracer(Ptr<Tracer>* tracer) {
+    if (!*tracer) return;
+    auto& all = (*tracers)->all;
+    for (int32_t i = 0; i < all.count; ++i) {
+        if (all.data.get()[i].value != tracer->value) continue;
+        all.data.get()[i] = all.data.get()[all.count - 1];
+        all.data.get()[all.count - 1] = {};
+        --all.count;
+        if (Tracer* const t = tracer->get()) {
+            t->destroy();
+            zge::operator_delete(t);
+        }
+        *tracer = {};
+        return;
+    }
+}
 bool start_tracers() {
     constexpr uint32_t kLine = 0x3c6, kWhen = 0xbf;
     if (*tracers) return true;

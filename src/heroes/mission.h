@@ -63,6 +63,11 @@ void call(uint32_t function);                      // of a mission, now
 uint32_t call_later(float seconds, uint32_t function, uint32_t argument = 0);
 uint32_t count_down(float seconds, uint32_t function); // the player sees the clock
 Clock* the_clock();
+// What the levels without rules of their own answer when their state machine hears of something (the test levels of the developers).
+uint32_t test_level_event(Mission*, int32_t state, uint32_t event, uint32_t name, port::addr data);
+uint32_t fire_raptor_test_event(Mission*, int32_t state, uint32_t event, uint32_t name, port::addr data);
+uint32_t raptor_test_event(Mission*, int32_t state, uint32_t event, uint32_t name, port::addr data);
+
 struct ClockPointer {                              // some missions remember the clock of their start
     Ptr<Clock> clock;
     void cancel(uint32_t timer) const;

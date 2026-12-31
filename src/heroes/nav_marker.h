@@ -12,6 +12,7 @@ struct NavMarker {
     uint8_t unknown_28[0x18];
     NavMarker* create();
     void destroy();
+    NavMarker* destroy_with(uint32_t frees);
     void set_target(const Vector*);
     void draw();
 };

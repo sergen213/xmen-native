@@ -17,6 +17,8 @@ struct Mission {
 
     static Mission* construct(Mission*);
     static void destruct(Mission*);
+    static Mission* destroy(Mission*, uint32_t with_memory);
+    static void reset(Mission*);                          // as the scripts ask when a level starts again
     static void go_to(Mission*, int32_t state);
     static void begin(Mission*);
     static void end(Mission*);
@@ -43,6 +45,7 @@ void group_grew(MissionListener*, uint32_t group, uint32_t member);
 void group_shrank(MissionListener*, uint32_t group, uint32_t member);
 void button_begins(MissionListener*, const MissionButton*);
 void button_finished(MissionListener*, const MissionButton*);
+void button_cancelled(MissionListener*, const MissionButton*);
 void entity_spawned(MissionListener*, uint32_t spawner, uint32_t entity);
 void entity_hurt(MissionListener*, uint32_t entity, uint32_t damage);
 MissionListener* destroy_button_listener(MissionListener*, uint32_t with_memory);

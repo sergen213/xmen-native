@@ -290,7 +290,7 @@ void Iceman::stretch_arms(const Frame& frame) {
 void Iceman::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     constexpr uint32_t kReset = 0x8fc405b, kStarts = 0x1f, kOnRails = 0x21;
     original::send_to_all(original::scene_objects(), kReset, this);
-    if (trail) original::clear_trail(trail.get());
+    if (trail) trail->drop_all_pieces();
     stop_animation(this);
     Hero::put(place);
     Hero::turn(axes);
