@@ -317,7 +317,10 @@ inline constexpr addr kDrawBucket = 0x411bf0, kDrawBucketAhead = 0x411c70, kDraw
 inline constexpr addr kQueryCounter = 0x7aa13c, kWaitForObjectAlertable = 0x7aa110; // of the imports
 inline void build_corners(void* kind) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x4bbfb0}(kind); } // of its pictures, for the shaders
 inline void draw_effect_after_cameras() { port::Original<void()>{"xmen", 0x4b04d0, port::Convention::Cdecl}(); } // no mission does it
-inline void save_screenshot() { port::Original<void()>{"xmen", 0x4aa970, port::Convention::Cdecl}(); }
+// The documents of the player and `name` in them; `otherwise` when there are none (menus::program).
+inline bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_t room) {
+    return port::Original<bool(const char*, const char*, char*, uint32_t)>{"xmen", 0x62c810, port::Convention::Cdecl}(name, otherwise, to, room);
+}
 // The menus lie above the engine: it calls them where the original has them.
 inline void destruct_pointer_window(addr window) { port::Original<void(addr)>{"xmen", 0x625c10, port::Convention::Thiscall}(window); }
 inline void show_pointer_window(addr window) { port::Original<void(addr)>{"xmen", 0x6279d0, port::Convention::Thiscall}(window); }

@@ -50,6 +50,19 @@ void Source::start(Source* s, const Vec* place, const Vec* velocity, uint32_t ch
     leave(s->link);
     append(old::playing_sources(), s->link);
 }
+void Source::change(Source* s, const NamedSound* sound, uint8_t restart) {
+    if (!(s->slot.flags & VoiceSlot::Plays)) {
+        NamedSound::assign(&s->sound, sound);
+    } else if (NamedSound::is_same(&s->sound, sound)) {
+        if (restart) stop(s);
+        NamedSound::assign(&s->sound, sound);
+        if (restart) start(s, nullptr, nullptr, 0, 1);
+    } else {
+        stop(s);
+        NamedSound::assign(&s->sound, sound);
+        start(s, nullptr, nullptr, 0, s->flags & Wanted);
+    }
+}
 void Source::stop(Source* s) {
     VoiceSlot::stop(&s->slot);
     s->flags &= 0xfd;

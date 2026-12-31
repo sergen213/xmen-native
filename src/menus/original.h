@@ -205,12 +205,11 @@ inline Ptr<Component>& waiting_sniffer() { return guest::ref<Ptr<Component>>(0x4
 inline uint8_t& sniffer_may_work() { return guest::ref<uint8_t>(0x4aaf3b4); }
 // ---- the page for keys ----
 inline uint32_t& page_of_keys() { return guest::ref<uint32_t>(0x8e0308); }
-inline constexpr auto lines_of_page = plain<int32_t()>(0x61f9c0);
-inline constexpr auto page_accepts = plain<void()>(0x61fc10), page_goes_back = plain<void()>(0x61fd60);
 struct PageOfMouse {
     int32_t line, line_under_mouse;                         // the chosen line, from 1; 0: under no line
     int32_t unknown_354, place_under_mouse, pips_under_mouse; // of a line: left and right choices, or the slider
     int32_t lines_to_turn, steps_across;                    // presses that are still to be given
+    int32_t came_from;                                      // line of the second page that led to this one, 0: none
 };
 inline PageOfMouse& page_of_mouse() { return guest::ref<PageOfMouse>(0x8e034c); }
 static_assert(offsetof(PageOfMouse, lines_to_turn) == 0x14);

@@ -125,6 +125,9 @@ struct KeySniffer : Component {                             // "CZguiKeySniffer"
         on_left_move, on_right_move, on_special;
     void draw(const zge::Vector* at);                       // does its work when the application asks for it at the end of its update
 };
+// The pages for keys with a mouse, of the PC version.
+int32_t lines_of_mouse_page();
+void accept_on_mouse_page(), back_on_mouse_page();          // where the chosen line leads, and the way back
 struct Button : Component {                                 // "CZguiButton"
     ScriptProperty on_get_focus, on_lost_focus, on_accept, on_cancel, on_option_1, on_option_2, on_start, on_select, on_l1, on_l2, on_l3, on_r1, on_r2, on_r3;
     void take_input(uint32_t held, uint32_t changed);

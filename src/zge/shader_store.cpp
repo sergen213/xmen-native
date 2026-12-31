@@ -4,6 +4,7 @@
 #include "zge/text.h"
 #include "shader/assemble.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -71,14 +72,26 @@ struct CodeRing {
     ShaderCode code[kCodes];
 };
 CodeRing* g_ring;
+addr g_code_table;
+// The methods of an ID3DXBuffer, of which the original's functions call GetBufferPointer and Release. They change nothing (port.cpp: harmless).
+uint32_t code_query(addr, addr, addr) { return 0x80004002; }                // E_NOINTERFACE
+uint32_t code_add_ref(addr) { return 1; }
+uint32_t code_release(addr) { return 1; }
+addr code_words(addr self) { return guest::ref<ShaderCode>(self).code; }
+uint32_t code_bytes(addr self) { return guest::ref<ShaderCode>(self).bytes; }
 }
-void prepare_assembler() { if (!g_ring) g_ring = guest::ptr<CodeRing>(guest::alloc(sizeof(CodeRing))); }
+void prepare_assembler() {
+    if (g_ring) return;
+    g_ring = guest::ptr<CodeRing>(guest::alloc(sizeof(CodeRing)));
+    g_code_table = guest::make_vtable(std::array{guest::stdcall_thunk<&code_query>("shader_code_query"), guest::stdcall_thunk<&code_add_ref>("shader_code_add_ref"),
+        guest::stdcall_thunk<&code_release>("shader_code_release"), guest::stdcall_thunk<&code_words>("shader_code_words"),
+        guest::stdcall_thunk<&code_bytes>("shader_code_bytes")});
+}
 ShaderCode* assemble(std::string_view text) {
     std::vector<uint32_t> words;
     if (!shader::assemble(text, words) || words.size() > std::size(g_ring->code[0].words)) return nullptr;
     ShaderCode& c = g_ring->code[g_ring->turn++ % CodeRing::kCodes];
-    c.table = ShaderCode::kTable;
-    c.users = 2;                                         // the caller and we
+    c.table = g_code_table;
     c.bytes = uint32_t(words.size() * 4);
     c.code = guest::to_guest(c.words);
     std::ranges::copy(words, c.words);
@@ -188,29 +201,26 @@ addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, u
     }
     // 0x838574 says whether there are shaders: 1 from the start, and written once, with 1 (0x61f4f3), whatever the graphics card can do.
     // Without them the original compiles an empty one here.
-    ShaderCode* const made = assemble({text, length});
+    const ShaderCode* const made = assemble({text, length});
     if (!made) return 0;
     const port::Temporary<addr> shader;
     device::create_vertex_shader(made->code, &*shader);
-    --made->users;
     return *shader;
 }
 addr compile_pixel_shader(const char* text) {
-    ShaderCode* const made = assemble(text);
+    const ShaderCode* const made = assemble(text);
     if (!made) {
         copy_text(written().text, text);
         return 0;
     }
     const port::Temporary<addr> shader;
     device::create_pixel_shader(made->code, &*shader);
-    --made->users;
     return *shader;
 }
 void create_blend_shader() {
-    ShaderCode* const made = assemble(ptr<char>(original::kBlendText));
+    const ShaderCode* const made = assemble(ptr<char>(original::kBlendText));
     if (!made) return;
     device::create_pixel_shader(made->code, ptr<addr>(original::kBlendShader));
-    --made->users;
 }
 
 // ---- choosing -------------------------------------------------------------------------------------------------------------

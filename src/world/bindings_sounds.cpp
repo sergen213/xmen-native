@@ -185,6 +185,8 @@ constexpr port::Binding kSlots[] = {
     method<&NamedSound::destruct>(0x60ae30, "world::NamedSound::destruct"),
     method<&NamedSound::set_by_text>(0x60ae80, "world::NamedSound::set_by_text"),
     method<&AttachedSource::attach>(0x60aed0, "world::AttachedSource::attach"),
+    method<&AttachedSource::owner_goes>(0x60af40, "world::AttachedSource::owner_goes"),
+    method<&Source::change>(0x60b210, "world::Source::change"),
     function<&create_attached_sources>(0x60afc0, "world::create_attached_sources"),
     function<&forget_attached_sources>(0x60afd0, "world::forget_attached_sources"),
     function<&update_attached_sources>(0x60b040, "world::update_attached_sources"),

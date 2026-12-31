@@ -161,6 +161,22 @@ Description describe_surface(guest::addr surface) {
     const port::Temporary<Description> description;
     return call_object(surface, SurfaceDescription, &*description) >= 0 ? *description : Description{};
 }
+guest::addr back_buffer() {
+    enum : uint32_t { GetBackBuffer = 18 };
+    const port::Temporary<guest::addr> surface;
+    *surface = 0;
+    return call_object(ref<guest::addr>(original::kDevice), GetBackBuffer, 0u, 0u, 0u, &*surface) >= 0 ? *surface : 0;
+}
+guest::addr copy_of_target(guest::addr surface, const Description& d) {
+    enum : uint32_t { GetRenderTargetData = 32, CreateOffscreenPlainSurface = 36, kSystemMemory = 2 };
+    const guest::addr device = ref<guest::addr>(original::kDevice);
+    const port::Temporary<guest::addr> copy;
+    *copy = 0;
+    if (call_object(device, CreateOffscreenPlainSurface, d.width, d.height, d.format, uint32_t(kSystemMemory), &*copy, 0u) < 0) return 0;
+    if (call_object(device, GetRenderTargetData, surface, *copy) >= 0) return *copy;
+    release(*copy);
+    return 0;
+}
 Description describe_level(guest::addr texture, uint32_t level) {
     const port::Temporary<Description> description;
     call_object(texture, LevelDescription, level, &*description);

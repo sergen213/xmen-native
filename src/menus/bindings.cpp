@@ -206,7 +206,7 @@ constexpr port::Binding kRadar[] = {
     function<&draw_flashing_picture>(0x61c7c0, "menus::draw_flashing_picture"),
     function<&draw_screen_elements>(0x61c8f0, "menus::draw_screen_elements"),
     function<&start_screen_elements>(0x61c900, "menus::start_screen_elements"),
-    method<plain<&ScoreMeter::award>>(0x61c9b0, "menus::ScoreMeter::award"),
+    method<plain<&ScoreMeter::add_for_move>>(0x61c9b0, "menus::ScoreMeter::add_for_move"),
     method<plain<&ScoreMeter::add>>(0x61c9c0, "menus::ScoreMeter::add"),
     method<plain<&ScoreMeter::raise_factor>>(0x61ca20, "menus::ScoreMeter::raise_factor"),
     method<plain<&ScoreMeter::lower_factor>>(0x61ca40, "menus::ScoreMeter::lower_factor"),

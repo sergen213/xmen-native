@@ -18,6 +18,7 @@ struct Source {                                            // a sound at a place
     static Source* construct(Source*, const NamedSound*, uint32_t name, uint8_t repeats);
     static void start(Source*, const Vec* place, const Vec* velocity, uint32_t choice, uint8_t wanted); // place 0: where it is
     static void stop(Source*);
+    static void change(Source*, const NamedSound*, uint8_t restart); // another sound; one that plays goes on with it, from the start when asked for the same one
     static Source* find(uint32_t name);
 };
 static_assert(sizeof(Source) == 0x40 && offsetof(Source, link) == 0x14 && offsetof(Source, place) == 0x20 && offsetof(Source, flags) == 0x30);

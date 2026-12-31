@@ -176,7 +176,9 @@ uint32_t find_saved_game(uint32_t may_retry) {
 }
 
 // The first word of Data.Dat is the console's signature. Its functions are empty on the PC (0x4b9370 returns -1, 0x6d6400 0 and writes
-// nothing), so the original writes what its stack held (0x47f830) and reads it into a word that it never looks at (0x47f650). We write 0.
+// nothing), so the original writes what its stack held (0x47f830) and reads it into a word that it never looks at (0x47f650). What it held is an
+// address on the stack of the saving thread (0x16??fea0 in the campaign's saves, another in each run). We write 0: the two files differ in these
+// four bytes only, and each version loads the other's.
 int write_data(const char* path) {
     const uint32_t file = open_file(path, kWrite, kCreateAlways);
     if (file == kNoFile) return 0;

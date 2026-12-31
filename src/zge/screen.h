@@ -15,6 +15,7 @@ void set_screen_mode(uint32_t width, uint32_t height, uint32_t refresh_rate);
 int end_device();                                       // always 1
 
 int draw_everything();                                  // cameras that draw into textures, mirrors, the world, what lies on top; always 1
+void save_screenshot();                                    // Print Screen: of the screen, into the documents of the player
 // clears: bit 0 the camera's own area, bit 1 the whole target. target: a surface to draw into, 0: what is the target already. view: the
 // camera is seen from here for this one picture. unstretched: pictures of the screen are stretched a little, one into a texture is not.
 int draw_camera_picture(Camera*, uint32_t clears, guest::addr target, const Matrix* view, uint32_t unstretched); // 0: the device refused

@@ -1,4 +1,3 @@
-#include "app/picture_check.h"
 #include "app/session.h"
 #include "bodies/body_compare.h"
 #include "bodies/own_bindings.h"
@@ -99,7 +98,6 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     });
     for (const auto& tables : {lua::bindings(), zge::bindings(), sidecar::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
         for (const auto table : tables) port::install(table, port::mode_from_environment());
-    install_picture_check();
     havok::install();
     bodies::install();                                     // beside Havok while it steps
     bodies::install_bodies();
