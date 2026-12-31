@@ -381,6 +381,10 @@ void destruct_camera_trigger(Trigger* t) {
     set_tables(t, old::kCameraTriggerTable, old::kCameraTriggerListenerTable);
     Trigger::destruct(t);
 }
+CameraTrigger* CameraTrigger::destroy(CameraTrigger* t, uint32_t with_memory) {
+    set_tables(t, old::kCameraTriggerTable, old::kCameraTriggerListenerTable);
+    return finish(t, with_memory);
+}
 void CameraTrigger::enable(CameraTrigger* t, uint32_t on) {
     if (uint32_t(t->is_enabled()) == on) return;
     if (on || t->undoes_it)

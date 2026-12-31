@@ -75,7 +75,11 @@ static_assert(sizeof(Trigger) == 0x120 && offsetof(Trigger, inside) == 0x68 && o
 void shape_touched(void* callback, addr, addr shape_place, addr); // of a trigger that is no box
 void shape_left(void* callback, addr, addr shape_place);
 
-struct CameraTrigger : Trigger { uint32_t undoes_it; static void enable(CameraTrigger*, uint32_t on); };
+struct CameraTrigger : Trigger {
+    uint32_t undoes_it;
+    static void enable(CameraTrigger*, uint32_t on);
+    static CameraTrigger* destroy(CameraTrigger*, uint32_t with_memory);
+};
 struct SplineTrigger : Trigger {                           // moves the camera along a path
     uint32_t unknown_120[8];
     addr path, look_path, camera;

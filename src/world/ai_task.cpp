@@ -80,4 +80,25 @@ void end_event(Event* e) {
     constexpr addr kBrainEventTable = 0x7babe0;
     e->table = kBrainEventTable;
 }
+int run_sequence(TaskRunner* runner) {
+    constexpr uint32_t kQueued = 8;
+    if (!runner->sequence) return 0;
+    if (runner->sequence_end == runner->sequence_at) {
+        if (runner->sequence == 1) return 0;
+    } else if (runner->sequence == 1) runner->finish();    // what runs makes room for the first one
+    if (runner->action) return 1;
+    if (runner->sequence != 1) {
+        const uint32_t before = runner->sequence_at ? runner->sequence_at - 1 : kQueued - 1;
+        if (const addr done = runner->queued[before].then) port::Original<void(AIEntity*)>::call(done, port::Convention::Cdecl, runner->entity.get());
+    }
+    if (runner->sequence_end == runner->sequence_at) {
+        runner->sequence = runner->sequence_end = runner->sequence_at = 0;
+        return 1;
+    }
+    const TaskRunner::Queued& q = runner->queued[runner->sequence_at];
+    add_task(runner, Task(q.task), q.data.get());
+    runner->sequence = 2;
+    if (++runner->sequence_at >= kQueued) runner->sequence_at = 0;
+    return 1;
+}
 } // namespace xmn::world

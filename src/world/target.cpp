@@ -1,6 +1,7 @@
 #include "world/target.h"
 #include "world/entity_life.h"
 #include "zge/text.h"
+#include "zge/model.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -37,10 +38,39 @@ void Target::destruct(Target* t) {
     old::leave_targets(&t->watcher);
     destruct_anim_object(t);
 }
+Target* Target::destroy(Target* t, uint32_t with_memory) {
+    destruct(t);
+    if (with_memory & 1) zge::operator_delete(t);
+    return t;
+}
+addr* destroy_targetable(addr* watcher, uint32_t with_memory) {
+    *watcher = old::kNoTargetWatcherTable;
+    old::leave_targets(watcher);
+    if (with_memory & 1) zge::operator_delete(watcher);
+    return watcher;
+}
 int Target::is_visible(Target* t) {
     const zge::GraphicObject* const object = t->entity()->object();
     if (port::virtual_call<int>(&t->damage_interface, 5)) return 0;
     return !object || old::is_shown(object);
+}
+void Target::aim_point(Target* t, Vec* to) {
+    const addr from = t->call<addr>(Properties);
+    const uint32_t bone = from ? zge::whole_property(from, 4, 8) : name_hash(0, text::kDefaultBone);
+    if (bone) {
+        const addr skeleton = old::skeleton_of(t->model());
+        const zge::ModelInstance* const model = guest::ptr<zge::ModelInstance>(skeleton);
+        const zge::ModelPart* const part = zge::find_part(model, bone);
+        if (skeleton && part) {
+            zge::point_of_bone(model, part, reinterpret_cast<const zge::Vector*>(&old::zero_place()), reinterpret_cast<zge::Vector*>(to), 0);
+            return;
+        }
+    }
+    if (const Vec* const at = t->call<const Vec*>(Place)) to->x = at->x, to->y = at->y, to->z = at->z;
+    const Vec& above = old::middle_offset();
+    to->x = above.x + to->x;
+    to->y = above.y + to->y;
+    to->z = above.z + to->z;
 }
 void Target::find_middle_bone(Target* t) {
     const addr from = t->call<addr>(Properties);

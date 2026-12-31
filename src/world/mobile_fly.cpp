@@ -14,9 +14,8 @@ namespace xmn::world {
 namespace {
 namespace old = original;
 using old::PointCollector, old::PlaneOfProxy;
-constexpr addr kAllPointsTable = 0x7ab534;         // hkAllCdPointCollector
 void begin_all_points(PointCollector* c) {
-    c->table = kAllPointsTable;
+    c->table = original::kAllPointsTable;
     c->early_out = 3.40282347e+38f;
     c->items = to_ptr(c->own);
     c->count = 0;

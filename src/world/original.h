@@ -141,6 +141,7 @@ inline Ptr<TeamManager>& team_manager() { return guest::ref<Ptr<TeamManager>>(0x
 
 // ---- physics
 inline constexpr addr kRayHitsTable = 0x7bba50, kNoRayHitsTable = 0x7bba20;
+inline constexpr addr kAllPointsTable = 0x7ab534, kNoPointsTable = 0x7ab528, kNoPairsTable = 0x7af128;
 // Havok keeps returned memory for itself. Its contents do not matter any more, but the comparison cannot know that.
 inline float& floor_search_height() { return guest::ref<float>(0x8cc6c4); }
 inline constexpr auto player_character = plain<void*(uint32_t)>(0x5cd600);
@@ -149,7 +150,6 @@ inline constexpr auto player_object = plain<addr(uint32_t)>(0x4da660);
 // ---- tasks
 inline constexpr auto game_registries = plain<addr()>(0x4cde30);
 inline constexpr auto create_task = method<Action*(addr registry, uint32_t name, int)>(0x442340);
-inline constexpr auto run_sequence = method<int(TaskRunner*)>(0x50e570);
 inline constexpr auto set_animation_speed = plain<void(addr model, float)>(0x401850);
 inline constexpr auto animation_speed = plain<x87(addr model)>(0x401870);
 inline constexpr auto skeleton_point = method<int(void* character, uint32_t bone, Vec* to)>(0x5cc4a0);
@@ -368,7 +368,6 @@ inline constexpr auto forget_attacker = method<void(void* hero, AIEntity*)>(0x5c
 inline constexpr auto leave_update_list = method<void(addr list, AIEntity*)>(0x41dfb0);
 inline constexpr auto show_ally_health = plain<void(float percent)>(0x6174a0);
 inline constexpr auto show_boss_health = plain<void(float percent, float second)>(0x6173f0);
-inline constexpr auto place_of_component = method<void(addr component, Matrix* to)>(0x51fdd0);
 inline constexpr addr kProxyType = 0x822d7c, kEntityProxyType = 0x822d9c;
 inline const Vec& middle_offset() { return guest::ref<Vec>(0x825290); }
 inline uint8_t& hides_figures() { return guest::ref<uint8_t>(0x8cc25c); }
@@ -799,7 +798,6 @@ inline constexpr addr kFarSight = 0x51aa50, kEndlessSight = 0x51a820, kUnlimited
 inline constexpr auto properties_of_graphic = plain<addr(addr object)>(0x4dc6c0);
 inline constexpr auto text_of_object = plain<const char*(void* graphic)>(0x42e550);
 inline constexpr auto reserve_array = plain<void(void* array, int32_t count, uint32_t bytes)>(0x6d23c0);
-inline constexpr auto finish_loader = plain<void(void* loader)>(0x507090);
 inline Ptr<zge::Pack>& figure_pack() { return guest::ref<Ptr<zge::Pack>>(0x8cb228); }
 inline zge::List& enemy_figure_loaders() { return guest::ref<zge::List>(0x8c8e68); }
 inline zge::List& mobile_figure_loaders() { return guest::ref<zge::List>(0x8ca97c); }
@@ -922,7 +920,6 @@ inline constexpr auto destruct_attached_sound = method<void(void*)>(0x60b100);
 inline constexpr auto attach_sound = method<void(void*, void* entity)>(0x60aed0);
 inline constexpr auto name_sound = method<void(void* sound, uint32_t name, int, int)>(0x60abf0);
 inline constexpr auto sound_is_ready = method<int(void* sound)>(0x60a5c0);
-inline constexpr auto stop_point_sound = method<void(void*)>(0x504d60);
 inline constexpr auto place_of_listener = plain<const Vec*(uint32_t number)>(0x4657a0);
 inline constexpr auto set_slot_volume = method<void(addr slot, float)>(0x60a300);
 // ---- things that move and break, curtains, buttons, emitters
@@ -967,8 +964,6 @@ inline uint32_t& attack_file_users() { return guest::ref<uint32_t>(0x8c93e8); }
 inline uint32_t& reaction_files_are_clear() { return guest::ref<uint32_t>(0x8ca840); }
 inline uint32_t& reaction_file_users() { return guest::ref<uint32_t>(0x8ca844); }
 inline uint32_t armor_material() { return guest::ref<uint32_t>(0x8c93e0); } // INFERENCE: of who is hit
-inline constexpr auto name_death_animation = method<void(void* attack, const char*)>(0x4f1910);
-inline constexpr auto name_block_key = method<void(void* reaction, const char*)>(0x4f2f00);
 inline constexpr auto allocate_text = plain<char*(uint32_t bytes, uint32_t line, const char* source)>(0x405ba0);
 inline constexpr auto release_text = plain<void(const char*)>(0x405ca0);
 inline constexpr auto animation_of_name = plain<addr(const char*)>(0x401790);
@@ -1268,7 +1263,6 @@ inline float ragdoll_duration() { return guest::ref<float>(0x8ccca8); }
 // ---- events of scenes
 inline constexpr auto object_of_scene = method<addr(addr scene, void* event, uint32_t name)>(0x5e4b30);
 inline constexpr addr kPointSoundType = 0x826b40;
-inline constexpr auto end_source = method<void(addr source)>(0x4f8560);
 inline constexpr auto add_color_set = plain<void(const void* set)>(0x5b1f90), add_color_effect = plain<void(const void* instruction)>(0x5b2030);
 inline constexpr auto start_color_effect = plain<void(uint32_t name)>(0x5b1eb0);
 inline constexpr auto change_color_effect = plain<void(uint32_t name, uint32_t setting, float seconds, uint32_t next)>(0x5b1ef0);
@@ -1291,6 +1285,7 @@ inline constexpr OriginalText kPauseMenu{0x7ac25c}, kCutSceneLetterBox{0x7ac248}
 inline constexpr OriginalText kStormAnimations{0x7c0c14}, kNpcFile{0x7b9850}, kStormClass{0x7acd00}, kStormName{0x7c0c84};
 inline constexpr OriginalText kFunction{0x7acf78}, kFunctionUpdate{0x7c0e44}, kFunctionReset{0x7c0e50}, kActivateButtonPrompt{0x7c0db4}, kDeactivateButtonPrompt{0x7c0d94}, kDisplayText{0x7c0d88},
     kDisplayHaltedText{0x7c0d74}, kPlayDirector{0x7c0d64}, kAlarmClass{0x7acda8}, kSetFunctionData{0x7b8794};
+inline constexpr OriginalText kDeathAnimationLabel{0x7b7904}, kBlockKeyLabel{0x7b7c94}, kCancelSuffix{0x7b7fbc}, kDefaultBone{0x7b9a74}; // "head"
 inline constexpr OriginalText kAttackImpactLabel{0x7b78dc}, kImpactLabel{0x7b7b88}, kDeathLabel{0x7b7bbc}, kBlockLabel{0x7b7bf0}, kBlockLeftLabel{0x7b7c24}, kBlockRightLabel{0x7b7c5c};
 inline constexpr OriginalText kPositionAtClosestPoint{0x7ba974}, kTriggerAtClosestPoint{0x7ba95c}, kPanWidth{0x7ba950}, kOneShot{0x7ba948}, kAttachActivate{0x7ba938}, kTriggerDistance{0x7ba928}, kOneShotDeactivate{0x7ba914}, kAmbiencePitch{0x7ba904}, kFadeInTime{0x7ac360}, kfadeInTime{0x7ba998}, kFadeOutTime{0x7ac354}, kfadeOutTime{0x7ba98c}, kAmbienceSound{0x7ba9e8}, kAmbience2Sound{0x7ba9d8}, kActivateSound{0x7ba9c8}, kDeactivateSound{0x7ba9b8}, kDeactivate2Sound{0x7ba9a4}, kFireEmptySound{0x7baa1c}, kFireGateTime{0x7baa0c}, kCollisionSound{0x7baaa4}, kCollisionGateTime{0x7baa90}, kMinGainSpeed{0x7baa80}, kMaxGainSpeed{0x7baa70}; // attributes of sounds
 inline constexpr OriginalText kAlarm{0x7b9744}, kRelay{0x7acd70};

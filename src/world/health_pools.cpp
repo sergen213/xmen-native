@@ -105,6 +105,27 @@ const Filter* HealthPools::find_filter(HealthPools* self, int pool, int phase, i
     }
     return nullptr;
 }
+HealthPools::Filter* HealthPools::find_like(HealthPools* self, const Filter* key, int32_t* index) {
+    for (int32_t i = 0; i < self->filter_count; ++i) {
+        Filter& f = self->filters[i];
+        if ((f.flags ^ key->flags) & (Filter::OfPool | Filter::OfSource | Filter::OfType)) continue;
+        if (key->flags & Filter::OfPool && (key->match_pool != f.match_pool || key->match_phase != f.match_phase)) continue;
+        if (key->flags & Filter::OfSource && key->source != f.source) continue;
+        if (key->flags & Filter::OfType && key->type != f.type) continue;
+        if (index) *index = i;
+        return &f;
+    }
+    return nullptr;
+}
+void HealthPools::remove_filter(HealthPools* self, uint32_t source, uint32_t type, int32_t phase, int32_t pool, uint32_t target) {
+    port::Temporary<Filter> key;
+    port::Temporary<int32_t> index;
+    make_filter(&*key, source, type, 0, phase, pool);
+    key->pool = int8_t(target);
+    if (!find_like(self, &*key, &*index)) return;
+    for (int32_t i = *index + 1; i < self->filter_count; ++i) self->filters[i - 1] = self->filters[i];
+    --self->filter_count;
+}
 int32_t HealthPools::append_filter(HealthPools* self, const Filter* f) {
     self->filters[self->filter_count] = *f;
     return self->filter_count++;

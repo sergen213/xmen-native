@@ -1,4 +1,5 @@
 #include "zge/animation.h"
+#include "zge/math.h"
 #include "zge/original.h"
 #include "zge/text.h"
 #include <algorithm>
@@ -691,12 +692,38 @@ void end_loading() {
         pool = {};
     }
 }
-BonePairs* create_bone_pairs(uint32_t name, const Ptr<const char>* names) {
+void mirror_pose(const BonePairs* of) {
+    const auto turned = [](const Quaternion& q) {
+        Matrix m;                                        // only the rows that set_axes writes are read
+        set_axes(&m, q);
+        const Angles a = angles_of(m);
+        return quaternion_of(Angles{a.x, int16_t(-a.y), int16_t(-a.z)});
+    };
+    const auto placed = [](const Vector& p) { return Vector{0.0f - p.x, p.y, p.z, 0}; };
+    for (uint32_t i = 0; i < of->count; ++i) {
+        Pose* const pose = of->model->poses.get();
+        BonePose* const a = find_bone(pose, of->pairs.get()[i][0]);
+        BonePose* const b = find_bone(pose, of->pairs.get()[i][1]);
+        if (!a || !b) continue;
+        if (a->set & b->set & BonePose::Turned) {        // both values are taken before one of them is written
+            const Quaternion of_a = turned(a->turn), of_b = turned(b->turn);
+            set_turn(b, &of_a);
+            set_turn(a, &of_b);
+        }
+        if (a->set & b->set & BonePose::Placed) {
+            const Vector of_a = placed(a->place), of_b = placed(b->place);
+            set_place(b, &of_a);
+            set_place(a, &of_b);
+        }
+    }
+}
+
+BonePairs* create_bone_pairs(SceneObject* model, const Ptr<const char>* names) {
     uint32_t count = 0;
     while (names[count * 2]) ++count;
     const uint32_t bytes = count * 8 + sizeof(BonePairs);
     auto* const to = static_cast<BonePairs*>(engine_heap().allocate(16, bytes));
-    *to = {name, 0, ptr_to(reinterpret_cast<uint32_t(*)[2]>(to + 1)), bytes};
+    *to = {ptr_to(model), 0, ptr_to(reinterpret_cast<uint32_t(*)[2]>(to + 1)), bytes};
     for (; to->count < count; ++to->count) for (int i = 0; i < 2; ++i) to->pairs.get()[to->count][i] = name_hash(0, names[to->count * 2 + uint32_t(i)].get());
     return to;
 }

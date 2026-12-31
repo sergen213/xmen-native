@@ -19,6 +19,7 @@ template <const ActionClass& C> Action* delete_action(Action* self, uint32_t fre
     if (free & 1) give(guest::ref<Pool>(C.pool), self);
     return self;
 }
+template <const ActionClass& C> void give_back(Action* a) { give(guest::ref<Pool>(C.pool), a); }
 template <const ActionClass& C> Action* delete_teleport(TeleportAction* self, uint32_t free) {
     TeleportAction::release_effects(self);
     return delete_action<C>(self, free);
@@ -35,7 +36,7 @@ void destruct_action(Action* self) { self->table = original::kActionTable; }
 
 constexpr ActionClass kAdvance{0x8cc704, 0x7ad618}, kAmbush{0x8cc728, 0x7bbad8}, kBlock{0x8cc74c, 0x7bbb24}, kCombatAdjust{0x8cc794, 0x7bbba8}, kCombatMove{0x8cc7b8, 0x7bbbf8},
     kDelay{0x8cc7dc, 0x7bbc44}, kDespawn{0x8cc800, 0x7bbc8c}, kFlyOnSpline{0x8cc850, 0x7bbcf4}, kFlyOnSplineVReg{0x8cc88c, 0x7bbd54},
-    kFlyVertical{0, 0x7ad680}, kFlyDown{0x8cc8f8, 0x7ad6b4}, kMagicAttack{0x8cc96c, 0x7bbec8}, kMeleeAttack{0x8cc990, 0x7bbf18}, kMoveToPoint{0x8cca30, 0x7bc044},
+    kFlyVertical{0x8cc8f0, 0x7ad680}, kFlyDown{0x8cc8f8, 0x7ad6b4}, kMagicAttack{0x8cc96c, 0x7bbec8}, kMeleeAttack{0x8cc990, 0x7bbf18}, kMoveToPoint{0x8cca30, 0x7bc044},
     kPatrol{0x8cca9c, 0x7bc0d4}, kPlayAnim{0x8ccac0, 0x7bc190}, kRangedAttack{0x8ccae4, 0x7bc1dc}, kSearch{0x8ccb08, 0x7bc22c}, kSpawn{0x8ccb2c, 0x7bc294},
     kTakeDamage{0x8ccb50, 0x7bc2e4}, kTeleport{0x8ccb74, 0x7bc350}, kCircleLeft{0x8ccb98, 0x7bc39c}, kCircleRight{0x8ccbbc, 0x7bc3f8}, kDeath{0x8ccbf8, 0x7bc454},
     kRagdollDeath{0x8cccd0, 0x7bc588}, kReload{0x8ccd00, 0x7bc654}, kIdle{0x8ccd48, 0x7adc3c}, kWalk{0x8ccdf0, 0x7bc728}, kFlyWaypoints{0x8cce14, 0x7bc7e4},
@@ -51,6 +52,8 @@ constexpr port::Binding kClasses[] = {
     function<&create<kBlock, BlockAction>>(0x4d3f60, "world::BlockAction::create"),
     method<&construct<kBlock, BlockAction>>(0x52ce40, "world::BlockAction::construct"),
     method<&delete_action<kBlock>>(0x52d240, "world::BlockAction::destroy"),
+    method<&delete_action<kFlyVertical>>(0x4d41f0, "world::FlyVerticalAction::destroy"),
+    function<&give_back<kFlyVertical>>(0x52efd0, "world::FlyVerticalAction::give_back"),
     function<&create<kCombatAdjust, CombatAdjustAction>>(0x4d3f80, "world::CombatAdjustAction::create"),
     method<&construct<kCombatAdjust, CombatAdjustAction>>(0x52d270, "world::CombatAdjustAction::construct"),
     method<&delete_action<kCombatAdjust>>(0x52d480, "world::CombatAdjustAction::destroy"),

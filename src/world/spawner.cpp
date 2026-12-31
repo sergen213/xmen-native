@@ -441,6 +441,31 @@ addr effects_of(uint32_t name) {
 }
 FigureLoader* FigureLoader::destroy_enemy(FigureLoader* f, uint32_t with_memory) { return destroy(f, old::kEnemyFigureLoaderTable, with_memory); }
 FigureLoader* FigureLoader::destroy_mobile(FigureLoader* f, uint32_t with_memory) { return destroy(f, old::kMobileFigureLoaderTable, with_memory); }
+FigureLoader* destroy_plain_loader(FigureLoader* f, uint32_t with_memory) { return destroy(f, old::kFigureLoaderTable, with_memory); }
+void Spawner::enable_all_points(Spawner* s, uint32_t on) {
+    for (uint32_t i = 0; i < s->point_count; ++i) s->points[i].enabled = on;
+}
+void finish_loader(FigureLoader* f) {
+    enum Slot : uint32_t { Delete, ListOfIts };            // of a loader
+    Spawner* const first = f->spawner.get();
+    if (!first->figure) first->figure = {zge::find_loaded_model(1, f->name)};
+    if (Spawner* const s = f->spawner.get()) s->call<void>(Spawner::Create, f->unknown_14);
+    zge::List* const list = port::virtual_call<zge::List*>(f, ListOfIts);
+    zge::remove(list, &f->link);
+    port::virtual_call<void>(f, Delete, 1u);
+    // The others that wait in the list share what has just been read.
+    const auto loader_of = [](zge::Link* l) { return l ? reinterpret_cast<FigureLoader*>(reinterpret_cast<uint8_t*>(l) - offsetof(FigureLoader, link)) : nullptr; };
+    for (FigureLoader* waiting = loader_of(list->first.get()); waiting;) {
+        FigureLoader* const next = loader_of(waiting->link.next.get());
+        zge::remove(list, &waiting->link);
+        if (Spawner* const s = waiting->spawner.get()) s->call<void>(Spawner::Spawn);
+        port::virtual_call<void>(waiting, Delete, 1u);
+        waiting = next;
+    }
+}
+void library_was_read(uint32_t, FigureLoader* f) {
+    if (++f->parts_done >= 2) finish_loader(f);
+}
 void figure_was_read(Ptr<FigureLoader>* done) {
     FigureLoader* const f = done->get();
     if (f->is_cancelled) f->is_reading = 0;
@@ -456,7 +481,7 @@ void figure_was_read(Ptr<FigureLoader>* done) {
             xmn::zge::set_in_world(guest::ptr<zge::GraphicObject>(mesh), 0, 1);
         }
     }
-    if (++f->parts_done >= 2) old::finish_loader(f);
+    if (++f->parts_done >= 2) finish_loader(f);
 }
 
 // ---- both kinds

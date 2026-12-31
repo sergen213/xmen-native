@@ -13,6 +13,8 @@ constexpr port::Binding kFiles[] = {
     method<&construct_attack>(0x4f1760, "world::construct_attack"),
     method<&destruct_attack>(0x4f1840, "world::destruct_attack"),
     method<&name_text<0x40, text::kAttackImpactLabel.at>>(0x4f18c0, "world::name_impact_animation_of_attack"),
+    method<&name_text<0x44, text::kDeathAnimationLabel.at>>(0x4f1910, "world::name_death_animation_of_attack"),
+    method<&name_text<0x4c, text::kBlockKeyLabel.at>>(0x4f2f00, "world::name_block_key"),
     method<&destroy_attack>(0x4f1960, "world::destroy_attack"),
     method<&construct_attacks>(0x4f1980, "world::construct_attacks"),
     method<&destruct_attacks>(0x4f19a0, "world::destruct_attacks"),

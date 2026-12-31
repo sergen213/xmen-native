@@ -36,6 +36,7 @@ void tell_controller_is_missing(uint32_t shows);        // on the pause menu; 0:
 x87 button_strength(uint32_t button);
 uint32_t menu_buttons_held();
 uint32_t menu_buttons_changed();
+uint32_t menu_buttons_released();
 
 // ---- missions
 struct MissionInfo { uint32_t level, unknown_04[3]; Ptr<const char> texts[4]; uint32_t hero; }; // texts: two, and two for the second time

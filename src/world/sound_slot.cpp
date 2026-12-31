@@ -440,4 +440,23 @@ VoiceSlot* Speech::speak(uint32_t speaker, uint32_t name, const Vec* where, cons
 void delete_speech(VoiceSlot* slot) { if (slot) Speech::end(guest::ptr<Speech>(guest::to_guest(slot) - offsetof(Speech, slot))); }
 void start_noting_variants() { old::notes_variants() = 1; }
 void end_noting_variants() { old::notes_variants() = 0; }
+namespace {
+void leave_ring(zge::Link& node) {
+    zge::Link* const next = node.next.get();
+    zge::Link* const previous = node.previous.get();
+    if (!next || !previous || next == &node || previous == &node) return;
+    next->previous = node.previous;
+    previous->next = node.next;
+    node.next = node.previous = {guest::to_guest(&node)};
+}
+}
+void end_source(addr source) {
+    leave_ring(guest::ref<zge::Link>(source + 0x10));
+    VoiceSlot::stop(guest::ptr<VoiceSlot>(source + 4));
+}
+void stop_point_sound(addr sound) {
+    leave_ring(guest::ref<zge::Link>(sound + 0x40));
+    VoiceSlot::stop(guest::ptr<VoiceSlot>(sound + 0x34));
+    guest::ref<uint8_t>(sound + 0x5c) &= ~2;
+}
 } // namespace xmn::world

@@ -57,17 +57,17 @@ int count_ranged_weapons(AIEntity* e, addr visit, uint32_t context) {
     }
     return count;
 }
-void switch_hand_weapons(AIEntity* e, uint32_t on, uint32_t name) {
+void switch_hand_weapons(AIEntity* e, uint32_t on, uint32_t place) {
     for (int32_t i = 0; i < e->weapon_count; ++i) {
         const WeaponSlot* const w = reinterpret_cast<WeaponSlot*>(e->weapons.get()[i].get());
         if (w->kind != kMeleeKind && w->kind != kPhantomKind && w->kind != kOtherInHand) continue;
-        if (name && name != w->name) continue;
+        if (!w->is(place)) continue;
         port::virtual_call<void>(guest::ptr(w->component), 8, uint32_t(uint8_t(on)));
     }
 }
-void remove_weapons_named(AIEntity* e, uint32_t name) {
+void remove_weapons_at(AIEntity* e, uint32_t place) {
     for (int32_t i = 0; i < e->weapon_count; ++i)
-        if (name == reinterpret_cast<WeaponSlot*>(e->weapons.get()[i].get())->name) e->call<void>(77, i--);
+        if (place == reinterpret_cast<WeaponSlot*>(e->weapons.get()[i].get())->place) e->call<void>(77, i--);
 }
 void change_look(AIEntity* e, const void* look) {
     zge::Entity* const itself = reinterpret_cast<zge::Entity*>(e);

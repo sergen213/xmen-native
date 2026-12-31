@@ -4,6 +4,7 @@
 #include "zge/animation_script.h"
 #include "zge/libraries.h"
 #include "heroes/camera.h"
+#include "zge/camera.h"
 #include "heroes/geometry.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original_cameras.h"
@@ -199,6 +200,11 @@ void GameCamera::pop() {
     end(b);
     if (behaviour_count) begin(top());
     if (b) b->release();
+}
+void reset_view_camera() {
+    GameCamera* const view = original::the_camera();
+    zge::set_camera_kind(guest::ptr<zge::SceneObject>(port::virtual_call<addr>(view, 6)), 0);
+    original::the_camera()->pop();
 }
 void GameCamera::clear() {
     while (behaviour_count) pop();

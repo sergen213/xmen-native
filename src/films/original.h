@@ -58,7 +58,7 @@ inline constexpr addr kDrawFilm = 0x4d86e0, kFile = 0x7ae92c;
 // ---- states of the game, buttons, options
 inline constexpr auto enter_state = plain<void(uint32_t)>(0x4cea00);
 inline constexpr auto change_mode = plain<void(uint32_t)>(0x4ce340);
-inline constexpr auto is_film_name = plain<uint8_t(const char*)>(0x4db260);
+inline constexpr addr kFilmNames = 0x824df8;                // 44 names and their sizes
 inline constexpr auto file_exists = plain<uint32_t(const char* path, uint32_t* bytes, uint32_t)>(0x406670);
 inline constexpr auto buttons_held = plain<uint32_t()>(0x4d3180), buttons_changed = plain<uint32_t()>(0x4d3200);
 inline uint8_t& ends_front_end() { return at<uint8_t>(0x82fe94); }

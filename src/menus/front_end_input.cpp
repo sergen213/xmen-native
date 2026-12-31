@@ -64,7 +64,7 @@ void Hardware::look_for_pads() {
     const auto* const pad = world::menu_pad();
     if (pad && !(reinterpret_cast<const uint8_t*>(pad)[4] & kIsThere)) is_lost = 1;
     else {
-        if (is_lost) is_lost = !(original::released_buttons() & kAnyButton);
+        if (is_lost) is_lost = !(world::menu_buttons_released() & kAnyButton);
         if (!is_lost) return;
     }
     if (world::PadInput* const now = world::menu_pad()) set(names::kControllerPort, input::number_of(reinterpret_cast<const input::PlayerPad*>(now)) + 1);

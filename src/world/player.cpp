@@ -1,5 +1,9 @@
 #include "world/player.h"
+#include "world/geometry.h"
+#include "zge/components.h"
 #include "zge/text.h"
+#include <cstring>
+#include <limits>
 
 namespace xmn::world {
 namespace { namespace old = original; }
@@ -54,6 +58,37 @@ uint32_t PlayerSpawn::message(PlayerSpawn* s, uint32_t name, void*) {
     }
 }
 uint32_t PlayerSpawn::type(PlayerSpawn*) { return old::player_spawn_type(); }
+int PlayerSpawn::turn(PlayerSpawn* s, Vec* to) {
+    const addr placement = guest::ref<addr>(guest::to_guest(s) + 0x14);
+    std::memcpy(to, guest::ptr(placement + 0x10), sizeof *to);
+    return 1;
+}
+int PlayerSpawn::turn_axes(PlayerSpawn* s, Matrix* to) {
+    port::Temporary<Vec> quaternion;
+    port::virtual_call<int>(s, 15, &*quaternion);
+    set_axes(to, *quaternion);
+    return 1;
+}
+namespace {
+struct SpawnSearch { Vec from; uint32_t type; Ptr<zge::Entity> found; float best; };
+constexpr addr kConsiderSpawn = 0x4da6c0;
+}
+int consider_player_spawn(PlayerSpawn* s, void* search) {
+    SpawnSearch& context = *static_cast<SpawnSearch*>(search);
+    if (!s->is_on && !context.type) return 1;
+    Vec place{};                                           // the original uses what its stack held for one without a place
+    if (const Vec* const at = port::virtual_call<const Vec*>(s, 13)) place = *at;
+    const x87 x = x87(place.x) - context.from.x, y = x87(place.y) - context.from.y, z = x87(place.z) - context.from.z;
+    const x87 squared = z * z + y * y + x * x;
+    if (!(squared > context.best)) context.best = float(squared), context.found = to_ptr(&s->entity);
+    return 1;
+}
+zge::Entity* nearest_player_spawn(const Vec* from, uint32_t type) {
+    port::Temporary<SpawnSearch> search;
+    *search = {{from->x, from->y, from->z, 0}, type, {}, std::numeric_limits<float>::max()};
+    guest::ptr<zge::ComponentHub>(old::named_objects())->visit(old::player_spawn_type(), kConsiderSpawn, &*search);
+    return search->found.get();
+}
 zge::Entity* destroy_plain_entity(zge::Entity* e, uint32_t with_memory) {
     old::destruct_entity(e);
     if (with_memory & 1) zge::operator_delete(e);

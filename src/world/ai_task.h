@@ -80,6 +80,7 @@ ThrownTask* construct_thrown_task(ThrownTask*, const ThrowOrder*, uint32_t touch
 TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time); // `to` nullptr: the original leaves garbage
 
 int add_task(TaskRunner*, Task, TaskData*);
+int run_sequence(TaskRunner*);                                      // the next one when nothing runs. 0: none queued
 
 // What an attack does to its victim.
 struct Impact {
@@ -158,7 +159,7 @@ struct TaskRunner {
     float look_time;                                       // until it stops to look at the target, or finds it again
     uint32_t looks, look_kind;                             // 1: at its head; 2: aims at it
     uint32_t sequence, sequence_at, sequence_end;          // of the queue: in use; the next to run; the next free
-    struct Queued { uint32_t task; Ptr<TaskData> data; addr then; } queued[8]; // what scenes want done one after another
+    struct Queued { uint32_t task; Ptr<TaskData> data; addr then; } queued[8]; // what scenes want done one after another; then: void(AIEntity*) or 0
 
     int queue(uint32_t task, TaskData* data, addr then);   // `then`: code that hears when the one before is done; always 1
     void slow_down(float seconds);

@@ -310,6 +310,7 @@ constexpr port::Binding kStates[] = {
     function<&menu_pad>(0x4d30e0, "world::menu_pad"),
     function<&button_strength>(0x4d30f0, "world::button_strength"),
     function<&menu_buttons_held>(0x4d3180, "world::menu_buttons_held"),
+    function<&menu_buttons_released>(0x4d31c0, "world::menu_buttons_released"),
     function<&menu_buttons_changed>(0x4d3200, "world::menu_buttons_changed"),
     function<&begin_pause>(0x4d3240, "world::begin_pause"),
     function<&forget_slow_motion>(0x4d32a0, "world::forget_slow_motion"),

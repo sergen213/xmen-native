@@ -1,6 +1,7 @@
 #include "world/sound_slot.h"
 #include "zge/animation.h"
 #include "world/movement.h"
+#include "world/figure_cloth.h"
 #include "zge/model.h"
 #include "zge/animation_player.h"
 #include "heroes/hero_body.h"
@@ -171,7 +172,7 @@ void Hero::respawn(const Vector* place, const Matrix* axes, uint32_t) {
     commands->reset();
     blow_state.get()[4] = 0;
     if (cloth)
-        for (uint32_t i = 0; i < guest::ref<uint16_t>(guest::to_guest(cloth.get()) + 0xa); ++i) original::reset_cloth(original::element(cloth.get(), i));
+        for (uint32_t i = 0; i < guest::ref<uint16_t>(guest::to_guest(cloth.get()) + 0xa); ++i) world::Cloth::reset(guest::ptr<world::Cloth>(original::element(cloth.get(), i)));
     if (GameCamera* const view = player->view.get()) view->jump();
 }
 void Hero::respawn_with(const Vector* place, const Quaternion* q, uint32_t reason) {

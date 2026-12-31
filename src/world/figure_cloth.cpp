@@ -1,5 +1,7 @@
 #include "world/figure_cloth.h"
 #include "zge/text.h"
+#include "zge/cloth.h"
+#include "zge/model.h"
 #include <cstdio>
 
 namespace xmn::world {
@@ -49,5 +51,12 @@ uint32_t count_cloths(addr, addr asset) {
         std::snprintf(name, sizeof name, "PMFigure_AutoCloth%u", count);
         if (!zge::cloth_by_name(asset, zge::name_hash(0, name))) return count;
     }
+}
+void Cloth::reset(Cloth* c) {
+    if (c->state == Moves) c->state = Made;
+    if (c->state != Made) return;
+    zge::update_model_of(guest::ptr<zge::SceneObject>(guest::ref<addr>(guest::to_guest(c->figure.get()) + 0x30)));
+    zge::settle_cloth(c->figure.get());
+    c->state = Moves;
 }
 } // namespace xmn::world

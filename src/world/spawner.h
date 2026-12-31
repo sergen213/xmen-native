@@ -57,6 +57,7 @@ struct Spawner {
 
     static Spawner* construct(Spawner*, const char* name, const void* source);
     static void destruct(Spawner*);
+    static void enable_all_points(Spawner*, uint32_t on);
     // virtual
     static zge::SceneObject* choose_point(Spawner*);
     static zge::SceneObject* next_point(Spawner*);
@@ -113,6 +114,9 @@ struct FigureLoader {                                      // xmenSpawnManagerGe
 };
 static_assert(sizeof(FigureLoader) == 0x60 && offsetof(FigureLoader, library) == 0x24);
 void figure_was_read(Ptr<FigureLoader>*);
+void finish_loader(FigureLoader*);                          // the figure is there: it and all that wait for the same go
+void library_was_read(uint32_t unused, FigureLoader*);      // the second part of its two
+FigureLoader* destroy_plain_loader(FigureLoader*, uint32_t with_memory); // of the class xmenSpawnManagerGeomQueue itself
 void open_figures();
 void close_figures();
 

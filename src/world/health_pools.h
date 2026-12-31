@@ -62,6 +62,8 @@ struct HealthPools {
     static int listen(HealthPools*, uint32_t pool, uint32_t phases, addr changed); // 1: took the place of another one
 
     static const Filter* find_filter(HealthPools*, int pool, int phase, int target, int source, int type, int32_t* index);
+    static Filter* find_like(HealthPools*, const Filter* key, int32_t* index); // same kinds, and the same values of those
+    static void remove_filter(HealthPools*, uint32_t source, uint32_t type, int32_t phase, int32_t pool, uint32_t target);
     static int32_t append_filter(HealthPools*, const Filter*);
     static int32_t add_filter_for(HealthPools*, uint32_t source, uint32_t type, float factor, uint32_t phase, uint32_t pool);
     static uint32_t add_filter_of(HealthPools*, const DamageFilter*);

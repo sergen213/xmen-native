@@ -6,6 +6,7 @@ namespace {
 using port::function;
 constexpr port::Binding kGame[] = {
     function<&play_or_enter>(0x4d85e0, "films::play_or_enter"),
+    function<&is_film_name>(0x4db260, "films::is_film_name"),
     function<&play_by_itself>(0x4d8cc0, "films::play_by_itself"),
     function<&set_film_over>(0x4d86c0, "films::set_film_over"),
 };

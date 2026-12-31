@@ -134,6 +134,14 @@ Quaternion quaternion_of(const Matrix& m) {
     default: return {(c.x + a.z) * factor, (c.y + b.z) * factor, root, (a.y - b.x) * factor};
     }
 }
+Angles angles_of(const Matrix& m) {
+    static const float kFlat = 0.001f;
+    const Vector &a = m.row[0], &b = m.row[1], &c = m.row[2];
+    const x87 length = square_root(__builtin_fabsf(a.x * a.x + a.y * a.y)); // of the first row's shadow on the x-y plane
+    const auto angle = [](x87 y, x87 x) { return int16_t(whole_towards_zero(arc_tangent(y, x) * x87(kUnits))); };
+    if (length > x87(kFlat)) return {angle(b.z, c.z), angle(-x87(a.z), length), angle(a.y, a.x)};
+    return {angle(-x87(c.y), b.y), angle(-x87(a.z), length), 0};
+}
 Quaternion quaternion_of(const Angles& angles) {
     const auto half = [](int16_t a) { return turn(int16_t(int32_t(float(a) * kRadiansPerUnit * 0.5f * kUnits))); };
     const Turn x = half(angles.x), y = half(angles.y), z = half(angles.z);

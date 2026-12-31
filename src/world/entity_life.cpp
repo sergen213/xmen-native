@@ -5,6 +5,7 @@
 #include "world/navigation.h"
 #include "world/anim_object.h"
 #include "world/entity_life.h"
+#include "world/weapons.h"
 #include "world/health_pools.h"
 #include "world/behavior_tree.h"
 #include "world/definitions.h"
@@ -247,7 +248,7 @@ int may_be_targeted(addr target_interface) {
 void place_weapons(AIEntity* e) {
     Local<Matrix> at;                                      // nobody uses it
     for (int32_t i = 0; i < e->weapon_count; ++i)
-        if (const WeaponSlot* const w = e->weapons.get()[i].get(); w->figure) original::place_of_component(w->component, &*at);
+        if (const WeaponSlot* const w = e->weapons.get()[i].get(); w->figure) aim_axes(w->component, &*at);
 }
 static void own_place(AIEntity* e, Vec* to) {
     if (const Vec* const p = e->call<const Vec*>(13)) to->x = p->x, to->y = p->y, to->z = p->z;

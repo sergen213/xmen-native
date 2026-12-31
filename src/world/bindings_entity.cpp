@@ -66,7 +66,7 @@ constexpr port::Binding kEntity[] = {
     method<&can_block>(0x520630, "world::can_block"),
     method<&count_ranged_weapons>(0x520780, "world::count_ranged_weapons"),
     method<&switch_hand_weapons>(0x5209b0, "world::switch_hand_weapons"),
-    method<&remove_weapons_named>(0x520c00, "world::remove_weapons_named"),
+    method<&remove_weapons_at>(0x520c00, "world::remove_weapons_at"),
     method<&change_look>(0x520f30, "world::change_look"),
     method<&switch_effects>(0x522780, "world::switch_effects"),
     method<&drop_model>(0x51f5b0, "world::drop_model"),

@@ -246,6 +246,7 @@ uint32_t of_all_pads(uint32_t PadInput::*which) {
 }
 uint32_t menu_buttons_held() { return of_all_pads(&PadInput::held); }
 uint32_t menu_buttons_changed() { return of_all_pads(&PadInput::changed); }
+uint32_t menu_buttons_released() { return of_all_pads(&PadInput::released); }
 
 // ---- missions
 namespace {

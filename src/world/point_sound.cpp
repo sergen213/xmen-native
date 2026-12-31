@@ -7,6 +7,7 @@
 #include "zge/original.h"
 #include "zge/text.h"
 #include <cfloat>
+#include <cstring>
 
 namespace xmn::world {
 using zge::name_hash;
@@ -47,7 +48,7 @@ int PointSound::message(PointSound* s, uint32_t name, void*) {
     switch (name) {
     case name_hash(0, "Entity"): return 1;
     case name_hash(0, "Enable"): start(s, 0); return 1;
-    case name_hash(0, "Disable"): old::stop_point_sound(s); return 1;
+    case name_hash(0, "Disable"): stop_point_sound(guest::to_guest(s)); return 1;
     case 0: break;
     default: return 0;
     }
@@ -58,7 +59,7 @@ int PointSound::message(PointSound* s, uint32_t name, void*) {
             const Vec& place = *old::place_of_listener(listener->number);
             if (*distance < s->farthest) {
                 if (!(s->flags & Wanted) && !(about_length(about_length(place.x, place.y), place.z) < s->nearest)) start(s, s->flags & Flag1);
-            } else if (s->source.slot.flags & 1) old::stop_point_sound(s);
+            } else if (s->source.slot.flags & 1) stop_point_sound(guest::to_guest(s));
         }
     if (!s->source.to) old::move_speech(guest::to_guest(&s->source.slot), where, 0, 0);
     if (s->source.slot.flags & 1) xmn::world::VoiceSlot::set_volume(guest::ptr<world::VoiceSlot>(guest::to_guest(&s->source.slot)), s->strength);
@@ -66,6 +67,10 @@ int PointSound::message(PointSound* s, uint32_t name, void*) {
 }
 
 // ---- states of what flies by itself
+void StateMachine::clear(StateMachine* m) {
+    std::memset(m->states, 0, sizeof m->states);
+    std::memset(m->times, 0, sizeof m->times);
+}
 StateMachine* StateMachine::construct(StateMachine* m, StateMachine* owner) {
     *m = {old::kStateMachineTable, to_ptr(owner), {}, {}};
     return m;

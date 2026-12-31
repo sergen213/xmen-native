@@ -68,6 +68,7 @@ struct CoverNode { Ptr<CoverNode> next, unknown_4; Ptr<CoverPlace> place; };
 // ---- the class AIBehavior: also the base of the others
 constexpr uint32_t kCircleLeft = zge::name_hash(0, "CircleLeft"), kCircleRight = zge::name_hash(0, "CircleRight");
 void behavior_forget(Behavior*);                           // leaves the registry and deletes itself
+Behavior* destroy_base_behavior(Behavior*, uint32_t with_memory); // of the class AIBehavior itself
 void behavior_reset(Behavior*);
 int behavior_can_start(Behavior*, BehaviorTree*, float dt);
 int behavior_running(Behavior*);

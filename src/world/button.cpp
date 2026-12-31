@@ -106,6 +106,20 @@ bool Button::stand_like(addr p, float* to) {
     if (point) for (uint32_t i = 0; i < 4; ++i) to[i] = point->turn[i];
     return point;
 }
+void Button::cancel(addr use_interface) {
+    Button* const b = guest::ptr<Button>(use_interface - offsetof(Button, use_interface));
+    for (int32_t i = 0; i < b->listeners.count; ++i) port::virtual_call<void>(guest::ptr(b->listeners.items.get()[i]), 2, b);
+    uint32_t name = zge::whole_property(b->call<addr>(Target::Properties), 4, 0x10);
+    if (!name) name = name_hash(guest::ref<uint32_t>(guest::to_guest(b) + 0xc), text::kCancelSuffix);
+    if (!name) return;
+    const addr definition = old::find_effect(name);
+    if (!definition) return;
+    const addr memory = old::effect_memory(0xb0);
+    const addr effect = memory ? old::construct_effect(memory, definition, 1) : 0;
+    guest::ref<uint32_t>(effect + 0x3c) = 0;
+    guest::ref<uint32_t>(effect + 0x94) = b->model();
+    port::virtual_call<void>(guest::ptr(effect), 3, 0);
+}
 void Button::radar_place(addr p, float* to) {
     if (const Vec* const place = of_blip(p)->call<const Vec*>(13)) to[0] = place->x, to[1] = place->y, to[2] = place->z;
 }

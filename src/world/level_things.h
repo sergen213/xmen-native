@@ -143,6 +143,7 @@ struct StateMachine {                                      // xmenStateMachine: 
     float times[6];                                        // seconds in each
     static StateMachine* construct(StateMachine*, StateMachine* owner);
     static void destruct(StateMachine*);
+    static void clear(StateMachine*);                      // every level and its time
     static void change(StateMachine*, uint32_t level, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t); // this level and all below it
     static void update(StateMachine*, float dt);
 };

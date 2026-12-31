@@ -106,7 +106,6 @@ inline constexpr auto release = plain<void(void*)>(0x405ca0);
 inline constexpr addr kReadKeyboard = 0x7aa32c, kLetterOfKey = 0x7aa328; // pointers to functions of Windows
 inline int32_t* lost_devices() { return guest::ptr<int32_t>(0x830f48); }
 inline uint8_t& any_device_is_lost() { return guest::ref<uint8_t>(0x8ddaf4); }
-inline constexpr auto released_buttons = plain<uint32_t()>(0x4d31c0);
 inline constexpr auto use_pad = plain<void(uint32_t player, world::PadInput*)>(0x4cdae0);
 inline uint32_t& key_page_is_open() { return guest::ref<uint32_t>(0x8e0308); }
 inline keys::KeyMenu& key_menu() { return guest::ref<keys::KeyMenu>(0x8dfe2c); }
@@ -124,8 +123,7 @@ inline constexpr OriginalText kNew{0x7f7d68}, kMainPackage{0x7b5bf0}, kEnglishPa
     kDutchPackage{0x7d0b78}, kFrontEndLibrary{0x7ab1f4};
 inline constexpr auto construct_front_end_base = method<void(FrontEnd*)>(0x4e3360), destruct_front_end_base = method<void(FrontEnd*)>(0x4e2d90);
 inline constexpr auto open_packages = method<uint32_t(FrontEnd*, const char* main, const char* of_language)>(0x4e2fc0);
-inline constexpr auto close_packages = method<void(FrontEnd*)>(0x4e31c0), load_scenes = method<void(FrontEnd*)>(0x4e30a0), prepare_camera = method<void(FrontEnd*)>(0x4e3480),
-    reset_camera = method<void(FrontEnd*)>(0x4e3190);
+inline constexpr auto close_packages = method<void(FrontEnd*)>(0x4e31c0), load_scenes = method<void(FrontEnd*)>(0x4e30a0), prepare_camera = method<void(FrontEnd*)>(0x4e3480);
 inline constexpr auto update_front_end_base = method<uint32_t(FrontEnd*, float seconds)>(0x4e33d0);
 inline constexpr auto set_later = method<void(FrontEnd*, const char* name, int32_t value)>(0x4e2e70);
 inline constexpr auto set_level = plain<void(FrontEnd*)>(0x4cde10);
