@@ -39,7 +39,12 @@ void call_protected(State*, void* call);                                        
 int32_t protected_call(State*, int32_t arguments, int32_t results, int32_t handler); // lua_pcall
 int32_t load(State*, addr reader, addr data, addr name);                          // lua_load
 void set_collect_threshold(State*, uint32_t kilobytes);
-void error(State*);                                                               // lua_error: does not return
+void call(State*, int32_t arguments, int32_t results);                            // lua_call
+int32_t less_than(State*, int32_t a, int32_t b);                                  // lua_lessthan
+int32_t next(State*, int32_t index);                                              // lua_next
+void replace(State*, int32_t index);                                              // lua_replace
+int32_t reserve_stack(State*, int32_t needed);                                    // lua_checkstack: 0 above the limit
+[[noreturn]] void error(State*);                                                  // lua_error
 void concat_top(State*, int32_t count);
 void* new_userdata_block(State*, uint32_t size);
 
@@ -58,6 +63,12 @@ struct Chunk {                                             // LoadS: a chunk in 
 const char* read_chunk(State*, Chunk*, uint32_t* size);                           // getS
 int32_t load_buffer(State*, const char* text, uint32_t size, const char* name);   // luaL_loadbuffer
 void where(State*, int32_t level);                                                // luaL_where
+// luaL_error: `arguments` are words as in the va_list of a 32-bit caller.
+[[noreturn]] void error_of(State*, const char* format, const uint32_t* arguments);
+// luaL_argerror and luaL_typerror; the texts and names lie in memory of the program.
+[[noreturn]] void argument_error(State*, int32_t argument, addr text);
+[[noreturn]] void argument_error(State*, int32_t argument, const char* text);     // a text of ours
+[[noreturn]] void type_name_error(State*, int32_t argument, addr type_name);
 void open_library(State*, const char* name, const addr* functions, int32_t upvalues); // luaL_openlib
 void get_size_table(State*);                                                      // getsizes
 void set_length(State*, int32_t table, int32_t length);                           // luaL_setn
@@ -65,10 +76,12 @@ int32_t get_length(State*, int32_t table);                                      
 void buffer_add(Buffer*, const char* text, uint32_t length);                      // luaL_addlstring
 void buffer_result(Buffer*);                                                      // luaL_pushresult
 void buffer_start(State*, Buffer*);                                               // luaL_buffinit
+void buffer_put(Buffer*, char);                                                   // luaL_putchar
+void buffer_add_value(Buffer*);                                                   // luaL_addvalue
 int32_t make_reference(State*, int32_t table);                                    // luaL_ref
 void drop_reference(State*, int32_t table, int32_t reference);                    // luaL_unref
 void check_type(State*, int32_t argument, int32_t type);
-const char* check_lstring(State*, int32_t argument, uint32_t* length);
+[[gnu::returns_nonnull]] const char* check_lstring(State*, int32_t argument, uint32_t* length);
 Number check_number(State*, int32_t argument);
 Number optional_number(State*, int32_t argument, Number otherwise);
 
@@ -84,4 +97,42 @@ int32_t string_byte(State*);
 const char* scan_format(const char* format, State*, char* form, int32_t* has_precision);
 int32_t string_format(State*);
 int32_t open_string(State*);
+int32_t table_foreach(State*);                                                    // table.foreach
+int32_t table_foreachi(State*);
+int32_t table_set_count(State*);                                                  // table.setn
+int32_t table_remove(State*);
+int32_t table_concat(State*);
+int32_t table_sort(State*);
+int32_t math_abs(State*);
+int32_t math_sin(State*);
+int32_t math_cos(State*);
+int32_t math_tan(State*);
+int32_t math_asin(State*);
+int32_t math_acos(State*);
+int32_t math_atan(State*);
+int32_t math_atan2(State*);
+int32_t math_ceil(State*);
+int32_t math_mod(State*);
+int32_t math_frexp(State*);
+int32_t math_ldexp(State*);
+int32_t math_sqrt(State*);
+int32_t math_max(State*);
+int32_t math_log(State*);
+int32_t math_log10(State*);
+int32_t math_exp(State*);
+int32_t math_deg(State*);
+int32_t math_rad(State*);
+int32_t math_pow(State*);                                                         // the global __pow
+int32_t math_random(State*);
+int32_t math_randomseed(State*);
+int32_t string_sub(State*);
+int32_t string_lower(State*);
+int32_t string_upper(State*);
+int32_t string_char(State*);
+int32_t string_repeat(State*);                                                    // string.rep
+int32_t string_dump(State*);
+int32_t string_find(State*);
+int32_t string_gfind(State*);
+int32_t string_gfind_next(State*);                                                // what string.gfind returns
+int32_t string_gsub(State*);
 }

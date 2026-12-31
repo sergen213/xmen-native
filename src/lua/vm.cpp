@@ -11,7 +11,6 @@ constexpr uint32_t kValue = sizeof(Value);
 constexpr int32_t kMaxTagLoop = 100;
 constexpr uint32_t kMaxStack = 250;                        // operands from here on name constants (MAXSTACK)
 constexpr uint32_t kFieldsPerFlush = 32;
-constexpr uint8_t kHookCall = 1 << 0, kHookLines = 1 << 2, kHookCount = 1 << 3;
 
 bool is_false(const Value& v) { return v.type == kNil || (v.type == kBoolean && v.boolean == 0); }
 void set_boolean(Value& to, bool v) {
@@ -22,7 +21,7 @@ Value& value_at(addr place) { return guest::ref<Value>(place); }
 void collect_if_due(State* l) {                            // luaC_checkGC
     if (l->global->bytes >= l->global->threshold) collect_garbage(l);
 }
-void type_error(State* l, const Value* v) { guarded_call(original::kTypeError, {guest::to_guest(l), guest::to_guest(v), original::kIndexText}); }
+void index_error(State* l, const Value* v) { type_error(l, v, original::kIndexText); }
 
 // callTMres: the result is left above the top.
 void call_for_result(State* l, const Value* f, const Value* a, const Value* b) {
@@ -70,11 +69,6 @@ int32_t call_order_method(State* l, const Value* a, const Value* b, TagMethod ev
     call_for_result(l, first, a, b);
     return !is_false(l->top.get()[0]);
 }
-int32_t order_error(State* l, const Value* a, const Value* b) {
-    guarded_call(original::kOrderError, {guest::to_guest(l), guest::to_guest(a), guest::to_guest(b)});
-    return 0;
-}
-
 int32_t compare_strings(const String* a, const String* b) { // luaV_strcmp: as the C library collates, past zeros
     const char* left = a->text();
     const char* right = b->text();
@@ -94,7 +88,7 @@ int32_t compare_strings(const String* a, const String* b) { // luaV_strcmp: as t
 
 const Value* index_other(State* l, const Value* t, Value* key, int32_t loop) { // luaV_getnotable
     const Value* method = tag_method_of(l, t, kIndex);
-    if (method->is_nil()) type_error(l, t);
+    if (method->is_nil()) index_error(l, t);
     if (method->type == kFunction) {
         call_for_result(l, method, t, key);
         return l->top.get();
@@ -109,7 +103,7 @@ void arithmetic(State* l, Value* result, const Value* b, const Value* c, TagMeth
     const Value* y = x ? to_number(c, &converted_c) : nullptr;
     if (!x || !y) {
         if (!call_binary_method(l, b, c, result, event))
-            guarded_call(original::kArithmeticError, {guest::to_guest(l), guest::to_guest(b), guest::to_guest(c)});
+            arithmetic_error(l, b, c);
         return;
     }
     switch (event) {
@@ -168,7 +162,7 @@ void set_index(State* l, const Value* t, Value* key, const Value* v) { // luaV_s
             }
         } else {
             method = tag_method_of(l, t, kNewIndex);
-            if (method->is_nil()) type_error(l, t);
+            if (method->is_nil()) index_error(l, t);
         }
         if (method->type == kFunction) {
             call_without_result(l, method, t, key, v);
@@ -180,20 +174,20 @@ void set_index(State* l, const Value* t, Value* key, const Value* v) { // luaV_s
 }
 
 int32_t less_than(State* l, const Value* a, const Value* b) {
-    if (a->type != b->type) return order_error(l, a, b);
+    if (a->type != b->type) order_error(l, a, b);
     if (a->type == kNumber) return a->number < b->number;
     if (a->type == kString) return compare_strings(a->string(), b->string()) < 0;
     if (const int32_t r = call_order_method(l, a, b, kLt); r != -1) return r;
-    return order_error(l, a, b);
+    order_error(l, a, b);
 }
 
 int32_t less_equal(const Value* a, const Value* b, State* l) {
-    if (a->type != b->type) return order_error(l, a, b);
+    if (a->type != b->type) order_error(l, a, b);
     if (a->type == kNumber) return a->number <= b->number;
     if (a->type == kString) return compare_strings(a->string(), b->string()) <= 0;
     if (const int32_t r = call_order_method(l, a, b, kLe); r != -1) return r;
     if (const int32_t r = call_order_method(l, b, a, kLt); r != -1) return !r;
-    return order_error(l, a, b);
+    order_error(l, a, b);
 }
 
 int32_t equal_values(State* l, const Value* a, const Value* b) { // luaV_equalval: the types are equal
@@ -222,7 +216,7 @@ void concat(State* l, int32_t total, int32_t last) {
         int32_t n = 2;                                     // values joined in this pass
         if ((top[-2].type != kString && !to_text(l, &top[-2])) || (top[-1].type != kString && !to_text(l, &top[-1]))) {
             if (!call_binary_method(l, &top[-2], &top[-1], &top[-2], kConcat))
-                guarded_call(original::kConcatError, {guest::to_guest(l), guest::to_guest(&top[-2]), guest::to_guest(&top[-1])});
+                concat_error(l, &top[-2], &top[-1]);
         } else if (top[-1].string()->length > 0) {
             uint32_t length = top[-1].string()->length + top[-2].string()->length;
             while (n < total && (top[-n - 1].type == kString || to_text(l, &top[-n - 1]))) {
@@ -261,7 +255,6 @@ Value* execute(State* l) {
     };
     for (;;) {                                             // entry of a called function
         l->ci->pc = pc_place;
-        if (l->hook_mask & kHookCall) guarded_call(original::kCallHook, {guest::to_guest(l), 0, 0xffffffffu});
         for (bool entered = false; !entered;) {            // entry and every return into a function
             l->ci->state = kHasFrame;
             pc = l->ci->saved_pc;
@@ -270,16 +263,6 @@ Value* execute(State* l) {
             for (;;) {
                 const uint32_t i = *pc;
                 pc.value += 4;
-                if (l->hook_mask & (kHookLines | kHookCount)) {
-                    if (--l->hook_count == 0 || (l->hook_mask & kHookLines)) {
-                        original::trace_execution(l);      // hooks: none are ever set
-                        if (l->ci->state & kYield) {
-                            l->ci->saved_pc = {pc.value - 4};
-                            l->ci->state = kYield | kSavedPc;
-                            return finish(nullptr);
-                        }
-                    }
-                }
                 const addr base = l->base.value;
                 const uint32_t op = i & 0x3f, a = i >> 24, b = (i >> 15) & 0x1ff, c = (i >> 6) & 0x1ff, bx = (i >> 6) & 0x3ffff;
                 const int32_t sbx = int32_t(bx) - 0x1ffff;
@@ -358,7 +341,7 @@ Value* execute(State* l) {
                     else {
                         converted.set_nil();
                         if (!call_binary_method(l, v, &converted, ra, kUnm)) // the error blames the operand, which is no number
-                            guarded_call(original::kArithmeticError, {guest::to_guest(l), guest::to_guest(v), guest::to_guest(v)});
+                            arithmetic_error(l, v, v);
                     }
                     break;
                 }

@@ -41,6 +41,18 @@ uint8_t* behavior_data(lua::State* l, Element* e, const char* error) {
 }
 }
 
+int32_t equals(lua::State* l) {                             // (element, element)
+    if (!takes(l, 2)) return script_error(l, "wrong number of arguments to Equals");
+    Element* const e = element_argument(l);
+    auto* const other = static_cast<Element*>(private_of(l, 2));
+    if (!other) return argument_error(l, 2, original::kInvalidElement);
+    api::push_boolean(l, e == other);
+    return 1;
+}
+int32_t get_id(lua::State* l) {
+    if (!takes(l, 1)) return script_error(l, "wrong number of arguments to GetID");
+    return count_result(l, port::virtual_call<uint32_t>(element_argument(l), Element::Id));
+}
 int32_t get_index(lua::State* l) {
     if (!takes(l, 1)) return script_error(l, "wrong number of arguments to GetIndex");
     return count_result(l, element_argument(l)->index_in_parent());

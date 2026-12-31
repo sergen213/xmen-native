@@ -12,8 +12,7 @@ inline constexpr addr kScriptChunkName = 0x7f4b14, kEventLogFormat = 0x7f4afc;
 inline constexpr addr kDestroyScriptManager = 0x71dad0;     // registered with the runtime
 
 
-// ---- texts of the program for its own luaL_argerror and luaL_typerror
-inline constexpr addr kArgumentError = 0x71fe40, kTypeError = 0x71ff00;
+// ---- texts of the program for luaL_argerror and luaL_typerror
 inline constexpr addr kInvalidElement = 0x7f3c84, kInvalidMessage = 0x7f3d8c, kInvalidRegistry = 0x7f3b54, kInvalidProperties = 0x7f4bac;
 inline constexpr addr kNumberName = 0x7fc3c8, kStringName = 0x7fd300, kBooleanName = 0x7f4050, kNumberOrStringName = 0x7f4530;
 

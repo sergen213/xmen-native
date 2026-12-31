@@ -65,7 +65,7 @@ void throw_status(State* l, int32_t status) {
     std::abort();
 }
 
-void run_error(State* l, addr text) { guarded_call(original::kRunErrorFunction, {guest::to_guest(l), text}); }
+void run_error(State* l, addr text) { run_error_list(l, guest::ptr<const char>(text), nullptr); }
 
 void error_message(State* l) {
     if (l->error_function != 0) {

@@ -106,10 +106,12 @@ void push_wide_text(lua::State*, const char16_t*);           // as a narrow one
 
 // ---- errors, as the program words them; none of these comes back
 int32_t script_error(lua::State*, const char* format, std::initializer_list<uint32_t> values = {}); // luaL_error
-int32_t argument_error(lua::State*, int32_t argument, addr text);                                    // luaL_argerror of the program
-int32_t type_error(lua::State*, int32_t argument, addr type_name);                                   // luaL_typerror of the program
+int32_t argument_error(lua::State*, int32_t argument, addr text);                                    // luaL_argerror
+int32_t type_error(lua::State*, int32_t argument, addr type_name);                                   // luaL_typerror
 
 // ---- the functions of scripts (lua_CFunction): the number of results
+int32_t equals(lua::State*);
+int32_t get_id(lua::State*);
 int32_t get_index(lua::State*);
 int32_t send(lua::State*);
 int32_t post(lua::State*);
@@ -140,12 +142,24 @@ int32_t set_wide_string(lua::State*);
 int32_t set_string_buffer(lua::State*);
 int32_t set_wide_string_buffer(lua::State*);
 
+int32_t set_element(lua::State*);
+int32_t as_wide_string(lua::State*);
+int32_t as_element(lua::State*);
+
+int32_t add_key(lua::State*);
+int32_t delete_key(lua::State*);
+int32_t get_num_sub_keys(lua::State*);
+int32_t get_sub_key_name(lua::State*);
 int32_t get_value(lua::State*);
 int32_t set_value(lua::State*);
 int32_t set_watch(lua::State*);
 int32_t clear_watch(lua::State*);
 
 int32_t as_property_integer(lua::State*);
+int32_t as_property_float(lua::State*);
+int32_t set_property_integer(lua::State*);
+int32_t set_property_float(lua::State*);
+int32_t set_property_string(lua::State*);
 int32_t as_property_string(lua::State*);
 
 std::span<const port::Binding> script_bindings();

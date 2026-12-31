@@ -163,4 +163,29 @@ int32_t set_wide_string_buffer(lua::State* l) {
     write(at, guest::to_guest(made->c_str()));
     return 0;
 }
+
+// Elements and wide texts travel in messages as addresses.
+int32_t set_element(lua::State* l) {                        // (message, offset, element)
+    if (!takes(l, 3)) return script_error(l, "wrong number of arguments to SetElement");
+    Message* const m = message_argument(l);
+    need_number(l, 2);
+    auto* const e = static_cast<Element*>(private_of(l, 3));
+    if (!e) return argument_error(l, 3, original::kInvalidElement);
+    write(field(l, m, "offset %d out of range of message %d (size %d) in SetElement"), guest::to_guest(e));
+    return 0;
+}
+int32_t as_wide_string(lua::State* l) {                     // (message, offset)
+    if (!takes(l, 2)) return script_error(l, "wrong number of arguments to AsWideString");
+    const addr text = read<addr>(source(l, "offset %d out of range of message %d (size %d) in AsWideString"));
+    if (text) push_wide_text(l, guest::ptr<const char16_t>(text));
+    else api::push_nil(l);
+    return 1;
+}
+int32_t as_element(lua::State* l) {                         // (message, offset)
+    if (!takes(l, 2)) return script_error(l, "wrong number of arguments to AsElement");
+    const addr e = read<addr>(source(l, "offset %d out of range of message %d (size %d) in AsElement"));
+    if (e) push_element(l, guest::ptr<Element>(e));
+    else api::push_nil(l);
+    return 1;
+}
 } // namespace xmn::sidecar

@@ -1,5 +1,5 @@
-// lauxlib.c, and the functions of ltablib.c, lmathlib.c and lstrlib.c that the game uses. The other functions of the libraries stay
-// code of the program: its own tables name them.
+// lauxlib.c, and the functions of ltablib.c, lmathlib.c and lstrlib.c that missions use. The others are in table_library.cpp and
+// string_library.cpp. The libraries' tables of names and functions are the program's.
 #include "lua/api.h"
 #include "lua/debug.h"
 #include "lua/errors.h"
@@ -21,11 +21,8 @@ int32_t whole(Number n) { return _mm_cvttss_si32(_mm_set_ss(n)); } // lua_number
 int32_t absolute_index(State* l, int32_t i) { return i > 0 || i <= kRegistry ? i : get_top(l) + i + 1; }
 void pop(State* l, int32_t n) { set_top(l, -n - 1); }
 
-// An argument is wrong: the error texts are those of luaL_argerror and luaL_typerror, which stay code of the program.
-void type_error(State* l, int32_t argument, int32_t wanted) {
-    const addr name = wanted == kNone ? original::kNoValue : guest::ref<addr>(original::kTypeNames + uint32_t(wanted) * 4);
-    guarded_call(original::kArgumentTypeError, {guest::to_guest(l), uint32_t(argument), name});
-}
+addr type_name(int32_t type) { return type == kNone ? original::kNoValue : guest::ref<addr>(original::kTypeNames + uint32_t(type) * 4); } // lua_typename
+[[noreturn]] void wrong_type(State* l, int32_t argument, int32_t wanted) { type_name_error(l, argument, type_name(wanted)); }
 
 int32_t check_integer(State* l, int32_t i) { return whole(check_number(l, i)); }
 
@@ -51,11 +48,35 @@ int32_t empty_buffer(Buffer* b) {                          // emptybuffer
     ++b->level;
     return 1;
 }
-void put(Buffer* b, char c) {                              // luaL_putchar
+void add_quoted(State* l, Buffer* b, int32_t argument) {   // %q
+    uint32_t length;
+    const char* s = check_lstring(l, argument, &length);
+    buffer_put(b, '"');
+    for (; length--; ++s) {
+        if (*s == '"' || *s == '\\' || *s == '\n') {
+            buffer_put(b, '\\');
+            buffer_put(b, *s);
+        } else if (*s == '\0') buffer_add(b, "\\000", 4);
+        else buffer_put(b, *s);
+    }
+    buffer_put(b, '"');
+}
+
+
+int32_t check_size(State* l, int32_t top) {                // checkint: the number on top, or -1
+    const int32_t n = whole(to_number(l, -1));
+    const int32_t result = n == 0 && !is_number(l, -1) ? -1 : n;
+    pop(l, top);
+    return result;
+}
+void push_text_literal(State* l, const char* text) { push_lstring(l, text, uint32_t(std::strlen(text))); }
+} // namespace
+
+void buffer_put(Buffer* b, char c) {
     if (b->next.value >= guest::to_guest(b->text) + kBufferSize && empty_buffer(b)) concat_buffer(b);
     *guest::ptr<char>(b->next.value++) = c;
 }
-void add_value(Buffer* b) {                                // luaL_addvalue: the string on top
+void buffer_add_value(Buffer* b) {                        // the string on top
     State* l = b->l.get();
     const uint32_t length = string_length(l, -1);
     if (length <= guest::to_guest(b->text) + kBufferSize - b->next.value) {
@@ -68,36 +89,36 @@ void add_value(Buffer* b) {                                // luaL_addvalue: the
         concat_buffer(b);
     }
 }
-void add_quoted(State* l, Buffer* b, int32_t argument) {   // %q
-    uint32_t length;
-    const char* s = check_lstring(l, argument, &length);
-    put(b, '"');
-    for (; length--; ++s) {
-        if (*s == '"' || *s == '\\' || *s == '\n') {
-            put(b, '\\');
-            put(b, *s);
-        } else if (*s == '\0') buffer_add(b, "\\000", 4);
-        else put(b, *s);
-    }
-    put(b, '"');
-}
-
-// Raises with a text of this module, formatted as luaL_error formats it.
-void raise(State* l, const char* message) {
+void error_of(State* l, const char* format, const uint32_t* arguments) {
     where(l, 1);
-    push_string(l, message);
+    api::push_formatted_list(l, format, arguments);
     concat_top(l, 2);
     error(l);
 }
 
-int32_t check_size(State* l, int32_t top) {                // checkint: the number on top, or -1
-    const int32_t n = whole(to_number(l, -1));
-    const int32_t result = n == 0 && !is_number(l, -1) ? -1 : n;
-    pop(l, top);
-    return result;
+void argument_error(State* l, int32_t argument, addr text) {
+    Info& info = *static_cast<Info*>(guest::ptr(port::push_stack(sizeof(Info))));
+    get_stack(l, 0, &info);
+    get_info(l, "n", &info);
+    if (std::strcmp(guest::ptr<const char>(info.name_what), "method") == 0 && --argument == 0) { // `self` does not count
+        const uint32_t arguments[] = {info.name, text};
+        error_of(l, "calling `%s' on bad self (%s)", arguments);
+    }
+    const uint32_t arguments[] = {uint32_t(argument), info.name ? info.name : original::kQuestionMark, text};
+    error_of(l, "bad argument #%d to `%s' (%s)", arguments);
 }
-void push_text_literal(State* l, const char* text) { push_lstring(l, text, uint32_t(std::strlen(text))); }
-} // namespace
+
+void argument_error(State* l, int32_t argument, const char* text) {
+    const size_t size = std::strlen(text) + 1;
+    const addr place = port::push_stack(uint32_t(size + 15) & ~15u);
+    std::memcpy(guest::ptr(place), text, size);
+    argument_error(l, argument, place);
+}
+
+void type_name_error(State* l, int32_t argument, addr wanted) {
+    const uint32_t arguments[] = {wanted, type_name(type_of(l, argument))};
+    argument_error(l, argument, guest::to_guest(api::push_formatted_list(l, "%s expected, got %s", arguments)));
+}
 
 const char* read_chunk(State*, Chunk* chunk, uint32_t* size) {
     if (chunk->size == 0) return nullptr;
@@ -207,7 +228,7 @@ int32_t get_length(State* l, int32_t t) {
 }
 
 void buffer_add(Buffer* b, const char* text, uint32_t length) {
-    while (length--) put(b, *text++);
+    while (length--) buffer_put(b, *text++);
 }
 
 void buffer_result(Buffer* b) {
@@ -253,19 +274,19 @@ void drop_reference(State* l, int32_t t, int32_t reference) {
 }
 
 void check_type(State* l, int32_t argument, int32_t type) {
-    if (type_of(l, argument) != type) type_error(l, argument, type);
+    if (type_of(l, argument) != type) wrong_type(l, argument, type);
 }
 
 const char* check_lstring(State* l, int32_t argument, uint32_t* length) {
     const char* s = to_string(l, argument);
-    if (!s) type_error(l, argument, kString);
+    if (!s) wrong_type(l, argument, kString);
     if (length) *length = string_length(l, argument);
     return s;
 }
 
 Number check_number(State* l, int32_t argument) {
     const Number n = to_number(l, argument);
-    if (n == 0.0f && !is_number(l, argument)) type_error(l, argument, kNumber);
+    if (n == 0.0f && !is_number(l, argument)) wrong_type(l, argument, kNumber);
     return n;
 }
 
@@ -360,8 +381,8 @@ const char* scan_format(const char* format, State* l, char* form, int32_t* has_p
         if (c_library::is_digit(uint8_t(*p))) ++p;
         if (c_library::is_digit(uint8_t(*p))) ++p;
     }
-    if (c_library::is_digit(uint8_t(*p))) raise(l, "invalid format (width or precision too long)");
-    if (p - format + 2 > kFormSize) raise(l, "invalid format (too long)");
+    if (c_library::is_digit(uint8_t(*p))) error_of(l, "invalid format (width or precision too long)", nullptr);
+    if (p - format + 2 > kFormSize) error_of(l, "invalid format (too long)", nullptr);
     form[0] = '%';
     std::strncpy(form + 1, format, size_t(p - format + 1));
     form[p - format + 2] = '\0';
@@ -384,10 +405,10 @@ int32_t string_format(State* l) {
     const char* end = format + length;
     buffer_start(l, &b);
     while (format < end) {
-        if (*format != '%' || *++format == '%') put(&b, *format++); // plain text, or %%
+        if (*format != '%' || *++format == '%') buffer_put(&b, *format++); // plain text, or %%
         else {
             frame.has_precision = 0;
-            if (c_library::is_digit(uint8_t(*format)) && format[1] == '$') raise(l, "obsolete option (d$) to `format'");
+            if (c_library::is_digit(uint8_t(*format)) && format[1] == '$') error_of(l, "obsolete option (d$) to `format'", nullptr);
             ++argument;
             format = scan_format(format, l, frame.form, &frame.has_precision);
             switch (*format++) {
@@ -404,13 +425,13 @@ int32_t string_format(State* l) {
                 const char* s = check_lstring(l, argument, &text_length);
                 if (!frame.has_precision && text_length >= 100) { // too long for the item: the string itself
                     push_value(l, argument);
-                    add_value(&b);
+                    buffer_add_value(&b);
                     continue;
                 }
                 c_library::format_word(frame.item, frame.form, guest::to_guest(s));
                 break;
             }
-            default: raise(l, "invalid option to `format'"); break;
+            default: error_of(l, "invalid option to `format'", nullptr); break;
             }
             buffer_add(&b, frame.item, uint32_t(std::strlen(frame.item)));
         }

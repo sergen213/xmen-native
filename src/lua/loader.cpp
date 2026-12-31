@@ -19,7 +19,11 @@ const char* next_piece(Input* z, uint32_t* size) {
     return piece;
 }
 
-void fail(LoadState* s, addr message) { guarded_call(original::kRunErrorFunction, {s->l.value, message, s->name}); }
+void fail(LoadState* s, addr message) { run_error_list(s->l.get(), guest::ptr<const char>(message), &s->name); }
+template <class... Words> [[noreturn]] void fail_with(LoadState* s, addr message, Words... words) { // a message with more than the name
+    const uint32_t arguments[] = {s->name, uint32_t(words)...};
+    run_error_list(s->l.get(), guest::ptr<const char>(message), arguments);
+}
 
 uint8_t load_byte(LoadState* s) {                          // ezgetc
     Input* z = s->input.get();
@@ -146,7 +150,7 @@ void load_lines(LoadState* s, Proto* f) {
 void load_upvalue_names(LoadState* s, Proto* f) {
     const int32_t n = load_int(s);
     if (n != 0 && n != f->upvalue_count)
-        guarded_call(original::kRunErrorFunction, {s->l.value, original::kBadUpvalueCount, s->name, uint32_t(n), f->upvalue_count});
+        fail_with(s, original::kBadUpvalueCount, n, f->upvalue_count);
     f->upvalue_names = ptr_to(new_array<Ptr<String>>(s->l.get(), uint32_t(n)));
     f->upvalue_name_count = n;
     for (int32_t i = 0; i < n; ++i) f->upvalue_names.get()[i] = ptr_to(load_string(s));
@@ -168,7 +172,10 @@ void load_constants(LoadState* s, Proto* f) {
         }
         case kString: k.type = kString; k.object = guest::to_guest(load_string(s)); break;
         case kNil: k.set_nil(); break;
-        default: guarded_call(original::kRunErrorFunction, {s->l.value, original::kBadConstant, type, s->name}); break;
+        default: {
+            const uint32_t arguments[] = {type, s->name};  // the type comes first in this one
+            run_error_list(s->l.get(), guest::ptr<const char>(original::kBadConstant), arguments);
+        }
         }
     }
     n = load_int(s);
@@ -203,14 +210,14 @@ void load_signature(LoadState* s) {
 
 void test_size(uint32_t size, LoadState* s, addr what) {
     const uint8_t found = load_byte(s);
-    if (found != size) guarded_call(original::kRunErrorFunction, {s->l.value, original::kSizeMismatch, s->name, what, size, found});
+    if (found != size) fail_with(s, original::kSizeMismatch, what, size, found);
 }
 
 void load_header(LoadState* s) {
     load_signature(s);
     const uint8_t version = load_byte(s);
-    if (version > 0x50) guarded_call(original::kRunErrorFunction, {s->l.value, original::kTooNew, s->name, uint32_t(version / 16), uint32_t(version % 16), 5u, 0u});
-    if (version < 0x50) guarded_call(original::kRunErrorFunction, {s->l.value, original::kTooOld, s->name, uint32_t(version / 16), uint32_t(version % 16), 5u, 0u});
+    if (version > 0x50) fail_with(s, original::kTooNew, version / 16, version % 16, 5, 0);
+    if (version < 0x50) fail_with(s, original::kTooOld, version / 16, version % 16, 5, 0);
     s->swap = load_byte(s) != 1;                           // the code was made on a machine of the other byte order
     test_size(4, s, original::kNameInt);
     test_size(4, s, original::kNameSize);
