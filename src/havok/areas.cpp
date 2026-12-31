@@ -1,6 +1,6 @@
 #include "havok/areas.h"
 #include "core/log.h"
-#include "havok/objects.h"
+#include "havok/memory.h"
 #include "physics/broad_phase.h"
 #include <algorithm>
 #include <format>
@@ -11,10 +11,6 @@
 
 // Our broad phase (src/physics/broad_phase.h) behind Havok's table of an `hkBroadPhase`. A box is known by its handle: {uint32 number that the
 // broad phase keeps: the place of its box, int8 kind, int8 offset of its collidable}. Lists are hkArrays: {items, count, room}.
-//
-// While the program uses Havok's heap, the object takes from it the blocks that Havok's broad phase took, in the same sizes at the same moments, and
-// keeps nothing in them: what the program allocates later then lies where it did. Without that the recorded courses of 8 missions of 24 part. Not
-// copied: a sweep with more than 256 boxes open at once took a block for that time; no recorded mission has one.
 namespace xmn::havok {
 namespace {
 using physics::BroadPhase, physics::Box, physics::BoxGrid;
@@ -22,17 +18,6 @@ using Id = BroadPhase::Id;
 using Pair = BroadPhase::Pair;
 
 constexpr addr kMake = 0x75b680, kGrow = 0x6d2430;         // the factory that the world calls; hkArrayUtil, one more entry
-// hkReferencedObject: whoever releases the last use calls slot 0. The arrays are those of hk3AxisSweep: nodes of 16 bytes, ends of 4 on x, y, z.
-struct Object {
-    addr table;
-    uint16_t bytes, users;
-    uint32_t unused_08[14];
-    Array nodes, ends[3];                                  // +40, +4c, +58, +64
-    uint32_t unused_70[4];                                 // no markers
-};
-static_assert(offsetof(Object, nodes) == 0x40 && offsetof(Object, ends) == 0x4c && sizeof(Object) == 0x80);
-constexpr addr kMemoryAt = 0x9b1660, kReserve = 0x6d23c0;
-constexpr uint32_t kOfBroadPhase = 0x1e, kOfArrays = 0x14, kForeign = 0x80000000, kNodeBytes = 16, kEndBytes = 4;
 struct RayInput { float from[4]; int32_t rays; addr to; int32_t to_stride; addr cache; };
 struct BoxWay { float from[4], to[4], half_size[4]; addr cache; };
 
@@ -81,28 +66,11 @@ void append(addr list, const std::vector<HandlePair>& pairs) {
     for (const HandlePair& p : pairs) append(list, p);
 }
 
-// An array of Havok's that must hold this many: at least twice as many as before when it must move.
-void take(Array& a, int32_t count, uint32_t bytes) {
-    const auto room = int32_t(a.room & ~kForeign);
-    if (room < count) guest::call(kReserve, {guest::to_guest(&a), uint32_t(std::max(2 * room, count)), bytes});
-    a.count = count;
-}
-void release(const Array& a, uint32_t bytes) {
-    if (!(a.room & kForeign)) port::virtual_call<void>(guest::ptr(ref<addr>(kMemoryAt)), 5, a.items, (a.room & 0x3fffffff) * bytes, kOfArrays);
-}
-void shrink(Object& memory, int32_t boxes) {
-    memory.nodes.count -= boxes;
-    for (Array& ends : memory.ends) ends.count -= 2 * boxes;
-}
-
-// ---- the slots of the table. ecx: our object
+// ---- the slots of the table. ecx: our object, of which the program sees only the head of a counted object: whoever releases the last use calls slot 0
 void destroy(guest::Call& c) {                             // slot 0: the deleting destructor
     const addr object = c.r.ecx;
     g_areas.erase(object);
-    const Object& memory = ref<Object>(object);
-    for (uint32_t k = 3; k-- > 0;) release(memory.ends[k], kEndBytes);
-    release(memory.nodes, kNodeBytes);
-    if (c.args[0] & 1) port::virtual_call<void>(guest::ptr(ref<addr>(kMemoryAt)), 5, object, uint32_t(memory.bytes), kOfBroadPhase);
+    if (c.args[0] & 1) guest::free(object);
     c.r.eax = object;
 }
 void add_one(guest::Call& c) {                             // (handle, box, begin)
@@ -117,10 +85,6 @@ void add_many(guest::Call& c) {                            // (handles, boxes, b
     if (boxes.count <= 0) return;
     a.boxes.clear(), a.begin.clear();
     for (int32_t i = 0; i < handles.count; ++i) a.boxes.push_back(box_at(boxes.items + sizeof(HavokBox) * uint32_t(i)));
-    Object& memory = ref<Object>(c.r.ecx);
-    const auto more = int32_t(a.boxes.size());
-    take(memory.nodes, memory.nodes.count + more, kNodeBytes);
-    for (Array& ends : memory.ends) take(ends, ends.count + 2 * more, kEndBytes);
     a.ids.resize(a.boxes.size());
     a.phase.add(a.boxes, a.ids, a.begin);
     for (uint32_t i = 0; i < a.ids.size(); ++i) a.keep(a.ids[i], ref<addr>(handles.items + 4 * i));
@@ -140,7 +104,6 @@ void remove_many(guest::Call& c) {                         // (handles, end)
     a.ids.clear(), a.end.clear();
     for (int32_t i = 0; i < handles.count; ++i) a.ids.push_back(id_of(a, ref<addr>(handles.items + 4 * uint32_t(i))));
     a.phase.remove(a.ids, a.end);
-    shrink(ref<Object>(c.r.ecx), int32_t(a.ids.size()));
     a.ended.clear();
     a.name(a.end, a.ended);
     append(c.args[1], a.ended);
@@ -211,13 +174,8 @@ addr table() {
 }
 void make(guest::Call& c) {                                // (least corner, most corner, markers): the world box
     if (c.args[2] > 1) give_up(std::format("{} markers asked for; they would change the order of the answers", c.args[2]));
-    const addr object = port::virtual_call<addr>(guest::ptr(ref<addr>(kMemoryAt)), 4, uint32_t(sizeof(Object)), kOfBroadPhase);
-    Object& memory = ref<Object>(object);
-    const Array none{0, 0, kForeign};
-    memory = {table(), sizeof(Object), 1, {}, none, {none, none, none}, {}};
-    take(memory.nodes, 255, kNodeBytes);                   // what Havok's constructor sets aside, then the world's own node
-    for (Array& ends : memory.ends) take(ends, 512, kEndBytes), ends.count = 2;
-    memory.nodes.count = 1;
+    const addr object = guest::alloc(sizeof(Counted));
+    ref<Counted>(object) = {table(), sizeof(Counted), 1};
     g_areas[object] = std::make_unique<Areas>(BoxGrid::around({vec(c.args[0]), vec(c.args[1])}));
     c.r.eax = object;
 }
@@ -228,10 +186,6 @@ std::span<const port::Binding> area_bindings() { return kTable; }
 
 void add_box(addr object, addr handle, const Box& box, std::vector<HandlePair>& begin) {
     Areas& a = of(object);
-    Object& memory = ref<Object>(object);
-    if (uint32_t(memory.nodes.count) == (memory.nodes.room & ~kForeign)) guest::call(kGrow, {guest::to_guest(&memory.nodes), kNodeBytes});
-    ++memory.nodes.count;
-    for (Array& ends : memory.ends) take(ends, ends.count + 2, kEndBytes);
     a.begin.clear();
     const Id id = a.phase.add(box, a.begin);
     a.keep(id, handle);
@@ -243,7 +197,6 @@ void remove_box(addr object, addr handle, std::vector<HandlePair>& end) {
     const Id last = a.phase.at_place(a.phase.count());     // takes its place
     a.end.clear();
     a.phase.remove(id, a.end);
-    shrink(ref<Object>(object), 1);
     if (last != id) ref<uint32_t>(a.handles[last]) = a.phase.place_of(last);
     a.name(a.end, end);
 }

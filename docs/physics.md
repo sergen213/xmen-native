@@ -172,24 +172,38 @@ The nine missions above, constraints and ragdolls, falling bodies measured again
 surfaces (0x711090, to be rewritten as code of the game), and the change of the game code to `physics.h`.
 
 ## What the game still asks of Havok, 27 December 2026
-816 functions of Havok (199 KB) run in missions 1 to 24. The game enters them at **155** places: 130 are called by rewritten code (the
-`physics_original.h` of each module), 46 by game code that is still original (21 by both). When these 155 are answered by code of ours, nothing of Havok
-runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e80 besides.
+881 functions of Havok run in missions 1 to 24 with our areas. The game enters them at **150** places: 141 are called by rewritten code, 22 by game code
+that is still original (13 by both); before the containers and the ragdoll arithmetic were ours there were 169. When these are answered by code of ours,
+nothing of Havok runs any more. Bodies in motion, triggers and events come out of the step 0x6f5e80 besides. The entry numbers in the table are those of
+27 December, when there were 155.
 
 | Group | Entries | How |
 |---|---:|---|
 | Shapes, convex points | 24 | own small objects; `src/physics` builds them already (`shapes.cpp` reads Havok's) |
-| Ragdolls: joints, poses, in and out | 30 | joints are in Jolt; finding pairs of bones and mapping poses (0x6cf760, 0x6d1570) are plain arithmetic |
+| Ragdolls: joints, poses, in and out | 30 | arithmetic ours (below); making a ragdoll, putting it into the world and taking it out: still Havok |
 | World and bodies: in, out, motion, properties, listeners | 26 | a body object of ours that owns its Jolt body; the twin goes away |
 | Areas | 11 | done, 30 December 2026 (below) |
 | Questions to the world | 4 | done: Jolt answers all four |
 | Characters: sliding, support, states | 24 | rewrite as game code (0x711090, 0x711ac0, states, solver 0x773f10); recordings prove it bit by bit |
-| Filter, collectors, rotations | 14 | small |
-| Arrays, maps, memory, files | 22 | our own containers; physics files are read by `shape_file.cpp` |
+| Filter, collectors, rotations | 14 | ours; the collectors of rays and casts belong to the questions, which Jolt answers |
+| Arrays, maps, memory, files | 22 | containers, maps, readers, start and end of the library ours (below); physics files are also read by `shape_file.cpp` |
 
-Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
-2. The lists of areas, on our broad phase. 3. Own shape and body objects, then the step with contact events and sleep.
-4. The twin and `src/havok` go away.
+Order: what a recording can prove while Havok steps (characters, rotations, containers, poses, filter) is done; next is the design below.
+
+### Containers, files and ragdoll arithmetic (ours since 30 December 2026)
+These work while Havok still steps, so each is compared with the original like any other function (`XMN_PORT=check`), on Havok's own objects.
+
+- `containers.cpp`, `files.cpp`, `collectors.cpp`: map and array helpers, properties of bodies, start and end of the library, the memory reader and the
+  archive of physics files, the collectors of points and ray hits.
+- `ragdoll.cpp`: setting up the joints' data, ordering bodies and joints as a tree, moving the bodies' frames onto the pivots, the skeleton of a ragdoll,
+  reading and setting its pose. `pose_pull.cpp`: the controller that pulls a ragdoll into a pose.
+
+**Proof**, 30 December 2026, missions 1, 9, 13, 17, 21 and 24 with 64 samples: all functions of the program together and the inner ones alone, none
+different; all 24 missions and the course with restarts native, all equal to their recording. The game pulls with `hierarchy_gain` and `snap_gain` 0 and
+mostly with the other gains 0 too, so a temporary build gave both sides other settings before each call of 0x718540: 2,464 calls in missions 1 and 17,
+none different. The same for the conversion of old joint data (0x6ce450), 6 calls with made-up angles.
+
+**Never compared**: the destructors of the memory reader and of the archive (no mission calls them).
 
 ### Areas and lists of phantoms (ours since 30 December 2026)
 `src/havok/phantoms.cpp`, on our broad phase. The phantoms, the world, the shapes and the collision agents are still Havok's objects; code of Havok and of
@@ -278,10 +292,9 @@ boxes of which 300 move, a step of moves takes about 0.04 ms.
 **Ours answers** (`src/havok/areas.cpp`): the factory that the world calls (0x75b680) gives an object of ours with the same table. Slots 0, 2 to 6, 10,
 11, 14 and 17 are written; the others end the program with their number. The number in a handle is kept as Havok keeps it.
 
-The object also takes from Havok's heap what Havok's broad phase took (the object of 0x80 bytes and four arrays, grown in the same sizes at the same
-moments) and keeps nothing in them. Without that 8 of the 24 recorded courses parted after thousands of steps, first in the game's random numbers,
-with all pairs equal: something in the program finds its way by what lies where in that heap (*what, was not looked into*; with a Havok broad phase run
-beside ours only for its memory, the two missions tried held, with the stack behind it zeroed as well). Goes away with Havok's heap.
+The object takes nothing from Havok's heap. Until 30 December 2026 it took and left unused the blocks that Havok's broad phase took, because 8 of the 24
+courses parted without that. Mission courses do not depend on where a block lies any more (port-guide.md, "Where a block lies"): without them all 24
+missions keep their course, and 23 of 24 with restarts. Mission 12 with restarts parts from its recording at step 4230 with and without the blocks.
 
 **Proof**, 28 December 2026, missions 1 to 24:
 
@@ -312,7 +325,422 @@ filter kept out 400,342, having no shape 60,428, the class or a listener 68,425.
 and boxes on their way, without what their collectors do, 8.6 and 6.3. Havok's has a crossing into the program and back in it for each call, about 4
 microseconds of the 38 (*estimate*). The heaviest mission, 12, has 168 against 100. Asking again is the one call where ours is slower.
 
-**Memory**: most that one broad phase held: Havok's 82 KB, ours 103 KB of its own, besides the blocks in Havok's heap (above).
+**Memory**: most that one broad phase held: Havok's 82 KB, ours 103 KB of its own.
 
 **What no longer runs** (`XMN_COVERAGE` over the functions of Havok, missions 1 to 24): 24 functions, 22,018 bytes, all of `hk3AxisSweep` and its
 helpers. 913 functions of Havok are entered without, 889 with `areas`; none is new.
+
+## Jolt takes over the step for good: design, 30 December 2026
+Nothing of this is built. The step is 0x6f5e80 (`hkWorld::stepDeltaTime`); today `XMN_PHYSICS=bodies` lets Havok make it first and Jolt after it.
+
+### Used code of Havok
+`XMN_COVERAGE` over the functions of Havok, missions 1 to 24. KB are the sizes of the functions that run.
+
+| | Functions | KB |
+|---|---:|---:|
+| The original program (`XMN_PORT=original XMN_PHYSICS=havok`) | 938 | 318 |
+| Replaced by ours, default mode | 198 | 54 |
+| No longer run, default mode (broad phase, its helpers) | 65 | 32 |
+| Still Havok's, default mode | 675 | 233 |
+
+The 675 by part; a function without a name is counted with the class of the named one before it, so the split is an estimate:
+
+| Part | Functions | KB | Goes in slice |
+|---|---:|---:|---|
+| Shapes, MOPP, convex points | 114 | 26 | 5 |
+| World, entities, rigid bodies, phantoms | 87 | 45 | 5 |
+| Collision agents, contacts, dispatcher | 169 | 45 | 5 |
+| Solver, islands, motions, integration, deactivation | 133 | 34 | 5 |
+| Ragdolls and their constraints | 122 | 80 | 4 (in and out), 5 |
+| Base: collectors, streams, filters | 49 | 3 | 6 |
+| Characters | 1 | 0 | done but for this one (0x711090, 0x711ac0, 0x773f10 are ours) |
+
+### Our objects
+The game keeps addresses of Havok's objects and reads their fields, so ours lie in the program's memory with the same places for those fields, a table of
+ours for their virtual functions, and the number of their Jolt counterpart (`physics::BodyId`, `physics::ShapeRef`) kept in a table of ours by address.
+Jolt has the truth: after a step the fields are written from it, and a change by the game goes through a function that tells Jolt.
+
+| Object | Fields that are known to be read | Owns in Jolt |
+|---|---|---|
+| Shape | table, counted header (+4 size, +6 users), radius, convex points, children of a list | `physics::ShapeRef` |
+| Body (collidable at +14) | name +10, shape +14, kind +18, transform pointer +1c, owner offset +24, broad-phase handle +28, filter +30, properties +44, motion +50 | a body |
+| Motion | virtual 2 (kind), 21 (set velocity), 22 (set spin); transform +10, centre +60, turn +80, centre in the body +90, velocity +d0, spin +e0 | the same body |
+| World (0x4aaf3a0) | broad phase +64, pair listeners +68, collision input +74 (contact distance at +8), filter +78, queue and locks +80 to +90 | `physics::World` |
+| Joint instance | data +0c, child, parent; data as in "Joints" above | a constraint |
+| Ragdoll | bodies and joints as arrays, skeleton +20 | nothing of its own |
+
+The table lists the fields that decide the layout; all that is read and written is in "Fields of Havok's objects" below.
+
+`physics.h` lacks for this: whether a body sleeps and putting it to sleep, its bounds, its centre of mass and mass back, contacts that last and end (now
+only begin and speed), a ray against one shape, a shape's bounds at a place, and its points.
+
+### The step, contacts, sleep, joints
+- **Step**: take what the game changed (led bodies: `move_to`), `World::step(seconds)`, write places and speeds to the records, move the boxes in our
+  broad phase (body after body in the order in which they came into the world) and tell the lists, then tell contacts, then wake and sleep.
+- **Contacts**: Jolt's listener only collects. After the step they are sorted by the order in which the two bodies came into the world and by part,
+  never by address or Jolt's number, and the game's listeners are called on the game's thread, so they may add and remove bodies. Callbacks of the game
+  known by name: `xmenDynamicEntityCollisionListener`, `xmenAmbientPathObjCollisionListener`, `xmenTriggerPhantom`, the listeners of the character
+  proxy, the action `xmenJetPackAction` (runs before the solver: we call it before the step). Which
+  methods the game uses, and the one that refuses a contact, are in "Calls from Havok into the game" below.
+- **Sleep**: Jolt's deactivation. 0x6f4ed0 (wake) becomes `World::wake`; if the game listens for bodies that fall asleep, they are told after contacts, in
+  world order.
+- **Joints**: `World::join` from the data of the joint (table "Joints"); the game's pull controller sets velocities (`pose_pull.cpp`), so no motors.
+- **Making ragdolls**: 0x7189a0 (bodies and joints from the files), 0x718890 (into the world), 0x718920 (out), 0x717ac0 (delete the skeleton), 0x6cde30, 0x6fc990,
+  0x6fd370 (joints). Ordering, skeleton and poses are ours already and work on any record with the fields above. Moving a body's frame needs a shifted
+  shape (0x6d6ba0), which is `physics::placed`.
+
+### Slices, each at most 200 requests
+Havok's step needs Havok's objects, so slices 2 to 4 cannot be switched on alone: they are built beside Havok, proven by the same calls on both, and
+take over together in slice 5. Little of the 233 KB goes before that.
+
+| | Work | Proof | KB of Havok that stop running |
+|---|---|---|---:|
+| 1 | Record, over all missions, every read and write of game code in Havok's objects and every call from Havok into the game, with their order. Remove the imitation of Havok's heap blocks in `areas.cpp` | tables in this file; 24 and 24 restart native | 0 |
+| 2 | Shapes of ours: from the files and the constructors; bounds, points, ray | beside Havok's, per shape and call: points and boxes equal bit by bit where the arithmetic allows, else the largest distance | 0 |
+| 3 | What `physics.h` lacks; bodies, motions, world: add, remove, properties, filters, velocities, listeners | tests in `tests/physics`; beside Havok's, every field of every record after every call | 0 |
+| 4 | Joints and ragdolls: make, put, take, delete | joints and bodies equal to Havok's after each call (bit by bit, Havok still steps) | 0 until 5 |
+| 5 | The step with contacts, sleep and our broad phase; `XMN_PHYSICS=own`, then default | below | about 230 |
+| 6 | Delete Havok's twin, `compare.cpp`, `areas.cpp`, `boxes.cpp`, the old answers in `bindings.cpp`; what stays moves out of `src/havok` | builds, all tests, coverage: no function of Havok runs | the rest (base) |
+
+Slice 5 is likely more than one run of an agent; split it at contacts and sleep if so.
+
+### How we measure once the step is ours
+Havok's course cannot come out of another engine, so today's recordings end with slice 5.
+
+- **Our code against the original code** stays as it is, if our physics is installed under `XMN_PORT=original` too, as `areas` is today: the original
+  game code on our physics records the course, and the native run must repeat it step by step (missions 1 to 24, and with restarts). `check` goes on
+  comparing every function of the game, and the functions of `ragdoll.cpp` and `pose_pull.cpp`, which only need the fields above.
+- **Our physics against itself**: every mission twice, equal step by step (Jolt on one thread, the same build). From then on the recordings are a guard
+  against changes, not a proof of the original.
+- **Our physics against Havok's**, by measure, taken before the switch with both running:
+  - from the same state, one step of each: place and velocity (today's figures in "Falling bodies" are the limit), contacts that begin and end (share
+    of Havok's that ours has in the same or the next step), steps until sleep;
+  - per mission, counts from both: triggers entered, contacts that did damage, things broken, ragdolls made, and bodies that end below the level;
+  - the autopilot wins all 24 (its scripts will need changes: they were written for Havok's course), and a course shifted by a step no worse than
+    Havok's 18 of 24;
+  - a person plays it.
+
+**To decide** before slice 5: that equality with the original program ends for everything the physics moves, and that the autopilot's scripts are made
+again for the new course.
+
+## Fields of Havok's objects that the game reads and writes (measured on 30 December 2026)
+Missions 1 to 24, `XMN_PORT=native`, all 24 finished (23 on their recorded course; mission 16 left it at step 7,720, probably because Havok's blocks
+lay elsewhere). All blocks of Havok's memory (0x4639c0) lay in pages behind a protection key; a breakpoint at a function of Havok opened them until
+it returned, one at a game function that Havok calls closed them again, and every access that faulted was noted with its instruction. So the table has
+what ran: original code, and our rewritten code, but not Havok's and not `src/havok`. Left out: what is only read inside arrays behind a field (the
+tracer could not name their owners reliably; the field that leads to them is here), the autopilot's readings, copies by the C library, and math and
+matrix helpers that the linker put into the game's part and Havok calls too. Code is the address of the function and our name; offsets are from the
+start of the object; `r` read, `w` written. An original function that no mission runs is not here.
+
+**Written without a call of Havok** (beside the reference count +06 of everything): a body's +0c (set once, `make_rigid_body`), +10 (ragdoll bodies)
+and +30 (the collision filter word: Iceman's boulder, `set_body_group`, `change_foot`); a motion's +b8 (most turn per second, set to 600 degrees) and
++cc (set to 0.33) in `Dynamic::construct`; a phantom's +30 (its filter) and, when our subclasses make one, its table and owner. Everything else that
+changes a body goes through a function, which can tell Jolt. Offsets of a phantom from +a0 on include the game's own fields of its subclasses
+(a timer at +a0, the owner at +130).
+
+**Arrays behind fields**, from the code: a body's and a phantom's properties (+44, records of 16 bytes: key, one word, two words of value), a
+phantom's list of neighbours (+120, 4 or 8 bytes each), the bodies and joints of a ragdoll, the contacts and listeners of the character proxy.
+
+| Object | Offset | Size | r/w | Code (most used first) |
+|---|---|---|---|---|
+| rigid body | 00 | 4 | r | zge::original::remove_user, 50a700 world::Trigger::construct, 4f57d0 world::Curtain::destruct |
+| rigid body | 04 | 2 | r | zge::original::remove_user, 456d10 zge::set_body_place, 50a700 world::Trigger::construct +5 |
+| rigid body | 06 | 2 | w | zge::original::remove_user, 456d10 zge::set_body_place, 50a700 world::Trigger::construct +5 |
+| rigid body | 08 | 4 | r | 50a1a0 world::Trigger::step, 50bb70 world::HurtTrigger::step, 456d10 zge::set_body_place +18 |
+| rigid body | 0c | 4 | w | 4604c0 zge::make_rigid_body |
+| rigid body | 10 | 4 | w | zge::Ragdoll::make_bodies |
+| rigid body | 14 | 4 | r | 4e1890 world::choose_victim, 4ccd60 world::CharacterProxy::find_ground, 56eb90 heroes::Vortex::catch_things +12 |
+| rigid body | 18 | 4 | r | 607b90 world::play_contact |
+| rigid body | 1c | 4 | r | 4e1890 world::choose_victim, 4e1f30 world::nearest_enemy_in_view |
+| rigid body | 20 | 4 | r | 4ccc80 world::CharacterProxy::takes, 5e0b00 heroes::add_wall_hit, 522b60 world::ragdoll_touches +4 |
+| rigid body | 24 | 4 | r | 41e3d0 zge::body_of_collidable, 70fa70 movement::Proxy::difference, 7123b0 movement::Proxy::update_planes +26 |
+| rigid body | 2c | 1 | r | 41e3d0 zge::body_of_collidable, 4e0630 world::entity_of_place, 4e1890 world::choose_victim +37 |
+| rigid body | 2d | 1 | r | 4578f0 (original), 492da0 world::ImpulseEvent::fire |
+| rigid body | 30 | 2, 4 | rw | 4cc700 world::ground_kind, 5a6100 heroes::IceBoulder::arm, 5a6220 heroes::IceBoulder::update +10 |
+| rigid body | 44 to 4c | 4 | r | 41e340 zge::property_of, 41e450 zge::owner_of_body, 495a30 (original) +9 |
+| rigid body | 50 | 4 | r | 716850 zge::pull_body, a copy of a matrix, movement::world::centre +33 |
+| rigid body | 91 | 1 | r | 5b0010 heroes::add_wall_picture, 4cc7e0 world::collect_contacts, 4e2880 world::room_in_physics +8 |
+| rigid body | 92 | 1 | r | 495a30 (original), movement::world::is_unmovable, 4cd860 world::ProxyListener::hear_of_planes +2 |
+| character proxy (ours) | 00 | 4, 8 | rw | movement::Proxy::make_surfaces, 711090 movement::Proxy::slide, world::original::step_proxy +6 |
+| character proxy (ours) | 04 | 2, 4, 8, 16 | rw | 711090 movement::Proxy::slide, 70fbc0 movement::Proxy::set_speed, 526370 world::update_physics +8 |
+| character proxy (ours) | 06 | 2 | w | 51f970 world::destroy_physics, heroes::PhysicsObject::release, 4fad60 world::Mobile::remove_body +1 |
+| character proxy (ours) | 08 | 4, 8 | rw | 711090 movement::Proxy::slide, 526370 world::update_physics, 4cd0a0 world::CharacterProxy::construct |
+| character proxy (ours) | 0c | 4 | r | 711090 movement::Proxy::slide, 526370 world::update_physics, 5ced60 heroes::move_capsule |
+| character proxy (ours) | 14 | 4, 16 | rw | 711090 movement::Proxy::slide, zge::rotations::nearly, 70f720 movement::Proxy::move_planes +2 |
+| character proxy (ours) | 18 to 20 | 4 | r | zge::rotations::nearly, 70f720 movement::Proxy::move_planes, zge::rotations::dot_zyx |
+| character proxy (ours) | 24 | 4 | rw | 70fb80 movement::Proxy::place, 711090 movement::Proxy::slide, 711ac0 movement::Proxy::find_touched +9 |
+| character proxy (ours) | 28 | 4, 8 | rw | 70f850 movement::Proxy::make_surface, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 2c | 4 | r | 70f850 movement::Proxy::make_surface |
+| character proxy (ours) | 34 | 4, 16 | rw | zge::rotations::dot_zyx, 711090 movement::Proxy::slide, 711b80 movement::Proxy::find_support_with +1 |
+| character proxy (ours) | 38 to 40 | 4 | r | zge::rotations::dot_zyx, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 40 | 4 | r | 70fd00 movement::Proxy::set |
+| character proxy (ours) | 44 | 4, 16 | rw | 70f850 movement::Proxy::make_surface, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 48 | 4 | r | 70f850 movement::Proxy::make_surface |
+| character proxy (ours) | 4c | 4 | r | 711090 movement::Proxy::slide, 70f850 movement::Proxy::make_surface, 711ac0 movement::Proxy::find_touched +4 |
+| character proxy (ours) | 50 | 4 | r | 711090 movement::Proxy::slide, 711ac0 movement::Proxy::find_touched, 70fb90 movement::Proxy::set_place +1 |
+| character proxy (ours) | 54 | 4 | rw | 70fa70 movement::Proxy::difference, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 58 | 4 | rw | 711090 movement::Proxy::slide, movement::Proxy::make_surfaces, 711b80 movement::Proxy::find_support_with +4 |
+| character proxy (ours) | 5c | 4, 8 | rw | 711090 movement::Proxy::slide, 711b80 movement::Proxy::find_support_with, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 60 | 4 | r | 710160 movement::Proxy::push_bodies |
+| character proxy (ours) | 64 | 4 | rw | 710160 movement::Proxy::push_bodies, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 68 | 4, 8 | rw | 7123b0 movement::Proxy::update_planes, 710160 movement::Proxy::push_bodies, zge::PhysicsArray<movement::Contact>::operator[] +17 |
+| character proxy (ours) | 6c | 4 | rw | 7123b0 movement::Proxy::update_planes, movement::Proxy::make_surfaces, 4cd860 world::ProxyListener::hear_of_planes +19 |
+| character proxy (ours) | 70 | 4, 8 | rw | zge::PhysicsArray<movement::Contact>::size, 6d23c0 zge::reserve_array, 711090 movement::Proxy::slide +2 |
+| character proxy (ours) | 74 | 4 | rw | >::operator[], 710160 movement::Proxy::push_bodies, 6d23c0 zge::reserve_array +3 |
+| character proxy (ours) | 78 | 4, 8 | rw | movement::Proxy::ask_listeners, 710160 movement::Proxy::push_bodies, movement::Proxy::call_changes +5 |
+| character proxy (ours) | 7c | 4 | rw | 6d23c0 zge::reserve_array, 710680 movement::Proxy::add_listener, 710ef0 movement::Proxy::destruct |
+| character proxy (ours) | 80 | 4, 8 | rw | 7123b0 movement::Proxy::update_planes, >::operator[], 6d23c0 zge::reserve_array +4 |
+| character proxy (ours) | 84 | 4 | rw | movement::Proxy::stop_listening, 7123b0 movement::Proxy::update_planes, 6d23c0 zge::reserve_array +3 |
+| character proxy (ours) | 88 | 4, 8 | rw | 7123b0 movement::Proxy::update_planes, 6d23c0 zge::reserve_array, 710e40 movement::Proxy::construct +1 |
+| character proxy (ours) | 8c | 4 | rw | 7123b0 movement::Proxy::update_planes, >::operator[], 6d23c0 zge::reserve_array +3 |
+| character proxy (ours) | 90 | 4, 8 | rw | movement::Proxy::stop_listening, 7123b0 movement::Proxy::update_planes, 4cce50 world::CharacterProxy::forget +4 |
+| character proxy (ours) | 94 | 4 | rw | 7123b0 movement::Proxy::update_planes, 6d23c0 zge::reserve_array, 710ef0 movement::Proxy::destruct |
+| character proxy (ours) | 98 | 4, 8 | rw | movement::Proxy::make_surfaces, 711b80 movement::Proxy::find_support_with, 70fd00 movement::Proxy::set |
+| character proxy (ours) | 9c | 4 | r | 70f850 movement::Proxy::make_surface |
+| character proxy (ours) | a4 | 4 | rw | 521900 world::collides_with_other, 4cd780 world::ProxyListener::hear_of_push, 4cd0a0 world::CharacterProxy::construct |
+| character proxy (ours) | b4 | 4, 8, 16 | rw | 5ced60 heroes::move_capsule, 5ce1a0 heroes::Hero::set_mover_place, 560550 world::Storm::set_place +7 |
+| character proxy (ours) | b8 | 4 | r | 5ce1a0 heroes::Hero::set_mover_place, 5ced60 heroes::move_capsule, 560550 world::Storm::set_place +2 |
+| character proxy (ours) | bc to c4 | 4 | rw | 5ced60 heroes::move_capsule, 5ce1a0 heroes::Hero::set_mover_place, 560550 world::Storm::set_place +4 |
+| character proxy (ours) | c4 to d0 | 4, 8 | rw | 4ccc80 world::CharacterProxy::takes, 4cd1d0 world::CharacterProxy::ignore, 5d0190 heroes::share_bodies +5 |
+| character proxy (ours) | cc | 4 | rw | 4cd1d0 world::CharacterProxy::ignore, 4cd170 world::CharacterProxy::destruct, 6d23c0 zge::reserve_array |
+| character proxy (ours) | d0 to e8 | 4 | rw | 4ccc80 world::CharacterProxy::takes, 5d0190 heroes::share_bodies, 4cd1d0 world::CharacterProxy::ignore +1 |
+| character proxy (ours) | e8 to f0 | 4 | rw | 4cd1d0 world::CharacterProxy::ignore |
+| character proxy (ours) | f0 | 4 | rw | 4ccc30 world::CharacterProxy::cast, 5ce940 heroes::choose_constraints, 4cd0a0 world::CharacterProxy::construct |
+| hinge data | 00 | 4 | r | zge::original::type_of_joint, zge::original::remove_user |
+| hinge data | 04 | 2 | r | zge::original::remove_user, 460830 zge::copy_joint |
+| hinge data | 06 | 2 | w | zge::original::remove_user, 460830 zge::copy_joint |
+| hinge data | 0c to 18 | 4 | w | 4bff50 zge::read_hinge |
+| joint instance | 04 | 2 | r | zge::original::remove_user |
+| joint instance | 06 | 2 | w | zge::original::remove_user |
+| ragdoll joint data | 00 | 4 | r | zge::original::type_of_joint, zge::original::remove_user |
+| ragdoll joint data | 04 | 2 | r | zge::original::remove_user, 460830 zge::copy_joint |
+| ragdoll joint data | 06 | 2 | w | zge::original::remove_user, 460830 zge::copy_joint |
+| ragdoll joint data | 0c | 1 | rw | zge::Ragdoll::make_bodies |
+| ragdoll joint data | 50 to 5c | 4 | r | 70c490 zge::rotations::turn_around |
+| ragdoll joint data | 60 | 16 | rw | 4bfe30 (original) |
+| ragdoll joint data | 70 | 4 | w | 4bfe30 (original) |
+| ragdoll joint data | 74 to 84 | 4 | w | 4c01f0 zge::read_ragdoll_joint |
+| motion, every kind | 00 | 4 | r | 42eb60 zge::find_world, 716850 zge::pull_body, 4f50f0 (original) +13 |
+| motion, every kind | 10 | 4, 8, 16 | r | a copy of a matrix, zge::multiply, world/bindings_life.cpp:17 +2 |
+| motion, every kind | 14 | 4 | r | 4577d0 (original), 70c810 zge::rotations::place |
+| motion, every kind | 18 to 28 | 4, 8 | r | zge::multiply, a copy of a matrix, 4577d0 (original) +1 |
+| motion, every kind | 24 | 4 | r | 4577d0 (original), 70c810 zge::rotations::place |
+| motion, every kind | 28 | 4 | r | a copy of a matrix, zge::multiply, 4577d0 (original) +1 |
+| motion, every kind | 30 | 4, 8 | r | a copy of a matrix, 4577d0 (original), 70c810 zge::rotations::place |
+| motion, every kind | 34 | 4 | r | 4577d0 (original), 70c810 zge::rotations::place |
+| motion, every kind | 38 | 4 | r | a copy of a matrix, 4577d0 (original), 70c810 zge::rotations::place |
+| motion, every kind | 40 | 4, 8, 16 | r | 4e1890 world::choose_victim, a copy of a matrix, world::move_points +7 |
+| motion, every kind | 44 | 4 | r | 56e5e0 heroes::Vortex::blow, 4577d0 (original), 70c810 zge::rotations::place +1 |
+| motion, every kind | 48 | 4, 8 | r | 4e1890 world::choose_victim, a copy of a matrix, world::move_points +5 |
+| motion, every kind | 4c | 4 | r | 56e5e0 heroes::Vortex::blow, 492da0 world::ImpulseEvent::fire |
+| motion, every kind | 50 to 60 | 4 | r | 70f850 movement::Proxy::make_surface |
+| motion, every kind | 60 | 4, 16 | r | movement::world::speed_at, 716850 zge::pull_body, 4f50f0 (original) +5 |
+| motion, every kind | 64 to 6c | 4 | r | 716850 zge::pull_body, 70f850 movement::Proxy::make_surface, 4cd860 world::ProxyListener::hear_of_planes +1 |
+| motion, every kind | 6c | 4 | r | 716850 zge::pull_body, 70f850 movement::Proxy::make_surface |
+| motion, every kind | 80 | 4, 16 | r | 70d750 zge::rotations::difference, 4f50f0 (original) |
+| motion, every kind | 84 to 8c | 4 | r | 70d750 zge::rotations::difference |
+| motion, every kind | 8c | 4 | r | 70d750 zge::rotations::difference, 4f50f0 (original) |
+| motion, every kind | 90 | 4, 16 | r | zge::rotations::turned, zge::rotations::cross, 4f50f0 (original) |
+| motion, every kind | 94 to 9c | 4 | r | zge::rotations::turned, zge::rotations::cross |
+| motion, every kind | 9c | 4 | r | zge::rotations::turned |
+| motion, every kind | a0 to ac | 4 | r | 70f850 movement::Proxy::make_surface |
+| motion, every kind | b8 | 4 | w | 4f7cb0 world::Dynamic::construct |
+| motion, every kind | c0 | 4 | r | movement::world::inverse_mass |
+| motion, every kind | cc | 4 | w | 4f7cb0 world::Dynamic::construct |
+| motion, every kind | d0 | 4, 8, 16 | r | movement::world::speed_at, 4f50f0 (original), world::move_points +5 |
+| motion, every kind | d4 | 4 | r | 56e5e0 heroes::Vortex::blow, 4f7fd0 world::Dynamic::collided, 4cd860 world::ProxyListener::hear_of_planes |
+| motion, every kind | d8 | 4 | r | world::move_points, 56e5e0 heroes::Vortex::blow, 4f7fd0 world::Dynamic::collided +2 |
+| motion, every kind | dc | 4 | r | 56e5e0 heroes::Vortex::blow |
+| motion, every kind | e0 | 4, 16 | r | movement::world::speed_at, 4f50f0 (original), 4cd6d0 (original) +1 |
+| motion, every kind | e4 to ec | 4 | r | 4cd860 world::ProxyListener::hear_of_planes |
+| phantom, every kind | 00 | 4 | rw | movement::world::cast, movement::world::touch, send_sphere +17 |
+| phantom, every kind | 04 | 2 | r | heroes::PhysicsObject::release, 70fd00 movement::Proxy::set, 710ef0 movement::Proxy::destruct +8 |
+| phantom, every kind | 06 | 2 | w | heroes::PhysicsObject::release, 70fd00 movement::Proxy::set, 710ef0 movement::Proxy::destruct +8 |
+| phantom, every kind | 08 | 4 | r | 50a1a0 world::Trigger::step, 504930 world::Pickup::step, 50bb70 world::HurtTrigger::step +17 |
+| phantom, every kind | 0c | 4 | rw | 50a700 world::Trigger::construct, 50aba0 world::Trigger::destruct, 509870 world::shape_touched +1 |
+| phantom, every kind | 14 | 4 | r | 4e1890 world::choose_victim, 56eb90 heroes::Vortex::catch_things, 5398e0 world::update_phantom_melee +2 |
+| phantom, every kind | 18 | 4 | r | 59f180 heroes::add_beam_contact |
+| phantom, every kind | 1c | 4 | r | movement::world::place, 4e1890 world::choose_victim, 56eb90 heroes::Vortex::catch_things +1 |
+| phantom, every kind | 20 | 4 | r | 4ccc80 world::CharacterProxy::takes, 5e0b00 heroes::add_wall_hit, 59f180 heroes::add_beam_contact |
+| phantom, every kind | 24 | 4 | r | 4e0630 world::entity_of_place, 4e1890 world::choose_victim, 7123b0 movement::Proxy::update_planes +7 |
+| phantom, every kind | 2c | 1 | r | 4e0630 world::entity_of_place, 4e1890 world::choose_victim, 70fa70 movement::Proxy::difference +29 |
+| phantom, every kind | 2d | 1 | r | 4578f0 (original), 492da0 world::ImpulseEvent::fire |
+| phantom, every kind | 30 | 2, 4 | rw | 5cd620 heroes::is_solid, 4e2880 world::room_in_physics, 4e2260 world::explode +5 |
+| phantom, every kind | 44 | 4 | r | walker_property, 41e450 zge::owner_of_body |
+| phantom, every kind | 48 | 4 | r | movement::world::walker_of, 41e450 zge::owner_of_body, movement::world::set_walker |
+| phantom, every kind | 70 | 4, 16 | r | world::turn_body, 70c4d0 zge::rotations::turn_of |
+| phantom, every kind | 74 to 7c | 4 | r | 70c4d0 zge::rotations::turn_of |
+| phantom, every kind | 80 | 4, 16 | r | world::turn_body, 70c4d0 zge::rotations::turn_of |
+| phantom, every kind | 84 to 8c | 4 | r | 70c4d0 zge::rotations::turn_of |
+| phantom, every kind | 90 | 4, 16 | rw | world::turn_body, 70c4d0 zge::rotations::turn_of, 6d23c0 zge::reserve_array |
+| phantom, every kind | 94 | 4 | r | 70c4d0 zge::rotations::turn_of, 6d23c0 zge::reserve_array, 6d2430 zge::grow_array |
+| phantom, every kind | 98 | 4 | rw | 70c4d0 zge::rotations::turn_of, 6d23c0 zge::reserve_array |
+| phantom, every kind | a0 | 4, 8, 16 | rw | 4e1890 world::choose_victim, 711090 movement::Proxy::slide, 525fb0 world::step_proxy +12 |
+| phantom, every kind | a4 | 4 | rw | 526370 world::update_physics, 56eb90 heroes::Vortex::catch_things, 521730 world::bone_at_height +2 |
+| phantom, every kind | a8 | 4, 8 | rw | 4e1890 world::choose_victim, world::move_proxy, 5ced60 heroes::move_capsule +5 |
+| phantom, every kind | ac | 4, 8 | rw | 4f61a0 world::StepTimer::construct, 4cd350 world::CharacterProxy::ground_lies_below |
+| phantom, every kind | b4 | 1 | w | 4f61a0 world::StepTimer::construct |
+| phantom, every kind | 120 | 4 | rw | 6d23c0 zge::reserve_array |
+| phantom, every kind | 124 | 4 | r | 6d23c0 zge::reserve_array, 6d2430 zge::grow_array |
+| phantom, every kind | 128 | 4 | rw | 6d23c0 zge::reserve_array |
+| phantom, every kind | 130 | 4 | rw | 4e0630 world::entity_of_place, 46be40 world::EntityPhantom::construct, 463550 zge::EntityShapePhantom::create |
+| ragdoll instance | 04 | 2 | r | zge::original::remove_user |
+| ragdoll instance | 06 | 2 | w | zge::original::remove_user |
+| ragdoll instance | 08 | 4 | r | zge::Ragdoll::body_number, zge::Ragdoll::in_world, zge::Ragdoll::bone_of_body +5 |
+| ragdoll instance | 0c | 4 | r | zge::Ragdoll::body_number, 523c70 world::update_physics_orders, zge::Ragdoll::end +2 |
+| ragdoll instance | 14 to 1c | 4 | r | zge::Ragdoll::end |
+| ragdoll instance | 20 | 4 | r | zge::Ragdoll::follow, zge::Ragdoll::model_pose, zge::Ragdoll::bone_of_body +1 |
+| skeleton mapper | 00 | 4 | w | 6d1140 zge::Mapper::destroy |
+| skeleton mapper | 04 | 2 | r | zge::original::remove_user |
+| skeleton mapper | 06 | 2 | w | zge::original::remove_user |
+| skeleton mapper | 08 | 4 | w | 6d11a0 zge::SkeletonPairs::set |
+| skeleton mapper | 0c | 4 | rw | 6d1570 zge::map_pose, 6d11a0 zge::SkeletonPairs::set |
+| skeleton mapper | 10 | 4, 8 | rw | 6d1570 zge::map_pose, 6cf660 zge::find_pair, 6d11a0 zge::SkeletonPairs::set +2 |
+| skeleton mapper | 18 | 4 | rw | 6d11a0 zge::SkeletonPairs::set, 468ff0 zge::SkeletonPairs::free |
+| skeleton mapper | 1c | 4 | rw | 6d1570 zge::map_pose, 6d11a0 zge::SkeletonPairs::set, 468ff0 zge::SkeletonPairs::free |
+| skeleton mapper | 20 | 4, 8 | rw | 6d1570 zge::map_pose, 6d11a0 zge::SkeletonPairs::set, 6d1ca0 zge::Mapper::construct |
+| skeleton mapper | 24 | 4 | rw | 6d11a0 zge::SkeletonPairs::set, 468ff0 zge::SkeletonPairs::free |
+| skeleton mapper | 28 | 4, 8 | rw | 6d1570 zge::map_pose, 6d11a0 zge::SkeletonPairs::set, 6d1ca0 zge::Mapper::construct +1 |
+| skeleton mapper | 2c | 4 | rw | 6d1570 zge::map_pose, 6d11a0 zge::SkeletonPairs::set |
+| skeleton mapper | 30 | 4 | rw | 6d11a0 zge::SkeletonPairs::set, 6d1ca0 zge::Mapper::construct, 468ff0 zge::SkeletonPairs::free |
+| skeleton mapper | 34 | 1 | rw | 6d1570 zge::map_pose, 6d11a0 zge::SkeletonPairs::set |
+| hkBoxShape | 00 | 4 | r | 4505f0 (original), 4601e0 zge::drop_shapes, 50a700 world::Trigger::construct +4 |
+| hkBoxShape | 04 | 2 | r | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, zge::original::remove_user +7 |
+| hkBoxShape | 06 | 2 | w | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, zge::original::remove_user +7 |
+| hkBoxShape | 08 | 4 | rw | 4505f0 (original), 4bed00 zge::read_box, zge::mirrored_shifted +3 |
+| hkBoxShape | 0c | 4 | r | 4b91d0 zge::mirrored_in_x |
+| hkBoxShape | 10 to 1c | 4 | r | 50a700 world::Trigger::construct |
+| hkBvShape | 00 | 4 | w | destruct_trigger_shape, a copy of a matrix |
+| hkBvShape | 04 | 2 | r | 50a700 world::Trigger::construct |
+| hkBvShape | 06 | 2 | w | 50a700 world::Trigger::construct |
+| hkBvShape | 0c | 4 | rw | 5b0010 heroes::add_wall_picture, 50a700 world::Trigger::construct, destruct_trigger_shape |
+| hkBvShape | 10 | 4 | rw | 50a700 world::Trigger::construct, destruct_trigger_shape |
+| hkCapsuleShape | 00 | 4 | r | 538810 world::parts_of_way, 4505f0 (original), 4601e0 zge::drop_shapes +3 |
+| hkCapsuleShape | 04 | 2 | r | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, world::drop_reference +3 |
+| hkCapsuleShape | 06 | 2 | w | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, world::drop_reference +3 |
+| hkCapsuleShape | 08 | 4 | rw | 4beef0 zge::read_capsule, 4505f0 (original) |
+| hkCapsuleShape | 0c to 2c | 4 | r | 538810 world::parts_of_way |
+| hkConvexTransformShape | 04 | 2 | r | 4bf820 zge::read_shape_list, zge::original::remove_user, zge::original::add_user |
+| hkConvexTransformShape | 06 | 2 | w | 4bf820 zge::read_shape_list, zge::original::remove_user, zge::original::add_user |
+| hkConvexTransformShape | 08 | 4 | rw | 4505f0 (original), 4bf620 zge::read_placed |
+| hkConvexTransformShape | 10 | 4 | r | zge::mirrored_placed |
+| hkConvexTransformShape | 20 to 60 | 16 | r | zge::mirrored_placed |
+| hkConvexTranslateShape | 00 | 4 | r | 4505f0 (original) |
+| hkConvexTranslateShape | 04 | 2 | r | 4bf820 zge::read_shape_list, zge::original::remove_user, zge::original::add_user |
+| hkConvexTranslateShape | 06 | 2 | w | 4bf820 zge::read_shape_list, zge::original::remove_user, zge::original::add_user |
+| hkConvexTranslateShape | 08 | 4 | rw | 4505f0 (original), 4bf460 zge::read_shifted |
+| hkConvexTranslateShape | 10 | 4 | r | zge::mirrored_shifted |
+| hkConvexTranslateShape | 20 | 16 | r | zge::mirrored_shifted |
+| hkConvexVerticesShape | 00 | 4 | rw | 4505f0 (original), 4b87d0 (original), 4601e0 zge::drop_shapes +3 |
+| hkConvexVerticesShape | 04 | 2 | r | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, 50a700 world::Trigger::construct +2 |
+| hkConvexVerticesShape | 06 | 2 | w | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, 50a700 world::Trigger::construct +2 |
+| hkConvexVerticesShape | 08 | 4 | rw | 4bf170 zge::read_convex, 4505f0 (original), zge::mirrored_points +1 |
+| hkConvexVerticesShape | 0c | 4 | r | zge::mirrored_points |
+| hkConvexVerticesShape | 30 to 3c | 4 | r | 4b87d0 (original) |
+| hkConvexVerticesShape | 40 | 4 | r | 4b87d0 (original), zge::mirrored_points |
+| hkConvexVerticesShape | 44 | 4 | r | zge::mirrored_points |
+| hkConvexVerticesShape | 48 | 4 | r | 4b87d0 (original) |
+| hkCylinderShape | 00 | 4 | r | 4505f0 (original), 504af0 world::Pickup::create_body, 4601e0 zge::drop_shapes +3 |
+| hkCylinderShape | 04 | 2 | r | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, 4bf820 zge::read_shape_list +2 |
+| hkCylinderShape | 06 | 2 | w | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, 4bf820 zge::read_shape_list +2 |
+| hkCylinderShape | 08 | 4 | rw | 4bf030 zge::read_cylinder, 4505f0 (original) |
+| hkListShape | 00 | 4 | rw | 6d6270 movement::ray_touches, 4505f0 (original), zge::original::child_count +3 |
+| hkListShape | 04 | 2 | r | 4bfbd0 zge::read_tree, 4601e0 zge::drop_shapes, 4600c0 zge::copy_description |
+| hkListShape | 06 | 2 | w | 4bfbd0 zge::read_tree, 4601e0 zge::drop_shapes, 4600c0 zge::copy_description |
+| hkListShape | 08 | 4 | r | 4bfbd0 zge::read_tree |
+| hkListShape | 10 | 4 | r | zge::mirrored_list |
+| hkListShape | 14 | 4 | r | zge/bindings_base.cpp:25 |
+| hkMeshShape | 00 | 4 | rw | 6d6270 movement::ray_touches, 5aeb90 heroes::cut_out, 4505f0 (original) +2 |
+| hkMeshShape | 04 | 2 | r | 4bfbd0 zge::read_tree |
+| hkMeshShape | 06 | 2 | w | 4bfbd0 zge::read_tree |
+| hkMeshShape | 08 | 4 | rw | 4505f0 (original), 4bf9d0 zge::read_triangles, 4bfbd0 zge::read_tree +1 |
+| hkMeshShape | 20 | 4 | r | zge::mirrored_mesh |
+| hkMeshShape | 24 | 4 | r | zge::last_part, 4c1890 zge::destruct_mesh_shape, zge::AnyPtr::get |
+| hkMeshShape | 28 | 4 | r | zge::last_part |
+| hkMeshShape | 2c | 4 | r | 4c1890 zge::destruct_mesh_shape |
+| hkMeshShape | 30 | 4 | r | zge::mirrored_mesh |
+| hkMoppBvTreeShape | 00 | 4 | rw | 4505f0 (original), 4601e0 zge::drop_shapes, 50a700 world::Trigger::construct +5 |
+| hkMoppBvTreeShape | 04 | 2 | r | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, 50a700 world::Trigger::construct +1 |
+| hkMoppBvTreeShape | 06 | 2 | w | 4601e0 zge::drop_shapes, 4600c0 zge::copy_description, 50a700 world::Trigger::construct +1 |
+| hkMoppBvTreeShape | 08 | 4 | rw | 4bfbd0 zge::read_tree, zge::mirrored_tree |
+| hkMoppBvTreeShape | 0c | 4 | r | 4505f0 (original), heroes/bindings.cpp:148, 5b0010 heroes::add_wall_picture +2 |
+| hkMoppBvTreeShape | 10 | 4 | r | zge::AnyPtr::get |
+| hkMoppCode | 04 | 2 | r | 4bfbd0 zge::read_tree |
+| hkMoppCode | 06 | 2 | w | 4bfbd0 zge::read_tree |
+| hkSphereShape | 00 | 4 | r | 4505f0 (original), 4601e0 zge::drop_shapes, 50a700 world::Trigger::construct +2 |
+| hkSphereShape | 04 | 2 | r | heroes::PhysicsObject::release, 4601e0 zge::drop_shapes, 4600c0 zge::copy_description +5 |
+| hkSphereShape | 06 | 2 | w | heroes::PhysicsObject::release, 4601e0 zge::drop_shapes, 4600c0 zge::copy_description +5 |
+| hkSphereShape | 08 | 4 | rw | 4bee10 zge::read_sphere, 4505f0 (original), 4bf460 zge::read_shifted |
+| hkSphereShape | 0c | 4 | rw | 59f3a0 heroes::IceBeam::update, 5d69e0 heroes::Nightcrawler::set_punch_radius, 50a700 world::Trigger::construct |
+| zhkMirroredMoppBvTreeShape | 00 | 4 | r | 4505f0 (original), 4601e0 zge::drop_shapes, 4f6b90 world::Destructible::step |
+| zhkMirroredMoppBvTreeShape | 04 | 2 | r | 4601e0 zge::drop_shapes |
+| zhkMirroredMoppBvTreeShape | 06 | 2 | w | 4601e0 zge::drop_shapes |
+| zhkMirroredMoppBvTreeShape | 08 | 4 | w | a copy of a matrix |
+| zhkMirroredMoppBvTreeShape | 0c | 4 | r | 4505f0 (original), heroes/bindings.cpp:148, 5b0010 heroes::add_wall_picture +1 |
+| group filter | 04 | 2, 4 | rw | 5293c0 world::construct_entity, 6d6330 movement::LayerFilter::construct, 41d770 zge::destroy_physics_world +2 |
+| group filter | 06 | 2 | w | 6d6330 movement::LayerFilter::construct, 41d770 zge::destroy_physics_world |
+| group filter | 08 | 4, 16 | w | 6d62a0 movement::LayerFilter::allow, 6d6330 movement::LayerFilter::construct |
+| group filter | 0c to 18 | 4 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid |
+| group filter | 18 | 4, 16 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid, 6d6330 movement::LayerFilter::construct |
+| group filter | 1c to 24 | 4 | rw | 6d6200 movement::LayerFilter::touch, 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid |
+| group filter | 24 | 4 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid |
+| group filter | 28 | 4, 16 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid, 6d6330 movement::LayerFilter::construct |
+| group filter | 2c to 38 | 4 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid |
+| group filter | 38 | 4, 16 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid, 6d6330 movement::LayerFilter::construct |
+| group filter | 3c to 48 | 4 | w | 6d62e0 movement::LayerFilter::forbid, 6d62a0 movement::LayerFilter::allow |
+| group filter | 48 | 4, 16 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid, 6d6330 movement::LayerFilter::construct |
+| group filter | 4c to 58 | 4 | w | 6d62a0 movement::LayerFilter::allow, 6d62e0 movement::LayerFilter::forbid |
+| group filter | 58 | 4, 16 | w | 6d62e0 movement::LayerFilter::forbid, 6d62a0 movement::LayerFilter::allow, 6d6330 movement::LayerFilter::construct |
+| group filter | 5c to 68 | 4 | w | 6d62e0 movement::LayerFilter::forbid, 6d62a0 movement::LayerFilter::allow |
+| group filter | 68 | 4, 16 | w | 6d62e0 movement::LayerFilter::forbid, 6d62a0 movement::LayerFilter::allow, 6d6330 movement::LayerFilter::construct |
+| group filter | 6c to 78 | 4 | w | 6d62e0 movement::LayerFilter::forbid, 6d62a0 movement::LayerFilter::allow |
+| group filter | 78 | 4, 16 | w | 6d62e0 movement::LayerFilter::forbid, 6d6330 movement::LayerFilter::construct, 6d62a0 movement::LayerFilter::allow |
+| group filter | 7c to 88 | 4 | w | 6d62e0 movement::LayerFilter::forbid, 6d62a0 movement::LayerFilter::allow |
+| island | 34 to 44 | 4 | r | 495a30 (original) |
+| world | 04 | 2 | r | 41d770 zge::destroy_physics_world |
+| world | 06 | 2 | w | 41d770 zge::destroy_physics_world |
+| world | 0c | 4 | r | heroes::Hero::move, 58e690 heroes::NightcrawlerCommands::attack_step |
+| world | 20 | 4, 16 | r | 525fb0 world::step_proxy, 710160 movement::Proxy::push_bodies |
+| world | 24 to 2c | 4 | r | 710160 movement::Proxy::push_bodies |
+| world | 38 to 40 | 4 | r | 495a30 (original) |
+| world | 64 | 4 | r | world::original::broad_phase_of, 5b0010 heroes::add_wall_picture, 56eb90 heroes::Vortex::catch_things +3 |
+| world | 74 | 4 | r | movement::world::touch, 5ddfb0 heroes::Wolverine::fight |
+| world | 78 | 4 | r | 4e2880 world::room_in_physics |
+| world | 7c | 4 | r | 41d5a0 zge::create_physics_world |
+| world | 270 to 284 | 4 | r | 41d7f0 zge::is_inside_world |
+| world | 284 | 4 | r | 526370 world::update_physics, 41d7f0 zge::is_inside_world |
+| world | 288 | 4 | r | 41d7f0 zge::is_inside_world |
+
+## Calls from Havok into the game (measured on 30 December 2026)
+Missions 1 to 24, `XMN_PORT=native`, with a breakpoint at every function of the game and a count of the calls made while Havok's code was running. Our
+replacements of Havok's functions (`phantoms.cpp`) count as Havok. "In step": below 0x6f5e80. Counts are calls; names are ours.
+
+| What | Class and method slot | Code | From | In step | Outside | Can it refuse or change? |
+|---|---|---|---|---:|---:|---|
+| Contact begins | `xmenDynamicEntityCollisionListener` 0 | 0x4f7b90 `BodyListener::touched` → `Dynamic::collided`, `Destructible::collided` | 0x700c40 | 67,419 | 0 | **Yes**: `Destructible::collided` (0x4f68c0) clears the event's accept word (+1c) once its first health pool is empty, which the call itself can bring about |
+| Contact ends | same, 2 | 0x4f7ba0 `BodyListener::parted` | 0x700d60 | 34,433 | 32,188 | no |
+| Contact of a ragdoll begins | `xmenRagdollCollisionListener` 0 | 0x522b60 `ragdoll_touches` | 0x700c40 | 57,537 | 0 | no |
+| Contact of a ragdoll ends | same, 2 | 0x522c60 `ragdoll_leaves` | 0x700d60 | 45,796 | 11,741 | no |
+| Body taken out of the world | `BodyListener` as `hkEntityListener` 4 | 0x4f7bb0 `body_gone` | 0x700c10 | 0 | 3,997 | takes itself off |
+| Trigger volume on a shape: enters, leaves | `xmenTriggerPhantom` 7, 8 | 0x509870 `shape_touched`, 0x509ce0 `shape_left` | 0x6e9ba0, 0x6e9ab0 | 6, 0 | 421, 427 | no |
+| Something comes into or leaves a trigger | `xmenTrigger` and its kinds 0, 1 | 0x509ef0 `Trigger::touched`, 0x50a0a0 `Trigger::left` | lists of phantoms | 743, 3,574 | 13,379, 42,380 | no |
+| Listeners of a phantom that may refuse an entry | melee weapons, AI, ice beam, Iceman's wall | 0x5385f0, 0x539370, 0x521aa0, 0x59ea30, 0x5d0700 | lists of phantoms | 256 | 190,441 | **yes**, by clearing the event |
+| Other listeners of a phantom | characters, pickups, force areas, ledge finder | 0x5cd920, 0x504a80, 0x4f77d0, 0x4f4b70, 0x5d7170 | lists of phantoms | 309 | 50,890 | no |
+| Body or phantom taken out: the character's lists | `xmenCharacterProxy` as listener | 0x7106c0, 0x710a10 (ours) | 0x700e80, 0x6f5780 | 0 | 649 | no |
+| A question finds a point | the collectors of the game | 0x4ccce0, 0x4ccd10, 0x59f180, 0x5d2490, 0x5e0b00 | Havok's agents | 0 | 1,686,442 | sets how far the question goes on |
+| A shape of the game's meshes is asked | `XBoxMesh`, the mirrored shapes | 0x41d8f0, 0x41e560, 0x492bf0, 0x5e3620, 0x4c18c0, 0x4c19e0, 0x4c1ac0 and others of 0x4c17f0 to 0x4c1b30 | agents, MOPP | 81,349 | 1,111,234 | data only |
+| Who collides with whom | `hkGroupFilter` (ours) | 0x6d6270 | 0x6dcf30, 0x73f310 | 0 | 393,254 | yes, decides pairs |
+
+Also called: the memory (0x463ba0, 0x463bb0), the error handler (0x495510, 0x495540) and, inline code that the linker put into the game's part, math
+and the velocity of a point (0x4cd6d0). Never called in missions 1 to 24: the confirmed and process slots of the three contact listeners (empty,
+0x4f8c00), the contact slots of `xmenAmbientPathObjCollisionListener` (0x4ef6d0, 0x4ef6e0), the action `xmenJetPackAction` (0x551b20). No listener for
+sleep or waking exists in the game.
+
+**Order within a step.** Listeners of phantoms are called first: boxes are moved and pairs told before contacts are looked for (in 904 steps a phantom
+left before a ragdoll contact began, in 806 before one ended; the other order came in fewer than 35 steps, if at all). Contacts then come pair by pair in
+the order of the agents, ends and beginnings mixed; there is no pass of all ends or all beginnings. Sleep tells nobody.
+
+**What this means for our step.** Ends, ragdoll contacts and phantoms can be told after `World::step` in an order of ours. The beginning of a contact of
+a destructible can not without a change: told afterwards, its refusal comes one step late, and Jolt has already pushed the two apart. Either the two
+destructible listeners run inside the step (Jolt's contact listener on one thread; the contact is made a sensor when refused), or the late refusal is
+accepted as a difference.
