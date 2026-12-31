@@ -85,6 +85,11 @@ int start_of_main(SceneObject* o, float* to) { return start_of_last(o, to, Pose:
 
 constexpr port::Binding kPlayers[] = {
     only_new_callers(function<&drop_requests>(0x402d50, "zge::drop_requests")),
+    function<&remove_requests>(0x402e30, "zge::remove_requests"),
+    registers<&remove_layers, At::None, At::Esi>(0x402f70, "zge::remove_layers"),
+    function<&new_animation>(0x413c30, "zge::new_animation"),
+    function<&new_track>(0x413c80, "zge::new_track"),
+    registers<&new_playing, At::Eax, At::Esi>(0x417ba0, "zge::new_playing"),
     only_new_callers(registers<&drop_overlays, At::None, At::Ebx>(0x402ef0, "zge::drop_overlays")),
     function<pick<void(AnimatedObject*)>(&remove)>(0x4011e0, "zge::AnimatedObject.remove"),
     function<&end_players>(0x4013d0, "zge::end_players"),

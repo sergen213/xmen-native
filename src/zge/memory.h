@@ -66,6 +66,13 @@ void* operator_new(uint32_t bytes);                     // takes blocks of 0 byt
 void operator_delete(void*);
 struct PointerVector { uint32_t allocator; Ptr<AnyPtr> first, last, room; }; // std::vector<void*> of Visual C++ 2003
 void push_back(PointerVector*, const AnyPtr* value);
+// The templates of the same vector that the compiler made functions of. Each returns where it stopped writing.
+AnyPtr* copy_words(const AnyPtr* last, const AnyPtr* first, AnyPtr* to);
+AnyPtr* copy_words_from(const AnyPtr* first, AnyPtr* to, const PointerVector*, const AnyPtr* last);
+AnyPtr* fill_words(const AnyPtr* value, AnyPtr* to, uint32_t count);
+void insert_words(PointerVector*, AnyPtr* where, uint32_t count, const AnyPtr* value);
+// count objects of this size, each made by constructor(object).
+void construct_array(guest::addr first, uint32_t size, int32_t count, guest::addr constructor);
 
 // ---- pool: "freelist" ---------------------------------------------------------------------------------------------
 struct PoolLink : Link { uint32_t unused[2]; };         // the element follows

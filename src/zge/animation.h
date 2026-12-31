@@ -180,6 +180,9 @@ int keep_loaded(Animation*, Ptr<Animation>* to);           // for a hook: one mo
 void destroy(Animation*);
 struct ChunkReader;
 Animation* load(ChunkReader*);                          // the chunk "ANIM"; 0 if the reader cannot enter it
+Animation* new_animation();                             // empty, from the pool of the level's animations
+PlayingTrack* new_track();                              // empty
+Playing* new_playing(Pose*);                            // empty, in front of those that the pose plays
 void release_work_animation(Animation*);                  // gives the tracks of the one being read back to their pools
 int start_animations();                                 // always 1
 void end_loading();                                     // the pools of the loader go

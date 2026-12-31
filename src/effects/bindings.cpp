@@ -6,6 +6,7 @@
 #include "effects/events.h"
 #include "effects/original.h"
 #include "effects/system.h"
+#include "zge/bind.h"
 #include "zge/memory.h"
 
 namespace xmn::effects {
@@ -125,6 +126,7 @@ constexpr port::Binding kDefinitions[] = {
 void* take_container(uint32_t) { return original::containers->take(); }
 void* take_group_part() { return original::group_parts->take(); }
 void put_group_part(GroupPart* p) { original::give_back(p, *original::group_parts); }
+template <uint32_t Slot> void tell_giver(PlaceGiver* g) { port::virtual_call<void>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot); }
 template <uint32_t Slot> uint32_t ask_giver(PlaceGiver* g, addr a, addr b) { return port::virtual_call<uint32_t>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot, a, b); }
 template <uint32_t Slot> uint32_t ask_giver(PlaceGiver* g, addr a) { return port::virtual_call<uint32_t>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot, a); }
 template <uint32_t Slot> uint32_t ask_giver(PlaceGiver* g) { return port::virtual_call<uint32_t>(guest::ptr<Part>(guest::to_guest(g) - offsetof(Part, place))->giver.get(), Slot); }
@@ -270,6 +272,19 @@ constexpr port::Binding kReaders[] = {
     function<&define_scorch_mark>(0x5fd920, "effects::define_scorch_mark"),
 };
 constexpr port::Binding kSystem[] = {
+    port::registers<xmn::zge::plain<&Order::copy>, port::At::None, port::At::Eax, port::At::Edx>(0x44d410, "effects::Order.copy"),
+    method<&tell_giver<6>>(0x44d680, "effects::tell_giver_6"),
+    port::registers<xmn::zge::plain<&Effect::find_world>, port::At::None, port::At::Edi, port::At::Esi>(0x44d8c0, "effects::Effect::find_world"),
+    method<&VectorsModifier::destruct>(0x44ee20, "effects::VectorsModifier::destruct"),
+    port::registers_std<xmn::zge::plain<&VectorsModifier::set>, port::At::Eax, port::At::Eax, port::At::Stack, port::At::Ebx>(0x44eef0, "effects::VectorsModifier::set"),
+    method<&drop_part_pictures>(0x44f0d0, "effects::drop_part_pictures"),
+    method<&draw_part_and_children>(0x44f3a0, "effects::draw_part_and_children"),
+    method<&stop_part>(0x44f3d0, "effects::stop_part"),
+    method<&restart_part>(0x44f440, "effects::restart_part"),
+    method<&finish_part>(0x44f4a0, "effects::finish_part"),
+    method<&begin_part>(0x44f4e0, "effects::begin_part"),
+    port::registers<xmn::zge::plain<&TargetsModifier::add>, port::At::None, port::At::Edi, port::At::Esi>(0x44f560, "effects::TargetsModifier::add"),
+    method<&TargetsModifier::destruct>(0x44f5b0, "effects::TargetsModifier::destruct"),
     function<&start_effects>(0x41fa20, "effects::start_effects"),
     function<&end_effects>(0x41fad0, "effects::end_effects"),
     function<&make_definition_vertices>(0x41fb60, "effects::make_definition_vertices"),

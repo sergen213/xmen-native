@@ -270,12 +270,13 @@ void release_work_animation(Animation* a) {
     release_tracks(a->channels.get(), ChannelPool);
     give_to(AnimationPool, a);
 }
+Animation* new_animation() { return take_from<Animation>(AnimationPool, 0x180); }
 Animation* load(ChunkReader* r) {
     auto& wide = ref<uint32_t>(original::kWideRotations);
     const uint32_t was_wide = wide;
     const auto restore = [&] { if (was_wide <= 1) wide = was_wide; };
     if (!enter_chunk(r)) { restore(); return nullptr; }
-    Animation* const a = take_from<Animation>(AnimationPool, 0x180);
+    Animation* const a = new_animation();
     ref<Ptr<Animation>>(original::kLoadedAnimation) = ptr_to(a);
     read_chunks(r, nullptr);
     leave_chunk(r);

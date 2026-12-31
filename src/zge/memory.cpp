@@ -302,6 +302,44 @@ void push_back(PointerVector* vector, const AnyPtr* value) {
     *v.last.get() = added;
     v.last = to(v.last.get() + 1);
 }
+AnyPtr* copy_words(const AnyPtr* last, const AnyPtr* first, AnyPtr* to) {
+    for (; first != last; ++first, ++to) *to = *first;
+    return to;
+}
+AnyPtr* copy_words_from(const AnyPtr* first, AnyPtr* to, const PointerVector*, const AnyPtr* last) { return copy_words(last, first, to); }
+AnyPtr* fill_words(const AnyPtr* value, AnyPtr* to, uint32_t count) {
+    for (; count; --count) *to++ = *value;
+    return to;
+}
+void insert_words(PointerVector* vector, AnyPtr* where, uint32_t count, const AnyPtr* value) {
+    PointerVector& v = *vector;
+    const AnyPtr added = *value;                        // it may lie inside the vector
+    AnyPtr *const first = v.first.get(), *const last = v.last.get();
+    const uint32_t size = first ? uint32_t(last - first) : 0, room = first ? uint32_t(v.room.get() - first) : 0;
+    if (!count) return;
+    if (room < size + count) {
+        constexpr uint32_t kMost = 0x3fffffff;          // more the original refuses with an exception
+        const uint32_t more = std::max(kMost - room / 2 < room ? 0 : room + room / 2, size + count);
+        auto* const items = static_cast<AnyPtr*>(original::c_malloc(more * 4));
+        copy_words(last, where, fill_words(&added, copy_words(where, first, items), count));
+        if (first) original::c_free(first);
+        v.first = to(items);
+        v.last = to(items + size + count);
+        v.room = to(items + more);
+    } else if (uint32_t(last - where) < count) {
+        copy_words(last, where, where + count);
+        fill_words(&added, last, count - uint32_t(last - where));
+        v.last = to(last + count);
+        for (AnyPtr* i = where; i != last; ++i) *i = added;
+    } else {
+        v.last = to(copy_words(last, last - count, last));
+        std::memmove(where + count, where, (last - count - where) * 4);
+        for (AnyPtr* i = where; i != where + count; ++i) *i = added;
+    }
+}
+void construct_array(guest::addr first, uint32_t size, int32_t count, guest::addr constructor) {
+    for (; count > 0; --count, first += size) port::Original<void(guest::addr)>::call(constructor, port::Convention::Thiscall, first);
+}
 void* operator_new(uint32_t bytes) {
     if (bytes) return engine_heap().allocate(16, bytes);
     void* const p = original::c_malloc(0);
