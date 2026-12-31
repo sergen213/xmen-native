@@ -147,4 +147,14 @@ struct StealthEvent : SceneEvent {
     static StealthEvent* read(addr track, zge::XmlDocument*);
     static void fire(StealthEvent*, addr scene);
 };
+// XMenSoundFireRaptorSpawn: the sounds of a destructible that fire raptors come out of. The cries come first, the switch of the sounds behind them.
+struct FireRaptorSpawnEvent {
+    static constexpr addr kPool = 0x8d86a8;
+    Cries cries;
+    AnimObjSoundEvent event;                               // +14
+    static FireRaptorSpawnEvent* read(addr track, zge::XmlDocument*);
+    static FireRaptorSpawnEvent* destroy(FireRaptorSpawnEvent*, uint32_t with_memory);
+    static int accept(AnimObjSoundEvent*, void* entity);   // called with its part at +14
+};
+static_assert(offsetof(FireRaptorSpawnEvent, event) == 0x14);
 } // namespace xmn::world

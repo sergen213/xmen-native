@@ -75,6 +75,7 @@ struct TransformDefinition : Definition {
     static Part* make_part(TransformDefinition*, EffectOfElement*, uint32_t);
     static void start(TransformDefinition*, Part*);
     static void finish(TransformDefinition*);
+    static int differs(TransformDefinition*, TransformDefinition* other); // another kind, or what hangs on it is another
 };
 struct ActionDefinition : Definition {                     // starts an effect on objects in reach
     uint32_t action;
@@ -241,5 +242,5 @@ uint32_t define_adsr(addr, zge::XmlDocument*);
 uint32_t define_perlin(addr, zge::XmlDocument*);
 uint32_t define_sine(addr, zge::XmlDocument*);
 uint32_t define_curve(addr, zge::XmlDocument*);
-uint32_t define_switch(addr, zge::XmlDocument*);
+uint32_t define_template(addr, zge::XmlDocument*), define_switch(addr, zge::XmlDocument*);
 } // namespace xmn::effects

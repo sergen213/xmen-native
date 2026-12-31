@@ -46,6 +46,7 @@ struct Runtime {
     // Makes a picture from a resource of a package; `parent`: the picture whose root it hangs below. 0 if it cannot.
     UserInterface* create_ui(addr context, Resource* from, UserInterface* parent);
     int32_t remove_ui(UserInterface*);
+    UserInterface* ui_at(uint32_t index) const;             // of the ticked pictures, 0 past the last
     int32_t tell_pictures(ElementEvent*);                   // the roots of the ticked ones; 0 if one refuses
     addr factory_of(const Guid*) const;                     // 0 if there is none
     int32_t add_factory(const Guid*, addr factory);         // 0 if the kind has one

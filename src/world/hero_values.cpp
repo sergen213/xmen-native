@@ -2,6 +2,8 @@
 #include "world/original.h"
 #include "world/physics_original.h"
 #include "zge/animation_player.h"
+#include "zge/memory.h"
+#include <cstring>
 #include "zge/text.h"
 #include "zge/runtime_types.h"
 #include <algorithm>
@@ -18,10 +20,30 @@ HeroValues* all_values() {
     }
     return v;
 }
+Ptr<CatalogFile>* files_that_load() { return guest::ptr<Ptr<CatalogFile>>(0x8d88a0); }
+// What waits for all files of the catalog is told once.
+void tell(Catalog* c) {
+    if (!c->when_read || !Catalog::is_done(c)) return;
+    const addr call = c->when_read;
+    c->when_read = 0;
+    port::Original<void(Catalog*, uint32_t)>{"xmen", call, port::Convention::Cdecl}(c, c->context);
+}
 }
 HeroValue* HeroValue::release(HeroValue* v, uint32_t how) {
     v->table = kBaseTable;
     if (how & 1) give(guest::ref<Pool>(kPool), v);
+    return v;
+}
+HeroValue* HeroValue::release_base(HeroValue* v, uint32_t how) {
+    constexpr addr kBasePool = 0x8d9934;
+    v->table = kBaseTable;
+    if (how & 1) give(guest::ref<Pool>(kBasePool), v);
+    return v;
+}
+HeroValues* HeroValues::destroy(HeroValues* v, uint32_t how) {
+    v->table = kTable;
+    clear(v);
+    if (how & 1) zge::operator_delete(v);
     return v;
 }
 HeroValues* HeroValues::construct(HeroValues* v) {
@@ -79,13 +101,67 @@ void Catalog::destruct(Catalog* c) {
     c->table = kTable;
     forget_files_that_load();
     while (c->count > 0) {
-        Library* const l = c->items.get()[c->count - 1].get();
+        CatalogFile* const l = c->items.get()[c->count - 1].get();
         if (void* const animations = zge::dynamic_cast_to(l, old::kLibraryType, old::kAnimationsType))
             zge::close_library(port::virtual_call<uint32_t>(animations, 6));
         --c->count;
         if (l) port::virtual_call<void>(l, 0, 1u);
     }
     if (!(c->room & kForeignRoom)) old::release_physics(c->items.value, (c->room & kRoomMask) * 4);
+}
+Catalog* Catalog::destroy(Catalog* c, uint32_t how) {
+    destruct(c);
+    if (how & 1) zge::operator_delete(c);
+    return c;
+}
+void Catalog::add(Catalog* c, const CatalogFile::Entry* entry) {
+    auto* const f = static_cast<CatalogFile*>(zge::operator_new(sizeof(CatalogFile)));
+    *f = {CatalogFile::kTable, entry->name, CatalogFile::Loading, to_ptr(c), 0, entry->when_loaded, entry->context};
+    if (old::shows_nothing_yet()) f->library = zge::open_library(entry->path);
+    CatalogFile::opened(f->library, f);
+    if (!f->library) {
+        f->state = CatalogFile::Failed;
+        tell(f->catalog.get());
+    }
+    if (uint32_t(c->count) == (c->room & kRoomMask)) old::grow_array(&c->items, sizeof(Ptr<CatalogFile>));
+    c->items.get()[c->count++] = to_ptr(f);
+    files_that_load()[guest::ref<uint32_t>(old::kFilesThatLoad)++] = to_ptr(f);
+}
+uint8_t Catalog::is_done(Catalog* c) {
+    for (int32_t i = 0; i < c->count; ++i)
+        if (!port::virtual_call<uint8_t>(c->items.get()[i].get(), CatalogFile::IsDone)) return 0;
+    return 1;
+}
+uint32_t CatalogFile::is_loaded(CatalogFile* f) { return port::virtual_call<int32_t>(f, State) == Loaded; }
+uint32_t CatalogFile::is_done(CatalogFile* f) {
+    return port::virtual_call<uint8_t>(f, IsLoaded) || port::virtual_call<int32_t>(f, State) < 0;
+}
+void CatalogFile::opened(uint32_t library, CatalogFile* f) {
+    if (f->state < 0) return;
+    f->state = Loaded;
+    if (f->when_loaded) port::Original<void(uint32_t, uint32_t)>{"xmen", f->when_loaded, port::Convention::Cdecl}(library, f->context);
+    tell(f->catalog.get());
+}
+void CatalogFile::release(CatalogFile* f) {
+    // The list holds the files, yet the original looks in it for the context.
+    Ptr<CatalogFile>* const all = files_that_load();
+    uint32_t& count = guest::ref<uint32_t>(old::kFilesThatLoad);
+    for (uint32_t i = 0; i < count; ++i) {
+        if (all[i].value != f->context) continue;
+        if (i < count - 1) std::memmove(all + i, all + i + 1, (count - 1 - i) * sizeof *all);
+        --count;
+        break;
+    }
+    if (port::virtual_call<int32_t>(f, State) != Held) return;
+    zge::close_library(f->library);
+    f->library = 0;
+}
+CatalogFile* CatalogFile::destroy(CatalogFile* f, uint32_t how) {
+    f->table = kTable;
+    if (f->state == Held) release(f);
+    f->table = kBaseTable;
+    if (how & 1) zge::operator_delete(f);
+    return f;
 }
 void forget_files_that_load() { guest::ref<uint32_t>(old::kFilesThatLoad) = 0; }
 } // namespace xmn::world

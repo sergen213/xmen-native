@@ -9,7 +9,6 @@ namespace {
 constexpr uint32_t kValue = sizeof(Value);
 constexpr int32_t kMaxCalls = 4096;                        // LUAI_MAXCALLS
 constexpr int32_t kMaxCCalls = 200;                        // LUAI_MAXCCALLS
-constexpr uint8_t kHookCall = 1 << 0, kHookReturn = 1 << 1;
 
 void push_nil_up_to(State* l, addr end) {
     while (l->top.value < end) {
@@ -24,7 +23,7 @@ LClosure* closure_at(addr place) { return guest::ptr<LClosure>(guest::ref<Value>
 addr call_through_metamethod(State* l, Value* function) {
     const Value* method = tag_method_of(l, function, kCall);
     const addr place = guest::to_guest(function) - l->stack.value;
-    if (method->type != kFunction) guarded_call(original::kTypeError, {guest::to_guest(l), guest::to_guest(function), original::kCallText});
+    if (method->type != kFunction) type_error(l, function, original::kCallText);
     for (addr at = l->top.value; at > guest::to_guest(function); at -= kValue) guest::ref<Value>(at) = guest::ref<Value>(at - kValue);
     check_stack(l, 1);
     l->top.value += kValue;
@@ -32,8 +31,6 @@ addr call_through_metamethod(State* l, Value* function) {
     guest::ref<Value>(moved) = *method;
     return moved;
 }
-
-void call_hook(State* l, int32_t event) { guarded_call(original::kCallHook, {guest::to_guest(l), uint32_t(event), 0xffffffffu}); }
 
 } // namespace
 
@@ -111,20 +108,12 @@ Value* precall(State* l, Value* function) {
     l->base = ci.base;
     ci.top = {l->top.value + kMinStack * kValue};
     ci.state = kIsC;
-    if (l->hook_mask & kHookCall) call_hook(l, 0);
     const addr f = guest::ref<CClosure>(guest::ref<Value>(l->base.value - kValue).object).function;
     const int32_t results = int32_t(guarded_call(f, {guest::to_guest(l)}));
     return l->top.get() - results;
 }
 
 void postcall(State* l, int32_t wanted, Value* first) {
-    if (l->hook_mask & kHookReturn) {                      // callrethooks
-        const addr place = guest::to_guest(first) - l->stack.value;
-        call_hook(l, 1);
-        if (!(l->ci->state & kIsC))
-            while (l->ci->tail_calls--) call_hook(l, 4);
-        first = guest::ptr<Value>(l->stack.value + place);
-    }
     addr result = l->base.value - kValue;                  // where the first result goes
     l->ci.value -= sizeof(CallInfo);
     l->base = l->ci->base;
@@ -177,8 +166,13 @@ int32_t protected_call(State* l, addr function, void* data, int32_t old_top, int
 void parse_chunk(State* l, void* data) {                   // f_parser
     const Parse& parse = *static_cast<Parse*>(data);
     if (l->global->bytes >= l->global->threshold) collect_garbage(l);
-    Proto* proto = parse.binary ? undump(l, guest::ptr<Input>(parse.input), const_cast<Buffer*>(&parse.buffer))
-                                : guest::ptr<Proto>(guarded_call(original::kParser, {guest::to_guest(l), parse.input, guest::to_guest(&parse.buffer)}));
+    // Compiled chunks only. All scripts of the game are compiled (721 parts of the script resources of its 13 packages), and the
+    // compiler of Lua text (luaY_parser) is not part of this program.
+    if (!parse.binary) {
+        push_text("a script that is not compiled", l);
+        throw_status(l, kSyntaxError);
+    }
+    Proto* proto = undump(l, guest::ptr<Input>(parse.input), const_cast<Buffer*>(&parse.buffer));
     LClosure* closure = new_lua_closure(l, 0, &l->globals);
     closure->proto = ptr_to(proto);
     l->top->set_object(kFunction, closure);

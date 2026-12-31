@@ -79,6 +79,7 @@ inline constexpr auto read_number_at = plain<void(uint32_t, addr, float, uint32_
 inline constexpr auto read_name = plain<void(uint32_t, const char*, uint32_t, uint32_t*, uint32_t)>(0x40a8c0);
 inline constexpr auto read_name_at = plain<void(uint32_t, addr, uint32_t, uint32_t*, uint32_t)>(0x40a8c0);
 inline constexpr auto read_whole = plain<void(uint32_t, const char*, int32_t, uint32_t*)>(0x40a670);
+inline constexpr auto read_flag = plain<void(uint32_t, const char*, uint32_t, uint32_t*)>(0x40a780);
 template <class T> inline constexpr auto make_text = method<void(T*, addr)>(0x430160);
 template <class T> inline constexpr auto set_text = method<void(T*, const T*)>(0x430230);
 template <class T> inline constexpr auto attribute_text = method<const T*(uint32_t, T*, addr)>(0x4081e0);

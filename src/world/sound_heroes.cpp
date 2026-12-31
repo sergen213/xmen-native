@@ -1,6 +1,7 @@
 #include "world/sound_heroes.h"
 #include "world/original.h"
 #include "world/original_sound.h"
+#include "world/sound_play.h"
 #include "zge/text.h"
 #include "zge/xml.h"
 #include <cstring>
@@ -79,6 +80,41 @@ SlideSounds* SlideSounds::construct(SlideSounds* s, const char* name, const char
     s->curve[1] = {30, 0.7f};
     s->curve[2] = {50, 1};
     return s;
+}
+void SlideSounds::destruct(SlideSounds* s) {
+    NamedSound::destruct(&s->cracks);
+    NamedSound::destruct(&s->breaks);
+    s->cries.table = old::kCriesTable;
+    NamedSound::destruct(reinterpret_cast<NamedSound*>(&s->cries.damaged));
+    SoundSet::destruct(s);
+}
+namespace {
+bool is_set(const NamedSound& s) { return reinterpret_cast<const SoundName&>(s).is_set(); }
+NamedSound* named(SoundName& s) { return reinterpret_cast<NamedSound*>(&s); }
+void take_curve(SlideSounds* s, const SlideSounds* from) {
+    s->fades_in = from->fades_in;
+    s->fades_out = from->fades_out;
+    std::memcpy(s->curve, from->curve, sizeof s->curve);
+}
+}
+void SlideSounds::take(SlideSounds* s, const SlideSounds* from) {
+    SoundSet::take(s, from);
+    s->fades_in = from->fades_in;
+    s->fades_out = from->fades_out;
+    if (from->cries.damaged.is_set()) NamedSound::assign(named(s->cries.damaged), reinterpret_cast<const NamedSound*>(&from->cries.damaged));
+    std::memcpy(s->cries.limits, from->cries.limits, sizeof s->cries.limits);
+    if (is_set(from->breaks)) NamedSound::assign(&s->breaks, &from->breaks);
+    if (is_set(from->cracks)) NamedSound::assign(&s->cracks, &from->cracks);
+    take_curve(s, from);
+}
+void SlideSounds::inherit(SlideSounds* s, const SlideSounds* from) {
+    SoundSet::inherit(s, from);
+    s->fades_in = from->fades_in;
+    s->fades_out = from->fades_out;
+    inherit_cries(&s->cries, &from->cries);
+    if (is_set(from->breaks) && !is_set(s->breaks)) NamedSound::assign(&s->breaks, &from->breaks);
+    if (is_set(from->cracks) && !is_set(s->cracks)) NamedSound::assign(&s->cracks, &from->cracks);
+    take_curve(s, from);
 }
 x87 SlideSounds::gain(const SlideSounds* s, float speed) {
     for (int i = 0; i < 3; ++i) {

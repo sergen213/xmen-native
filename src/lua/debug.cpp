@@ -287,4 +287,58 @@ void create_reserved_words(State* l) {
         s->reserved = ++number;
     }
 }
+
+// ---- the messages ---------------------------------------------------------------------------------------------------------------------
+namespace {
+addr type_name(Type t) { return guest::ref<addr>(original::kTypeNames + uint32_t(t) * 4); }
+
+void add_place(State* l, const char* message) {             // addinfo: in front of the message where the running script is
+    CallInfo& ci = *l->ci;
+    if (!is_script_function(&ci)) return;
+    const int32_t line = current_line(&ci);
+    const addr source = port::push_stack(kShortSource);
+    chunk_name(guest::ptr<char>(source), script_proto(&ci)->source->text(), kShortSource);
+    const uint32_t arguments[] = {source, uint32_t(line), guest::to_guest(message)};
+    push_formatted_list(l, "%s:%d: %s", arguments);
+    port::pop_stack(kShortSource);
+}
+}
+
+void run_error_list(State* l, const char* format, const uint32_t* arguments) {
+    add_place(l, push_formatted_list(l, format, arguments));
+    error_message(l);
+}
+
+void type_error(State* l, const Value* v, addr operation) {
+    const addr type = type_name(v->type);
+    CallInfo& ci = *l->ci;
+    const addr at = guest::to_guest(v);
+    for (addr p = ci.base.value; p < ci.top.value; p += sizeof(Value)) {
+        if (p != at) continue;                              // isinstack
+        addr name = 0;
+        if (const addr kind = object_name(int32_t(at - l->base.value) >> 3, &ci, &name)) {
+            const uint32_t arguments[] = {operation, kind, name, type};
+            run_error_list(l, "attempt to %s %s `%s' (a %s value)", arguments);
+        }
+        break;
+    }
+    const uint32_t arguments[] = {operation, type};
+    run_error_list(l, "attempt to %s a %s value", arguments);
+}
+
+void concat_error(State* l, const Value* first, const Value* second) {
+    type_error(l, first->type == kString ? second : first, original::kConcatenate);
+}
+
+void arithmetic_error(State* l, const Value* first, const Value* second) {
+    Value converted;
+    type_error(l, to_number(first, &converted) ? second : first, original::kPerformArithmeticOn);
+}
+
+void order_error(State* l, const Value* first, const Value* second) {
+    const uint32_t names[] = {type_name(first->type), type_name(second->type)};
+    // The third letters tell the names apart as far as they differ at all.
+    if (guest::ptr<const char>(names[0])[2] == guest::ptr<const char>(names[1])[2]) run_error_list(l, "attempt to compare two %s values", names);
+    run_error_list(l, "attempt to compare %s with %s", names);
+}
 }

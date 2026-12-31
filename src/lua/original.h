@@ -16,12 +16,7 @@ inline const addr kBlockTooBig = 0x7f5760, kIndexIsNil = 0x7f5608, kIndexIsNan =
 inline const addr kCallText = 0x7e3508, kIndexText = 0x7fc2d0, kStackOverflow = 0x7f52dc, kCStackOverflow = 0x7f52ec, kStringTooLong = 0x7f5418;
 inline const addr kLoopInGet = 0x7f53f0, kLoopInSet = 0x7f5404, kPowIsNoFunction = 0x7f5430, kForStart = 0x7f54a0, kForLimit = 0x7f5480, kForStep = 0x7f5464;
 
-// Functions that raise: called with guarded_call.
-inline const addr kRunErrorFunction = 0x728770;                              // luaG_runerror, texts without %
-inline const addr kTypeError = 0x728990, kConcatError = 0x728a20, kArithmeticError = 0x728a40, kOrderError = 0x728a80;
-inline const addr kCallHook = 0x723000;                                      // luaD_callhook; nothing sets a hook
-inline const addr kParser = 0x72cd00;                                        // luaY_parser(L, input, buffer): not rewritten
-inline constexpr port::OriginalAt<void(State*), port::At::None, port::At::Edi> trace_execution{0x7243b0}; // traceexec
+inline const addr kConcatenate = 0x7f56f8, kPerformArithmeticOn = 0x7f5704; // operations in the messages about types
 
 
 // Messages of the loader of bytecode, and the names of the sizes that it checks.
@@ -39,8 +34,8 @@ inline const addr kTypeNames = 0x7f5300;                                     // 
 
 // The libraries: tables of names and functions, and what stays code of the program.
 inline const addr kTableFunctions = 0x7f4e48, kMathFunctions = 0x7f4f20, kStringFunctions = 0x7f5050;
-inline const addr kPowFunction = 0x720f30;                                   // math_pow
-inline const addr kArgumentTypeError = 0x71ff00;                             // luaL_typerror(L, argument, type)
+inline const addr kPowFunction = 0x720f30;                                   // math_pow, which open_math puts into the globals
+inline const addr kGfindNext = 0x722390;                                     // the function that string.gfind returns
 
 // The C library of the program ends the process.
 inline constexpr auto exit_program = plain<void(int32_t)>(0x775ae6);                                   // exit

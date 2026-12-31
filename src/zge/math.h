@@ -17,6 +17,21 @@ inline x87 tangent(x87 v) { asm volatile("fptan; fstp %%st(0)" : "+t"(v) : : "fp
 inline x87 square_root(x87 v) { asm volatile("fsqrt" : "+t"(v) : : "fpsr"); return v; }
 inline x87 arc_tangent(x87 y, x87 x) { asm volatile("fpatan" : "+t"(x) : "u"(y) : "st(1)", "fpsr"); return x; } // of y / x, by quadrant
 inline x87 absolute(x87 v) { asm volatile("fabs" : "+t"(v)); return v; }
+// The C library's intrinsic logarithms and e^x.
+inline x87 natural_logarithm(x87 v) { // fyl2x with ln 2
+    asm("fyl2x" : "+t"(v) : "u"(0.693147180559945309417232121458176568L) : "st(1)");
+    return v;
+}
+inline x87 decimal_logarithm(x87 v) { // fyl2x with log10 2
+    asm("fyl2x" : "+t"(v) : "u"(0.301029995663981195213738894724493027L) : "st(1)");
+    return v;
+}
+inline x87 exponential(x87 v) {
+    const x87 power = v * 1.442695040888963407359924681001892137L, whole = __builtin_nearbyintl(power); // log2 e
+    x87 part = power - whole;
+    asm("f2xm1" : "+t"(part));
+    return __builtin_scalbnl(part + 1, int(whole));
+}
 // How the original makes a number of 32 bits without a sign: a large one is rounded once more on the way.
 inline x87 unsigned_number(uint32_t v) {
     static const float kTwoTo32 = 4294967296.0f;

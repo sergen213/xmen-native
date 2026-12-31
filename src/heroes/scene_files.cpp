@@ -9,32 +9,6 @@ namespace {
 using port::addr;
 using namespace original;
 
-// The attributes of one element. Calls and variables stand on the stack like those of the original: one kind forgets a value.
-class Attributes {
-    uint32_t node_;
-    struct Room { char text[24]; uint32_t value; };
-    port::Temporary<Room> room_;
-    const char* text(const char* s) const {
-        std::strncpy(room_->text, s, sizeof room_->text - 1);
-        return room_->text;
-    }
-public:
-    explicit Attributes(uint32_t node) : node_(node) {}
-    float number(const char* name, float otherwise = 0) const {
-        read_number(node_, text(name), otherwise, reinterpret_cast<float*>(&room_->value), 0);
-        float v;
-        std::memcpy(&v, &room_->value, sizeof v);
-        return v;
-    }
-    uint32_t name(const char* which) const {
-        read_name(node_, text(which), 0, &room_->value, 0);
-        return room_->value;
-    }
-    int32_t whole(const char* name, int32_t otherwise) const {
-        read_whole(node_, text(name), otherwise, &room_->value);
-        return int32_t(room_->value);
-    }
-};
 template <class E> E* take(addr pool) { return static_cast<E*>(take_from_scene_pool(pool)); }
 // A text of the engine; short ones stand inside.
 struct EngineText {

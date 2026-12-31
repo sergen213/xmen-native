@@ -10,6 +10,7 @@
 #include "menus/sidecar_map.h"
 #include "menus/sidecar_text.h"
 #include "zge/bind.h"
+#include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/renderer.h"
 #include "zge/text.h"
@@ -376,17 +377,8 @@ void use_pad_that_starts_of(Host*) { use_pad_that_starts(); }
 x87 split_number(float v, int32_t* power) { int p; const double part = std::frexp(double(v), &p); *power = p; return part; }
 x87 join_number(float v, int32_t power) { return std::ldexp(double(v), power); }
 x87 remainder(float v, float by) { return std::fmod(double(v), double(by)); }
-x87 power_of_e(float v) {
-    const x87 power = x87(v) * 1.442695040888963407359924681001892137L, whole = std::nearbyintl(power);
-    x87 part = power - whole;
-    asm("f2xm1" : "+t"(part));
-    return std::scalbnl(part + 1, int(whole));
-}
-x87 logarithm(float v) {
-    x87 result = v;
-    asm("fyl2x" : "+t"(result) : "u"(0.693147180559945309417232121458176568L) : "st(1)");
-    return result;
-}
+x87 power_of_e(float v) { return zge::exponential(v); }
+x87 logarithm(float v) { return zge::natural_logarithm(v); }
 
 int seek_storage(Storage* s, uint32_t, int32_t to, void* done) {
     zge::seek(s->file.get(), to);

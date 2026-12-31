@@ -223,4 +223,11 @@ void destroy_runtime() {
     give_back(service, kOldMemoryService);
     port::virtual_call<void>(allocator, MemoryManager::End);
 }
+
+UserInterface* Runtime::ui_at(uint32_t index) const {
+    Ptr<Set<addr>::Node> n = zge::ptr_to(leftmost(pictures.root.get()));
+    for (uint32_t i = 0; n; ++i, step(&n))
+        if (i == index) return guest::ptr<UserInterface>(n->key);
+    return nullptr;
+}
 } // namespace xmn::sidecar

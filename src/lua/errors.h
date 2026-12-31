@@ -43,6 +43,12 @@ template <const auto& Table> constexpr auto kGuarded = detail::guard<Table>(std:
 
 int32_t run_protected(State*, addr function, void* data);                        // luaD_rawrunprotected
 [[noreturn]] void throw_status(State*, int32_t status);                          // luaD_throw
-void run_error(State*, addr text);                                               // luaG_runerror of the program; does not return
-void error_message(State*);                                                      // luaG_errormsg: the handler of the protected call, then throw
+// ldebug.c's messages. `arguments` are words as in the va_list of a 32-bit caller: a text is given by its address.
+[[noreturn]] void run_error(State*, addr text);                                  // luaG_runerror of a text without %
+[[noreturn]] void run_error_list(State*, const char* format, const uint32_t* arguments);
+[[noreturn]] void type_error(State*, const Value*, addr operation);              // luaG_typeerror: "attempt to <operation> ..."
+[[noreturn]] void concat_error(State*, const Value*, const Value*);
+[[noreturn]] void arithmetic_error(State*, const Value*, const Value*);
+[[noreturn]] void order_error(State*, const Value*, const Value*);
+[[noreturn]] void error_message(State*);                                         // luaG_errormsg: the handler of the protected call, then throw
 }

@@ -16,6 +16,7 @@
 #include "heroes/original.h"
 #include "heroes/original_cameras.h"
 #include "heroes/original_scenes.h"
+#include "heroes/scene_extras.h"
 #include "heroes/scene_files.h"
 #include "heroes/targets.h"
 #include "zge/memory.h"
@@ -1240,7 +1241,6 @@ constexpr port::Binding kLife[] = {
     method<&delete_camera>(0x5cc350, "heroes::delete_camera"),
     method<&make_sound_set>(0x5cca20, "heroes::make_sound_set"),
     method<&destroy_shadow_sounds>(0x5d5d80, "heroes::destroy_shadow_sounds"),
-    method<&destroy_beam_sounds>(0x5d05d0, "heroes::destroy_beam_sounds"),
     method<&make_nightcrawler_sounds>(0x5d6d40, "heroes::make_nightcrawler_sounds"),
     method<&destroy_nightcrawler_sounds>(0x5d6df0, "heroes::destroy_nightcrawler_sounds"),
     method<&make_wolverine_sounds>(0x5da870, "heroes::make_wolverine_sounds"),
@@ -2061,6 +2061,33 @@ constexpr port::Binding kIceTrail[] = {
     method<zge::plain<&IceTrail::move>>(0x5ac990, "heroes::IceTrail::move"),
 };
 
+constexpr port::Binding kSceneExtras[] = {
+    function<&make_follow_spline>(0x5e8060, "heroes::make_follow_spline"),
+    function<&make_shader_copy>(0x5e8560, "heroes::make_shader_copy"),
+    function<&make_opacity>(0x5e8640, "heroes::make_opacity"),
+    function<&make_cut_link>(0x5e92f0, "heroes::make_cut_link"),
+    function<&make_cut_point>(0x5e95c0, "heroes::make_cut_point"),
+    function<&make_respawn>(0x5e9790, "heroes::make_respawn"),
+    function<&make_vibrate>(0x5fe7b0, "heroes::make_vibrate"),
+    method<&release_event<0x8d8320>>(0x5e8120, "heroes::release_event<0x8d8320>"),
+    method<&release_event<0x8d8368>>(0x5e8880, "heroes::release_event<0x8d8368>"),
+    method<&release_event<0x8d838c>>(0x5e88a0, "heroes::release_event<0x8d838c>"),
+    method<&release_event<0x8d8464>>(0x5e9390, "heroes::release_event<0x8d8464>"),
+    method<&release_event<0x8d8488>>(0x5e9650, "heroes::release_event<0x8d8488>"),
+    method<&release_event<0x8d84ac>>(0x5e9850, "heroes::release_event<0x8d84ac>"),
+    method<&release_event<0x8d887c>>(0x5fe870, "heroes::release_event<0x8d887c>"),
+    method<zge::plain<&FollowSplineEvent::fire>>(0x5e7fe0, "heroes::FollowSplineEvent::fire"),
+    method<&fade_opacity>(0x5e82a0, "heroes::fade_opacity"),
+    method<zge::plain<&ShaderCopyEvent::fire>>(0x5e8380, "heroes::ShaderCopyEvent::fire"),
+    method<zge::plain<&OpacityEvent::fire>>(0x5e84b0, "heroes::OpacityEvent::fire"),
+    method<zge::plain<&CutLinkEvent::fire>>(0x5e91e0, "heroes::CutLinkEvent::fire"),
+    method<zge::plain<&CutPointEvent::fire>>(0x5e9410, "heroes::CutPointEvent::fire"),
+    method<zge::plain<&RespawnEvent::fire>>(0x5e96e0, "heroes::RespawnEvent::fire"),
+    method<zge::plain<&VibrateEvent::fire>>(0x5fe760, "heroes::VibrateEvent::fire"),
+    method<&SplineFollower::destroy>(0x5e7f60, "heroes::SplineFollower::destroy"),
+    method<&SplineFollower::update>(0x5e8140, "heroes::SplineFollower::update"),
+    function<&add_picture_fade>(0x5a9c90, "heroes::add_picture_fade"),
+};
 constexpr port::Binding kSmallEffects[] = {
     function<&update_beams>(0x5a9790, "heroes::update_beams"),
     function<&forget_beams>(0x5a98c0, "heroes::forget_beams"),
@@ -2526,6 +2553,6 @@ void watch_attack_step(const guest::Call& c, bool after) {
 std::vector<std::span<const port::Binding>> bindings() {
     port::watch(0x410370, &watch_box);
     port::watch(0x58e690, &watch_attack_step);
-    return {kRest, kVortex, kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kCameras, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands, small_bindings()};
+    return {kRest, kVortex, kLevels, kOther, kHeroes, kThree, kNightcrawler, kHeroBody, kIceman, kWolverine, kWolverineCommands, kIceBeam, kProjectiles, kEffects, kTeleportSmoke, kLightning, kCharacterEffects, kLightningStrips, kIceTrail, kSmallEffects, kWallPictures, kSpriteStrips, kElectricity, kTracers, kEffectElements, kEffectBolts, kEffectDefinitions, kCameras, kLife, kTargets, kAttackTargets, kScenes, kCommands, kIcemanCommands, kNightcrawlerCommands, small_bindings(), kSceneExtras};
 }
 } // namespace xmn::heroes

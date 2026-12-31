@@ -10,12 +10,11 @@ namespace xmn::world::original {
 inline constexpr auto sound_is_active = plain<uint8_t()>(0x465850);
 
 // ---- buses
-struct Bus { float level; uint32_t unknown_04[4]; float fade_from, fade_to, fade_seconds, fade_time; };
+struct Bus { float level, heard; uint32_t unknown_08[3]; float fade_from, fade_to, fade_seconds, fade_time; }; // heard: with everything above it
 static_assert(offsetof(Bus, fade_from) == 0x14);
 inline constexpr auto master_bus = plain<addr()>(0x479c30);
 inline constexpr auto find_bus = plain<Bus*(uint32_t name, addr within)>(0x479be0);
 inline constexpr auto level_during_fade = plain<x87(const float* fade)>(0x479c40);
-inline constexpr auto strength_of_buses = plain<x87(Ptr<Bus>* buses, uint32_t count)>(0x5ffb70);
 
 // ---- banks and cues
 inline constexpr auto start_cue = plain<uint32_t(uint32_t bank, uint32_t, uint32_t, uint32_t name, uint32_t flags)>(0x467aa0);
@@ -152,7 +151,7 @@ inline constexpr auto set_distance_factor = plain<void(float)>(0x465400);
 inline constexpr auto set_side_pan = plain<void(float)>(0x465420);
 inline constexpr auto set_front_pan = plain<void(float)>(0x465430);
 inline constexpr auto fade_hero_to = plain<void(float goal, float seconds)>(0x5b4ef0);
-inline constexpr addr kAnimObjSoundTable = 0x7ce2ac, kAnimObjSetSoundTable = 0x7ce2a4, kCollidableSoundTable = 0x7ce2d8, kCollidableSetSoundTable = 0x7ce2d0, kCollidableCollisionsSoundTable = 0x7ce2c8, kDestructibleSoundTable = 0x7ce304, kDestructibleSetSoundTable = 0x7ce2fc, kDestructibleCollisionsSoundTable = 0x7ce2f4, kDestructibleCriesSoundTable = 0x7ce320, kTurretSoundTable = 0x7ce338, kTurretSetSoundTable = 0x7ce330, kTurretCollisionsSoundTable = 0x7ce328, kTurretCriesSoundTable = 0x7ce354, kClothSoundTable = 0x7ce3a8, kClothSetSoundTable = 0x7ce3a0, kClothCollisionsSoundTable = 0x7ce398, kClothCriesSoundTable = 0x7ce3c4, kTriggerSoundTable = 0x7ce3dc, kSpeakSoundTable = 0x7ce3f8;
+inline constexpr addr kAnimObjSoundTable = 0x7ce2ac, kAnimObjSetSoundTable = 0x7ce2a4, kCollidableSoundTable = 0x7ce2d8, kCollidableSetSoundTable = 0x7ce2d0, kCollidableCollisionsSoundTable = 0x7ce2c8, kDestructibleSoundTable = 0x7ce304, kDestructibleSetSoundTable = 0x7ce2fc, kDestructibleCollisionsSoundTable = 0x7ce2f4, kDestructibleCriesSoundTable = 0x7ce320, kTurretSoundTable = 0x7ce338, kTurretSetSoundTable = 0x7ce330, kTurretCollisionsSoundTable = 0x7ce328, kTurretCriesSoundTable = 0x7ce354, kClothSoundTable = 0x7ce3a8, kClothSetSoundTable = 0x7ce3a0, kClothCollisionsSoundTable = 0x7ce398, kClothCriesSoundTable = 0x7ce3c4, kFireRaptorSoundTable = 0x7ce37c, kFireRaptorSetSoundTable = 0x7ce36c, kFireRaptorCriesSoundTable = 0x7ce374, kTriggerSoundTable = 0x7ce3dc, kSpeakSoundTable = 0x7ce3f8;
 // ---- attributes
 inline constexpr auto format_name = plain<const char*(const char* format, const char* prefix, int32_t first, const char* rest)>(0x407610); // in one of four places
 inline constexpr auto format_one_name = plain<const char*(const char* format, addr name)>(0x407610);

@@ -40,15 +40,9 @@ void* private_of(lua::State* l, int32_t argument) {
     return object;
 }
 
-int32_t script_error(lua::State* l, const char* format, std::initializer_list<uint32_t> values) {
-    api::where(l, 1);
-    api::push_formatted_list(l, format, values.begin());
-    api::concat_top(l, 2);
-    api::error(l);
-    return 0;
-}
-int32_t argument_error(lua::State* l, int32_t argument, addr text) { return int32_t(lua::guarded_call(original::kArgumentError, {guest::to_guest(l), uint32_t(argument), text})); }
-int32_t type_error(lua::State* l, int32_t argument, addr type_name) { return int32_t(lua::guarded_call(original::kTypeError, {guest::to_guest(l), uint32_t(argument), type_name})); }
+int32_t script_error(lua::State* l, const char* format, std::initializer_list<uint32_t> values) { api::error_of(l, format, values.begin()); }
+int32_t argument_error(lua::State* l, int32_t argument, addr text) { api::argument_error(l, argument, text); }
+int32_t type_error(lua::State* l, int32_t argument, addr type_name) { api::type_name_error(l, argument, type_name); }
 
 // ---- the state ----------------------------------------------------------------------------------------------------------------------
 ScriptManager* ScriptManager::construct() {

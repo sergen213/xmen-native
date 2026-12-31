@@ -2,6 +2,9 @@
 #include "sidecar/package.h"
 #include "sidecar/runtime.h"
 #include "sidecar/services.h"
+#include "sidecar/element.h"
+#include "zge/text.h"
+#include "zge/memory.h"
 
 namespace xmn::sidecar {
 namespace {
@@ -183,5 +186,31 @@ int32_t UserInterface::collect_garbage() {
     }
     discarded.destroy();
     return 1;
+}
+
+Resource* UserInterface::picture_of() {
+    port::virtual_call<void>(picture.get(), Resource::AddUser);
+    return picture.get();
+}
+
+void UserInterface::reload() {
+    if (root) {
+        port::virtual_call<void>(root.get(), Element::Destroy);
+        root = {};
+    }
+    port::virtual_call<void>(this, CollectGarbage);
+    create_element(nullptr, 0, 0);
+}
+
+void UserInterface::print_packages() { port::virtual_call<void>(package_manager(), PackageManager::Print); }
+
+bool UserInterface::set_package(const char* name) {
+    struct Event { uint32_t code, bytes; Ptr<char> text; };
+    const port::Temporary<Event> event;
+    *event = {ElementEvent::SetPackage, sizeof(Event), zge::ptr_to(static_cast<char*>(zge::operator_new(zge::text_length(name) + 2)))};
+    zge::copy_text(event->text.get(), name);                // sic: never released
+    const bool ended = port::virtual_call<uint8_t>(root.get(), Element::Send, &*event) != 0;
+    port::virtual_call<void>(this, ForgetPackages);
+    return ended;
 }
 } // namespace xmn::sidecar

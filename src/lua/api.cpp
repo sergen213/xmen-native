@@ -231,6 +231,39 @@ struct ProtectedCall {                                     // CallS, on the prog
 };
 } // namespace
 
+void call(State* l, int32_t arguments, int32_t results) {
+    lua::call(l, l->top.get() - (arguments + 1), results);
+}
+
+int32_t less_than(State* l, int32_t a, int32_t b) {
+    const Value* x = acceptable(l, a);
+    const Value* y = acceptable(l, b);
+    return x && y ? lua::less_than(l, x, y) : 0;
+}
+
+int32_t next(State* l, int32_t index) {
+    const int32_t more = next_entry(l, at(l, index)->table(), l->top.get() - 1);
+    if (more) grow(l);
+    else l->top.value -= kValue;                           // no key is left behind
+    return more;
+}
+
+void replace(State* l, int32_t index) {
+    *at(l, index) = l->top.get()[-1];
+    l->top.value -= kValue;
+}
+
+int32_t reserve_stack(State* l, int32_t needed) {
+    constexpr int32_t kMostForC = 2048;                    // LUAI_MAXCSTACK
+    if (get_top(l) + needed > kMostForC) return 0;
+    if (needed > 0) {
+        lua::check_stack(l, needed);
+        const addr end = l->top.value + uint32_t(needed) * kValue;
+        if (l->ci->top.value < end) l->ci->top = {end};
+    }
+    return 1;
+}
+
 void call_protected(State* l, void* data) {
     const ProtectedCall& c = *static_cast<ProtectedCall*>(data);
     call(l, c.function.get(), c.results);

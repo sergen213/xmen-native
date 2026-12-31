@@ -382,6 +382,9 @@ uint32_t define_sine(addr, XmlDocument* xml) { return define_function<SineDefini
 uint32_t define_curve(addr, XmlDocument* xml) {
     return define_function<CurveDefinition>(xml, old::kCurveText, old::kCurveTable, [](Fields& f, CurveDefinition& d) { f.plain_number("Order", 1, d.order); });
 }
+uint32_t define_template(addr, XmlDocument* xml) {       // a function that only holds its number
+    return define_function<FunctionDefinition>(xml, old::kTemplateText, old::kTemplateTable, [](Fields&, FunctionDefinition&) {});
+}
 uint32_t define_switch(addr, XmlDocument* xml) {
     return define_function<SwitchDefinition>(xml, old::kSwitchText, old::kSwitchTable, [](Fields& f, SwitchDefinition& d) {
         f.plain_number("Value1", 0, d.values[0]);

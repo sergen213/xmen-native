@@ -29,6 +29,10 @@ inline int format_number(char* to, const char* form, double value) {
 }
 double to_number(const char* text, const char** end);   // strtod: decimal only, the exponent may begin with d
 
+// ---- rand and srand: one sequence for each thread, which starts as after srand(1); 0 to 32767
+int32_t random_number();
+void seed_random(uint32_t seed);
+
 // ---- characters in the "C" locale --------------------------------------------------------------------------------------------------------
 inline bool is_space(int c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
 inline bool is_digit(int c) { return c >= '0' && c <= '9'; }

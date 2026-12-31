@@ -59,6 +59,10 @@ bool game_sounds_fade();
 bool scene_speech_fades();
 void end_fade_of_menu_sounds();
 uint8_t play_accept();
+uint8_t play_back();
+void fade_game_sounds(float to, int stays, float seconds); // to 0: the files that play go on unless `stays` is 0
+x87 film_volume();                                         // 0 to 1
+x87 level_of_buses(Ptr<original::Bus>* buses, uint32_t count); // their average; 0 without any
 void set_level_of_buses(Ptr<original::Bus>* buses, int32_t count, float level, const void* audition, uint8_t* lets_hear);
 uint32_t find_buses(Ptr<original::Bus>* to, const uint32_t* names, uint32_t count);
 void fade_buses(uint32_t count, Ptr<original::Bus>* buses, float to, float seconds);

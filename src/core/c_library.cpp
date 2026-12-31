@@ -43,6 +43,16 @@ x87 arc_sine(x87 x) {
     return arc_tangent(x, square_root((x87(kOne) + x) * (x87(kOne) - x)));
 }
 
+// ---- rand -----------------------------------------------------------------------------------------------------------------------------------
+namespace {
+thread_local uint32_t t_random = 1;
+}
+int32_t random_number() {
+    t_random = t_random * 214013u + 2531011u;
+    return int32_t((t_random >> 16) & 0x7fff);
+}
+void seed_random(uint32_t seed) { t_random = seed; }
+
 // ---- printf ---------------------------------------------------------------------------------------------------------------------------------
 namespace {
 struct Out {

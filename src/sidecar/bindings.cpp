@@ -5,11 +5,13 @@
 #include "sidecar/script.h"
 #include "sidecar/services.h"
 #include "sidecar/ui.h"
+#include "zge/memory.h"
 
 namespace xmn::sidecar {
 // Not members, so that they can be bound by their address: the parts of properties.cpp that are used only there.
 Property* delete_folder(Property*, uint32_t flags);
 TextProperty* delete_text(TextProperty*, uint32_t flags);
+DecimalProperty* delete_decimal(DecimalProperty*, uint32_t flags);
 NumberProperty* delete_number(NumberProperty*, uint32_t flags);
 
 namespace {
@@ -71,8 +73,37 @@ void erase_child(Children* v, const Ptr<Ptr<Element>>* at) { v->erase(at); }
 void append_text(String* to, const String* other) { to->append(*other); }
 Guid* read_guid(Guid* g, const char* text) { g->read(text); return g; }
 int32_t listen(PropertyTree* t, PropertyListener* l, const char* path) { return t->listen(path, l); }
+int32_t unlisten(PropertyTree* t, PropertyListener* l, const char* path) { return t->unlisten(path, l); }
 int32_t forget_unused(PackageManager* m, uint32_t) { return m->forget_unused(); }
 PackageManager* manager_of(Package*) { return package_manager(); }
+
+// What `delete` calls through a class table: the destructor, and with flag 1 the memory.
+template <class T, void (*Destroy)(T*)> T* delete_object(T* self, uint32_t flags) {
+    Destroy(self);
+    if (flags & 1) zge::operator_delete(self);
+    return self;
+}
+void destroy_loader_map(Loaders* m) {
+    m->table = Runtime::kLoadersTable;
+    if (m->root) destroy_loaders(m, m->root.get());
+    m->root = {};
+}
+// The profiler's maps of named values, which stay empty: the name is the first part of a value.
+template <uint32_t Rest> struct Named { String name; uint8_t rest[Rest]; };
+using Counters = Map<uint32_t, Named<0x18>>;
+using ProfilerTimers = Map<uint32_t, Named<0x14>>;
+static_assert(offsetof(Counters::Node, less) == 0x28 && offsetof(ProfilerTimers::Node, less) == 0x24);
+template <class M> void destroy_named_below(M* m, typename M::Node* n) {
+    if (n->less) destroy_named_below(m, n->less.get());
+    if (n->more) destroy_named_below(m, n->more.get());
+    n->value.name.destroy();
+    release(n, kOldObject);
+}
+template <class M, addr Table> void destroy_named(M* m) {
+    m->table = Table;
+    if (m->root) destroy_named_below(m, m->root.get());
+    m->root = {};
+}
 
 constexpr port::Binding kContainers[] = {
     method<of<&String::assign>>(0x72fbf0, "sidecar::String.assign"),
@@ -138,6 +169,46 @@ constexpr port::Binding kContainers[] = {
     method<&erase_child>(0x738b50, "sidecar::Children.erase"),
 };
 
+// The destructors of the trees in the runtime, the services and the elements, as the class tables name them.
+constexpr port::Binding kDestructors[] = {
+    method<&destroy_below<Keys>>(0x72fb20, "sidecar::Runtime.destroy_picture_nodes"),
+    method<&destroy_tree<Factories, Runtime::kFactoriesTable>>(0x72fdc0, "sidecar::Factories.destroy"),
+    method<&destroy_tree<Keys, Runtime::kPicturesTable>>(0x72fec0, "sidecar::Runtime.destroy_pictures"),
+    method<&delete_object<Factories, &destroy_tree<Factories, Runtime::kFactoriesTable>>>(0x72ffa0, "sidecar::Factories.delete"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Runtime::kPicturesTable>>>(0x72ffc0, "sidecar::Runtime.delete_pictures"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Ticker::kListenersTable>>>(0x72ff80, "sidecar::Ticker.delete_listeners"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Runtime::kLoaderSetTable>>>(0x72ffe0, "sidecar::Loaders.delete_set"),
+    method<&destroy_loader_map>(0x730620, "sidecar::Loaders.destroy"),
+    method<&delete_object<Loaders, &destroy_loader_map>>(0x730710, "sidecar::Loaders.delete"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Log::kListenersTable>>>(0x730c00, "sidecar::Log.delete_listeners"),
+    method<&destroy_below<Packages>>(0x731750, "sidecar::Packages.destroy_nodes_of_the_manager"),
+    method<&delete_object<Allocators, &destroy_map>>(0x731890, "sidecar::Allocators.delete"),
+    method<&delete_object<Packages, &destroy_tree<Packages, PackageManager::kPackagesTable>>>(0x731b20, "sidecar::Packages.delete"),
+    method<&delete_object<Schemes, &destroy_tree<Schemes, PackageManager::kSchemesTable>>>(0x731d50, "sidecar::Schemes.delete"),
+    method<&erase_at<PlayerMap>>(0x732180, "sidecar::InputManager.erase_player"),
+    method<&destroy_tree<PlayerMap, InputManager::kPlayersTable>>(0x7322e0, "sidecar::InputManager.destroy_players"),
+    method<&delete_object<PlayerMap, &destroy_tree<PlayerMap, InputManager::kPlayersTable>>>(0x732340, "sidecar::InputManager.delete_players"),
+    method<&delete_object<Exports, &destroy_tree<Exports, Package::kNamesTable>>>(0x733760, "sidecar::Exports.delete"),
+    method<&destroy_named_below<Counters>>(0x734630, "sidecar::Profiler.destroy_counter_nodes"),
+    method<&destroy_named_below<ProfilerTimers>>(0x7346f0, "sidecar::Profiler.destroy_timer_nodes"),
+    method<&delete_object<Counters, &destroy_named<Counters, Profiler::kCountersTable>>>(0x734a60, "sidecar::Profiler.delete_counters"),
+    method<&delete_object<ProfilerTimers, &destroy_named<ProfilerTimers, Profiler::kTimersTable>>>(0x734aa0, "sidecar::Profiler.delete_timers"),
+    method<&delete_object<AxisMap, &destroy_tree<AxisMap, InputPlayer::kAxesTable>>>(0x7374d0, "sidecar::AxisMap.delete"),
+    method<&destroy_tree<DataMap, Element::kDataTable>>(0x738af0, "sidecar::DataMap.destroy"),
+    method<&destroy_tree<Keys, Element::kWatchedTable>>(0x738bc0, "sidecar::Element.destroy_watched"),
+    method<&delete_object<DataMap, &destroy_tree<DataMap, Element::kDataTable>>>(0x738c20, "sidecar::DataMap.delete"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Element::kWatchedTable>>>(0x738c40, "sidecar::Element.delete_watched"),
+    method<&destroy_below<Keys>>(0x738f10, "sidecar::Property.destroy_element_nodes"),
+    method<&destroy_tree<Keys, Property::kElementsTable>>(0x739360, "sidecar::Property.destroy_elements"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Property::kElementsTable>>>(0x7394c0, "sidecar::Property.delete_elements"),
+    method<&delete_object<Keys, &destroy_tree<Keys, Property::kListenersTable>>>(0x7394e0, "sidecar::Property.delete_listeners"),
+    method<&delete_object<Properties, &destroy_tree<Properties, Property::kChildrenTable>>>(0x73a980, "sidecar::Properties.delete"),
+    method<&delete_decimal>(0x73aed0, "sidecar::DecimalProperty.delete_decimal"),
+    method<of<&DecimalProperty::destruct>>(0x73aef0, "sidecar::DecimalProperty.destruct"),
+    method<&delete_object<TimerMap, &destroy_tree<TimerMap, TimerSet::kTimersTable>>>(0x73b2b0, "sidecar::TimerSet.delete_timers"),
+};
+
+bool is_visible(const Element* e) { return e->visible(); }
 constexpr port::Binding kElements[] = {
     method<of<&Element::construct>>(0x737cc0, "sidecar::Element.construct"),
     method<of<&Element::destruct>>(0x737db0, "sidecar::Element.destruct"),
@@ -159,6 +230,7 @@ constexpr port::Binding kElements[] = {
     method<of<&Element::parent_element>>(0x738d10, "sidecar::Element.parent_element"),
     method<of<&Element::id_number>>(0x738d20, "sidecar::Element.id_number"),
     method<of<&Element::data_of>>(0x738d30, "sidecar::Element.data_of"),
+    method<&is_visible>(0x738cf0, "sidecar::Element.is_visible"),
 };
 
 constexpr port::Binding kProperties[] = {
@@ -177,6 +249,9 @@ constexpr port::Binding kProperties[] = {
     method<&listen>(0x739dc0, "sidecar::PropertyTree.listen"),
     method<of<&PropertyTree::attach>>(0x739ec0, "sidecar::PropertyTree.attach"),
     method<of<&PropertyTree::detach>>(0x739f20, "sidecar::PropertyTree.detach"),
+    method<of<&PropertyTree::set_decimal>>(0x739c10, "sidecar::PropertyTree.set_decimal"),
+    method<of<&PropertyTree::decimal>>(0x739d90, "sidecar::PropertyTree.decimal"),
+    method<&unlisten>(0x739e40, "sidecar::PropertyTree.unlisten"),
     method<of<&PropertyTree::mount>>(0x739f90, "sidecar::PropertyTree.mount"),
     method<of<&PropertyTree::unmount>>(0x739fd0, "sidecar::PropertyTree.unmount"),
     method<of<&PropertyTree::remove>>(0x73a040, "sidecar::PropertyTree.remove"),
@@ -240,6 +315,12 @@ constexpr port::Binding kPackages[] = {
     method<of<&Resource::remove_user>>(0x7379d0, "sidecar::Resource.remove_user"),
     method<of<&Resource::part>>(0x737a60, "sidecar::Resource.part"),
 
+    method<of<&Package::id>>(0x7323e0, "sidecar::Package.id"),
+    method<of<&Package::release_borrowed>>(0x732420, "sidecar::Package.release_borrowed"),
+    method<of<&Package::print>>(0x732da0, "sidecar::Package.print"),
+    method<of<&PackageManager::release_borrowed>>(0x730e70, "sidecar::PackageManager.release_borrowed"),
+    method<of<&Resource::part_count>>(0x7379a0, "sidecar::Resource.part_count"),
+
     function<&register_singleton>(0x733850, "sidecar::register_singleton"),
     function<&destroy_singletons>(0x733890, "sidecar::destroy_singletons"),
 };
@@ -251,6 +332,15 @@ template <class T, Ptr<T>& (*Instance)()> T* instance() { return Instance().get(
 template <class T, Ptr<T>& (*Instance)()> void set_instance(T* to) { Instance() = zge::ptr_to(to); }
 MemoryManager* allocator_of_service(const MemoryService* s) { return s->allocator.get(); }
 void destruct_file_loader(FileLoader* f) { f->table = FileLoader::kDeadTable; }
+MemoryManager* allocator_of_table(const MemoryService* s, addr, addr) { return s->allocator.get(); }
+// The faces of an input player that a picture reads: `this` of the table is the address of its place in the object.
+InputPlayer* of_axes(addr face) { return guest::ptr<InputPlayer>(face - 4); }
+int32_t axis_now(addr face, uint32_t axis, float* to) { return *to = entry_of(&of_axes(face)->axes, axis)->now, 1; }
+int32_t axis_step(addr face, uint32_t axis, float* to) { return *to = entry_of(&of_axes(face)->axes, axis)->step, 1; }
+addr axes_face(InputManager* m, uint32_t number) {
+    InputPlayer* const p = m->player(number);
+    return p ? guest::to_guest(p) + 4 : 0;
+}
 TimerMap* timers_entry(ElementTimers* m, const addr* element) {
     if (auto* const n = m->find(*element)) return &n->value;
     const TimerMap none{TimerSet::kTimersTable, {}};
@@ -296,6 +386,8 @@ constexpr port::Binding kRuntime[] = {
     method<of<&MemoryService::construct>>(0x72edc0, "sidecar::MemoryService.construct"),
     method<of<&MemoryService::destruct>>(0x72ede0, "sidecar::MemoryService.destruct"),
     method<&allocator_of_service>(0x72ee10, "sidecar::MemoryService.allocator"),
+    method<&allocator_of_table>(0x72ee00, "sidecar::MemoryService.allocator_named"),
+    function<&set_instance<MemoryService, memory_service_instance>>(0x72ed90, "sidecar::set_memory_manager"),
 
     // the runtime and its ticker
     function<&create_runtime>(0x72f7b0, "sidecar::create_runtime"),
@@ -311,6 +403,7 @@ constexpr port::Binding kRuntime[] = {
     method<of<&Runtime::remove_resource>>(0x72f3b0, "sidecar::Runtime.remove_resource"),
     method<of<&Runtime::add_factory>>(0x72f440, "sidecar::Runtime.add_factory"),
     method<of<&Runtime::add_loader>>(0x72f990, "sidecar::Runtime.add_loader"),
+    method<of<&Runtime::ui_at>>(0x72f2b0, "sidecar::Runtime.ui_at"),
     method<of<&Ticker::set_name>>(0x7300d0, "sidecar::Ticker.set_name"),
     method<of<&Ticker::destruct>>(0x7301b0, "sidecar::Ticker.destruct"),
     method<of<&Ticker::add_listener>>(0x7302b0, "sidecar::Ticker.add_listener"),
@@ -372,6 +465,10 @@ constexpr port::Binding kRuntime[] = {
     method<of<&InputManager::add_player>>(0x732010, "sidecar::InputManager.add_player"),
     method<of<&InputManager::player>>(0x731f90, "sidecar::InputManager.player"),
     method<&destroy_below<PlayerMap>>(0x732290, "sidecar::InputManager.destroy_nodes"),
+    method<of<&InputManager::remove_player>>(0x731f00, "sidecar::InputManager.remove_player"),
+    method<&axes_face>(0x731fd0, "sidecar::InputManager.axes_of"),
+    method<&axis_now>(0x7377e0, "sidecar::InputPlayer.axis_now"),
+    method<&axis_step>(0x737800, "sidecar::InputPlayer.axis_step"),
     method<of<&InputPlayer::construct>>(0x737580, "sidecar::InputPlayer.construct"),
     method<of<&InputPlayer::destruct>>(0x737620, "sidecar::InputPlayer.destruct"),
     method<of<&InputPlayer::set>>(0x7377b0, "sidecar::InputPlayer.set"),
@@ -409,6 +506,10 @@ constexpr port::Binding kInterfaces[] = {
     method<of<&UserInterface::mount>>(0x735810, "sidecar::UserInterface.mount"),
     method<of<&UserInterface::unmount>>(0x735870, "sidecar::UserInterface.unmount"),
     method<of<&UserInterface::forget_packages>>(0x735350, "sidecar::UserInterface.forget_packages"),
+    method<of<&UserInterface::picture_of>>(0x735ab0, "sidecar::UserInterface.package_of"),
+    method<of<&UserInterface::reload>>(0x735440, "sidecar::UserInterface.reload"),
+    method<of<&UserInterface::print_packages>>(0x735380, "sidecar::UserInterface.print_packages"),
+    method<of<&UserInterface::set_package>>(0x734ba0, "sidecar::UserInterface.set_package"),
     method<of<&UserInterface::create_element>>(0x734c00, "sidecar::UserInterface.create_element"),
     method<of<&UserInterface::create_behavior>>(0x735240, "sidecar::UserInterface.create_behavior"),
     method<of<&UserInterface::post>>(0x735500, "sidecar::UserInterface.post"),
@@ -440,5 +541,5 @@ constexpr port::Binding kInterfaces[] = {
 
 } // namespace
 
-std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kElements, kProperties, kPackages, kRuntime, kInterfaces, script_bindings()}; }
+std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kDestructors, kElements, kProperties, kPackages, kRuntime, kInterfaces, script_bindings()}; }
 } // namespace xmn::sidecar

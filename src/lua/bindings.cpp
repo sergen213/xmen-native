@@ -145,10 +145,11 @@ constexpr Binding kCalls[] = {
 
 void script_error_call(guest::Call& c) {                  // luaL_error(L, format, ...)
     State* l = argument<State>(c, 0);
-    api::where(l, 1);
-    api::push_formatted_list(l, argument<const char>(c, 1), c.args + 2);
-    api::concat_top(l, 2);
-    api::error(l);
+    api::error_of(l, argument<const char>(c, 1), c.args + 2);
+}
+
+void run_error_call(guest::Call& c) {                     // luaG_runerror(L, format, ...)
+    run_error_list(argument<State>(c, 0), argument<const char>(c, 1), c.args + 2);
 }
 
 constexpr Binding kInterface[] = {
@@ -256,7 +257,58 @@ constexpr Binding kLoader[] = {
     function<&create_reserved_words>(0x728bd0, "lua::create_reserved_words"),
 };
 
+constexpr Binding kLibraries[] = {
+    function<&api::table_foreachi>(0x720490, "lua::api::table_foreachi"),
+    function<&api::table_foreach>(0x720520, "lua::api::table_foreach"),
+    function<&api::table_set_count>(0x7205f0, "lua::api::table_set_count"),
+    function<&api::table_remove>(0x7206c0, "lua::api::table_remove"),
+    function<&api::table_concat>(0x720760, "lua::api::table_concat"),
+    function<&api::table_sort>(0x720c50, "lua::api::table_sort"),
+    function<&api::math_abs>(0x720cd0, "lua::api::math_abs"),
+    function<&api::math_sin>(0x720d00, "lua::api::math_sin"),
+    function<&api::math_cos>(0x720d30, "lua::api::math_cos"),
+    function<&api::math_tan>(0x720d60, "lua::api::math_tan"),
+    function<&api::math_asin>(0x720d90, "lua::api::math_asin"),
+    function<&api::math_acos>(0x720dc0, "lua::api::math_acos"),
+    function<&api::math_atan>(0x720df0, "lua::api::math_atan"),
+    function<&api::math_atan2>(0x720e20, "lua::api::math_atan2"),
+    function<&api::math_ceil>(0x720e60, "lua::api::math_ceil"),
+    function<&api::math_mod>(0x720ec0, "lua::api::math_mod"),
+    function<&api::math_sqrt>(0x720f00, "lua::api::math_sqrt"),
+    function<&api::math_pow>(0x720f30, "lua::api::math_pow"),
+    function<&api::math_log>(0x720f70, "lua::api::math_log"),
+    function<&api::math_log10>(0x720fa0, "lua::api::math_log10"),
+    function<&api::math_exp>(0x720fd0, "lua::api::math_exp"),
+    function<&api::math_deg>(0x721000, "lua::api::math_deg"),
+    function<&api::math_rad>(0x721030, "lua::api::math_rad"),
+    function<&api::math_frexp>(0x721060, "lua::api::math_frexp"),
+    function<&api::math_ldexp>(0x7210b0, "lua::api::math_ldexp"),
+    function<&api::math_max>(0x721180, "lua::api::math_max"),
+    function<&api::math_random>(0x721200, "lua::api::math_random"),
+    function<&api::math_randomseed>(0x721360, "lua::api::math_randomseed"),
+    function<&api::string_sub>(0x721430, "lua::api::string_sub"),
+    function<&api::string_lower>(0x7214e0, "lua::api::string_lower"),
+    function<&api::string_upper>(0x721590, "lua::api::string_upper"),
+    function<&api::string_repeat>(0x721640, "lua::api::string_repeat"),
+    function<&api::string_char>(0x721740, "lua::api::string_char"),
+    function<&api::string_dump>(0x721820, "lua::api::string_dump"),
+    function<&api::string_find>(0x7221c0, "lua::api::string_find"),
+    function<&api::string_gfind_next>(0x722390, "lua::api::string_gfind_next"),
+    function<&api::string_gfind>(0x722470, "lua::api::string_gfind"),
+    function<&api::string_gsub>(0x7225e0, "lua::api::string_gsub"),
+};
+
+constexpr Binding kMessages[] = {
+    function<static_cast<void (*)(State*, int32_t, addr)>(&api::argument_error)>(0x71fe40, "lua::api::argument_error"),
+    function<&api::type_name_error>(0x71ff00, "lua::api::type_name_error"),
+    by_hand(0x728770, "lua::run_error", &run_error_call, 8),
+    function<&type_error>(0x728990, "lua::type_error"),
+    function<&concat_error>(0x728a20, "lua::concat_error"),
+    function<&arithmetic_error>(0x728a40, "lua::arithmetic_error"),
+    function<&order_error>(0x728a80, "lua::order_error"),
+};
+
 } // namespace
 
-std::vector<std::span<const Binding>> bindings() { return {kGuarded<kData>, kGuarded<kStates>, kGuarded<kCollector>, kGuarded<kCalls>, kGuarded<kInterface>, kGuarded<kLoader>}; }
+std::vector<std::span<const Binding>> bindings() { return {kGuarded<kData>, kGuarded<kStates>, kGuarded<kCollector>, kGuarded<kCalls>, kGuarded<kInterface>, kGuarded<kLoader>, kGuarded<kLibraries>, kGuarded<kMessages>}; }
 }

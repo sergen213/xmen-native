@@ -111,8 +111,8 @@ Property* delete_folder(Property* p, uint32_t flags) {
     return p;
 }
 TextProperty* delete_text(TextProperty* p, uint32_t flags) { return delete_property(p, flags); }
-NumberProperty* delete_number(NumberProperty* p, uint32_t flags) { return delete_property(p, flags); }
 DecimalProperty* delete_decimal(DecimalProperty* p, uint32_t flags) { return delete_property(p, flags); }
+NumberProperty* delete_number(NumberProperty* p, uint32_t flags) { return delete_property(p, flags); }
 
 void Property::remove_element(Element* e) {
     const addr key = guest::to_guest(e);
@@ -279,6 +279,18 @@ int32_t PropertyTree::set_number(const char* path, int32_t value) {
     return notify(path, p, 0);
 }
 
+int32_t PropertyTree::set_decimal(const char* path, float value) {
+    Property* const p = find(path);
+    if (!p || p->kind != Property::Decimal) return 0;
+    auto* const own = static_cast<DecimalProperty*>(p);
+    if (value == own->value) return 1;
+    own->value = value;
+    const auto changed = [&](PropertyListener* l) { port::virtual_call<void>(l, PropertyListener::DecimalChanged, path, value); };
+    for_listeners(listeners, changed);
+    for_listeners(p->listeners, changed);
+    return notify(path, p, 0);
+}
+
 int32_t PropertyTree::set_text(const char* path, const char16_t* text, uint32_t length) {
     Property* const p = find(path);
     if (!p || p->kind != Property::Text) return 0;
@@ -296,6 +308,13 @@ int32_t PropertyTree::number(const char* path, int32_t* value) {
     const Property* const p = find(path);
     if (!p || p->kind != Property::Number) return 0;
     *value = static_cast<const NumberProperty*>(p)->value;
+    return 1;
+}
+
+int32_t PropertyTree::decimal(const char* path, float* value) {
+    const Property* const p = find(path);
+    if (!p || p->kind != Property::Decimal) return 0;
+    *value = static_cast<const DecimalProperty*>(p)->value;
     return 1;
 }
 
@@ -321,6 +340,20 @@ int32_t PropertyTree::listen(const char* path, PropertyListener* l) {
     const addr key = guest::to_guest(l);
     if (set->find(key)) return 0;
     insert_key(set, &key);
+    return 1;
+}
+
+int32_t PropertyTree::unlisten(const char* path, PropertyListener* l) {
+    Set<addr>* set = &listeners;
+    if (path) {
+        Property* const p = find(path);
+        if (!p) return 0;
+        set = &p->listeners;
+    }
+    const addr key = guest::to_guest(l);
+    const Ptr<Set<addr>::Node> n = zge::ptr_to(set->find(key));
+    if (!n) return 0;
+    erase_node(&set->root, &n);
     return 1;
 }
 

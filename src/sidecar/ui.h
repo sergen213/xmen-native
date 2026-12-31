@@ -11,7 +11,7 @@ struct PostedEvent { Ptr<Element> element; Ptr<ElementEvent> event; }; // the ev
 struct UserInterface {
     // Table 0x7f6a60. An element's "resources" are its interface: Context, TextOf and ResourceOf are what behaviors use.
     enum Function : uint32_t { Root = 0, Context = 1, Values = 2, SetStrings = 3, TextOf = 4, ResourceOf = 5, PackageOf = 6, Timers = 7, Mount = 8, Unmount = 9, Reload = 10, Release = 11,
-        ForgetPackages = 12, EndPackages = 13, CollectGarbage = 15 };
+        ForgetPackages = 12, PrintPackages = 13, SetPackage = 14, CollectGarbage = 15 };
     static constexpr addr kTable = 0x7f6a60, kInterfaceTable = 0x7f6a1c, kTimerListenerTable = 0x7f6a58, kDeadListenerTable = 0x7f6858;
     addr table, timer_listener_table;
     Ptr<Resource> picture;                                  // of the package: what the screen is made of
@@ -42,6 +42,10 @@ struct UserInterface {
     int32_t mount(UserInterface* other);                    // 0 if it is already
     int32_t unmount(UserInterface* other);                  // 0 if it is not
     int32_t forget_packages();                              // those that nobody uses
+    Resource* picture_of();                                 // counts a user
+    void reload();                                          // destroys the elements and makes them again from the picture
+    void print_packages();
+    bool set_package(const char* name);                     // tells the root, then forgets the packages that nobody uses
     Element* create_element(Element* in, uint32_t id, uint32_t is_detached); // of the picture's descriptions; 0 if it cannot
     ElementBehavior* create_behavior(uint32_t kind, const uint8_t* entry, uint8_t* block);
     void post(Element*, const ElementEvent*);               // sent at the next tick

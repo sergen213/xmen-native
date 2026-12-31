@@ -13,6 +13,7 @@
 #include "world/sound_matrix.h"
 #include "world/sound_program.h"
 #include "world/sound_sets.h"
+#include "sounds/banks.h"
 #include "zge/runtime_types.h"
 
 namespace xmn::world {
@@ -29,19 +30,38 @@ template <class Set, addr Base, addr Type> void inherit_sounds(SoundReader<Set>*
     if constexpr (std::is_same_v<Set, MobileSoundSet>) xmn::world::inherit_mobile_sounds(&r->set, other);
     else Set::inherit(&r->set, other);
 }
+template <class Set, addr Base, addr Type> void take_sounds(SoundReader<Set>* r, void* from) {
+    if (Set* const other = static_cast<Set*>(zge::dynamic_cast_to(from, Base, Type))) Set::take(&r->set, other);
+}
 template <class Set> SoundReader<Set>* destroy_reader(SoundReader<Set>* r, uint32_t with_memory) {
     Set::destruct(&r->set);
     r->table = original::kNoMobileSoundsTable;
     if (with_memory & 1) zge::operator_delete(r);
     return r;
 }
-constexpr addr kSoundsType = 0x825b34, kMobileSoundsType = 0x825b98, kAISoundsType = 0x827634;
+constexpr addr kSoundsType = 0x825b34, kMobileSoundsType = 0x825b98, kAISoundsType = 0x827634, kSlideSoundsType = 0x830578;
 template <NamedSound::Kind K> uint8_t settle_as(NamedSound* s, uint32_t value, uint8_t stops_waiting) { return NamedSound::settle(s, value, K, stops_waiting); }
 template <class Event> Event* destruct_event(Event* e, uint32_t with_memory) {
     Event::destruct(e);
     return destroy_event(e, with_memory);
 }
 void fire_switch(SoundSwitchEvent* e, addr scene) { port::virtual_call<void>(e, 3, scene); }
+SlideSounds* destroy_slide_sounds(SlideSounds* s, uint32_t with_memory) {
+    SlideSounds::destruct(s);
+    if (with_memory & 1) zge::operator_delete(s);
+    return s;
+}
+SoundSwitchEvent* destroy_switch(SoundSwitchEvent* e, uint32_t with_memory) {
+    constexpr addr kPool = 0x8d85f4;                                       // of the plain switches
+    SoundSwitchEvent::destruct(e);
+    if (with_memory & 1) give(guest::ref<Pool>(kPool), e);
+    return e;
+}
+template <addr Name> addr class_name() { return Name; }
+// The tables of the parts of a sound event hold its destructor, moved back to the event's start.
+template <auto Destroy, class Event, uint32_t Part> Event* destroy_from_part(uint8_t* part, uint32_t with_memory) {
+    return Destroy(reinterpret_cast<Event*>(part - Part), with_memory);
+}
 Loader* destroy_sound_loader(Loader* l, uint32_t with_memory) {
     Loader::destruct(l);
     if (with_memory & 1) zge::operator_delete(l);
@@ -92,6 +112,13 @@ constexpr port::Binding kProgram[] = {
     method<&SoundFile::open_bank>(0x6007b0, "world::SoundFile::open_bank"),
     function<&load_sound_file>(0x600900, "world::load_sound_file"),
     function<&start_cues>(0x600a60, "world::start_cues"),
+    function<&show_loading_while_searched>(0x600450, "world::show_loading_while_searched"),
+    function<&forget_play_times_of_files>(0x600580, "world::forget_play_times_of_files"),
+    function<&xmn::sounds::forget_play_times>(0x47e0c0, "sounds::forget_play_times"),
+    function<&fade_game_sounds>(0x5ff7b0, "world::fade_game_sounds"),
+    function<&film_volume>(0x5ff6d0, "world::film_volume"),
+    function<&play_back>(0x5ffac0, "world::play_back"),
+    function<&level_of_buses>(0x5ffb70, "world::level_of_buses"),
     function<&resume_files>(0x600ae0, "world::resume_files"),
     function<&stop_files>(0x600b20, "world::stop_files"),
     function<&start_ears>(0x600bf0, "world::start_ears"),
@@ -284,6 +311,31 @@ constexpr port::Binding kSoundEvents[] = {
     method<&destroy_event<StopStreamsEvent>>(0x5ecb10, "world::StopStreamsEvent::destroy"),
     method<&destroy_event<StealthEvent>>(0x5ecc60, "world::StealthEvent::destroy"),
     method<&fire_switch>(0x5eaa30, "world::fire_switch"),
+    method<&destroy_switch>(0x5ec7c0, "world::destroy_switch"),
+    method<&destroy_from_part<&destruct_event<AnimObjSoundEvent>, AnimObjSoundEvent, 0x34>>(0x5eaa40, "world::destroy_from_part<AnimObjSoundEvent, 0x34>"),
+    method<&destroy_from_part<&destruct_event<CollidableSoundEvent>, CollidableSoundEvent, 0x34>>(0x5eab20, "world::destroy_from_part<CollidableSoundEvent, 0x34>"),
+    method<&destroy_from_part<&destruct_event<CollidableSoundEvent>, CollidableSoundEvent, 0x64>>(0x5eab30, "world::destroy_from_part<CollidableSoundEvent, 0x64>"),
+    method<&destroy_from_part<&destruct_event<DestructibleSoundEvent>, DestructibleSoundEvent, 0x34>>(0x5eabb0, "world::destroy_from_part<DestructibleSoundEvent, 0x34>"),
+    method<&destroy_from_part<&destruct_event<DestructibleSoundEvent>, DestructibleSoundEvent, 0x64>>(0x5eabc0, "world::destroy_from_part<DestructibleSoundEvent, 0x64>"),
+    method<&destroy_from_part<&destruct_event<DestructibleSoundEvent>, DestructibleSoundEvent, 0x7c>>(0x5eabd0, "world::destroy_from_part<DestructibleSoundEvent, 0x7c>"),
+    method<&destroy_from_part<&destruct_event<TurretSoundEvent>, TurretSoundEvent, 0x34>>(0x5eacd0, "world::destroy_from_part<TurretSoundEvent, 0x34>"),
+    method<&destroy_from_part<&destruct_event<TurretSoundEvent>, TurretSoundEvent, 0x64>>(0x5eace0, "world::destroy_from_part<TurretSoundEvent, 0x64>"),
+    method<&destroy_from_part<&destruct_event<TurretSoundEvent>, TurretSoundEvent, 0x7c>>(0x5eacf0, "world::destroy_from_part<TurretSoundEvent, 0x7c>"),
+    method<&destroy_from_part<&destruct_event<ClothSoundEvent>, ClothSoundEvent, 0x34>>(0x5eadc0, "world::destroy_from_part<ClothSoundEvent, 0x34>"),
+    method<&destroy_from_part<&destruct_event<ClothSoundEvent>, ClothSoundEvent, 0x64>>(0x5eadd0, "world::destroy_from_part<ClothSoundEvent, 0x64>"),
+    method<&destroy_from_part<&destruct_event<ClothSoundEvent>, ClothSoundEvent, 0x78>>(0x5eade0, "world::destroy_from_part<ClothSoundEvent, 0x78>"),
+    function<&class_name<0x7abae8>>(0x5eaa20, "world::class_name<0x7abae8>"),
+    function<&class_name<0x7abad4>>(0x5eab10, "world::class_name<0x7abad4>"),
+    function<&class_name<0x7ababc>>(0x5eaba0, "world::class_name<0x7ababc>"),
+    function<&class_name<0x7abaac>>(0x5eacc0, "world::class_name<0x7abaac>"),
+    function<&class_name<0x7aba80>>(0x5eadb0, "world::class_name<0x7aba80>"),
+    function<&class_name<0x7aba48>>(0x5eae70, "world::class_name<0x7aba48>"),
+    function<&class_name<0x7aba38>>(0x5eae80, "world::class_name<0x7aba38>"),
+    function<&FireRaptorSpawnEvent::read>(0x5ebe10, "world::FireRaptorSpawnEvent::read"),
+    method<&FireRaptorSpawnEvent::destroy>(0x5ec920, "world::FireRaptorSpawnEvent::destroy"),
+    method<&FireRaptorSpawnEvent::accept>(0x5ebda0, "world::FireRaptorSpawnEvent::accept"),
+    method<&destroy_from_part<&FireRaptorSpawnEvent::destroy, FireRaptorSpawnEvent, 0x14>>(0x5ead10, "world::destroy_from_part<FireRaptorSpawnEvent, 0x14>"),
+    method<&destroy_from_part<&FireRaptorSpawnEvent::destroy, FireRaptorSpawnEvent, 0x48>>(0x5ead20, "world::destroy_from_part<FireRaptorSpawnEvent, 0x48>"),
 };
 constexpr port::Binding kMatrices[] = {
     function<&delete_matrix_loader>(0x601320, "world::delete_matrix_loader"),
@@ -319,12 +371,23 @@ constexpr port::Binding kHeroSounds[] = {
     method<&IcemanPlayer::construct>(0x609370, "world::IcemanPlayer::construct"),
     method<&IcemanPlayer::update>(0x6095c0, "world::IcemanPlayer::update"),
     method<&read_slide_sounds>(0x60a100, "world::read_slide_sounds"),
+    method<&SlideSounds::destruct>(0x5d05d0, "world::SlideSounds::destruct"),
+    method<&destroy_slide_sounds>(0x607170, "world::destroy_slide_sounds"),
+    method<&destroy_from_part<&destroy_slide_sounds, SlideSounds, 0x34>>(0x607160, "world::destroy_from_part<SlideSounds, 0x34>"),
+    method<&destroy_reader<SlideSounds>>(0x607660, "world::destroy_reader<SlideSounds>"),
+    method<&destroy_from_part<&destroy_reader<SlideSounds>, SoundReader<SlideSounds>, 0x38>>(0x607400, "world::destroy_from_part<SoundReader<SlideSounds>, 0x38>"),
+    method<&destroy_from_part<&destroy_reader<SlideSounds>, SoundReader<SlideSounds>, 4>>(0x6073f0, "world::destroy_from_part<SoundReader<SlideSounds>, 4>"),
+    method<&take_sounds<SlideSounds, kSoundsType, kSlideSoundsType>>(0x607410, "world::take_sounds<SlideSounds>"),
+    method<&SlideSounds::take>(0x607440, "world::SlideSounds::take"),
+    method<&inherit_sounds<SlideSounds, kSoundsType, kSlideSoundsType>>(0x607550, "world::inherit_sounds<SlideSounds>"),
+    method<&SlideSounds::inherit>(0x607580, "world::SlideSounds::inherit"),
 };
 constexpr port::Binding kTasks[] = {
     method<&TaskVoices::is_empty>(0x6031c0, "world::TaskVoices::is_empty"),
     function<&forget_task_names>(0x6031f0, "world::forget_task_names"),
     function<&find_task_name>(0x603210, "world::find_task_name"),
     method<&TaskVoice::read>(0x603260, "world::TaskVoice::read"),
+    method<&TaskVoice::take>(0x6032f0, "world::TaskVoice::take"),
     method<&TaskVoice::inherit>(0x603350, "world::TaskVoice::inherit"),
     method<&TaskSpeaker::play>(0x6033d0, "world::TaskSpeaker::play"),
     method<&TaskSpeaker::switch_to>(0x603420, "world::TaskSpeaker::switch_to"),
@@ -342,6 +405,7 @@ constexpr port::Binding kTasks[] = {
     method<&TaskVoices::destroy>(0x603a90, "world::TaskVoices::destroy"),
     function<&create_task_names>(0x603ab0, "world::create_task_names"),
     method<&TaskVoices::read>(0x603b30, "world::TaskVoices::read"),
+    method<&TaskVoices::take>(0x604b30, "world::TaskVoices::take"),
     method<&TaskVoices::inherit>(0x605bc0, "world::TaskVoices::inherit"),
 };
 constexpr port::Binding kSets[] = {

@@ -242,7 +242,7 @@ def rewritten():
     for path in (ROOT / "src").rglob("*bindings*.cpp"):
         if "// Not installed" in (text := path.read_text()): # written, but the original runs
             continue
-        for at, name in re.findall(r"\(0x([0-9a-f]+),\s*\"([^\"]+)\"\)", text):
+        for at, name in re.findall(r"\(0x([0-9a-f]+),\s*\"([^\"]+)\"[,)]", text):
             found[int(at, 16)] = name
     return found
 

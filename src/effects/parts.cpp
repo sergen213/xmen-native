@@ -20,6 +20,7 @@ template <class T> T* give_back(T* part, uint32_t how, zge::ClassPool& pool) {
 constexpr uint32_t kGetMatrix = 12, kPlaceNow = 16, kLetGo = 18, kPlaceGiver = 20; // slots of an element
 }
 TransformPart* TransformPart::release(TransformPart* p, uint32_t how) { return give_back(p, how, *old::transform_parts); }
+uint32_t GroupPart::argument(const GroupPart* p) { return p->unknown_34; }
 GroupPart* GroupPart::release(GroupPart* p, uint32_t how) { return give_back(p, how, *old::group_parts); }
 TargetPart* TargetPart::release(TargetPart* p, uint32_t how) {
     xmn::effects::destruct_part(p);

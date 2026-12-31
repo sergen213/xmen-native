@@ -150,6 +150,18 @@ void end_fade_of_menu_sounds() {
     b->fade_seconds = b->fade_time = 0;
     xmn::sounds::update_buses(0.00999999978f);
 }
+x87 film_volume() { return x87(chosen_volume(EffectBuses)) * old::movie_level(); }
+void fade_game_sounds(float to, int stays, float seconds) { fade_group(GameBuses, to, stays, seconds); }
+x87 level_of_buses(Ptr<Bus>* buses, uint32_t count) {
+    if (!count) return 0;
+    x87 sum = 0;
+    for (uint32_t i = 0; i < count; ++i) sum += buses[i]->heard;
+    return sum / int32_t(count);
+}
+uint8_t play_back() {
+    end_fade_of_menu_sounds();
+    return play_once(guest::ptr<NamedSound>(old::kBackSound), nullptr, nullptr, 0, 1);
+}
 uint8_t play_accept() {
     end_fade_of_menu_sounds();
     return uint8_t(old::play_sound(guest::ptr(old::kAcceptSound), nullptr, 0, 0, 1));
@@ -323,7 +335,7 @@ void update_sounds(float dt) {
         update_speeches(dt);
         update_music(dt);
         update_ending_sounds(dt);
-        if (old::sounds_were_faded_in() && game_sounds_fade() && old::strength_of_buses(buses_of(GameBuses), set_of(GameBuses).count) > 0) {
+        if (old::sounds_were_faded_in() && game_sounds_fade() && level_of_buses(buses_of(GameBuses), set_of(GameBuses).count) > 0) {
             resume_files(0);
             old::sounds_were_faded_in() = 0;
         }

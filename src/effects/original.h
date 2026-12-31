@@ -66,7 +66,7 @@ inline constexpr addr kTransformTable = 0x7ce8b8, kActionTable = 0x7ce6c8, kDire
 inline constexpr addr kEmitterTable = 0x7c62a0, kGroupTable = 0x7ce67c, kBeamTable = 0x7ce7b8, kTargetTable = 0x7ce734, kSoundTable = 0x7ceb98, kScorchMarkTable = 0x7ce9e8,
     kTrailTable = 0x7ce884;
 inline constexpr addr kSoundSetTable = 0x7ceb90, kSoundSetBaseTable = 0x7ac244;
-inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74;
+inline constexpr addr kAdsrTable = 0x7cea8c, kPerlinTable = 0x7cea30, kSineTable = 0x7cea48, kCurveTable = 0x7cea5c, kSwitchTable = 0x7cea74, kTemplateTable = 0x7cea20, kTemplateInstanceTable = 0x7c6f88, kTemplateText = 0x7ce724;
 struct PartTables { addr part, place; };                   // a part is also something that gives a place
 inline constexpr PartTables kTransformPart{0x7ceadc, 0x7ceaa4}, kGroupPart{0x7ceb40, 0x7ceb08}, kTargetPart{0x7ce798, 0x7ce760}, kPart{0x7facb0, 0x7fac78};
 inline constexpr PartTables kBaseTables{0x7fb17c, 0x7fb144}, kEffectTables{0x7fac0c, 0x7fabd4}; // of the link to what it hangs on, and as a giver of places

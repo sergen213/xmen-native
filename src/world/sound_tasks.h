@@ -6,7 +6,7 @@
 
 namespace xmn::world {
 struct TaskVoice {                                         // Sound::SetAITask
-    enum Slot : uint32_t { Destroy, Read, Unknown2, Inherit };
+    enum Slot : uint32_t { Destroy, Read, Take, Inherit };
     addr table;
     uint32_t starts, ends, goes_on;                        // names of sounds
     zge::Link link;                                        // in the ring of its task
@@ -17,6 +17,7 @@ struct TaskVoice {                                         // Sound::SetAITask
     static TaskVoice* destroy(TaskVoice*, uint32_t with_memory);
     static void destruct(TaskVoice*);
     static uint8_t read(TaskVoice*, zge::XmlDocument*, const char* prefix);
+    static void take(TaskVoice*, void* other);             // all that the other one has
     static void inherit(TaskVoice*, void* other);
 };
 static_assert(sizeof(TaskVoice) == 0x28 && offsetof(TaskVoice, link) == 0x10 && offsetof(TaskVoice, key) == 0x20);
@@ -31,6 +32,7 @@ struct TaskVoices {                                        // Sound::SetAITaskLi
     static uint8_t is_empty(const TaskVoices*);
     static TaskVoice* find(const TaskVoices*, uint32_t task, uint32_t key);
     static uint8_t read(TaskVoices*, zge::XmlDocument*, const char* prefix);
+    static void take(TaskVoices*, void* other);            // a copy of each voice of the other one, after those it has
     static void inherit(TaskVoices*, void* other);
 };
 struct TaskScope : zge::XmlScope {                         // reads the elements with one name

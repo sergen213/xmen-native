@@ -86,7 +86,7 @@ struct PackageBlock {                                       // memory of a loade
 };
 
 struct Package {                                            // "CStoragePackage"
-    enum Function : uint32_t { Id = 0, Manager = 1, ResourceOf = 2, FindName = 3, Link = 4, ForgetNames = 5, LoadImports = 6, Unused = 7, AddUser = 8, RemoveUser = 9, Print = 10, Open = 11 };
+    enum Function : uint32_t { Id = 0, Manager = 1, ResourceOf = 2, FindName = 3, Link = 4, ForgetNames = 5, LoadImports = 6, ReleaseBorrowed = 7, AddUser = 8, RemoveUser = 9, Print = 10, Open = 11 };
     static constexpr addr kTable = 0x7f65d4, kInterfaceTable = 0x7f65a4, kNamesTable = 0x7f65d0;
     addr table;
     ValueList<PackageBlock> blocks;
@@ -111,6 +111,8 @@ struct Package {                                            // "CStoragePackage"
     Resource* resource(uint32_t at);                        // counts a user
     int32_t find_name(const char* name, uint32_t* number);
     int32_t forget_names();
+    int32_t release_borrowed();                             // gives back the resources that belong to other packages; 0 if nothing is loaded
+    void print();                                           // the name, the exported resources that are in use, to the log
     uint32_t* id() { return guid; }
     void add_user() { ++users; }
     int32_t remove_user();
@@ -119,7 +121,7 @@ static_assert(sizeof(Package) == 0x34 && offsetof(Package, storage) == 0x1c && o
 Package* make_package();                                    // one that nothing is opened in yet, or 0
 
 struct PackageManager {
-    enum Function : uint32_t { Load = 0, Find = 1, ForgetUnused = 2, Print = 3, FindResource = 4, Finish = 5, Unused = 6, AddScheme = 7, SetHost = 8, SetAllocator = 9 };
+    enum Function : uint32_t { Load = 0, Find = 1, ForgetUnused = 2, Print = 3, FindResource = 4, Finish = 5, ReleaseBorrowed = 6, AddScheme = 7, SetHost = 8, SetAllocator = 9 };
     static constexpr addr kTable = 0x7f6288, kInterfaceTable = 0x7f6830, kPackagesTable = 0x7f627c, kSchemesTable = 0x7f6280, kAllocatorsTable = 0x7f6284;
     addr table;
     Map<String, Ptr<Package>> packages;                     // by path
@@ -132,6 +134,7 @@ struct PackageManager {
     Package* find(const char* path);                        // counts a user
     int32_t forget_unused();
     void print();
+    int32_t release_borrowed();                             // of every package; 0 if one has nothing loaded
     void* find_resource(const char* name);                  // in any package; counts a user
     int32_t finish();                                       // links all and loads their imports
     int32_t add_scheme(const char* name, PackageFactory*);

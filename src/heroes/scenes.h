@@ -1,6 +1,7 @@
 #pragma once
 // Running scenes ("directors") of the game: which objects their tracks move, scenes within scenes, and events on their time line.
 #include "heroes/hero_parts.h"
+#include "zge/containers.h"
 
 namespace xmn::zge { struct Effect; }
 namespace xmn::heroes {
@@ -22,7 +23,7 @@ struct SceneInstance {
     uint8_t unknown_1c[8];
     Ptr<uint32_t> objects;                         // 24: models
     Ptr<Ptr<const SceneTrack>> tracks;             // 28: one for each object, or none
-    uint8_t unknown_2c[0xc];
+    zge::List procedures;                          // 2c: that run with the scene
     uint32_t object_count;                         // 38
     uint32_t is_kept, stays_open;
     uint8_t unknown_44[0x4c];

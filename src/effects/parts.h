@@ -50,6 +50,7 @@ struct TransformPlace : PlaceGiver {
 struct GroupPart : Part {
     uint32_t unknown_34;                                   // the second argument of make_part, always 0
     static GroupPart* release(GroupPart*, uint32_t how);
+    static uint32_t argument(const GroupPart*);           // unknown_34
 };
 struct TargetPart : Part {
     uint32_t unknown_34[2];

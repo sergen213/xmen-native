@@ -1,6 +1,7 @@
 #include "menus/displays.h"
 #include "menus/original_input.h"
 #include "world/objectives.h"
+#include "world/sound_program.h"
 #include "zge/memory.h"
 #include "zge/text.h"
 #include <cstdio>
@@ -569,12 +570,12 @@ bool any_input(uint32_t keys) {
 }
 bool player_accepts() {
     if (!any_input(application()->accept_keys)) return false;
-    original::play_accept();
+    world::play_accept();
     return true;
 }
 bool player_goes_back() {
     if (!any_input(application()->cancel_keys)) return false;
-    original::play_back();
+    world::play_back();
     return true;
 }
 void DisplayManager::update(float seconds) {

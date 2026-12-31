@@ -127,6 +127,14 @@ uint8_t TaskVoice::read(TaskVoice* v, zge::XmlDocument* xml, const char* prefix)
     v->goes_on = read_sound_name(xml, "AmbienceSound", 0, nullptr, prefix);
     return 1;
 }
+void TaskVoice::take(TaskVoice* v, void* other) {
+    const auto* const from = static_cast<const TaskVoice*>(zge::dynamic_cast_to(other, old::kSoundSetBaseType, old::kTaskVoiceType));
+    v->key = from->key;
+    v->is_speech = uint8_t((v->is_speech & 0xfe) | (from->is_speech & 1));
+    if (from->starts) v->starts = from->starts;
+    if (from->ends) v->ends = from->ends;
+    if (from->goes_on) v->goes_on = from->goes_on;
+}
 void TaskVoice::inherit(TaskVoice* v, void* other) {
     const auto* const from = static_cast<const TaskVoice*>(zge::dynamic_cast_to(other, old::kSoundSetBaseType, old::kTaskVoiceType));
     if (!v->key) v->key = from->key;
@@ -185,6 +193,22 @@ uint8_t TaskVoices::read(TaskVoices* t, zge::XmlDocument* xml, const char* prefi
     t->sights = read_sound_name(xml, "TargetSightedSound", 0, nullptr, prefix);
     t->loses = read_sound_name(xml, "TargetLostSound", 0, nullptr, prefix);
     return port::virtual_call<uint8_t>(guest::ptr(old::xml_loader()), 3, xml, old::kAllElements, 0, 1, 1);
+}
+void TaskVoices::take(TaskVoices* t, void* other) {
+    const TaskReaders readers(t);
+    const auto* const from = static_cast<const TaskVoices*>(zge::dynamic_cast_to(other, old::kSoundSetBaseType, old::kTaskVoicesType));
+    for (uint32_t i = 0; i < old::task_count() + 1; ++i) {
+        zge::Link& ring = from->rings.get()[i];
+        for (zge::Link* l = ring.next.get(); l != &ring; l = l->next.get()) {
+            TaskVoice* const theirs = voice_of(l);
+            zge::XmlScope* const scope = guest::ptr<zge::XmlScopes>(old::xml_loader())->find(theirs->element);
+            TaskVoice* const mine = port::virtual_call<TaskVoice*>(scope, 2, text::kNoText.at);
+            port::virtual_call<void>(mine, TaskVoice::Take, theirs);
+            append(t->rings.get()[i], mine->link);
+        }
+    }
+    if (from->sights) t->sights = from->sights;
+    if (from->loses) t->loses = from->loses;
 }
 void TaskVoices::inherit(TaskVoices* t, void* other) {
     const TaskReaders readers(t);
