@@ -66,7 +66,7 @@ uint32_t WolverineCommands::strike(float seconds) {
         continues = 0;
         hero->strikes_now = 1;
         at(hero.get(), 0xf64) = 0;
-        const uint32_t victim = guest::to_guest(align(kAlignDistance, 1, 1, !kAlignsByDistance));
+        const uint32_t victim = serial_of(align(kAlignDistance, 1, 1, !kAlignsByDistance));
         if (last_victim != victim && victim && blow >= 0xc && blow <= 0x11) blow = FirstFuryBlow;
         last_victim = victim;
         if (kSnappyTurn) {

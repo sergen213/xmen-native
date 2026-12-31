@@ -43,12 +43,14 @@ void Wolverine::set_fury(uint32_t on) {
     controls()->change_controls(uint8_t(on), in_fury);
     in_fury = uint8_t(on);
 }
-void Wolverine::hit(uint32_t victim, uint32_t) {
+// The original compared only addresses, here and in strike(): an enemy in the memory of a dead one counted as the same (docs/parity.md).
+void Wolverine::hit(uint32_t entity, uint32_t) {
     if (!in_fury) {
         fury = float(x87(float(FuryTuning::per_hit)) + fury);
         if (fury > kFull) fury = kFull;
         hits_on_same = 0;
     } else {
+        const uint32_t victim = serial_of(guest::ptr<Entity>(entity));
         if (last_victim != victim) hits_on_same = 0;
         else if (++hits_on_same < FuryTuning::hits_without_gain) add_fury(FuryTuning::per_hit_in_fury);
         last_victim = victim;

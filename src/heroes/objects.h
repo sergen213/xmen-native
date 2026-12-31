@@ -81,6 +81,8 @@ struct Entity {
     void receive(uint32_t message, uint32_t argument = 0) { port::virtual_call<void>(this, 8, message, argument); }
 };
 static_assert(offsetof(Entity, name) == 0xc);
+// Number of its creation (+0x10); unlike the address, no later entity has it again.
+inline uint32_t serial_of(const Entity* e) { return e ? guest::ref<uint32_t>(guest::to_guest(e) + 0x10) : 0; }
 
 template <class T> Ptr<T> keep(T* object) { return {guest::to_guest(object)}; }
 

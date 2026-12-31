@@ -86,6 +86,8 @@ The values are what the original usually finds, sampled in 24 missions and 24 re
 | `heroes::IceBeam::last_ice` | 0 | 0 or junk; both mean "far away" |
 | Iceman's frozen pose, rotation keys | 0 | 0 in 18 of 21 |
 | hero's `flags_504` | 0 | bit 0x10 clear in 71 % |
+| Iceman's ice trail, the piece before the first one (`heroes::IceTrail::is_held`) | the last piece of the ring | whatever block lies in front of the ring: "held" in missions 12, 13 and 23, "loose" in 02, 11, 21 and 22 |
+| Wolverine's last victim (`heroes::Wolverine::hit`, `WolverineCommands::strike`) | its serial number | its address; a new enemy in the memory of a dead one counted as the same: no fury for the hit, another blow |
 | direction of Storm's lightning (on the stack, `heroes::StormLightning::hurt`) | 0, so the lightning takes its spare direction | nearly 0 in 16 of 23, straight down in 5, another in 2 |
 
 With `XMN_ENGINE_HEAP_FILL` 00, ff, 41 and unset, each of the 24 missions and 24 restart courses has one course, the same in the

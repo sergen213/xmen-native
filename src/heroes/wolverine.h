@@ -23,7 +23,7 @@ struct Wolverine : Hero {
     uint8_t unknown_d94[0xda4 - 0xd94];
     uint8_t sounds[0xef4 - 0xda4];                 // da4
     Ptr<Wound> wounds[kWounds];                    // ef4
-    uint32_t hits_on_same, last_victim;            // f20
+    uint32_t hits_on_same, last_victim;            // f20; its serial number
     uint32_t next_front_wound, next_back_wound;
     float fury;                                    // f30: percent
     uint8_t in_fury;

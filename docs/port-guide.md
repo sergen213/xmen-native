@@ -147,6 +147,18 @@ That is the C library's heap. `XMN_ENGINE_HEAP_FILL=xx` does the same for the en
 memory again: the pools, the pools of classes, the menus' memory. It works in the original's code too (`XMN_PORT=original`); the original reads
 some of this memory before it sets it, so the course of a mission may then change.
 
+**Where a block lies must not matter either.** `XMN_ENGINE_HEAP_SCATTER=SEED` (with `XMN_PORT=native`) makes blocks of the engine's heap a little larger, so
+that everything lies elsewhere and other blocks are used again. A mission must keep its course with any seed; otherwise every library that is replaced changes
+courses, because it no longer takes its memory. Three causes were found on 30 December 2026: our autopilot knew enemies by their address and took a new one in
+the memory of a dead one for the old one; the original does the same with Wolverine's last victim; and it reads in front of the ring of ice pieces (both in
+docs/parity.md). **Never use an address as a name**, `Thing::serial` is one. Still open: in 02, 07, 12 and 23 the menu after the mission goes on one step
+earlier or later.
+
+**Two runs part, and every function is right?** `XMN_ORDER` (`src/port/order.h`) logs in which order a run enters functions of the original.
+`tools/compare_order.py A B` shows the first step, and with `XMN_ORDER_FULL` the first entry, where two runs differ, with addresses replaced by the order
+in which they appear. The cause lies right before that entry. 1,576 functions of Havok over 3,000 steps take 40 seconds. `--debug` in `XMN_OPTIONS` does
+the same for the decisions of the autopilot: compare those first.
+
 `XMN_STACK_FILL=xx` does it for the free stack of the program, below every call from our side into original code. With
 `XMN_STACK_FILL_AT=address:length,...` it happens at the entry of these functions instead (length: whole instructions of at least 5 bytes
 without relative addresses; not for a rewritten function; `@FILE` for every function with locals, from `tools/port_frames.py`): two runs of the original with different values differ exactly if something

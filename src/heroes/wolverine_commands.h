@@ -98,7 +98,7 @@ struct WolverineCommands : Commands {
     Ptr<Fighter> attacker;
     uint8_t unknown_904[4];
     Ptr<uint8_t> attack;                           // 908: definition of his own attack that is running
-    uint32_t last_victim;
+    uint32_t last_victim;                          // its serial number
     uint8_t unknown_910[0x10];
     float triggers[kTriggers], last_triggers[kTriggers]; // 920
     uint8_t unknown_9d0[0xc];

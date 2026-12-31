@@ -48,6 +48,24 @@ void plan_leftovers(Plan& plan) {
     // The Iceman's frozen pose: all rotation keys 0 (esi: the Iceman, edi: how many, 8 bytes each).
     // pushad; mov ebx,[esi+0x13fc]; mov ecx,edi; do { mov [ebx],0; mov [ebx+4],0; add ebx,8 } while (--ecx); popad
     add_before(plan, 0x5d46ab, "8d8e08140000", "608b9efc13000089f9c70300000000c743040000000083c3084975ed61");
+    // heroes::IceTrail::is_held, backwards (edx: the piece, 94 in all): before the first one comes the last one.
+    // je forwards; dec edx; jns on; mov edx,93; jmp on
+    const guest::addr ring = place_code("0f8400000000" "4a" "7905" "ba5d000000" "e900000000");
+    guest::ref<uint32_t>(ring + 2) = 0x5a9e30 - (ring + 6);
+    guest::ref<uint32_t>(ring + 15) = 0x5a9e38 - (ring + 19);
+    plan.jump(0x5a9e2b, "74034aeb08", ring);
+    // heroes::Wolverine::hit: the last victim is known by its serial number, not by its address.
+    // mov edx,[esp+4]; if (edx) edx = [edx+0x10]
+    const guest::addr hit = place_code("8b542404" "85d2" "7403" "8b5210" "3991240f0000" "e900000000");
+    guest::ref<uint32_t>(hit + 18) = 0x5daeb4 - (hit + 22);
+    plan.jump(0x5daeaa, "8b5424043991240f0000", hit);
+    // heroes::WolverineCommands::strike, the same: ecx = eax ? [eax+0x10] : 0, in front of the comparison and of the store.
+    const std::string serial = "89c1" "85c9" "7403" "8b4910";
+    const guest::addr compared = place_code(serial + "398e0c090000" "e900000000"), stored = place_code(serial + "898e0c090000" "e900000000");
+    guest::ref<uint32_t>(compared + 16) = 0x59c34a - (compared + 20);
+    guest::ref<uint32_t>(stored + 16) = 0x59c384 - (stored + 20);
+    plan.jump(0x59c344, "39860c090000", compared);
+    plan.jump(0x59c37e, "89860c090000", stored);
     // Kept fields of two class pools start at 0 in a new chunk (esi: the pool, eax: the chunk, after the list is linked).
     // mov [edx],0 comes first; then for pool 0x8cca30 the three numbers at +0x20 of every element, for 0x8cca9c the one at +0x38.
     const std::string start = "608b58040fb74e120fb75614";   // pushad; ebx: first element, ecx: how many, edx: from one to the next

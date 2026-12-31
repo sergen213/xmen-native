@@ -509,8 +509,8 @@ void IceTrail::show(uint32_t on_) {
 bool IceTrail::is_held(uint32_t index, bool backwards) const {
     for (int32_t i = int32_t(index);;) {
         const IcePiece& p = pieces.get()[i];
-        // Backwards from the first one the original looks at what lies in front of the ring.
-        if (backwards) --i;
+        // Backwards from the first one the original looked at what lies in front of the ring in the heap (docs/parity.md).
+        if (backwards) i = i ? i - 1 : int32_t(kPieces) - 1;
         else if (uint32_t(++i) >= kPieces) i = 0;
         if (i == int32_t(index)) return false;
         if (p.is_gap) continue;
