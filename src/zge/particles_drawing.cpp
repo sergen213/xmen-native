@@ -5,6 +5,7 @@
 #include "zge/drawable.h"
 #include "zge/emitter.h"
 #include "zge/material.h"
+#include "zge/light.h"
 #include "zge/math.h"
 #include "zge/original.h"
 #include "zge/particle.h"
@@ -52,7 +53,7 @@ struct Colours {
         if (!(e->flags & kIsLit)) return;
         constexpr float kWhole = 128;
         const port::Temporary<Vector> light;
-        original::light_at(e, &*light);
+        light_at(e, &*light);
         light->x *= kWhole;
         light->y *= kWhole;
         light->z *= kWhole;
@@ -88,6 +89,42 @@ void turned_by(Matrix* m, const Particle* p) {           // velocity and life ar
     m->row[3] = {p->place[0], p->place[1], p->place[2], 0};
 }
 } // namespace
+
+// Lights of limited reach fade from the fraction `inner` of their radius to nothing at the radius; the nearest one is laid on last.
+Vector* light_at(Emitter* e, Vector* to) {
+    constexpr uint32_t kRoom = 4, kGroups = 1;
+    *to = {1, 1, 1, 1};
+    if (!(e->flags & kIsLit)) return to;
+    const float reach = e->place.w;
+    const port::Temporary<Box> box;
+    box->low = {e->place.x - reach, e->place.y - reach, e->place.z - reach, 0};
+    box->high = {e->place.x + reach, e->place.y + reach, e->place.z + reach, 0};
+    const port::Temporary<std::array<Ptr<Light>, kRoom>> near;
+    for (uint32_t i = lights_near(&*box, near->data(), kRoom, kGroups, nullptr, 0); i--;) {
+        const Light* const l = (*near)[i].get();
+        if (l->kind != Light::Limited) continue;
+        const float inner = std::bit_cast<float>(l->unknown_80[2]);
+        const float dx = e->place.x - l->place.x, dy = e->place.y - l->place.y, dz = e->place.z - l->place.z;
+        const x87 length = square_root(x87(dz) * dz + x87(dy) * dy + x87(dx) * dx);
+        float distance = float(length);
+        if (0 >= length) {                               // at the light itself: as far as a direction (1, 1, 1) is long
+            const port::Temporary<Vector> ones, direction;
+            *ones = {1, 1, 1, 1};
+            distance = normalize(&*direction, &*ones);
+        }
+        float share = 1.0f;
+        const float beyond = distance / l->radius - inner;
+        if (!(inner >= 1.0f)) {
+            share = 1.0f - beyond / (1.0f - inner);
+            if (!(share > 0)) continue;
+            if (!(1.0f > share)) share = 1.0f;
+        }
+        to->x = (l->colour[0] - to->x) * share + to->x;
+        to->y = (l->colour[1] - to->y) * share + to->y;
+        to->z = (l->colour[2] - to->z) * share + to->z;
+    }
+    return to;
+}
 
 Matrix* turn_with_camera(Matrix* to, uint32_t only_heading, Camera* c, const Matrix* from) {
     multiply(to, *from, *matrix(c, only_heading ? Camera::Heading : Camera::TurnBack));

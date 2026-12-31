@@ -343,7 +343,6 @@ struct LookLimits { float yaw, pitch, speed; };
 inline LookLimits head_limits() { return {guest::ref<float>(0x8cc268), guest::ref<float>(0x8cc280), guest::ref<float>(0x8cc2c8)}; }
 inline LookLimits spine_limits() { return {guest::ref<float>(0x8cc298), guest::ref<float>(0x8cc2b0), guest::ref<float>(0x8cc2e0)}; }
 inline constexpr auto parent_of_bone = plain<addr(addr skeleton, addr bone)>(0x45b760);
-inline constexpr auto step_object = plain<void(uint32_t)>(0x41a8a0);
 inline float hit_pause_bump() { return guest::ref<float>(0x8cc430); }     // setting Debug.AI.HitPauseBump
 inline constexpr auto find_blend = method<addr(addr blends, uint32_t from, uint32_t to)>(0x4cab70);
 // ---- life of an enemy
@@ -371,7 +370,6 @@ inline constexpr auto body_of_figure = plain<addr(addr model)>(0x457580);
 inline constexpr auto is_mere_area = plain<uint32_t(const BodyPlace*)>(0x5cd620); // a phantom that stops nobody
 inline constexpr auto construct_entity_base = method<void(void*)>(0x411fc0);
 inline constexpr auto update_scene_figure = plain<void(addr model)>(0x40c7f0);
-inline constexpr auto blend_animation = plain<void(addr model, uint32_t animation, float at, uint32_t, int, int)>(0x401a00);
 inline constexpr auto start_of_animation = plain<void(addr model, float* to)>(0x4020c0);
 inline constexpr auto forget_attacker = method<void(void* hero, AIEntity*)>(0x5cc660);
 inline constexpr auto leave_update_list = method<void(addr list, AIEntity*)>(0x41dfb0);

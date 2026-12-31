@@ -248,6 +248,10 @@ void inherit_cries(Cries* c, const Cries* from) {
     if (gives(from->damaged) && !gives(c->damaged)) NamedSound::assign(named(c->damaged), named(from->damaged));
     for (uint32_t i = 0; i < kCries; ++i) c->limits[i] = from->limits[i];
 }
+void take_cries(Cries* c, const Cries* from) {
+    if (gives(from->damaged)) NamedSound::assign(named(c->damaged), named(from->damaged));
+    for (uint32_t i = 0; i < kCries; ++i) c->limits[i] = from->limits[i];
+}
 void play_cry(const Cries* c, float part, const Vec* where, const Vec* velocity) {
     uint32_t i = 0;                                        // the original looks at a third limit, which is another number; it makes no difference
     while (i < kCries && part > c->limits[i]) ++i;

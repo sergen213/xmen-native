@@ -86,7 +86,6 @@ void move_with_animation(AIEntity* e, addr model, uint32_t, uint32_t run, float 
         e->root_place = {};
         original::identity_rotation(&e->root_turn);
     }
-    if (!(e->flags_510 & AIEntity::Unknown1) && e->stepped_object) original::step_object(e->stepped_object);
     Local<Matrix> at;
     Local<Vec> rotation, turn, place, step;
     port::Temporary<zge::BoneTracks> root;

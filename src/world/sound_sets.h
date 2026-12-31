@@ -37,6 +37,7 @@ struct PlacedSoundSet : FadingSoundSet {
     void set_defaults();
     static uint8_t read(PlacedSoundSet*, const zge::XmlDocument*, const char* prefix);
     static void inherit(PlacedSoundSet*, const PlacedSoundSet* from);
+    static void take(PlacedSoundSet*, const PlacedSoundSet* from);
 };
 static_assert(sizeof(PlacedSoundSet) == 0x44);
 struct WeaponSoundSet : SoundSet {
@@ -46,6 +47,7 @@ struct WeaponSoundSet : SoundSet {
     static void destruct(WeaponSoundSet*);
     static uint8_t read(WeaponSoundSet*, const zge::XmlDocument*, const char* prefix);
     static void inherit(WeaponSoundSet*, const WeaponSoundSet* from);
+    static void take(WeaponSoundSet*, const WeaponSoundSet* from);
 };
 static_assert(sizeof(WeaponSoundSet) == 0x38);
 struct CollisionSounds {
@@ -54,6 +56,7 @@ struct CollisionSounds {
     float gate_time, silent_speed, loud_speed;
     static uint8_t read(CollisionSounds*, const zge::XmlDocument*, const char* prefix);
     static void inherit(CollisionSounds*, const CollisionSounds* from);
+    static void take(CollisionSounds*, const CollisionSounds* from);
 };
 struct Cries { addr table; SoundName damaged; float limits[2]; }; // limits: of the health that is left; one cry below each
 struct AISoundSet : SoundSet {
@@ -63,6 +66,7 @@ struct AISoundSet : SoundSet {
     static void destruct(AISoundSet*);
     static uint8_t read(AISoundSet*, const zge::XmlDocument*, const char* prefix);
     static void inherit(AISoundSet*, const AISoundSet* from);
+    static void take(AISoundSet*, const AISoundSet* from);
 };
 static_assert(sizeof(AISoundSet) == 0x58);
 struct MobileSoundSet : SoundSet {
@@ -71,8 +75,16 @@ struct MobileSoundSet : SoundSet {
     PlacedSoundSet near;                                   // 6c
     static MobileSoundSet* construct(MobileSoundSet*, const char* name, const char* kind);
     static void destruct(MobileSoundSet*);
+    static void take(MobileSoundSet*, const MobileSoundSet* from);
 };
 static_assert(offsetof(MobileSoundSet, near) == 0x6c && sizeof(MobileSoundSet) == 0xb0);
+
+struct BamfSounds : FadingSoundSet {                      // of a teleport
+    SoundName sound;                                       // 34
+    static void take(BamfSounds*, const BamfSounds* from);
+    static void inherit(BamfSounds*, const BamfSounds* from);
+};
+static_assert(offsetof(BamfSounds, sound) == 0x34);
 
 // A set together with the table by which the loader reads it.
 template <class Set> struct SoundReader { addr table; Set set; };

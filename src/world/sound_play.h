@@ -55,6 +55,7 @@ void play_collision(float* since, const CollisionSounds*, const Vec* where, cons
 void play_contact(float* since, const CollisionSounds*, const void* body, const Contact*, float speed, uint32_t usual_material, uint8_t on_nothing_too);
 Cries* construct_cries(Cries*, const char* name, const char* kind);
 void inherit_cries(Cries*, const Cries* from);
+void take_cries(Cries*, const Cries* from);               // the cry if the other one has it, the limits in any case
 void play_cry(const Cries*, float part, const Vec* where, const Vec* velocity); // part: of the health that is left
 uint8_t read_cries(Cries*, zge::XmlDocument*, const char* prefix);
 

@@ -101,6 +101,51 @@ void PlacedSoundSet::inherit(PlacedSoundSet* s, const PlacedSoundSet* from) { //
     s->fades_out = from->fades_out;
 }
 
+void PlacedSoundSet::take(PlacedSoundSet* s, const PlacedSoundSet* from) {
+    s->pan_width = from->pan_width;
+    s->trigger_distance = from->trigger_distance;
+    s->flags = uint8_t((s->flags & ~UsedFlags) | (from->flags & UsedFlags));
+    s->pitch = from->pitch;
+    SoundSet::take(s, from);
+    s->fades_in = from->fades_in;
+    s->fades_out = from->fades_out;
+}
+
+void WeaponSoundSet::take(WeaponSoundSet* s, const WeaponSoundSet* from) {
+    if (from->empty.is_set()) copy(s->empty, from->empty);
+    s->gate_time = from->gate_time;
+    SoundSet::take(s, from);
+}
+void CollisionSounds::take(CollisionSounds* s, const CollisionSounds* from) {
+    if (from->sound.is_set()) copy(s->sound, from->sound);
+    s->gate_time = from->gate_time;
+    s->silent_speed = from->silent_speed;
+    s->loud_speed = from->loud_speed;
+}
+void AISoundSet::take(AISoundSet* s, const AISoundSet* from) {
+    SoundSet::take(s, from);
+    CollisionSounds::take(&s->collisions, &from->collisions);
+    take_cries(&s->cries, &from->cries);
+}
+void MobileSoundSet::take(MobileSoundSet* s, const MobileSoundSet* from) {
+    SoundSet::take(s, from);
+    take_cries(&s->cries, &from->cries);
+    SoundSet::take(&s->seeks, &from->seeks);
+    PlacedSoundSet::take(&s->near, &from->near);
+}
+void BamfSounds::take(BamfSounds* s, const BamfSounds* from) {
+    if (from->sound.is_set()) copy(s->sound, from->sound);
+    SoundSet::take(s, from);
+    s->fades_in = from->fades_in;
+    s->fades_out = from->fades_out;
+}
+void BamfSounds::inherit(BamfSounds* s, const BamfSounds* from) {
+    world::inherit(s->sound, from->sound);
+    SoundSet::inherit(s, from);
+    s->fades_in = from->fades_in;
+    s->fades_out = from->fades_out;
+}
+
 WeaponSoundSet* WeaponSoundSet::construct(WeaponSoundSet* s, const char*, const char*) {
     construct_five(s);
     world::construct(s->empty);
