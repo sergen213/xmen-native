@@ -194,11 +194,6 @@ uint32_t add_user(guest::addr object) { return uint32_t(call_object(object, AddR
 uint32_t release(guest::addr object) { return uint32_t(call_object(object, Release)); }
 
 // ---- what is drawn into ----
-guest::addr back_buffer() {
-    const port::Temporary<guest::addr> surface;
-    call(GetBackBuffer, 0u, 0u, 0u, &*surface); // the first swap chain's first one, D3DBACKBUFFER_TYPE_MONO
-    return *surface;
-}
 guest::addr target() {
     const port::Temporary<guest::addr> surface;
     call(GetRenderTarget, 0u, &*surface);

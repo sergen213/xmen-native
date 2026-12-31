@@ -79,7 +79,6 @@ uint32_t release(guest::addr object);                   // how many users are le
 // ---- what is drawn into. Whoever gets a surface releases it ----
 struct Size { uint32_t width, height; };
 struct Rectangle { int32_t left, top, right, bottom; };
-guest::addr back_buffer();                              // one more user
 guest::addr target();
 guest::addr depth_target();                             // 0: there is none
 void set_target(guest::addr surface);
