@@ -25,5 +25,8 @@ const char* describe_memory_file(FileSystem*, uint32_t count, const port::Ptr<co
 int open_memory_file(File*, const char* address_and_size, uint32_t mode, const FileDone*);
 int close_memory_file(File*, const FileDone*);
 uint32_t read_memory_file(File*, void* to, uint32_t bytes, const FileDone*);
+uint32_t write_windows_file(File*, const void* from, uint32_t bytes, const FileDone*);
+uint32_t write_memory_file(File*, const void* from, uint32_t bytes, const FileDone*);
+int size_of_memory_file(File*, uint32_t* to);
 int seek_memory_file(File*, int32_t to, uint32_t origin, const FileDone*);
 } // namespace xmn::zge

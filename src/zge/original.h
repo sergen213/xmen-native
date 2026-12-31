@@ -354,6 +354,6 @@ inline constexpr addr kDriveTables = 0x8a67d0, kDrives = 0x4aa8888, kDrivesReady
 inline constexpr addr kReadEvent = 0x4aaf654, kIdleEvent = 0x4aaf658, kOtherEvent = 0x4aaf64c;
 inline constexpr addr kOverlapped = 0x4aaf638, kReadingFile = 0x4aaf65c, kReadingUnused = 0x4aaf660, kReadingDone = 0x4aaf664, kReadingBytes = 0x4aaf668;
 inline constexpr addr kReadCount = 0x4abfac0, kReadCountSet = 0x4abfac4, kWindowsReadDone = 0x48edc0, kMemoryName = 0x7f90f4, kMemoryDescription = 0x4aa9248;
-inline constexpr addr kCreateFile = 0x7aa034, kSetFilePointer = 0x7aa038, kGetFileAttributes = 0x7aa060, kGetOverlappedResult = 0x7aa068, kSetEvent = 0x7aa06c, kReadFileEx = 0x7aa074, kCreateEvent = 0x7aa118, kLastError = 0x7aa120;
+inline constexpr addr kCreateFile = 0x7aa034, kSetFilePointer = 0x7aa038, kGetFileAttributes = 0x7aa060, kGetOverlappedResult = 0x7aa068, kSetEvent = 0x7aa06c, kReadFileEx = 0x7aa074, kWriteFileEx = 0x7aa078, kCreateEvent = 0x7aa118, kLastError = 0x7aa120;
 
 } // namespace xmn::zge::original

@@ -133,6 +133,7 @@ constexpr port::Binding kWindowsFiles[] = {
     function<&open_windows_file>(0x48f830, "zge::open_windows_file"),
     function<&close_windows_file>(0x48f8e0, "zge::close_windows_file"),
     function<&read_windows_file>(0x48f940, "zge::read_windows_file"),
+    function<&write_windows_file>(0x48fa80, "zge::write_windows_file"),
     function_std<&windows_read_done>(0x48edc0, "zge::windows_read_done"),
     function<&seek_windows_file>(0x48fbc0, "zge::seek_windows_file"),
     function<&size_of_windows_file>(0x48fce0, "zge::size_of_windows_file"),
@@ -143,7 +144,9 @@ constexpr port::Binding kWindowsFiles[] = {
     function<&open_memory_file>(0x48ff60, "zge::open_memory_file"),
     function<&close_memory_file>(0x490050, "zge::close_memory_file"),
     function<&read_memory_file>(0x4900b0, "zge::read_memory_file"),
+    function<&write_memory_file>(0x490150, "zge::write_memory_file"),
     function<&seek_memory_file>(0x4901f0, "zge::seek_memory_file"),
+    function<&size_of_memory_file>(0x490290, "zge::size_of_memory_file"),
 };
 std::vector<std::span<const port::Binding>> file_bindings() { return {kFiles, kLoader, kWindowsFiles}; }
 } // namespace xmn::zge
