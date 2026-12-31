@@ -353,6 +353,19 @@ TEST(World, TouchBeginsOnceLastsAndEndsWhenTheyPart) {
     EXPECT_EQ(seen.back(), TouchPhase::Ends);
     EXPECT_EQ(std::ranges::count(seen, TouchPhase::Begins), std::ranges::count(seen, TouchPhase::Ends));
 }
+TEST(World, ABodyAddedAgainKeepsItsPlaceAmongTheTouchesWhenTheCallerGivesTheOrder) {
+    std::vector<BodyId> firsts;                            // the world tells of ends while it ends
+    World w({.gravity = {}});
+    const BodyId b = w.add({.shape = sphere(0.5f), .motion = Motion::Free, .order = 2});
+    BodyId wall = w.add({.shape = box({0.5f, 2, 2}), .place = {{0.9f, 0, 0}, {}}, .order = 1});
+    w.remove(wall);                                        // and back, as a body made anew
+    wall = w.add({.shape = box({0.5f, 2, 2}), .place = {{0.9f, 0, 0}, {}}, .order = 1});
+    w.on_touch([&](TouchPhase, const Touch& t) { firsts.push_back(t.first); });
+    w.step(kStep);
+    ASSERT_FALSE(firsts.empty());
+    EXPECT_EQ(firsts.front(), wall);
+    EXPECT_NE(firsts.front(), b);
+}
 TEST(World, SleepEndsNoTouchAndRemovingEndsItAtOnce) {
     World w({});
     ground(w);

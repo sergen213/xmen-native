@@ -58,12 +58,14 @@ Vector* pivot_in_parent(addr data) {
     }
 }
 void wake(addr body) { guest::thiscall(kWakeBody, body); }
+void (*g_frames)(addr, const BonePlace&, bool);            // watch_frames
 
 // The frame of a body moves to `pivot` within it: its shape is wrapped in one that is shifted the other way, so nothing moves in the world.
 void move_frame_to(const BonePlace& pivot, addr body) {
     const port::Temporary<uint32_t> same;
     pivot.same(reinterpret_cast<bool*>(&*same), ptr<BonePlace>(kNoTransform), 0.001f);
     if (uint8_t(*same) != 0) return;
+    if (g_frames) g_frames(body, pivot, false);
     struct Locals {
         BonePlace old_frame, new_frame, back;
         Vector centre, moved_centre;
@@ -92,8 +94,11 @@ void move_frame_to(const BonePlace& pivot, addr body) {
         rotations::place_back(&l->moved_centre, &l->place, &l->centre);
         guest::thiscall(kSetCentre, body, {to_guest(&l->moved_centre)});
     }
+    if (g_frames) g_frames(body, pivot, true);
 }
 } // namespace
+
+void watch_frames(void (*watch)(addr, const BonePlace&, bool)) { g_frames = watch; }
 
 void set_joint_friction(addr data, uint32_t torque) { ref<uint32_t>(data + 0x84) = torque; }
 void place_ragdoll_joint(addr data, const Vector* at, const Vector* parent_at, const Vector* plane, const Vector* parent_plane, const Vector* twist,

@@ -2,6 +2,7 @@
 // The world of the physics, ours: the object that the game holds (its record), and beside it the bodies in it in the order in which they came, the
 // queue of changes while it is locked, sleep, and the same bodies in Jolt. Phantoms are only listed; what they notice is the areas'.
 #include "bodies/body.h"
+#include "bodies/joint.h"
 #include "physics/physics.h"
 #include <memory>
 #include <span>
@@ -66,6 +67,12 @@ public:
     void wake(Body*);                                      // 0x6f4ed0
     void sleep(Body*);                                     // 0x6f4f00
 
+    // Joints (joint_world.cpp). A body that leaves takes its joints out first.
+    void add_joint(Joint*);                                // 0x6f6390
+    bool remove_joint(Joint*);                             // 0x6f63f0; false: it waits
+    struct Bond { addr joint; physics::JointId id; };      // id: in Jolt
+    const std::vector<Bond>& joints() const { return joints_; } // in the order in which they came
+
     bool sleeping(const Body*) const;
     void note_sleep(const Body*, bool sleeping);           // what the step decided
     const std::vector<addr>& bodies() const { return bodies_; }
@@ -78,9 +85,14 @@ public:
     void run_waiting();                                    // what waited, now
 
 private:
-    enum class Op : uint8_t { Add, Remove, Motion, Moved, Shape, AddPhantom, RemovePhantom };
+    enum class Op : uint8_t { Add, Remove, Motion, Moved, Shape, AddPhantom, RemovePhantom, Join, Part };
     struct Waiting { Op op; std::vector<addr> things; uint32_t type; bool activate; };
-    struct Entry { physics::BodyId id = physics::kNoBody; bool sleeping = false; addr motion = 0; };
+    // order: when it came, which keeps its place among the touches when Jolt's body is made again.
+    struct Entry { physics::BodyId id = physics::kNoBody; bool sleeping = false; addr motion = 0; uint64_t order = 0; };
+    static bool holds_bodies(Op op) { return op != Op::AddPhantom && op != Op::RemovePhantom && op != Op::Join && op != Op::Part; }
+    void join_in_jolt(Bond&);
+    void rejoin(addr body);                                // its joints, after Jolt's body was made again
+    void drop_joints(addr body);
     void wait(Op, std::span<const addr> things, uint32_t type = 0, bool activate = false);
     void put_in_jolt(Body&, Entry&);
     void take_from_jolt(Entry&);
@@ -92,6 +104,8 @@ private:
     std::unordered_map<addr, Entry> entries_;
     std::unordered_map<addr, addr> by_motion_;
     std::vector<Waiting> queue_;
+    std::vector<Bond> joints_;
+    uint64_t arrivals_ = 0;
     uint32_t touched_[32];                                 // the filter's table as Jolt has it
 };
 // 0x6faa70 for any body: one in a world asks its world.

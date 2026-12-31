@@ -33,15 +33,17 @@ World* World::of(addr record) {
 
 // ---- the queue -----------------------------------------------------------------------------------------------------------------------------
 void World::wait(Op op, std::span<const addr> things, uint32_t type, bool activate) {
-    if (op != Op::AddPhantom && op != Op::RemovePhantom)
+    if (holds_bodies(op))
         for (const addr thing : things) add_user(guest::ptr<Body>(thing));
+    else if (op == Op::Join || op == Op::Part)
+        for (const addr thing : things) add_user(guest::ptr<Joint>(thing));
     queue_.push_back({op, {things.begin(), things.end()}, type, activate});
     ++record().pending;
 }
 int32_t World::holds(addr body) const {
     int32_t n = 0;
     for (const Waiting& w : queue_)
-        if (w.op != Op::AddPhantom && w.op != Op::RemovePhantom) n += int32_t(std::ranges::count(w.things, body));
+        if (holds_bodies(w.op)) n += int32_t(std::ranges::count(w.things, body));
     return n;
 }
 void World::unlock() {
@@ -62,9 +64,13 @@ void World::run_waiting() {
         case Op::Shape: set_shape(b, w.type); break;
         case Op::AddPhantom: add_phantom(w.things[0]); break;
         case Op::RemovePhantom: remove_phantom(w.things[0]); break;
+        case Op::Join: add_joint(guest::ptr<Joint>(w.things[0])); break;
+        case Op::Part: remove_joint(guest::ptr<Joint>(w.things[0])); break;
         }
-        if (w.op != Op::AddPhantom && w.op != Op::RemovePhantom)
+        if (holds_bodies(w.op))
             for (const addr thing : w.things) remove_user(guest::ptr<Body>(thing));
+        else if (w.op == Op::Join || w.op == Op::Part)
+            for (const addr thing : w.things) remove_user(guest::ptr<Joint>(thing));
     }
 }
 
@@ -87,7 +93,7 @@ void World::put_in_jolt(Body& b, Entry& e) {
     const MotionKind k = kind_of_motion(m.table);
     physics::BodySettings s{.shape = bodies::counterpart(shape), .place = place_of(m), .motion = jolt_motion(k), .filter = filter_of(b.filter),
         .friction = b.friction, .bounce = b.bounce, .linear_damping = m.damping, .angular_damping = m.spin_damping, .skin = margin(shape),
-        .owner = guest::to_guest(&b)};
+        .owner = guest::to_guest(&b), .order = e.order};
     if (falls(k)) {
         Matrix inertia;
         get_inertia_local(m, k, &inertia);
@@ -98,6 +104,7 @@ void World::put_in_jolt(Body& b, Entry& e) {
     if (e.id == physics::kNoBody) return;
     jolt_->set_velocity(e.id, vec(m.speed), vec(m.spin));
     if (e.sleeping) jolt_->put_to_sleep(e.id);
+    rejoin(guest::to_guest(&b));
 }
 void World::take_from_jolt(Entry& e) {
     if (jolt_ && e.id != physics::kNoBody) jolt_->remove(e.id);
@@ -141,7 +148,7 @@ void World::add(std::span<const addr> bodies, bool activate) {
         b.world = record_;
         bodies_.push_back(body);
         Entry& e = entries_[body];
-        e = {.sleeping = !activate && !b.fixed, .motion = b.motion};
+        e = {.sleeping = !activate && !b.fixed, .motion = b.motion, .order = ++arrivals_};
         by_motion_[b.motion] = body;
         put_in_jolt(b, e);
     }
@@ -169,6 +176,7 @@ void World::remove(std::span<const addr> bodies) {
     for (const addr body : bodies) {
         Body* const b = guest::ptr<Body>(body);
         if (!b->world) continue;
+        drop_joints(body);
         std::erase(bodies_, body);
         if (const auto at = entries_.find(body); at != entries_.end()) by_motion_.erase(at->second.motion), entries_.erase(at);
         b->world = 0;

@@ -1,5 +1,6 @@
 #include "bodies/body_compare.h"
 #include "bodies/body.h"
+#include "bodies/shape.h"
 #include "bodies/world.h"
 #include "runtime/guest.h"
 #include <algorithm>
@@ -7,6 +8,7 @@
 #include <cstring>
 #include <format>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -28,13 +30,14 @@ constexpr addr kHavokMotions[] = {0x7f2d64, 0x7f2de4, 0x7f3634, 0x7f36b4, 0x7f35
 enum Call : uint32_t {
     kInfo, kMake, kDestroy, kMotionType, kSetProperty, kRemoveProperty, kTransform, kPosition, kPlaceAndTurn, kWake, kSleep, kAddEntityListener,
     kRemoveEntityListener, kAddCollisionListener, kRemoveCollisionListener, kSpeed, kSpin, kPush, kPushAt, kInertia, kMass, kMakeWorld, kEndWorld, kAdd,
-    kRemove, kAddPhantom, kRemovePhantom, kFilter, kQueue, kStep, kSetMass, kSetMassInverse, kSetInertia, kSetCentre, kAddMany, kRemoveMany, kSetShape, kBodyCentre, kCalls
+    kRemove, kAddPhantom, kRemovePhantom, kFilter, kQueue, kStep, kSetMass, kSetMassInverse, kSetInertia, kSetCentre, kAddMany, kRemoveMany, kSetShape, kBodyCentre,
+    kJoined, kCalls
 };
 constexpr const char* kNames[kCalls] = {"body info", "make body", "delete body", "motion type", "set property", "remove property", "set transform",
     "set position", "set place and turn", "wake", "sleep", "add entity listener", "remove entity listener", "add collision listener",
     "remove collision listener", "set velocity", "set spin", "impulse", "impulse at a place", "inertia in the world", "mass", "make world",
     "end world", "add body", "remove body", "add phantom", "remove phantom", "refilter", "run the queue", "step", "set mass", "set inverse mass",
-    "set inertia", "set centre of mass", "add bodies", "remove bodies", "set shape", "body's centre of mass"};
+    "set inertia", "set centre of mass", "add bodies", "remove bodies", "set shape", "body's centre of mass", "body under a call of joints"};
 struct Count {
     uint64_t calls = 0, differing = 0, drift = 0, unknown = 0; // drift: the state differed before the call already
     std::string first, first_drift;
@@ -52,6 +55,8 @@ struct State {
     std::unordered_map<addr, std::unique_ptr<World>> worlds;   // by their world
     uint64_t reshaped = 0;                                 // shapes that Havok's ragdoll code wrote into bodies itself
     uint64_t bodies_made = 0, fields = 0, lists = 0, lists_differing = 0, told = 0, in_jolt = 0, not_in_jolt = 0;
+    std::map<std::string, uint64_t> without_jolt;          // why: shape and motion
+    std::vector<addr> deaths;                              // while covered
 };
 State& state() {
     static State s;
@@ -60,6 +65,7 @@ State& state() {
 thread_local int t_depth = 0;                              // inside a function of Havok that is watched here
 thread_local int t_replay = 0;                             // Havok does what ours does by itself: a queue, a world made or ended
 thread_local bool t_stepping = false;
+thread_local int t_covered = 0;                            // the comparison of joints does on ours what Havok does now
 thread_local addr t_dying = 0;                             // a body that is being deleted: Havok has let go of parts of it already
 
 // A call that sets a value is the game's when its code is not Havok's, or when no watched function of Havok runs. In a step Havok's own code
@@ -68,7 +74,7 @@ thread_local addr t_dying = 0;                             // a body that is bei
 bool game_code(addr back) { return back >= kCodeFrom && back < kCodeTo && (back < kHavokFrom || back >= kHavokTo); }
 bool from_the_game(const guest::Call& c) {
     const addr back = c.args[-1];
-    if (t_replay || t_depth) return game_code(back);       // else a jump on within a watched original, from a place outside of the code
+    if (t_replay || t_depth || t_covered) return game_code(back); // else a jump on within a watched original, from a place outside of the code
     return !t_stepping || back < kHavokFrom || back >= kHavokTo; // outside of a step every caller counts, ours too
 }
 void original(guest::Call& c) {
@@ -257,14 +263,14 @@ void take_world(addr theirs, World& w) {                   // the locks and time
     r.locked = ref<int32_t>(theirs + 0x88), r.locked_for_areas = ref<int32_t>(theirs + 0x8c), r.held = ref<uint8_t>(theirs + 0x90);
     r.time = ref<float>(theirs + 0x0c), r.step_time = ref<float>(theirs + 0x150), r.wake_moved = ref<uint8_t>(theirs + 0x9e);
 }
-// The changes that wait in Havok's queue, of the kinds that ours has: add, remove, motion type, shape, a ragdoll's two, the phantoms' two, moved.
-// The others are Havok's own business (pairs, filters, constraints).
+// The changes that wait in Havok's queue, of the kinds that ours has: add, remove, motion type, shape, a ragdoll's two, joints' two, the phantoms'
+// two, moved. The others are Havok's own business (pairs, filters).
 uint32_t waiting_of(addr their_world) {
     const addr queue = ref<addr>(their_world + 0x80);
     uint32_t n = 0;
     for (int32_t i = 0; i < ref<int32_t>(queue + 4); ++i) {
         const uint8_t op = ref<uint8_t>(ref<addr>(queue) + 16 * uint32_t(i));
-        n += op == 1 || op == 2 || op == 4 || op == 5 || op == 6 || op == 7 || op == 0xd || op == 0xe || op == 0x15;
+        n += op == 1 || op == 2 || op == 4 || op == 5 || op == 6 || op == 7 || op == 8 || op == 9 || op == 0xd || op == 0xe || op == 0x15;
     }
     return n;
 }
@@ -419,7 +425,7 @@ World* world_of_ours(const Body* b) { return b->world ? World::of(b->world) : nu
 #define MADE(name) \
     void name(guest::Call& c) { \
         const std::lock_guard guard(state().lock); \
-        if (t_replay && !game_code(c.args[-1])) return original(c);
+        if ((t_replay || t_covered) && !game_code(c.args[-1])) return original(c);
 #define END }
 
 WATCHED(body_info)
@@ -442,9 +448,12 @@ MADE(make)
     ++state().bodies_made;
     compare_after(w, theirs, ours);
 END
-MADE(delete_body)
-    Watch w(kDestroy);
+void delete_body(guest::Call& c) {
+    const std::lock_guard guard(state().lock);
     const addr theirs = c.r.ecx;
+    if (t_covered) state().deaths.push_back(theirs);
+    if ((t_replay || t_covered) && !game_code(c.args[-1])) return original(c);
+    Watch w(kDestroy);
     const auto at = state().bodies.find(theirs);
     if (at == state().bodies.end()) {
         ++w.n.unknown;
@@ -638,6 +647,15 @@ WATCHED(end_world)
     } else ++w.n.unknown;
     replayed(c);
 END
+// Whether a body that came into the world is in Jolt too, and if not, what kept it out.
+void note_jolt(World& world, const Body* b) {
+    if (world.jolt_id(b) != physics::kNoBody) {
+        ++state().in_jolt;
+        return;
+    }
+    ++state().not_in_jolt;
+    ++state().without_jolt[std::format("shape of kind {}, motion {}", b->shape ? int(kind_of(guest::ptr<Shape>(b->shape))) : -1, int(motion_kind(*b)))];
+}
 // Add and remove of a body; when the world is locked both only wait.
 void in_world(guest::Call& c, Call k, addr theirs, bool add, bool activate) {
     const addr their_world = c.r.ecx;
@@ -659,10 +677,7 @@ void in_world(guest::Call& c, Call k, addr theirs, bool add, bool activate) {
         original(c);
     }
     if (!add) w.d.equal("result", ref<uint8_t>(result), done);
-    if (add && b->world) {
-        if (world->jolt_id(b) == physics::kNoBody) ++state().not_in_jolt;
-        else ++state().in_jolt;
-    }
+    if (add && b->world) note_jolt(*world, b);
     take_sleep(their_world);
     compare_after(w, theirs, ours);
     compare_world(w.d, their_world, *world);
@@ -685,6 +700,9 @@ void many(guest::Call& c, Call k, bool add, bool activate) {
     take_world(their_world, *world);
     if (add) world->add(ours, activate);
     else world->remove(ours);
+    if (add)
+        for (const addr o : ours)
+            if (const Body* const b = guest::ptr<Body>(o); b->world) note_jolt(*world, b);
     state().busy.insert(state().busy.end(), theirs.begin(), theirs.end());
     original(c);
     state().busy.resize(state().busy.size() - theirs.size());
@@ -870,6 +888,35 @@ void property(addr theirs, uint32_t key, bool removal, const uint32_t* value, bo
     w.reset();
 }
 
+std::recursive_mutex& lock() { return state().lock; }
+addr twin_body(addr theirs) {
+    const auto at = state().bodies.find(theirs);
+    return at == state().bodies.end() ? 0 : at->second;
+}
+World* twin_world(addr theirs) { return world_of(theirs); }
+bool replaying() { return t_replay != 0; }
+Covered::Covered() { ++t_covered; }
+Covered::~Covered() { --t_covered; }
+std::vector<addr> take_deaths() { return std::exchange(state().deaths, {}); }
+void forget_body(addr theirs) { forget(theirs); }
+bool before_body(addr theirs) {
+    Watch w(kJoined);
+    return twin_of(theirs, w) != 0;
+}
+std::string after_body(addr theirs) {
+    const addr ours = twin_body(theirs);
+    Watch w(kJoined);
+    compare_after(w, theirs, ours);
+    return w.d.text;
+}
+std::string check_world(addr theirs) {
+    World* const world = world_of(theirs);
+    Difference d;
+    compare_world(d, theirs, *world);
+    if (!d.text.empty()) copy_list(theirs + 0xb0, guest::to_guest(&world->record()) + 0xb0, 4);
+    return d.text;
+}
+
 std::span<const port::Binding> bindings() { return kBindings; }
 void start() {
     // Ours lie apart from the game's physics memory, so that its blocks stay where they would be.
@@ -884,6 +931,7 @@ void write(const char* path) {
     o << std::format("Our bodies and world beside Havok's\nbodies made {}, words compared {}, lists compared {} differing {}, listeners that ours would tell {}, "
                      "added to Jolt {} without a counterpart {}, shapes written by Havok's ragdoll code {}\n",
         s.bodies_made, s.fields, s.lists, s.lists_differing, s.told, s.in_jolt, s.not_in_jolt, s.reshaped);
+    for (const auto& [why, n] : s.without_jolt) o << std::format("without a counterpart: {} ({})\n", why, n);
     for (uint32_t i = 0; i < kCalls; ++i) {
         const Count& n = s.counts[i];
         o << std::format("{}: calls {}, differing {}, differed before {}, of unknown objects {}\n", kNames[i], n.calls, n.differing, n.drift, n.unknown);

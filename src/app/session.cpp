@@ -2,6 +2,7 @@
 #include "app/session.h"
 #include "bodies/body_compare.h"
 #include "bodies/own_bindings.h"
+#include "bodies/ragdoll_compare.h"
 #include "core/log.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
@@ -11,6 +12,7 @@
 #include "films/bindings.h"
 #include "havok/bindings.h"
 #include "havok/containers.h"
+#include "havok/ragdoll.h"
 #include "heroes/bindings.h"
 #include "movement/bindings.h"
 #include "lua/bindings.h"
@@ -102,6 +104,8 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     bodies::install();                                     // beside Havok while it steps
     bodies::install_bodies();
     if (bodies::comparing()) havok::watch_properties(&bodies::watch_property);
+    bodies::install_ragdolls();
+    if (bodies::comparing_ragdolls()) havok::watch_frames(&bodies::ragdolls::watch_frame);
     zge::hook_heap_fill();
     guest::hook_stack_fill();
     port::coverage_begin();
