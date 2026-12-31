@@ -78,11 +78,8 @@ const char* type_name(addr type) {
             name.insert(first, part);
             rest = at == std::string_view::npos ? std::string_view() : rest.substr(at + 1);
         }
-        // the undecorator's text and then the copy that stays
-        void* const undecorated = c_malloc(uint32_t(name.size() + 1));
         char* const text = static_cast<char*>(c_malloc(uint32_t(name.size() + 1)));
         std::memcpy(text, name.c_str(), name.size() + 1);
-        c_free(undecorated);
         t.text = guest::to_guest(text);
     }
     return guest::ptr<char>(t.text);

@@ -1,5 +1,6 @@
 // Vertices, indices and groups of triangles as the graphics card has them.
 #include "zge/bind.h"
+#include "zge/runtime_types.h"
 #include "zge/bindings.h"
 #include "zge/drawable.h"
 #include "zge/original.h"
@@ -81,6 +82,7 @@ constexpr port::Binding kDrawable[] = {
     method<&SkinParts::insert_copies>(0x621410, "zge::SkinParts.insert_copies"),
     method<&SkinParts::insert>(0x6216e0, "zge::SkinParts.insert"),
     method<plain<&SkinParts::add>>(0x621750, "zge::SkinParts.add"),
+    port::bind_library<&type_name, port::Convention::Thiscall>("xmen", 0x775a16, "zge::type_name"), // a jump to type_info::name()
     port::bind_library<&c_free, port::Convention::Cdecl>("xmen", 0x62e960, "zge::free_memory"), // a jump to free(); 0x4816e0 and the unwinding of the two above lead here
     function<plain<&Drawable::draw_part>>(0x621280, "zge::Drawable.draw_part"),
     function<plain<&Drawable::split_shadow>>(0x6217e0, "zge::Drawable.split_shadow"),
