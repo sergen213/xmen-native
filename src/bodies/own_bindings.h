@@ -3,4 +3,8 @@
 namespace xmn::bodies {
 void install();                                            // after every other table of functions
 void report();                                             // at the end of a run
+
+void install_ragdolls();                                   // after install_bodies()
+void report_ragdolls();
+bool comparing_ragdolls();                                 // XMN_RAGDOLL_COMPARE and XMN_BODY_COMPARE are set
 } // namespace xmn::bodies
