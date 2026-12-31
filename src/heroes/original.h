@@ -38,15 +38,12 @@ inline constexpr auto turn_fighter = method<void(Fighter*, const Matrix*, uint32
 inline constexpr auto entity_of_body = plain<Entity*(Collidable*)>(0x457610);
 inline Entity* fallen_body(Fighter* f) { return guest::ref<Ptr<Entity>>(guest::to_guest(f) + 0x4d4).get(); }
 // Mission
-inline constexpr auto provide_function = method<void(Mission*, const char*, uint32_t)>(0x5640a0);
-inline constexpr auto withdraw_function = method<void(Mission*, const char*)>(0x564100);
+inline constexpr auto reset_mission = method<void(Mission*)>(0x563d70);
 inline constexpr auto listen_to_group = method<void(Mission*, uint32_t)>(0x563e80), ignore_group = method<void(Mission*, uint32_t)>(0x563ed0);
 inline constexpr auto listen_to_spawn = method<void(Mission*, uint32_t)>(0x563f10), ignore_spawn = method<void(Mission*, uint32_t)>(0x563f60);
 inline constexpr auto listen_to_damage = method<void(Mission*, uint32_t)>(0x563fb0), ignore_damage = method<void(Mission*, uint32_t)>(0x564050);
 inline constexpr auto listen_to_damage_of = method<void(Mission*, uint32_t)>(0x563ff0);
 
-inline constexpr auto start_mission = method<void(Mission*)>(0x5646e0), reset_mission = method<void(Mission*)>(0x563d70);
-inline constexpr auto update_mission = method<void(Mission*, addr)>(0x563d50);
 inline constexpr auto send_event = method<void(Mission*, uint32_t, uint32_t, addr)>(0x563ca0);
 inline constexpr auto provide_update = method<void(Mission*, addr)>(0x563c40), provide_reset = method<void(Mission*, addr)>(0x563c70);
 inline constexpr auto set_code = method<void(void*, addr)>(0x6243f0);
@@ -60,7 +57,6 @@ inline constexpr auto call_later = plain<uint32_t(float, uint32_t, uint32_t, uin
 inline constexpr auto clock = plain<Clock*()>(0x508d80);
 inline constexpr auto cancel = method<uint32_t(Clock*, uint32_t)>(0x508ef0);
 inline constexpr auto start_countdown = method<uint32_t(Clock*, float, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)>(0x508e40);
-inline constexpr auto restart_countdown = method<void(Clock*)>(0x508d30);
 inline constexpr auto after = method<uint32_t(Clock*, float, uint32_t, uint32_t, uint32_t)>(0x508dd0);
 inline constexpr auto listen_to_button = method<void(Mission*, uint32_t)>(0x563e00), ignore_button = method<void(Mission*, uint32_t)>(0x563e40);
 inline constexpr auto blast = plain<void(const Vector*, float, BlastDamage*, float, uint32_t, uint32_t, uint32_t)>(0x4e2260);
@@ -110,7 +106,6 @@ inline constexpr auto complain = plain<void(const char*, uint32_t)>(0x505ed0);
 inline constexpr auto make_marker = method<Marker*(Marker*, uint32_t)>(0x501900);
 inline constexpr addr kCamera = 0x8bdd48;
 inline constexpr auto make_damage = method<void(Damage*, float, uint32_t, uint32_t)>(0x4f6400);
-inline constexpr auto let_damage_pass = method<uint32_t(uint32_t*, uint32_t, uint32_t)>(0x4cf040);
 inline constexpr auto choose_damage_rule = method<void(HealthState*, uint32_t)>(0x4cecb0);
 inline constexpr auto set_damage_rule = method<void(HealthState*, uint32_t, float, float, uint32_t, float, uint32_t, uint32_t, uint32_t)>(0x4cfa70);
 inline constexpr auto put_hero = method<void(Hero*, const Vector*)>(0x5ce220);
@@ -142,7 +137,6 @@ inline constexpr auto bone_matrix = plain<Matrix*(uint32_t, uint32_t, Matrix*, u
 inline constexpr auto the_level = plain<uint8_t*()>(0x4cde30);
 inline constexpr auto object_of_level = method<Entity*(uint8_t*, uint32_t)>(0x43abd0);
 inline Entity* scene_object(uint32_t name) { return object_of_level(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 0x38, name); }
-inline constexpr auto tell_behaviour = method<uint32_t(Behaviour*, uint32_t, const void*)>(0x51c620);
 inline constexpr auto for_all = method<void(uint8_t*, uint32_t, addr, uint32_t)>(0x43ac50);
 inline constexpr addr kLookForMultipleMan = 0x572150;
 inline void for_all_of_kind(uint32_t kind, addr visitor, addr argument = 0) { for_all(guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 0x38, kind, visitor, argument); }
@@ -158,13 +152,11 @@ struct Profile { uint8_t costumes[3], upgrades[3][5]; };   // both: Wolverine, I
 inline constexpr auto profile = plain<const Profile*()>(0x611c40);
 inline constexpr addr kCostumes = 0x82e558;            // texts, three for each Who
 inline constexpr addr kOrigin = 0x4aaf480;
-inline constexpr auto bone_point = plain<void(uint32_t, uint32_t, addr, Vector*, uint32_t)>(0x45b1b0);
 inline constexpr auto send_to_all = method<void(uint8_t*, uint32_t, Hero*)>(0x43ae50);
 inline uint8_t* scene_objects() { return guest::ref<Ptr<uint8_t>>(guest::to_guest(the_level()) + 0xc).get() + 0x38; }
 inline constexpr addr kBelowTheWorld = 0x7ab394;
 struct LevelObjects { uint8_t unknown_00[0xb0]; float lowest_place; uint32_t respawns_below; uint8_t has_lowest_place; };
 inline GameCamera* the_camera() { return guest::ref<Ptr<GameCamera>>(kCamera).get(); }
-inline constexpr auto place_mover = method<void(Mover*, const Vector*, const Matrix*)>(0x4cbf10);
 inline constexpr auto set_mover_state = plain<void(Hero*, uint32_t)>(0x4cc1f0);
 inline constexpr auto face = method<void(Mover*, const Vector*)>(0x4cbef0);
 inline constexpr auto element = plain<uint32_t(uint8_t*, uint32_t)>(0x403e80);
