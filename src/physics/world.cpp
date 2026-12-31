@@ -107,22 +107,43 @@ struct Touches {
     std::vector<Event> events;
     uint64_t last_order = 0;
     uint32_t step = 0;
+    JPH::Vec3 gravity = JPH::Vec3::sZero();               // of the step under way
+    float seconds = 0;
 
+    // The points of the manifold, the deepest first, with the speed towards each other that they have without what gravity has added in this step.
+    void take_points(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, Touch& t) const {
+        struct Point { float depth, speed; JPH::Vec3 place; };
+        std::array<Point, 4> points;
+        const uint32_t n = std::min<uint32_t>(uint32_t(m.mRelativeContactPointsOn1.size()), uint32_t(points.size()));
+        const auto fall = [this](const JPH::Body& body) {
+            return body.IsDynamic() ? gravity * (body.GetMotionProperties()->GetGravityFactor() * seconds) : JPH::Vec3::sZero();
+        };
+        const JPH::Vec3 added = fall(a) - fall(b);
+        for (uint32_t i = 0; i < n; ++i) {
+            const JPH::Vec3 place = m.GetWorldSpaceContactPointOn1(i);
+            points[i] = {(place - m.GetWorldSpaceContactPointOn2(i)).Dot(m.mWorldSpaceNormal),
+                (a.GetPointVelocity(place) - b.GetPointVelocity(place) - added).Dot(m.mWorldSpaceNormal), place};
+        }
+        std::stable_sort(points.begin(), points.begin() + n, [](const Point& x, const Point& y) { return x.depth > y.depth; });
+        t.points = uint8_t(n);
+        for (uint32_t i = 0; i < n; ++i) t.places[i] = from_jolt(points[i].place), t.speeds[i] = points[i].speed;
+        t.place = t.places[0], t.speed = t.speeds[0];
+    }
     void found(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings& settings) {
         const JPH::SubShapeIDPair key(a.GetID(), m.mSubShapeID1, b.GetID(), m.mSubShapeID2);
         const auto [at, fresh] = live.try_emplace(key);
         Live& l = at->second;
-        const JPH::Vec3 place = m.GetWorldSpaceContactPointOn1(0);
         BodyId first = a.GetID().GetIndexAndSequenceNumber(), second = b.GetID().GetIndexAndSequenceNumber();
-        Touch t{first, second, part_of(*a.GetShape(), m.mSubShapeID1), part_of(*b.GetShape(), m.mSubShapeID2), from_jolt(place), from_jolt(m.mWorldSpaceNormal),
-            (a.GetPointVelocity(place) - b.GetPointVelocity(place)).Dot(m.mWorldSpaceNormal)};
+        Touch t{first, second, part_of(*a.GetShape(), m.mSubShapeID1), part_of(*b.GetShape(), m.mSubShapeID2), {}, from_jolt(m.mWorldSpaceNormal)};
+        take_points(a, b, m, t);
         uint64_t first_order = order[first], second_order = order[second];
         if (second_order < first_order) {
             std::swap(t.first, t.second), std::swap(t.first_part, t.second_part), std::swap(first_order, second_order);
             t.normal = {-t.normal.x, -t.normal.y, -t.normal.z};
         }
-        l.touch = t, l.first_order = first_order, l.second_order = second_order, l.seen = step, l.gone = l.asleep = false;
         const bool asked = fresh || l.refused;
+        t.before = asked ? 0 : l.touch.points;
+        l.touch = t, l.first_order = first_order, l.second_order = second_order, l.seen = step, l.gone = l.asleep = false;
         if (asked) l.refused = ask && !ask(t);
         if (l.refused) settings.mIsSensor = true;
         else events.push_back({asked ? TouchPhase::Begins : TouchPhase::Lasts, l});
@@ -137,16 +158,21 @@ struct Touches {
             const bool moving = awake(l.touch.first) || awake(l.touch.second);
             if (l.gone && !moving) l.gone = false, l.asleep = true;
             if (l.gone || (l.asleep && l.seen != step && moving)) {
-                if (!l.refused) events.push_back({TouchPhase::Ends, l});
+                ended(l);
                 at = live.erase(at);
             } else ++at;
         }
     }
+    void ended(Live& l) {
+        if (l.refused) return;
+        l.touch.before = l.touch.points, l.touch.points = 0;
+        events.push_back({TouchPhase::Ends, l});
+    }
     void end_all_of(BodyId body) {
         for (auto at = live.begin(); at != live.end();) {
-            const Live& l = at->second;
+            Live& l = at->second;
             if (l.touch.first != body && l.touch.second != body) { ++at; continue; }
-            if (!l.refused) events.push_back({TouchPhase::Ends, l});
+            ended(l);
             at = live.erase(at);
         }
         order.erase(body);
@@ -202,6 +228,17 @@ JPH::RShapeCast cast_of(const ShapeRef& shape, Place from, Vec3 to) {
 } // namespace
 
 namespace {
+// ---- rest by samples (0x705050, 0x709910, 0x709a10) ----------------------------------------------------------------------------------------
+struct Look { JPH::Vec3 place; JPH::Quat turn; uint8_t passed = 0; bool seen = false; };
+struct LookKind { float every, most_move, most_turn; };   // most_turn: of the quaternion, times the radius of the body
+constexpr LookKind kOften{0.2f, 0.01f, 0.005f}, kSeldom{10.f, 0.1f, 0.2f};
+constexpr uint8_t kLooksToRest = 5;
+struct Resting {
+    float often = 0, seldom = 0;                           // since the last look
+    struct Both { Look often, seldom; };
+    std::unordered_map<BodyId, Both> bodies;               // the falling ones that are awake
+};
+
 constexpr float kMostSkin = 0.06f;                         // of one body, for the search of pairs
 // Moves the surfaces of both bodies outwards by their skin.
 class Thicker final : public JPH::CollideShapeCollector {
@@ -234,12 +271,63 @@ struct World::Impl {
     std::function<void(const Contact&)> listener;
     std::map<float, uint32_t> skins{{0.f, 1}};             // how many bodies have which; 0 is always asked for
     std::unordered_map<BodyId, float> skin_of;
+    Resting resting;
+    bool rest_by_samples = false;
     struct Held { JPH::Ref<JPH::TwoBodyConstraint> joint; BodyId first, second; };
     std::map<JointId, Held> joints;
     JointId last_joint = kNoJoint;
     JPH::TempAllocatorImplWithMallocFallback memory{16 << 20};
     JPH::JobSystemSingleThreaded jobs{JPH::cMaxPhysicsJobs}; // one thread: contacts come in the same order in every run
     JPH::PhysicsSystem system;
+
+    // Looks whether the falling bodies lie still, and lets those groups sleep that have long enough. After a step, with its contacts.
+    void rest(float seconds) {
+        resting.often += seconds, resting.seldom += seconds;
+        const bool often = resting.often > kOften.every, seldom = !often && resting.seldom > kSeldom.every;
+        if (!often && !seldom) return;
+        const LookKind& kind = often ? kOften : kSeldom;
+        (often ? resting.often : resting.seldom) -= kind.every;
+        JPH::BodyIDVector active;
+        system.GetActiveBodies(JPH::EBodyType::RigidBody, active);
+        std::ranges::sort(active, {}, [](JPH::BodyID id) { return id.GetIndexAndSequenceNumber(); });
+        active.erase(std::remove_if(active.begin(), active.end(), [this](JPH::BodyID id) { return bodies().GetMotionType(id) != JPH::EMotionType::Dynamic; }), active.end());
+        const auto place_in = [&active](BodyId id) -> int32_t {
+            const auto at = std::ranges::lower_bound(active, id, {}, [](JPH::BodyID i) { return i.GetIndexAndSequenceNumber(); });
+            return at != active.end() && at->GetIndexAndSequenceNumber() == id ? int32_t(at - active.begin()) : -1;
+        };
+        std::erase_if(resting.bodies, [&](const auto& entry) { return place_in(entry.first) < 0; });
+        std::vector<uint32_t> group(active.size());        // union and find over what touches and what is joined
+        for (uint32_t i = 0; i < group.size(); ++i) group[i] = i;
+        const auto root = [&group](uint32_t i) {
+            while (group[i] != i) i = group[i] = group[group[i]];
+            return i;
+        };
+        const auto link = [&](BodyId a, BodyId b) {
+            const int32_t i = place_in(a), j = place_in(b);
+            if (i >= 0 && j >= 0) group[root(uint32_t(i))] = root(uint32_t(j));
+        };
+        for (const Contact& c : contacts.list) link(c.first, c.second);
+        for (const auto& [id, held] : joints) link(held.first, held.second);
+        std::vector<bool> still(active.size(), true);
+        for (uint32_t i = 0; i < active.size(); ++i) {
+            const JPH::Body& body = *system.GetBodyLockInterfaceNoLock().TryGetBody(active[i]);
+            Resting::Both& both = resting.bodies[active[i].GetIndexAndSequenceNumber()];
+            Look& look = often ? both.often : both.seldom;
+            const JPH::Vec3 place(body.GetCenterOfMassPosition());
+            const JPH::Quat turn = body.GetRotation();
+            const float radius = body.GetShape()->GetLocalBounds().GetExtent().Length();
+            const JPH::Vec4 off = turn.GetXYZW() - (turn.Dot(look.turn) < 0 ? -1.f : 1.f) * look.turn.GetXYZW();
+            if (look.seen && (place - look.place).LengthSq() < kind.most_move * kind.most_move && off.LengthSq() * radius * radius < kind.most_turn * kind.most_turn)
+                look.passed = std::min<uint8_t>(look.passed + 1, kLooksToRest);
+            else
+                look = {place, turn, 0, true};
+            if (look.passed < kLooksToRest) still[root(i)] = false;
+        }
+        JPH::BodyIDVector sleeping;
+        for (uint32_t i = 0; i < active.size(); ++i)
+            if (still[root(i)]) sleeping.push_back(active[i]);
+        if (!sleeping.empty()) bodies().DeactivateBodies(sleeping.data(), int(sleeping.size()));
+    }
 
     void for_each_skin(auto&& f) const { for (const auto& [skin, count] : skins) f(skin); }
     Accept with_skin(float skin, const Accept& accept) const {
@@ -298,6 +386,11 @@ World::World(const Settings& settings) {
     JPH::PhysicsSettings how = impl_->system.GetPhysicsSettings();
     how.mSpeculativeContactDistance = settings.look_ahead + 2 * kMostSkin;
     impl_->system.SetPhysicsSettings(how);
+    impl_->rest_by_samples = settings.as_original;
+    // As the original combines them (0x704620): the middle of the two, also of the bounces (Jolt takes the larger).
+    impl_->system.SetCombineRestitution([](const JPH::Body& a, const JPH::SubShapeID&, const JPH::Body& b, const JPH::SubShapeID&) {
+        return std::sqrt(a.GetRestitution() * b.GetRestitution());
+    });
     impl_->system.SetSimCollideBodyVsBody([impl = impl_.get(), ahead = settings.look_ahead](const JPH::Body& a, const JPH::Body& b, JPH::Mat44Arg at, JPH::Mat44Arg bt, JPH::CollideShapeSettings& s,
         JPH::CollideShapeCollector& found, const JPH::ShapeFilter& filter) {
         if (a.IsSensor() || b.IsSensor()) return JPH::PhysicsSystem::sDefaultSimCollideBodyVsBody(a, b, at, bt, s, found, filter); // as things are, not as they will be
@@ -352,6 +445,7 @@ BodyId World::add(const BodySettings& s) {
     b.mAngularDamping = s.angular_damping;
     b.mGravityFactor = s.gravity;
     b.mIsSensor = s.area;
+    b.mAllowSleeping = !impl_->rest_by_samples || s.motion != Motion::Free; // a led one that stands still sleeps as ever
     b.mCollideKinematicVsNonDynamic = s.area;
     b.mUserData = s.owner;
     const JPH::BodyID id = impl_->bodies().CreateAndAddBody(b, s.motion == Motion::Fixed ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
@@ -453,8 +547,9 @@ void World::part(JointId id) {
 }
 void World::set_motion(BodyId body, Motion motion) {
     const JPH::BodyID id(body);
-    const JPH::Body* b = impl_->system.GetBodyLockInterfaceNoLock().TryGetBody(id);
+    JPH::Body* b = impl_->system.GetBodyLockInterfaceNoLock().TryGetBody(id);
     if (!b || (motion == Motion::Free && b->GetShape()->MustBeStatic())) return;
+    if (impl_->rest_by_samples && motion != Motion::Fixed) b->SetAllowSleeping(motion != Motion::Free);
     const JPH::ObjectLayer layer = b->GetObjectLayer();
     impl_->bodies().SetObjectLayer(id, motion == Motion::Fixed ? layer | kFixed : layer & ~kFixed);
     impl_->bodies().SetMotionType(id, motion_type(motion), motion == Motion::Fixed ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
@@ -469,7 +564,9 @@ bool World::step(float seconds) {
     if (seconds <= 0) return true;
     impl_->contacts.list.clear();
     ++impl_->contacts.touches.step;
+    impl_->contacts.touches.gravity = impl_->system.GetGravity(), impl_->contacts.touches.seconds = seconds;
     const auto error = impl_->system.Update(seconds, 1, &impl_->memory, &impl_->jobs);
+    if (impl_->rest_by_samples) impl_->rest(seconds);
     if (impl_->listener) {
         const auto list = std::move(impl_->contacts.list); // a listener may add and remove bodies
         for (const Contact& c : list) impl_->listener(c);

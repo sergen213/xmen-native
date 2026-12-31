@@ -23,7 +23,7 @@ void use_world_hooks(const WorldHooks* hooks) { g_hooks = hooks; }
 World::World(addr record, bool jolt) : record_(record) {
     std::memset(touched_, 0xff, sizeof touched_);
     if (jolt) {
-        physics::World::Settings settings{.gravity = vec(this->record().gravity)};
+        physics::World::Settings settings{.gravity = vec(this->record().gravity), .as_original = true};
         // Contacts begin as far apart as the original's (hkCollisionInput, its tolerance).
         if (const addr input = this->record().collision_input) settings.look_ahead = guest::ref<float>(input + 8);
         jolt_ = std::make_unique<physics::World>(settings);
@@ -107,7 +107,8 @@ void World::put_in_jolt(Body& b, Entry& e) {
         Matrix inertia;
         get_inertia_local(m, k, &inertia);
         s.weight = physics::Weight{.mass = mass_of(m), .inertia = {inertia.row[0].x, inertia.row[1].y, inertia.row[2].z}, .centre = vec(m.sweep.own_centre),
-            .most_speed = m.sweep.most_speed, .most_spin = m.sweep.most_spin};
+            // Havok's step does not hold a falling body to its most spin (27 rad/s with a limit of 10.5, measured): half a turn per step is ours.
+            .most_speed = m.sweep.most_speed, .most_spin = 90};
     }
     e.id = jolt_->add(s);
     if (e.id == physics::kNoBody) return;

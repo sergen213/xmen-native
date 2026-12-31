@@ -5,6 +5,7 @@
 #include "app/script.h"
 #include "app/session.h"
 #include "app/state_trace.h"
+#include "bodies/counts.h"
 #include "core/log.h"
 #include "bodies/body_compare.h"
 #include "bodies/own_bindings.h"
@@ -75,6 +76,7 @@ void trace_state(uint64_t step) {
 void before_step(uint64_t step) {
     trace_state(step);
     port::order_step(uint32_t(step));
+    bodies::look_at_bodies();                              // XMN_PHYSICS_COUNTS
     app::autopilot::observe(step);
     g_gate.arrive(step);
     g_input->before_step(step);
@@ -266,6 +268,8 @@ int main(int argc, char** argv) {
     bodies::report();
     bodies::report_bodies();
     bodies::report_ragdolls();
+    bodies::report_step_compare();
+    bodies::report_counts();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();

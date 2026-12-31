@@ -1,7 +1,7 @@
 // Contacts of the step, told to the collision listeners of the two bodies as the original's world tells them (0x700c40, 0x700d60): the first
 // body's listeners, then the second's, each list from the last. Jolt's listener only collects; tell_contacts() runs on the game's thread while the
 // world is locked, so what a listener changes waits.
-#include "bodies/own.h"
+#include "bodies/contacts.h"
 #include "port/port.h"
 #include "zge/physics_memory.h"
 
@@ -37,6 +37,12 @@ addr named(addr body, uint32_t part, Piece& piece) {
     piece = {ref<addr>(whole), part, ref<addr>(whole + 8), whole};
     return to_guest(&piece);
 }
+// Havok names the falling body first and the fixed one last (every one of 6,900 points of missions 1 and 21, but 25), a led one between them.
+// The game depends on it: a ragdoll counts the ends of its touches only as the first (0x522c60), a thing that is hit looks at the second.
+int rank(addr body) {
+    if (guest::ref<float>(guest::ref<addr>(body + 0x50) + 0xc0) > 0) return 0; // falls: it has a mass
+    return guest::ref<uint8_t>(body + 0x91) ? 2 : 1;
+}
 template <class E> void tell(addr body, E& event, uint32_t slot) {
     Body* const b = guest::ptr<Body>(body);
     if (!b->collision_listeners.count) return;
@@ -45,15 +51,24 @@ template <class E> void tell(addr body, E& event, uint32_t slot) {
 }
 } // namespace
 
-void collect_touches(State& s) {
-    s.world->jolt()->on_touch([&s](physics::TouchPhase phase, const physics::Touch& t) {
-        if (phase == physics::TouchPhase::Lasts) return;
-        const auto first = s.owners.find(t.first), second = s.owners.find(t.second);
-        if (first == s.owners.end() || second == s.owners.end()) return;
-        s.events.push_back({first->second, second->second, t.first_part, t.second_part, {t.place.x, t.place.y, t.place.z, 0}, {-t.normal.x, -t.normal.y, -t.normal.z, 0}, t.speed,
-                            phase == physics::TouchPhase::Begins});
+void collect_touches(physics::World& world, const std::unordered_map<physics::BodyId, addr>& owners, std::vector<Event>& to) {
+    // The original tells every point of a manifold by itself, when it comes and when it goes (0x704620, 0x704840).
+    world.on_touch([&owners, &to](physics::TouchPhase, const physics::Touch& t) {
+        if (t.points == t.before) return;
+        const auto first = owners.find(t.first), second = owners.find(t.second);
+        if (first == owners.end() || second == owners.end()) return;
+        addr a = first->second, b = second->second;
+        uint32_t a_part = t.first_part, b_part = t.second_part;
+        float towards = -1;                                // the event's normal: from the second to the first
+        if (rank(a) > rank(b)) std::swap(a, b), std::swap(a_part, b_part), towards = 1;
+        for (uint8_t i = t.before; i < t.points; ++i) {
+            const physics::Vec3 place = t.places[i];
+            to.push_back({a, b, a_part, b_part, {place.x, place.y, place.z, 0}, {towards * t.normal.x, towards * t.normal.y, towards * t.normal.z, 0}, t.speeds[i], true});
+        }
+        for (uint8_t i = t.points; i < t.before; ++i) to.push_back({a, b, a_part, b_part, {}, {}, 0, false});
     });
 }
+void collect_touches(State& s) { collect_touches(*s.world->jolt(), s.owners, s.events); }
 void tell_contacts(State& s) {
     while (!s.events.empty()) {                            // a listener may make more
         std::vector<Event> now;

@@ -1,3 +1,4 @@
+#include "bodies/counts.h"
 #include "sounds/stream_voices.h"
 #include "world/sound_slot.h"
 #include "world/spline_camera.h"
@@ -318,6 +319,7 @@ void Trigger::touched(addr listener, const original::PhantomTouches* news) {
     for (int32_t i = 0; i < t->leaving.count; ++i)
         if (is_him(t->leaving[i])) return t->leaving.remove(i); // he is back
     for (int32_t i = 0; i < t->inside.count; ++i) if (is_him(t->inside[i])) return;
+    bodies::count(bodies::Told::Trigger);
     const Visitor visitor{place, {guest::to_guest(who)}, name_of(who), type_of(who)};
     if (t->leave_order == Each || (t->leave_order == OnlyFirstAndLast && !t->inside.count)) t->entering.append(visitor);
     t->inside.append(visitor);

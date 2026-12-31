@@ -8,10 +8,10 @@
 using namespace xmn::physics;
 namespace {
 constexpr float kStep = 1.0f / 30;
-BodyId ground(World& w, Filter filter = {}) {
+BodyId ground(World& w, Filter filter = {}, float bounce = 0) {
     const Vec3 points[]{{-50, 0, -50}, {50, 0, -50}, {50, 0, 50}, {-50, 0, 50}};
     const Triangle faces[]{{0, 2, 1, 7}, {0, 3, 2, 9}};
-    return w.add({.shape = mesh(points, faces), .filter = filter});
+    return w.add({.shape = mesh(points, faces), .filter = filter, .bounce = bounce});
 }
 BodyId ball(World& w, Vec3 at, Motion motion = Motion::Free, Filter filter = {}) {
     return w.add({.shape = sphere(0.5f), .place = {at, {}}, .motion = motion, .filter = filter});
@@ -188,13 +188,38 @@ TEST(World, SkinHoldsBodiesApartButNoRays) {
 }
 TEST(World, OnlyBodiesNearEnoughBounceInAStep) {
     World w({.gravity = {}, .look_ahead = 0.1f});
-    ground(w);
+    ground(w, {}, 0.5f);                                   // the two bounces are combined as the middle of both, as in the original
     const BodyId b = w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{0, 0.28f, 0}, {}}, .motion = Motion::Free, .bounce = 0.5f, .linear_damping = 0});
     const BodyId away = w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{5, 0.32f, 0}, {}}, .motion = Motion::Free, .bounce = 0.5f, .linear_damping = 0});
     for (const BodyId id : {b, away}) w.set_velocity(id, {0, -20, 0}, {}); // 0.67 m in this step
     w.step(kStep);
     EXPECT_NEAR(w.velocity(b).y, 10, 0.1f);                // 0.08 m from the ground
     EXPECT_NEAR(w.velocity(away).y, -20, 0.1f);            // 0.12 m: it goes on into the ground, as in Havok
+}
+TEST(World, ATouchNamesItsPointsAndWhatTheyHadBefore) {
+    World w({});
+    ground(w);
+    w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{0, 0.25f, 0}, {}}, .motion = Motion::Free});
+    int now = 0;                                           // points that are, followed from the reports alone
+    float fastest = 0;
+    w.on_touch([&](TouchPhase, const Touch& t) {
+        EXPECT_EQ(int(t.before), now);
+        now = t.points;
+        fastest = std::max(fastest, t.speed);
+    });
+    for (int i = 0; i < 15; ++i) w.step(kStep);
+    EXPECT_EQ(now, 4);                                     // a flat box lies on four corners
+    EXPECT_LT(fastest, 1);                                 // it falls 5 cm; gravity of the step under way does not count
+}
+TEST(World, AsInTheOriginalAResingGroupSleepsAfterFiveLooks) {
+    World w({.as_original = true});
+    ground(w);
+    const BodyId low = w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{0, 0.2f, 0}, {}}, .motion = Motion::Free});
+    const BodyId high = w.add({.shape = box({0.2f, 0.2f, 0.2f}), .place = {{0, 0.6f, 0}, {}}, .motion = Motion::Free});
+    for (int i = 0; i < 15; ++i) w.step(kStep);            // 0.5 s: not yet five looks
+    EXPECT_FALSE(w.sleeping(low) || w.sleeping(high));
+    for (int i = 0; i < 30; ++i) w.step(kStep);
+    EXPECT_TRUE(w.sleeping(low) && w.sleeping(high));
 }
 TEST(World, MovedBodyArrivesAndPushes) {
     World w({.gravity = {}});

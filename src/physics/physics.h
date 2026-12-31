@@ -90,7 +90,17 @@ struct Contact { BodyId first, second; Vec3 place, normal; float speed = 0; bool
 // ---- slice 3: what the game's bodies need -------------------------------------------------------------------------------------------------
 struct Bounds { Vec3 least, most; };
 // Two parts of two bodies that touch. first came into the world before second; normal goes from the first to the second.
-struct Touch { BodyId first, second; uint32_t first_part = kNoPart, second_part = kNoPart; Vec3 place, normal; float speed = 0; };
+// The surfaces meet in up to four points, the deepest first: `points` of them now and `before` of them a step ago (0 when the touch begins, and
+// `points` is 0 when it ends). speed: towards each other at the point, without what gravity added in this step.
+struct Touch {
+    BodyId first, second;
+    uint32_t first_part = kNoPart, second_part = kNoPart;
+    Vec3 place, normal;                                    // of the first point
+    float speed = 0;                                       // of the first point
+    uint8_t points = 1, before = 0;
+    std::array<Vec3, 4> places = {};
+    std::array<float, 4> speeds = {};
+};
 enum class TouchPhase : uint8_t { Begins, Lasts, Ends };
 // ---- end of slice 3 -----------------------------------------------------------------------------------------------------------------------
 
@@ -99,7 +109,9 @@ enum class TouchPhase : uint8_t { Begins, Lasts, Ends };
 class World {
 public:
     // look_ahead: bodies closer than this at the start of a step are held apart, or bounce, in it. Others move on freely, however fast they are.
-    struct Settings { Vec3 gravity{0, -9.8f, 0}; uint32_t most_bodies = 8192; float look_ahead = 0.02f; };
+    // as_original: falling bodies go to sleep by the rule of the original (0x709910, 0x709a10) instead of Jolt's: every 0.1 s it looks whether a body is still within 1 cm and 5 mm of turn (at its rim) of where it was when it last was not, and every 1 s
+    // with 10 cm and 20 cm; a group of touching or joined bodies sleeps when all of it passed five looks of one kind.
+    struct Settings { Vec3 gravity{0, -9.8f, 0}; uint32_t most_bodies = 8192; float look_ahead = 0.02f; bool as_original = false; };
     explicit World(const Settings&);
     ~World();
     World(const World&) = delete;

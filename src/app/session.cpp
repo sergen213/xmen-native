@@ -106,6 +106,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     bodies::install();                                     // beside Havok while it steps
     bodies::install_bodies();
     bodies::install_own();                                 // XMN_PHYSICS=own
+    bodies::install_step_compare();                        // XMN_STEP_COMPARE: our step beside Havok's
     if (bodies::comparing()) havok::watch_properties(&bodies::watch_property);
     bodies::install_ragdolls();
     if (bodies::comparing_ragdolls()) havok::watch_frames(&bodies::ragdolls::watch_frame);
