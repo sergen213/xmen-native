@@ -86,6 +86,18 @@ struct Drawable {
     void* destroy(uint32_t free);
     void set_form(uint32_t);                             // where the elements of a vertex lie
     void fill(const Mesh*);
+    void find_tangents(const Mesh*);                     // for the materials with a picture of normals
+    // ---- an element of a vertex, while the vertices are locked ----
+    Vector* normal(uint32_t i, Vector* to);              // without one: down
+    Vector* tangent(uint32_t i, Vector* to);
+    Vector* binormal(uint32_t i, Vector* to);
+    Vector* texture_place_of(uint32_t i, Vector* to);       // without one: zeros
+    void colour(uint32_t i, uint8_t* rgba);              // without one: white
+    void colour_parts(uint32_t i, float* rgba);          // the same, from 0 to 1
+    void set_colour_parts(uint32_t i, const float* rgba);
+    void set_tangent(uint32_t i, const Vector* v);
+    DrawGroup* group(uint32_t i);
+    void draw_group(uint32_t i);
     // ---- vertices ----
     void lock();                                         // counts
     void unlock();

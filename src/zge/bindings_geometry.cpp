@@ -20,13 +20,13 @@ void find_kinds(MaterialSet*);
 uint32_t geometry_has_changing_material(const Geometry*);
 void* copy_drawable(const Mesh*, uint32_t);
 MeshUse* copy_mesh_use(const MeshUse*, uint32_t);
+int release_use(MeshUse*);
 void share_shadow_of(const Detail*, Detail*);
 void prepare_detail(Detail*);
 uint32_t count_uses(const Detail*);
 MeshUse* use_of(const Detail*, uint32_t);
 Mesh* shadow_of(const Detail*);
 void prepare_geometry(const Geometry*);
-uint32_t count_details(const Geometry*);
 Mesh* mesh_of(const Geometry*, int32_t, int32_t);
 addr exchange_geometry_call(addr);
 int read_geometry(ChunkReader*, GeometryReading*);
@@ -94,6 +94,7 @@ constexpr port::Binding kGeometries[] = {
     function<&start_meshes>(0x450990, "zge::start_meshes"),
     function<&end_meshes>(0x4509c0, "zge::end_meshes"),
     function<pick<int(Mesh*)>(&release)>(0x450a00, "zge::release_mesh"),
+    function<&release_use>(0x46cca0, "zge::release_mesh_use"),
     function<pick<Mesh*(Mesh*, uint32_t)>(&copy)>(0x450d10, "zge::copy_mesh"),
     registers<&create_part, At::Eax, At::Eax>(0x4510a0, "zge::create_part"),
     registers<&copy_part_of, At::None, At::Eax>(0x4513b0, "zge::copy_part"),

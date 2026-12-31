@@ -21,6 +21,8 @@ struct Container : PlaceGiver {                            // unknown_04: its fi
     static void let_go_of_object(Container*);              // keeps the last place in a matrix of its own
     static void get_matrix(Container*, zge::Matrix* to, uint32_t);
     static void get_matrix_of_bone(Container*, zge::Matrix* to, uint32_t);
+    static void get_place(Container*, zge::Vector* to, uint32_t);          // of that matrix
+    static void get_place_of_bone(Container*, zge::Vector* to, uint32_t);
 };
 static_assert(offsetof(Container, object) == 0x18 && offsetof(Container, bone_part) == 0x28);
 void destruct_link(HolderLink*);

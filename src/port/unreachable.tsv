@@ -26,3 +26,59 @@
 4213f0	draws a mirror: mirrors are made only by the reader of the chunk SDRD (0x4aff70), and no file of the game has one (all files and archive entries scanned)
 421830	draws a mirror that has been passed: as 0x4213f0
 0077656e	not a function that anything points to: the word at 0x7f7d68 is the text "new" (6e 65 77 00), which tools/port_reach.py reads as a table of a class
+48f120	FileSystem slot +04 (describe) of a Windows drive: describe is only asked of the memory system rd00 (files.cpp open_memory, original 0x406fa0)
+48f190	FileSystem slots +08 and +10: only the work dispatcher 0x405d20 calls them, for kinds of work that no code queues
+48f1e0	FileSystem slot +0c: its wrapper 0x406550 is called only by the work dispatcher 0x405d20 for the kind that only the wrapper queues
+48ff10	FileSystem slots +14 and +18: as 0x48f190
+48f2e0	FileSystem slot +18: only the work dispatcher 0x405d20 calls it, for a kind of work that no code queues
+48f410	FileSystem slot +1c: its wrapper 0x406580 is called only by the dispatcher 0x405d20 for the kind that only the wrapper queues
+48f4e0	FileSystem slot +20: as 0x48f410, wrapper 0x4065d0
+48f5b0	FileSystem slot +24: as 0x48f410, wrapper 0x406620
+48f730	FileSystem slot +2c: as 0x48f410, wrapper 0x4066d0
+48f740	FileSystem slot +30: as 0x48f410, wrapper 0x406720
+48fc40	FileSystem slot +48: no code calls it (no call of [system+48] in the file module 0x405d00 to 0x407800)
+490270	FileSystem slot +48 of the memory system: as 0x48fc40
+47c6b0	only the tag kSetRegister in Command::handler: sounds::run does the command itself and nothing calls the address (sequences.cpp)
+47c710	only the tag kWaitMore in Command::handler, as 0x47c6b0
+47c730	only the tag kSkipSome in Command::handler, as 0x47c6b0
+47c860	only the tag kLimitCount in Command::handler, as 0x47c6b0
+47b8e0	called only by 0x47c860, which nothing calls
+47c950	only the tag kSetRange in Command::handler, as 0x47c6b0
+47c970	only the tag kSetSide in Command::handler, as 0x47c6b0
+47c9d0	only the tag kPlayCue in Command::handler, as 0x47c6b0
+47ca60	only the tag kStopNotes in Command::handler, as 0x47c6b0
+490d50	the script action AlphaTexture: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+490fe0	the script action SetFxPass: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+492150	the script action SetColMethod: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+492340	the script action SetCollisionLayer: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+494480	the script action StreamAnimation: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+4948e0	the script action SetLightIntensity: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+493680	the script action SetLightGroup: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+495100	the script condition <and>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+495170	the script condition <true>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+495230	the script condition <or>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+4953b0	the script condition <angle>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+493520	called only by 0x493680 (SetLightGroup)
+4bbe00	called only by the script conditions 0x495100, 0x495170, 0x495230 and 0x4953b0, which no file has
+4b66c0	reader of the chunk ZGDI; no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4b68e0	reader of the chunk ZGDE; no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4b6b00	reader of the chunk ZGIC, the only maker of clumps (items of the pool 0x4aadd30); no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4b6330	called only by 0x4b6b00 (reader of ZGIC)
+4c0910	called only by 0x4b6b00 (reader of ZGIC)
+4b6480	destroys a clump; clumps are made only by the reader of ZGIC (0x4b6b00), which no file holds
+476730	puts a clump into the sectors: its callers go over the list of clumps, which only the reader of ZGIC fills
+4b7660	draws clumps of a sector; a sector gets their array only from 0x476730, for clumps, and there are none (no ZGIC)
+4b76d0	as 0x4b7660
+4b7210	called only by 0x4b7660 (clumps)
+4b75e0	called only by 0x4b7660 (clumps)
+4c0970	measures a clump, called only by 0x4b76d0
+4c04b0	called only by 0x4c0970 (clumps)
+4c05e0	called only by 0x4c0970 (clumps)
+4c0650	called only by 0x4c05e0 (clumps)
+4c0770	draws a clump, called only by 0x4b76d0
+4c0880	moves a part of a clump, called only by 0x4b76d0
+4aff70	reader of the chunk SDRD (mirrors); no file holds one (every file and archive entry of the game read, compressed chunks opened)
+4486f0	reader of the chunks TGVT and TGFV; no file holds either (every file and archive entry of the game read, compressed chunks opened)
+45ca10	tests whether the box of a mirror is in view: called for taken mirrors only, which only the reader of SDRD (0x4aff70) makes
+455990	slot +34 of a drawable: writes element 13, which no form of vertex has (set_form never sets it), and nothing calls the slot
+455aa0	slot +50 of a drawable (sets the binormal through address 0): nothing calls it; find_tangents, the only user of these slots, calls +14 +18 +2c +3c +44 +4c

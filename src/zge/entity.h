@@ -106,7 +106,8 @@ struct Emitter {
     uint8_t flags;                                      // 1: shown
     uint8_t unknown_05;
     uint16_t users;
-    uint32_t unknown_08[2];
+    uint32_t unknown_08;
+    int32_t priority;                                   // SetPriority
     Ptr<Zone> zone;
     AnyPtr material;                                    // +14
     uint32_t unknown_18[2];

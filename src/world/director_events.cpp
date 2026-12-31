@@ -21,6 +21,8 @@
 #include "zge/scene.h"
 #include <array>
 #include <cstring>
+#include <algorithm>
+#include <cmath>
 
 namespace xmn::world {
 namespace old = original;
@@ -194,6 +196,31 @@ PriorityEvent* PriorityEvent::read(addr track, zge::XmlDocument* xml) {
     PriorityEvent* const e = new_event<PriorityEvent>(track, frame, name);
     e->priority = priority;
     return e;
+}
+
+void BillboardModeEvent::fire(BillboardModeEvent* e, zge::Director* d) {
+    constexpr uint32_t kBillboard = 0x80, kAroundY = 0x100;     // of draw_flags
+    SceneObject* const object = object_of(e, d);
+    if (!object) return;
+    zge::GraphicObject* const g = model_of(object)->root();
+    if (!g) return;
+    if (e->mode == Normal) g->draw_flags = (g->draw_flags & ~kAroundY) | kBillboard;
+    else if (e->mode == AroundY) g->draw_flags |= kBillboard | kAroundY;
+    else g->draw_flags &= ~(kBillboard | kAroundY);
+}
+void PriorityEvent::fire(PriorityEvent* e, zge::Director* d) {
+    SceneObject* const object = object_of(e, d);
+    if (!object) return;
+    void* const target = object->target.get();
+    const int type = *static_cast<const int8_t*>(target);
+    if (type == int(SceneObject::Emitter)) static_cast<zge::Emitter*>(target)->priority = e->priority;
+    else if (type == int(SceneObject::Model)) {
+        constexpr uint32_t kPriorityBits = 0x3c00;              // of draw_flags, from bit 10
+        zge::GraphicObject* const g = static_cast<zge::ModelInstance*>(target)->root();
+        if (!g) return;
+        const auto priority = uint32_t(std::clamp(e->priority, -5, 5));
+        g->draw_flags ^= (priority << 10 ^ g->draw_flags) & kPriorityBits;
+    }
 }
 
 // ---- DeleteObject
@@ -377,6 +404,10 @@ StopAnimEvent* StopAnimEvent::read(addr track, zge::XmlDocument* xml) {
     const float frame = number_in(xml, "frame");
     return new_event<StopAnimEvent>(track, frame, name);
 }
+void StopAnimEvent::fire(StopAnimEvent* e, zge::Director* d) {
+    if (SceneObject* const object = object_of(e, d))
+        if (zge::AnimatedObject* const a = zge::find_animated(object)) zge::remove(a);
+}
 
 // ---- StopDirector, FrameChange
 StopDirectorEvent* StopDirectorEvent::read(addr track, zge::XmlDocument* xml) {
@@ -398,6 +429,12 @@ FrameChangeEvent* FrameChangeEvent::read(addr track, zge::XmlDocument* xml) {
     FrameChangeEvent* const e = new_event<FrameChangeEvent>(track, frame, name);
     e->number = number;
     return e;
+}
+void FrameChangeEvent::fire(FrameChangeEvent* e, zge::Director* d) {       // another level of detail stands for another picture
+    SceneObject* const object = object_of(e, d);
+    if (!object || object->kind() != SceneObject::Model) return;
+    zge::GraphicObject* const g = model_of(object)->root();
+    if (g && g->geometry && uint32_t(e->number) < zge::count_details(g->geometry.get())) zge::set_detail(g, uint8_t(e->number));
 }
 
 // ---- AlphaBlend
@@ -577,6 +614,59 @@ MoveObjectEvent* MoveObjectEvent::read(addr track, zge::XmlDocument* xml) {
     const port::Temporary<zge::Quaternion> turn;
     *turn = turn_of_degrees(turn_x, turn_y, turn_z);
     return construct(new_of_pool<MoveObjectEvent>(), track, frame, name, &*offset, &*turn, target, duration, ignores);
+}
+void MoveObjectEvent::fire(MoveObjectEvent* e, zge::Director* d) {
+    const auto* const objects = d->objects.get();
+    if (!objects) return;
+    SceneObject* const object = object_of(e, d);
+    SceneObject* const target = objects[e->target->index].get();
+    if (!object || !target) return;
+    auto* const p = MoveObjectProcedure::construct(new_of_pool<MoveObjectProcedure>(), object, e->frame, &e->offset, target, e->duration, &e->turn, e->ignores_target_turn);
+    zge::push_back(&d->running, p ? &p->link : nullptr);
+    last_until(d, e->duration + e->frame);
+}
+MoveObjectProcedure* MoveObjectProcedure::construct(MoveObjectProcedure* p, SceneObject* object, float begins, const zge::Vector* offset, SceneObject* target, float duration,
+                                                    const zge::Quaternion* turn, uint32_t ignores_target_turn) {
+    p->table = kTable;
+    p->begins = begins;
+    p->object = zge::ptr_to(object);
+    p->duration = duration;
+    p->from = {offset->x, offset->y, offset->z, p->from.w};
+    p->to = {offset->x, offset->y, offset->z, p->to.w};
+    p->from_turn = p->to_turn = {0, 0, 0, 1};
+    p->ignores_target_turn = ignores_target_turn;
+    if (!object || !target) return p;
+    p->from = {object->place.x, object->place.y, object->place.z, p->from.w};
+    p->from_turn = object->turn;
+    if (!ignores_target_turn) zge::rotate(&p->to, target->turn, p->to);
+    p->to.x = target->place.x + p->to.x;
+    p->to.y = target->place.y + p->to.y;
+    p->to.z = target->place.z + p->to.z;
+    p->to_turn = zge::multiply(ignores_target_turn ? object->turn : target->turn, *turn);
+    return p;
+}
+int MoveObjectProcedure::step(MoveObjectProcedure* p, zge::Director*, float time) {
+    SceneObject* const object = p->object.get();
+    if (!object || object->kind() != SceneObject::Model || 0 >= p->duration) return 0;
+    float t = (time - p->begins) / p->duration;
+    if (0 > t) t = 0;
+    else if (t > 1) t = 1;
+    const zge::Vector& a = p->from;
+    const zge::Vector& b = p->to;
+    const port::Temporary<zge::Vector> place;
+    *place = {(b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z, 0};
+    zge::move(object, &*place);
+    const zge::Quaternion& q = p->from_turn;
+    const zge::Quaternion& r = p->to_turn;
+    const float dot = q.x * r.x + q.z * r.z + q.y * r.y + q.w * r.w;
+    const float near = 1.0f - t, far = 0 > dot ? 0.0f - t : t;  // the shorter way round
+    const float x = q.x * near + r.x * far, y = q.y * near + r.y * far, z = q.z * near + r.z * far, w = q.w * near + r.w * far;
+    const float length = float(zge::square_root(zge::x87(std::fabs(w * w + z * z + y * y + x * x))));
+    const float scale = 1.0f / length;
+    const port::Temporary<zge::Quaternion> turned;
+    *turned = {scale * x, scale * y, scale * z, scale * w};
+    zge::turn(object, &*turned);
+    return t != 1.0f;
 }
 
 // ---- SetFogParams

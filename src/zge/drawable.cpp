@@ -4,6 +4,7 @@
 #include "zge/original.h"
 #include "zge/memory.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <span>
 #include <vector>
@@ -550,7 +551,7 @@ void Drawable::fill(const Mesh* m) {
         if (m->bones && bones_of) set_bones(i, bones_of[i]); // bones without weights: the original reads through address 0 here
     }
     unlock();
-    if (form == Reflecting || form == ReflectingSkinned) original::find_tangents(this, m);
+    if (form == Reflecting || form == ReflectingSkinned) find_tangents(m);
     if (m->flags & Mesh::KeepsValues) { flags |= MeshHasValues; return; }
     for (const uint32_t part : {uint32_t(Mesh::Normals), uint32_t(Mesh::Places), uint32_t(Mesh::Part6)}) {
         auto* const d = ptr<MeshData>(part_of(m, part));
@@ -612,6 +613,166 @@ void Drawable::set_normal(uint32_t i, const Vector* v) {
     lock();
     std::memcpy(vertex(i, Normal), v, 12);
     unlock();
+}
+// Elements 2, 11 and 12: three numbers. Where a vertex has none, the original gives (0, -1, 0, 0).
+namespace {
+Vector* direction_of(Drawable* d, uint32_t element, uint32_t i, Vector* to) {
+    if (d->elements[element].offset == 0xff) *to = {0, -1, 0, 0};
+    else {
+        std::memcpy(to, guest::ptr(d->vertex_memory + uint32_t(d->stride) * i + d->elements[element].offset), 12);
+        to->w = 0;
+    }
+    return to;
+}
+}
+Vector* Drawable::normal(uint32_t i, Vector* to) { return direction_of(this, Normal, i, to); }
+Vector* Drawable::tangent(uint32_t i, Vector* to) { return direction_of(this, Tangent, i, to); }
+Vector* Drawable::binormal(uint32_t i, Vector* to) { return direction_of(this, Binormal, i, to); }
+Vector* Drawable::texture_place_of(uint32_t i, Vector* to) {
+    if (elements[Texture].offset == 0xff) { *to = {0, 0, 0, 0}; return to; }
+    const uint8_t type = elements[Texture].type;
+    const uint8_t* const from = vertex(i, Texture);
+    if (const uint32_t bytes = type == Float1 ? 4 : type == Float2 ? 8 : type == Float3 ? 12 : 0) {
+        std::memcpy(to, from, bytes);
+        std::memset(reinterpret_cast<char*>(to) + bytes, 0, 16 - bytes);
+    }
+    return to;
+}
+void Drawable::colour(uint32_t i, uint8_t* rgba) {
+    if (elements[Colour].offset == 0xff) { std::memset(rgba, 0xff, 4); return; }
+    if (elements[Colour].type != Colours) return;
+    const uint8_t* const bgra = vertex(i, Colour);
+    rgba[3] = bgra[3];
+    rgba[0] = bgra[2];
+    rgba[1] = bgra[1];
+    rgba[2] = bgra[0];
+}
+void Drawable::colour_parts(uint32_t i, float* parts) {
+    constexpr float kPart = 1.0f / 255;
+    uint8_t rgba[4];
+    std::memcpy(rgba, &i, 4);                            // what the original has there if the colour is of another type
+    colour(i, rgba);
+    for (uint32_t k = 0; k < 4; ++k) parts[k] = float(rgba[k]) * kPart;
+}
+void Drawable::set_colour_parts(uint32_t i, const float* parts) {
+    uint8_t rgba[4];
+    for (uint32_t k = 0; k < 4; ++k) rgba[k] = uint8_t(int32_t(float(x87(parts[k]) * x87(255.0f))));
+    set_colour(i, rgba);
+}
+void Drawable::set_tangent(uint32_t i, const Vector* v) {
+    if (elements[Tangent].offset != 0xff) std::memcpy(vertex(i, Tangent), v, 12);
+}
+DrawGroup* Drawable::group(uint32_t i) { return groups.get() + i; }
+void Drawable::draw_group(uint32_t i) { draw(group(i)); }
+
+void Drawable::find_tangents(const Mesh* m) {
+    constexpr float kLeastArea = 0.001f, kNoLength = 9.99999975e-06f;
+    const uint32_t bytes = vertex_count * 16;
+    // Two sums for each vertex, as the original, in blocks of the engine's heap: along u and along v.
+    auto* const along_u = static_cast<Vector*>(bytes ? engine_heap().allocate(16, bytes) : nullptr);
+    auto* const along_v = static_cast<Vector*>(bytes ? engine_heap().allocate(16, bytes) : nullptr);
+    if (bytes) {
+        std::memset(static_cast<void*>(along_u), 0, bytes);
+        std::memset(static_cast<void*>(along_v), 0, bytes);
+    }
+    const Face* const faces = values<Face>(m, Mesh::Faces);
+    const port::Temporary<Vector> room_place, room_uv;
+    for (uint32_t f = 0; f < m->faces; ++f) {
+        const uint16_t* const corner = faces[f].vertex;
+        Vector p[3];
+        float uv[3][2];
+        for (uint32_t k = 0; k < 3; ++k) {
+            const uint32_t i = corner[k];
+            place_of_vertex(m, i, &*room_place);
+            p[k] = *room_place;
+            if (Drawable* const d = with_values(m)) {
+                d->texture_place_of(i, &*room_uv);
+                uv[k][0] = room_uv->x, uv[k][1] = room_uv->y;
+            } else if (part_of(m, Mesh::Places)) std::memcpy(uv[k], value<float[2]>(m, Mesh::Places, i), 8);
+            else uv[k][0] = uv[k][1] = 0;
+        }
+        // The original also finds the normal of the face here, from those of the corners, and does nothing with it.
+        const float e1x = p[1].x - p[0].x, e1y = p[1].y - p[0].y, e1z = p[1].z - p[0].z;
+        const float e2x = p[2].x - p[0].x, e2y = p[2].y - p[0].y, e2z = p[2].z - p[0].z;
+        const float du1 = uv[1][0] - uv[0][0], du2 = uv[2][0] - uv[0][0];
+        const float dv1 = uv[1][1] - uv[0][1], dv2 = uv[2][1] - uv[0][1];
+        float area = dv2 * du1 - dv1 * du2;
+        area = area > kLeastArea ? area : kLeastArea;
+        const float by = 1.0f / area;
+        const float ux = (dv2 * e1x - dv1 * e2x) * by, uy = (dv2 * e1y - dv1 * e2y) * by, uz = (dv2 * e1z - dv1 * e2z) * by;
+        const float vx = (du1 * e2x - du2 * e1x) * by, vy = (du1 * e2y - du2 * e1y) * by, vz = (du1 * e2z - du2 * e1z) * by;
+        for (uint32_t k = 0; k < 3; ++k) {
+            Vector& u = along_u[corner[k]];
+            Vector& v = along_v[corner[k]];
+            u.x += ux, u.y += uy, u.z += uz;
+            v.x = vx + v.x, v.y += vy, v.z += vz;
+        }
+    }
+    lock();
+    const port::Temporary<Vector> room_t, room_b, room_normal, room_other, room_sum;
+    Vector& t = *room_t;
+    std::vector<uint32_t> same;                          // the vertices at one place (the original has room for 56)
+    for (int32_t i = 0; i < int32_t(vertex_count); ++i) {
+        Vector& u = along_u[i];
+        Vector& v = along_v[i];
+        const float length_u = float(square_root(x87(u.x) * u.x + x87(u.z) * u.z + x87(u.y) * u.y));
+        const float length_v = float(square_root(x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x));
+        if (length_u == 0.0f || length_v == 0.0f) {
+            u = {1, 0, 0, 0};
+            v = {0, 1, 0, 0};
+        } else {
+            const float su = 1.0f / length_u;
+            u.x *= su, u.y *= su, u.z *= su;
+            const float sv = 1.0f / length_v;
+            v.x *= sv, v.y *= sv, v.z *= sv;
+        }
+        normal(i, &*room_normal);
+        const Vector n = *room_normal;
+        // Made square to the normal.
+        const float s = 0.0f - (u.z * n.z + n.x * u.x + n.y * u.y);
+        const float z = s * n.z + u.z, y = s * n.y + u.y, x = s * n.x + u.x;
+        const float length = float(square_root(x87(z) * z + x87(y) * y + x87(x) * x));
+        if (0.0f < length) {
+            const float scale = 1.0f / length;
+            u.x = scale * x, u.y = y * scale, u.z = z * scale;
+        } else {
+            const Vector ones{1, 1, 1, 1};
+            zge::normalize(&u, &ones);
+        }
+        // Which way the picture runs across the surface.
+        const float cx = u.z * n.y - n.z * u.y, cy = n.z * u.x - u.z * n.x, cz = n.x * u.y - n.y * u.x;
+        const float handed = 0.0f > cz * v.z + cx * v.x + v.y * cy ? -1.0f : 1.0f;
+        texture_place_of(i, &*room_other);
+        room_other->z = handed;
+        set_texture_place(i, &*room_other);
+        u.x = handed * u.x, u.y = handed * u.y, u.z = u.z * handed;
+        set_tangent(i, &u);
+        // The vertices before this one that lie at the same place get the same tangent.
+        place(i, &*room_place);
+        same.assign(1, uint32_t(i));
+        t = u;
+        for (int32_t j = i - 1; j >= 0; --j) {
+            place(j, &*room_uv);
+            if (room_uv->x != room_place->x || room_uv->y != room_place->y || room_uv->z != room_place->z) continue;
+            const Vector* const other = tangent(j, &*room_other);
+            t.x = other->x + t.x, t.y = other->y + t.y, t.z = other->z + t.z;
+            same.push_back(uint32_t(j));
+        }
+        if (same.size() < 2) continue;
+        if (kNoLength > std::fabs(t.x) && kNoLength > std::fabs(t.y) && kNoLength > std::fabs(t.z)) t = u;
+        const float sum = float(square_root(x87(t.z) * t.z + x87(t.y) * t.y + x87(t.x) * t.x));
+        if (0.0f < sum) {
+            const float scale = 1.0f / sum;
+            t.x = scale * t.x, t.y = scale * t.y, t.z = scale * t.z;
+        } else {
+            const Vector ones{1, 1, 1, 1};
+            zge::normalize(&t, &ones);
+        }
+        for (const uint32_t j : same) set_tangent(j, &t);
+    }
+    unlock();
+    engine_heap().release(along_u);
+    engine_heap().release(along_v);
 }
 void Drawable::set_colour(uint32_t i, const uint8_t* rgba) {
     if (elements[Colour].offset == 0xff || elements[Colour].type != Colours) return;

@@ -19,7 +19,8 @@ using guest::ptr;
 using guest::ref;
 namespace {
 constexpr addr kSaved = 0x4a91230, kPresent = 0x4a91260, kBloomEffect = 0x4aaf534; // kSaved: one for each section
-constexpr addr kEventTable = 0x7fb2ec, kEventBaseTable = 0x7ab2c8, kFadeTable = 0x7fb2fc, kEventPool = 0x4ab0ac0, kFadePool = 0x4ab085c;
+constexpr addr kEventTable = 0x7fb2ec, kEventBaseTable = 0x7ab2c8, kFadeTable = 0x7fb2fc, kEventPool = 0x4ab0ac0, kFadePool = 0x4ab085c,
+               kPlainEventPool = 0x4ab08ec, kPlainProcedureTable = 0x7cdd98;
 constexpr addr kSaturationColour = 0x85d25c, kSaturationAlpha = 0x85d260, kSaturationAdded = 0x85d264;
 constexpr addr kBloomStrength = 0x85d268, kBloomExtreme = 0x85d26c, kBloomLight = 0x85d270;
 constexpr float kSigned = 127, kByte = 255, kOfSigned = 0.00787401572f, kOfByte = 0.00392156886f, kMilliseconds = 1000;
@@ -67,6 +68,19 @@ BloomEvent* BloomEvent::destroy(uint32_t with_memory) {
     }
     return this;
 }
+// What the tables of the plain event and the plain procedure do at their end: a slot of their pool is free again.
+void* destroy_plain(void* item, uint32_t with_memory, addr table, addr pool) {
+    ref<addr>(guest::to_guest(item)) = table;
+    if (with_memory & 1) {
+        AnyPtr& unused = ref<ClassPool>(pool).unused;
+        *static_cast<AnyPtr*>(item) = unused;
+        unused = {guest::to_guest(item)};
+    }
+    return item;
+}
+void* destroy_plain_event(void* e, uint32_t with_memory) { return destroy_plain(e, with_memory, kEventBaseTable, kPlainEventPool); }
+void* destroy_plain_procedure(void* p, uint32_t with_memory) { return destroy_plain(p, with_memory, kPlainProcedureTable, kFadePool); }
+
 BloomEvent* read_bloom_event(ScriptObject* camera, XmlDocument* x) {
     const port::Temporary<BloomEvent> v;                 // the C library of the original fills it
     read_name(x, "event", 0, &v->event, nullptr);
@@ -137,6 +151,33 @@ void BloomEvent::run(Director* d) {
         saved.shows = uint8_t(shows);
         set_values(&saved, light, extreme, strength, blur_levels);
     }
+}
+
+int BloomFade::step(Director*, float time) {
+    float t = time * kMilliseconds;
+    BloomSettings& now = present();
+    if (!(t < end)) {
+        now.shows = uint8_t(shows_to);
+        t = 1;
+    } else {
+        now.shows = uint8_t(shows_from);
+        t = (t - start) / (end - start);
+        if (!(t > 0)) t = 0;
+    }
+    const auto between = [t](float from, float to) { return (x87(to) - x87(from)) * x87(t) + x87(from); };
+    std::memset(now.light, scaled((light_to - light_from) * t + light_from, kSigned), sizeof now.light);
+    now.extreme = uint8_t(int32_t(between(extreme_from, extreme_to) * x87(kSigned)));
+    now.strength = uint8_t(int32_t(between(strength_from, strength_to) * x87(kByte)));
+    now.blur_levels = uint8_t(int32_t(between(levels_from, levels_to)));
+    Camera* const c = now.camera.get();
+    set_section(c, section);
+    c->clears_depth[c->section] = clears_depth;
+    uint32_t& effect = ref<uint32_t>(kBloomEffect);
+    if (!effect) effect = create_effect(name_hash(0, "Bloom"), kPresent);
+    else change_effect(effect, kPresent);
+    set_section(now.camera.get(), 0);
+    now.camera->clears_depth[now.camera->section] = 0;
+    return 1 > t;
 }
 
 // ---- the effect --------------------------------------------------------------------------------------------------------------------------
