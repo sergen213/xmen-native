@@ -292,10 +292,9 @@ boxes of which 300 move, a step of moves takes about 0.04 ms.
 **Ours answers** (`src/havok/areas.cpp`): the factory that the world calls (0x75b680) gives an object of ours with the same table. Slots 0, 2 to 6, 10,
 11, 14 and 17 are written; the others end the program with their number. The number in a handle is kept as Havok keeps it.
 
-The object also takes from Havok's heap what Havok's broad phase took (the object of 0x80 bytes and four arrays, grown in the same sizes at the same
-moments) and keeps nothing in them. Without that 8 of the 24 recorded courses parted after thousands of steps, first in the game's random numbers,
-with all pairs equal: something in the program finds its way by what lies where in that heap (*what, was not looked into*; with a Havok broad phase run
-beside ours only for its memory, the two missions tried held, with the stack behind it zeroed as well). Goes away with Havok's heap.
+The object takes nothing from Havok's heap. Until 30 December 2026 it took and left unused the blocks that Havok's broad phase took, because 8 of the 24
+courses parted without that. Mission courses do not depend on where a block lies any more (port-guide.md, "Where a block lies"): without them all 24
+missions keep their course, and 23 of 24 with restarts. Mission 12 with restarts parts from its recording at step 4230 with and without the blocks.
 
 **Proof**, 28 December 2026, missions 1 to 24:
 
@@ -326,7 +325,7 @@ filter kept out 400,342, having no shape 60,428, the class or a listener 68,425.
 and boxes on their way, without what their collectors do, 8.6 and 6.3. Havok's has a crossing into the program and back in it for each call, about 4
 microseconds of the 38 (*estimate*). The heaviest mission, 12, has 168 against 100. Asking again is the one call where ours is slower.
 
-**Memory**: most that one broad phase held: Havok's 82 KB, ours 103 KB of its own, besides the blocks in Havok's heap (above).
+**Memory**: most that one broad phase held: Havok's 82 KB, ours 103 KB of its own.
 
 **What no longer runs** (`XMN_COVERAGE` over the functions of Havok, missions 1 to 24): 24 functions, 22,018 bytes, all of `hk3AxisSweep` and its
 helpers. 913 functions of Havok are entered without, 889 with `areas`; none is new.
