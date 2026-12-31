@@ -387,7 +387,7 @@ only begin and speed), a ray against one shape, a shape's bounds at a place, and
 - **Sleep**: Jolt's deactivation. 0x6f4ed0 (wake) becomes `World::wake`; if the game listens for bodies that fall asleep, they are told after contacts, in
   world order.
 - **Joints**: `World::join` from the data of the joint (table "Joints"); the game's pull controller sets velocities (`pose_pull.cpp`), so no motors.
-- **Making ragdolls**: 0x7189a0 (bodies and joints from the files), 0x718890 (into the world), 0x718920 (out), 0x717ac0 (delete), 0x6cde30, 0x6fc990,
+- **Making ragdolls**: 0x7189a0 (bodies and joints from the files), 0x718890 (into the world), 0x718920 (out), 0x717ac0 (delete the skeleton), 0x6cde30, 0x6fc990,
   0x6fd370 (joints). Ordering, skeleton and poses are ours already and work on any record with the fields above. Moving a body's frame needs a shifted
   shape (0x6d6ba0), which is `physics::placed`.
 
@@ -400,7 +400,7 @@ take over together in slice 5. Little of the 233 KB goes before that.
 | 1 | Record, over all missions, every read and write of game code in Havok's objects and every call from Havok into the game, with their order. Remove the imitation of Havok's heap blocks in `areas.cpp` | tables in this file; 24 and 24 restart native | 0 |
 | 2 | Shapes of ours: from the files and the constructors; bounds, points, ray | beside Havok's, per shape and call: points and boxes equal bit by bit where the arithmetic allows, else the largest distance | 0 |
 | 3 | What `physics.h` lacks; bodies, motions, world: add, remove, properties, filters, velocities, listeners | tests in `tests/physics`; beside Havok's, every field of every record after every call | 0 |
-| 4 | Joints and ragdolls: make, put, take, delete | joints and bodies equal to Havok's after each call (bit by bit, Havok still steps) | about 1 (the callers); the rest at 5 |
+| 4 | Joints and ragdolls: make, put, take, delete | joints and bodies equal to Havok's after each call (bit by bit, Havok still steps) | 0 until 5 |
 | 5 | The step with contacts, sleep and our broad phase; `XMN_PHYSICS=own`, then default | below | about 230 |
 | 6 | Delete Havok's twin, `compare.cpp`, `areas.cpp`, `boxes.cpp`, the old answers in `bindings.cpp`; what stays moves out of `src/havok` | builds, all tests, coverage: no function of Havok runs | the rest (base) |
 
