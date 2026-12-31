@@ -81,18 +81,18 @@ uint32_t is_visible(Iceman* i, Entity* target) {
     hits->end();
     return visible;
 }
-// Somebody whom the hero holds is not in the way of his capsule.
-void share_bodies(Hero* h, Entity* e, uint8_t with) {
-    struct Room { PhysicsArray<addr> bodies; addr room[8]; };
-    set_held(e, with);
+// Somebody whom the hero holds is not in the way of his capsule: the bodies of `e` join what it ignores, or leave that list. `Fits` is how
+// many the list takes before it needs memory; `then` is done while it still has it.
+namespace {
+template <uint32_t Fits, class Then> void ignore_bodies_of(Hero* h, Entity* e, bool ignore, Then then) {
+    struct Room { PhysicsArray<addr> bodies; addr room[Fits]; };
     const port::Temporary<Room> r;
-    r->bodies = {{guest::to_guest(&r->room[0])}, 0, 0x80000008};
+    r->bodies = {{guest::to_guest(&r->room[0])}, 0, 0x80000000 | Fits};
     port::virtual_call<void>(e, 100, &r->bodies);
-    const int32_t count = r->bodies.count;
-    for (int32_t i = 0; i < count; ++i) {
+    for (int32_t i = 0; i < r->bodies.count; ++i) {
         const addr body = r->bodies.data.get()[i];
         auto* const capsule = port::virtual_call<Capsule*>(h, 59);
-        if (!with) {
+        if (ignore) {
             ignore_body(capsule, body);
             continue;
         }
@@ -103,11 +103,23 @@ void share_bodies(Hero* h, Entity* e, uint8_t with) {
                 break;
             }
     }
+    then();
     free_array(r->bodies);
 }
+}
+void share_bodies(Hero* h, Entity* e, uint8_t with) {
+    set_held(e, with);
+    ignore_bodies_of<8>(h, e, !with, [] {});
+}
 
-void let_through(Entity* e, Hero* h) { share_bodies(h, e, 0); }
-void release_body_of(Hero* h, Entity* e) { share_bodies(h, e, 1); }
+// The finishers of Wolverine have functions of their own: room for four bodies, and the body is held again only after it has left the list.
+void let_through(Entity* e, Hero* h) {
+    set_held(e, 0);
+    ignore_bodies_of<4>(h, e, true, [] {});
+}
+void release_body_of(Hero* h, Entity* e) {
+    ignore_bodies_of<4>(h, e, false, [e] { set_held(e, 1); });
+}
 void clear_ignored_bodies(Hero* h) { port::virtual_call<Capsule*>(h, 59)->ignored.count = 0; }
 
 void add_modifier(CameraBehaviour* b, CameraModifier* m) {
