@@ -1721,6 +1721,7 @@ constexpr port::Binding kWolverineCommands[] = {
     method<zge::plain<&WolverineCommands::strike>>(0x59c100, "heroes::WolverineCommands::strike"),
     method<zge::plain<&WolverineCommands::defend>>(0x59a730, "heroes::WolverineCommands::defend"),
     method<zge::plain<&WolverineCommands::finisher>>(0x59ce90, "heroes::WolverineCommands::finisher"),
+    method<zge::plain<&WolverineCommands::impale>>(0x59b8a0, "heroes::WolverineCommands::impale"),
     port::registers<&let_through, port::At::None, port::At::Eax, port::At::Edi>(0x59a5d0, "heroes::let_through"),
     function<&release_body_of>(0x59a660, "heroes::release_body_of"),
     method<&clear_ignored_bodies>(0x5985d0, "heroes::clear_ignored_bodies"),

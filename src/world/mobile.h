@@ -65,10 +65,10 @@ struct MobileOrder {                                       // what a spawner wan
 struct MobileSource { uint32_t scene_object[5]; Ptr<const MobileOrder> order; };
 struct Mobile : AnimObject {
     enum Slot : uint32_t {
-        SetPlace = 2, SetTurn = 4, Properties = 12, Place = 13, GetAxes = 14, Definition = 22, Update, Exchange53c = 25, SetBehavior = 27, MoveTo = 30, PlaceOf = 31,
-        SetAxes = 32, Rotate = 33, SetSize = 34, CreateBody = 35, RemoveBody = 36, SetDestination = 39, Distance = 41, VelocityOf = 43, SetVelocity = 44, Enable = 56,
+        SetPlace = 2, SetTurn = 4, Properties = 12, Place = 13, GetAxes = 14, Definition = 22, Update, ExchangeFaced = 25, SetBehavior = 27, MoveTo = 30, PlaceOf = 31,
+        SetAxes = 32, Rotate = 33, SetSize = 34, CreateBody = 35, RemoveBody = 36, SetDestination = 39, Distance = 41, VelocityOf = 43, VelocityOfBody = 89, SetVelocity = 44, Enable = 56,
         SetFilter = 57, FindDirector = 59, PlayDirector = 61, StartDeath = 65, DeathIsOver = 66, DirectorsAreOver = 67, DeleteDirectors = 68, Unknown69 = 69, StepOutside = 70,
-        Explode = 71, Move = 72, Drag = 79, Fall = 80, FlyByDefault = 81, Chase = 82, FollowPath = 83, Drift = 84, Unknown86 = 86, PlaceOfBody = 87, SetPlaceOfBody = 88, SetVelocityOfBody = 90
+        Explode = 71, Move = 72, Drag = 79, Fall = 80, FlyByDefault = 81, Chase = 82, FollowPath = 83, Drift = 84, Steer = 76, Avoid = 77, Lean = 78, Unknown86 = 86, PlaceOfBody = 87, SetPlaceOfBody = 88, SetVelocityOfBody = 90
     };
     addr damage_interface, watcher, contact_listener, task, radar_mark; // objects inside it
     uint8_t is_marked, unknown_085[0x90 - 0x85];
@@ -81,7 +81,7 @@ struct Mobile : AnimObject {
     addr behavior;                                         // decides what it does
     addr phantom, proxy;
     float age;
-    uint32_t exchanged_53c;
+    uint32_t faced;                                        // whom it turns to while it hovers
     addr directors[16];                                    // 540: effects
     addr death_director;
     addr death_effect, effect;                             // 584
@@ -97,7 +97,8 @@ struct Mobile : AnimObject {
     uint32_t falls;
     float drag, speed, distance;                           // drag: 0 to 1
     uint32_t knows_distance, stays_level, unknown_664[23];
-    uint32_t cleared_6c0[2], always_moves, starts_at_1;
+    float roll, pitch;                                     // 6c0: how it leans, -1 to 1 of a quarter turn
+    uint32_t always_moves, avoids;                         // the second one: it looks out for walls
     float sight_cosine, turn_speed;                        // 6d0; degrees a second
     uint32_t path_name;
     addr path;
@@ -123,7 +124,23 @@ struct Mobile : AnimObject {
     static void init(Mobile*, const MobileOrder*);
     static MobileDefinition* get_definition(Mobile*);
     static void update(Mobile*, float dt);
-    static uint32_t exchange_53c(Mobile*, uint32_t);    // what it was
+    static uint32_t exchange_faced(Mobile*, uint32_t);     // what it was
+    static void delete_behavior(Mobile*);
+    static Vec* destination_of(Mobile*, Vec* to);
+    static void set_turn_speed(Mobile*, float degrees);    // from 0 to 360
+    static void set_vision_angle(Mobile*, float degrees);
+    static void set_directors_model(Mobile*, uint32_t model);
+    static int answers_to(Mobile*, uint32_t what);
+    static x87 speed_to_stop_in(Mobile*, float distance);
+    static x87 wall_ahead(Mobile*, const Vec* way);       // how far along `way`; -1: none
+    static int place_of_body(Mobile*, Vec* to);
+    static int velocity_of_body(Mobile*, Vec* to);
+    static void revive(Mobile*);
+    static void fly(Mobile*, float dt);
+    static void steer(Mobile*, float dt, Vec* acceleration);
+    static void avoid(Mobile*, float dt, Vec* acceleration);
+    static void lean(Mobile*, const Vec* way, float dt);
+    static int place_of_watched(addr watcher, Vec* to);
     static void set_behavior(Mobile*, addr);
     static void move_to(Mobile*, const Vec*);
     static int place_of(Mobile*, Vec* to);

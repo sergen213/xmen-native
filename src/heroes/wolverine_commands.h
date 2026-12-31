@@ -182,7 +182,7 @@ struct WolverineCommands : Commands {
 
     // ---- the steps
     void each_step_of(float seconds);
-    uint32_t move(float seconds), fly(float seconds), strike(float seconds), defend(float seconds), finisher(float seconds);
+    uint32_t move(float seconds), fly(float seconds), strike(float seconds), defend(float seconds), finisher(float seconds), impale(float seconds);
     void leave_moving(uint32_t level, const Doing* next), leave_attack(uint32_t level, const Doing* next), leave_thrown(uint32_t level, const Doing* next), leave_defence(uint32_t level, const Doing* next);
     uint32_t stand(float seconds), walk(float), run(float), run_from_landing(float), stop_running(float), be_hit(float), fall_asleep(float), land_from_blow(float), become_furious(float), crouch(float);
     uint32_t dive_at_enemy(float), land_from_dive(float), land(float), change_claws_now(float), jump(float), fall_down(float seconds), lunge(float);
@@ -192,6 +192,7 @@ private:
     void play(uint32_t animation, float blend, uint32_t mode);
     void show(uint32_t scene), show_at(uint32_t scene, uint32_t model), stretch_arms(), fill_heartbeat(), end_healing(), take_objects(float seconds);
     void stop_stick(), stop(), place_quarry(float seconds);
+    void place_impaled(Entity*);                   // nullptr: the one in `impaled`
     void hurt_victim(uint32_t reaction, uint32_t animation, float amount), hurt(Fighter*, uint32_t reaction, uint32_t animation, float amount);
     void begin_strike(), strike_now(), jump_off();
     uint32_t restart(uint32_t phase = 0) { change(2, phase); return 0; }

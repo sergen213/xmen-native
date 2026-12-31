@@ -405,6 +405,7 @@ inline constexpr auto start_root_motion = plain<void(Hero*, const uint32_t*, uin
 inline constexpr auto play_animation_of_kind = plain<uint32_t(Hero*, uint32_t, float, uint32_t, uint32_t, uint32_t, uint32_t)>(0x4cba30);
 inline constexpr addr kHairBones = 0x82e7e8, kHandBones = 0x82e6f0, kUp = 0x825290, kComboTable = 0x7cd2e0;
 inline constexpr auto type_of_text = plain<uint32_t(uint32_t, const char*)>(0x407690);
+inline constexpr addr kReleaseSuffix = 0x7c4114;    // ".impact.catch.throw.release"
 inline constexpr auto step_mover = plain<void(Hero*, float)>(0x4cc350);
 inline constexpr auto speed_of_time = plain<zge::x87()>(0x424bd0);
 inline constexpr auto is_seen = method<uint32_t(uint8_t*, Hero*)>(0x519140);
@@ -595,7 +596,6 @@ inline constexpr auto follow_animation_place = method<void(Hero*)>(0x5db3d0);
 inline constexpr auto trigger_of = method<uint32_t(WolverineCommands*, uint32_t)>(0x5954e0);
 inline constexpr auto update_fall = method<uint32_t(WolverineCommands*, float)>(0x595190), update_thrown = method<uint32_t(WolverineCommands*, float)>(0x596f30);
 inline constexpr auto update_taking_lying = method<uint32_t(WolverineCommands*, float)>(0x5969a0), update_boredom = method<uint32_t(WolverineCommands*, float)>(0x599080);
-inline constexpr auto unknown_59b8a0 = method<uint32_t(WolverineCommands*, float)>(0x59b8a0);
 inline constexpr auto stick_points_off_wall = method<uint32_t(Commands*)>(0x58b580);
 inline constexpr auto has_arrived = plain<uint32_t(Mover*)>(0x4ee3a0);
 inline constexpr auto grabs_next_wall = method<uint32_t(Commands*)>(0x58ce30);

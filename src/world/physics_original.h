@@ -207,6 +207,7 @@ inline constexpr auto destruct_plain_proxy = method<void(void*)>(0x710ef0);
 inline constexpr auto slide = method<void(void* proxy, const StepInfo*, const Vec* gravity, PointCollector* start, PointCollector* way)>(0x711090);
 inline constexpr auto cast_plain_proxy = method<void(void* proxy, const Vec* way, PointCollector*)>(0x712b10);
 inline constexpr auto cast_shape = method<void(void* world, addr shape_place, const CastInput*, PointCollector*, PointCollector* start)>(0x6f6620);
+inline constexpr auto sort_points = method<void(PointCollector*)>(0x6d5000); // the nearest first
 inline constexpr auto remove_body_listener = method<void(addr body, addr*)>(0x6f4e10);
 inline constexpr auto remove_overlap_listener = method<void(addr phantom, addr*)>(0x6f58d0);
 inline constexpr addr kCharacterProxyTable = 0x7ab57c, kProxyBodyListenerTable = 0x7ab564, kProxyPhantomListenerTable = 0x7ab54c;
