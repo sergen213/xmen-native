@@ -1,5 +1,6 @@
 #include "app/picture_check.h"
 #include "app/session.h"
+#include "bodies/body_compare.h"
 #include "bodies/own_bindings.h"
 #include "core/log.h"
 #include "game/game.h"
@@ -9,6 +10,7 @@
 #include "sounds/bindings.h"
 #include "films/bindings.h"
 #include "havok/bindings.h"
+#include "havok/containers.h"
 #include "heroes/bindings.h"
 #include "movement/bindings.h"
 #include "lua/bindings.h"
@@ -98,6 +100,8 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     install_picture_check();
     havok::install();
     bodies::install();                                     // beside Havok while it steps
+    bodies::install_bodies();
+    if (bodies::comparing()) havok::watch_properties(&bodies::watch_property);
     zge::hook_heap_fill();
     guest::hook_stack_fill();
     port::coverage_begin();

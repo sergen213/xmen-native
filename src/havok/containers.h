@@ -13,6 +13,9 @@ void insert_into_array(Array*, int32_t at, const Array* other);
 // Bodies and phantoms keep what the game hangs on them: a number and a value of eight bytes. One value for each number: a second one is ignored.
 void set_property(addr world_object, uint32_t key, uint32_t first, uint32_t second);
 uint32_t* remove_property(addr world_object, uint32_t* old_value, uint32_t key); // old_value: two words, zero when there was none
+// Told before and after each of the two, for the comparison beside Havok (src/bodies). value: the words to set, or, after a removal, those found.
+using PropertyWatch = void (*)(addr world_object, uint32_t key, bool removal, const uint32_t* value, bool after);
+void watch_properties(PropertyWatch);
 
 uint32_t start_library(addr thread_memory, addr report, addr context); // 0; does nothing when it has started
 uint32_t quit_library();                                   // 0
