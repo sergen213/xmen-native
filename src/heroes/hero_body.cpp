@@ -453,7 +453,7 @@ uint32_t Hero::receive_message(uint32_t message, const port::addr* arguments) {
     case kShow: {
         const uint32_t hides = message == kHide;
         xmn::zge::hide(guest::ptr<zge::SceneObject>(model()), hides);
-        original::freeze_figure(model(), hides);
+        original::switch_effects_of(model(), hides);
         return 0;
     }
     case kStopAnimation: animation_done |= 2; return 1;

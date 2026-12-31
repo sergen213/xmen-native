@@ -190,8 +190,8 @@ int Storm::message(Storm* s, uint32_t name, void* data) {
     case 0: s->call<void>(25, *static_cast<const float*>(data)); return 1;
     case 2: s->call<void>(44); return 1;
     case kIsFriend: *static_cast<uint32_t*>(data) = 1; return 1;
-    case name_hash(0, "IGC_Enable"): old::freeze_figure(s->model(), 1); return object_message(s, name, data);
-    case name_hash(0, "IGC_disable"): old::freeze_figure(s->model(), 0); return object_message(s, name, data);
+    case name_hash(0, "IGC_Enable"): old::switch_effects_of(s->model(), 1); return object_message(s, name, data);
+    case name_hash(0, "IGC_disable"): old::switch_effects_of(s->model(), 0); return object_message(s, name, data);
     case kForAll: return object_message(s, name, data);
     case kHeroReturns: s->call<void>(Reset); return 1;
     case name_hash(0, "AttackTransformer"): s->target = old::find_named(old::named_objects(), guest::to_guest(data)); return 0;

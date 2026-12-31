@@ -111,7 +111,7 @@ constexpr port::Binding kFrame[] = {
     function<&start_scene>(0x40ca10, "zge::start_scene"),
 };
 const Matrix* matrix_of_camera(Camera* c, uint32_t which) { return matrix(c, which); }
-void set_unknown_5c(Camera* c, const float* v) { c->unknown_5c = *v; c->flags |= Camera::NewLens; }
+void set_background(Camera* c, const uint32_t* colour) { c->background = *colour; c->flags |= Camera::NewLens; }
 void set_fog_color(Camera* c, const uint32_t* v) { c->fog_color = *v; c->flags |= Camera::NewFog; }
 template <float Camera::*Field> float exchange(Camera* c, float v) { c->flags |= Camera::NewFog; return std::exchange(c->*Field, v); }
 void set_unknown_6c(Camera* c, uint32_t v) { c->unknown_6c = v; }
@@ -170,7 +170,7 @@ constexpr port::Binding kCameras[] = {
     function<&matrix_of_camera>(0x40ef90, "zge::Camera.matrix"),
     registers<plain<&set_area>, At::None, At::Esi, At::Edx>(0x40f400, "zge::Camera.set_area"),
     registers<plain<&clip>, At::Eax, At::Ecx, At::Edx>(0x40f4a0, "zge::Camera.clip"),
-    function<&set_unknown_5c>(0x40f560, "zge::Camera.set_unknown_5c"),
+    function<&set_background>(0x40f560, "zge::Camera.set_background"),
     function<&set_fog_color>(0x40f580, "zge::Camera.set_fog_color"),
     function<&exchange<&Camera::fog_near>>(0x40f5a0, "zge::Camera.set_fog_near"),
     function<&exchange<&Camera::fog_far>>(0x40f5c0, "zge::Camera.set_fog_far"),

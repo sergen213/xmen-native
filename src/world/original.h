@@ -365,7 +365,7 @@ inline constexpr auto play_death_sound = method<void(addr sounds, float part, co
 inline constexpr auto mark_field = plain<const uint8_t*(addr marks, uint32_t name, int otherwise)>(0x41aea0);
 inline constexpr auto start_tracer = plain<void(const void* tracer)>(0x5b7cd0);
 inline constexpr auto end_tracer = plain<void(const void* tracer)>(0x5b7900);
-inline constexpr auto freeze_figure = plain<void(addr model, int runs)>(0x4202e0);
+inline constexpr auto switch_effects_of = plain<void(addr model, uint32_t on)>(0x4202e0);
 inline constexpr auto construct_thrown_task = method<addr(void* task, const void* order, uint32_t touches)>(0x522e50);
 inline constexpr auto frozen_effect = method<void(addr effects, addr definition, addr model, addr* to, int)>(0x5a4b20);
 inline constexpr auto ragdoll_bodies = method<addr(void* ragdoll)>(0x46b5c0); // hkArray
@@ -541,7 +541,7 @@ inline constexpr auto update_overlay = method<void(void*, float dt)>(0x619f90);
 inline constexpr auto director_speed = plain<float()>(0x43e020);
 inline constexpr auto set_director_speed = plain<void(float)>(0x43e010);
 inline constexpr auto set_particle_speed = plain<void(float)>(0x4417a0);
-inline constexpr auto set_effect_speed = plain<void(float)>(0x4202d0);
+inline constexpr auto set_effect_speed = plain<void(float)>(0x4202d0); // effects::, which this layer does not link
 inline constexpr auto update_score = method<void(void*, float dt)>(0x61caa0);
 inline constexpr auto open_menu_page = plain<void(uint32_t)>(0x4d9460);
 inline constexpr auto tell_controller_is_missing = plain<void(int)>(0x4d9850);
@@ -1038,7 +1038,6 @@ inline constexpr auto construct_gui_root = method<void(void*)>(0x430960);
 inline constexpr auto destruct_gui_root = method<void(void*)>(0x4309a0);
 inline constexpr auto set_progress = plain<int(addr callback, addr context, float)>(0x449ee0);
 inline constexpr auto usual_screen_width = plain<x87()>(0x41f6c0), usual_screen_height = plain<x87()>(0x41f6e0);
-inline constexpr auto draw_now = plain<int(addr draw, void* context)>(0x421930);
 inline constexpr addr kDrawGui = 0x41ef90;
 inline addr query_counter() { return guest::ref<addr>(0x7aa13c); }
 inline uint64_t counter_frequency() { return guest::ref<uint64_t>(0x49cf218); }
@@ -1056,12 +1055,12 @@ inline constexpr auto formatted = plain<const char*(const char* format, const ch
 inline constexpr auto scan = [](const char* text, const char* format, void* to) { return plain<int(const char*, const char*, void*)>(guest::ref<addr>(0x85cbf0))(text, format, to); };
 inline constexpr auto set_upgrade_costs = method<void(void* score, const int32_t* three)>(0x61cb20);
 inline constexpr auto set_radar_radius = plain<void(float, float second)>(0x61cb70);
-inline constexpr auto stop_quitting = plain<void()>(0x41fbf0), allow_quitting = plain<void()>(0x41fc00);
+inline constexpr auto hold_new_effects = plain<void()>(0x41fbf0), start_new_effects_at_once = plain<void()>(0x41fc00);
 inline constexpr auto give_geometries = plain<void()>(0x4487f0);
 inline constexpr addr kChooseCollisions = 0x4d3800, kFoundDeathPlane = 0x4d4320, kTellComponentOfLevel = 0x41e320;
 inline addr& level_animations() { return guest::ref<addr>(0x8c1830); }
 inline constexpr auto start_draw_heap = plain<void()>(0x4252a0), end_draw_heap = plain<void()>(0x425310);
-inline constexpr auto wake_skeletons = plain<void()>(0x41fb60);
+inline constexpr auto make_definition_vertices = plain<void()>(0x41fb60); // of effects
 inline constexpr auto create_projectiles = plain<void()>(0x4dac90), make_projectile_pools = plain<void()>(0x5a0390);
 inline void* level_globals() { return port::virtual_call<void*>(guest::ptr(guest::ref<addr>(0x8ca960)), 11); }
 inline constexpr auto link_animation_scripts = plain<void(addr tell, addr registry)>(0x424180);
@@ -1076,7 +1075,7 @@ inline constexpr auto destroy_task_list = method<void(void*)>(0x442260);
 
 // ---- the game begins and ends with a level
 inline constexpr auto set_file_log = plain<void(int32_t)>(0x407050);
-inline constexpr auto release_graphics = plain<void()>(0x41fcf0);
+inline constexpr auto release_effects = plain<void()>(0x41fcf0);
 inline constexpr auto create_common_table = plain<int(void* table, uint32_t)>(0x404c70);
 inline void* effect_table() { return guest::ptr(0x8d073c); }
 inline uint32_t& shows_nothing_yet() { return guest::ref<uint32_t>(0x82fbf0); }
@@ -1151,14 +1150,14 @@ inline constexpr auto language = plain<uint32_t()>(0x6d6400);
 inline constexpr auto start_script_scope = plain<void()>(0x409f10), end_script_scope = plain<void()>(0x409f80);
 inline constexpr auto end_all_scenes = plain<void()>(0x5e4af0), forget_scene = plain<void()>(0x424dc0), release_class_pools = plain<void()>(0x409960);
 inline constexpr auto end_players = plain<void()>(0x4013d0), end_animation_scripts = plain<void()>(0x423a30), end_scene_effects = plain<void()>(0x4231b0);
-inline constexpr auto end_gui = plain<void()>(0x61b930), end_effect_pictures = plain<void()>(0x41fad0);
+inline constexpr auto end_gui = plain<void()>(0x61b930), end_effects = plain<void()>(0x41fad0);
 inline constexpr auto remove_frame_call = plain<void(addr)>(0x422ea0);
 inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, addr context, uint32_t kinds, addr file, uint32_t line)>(0x422e50);
 inline constexpr addr kUpdateEffectPictures = 0x4cdde0, kCoreFile = 0x7abb20;
-inline constexpr auto update_effect_pictures = plain<void(float)>(0x420010);
+inline constexpr auto update_effects = plain<void(float)>(0x420010);
 inline constexpr auto exchange_default_mode = plain<uint32_t(uint32_t)>(0x42d880);
 inline constexpr auto start_directors = plain<void()>(0x40a020), start_scene_effects = plain<void()>(0x4230f0), start_animation_scripts = plain<void()>(0x4239d0);
-inline constexpr auto start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effect_pictures = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
+inline constexpr auto start_gui = plain<void()>(0x61b9f0), start_front_end = plain<void()>(0x611df0), start_effects = plain<void()>(0x41fa20), add_effect_classes = plain<void()>(0x5fe540);
 inline constexpr auto load_tuning = method<int(void* table, const char* path, uint32_t*)>(0x426d60);
 inline void* tuning_of_program() { return guest::ptr(0x8bddb0); }
 inline uint32_t& tuning_is_made() { return guest::ref<uint32_t>(0x8c05b8); }

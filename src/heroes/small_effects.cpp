@@ -2,6 +2,7 @@
 #include "heroes/character_effects.h"
 #include "heroes/geometry.h"
 #include "heroes/original.h"
+#include "zge/screen.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -73,8 +74,8 @@ void forget_beams() { clear_array(&*all_beams); }
 void apply_picture_tuning() {
     using Set = port::Original<void(float)>;
     struct Value { Tuning<float> from; Set set; };
-    show_empty_picture(0, 0);
-    show_empty_picture(0, 0);
+    zge::draw_single_picture(0, 0);
+    zge::draw_single_picture(0, 0);
     constexpr Tuning<float> brightness{0x8d0ff4}, contrast{0x8d100c}, gamma{0x8d1024};
     static constexpr Value kBefore[] = {{{0x8d0f64}, set_bloom_strength}, {{0x8d0f7c}, set_bloom_extreme}, {{0x8d0f94}, set_bloom_light}, {{0x8d0fac}, set_saturation_color}, {{0x8d0fc4}, set_saturation_alpha}, {{0x8d0fdc}, set_saturation_added}};
     static constexpr Value kAfter[] = {{{0x8d103c}, set_added_particles}, {{0x8d1054}, set_merged_particles}, {{0x8d106c}, set_subtracted_particles}};

@@ -1,3 +1,4 @@
+#include "zge/screen.h"
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/animation.h"
@@ -133,7 +134,7 @@ int draw_frame() {
     ref<uint32_t>(original::kLookIndex) = c != ref<Ptr<Camera>>(original::kCurrentCamera).get();
     begin_camera_picture(c);
     for (const uint32_t list : {FrameList::Drawn, FrameList::BeforeOverlay, FrameList::Overlay}) run_frame_list(list);
-    if (main.get() != drawing.get()) original::draw_overlay(); // one of the calls has switched to another camera
+    if (main.get() != drawing.get()) draw_scene_lists(); // one of the calls has switched to another camera
     device::end_scene();
     drawing = {};
     return 1;

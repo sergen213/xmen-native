@@ -174,7 +174,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
             e->play_flags &= ~AIEntity::HiddenByScene;
             xmn::zge::hide(guest::ptr<zge::SceneObject>(e->model()), 1);
             pause_lights(e, 1);
-            original::freeze_figure(e->model(), 1);
+            original::switch_effects_of(e->model(), 1);
         }
         break;
     case name_hash(0, "IGC_disable"):
@@ -182,7 +182,7 @@ uint32_t entity_message(AIEntity* e, uint32_t name, void* data) {
             e->play_flags |= AIEntity::HiddenByScene;
             xmn::zge::hide(guest::ptr<zge::SceneObject>(e->model()), 0);
             pause_lights(e, 0);
-            original::freeze_figure(e->model(), 0);
+            original::switch_effects_of(e->model(), 0);
         }
         break;
     case kStartTracer: return start_tracer(e, mark);

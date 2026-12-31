@@ -1,5 +1,6 @@
 #include "zge/level.h"
 #include "zge/renderer.h"
+#include "zge/screen.h"
 #include "zge/material.h"
 #include "zge/textures.h"
 #include "zge/camera.h"
@@ -73,8 +74,8 @@ int start_renderer() {
     fill_bytes(ptr(original::kRendererState), 0, 0xc4);
     ref<uint32_t>(original::kRendererState) |= 5;
     fill_bytes(ptr(original::kScreenState), 0, 0x60);
-    original::start_device();
-    original::set_screen(ref<uint32_t>(original::kDesktopWidth), ref<uint32_t>(original::kDesktopHeight), 80);
+    start_device();
+    set_screen_mode(ref<uint32_t>(original::kDesktopWidth), ref<uint32_t>(original::kDesktopHeight), 80);
     set(original::kScreenNumbers, 0);
     ref<uint32_t>(original::kClearColour) = ref<uint32_t>(original::kWantedClearColour);
     for (uint32_t i = 2; i < 6; ++i) set(original::kScreenNumbers + i * 4, 1);
@@ -108,7 +109,7 @@ int end_renderer() {
         destroy(thrown(i).get());
         thrown(i) = {};
     }
-    original::end_device();
+    end_device();
     destroy(ptr<Pool>(ref<addr>(original::kFrameCallPool)));
     return 1;
 }
@@ -116,7 +117,7 @@ int show_frame() {
     run_frame_list(0);
     ref<uint32_t>(original::kDrawing) = 1;
     ++ref<uint32_t>(original::kFrameNumber);
-    const int result = original::draw_everything();
+    const int result = draw_everything();
     ref<uint32_t>(original::kDrawing) = 0;
     release_all_thrown();
     return result;

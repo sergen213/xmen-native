@@ -1,4 +1,5 @@
 // Lights, attached objects, the grid of the level, start of the renderer.
+#include "zge/screen.h"
 #include "zge/animation.h"
 #include "zge/bind.h"
 #include "zge/bindings.h"
@@ -235,6 +236,14 @@ constexpr port::Binding kRenderer[] = {
     function<&release_thrown>(0x4229e0, "zge::release_thrown"),
     only_new_callers(function<&create_frame_lists>(0x4229a0, "zge::create_frame_lists")),
     function<&start_renderer>(0x422b00, "zge::start_renderer"),
+    function<&start_device>(0x420430, "zge::start_device"),
+    function<&set_screen_mode>(0x420920, "zge::set_screen_mode"),
+    function<&end_device>(0x420b80, "zge::end_device"),
+    function<&update_listed_materials>(0x420c10, "zge::update_listed_materials"),
+    function<&draw_scene_lists>(0x420c50, "zge::draw_scene_lists"),
+    registers<&draw_camera_picture, At::Eax, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack>(0x420fc0, "zge::draw_camera_picture"),
+    function<&draw_single_picture>(0x421930, "zge::draw_single_picture"),
+    function<&draw_everything>(0x421a30, "zge::draw_everything"),
     function<&end_renderer>(0x422c80, "zge::end_renderer"),
     function<&clock_time>(0x422ef0, "zge::clock_time"),
     function<&set_picture>(0x422f00, "zge::set_picture"),

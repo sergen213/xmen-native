@@ -27,9 +27,11 @@ inline constexpr auto end_place_giver = method<void(void*)>(0x46b7c0), end_holde
 inline constexpr Global<zge::HashTable> effects{0x4a453d8};
 inline constexpr Global<zge::Heap> effect_heap{0x4a56800};
 inline constexpr Global<zge::FrameList> frame_list{0x49c55f4};
-inline float effect_speed() { return guest::ref<float>(0x85cd2c); }
-inline bool effects_start_at_once() { return guest::ref<uint8_t>(0x4aaf3bc) & 1; }
-inline uint32_t no_name() { return guest::ref<uint32_t>(0x49c5240); }
+// Of all effects. kTextureStore: of zge::TextureStore*. kDoomed: of the list of what shall be destroyed. kUnusedTurn: a zge::Quaternion.
+inline constexpr addr kSpeed = 0x85cd2c, kFlags = 0x4aaf3bc, kNoName = 0x49c5240, kDefaultName = 0x49c5260, kTextureStore = 0x49c5264, kDoomed = 0x4ab12d8, kUnusedTurn = 0x49c5250;
+inline float effect_speed() { return guest::ref<float>(kSpeed); }
+inline bool effects_start_at_once() { return guest::ref<uint8_t>(kFlags) & 1; }
+inline uint32_t no_name() { return guest::ref<uint32_t>(kNoName); }
 inline constexpr addr kNameBetween = 0x7fa6d0, kEffectFile = 0x7fad20, kReadsByte = 0x59e378;
 inline constexpr addr kDrawEffect = 0x44dfa0, kHolderIsGone = 0x44dff0; // what effects tell others to call
 inline constexpr addr kUpdateChild = 0x44de50, kDrawChild = 0x44de70, kDropPicturesOfChild = 0x44dea0, kStopChild = 0x44deb0, kRestartChild = 0x44def0, kLetGoOfChild = 0x44df10;
@@ -71,7 +73,6 @@ inline constexpr addr kEffectTable = 0x7fac1c, kOrderTable = 0x7bb1a4, kDefiniti
 inline constexpr addr kTargetsTable = 0x7facf8, kTagTable = 0x7fac48, kMaskTable = 0x7fac38, kVectorsTable = 0x7fac58, kModifierTable = 0x7fac68, kVectorValueTable = 0x7face0, kValueTable = 0x7fad08;
 
 // ---- pictures and running effects
-inline constexpr auto find_texture = plain<addr(const char* path)>(0x420270);
 inline constexpr auto create_material = plain<addr()>(0x46c330);
 inline constexpr auto add_texture = plain<void(addr material, addr texture)>(0x46c720);
 inline constexpr auto set_material_state = plain<void(addr material, int layer, int state, int value)>(0x46c7a0);

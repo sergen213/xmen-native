@@ -1,4 +1,5 @@
 // What a picture needs of its camera: the view volume, the projections, and the state of the device before anything is drawn.
+#include "zge/screen.h"
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/library_math.h"
@@ -88,13 +89,6 @@ void volume_in_world(Camera* c) {
         plane.w = distance_along(plane, a);
     }
 }
-Camera* next_of_kind(const Camera* c) {
-    for (const Link* l = (reinterpret_cast<const PoolLink*>(c) - 1)->next.get(); l; l = l->next.get()) {
-        auto* const other = reinterpret_cast<Camera*>(const_cast<PoolLink*>(static_cast<const PoolLink*>(l)) + 1);
-        if (other->kind == c->kind) return other;
-    }
-    return nullptr;
-}
 // The picture before had another part of the screen: its pictures of that size are of no use.
 void follow_area(Camera* c) {
     Area& last = ref<Area>(original::kLastArea);
@@ -175,6 +169,14 @@ void set_fog_of(const Camera* c) {
 }
 } // namespace
 
+Camera* next_of_kind(const Camera* c) {
+    for (const Link* l = (reinterpret_cast<const PoolLink*>(c) - 1)->next.get(); l; l = l->next.get()) {
+        auto* const other = reinterpret_cast<Camera*>(const_cast<PoolLink*>(static_cast<const PoolLink*>(l)) + 1);
+        if (other->kind == c->kind) return other;
+    }
+    return nullptr;
+}
+
 void build_view_volume(Camera* c) {
     const int16_t half_down = measure_lens(c);
     volume_in_view(c, half_down);
@@ -197,7 +199,7 @@ void set_flat_projection(Camera* c, x87 half_angle, float near, float far) {
 int init_camera_views(Camera* c) {
     perspective(&c->projection, float(c->angle) * kRadiansPerUnit, aspect(), kProjectionNear, kProjectionFar);
     set_flat_projection(c, x87(int32_t(c->angle)) * kRadiansPerUnit * 0.5f, kProjectionNear, kProjectionFar);
-    c->unknown_4a4 = ref<float>(original::kUsualFogStart);
+    c->picture_stretch = ref<float>(original::kPictureStretch);
     c->section = 0;
     c->section_solid = {guest::to_guest(&c->solid[0])};
     c->section_58c = {guest::to_guest(&c->unknown_58c[0])};
@@ -430,7 +432,7 @@ int forget_sections_of_world_cameras() {
 int begin_camera_picture(Camera* c) {
     ref<uint32_t>(original::kZeroedEachPicture) = 0;
     ref<Ptr<Camera>>(original::kDrawnCamera) = ptr_to(c);
-    original::update_listed_materials();
+    update_listed_materials();
     ref<Ptr<Camera>>(original::kPictureCamera) = ptr_to(c);
     ref<float>(original::kDrawnNear) = c->near;
     ref<float>(original::kDrawnFar) = c->far;
