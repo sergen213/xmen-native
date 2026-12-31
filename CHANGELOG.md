@@ -8,6 +8,9 @@ More than 80 % of the game code in use is rewritten in C++; the rest of the orig
 - Music and speech follow their own volume settings again (0.2.0 played both at the volume of the effects)
 - Rewritten since: the sound mixer, the frame of the whole drawing, half of the library of the menus, areas and triggers of the physics
 - Microsoft's helper library D3DX is no longer used
+- Enhanced graphics: figures with many bones (for example in mission 2) take part in the intermediate pictures and the smoothing of edges
+- Flames and bolts of lightning no longer depend on chance leftovers in memory
+- All 28 missions have been won by the autopilot, the laser turrets of missions 25 and 26 and Nightcrawler's choice of targets are as in the original
 - Words of memory that the original reads without ever setting them have fixed values now, so the game no longer depends on what stood there before
 
 ## 0.2.0 (28 December 2026, preview)

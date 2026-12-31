@@ -32,6 +32,7 @@ struct Info {
     std::vector<Input> inputs;                 // vertex: declared inputs. Pixel 3.0: declared inputs
     uint32_t float_constants = 0;              // size of the block; 256 (224) with relative addressing
     std::vector<std::pair<uint16_t, std::array<float, 4>>> immediates; // def: the translator already writes them into the text
+    int16_t clip_rows = -1;                    // vertex: first of four rows, object to clip space, that the position is made with; -1: none found
     bool int_constants = false;
     uint16_t samplers = 0;                     // registers that are read
     std::array<uint8_t, 16> sampler_dims{};    // 0 unknown (1.x, taken from the key), 2 2D, 3 cube, 4 volume (D3DSAMPLER_TEXTURE_TYPE >> 27)

@@ -966,9 +966,10 @@ bool is_flat_draw(const Frame& frame, const Draw& d) {
         if (d.pipeline->fixed_vertex.pretransformed || d.fixed_vertex == kNone) return true;
         return frame.at<shader::FixedVertex>(d.fixed_vertex)->projection[11] == 0; // no perspective
     }
-    // Every vertex shader of the game takes the rows of its object-to-clip matrix from c10 to c13; c13 gives w.
-    if (d.vs_float == kNone || d.vs_float_bytes < 14 * 16) return true;
-    const float* w = frame.at<float>(d.vs_float) + 13 * 4;
+    // The last row of the object-to-clip matrix gives w. Most shaders of the game have it in c10 to c13, those of figures with sets of bones in c5 to c8.
+    const int rows = d.vs->info.clip_rows;
+    if (rows < 0 || d.vs_float == kNone || d.vs_float_bytes < uint32_t(rows + 4) * 16) return true;
+    const float* w = frame.at<float>(d.vs_float) + (rows + 3) * 4;
     return w[0] == 0 && w[1] == 0 && w[2] == 0;
 }
 

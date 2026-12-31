@@ -19,7 +19,7 @@ VertexFacts read_vertex_shader(std::span<const uint32_t> code) {
     std::string error;
     if (!shader::parse(code, s, error) || !s.vertex) return out;
     const auto constant = [](const shader::Source& a) { return a.type == Reg::Const && !a.relative.used; };
-    std::map<uint16_t, uint16_t> x_rows, products;   // temporary -> constant of its last `dp4 r.x, v, c`; matrix it is the product of
+    out.clip = shader::analyze(s).clip_rows;
     VertexFacts::LightRegisters light;
     bool open = false, compares = false;
     int16_t behind_light = -1, limit = -1;
@@ -27,17 +27,6 @@ VertexFacts read_vertex_shader(std::span<const uint32_t> code) {
         for (unsigned n = 0; n < i.source_count; ++n) out.skinned |= i.source[n].type == Reg::Const && i.source[n].relative.used;
         const auto &a = i.source[0], &b = i.source[1];
         switch (i.op) {
-        case Op::Dp4:
-            if (!constant(b)) break;
-            if (i.dest.mask == 1) x_rows[i.dest.index] = b.index;
-            if (i.dest.mask == 8)
-                if (const auto x = x_rows.find(i.dest.index); x != x_rows.end() && x->second + 3 == b.index) products[i.dest.index] = x->second;
-            break;
-        case Op::M4x4: if (constant(b)) products[i.dest.index] = b.index; break;
-        case Op::Mov:
-            if (i.dest.type == Reg::RastOut && i.dest.index == 0 && a.type == Reg::Temp)
-                if (const auto m = products.find(a.index); m != products.end()) out.clip = int16_t(m->second);
-            break;
         case Op::Slt:
             compares = true;
             if (constant(b)) limit = int16_t(b.index * 4 + (b.swizzle & 3));

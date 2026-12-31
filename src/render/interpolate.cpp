@@ -48,8 +48,8 @@ std::optional<Matrix> inverse(Matrix a) {          // Gauss-Jordan with row exch
 // Object space to clip space of a 3D draw.
 Matrix clip_matrix(const Frame& f, const Draw& d) {
     Matrix m;
-    if (d.vs) {                                    // c10 to c13, see is_flat_draw()
-        const float* c = f.at<float>(d.vs_float) + 40;
+    if (d.vs) {                                    // is_flat_draw() was asked before: it has the rows
+        const float* c = f.at<float>(d.vs_float) + d.vs->info.clip_rows * 4;
         for (int i = 0; i < 4; ++i) for (int j = 0; j < 4; ++j) m.row[i][j] = c[i * 4 + j];
         return m;
     }
@@ -69,7 +69,6 @@ struct Range { uint32_t end; bool wraps; };
 // From the names in the game's own shader texts: 10-13 object to clip space, 18-21 to world, 53-56 projection. Shaders with
 // relative addressing keep bones in the upper registers.
 constexpr Range kVertexRanges[] = {{10, true}, {14, false}, {18, true}, {22, false}, {53, true}, {57, false}, {~0u, true}};
-constexpr Range kSkinnedRanges[] = {{10, true}, {~0u, false}};
 constexpr Range kPixelRanges[] = {{~0u, true}};
 constexpr Range kFixedRanges[] = {{offsetof(shader::FixedVertex, texture) / 16, false}, {offsetof(shader::FixedVertex, ambient) / 16, true}, {~0u, false}};
 
@@ -340,7 +339,8 @@ void Interpolator::prepare(const Frame& previous, const Frame& current) {
         const Draw &a = *p.a, &b = *p.b;
         ++report_.blended;
         const bool relative = b.vs && b.vs->info.float_constants >= 224;
-        take(b.vs_float, b.vs_float_bytes, relative ? std::span<const Range>(kSkinnedRanges) : kVertexRanges);
+        const Range skinned[] = {{b.vs ? std::min(uint32_t(b.vs->info.clip_rows), 10u) : 10u, true}, {~0u, false}}; // from the matrix on no value runs around
+        take(b.vs_float, b.vs_float_bytes, relative ? std::span<const Range>(skinned) : kVertexRanges);
         take(b.ps_float, b.ps_float_bytes, kPixelRanges);
         take(b.fixed_vertex, sizeof(shader::FixedVertex), kFixedRanges);
         // Vertices that the game computes itself for each step.

@@ -115,8 +115,9 @@ rewritten functions, two steps for each mission).
 
 ## Seen on a real graphics card, 28 December 2026
 GeForce GTX 1080 Ti, OpenGL, Classic, 640x480, original against rewritten functions, one or two pictures of each of the missions 1 to 24 (steps 600 and 1800): 41 of 48 are equal
-in every value and point. Five could not be compared (the two runs wrote pictures of different steps), one shows the flames above. In mission 2 seven draws have flat instead of smooth shading
-switched on in ours, without a difference in the picture; the cause is not found, 0.2.0 has it as well. Not tried: Vulkan, enhanced graphics, sound.
+in every value and point. Five could not be compared (the two runs wrote pictures of different steps), one shows the flames above. In mission 2 seven
+draws of figures counted as 2D in ours: the test looked for the matrix in c10 to c13 only, and shaders for figures with sets of bones have it in c5 to c8
+(repaired on 31 December; Enhanced left these figures out of its intermediate pictures and of the smoothing of edges). Not tried: Vulkan, enhanced graphics, sound.
 
 ## Kept different on purpose
 - `Speech::speak`, when all 256 speeches are in use: the original leaves an object of its stack in the list of free ones. Ours takes it out. No recorded course gets there.

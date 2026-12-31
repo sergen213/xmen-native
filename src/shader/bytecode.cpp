@@ -3,6 +3,7 @@
 #include <bit>
 #include <charconv>
 #include <format>
+#include <map>
 
 namespace xmn::shader {
 namespace {
@@ -452,6 +453,30 @@ int texture_stage(const Shader& s, const Instruction& i) {
     return samples_stage(i.op) ? i.dest.index : -1;
 }
 
+namespace {
+// The position as this game's shaders make it: `dp4 r.x, v, cN` to `dp4 r.w, v, cN+3` or `m4x4 r, v, cN`, then `mov oPos, r`, or into oPos at once.
+int16_t clip_rows(const Shader& s) {
+    constexpr uint32_t kPosition = 0x10000;        // beside the temporaries
+    std::map<uint32_t, uint16_t> x_rows, products; // register -> constant of its last `dp4 r.x, v, c`; matrix it is the product of
+    const auto place = [](Reg type, uint16_t index) { return type == Reg::RastOut && index == 0 ? kPosition : type == Reg::Temp ? uint32_t(index) : kPosition + 1; };
+    int16_t found = -1;
+    for (const Instruction& i : s.code) {
+        const auto &a = i.source[0], &b = i.source[1];
+        const bool constant = b.type == Reg::Const && !b.relative.used;
+        const uint32_t to = place(i.dest.type, i.dest.index);
+        if (i.op == Op::Dp4 && constant) {
+            if (i.dest.mask == 1) x_rows[to] = b.index;
+            if (i.dest.mask == 8)
+                if (const auto x = x_rows.find(to); x != x_rows.end() && x->second + 3 == b.index) products[to] = x->second;
+        } else if (i.op == Op::M4x4 && constant) products[to] = b.index;
+        else if (i.op == Op::Mov && to == kPosition && a.type == Reg::Temp)
+            if (const auto m = products.find(a.index); m != products.end()) products[to] = m->second;
+        if (const auto m = products.find(kPosition); to == kPosition && m != products.end()) found = int16_t(m->second);
+    }
+    return found;
+}
+} // namespace
+
 Info analyze(const Shader& s) {
     Info r;
     r.vertex = s.vertex, r.major = s.major, r.minor = s.minor;
@@ -491,6 +516,7 @@ Info analyze(const Shader& s) {
         if (i.dest.type == Reg::ColorOut) colors |= static_cast<uint8_t>(1u << i.dest.index);
     }
     if (!s.vertex && s.major >= 2) r.color_outputs = colors;
+    if (s.vertex) r.clip_rows = clip_rows(s);
     r.int_constants = used_ints & ~defined_ints;
     if (relative) r.float_constants = s.vertex ? 256 : 224;
     else
