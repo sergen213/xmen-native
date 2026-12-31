@@ -1,5 +1,6 @@
 #include "sidecar/package.h"
-#include "sidecar/original.h"
+#include "sidecar/runtime.h"
+#include "sidecar/services.h"
 
 namespace xmn::sidecar {
 namespace {
@@ -68,7 +69,7 @@ void Resource::add_user() {
 uint32_t Resource::remove_user() {
     if (!users) return 0;
     if (!--users) {
-        if (kind) original::unregister_resource(original::kRuntime(), this);
+        if (kind) runtime()->remove_resource(this);
         destruct();
         release(this, kResourceAtEnd);
         return 0;
@@ -125,11 +126,8 @@ void Package::unload() {
         if (!r) continue;
         if (port::virtual_call<Package*>(r, Resource::Owner) == this) {
             if (!r->leave(this)) {
-                void* const log = original::kLog();
-                const addr warn = guest::ref<addr>(guest::ref<addr>(guest::to_guest(log)) + original::Error * 4);
                 const uint32_t others = r->users;
-                port::Original<void(void*, const char*, Resource*, uint32_t, uint32_t, Package*)>::call(warn, port::Convention::Cdecl, log, guest::ptr<const char>(kLeakedResource), r, i,
-                    others, this);
+                log_message(Log::Error, guest::ptr<const char>(kLeakedResource), r, i, others, this);
             }
         } else {
             port::virtual_call<void>(r, Resource::RemoveUser);
@@ -175,7 +173,7 @@ void Package::load_block(const PackageEntry* table_entry, const PackageEntry* bl
         auto* r = static_cast<Resource*>(take(sizeof(Resource), kNewResource));
         r->construct();
         auto* const parts = reinterpret_cast<ResourceParts*>(static_cast<uint8_t*>(data) + e.begin);
-        if (!r->set(this, int32_t(i), parts, e.end - e.begin, e.kind) || (e.kind && original::register_resource(original::kRuntime(), r) != 1)) {
+        if (!r->set(this, int32_t(i), parts, e.end - e.begin, e.kind) || (e.kind && runtime()->add_resource(r) != 1)) {
             port::virtual_call<void>(r, Resource::RemoveUser);
             r = nullptr;
         }
@@ -325,9 +323,7 @@ PackageManager* package_manager() {
 void PackageManager::destruct() {
     table = kTable;
     if (packages.root && subtree_size(packages.root.get())) {
-        void* const log = original::kLog();
-        const addr warn = guest::ref<addr>(guest::ref<addr>(guest::to_guest(log)) + original::Error * 4);
-        port::Original<void(void*, const char*, uint32_t)>::call(warn, port::Convention::Cdecl, log, guest::ptr<const char>(kLeakedPackages), subtree_size(packages.root.get()));
+        log_message(Log::Error, guest::ptr<const char>(kLeakedPackages), subtree_size(packages.root.get()));
     }
     destroy_map(&allocators);
     schemes.table = kSchemesTable;

@@ -48,10 +48,6 @@ struct TextureNodes {                                       // where all of thes
     void give_back(Textures::Node*);
 };
 
-struct Picture {                                            // the frame that the library draws, see RenderContext::begin
-    enum Function : uint32_t { Root = 0, Values = 2, Draw = 0, Release = 11, End = 12 };
-};
-
 struct RenderContext {
     static constexpr uint32_t kDeepest = 32;
     template <class T> struct Stack {

@@ -1,3 +1,6 @@
+#include "sidecar/package.h"
+#include "sidecar/runtime.h"
+#include "sidecar/services.h"
 #include "menus/bindings.h"
 #include "menus/front_end.h"
 #include "menus/original_sidecar.h"
@@ -188,7 +191,7 @@ void destroy_text(Text* t) {
     t->destruct();
     sidecar::release(t, {old::kText.source, old::kText.deleted_at});
 }
-void* memory_service() { return old::service(old::kMemoryService); }
+void* memory_service() { return xmn::sidecar::memory_service_instance().get(); }
 
 constexpr port::Binding kBehaviors[] = {
     method<&destruct_behavior>(0x60b920, "sidecar::Behavior::destruct"),
@@ -363,8 +366,8 @@ Host* destroy_host(Host* h, uint32_t with_memory) {
     if (with_memory & 1) zge::operator_delete(h);
     return h;
 }
-void* log_service() { return old::service(old::kLogService); }
-void* package_service() { return old::service(old::kPackageService); }
+void* log_service() { return xmn::sidecar::log_service(); }
+void* package_service() { return xmn::sidecar::package_manager(); }
 int draw_host(Host* h) { return h->draw(); }
 void use_first_pad_of(Host*) { use_first_pad(); }
 void use_pad_that_starts_of(Host*) { use_pad_that_starts(); }

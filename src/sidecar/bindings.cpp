@@ -1,5 +1,8 @@
+#include "sidecar/behaviors.h"
 #include "sidecar/bindings.h"
 #include "sidecar/package.h"
+#include "sidecar/runtime.h"
+#include "sidecar/services.h"
 #include "sidecar/ui.h"
 
 namespace xmn::sidecar {
@@ -19,7 +22,6 @@ template <auto M, class C, class R, class... A> struct Free<M, R (C::*)(A...) co
 template <auto M> constexpr auto of = &Free<M>::call;
 
 // ---- the templates of the containers, one function for each copy of the original
-struct InputAxis { float now, step; };                      // what the input manager keeps by number; its code is still the program's
 using NameMap = Map<String, addr>;                          // the copies that do not touch the value
 using Properties = Property::Children;
 using Packages = decltype(PackageManager::packages);
@@ -28,6 +30,11 @@ using Exports = decltype(Package::names);
 using Allocators = decltype(PackageManager::allocators);
 using DataMap = decltype(Element::data);
 using AxisMap = Map<uint32_t, InputAxis>;
+using PlayerMap = Map<uint32_t, Ptr<InputPlayer>>;
+using Factories = Map<Guid, addr>;
+using Loaders = Map<uint16_t, Set<addr>>;
+using TimerMap = TimerSet::Timers;
+using ElementTimers = decltype(TimerSet::elements);
 using Keys = Set<addr>;
 
 template <class M> Ptr<typename M::Node>* find_node(M* m, Ptr<typename M::Node>* to, const typename M::Key* key) {
@@ -236,7 +243,201 @@ constexpr port::Binding kPackages[] = {
     function<&destroy_singletons>(0x733890, "sidecar::destroy_singletons"),
 };
 
+// ---- the runtime, the services and what runs a picture
+bool guid_less(const Guid* a, const Guid* b) { return *a < *b; }
+uint32_t count_keys(Keys*, const Keys::Node* n) { return subtree_size(n); }
+template <class T, Ptr<T>& (*Instance)()> T* instance() { return Instance().get(); }
+template <class T, Ptr<T>& (*Instance)()> void set_instance(T* to) { Instance() = zge::ptr_to(to); }
+MemoryManager* allocator_of_service(const MemoryService* s) { return s->allocator.get(); }
+void destruct_file_loader(FileLoader* f) { f->table = FileLoader::kDeadTable; }
+TimerMap* timers_entry(ElementTimers* m, const addr* element) {
+    if (auto* const n = m->find(*element)) return &n->value;
+    const TimerMap none{TimerSet::kTimersTable, {}};
+    Ptr<ElementTimers::Node> made{};
+    insert_pair(m, &made, element, &none);
+    return &m->find(*element)->value;
+}
+void destroy_node_timers(ElementTimers::Node* n) { destroy_timers(&n->value); }
+void destroy_elements_of(ElementTimers*, ElementTimers::Node* n) { destroy_elements(n); }
+Timer* timer_entry(TimerMap* m, const uint32_t* number) { return timer_of(m, *number); }
+// The faces of the timer set: `this` of a table is the address of its place in the object.
+TimerSet* of_ticking(addr face) { return guest::ptr<TimerSet>(face - 4); }
+TimerSet* of_watched(addr face) { return guest::ptr<TimerSet>(face - 8); }
+void tick_timers(addr face, addr, float seconds, float) { of_ticking(face)->tick(seconds); }
+void forget_timers(addr face, addr element) { of_watched(face)->forget(element); }
+void tick_interface(addr face, addr ticker, float seconds, float share) { guest::ptr<UserInterface>(face - 4)->tick(ticker, seconds, share); }
+void tell_input_changes(addr face, addr, float, float) { guest::ptr<InputPlayer>(face - 8)->tell_changes(); }
+void print_message(Log* log, const char* format) { log->write(Log::Print, format, port::push_stack(0) + 8); }
+void warn_message(Log* log, const char* format) { log->write(Log::Warning, format, port::push_stack(0) + 8); }
+void report_error(Log* log, const char* format) { log->write(Log::Error, format, port::push_stack(0) + 8); }
+// The profiler is never switched on: every function answers at once.
+int32_t profile_named(Profiler*, const char*, uint32_t*) { return 1; }
+int32_t profile_handle(Profiler*, uint32_t*) { return 1; }
+int32_t profile_stop(Profiler*, uint32_t) { return 1; }
+int32_t profile_count(Profiler*, const char*, int32_t) { return 1; }
+int32_t profile_read(Profiler*, const char*, uint32_t* count) { return *count = 0, 1; }
+int32_t profile_tick(Profiler*, addr, float, float) { return 0; }
+void profile_nothing(Profiler*) {}
+void profile_switch(Profiler* p, uint8_t on) { p->is_on = on; }
+
+constexpr port::Binding kRuntime[] = {
+    // services
+    function<&instance<MemoryService, memory_service_instance>>(0x72ed80, "sidecar::memory_manager"),
+    function<&instance<Runtime, runtime_instance>>(0x72efc0, "sidecar::runtime"),
+    function<&instance<Log, log_instance>>(0x730760, "sidecar::log_instance"),
+    function<&set_instance<Log, log_instance>>(0x730770, "sidecar::set_log_instance"),
+    function<&instance<PackageManager, package_manager_instance>>(0x730c30, "sidecar::package_manager_instance"),
+    function<&set_instance<PackageManager, package_manager_instance>>(0x730c40, "sidecar::set_package_manager_instance"),
+    function<&instance<InputManager, input_manager_instance>>(0x731da0, "sidecar::input_manager_instance"),
+    function<&set_instance<InputManager, input_manager_instance>>(0x731db0, "sidecar::set_input_manager_instance"),
+    function<&instance<Profiler, profiler_instance>>(0x733910, "sidecar::profiler_instance"),
+    function<&set_instance<Profiler, profiler_instance>>(0x733920, "sidecar::set_profiler_instance"),
+    method<of<&MemoryService::construct>>(0x72edc0, "sidecar::MemoryService.construct"),
+    method<of<&MemoryService::destruct>>(0x72ede0, "sidecar::MemoryService.destruct"),
+    method<&allocator_of_service>(0x72ee10, "sidecar::MemoryService.allocator"),
+
+    // the runtime and its ticker
+    function<&create_runtime>(0x72f7b0, "sidecar::create_runtime"),
+    function<&destroy_runtime>(0x72f9c0, "sidecar::destroy_runtime"),
+    method<of<&Runtime::construct>>(0x72f490, "sidecar::Runtime.construct"),
+    method<of<&Runtime::destruct>>(0x72f590, "sidecar::Runtime.destruct"),
+    method<of<&Runtime::create_ui>>(0x72f000, "sidecar::Runtime.create_ui"),
+    method<of<&Runtime::remove_ui>>(0x72f120, "sidecar::Runtime.remove_ui"),
+    method<of<&Runtime::tell_pictures>>(0x72f170, "sidecar::Runtime.tell_pictures"),
+    method<of<&Runtime::factory_of>>(0x72f200, "sidecar::Runtime.factory_of"),
+    method<of<&Runtime::remove_loader>>(0x72f230, "sidecar::Runtime.remove_loader"),
+    method<of<&Runtime::add_resource>>(0x72f310, "sidecar::Runtime.add_resource"),
+    method<of<&Runtime::remove_resource>>(0x72f3b0, "sidecar::Runtime.remove_resource"),
+    method<of<&Runtime::add_factory>>(0x72f440, "sidecar::Runtime.add_factory"),
+    method<of<&Runtime::add_loader>>(0x72f990, "sidecar::Runtime.add_loader"),
+    method<of<&Ticker::set_name>>(0x7300d0, "sidecar::Ticker.set_name"),
+    method<of<&Ticker::destruct>>(0x7301b0, "sidecar::Ticker.destruct"),
+    method<of<&Ticker::add_listener>>(0x7302b0, "sidecar::Ticker.add_listener"),
+    method<of<&Ticker::remove_listener>>(0x7302f0, "sidecar::Ticker.remove_listener"),
+    method<of<&Ticker::tick>>(0x730340, "sidecar::Ticker.tick"),
+    method<&count_keys>(0x730460, "sidecar::Set.count_nodes"),
+    method<of<&DefaultAllocator::construct>>(0x72fa60, "sidecar::DefaultAllocator.construct"),
+    method<of<&DefaultAllocator::destruct>>(0x72fa70, "sidecar::DefaultAllocator.destruct"),
+    method<of<&FileLoader::release_self>>(0x730160, "sidecar::FileLoader.release"),
+    method<&destruct_file_loader>(0x7301a0, "sidecar::FileLoader.destruct"),
+
+    // its trees
+    method<&guid_less>(0x72fbc0, "sidecar::Guid.less"),
+    method<&find_node<Factories>>(0x72fe20, "sidecar::Factories.find"),
+    method<&hang_below<Factories>>(0x72fce0, "sidecar::Factories.hang"),
+    method<&insert<Factories>>(0x730000, "sidecar::Factories.insert"),
+    method<&entry<Factories>>(0x730220, "sidecar::Factories.entry"),
+    method<&destroy_below<Factories>>(0x72fad0, "sidecar::Factories.destroy_nodes"),
+    method<&find_node<Loaders>>(0x72fe90, "sidecar::Loaders.find"),
+    method<&insert<Loaders>>(0x730560, "sidecar::Loaders.insert"),
+    method<&loaders_of>(0x730640, "sidecar::Loaders.entry"),
+    method<&destroy_loaders>(0x730510, "sidecar::Loaders.destroy_nodes"),
+    method<&destroy_tree<Keys, Ticker::kListenersTable>>(0x72fd60, "sidecar::Ticker.destroy_listeners"),
+    method<&destroy_tree<Keys, Runtime::kLoaderSetTable>>(0x72ff20, "sidecar::Loaders.destroy_set"),
+
+    // behaviors and their factories
+    method<&release_animation_factory>(0x72ee20, "sidecar::AnimationFactory.release"),
+    method<&create_animation>(0x72ee50, "sidecar::AnimationFactory.create"),
+    method<&release_drawable_factory>(0x72eef0, "sidecar::DrawableFactory.release"),
+    method<&create_drawable>(0x72ef20, "sidecar::DrawableFactory.create"),
+    method<of<&AnimationBehavior::construct>>(0x735b10, "sidecar::AnimationBehavior.construct"),
+    method<of<&AnimationBehavior::destruct>>(0x735b30, "sidecar::AnimationBehavior.destruct"),
+    method<of<&AnimationBehavior::release_self>>(0x7364e0, "sidecar::AnimationBehavior.release"),
+    method<of<&AnimationBehavior::hear>>(0x736380, "sidecar::AnimationBehavior.hear"),
+    method<of<&AnimationBehavior::start>>(0x7362c0, "sidecar::AnimationBehavior.start"),
+    method<of<&AnimationBehavior::step>>(0x735cf0, "sidecar::AnimationBehavior.step"),
+    function<&between_rotations>(0x735b40, "sidecar::between_rotations"),
+    method<of<&DrawableBehavior::construct>>(0x736510, "sidecar::DrawableBehavior.construct"),
+    method<of<&DrawableBehavior::destruct>>(0x736530, "sidecar::DrawableBehavior.destruct"),
+    method<of<&DrawableBehavior::release_self>>(0x7367d0, "sidecar::DrawableBehavior.release"),
+    method<of<&DrawableBehavior::load>>(0x736590, "sidecar::DrawableBehavior.load"),
+    method<of<&DrawableBehavior::hear>>(0x736740, "sidecar::DrawableBehavior.hear"),
+
+    // the output log
+    function<&make_log>(0x730a40, "sidecar::make_log"),
+    function<&delete_log>(0x730a00, "sidecar::delete_log"),
+    method<of<&Log::destruct>>(0x7307a0, "sidecar::Log.destruct"),
+    function<&print_message>(0x7307f0, "sidecar::Log.print"),
+    function<&warn_message>(0x730870, "sidecar::Log.warn"),
+    function<&report_error>(0x7308f0, "sidecar::Log.report_error"),
+    method<of<&Log::add_listener>>(0x730970, "sidecar::Log.add_listener"),
+    method<of<&Log::remove_listener>>(0x7309b0, "sidecar::Log.remove_listener"),
+    method<&destroy_tree<Keys, Log::kListenersTable>>(0x730ba0, "sidecar::Log.destroy_listeners"),
+
+    // the input manager
+    function<&make_input_manager>(0x732130, "sidecar::make_input_manager"),
+    function<&delete_input_manager>(0x7320f0, "sidecar::delete_input_manager"),
+    method<of<&InputManager::destruct>>(0x731dc0, "sidecar::InputManager.destruct"),
+    method<of<&InputManager::add_player>>(0x732010, "sidecar::InputManager.add_player"),
+    method<of<&InputManager::player>>(0x731f90, "sidecar::InputManager.player"),
+    method<&destroy_below<PlayerMap>>(0x732290, "sidecar::InputManager.destroy_nodes"),
+    method<of<&InputPlayer::construct>>(0x737580, "sidecar::InputPlayer.construct"),
+    method<of<&InputPlayer::destruct>>(0x737620, "sidecar::InputPlayer.destruct"),
+    method<of<&InputPlayer::set>>(0x7377b0, "sidecar::InputPlayer.set"),
+    method<&tell_input_changes>(0x7376c0, "sidecar::InputPlayer.tell_changes"),
+
+    // the profiler, which is made and never switched on
+    function<&make_profiler>(0x734400, "sidecar::make_profiler"),
+    function<&delete_profiler>(0x7343c0, "sidecar::delete_profiler"),
+    method<of<&Profiler::construct>>(0x734260, "sidecar::Profiler.construct"),
+    method<of<&Profiler::destruct>>(0x7342f0, "sidecar::Profiler.destruct"),
+    method<&profile_named>(0x733f10, "sidecar::Profiler.start"),
+    method<&profile_handle>(0x733950, "sidecar::Profiler.pause"),
+    method<&profile_handle>(0x7339f0, "sidecar::Profiler.resume"),
+    method<&profile_stop>(0x733a80, "sidecar::Profiler.stop"),
+    method<&profile_count>(0x7340f0, "sidecar::Profiler.count"),
+    method<&profile_read>(0x733e10, "sidecar::Profiler.read"),
+    method<&profile_tick>(0x733e90, "sidecar::Profiler.tick"),
+    method<&profile_switch>(0x734ae0, "sidecar::Profiler.switch_on"),
+    method<&profile_nothing>(0x734af0, "sidecar::Profiler.forget_counters"),
+    method<&profile_nothing>(0x734b20, "sidecar::Profiler.forget_timers"),
+    method<&profile_nothing>(0x733b50, "sidecar::Profiler.print"),
+};
+
+constexpr port::Binding kInterfaces[] = {
+    method<of<&UserInterface::construct>>(0x7353b0, "sidecar::UserInterface.construct"),
+    method<of<&UserInterface::destruct>>(0x735900, "sidecar::UserInterface.destruct"),
+    method<of<&UserInterface::release_self>>(0x735ad0, "sidecar::UserInterface.release"),
+    method<of<&UserInterface::initialize>>(0x734df0, "sidecar::UserInterface.initialize"),
+    method<of<&UserInterface::root_element>>(0x734b60, "sidecar::UserInterface.root"),
+    method<of<&UserInterface::value_tree>>(0x735a90, "sidecar::UserInterface.values"),
+    method<of<&UserInterface::timer_set>>(0x735ac0, "sidecar::UserInterface.timers"),
+    method<of<&UserInterface::set_strings>>(0x734b70, "sidecar::UserInterface.set_strings"),
+    method<of<&UserInterface::text_of>>(0x735470, "sidecar::UserInterface.text_of"),
+    method<of<&UserInterface::resource_of>>(0x735aa0, "sidecar::UserInterface.resource_of"),
+    method<of<&UserInterface::mount>>(0x735810, "sidecar::UserInterface.mount"),
+    method<of<&UserInterface::unmount>>(0x735870, "sidecar::UserInterface.unmount"),
+    method<of<&UserInterface::forget_packages>>(0x735350, "sidecar::UserInterface.forget_packages"),
+    method<of<&UserInterface::create_element>>(0x734c00, "sidecar::UserInterface.create_element"),
+    method<of<&UserInterface::create_behavior>>(0x735240, "sidecar::UserInterface.create_behavior"),
+    method<of<&UserInterface::post>>(0x735500, "sidecar::UserInterface.post"),
+    method<&tick_interface>(0x735590, "sidecar::UserInterface.tick"),
+    method<of<&UserInterface::discard>>(0x7356f0, "sidecar::UserInterface.discard"),
+    method<of<&UserInterface::collect_garbage>>(0x735720, "sidecar::UserInterface.collect_garbage"),
+
+    // its timers
+    method<of<&TimerSet::construct>>(0x73b6a0, "sidecar::TimerSet.construct"),
+    method<of<&TimerSet::destruct>>(0x73b6e0, "sidecar::TimerSet.destruct"),
+    method<of<&TimerSet::add>>(0x73b7e0, "sidecar::TimerSet.add"),
+    method<of<&TimerSet::add_numbered>>(0x73b760, "sidecar::TimerSet.add_numbered"),
+    method<of<&TimerSet::remove>>(0x73b380, "sidecar::TimerSet.remove"),
+    method<&tick_timers>(0x73b3f0, "sidecar::TimerSet.tick"),
+    method<&forget_timers>(0x73b660, "sidecar::TimerSet.forget"),
+    method<&timers_entry>(0x73bbd0, "sidecar::TimerSet.timers_of"),
+    method<&insert<ElementTimers>>(0x73bb10, "sidecar::TimerSet.insert_element"),
+    method<&hang_element>(0x73b940, "sidecar::TimerSet.hang_element"),
+    method<&erase_element>(0x73ba00, "sidecar::TimerSet.erase_element"),
+    method<&destroy_elements_of>(0x73b9b0, "sidecar::TimerSet.destroy_elements"),
+    method<&timer_entry>(0x73b8b0, "sidecar::TimerSet.timer_of"),
+    method<&insert<TimerMap>>(0x73b2e0, "sidecar::TimerSet.insert_timer"),
+    method<&hang_below<TimerMap>>(0x73b1f0, "sidecar::TimerSet.hang_timer"),
+    method<&erase_at<TimerMap>>(0x73b090, "sidecar::TimerSet.erase_timer"),
+    method<&destroy_below<TimerMap>>(0x73b1a0, "sidecar::TimerSet.destroy_timer_nodes"),
+    method<&destroy_tree<TimerMap, TimerSet::kTimersTable>>(0x73b250, "sidecar::TimerSet.destroy_timers"),
+    method<&destroy_node_timers>(0x73b2d0, "sidecar::TimerSet.destroy_node_timers"),
+};
+
 } // namespace
 
-std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kElements, kProperties, kPackages}; }
+std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kElements, kProperties, kPackages, kRuntime, kInterfaces}; }
 } // namespace xmn::sidecar

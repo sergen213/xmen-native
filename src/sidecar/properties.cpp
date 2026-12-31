@@ -1,5 +1,5 @@
 #include "sidecar/properties.h"
-#include "sidecar/original.h"
+#include "sidecar/ui.h"
 #include "zge/memory.h"
 
 namespace xmn::sidecar {
@@ -379,7 +379,7 @@ int32_t PropertyTree::load(const uint8_t* package_data, uint32_t folder_number, 
     if (!make_of_kind(kind, places, &p)) return 0;
     *made = zge::ptr_to(p);
     if (kind == Property::Text) {
-        const addr text = port::virtual_call<addr>(texts.get(), UserInterface::TextOf, word(field(3)));
+        const addr text = guest::to_guest(texts->text_of(int32_t(word(field(3)))));
         if (!text) {
             port::virtual_call<void>(made->get(), Property::Delete, 0u);
             release(made->get(), kTextlessValue);

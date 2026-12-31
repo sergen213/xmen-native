@@ -1,3 +1,4 @@
+#include "sidecar/runtime.h"
 #include "menus/sidecar_behavior.h"
 #include "menus/original_sidecar.h"
 #include "zge/memory.h"
@@ -252,7 +253,7 @@ void register_behaviors() {
         auto* const f = static_cast<Factory*>(take(sizeof(Factory), {original::kContextSource, line++}));
         *f = {table, 0};
         port::virtual_call<void>(f, Factory::AddUser);
-        port::virtual_call<void>(original::service(original::kViewService), original::RegisterFactory, &*guid, f);
+        xmn::sidecar::runtime()->add_factory(&*guid, guest::to_guest(f));
         port::virtual_call<void>(f, Factory::RemoveUser);
     }
 }

@@ -10,6 +10,7 @@ struct Resource;
 struct Guid {                                               // of behavior factories and of packages; the library compares the bytes
     uint8_t bytes[16];
     void read(const char* text);                            // "{834F4F07-...}": two digits to a byte, the last byte first
+    auto operator<=>(const Guid&) const = default;          // byte by byte
 };
 
 struct Storage {                                            // "IStorage": a file; the program brings one ("CZgeSidecarStorage")

@@ -2,13 +2,16 @@
 #include "sidecar/package.h"
 #include "menus/input.h"
 #include "menus/original_sidecar.h"
+#include "sidecar/runtime.h"
+#include "sidecar/services.h"
+#include "sidecar/ui.h"
 #include "world/game_state.h"
 #include "zge/memory.h"
 
 namespace xmn::menus::sidecar {
+namespace lib = xmn::sidecar;
 namespace {
 constexpr uint32_t kZone = 0x802, kPoolZone = 0x803, kNodeBytes = 0x8000, kUsualAlignment = 16;
-template <class R = void, class... A> R tell(const original::Service& s, uint32_t function, A... args) { return port::virtual_call<R>(original::service(s), function, args...); }
 void tell_done(void* d, addr package, uint32_t worked) {
     if (d) port::virtual_call<void>(d, 0, package, worked);
 }
@@ -162,14 +165,14 @@ bool Host::start() {
     nodes.end = {nodes.begin.value + kNodeBytes};
     nodes.fill();
     scripts.start();
-    original::start_objects(&scripts);
-    tell(original::kLogService, original::AddLog, &log_table);
+    lib::create_runtime(reinterpret_cast<lib::MemoryManager*>(&scripts));
+    lib::log_service()->add_listener(guest::to_guest(&log_table));
     original::start_scripts(&scripts);
-    tell(original::kPackageService, original::SetHost, this);
-    tell(original::kPackageService, original::AddScheme, static_cast<const char*>(original::kScheme), &packages);
-    for (const uint32_t kind : {0u, uint32_t(Resource::kPicture)}) tell(original::kPackageService, original::SetAllocator, kind, &system_allocator_table);
-    tell(original::kInputService, original::StartInput, 0u);
-    input = tell<addr>(original::kInputService, original::InputOfPlayer, 0u);
+    lib::package_manager()->set_host(reinterpret_cast<lib::PackageHost*>(this));
+    lib::package_manager()->add_scheme(static_cast<const char*>(original::kScheme), reinterpret_cast<lib::PackageFactory*>(&packages));
+    for (const uint16_t kind : {uint16_t(0), Resource::kPicture}) lib::package_manager()->set_allocator(kind, reinterpret_cast<lib::ResourceAllocator*>(&system_allocator_table));
+    lib::input_manager()->add_player(0);
+    input = guest::to_guest(lib::input_manager()->player(0));
     auto* const made = static_cast<RenderContext*>(take(sizeof(RenderContext), {original::kHostSource, 0xa2}));
     context = zge::ptr_to(made ? made->construct() : nullptr);
     context->attach();
@@ -178,12 +181,12 @@ bool Host::start() {
     return true;
 }
 void Host::release_picture() {
-    if (picture) port::virtual_call<void>(guest::ptr(picture), Picture::Release);
+    if (picture) guest::ptr<lib::UserInterface>(picture)->release_self();
     picture = 0;
 }
 void Host::end() {
     release_picture();
-    tell(original::kPackageService, original::ForgetPackages, 0u);
+    lib::package_manager()->forget_unused();
     if (context) {
         context->detach();
         port::virtual_call<void>(context.get(), original::DestroyContext, 0u);
@@ -192,9 +195,9 @@ void Host::end() {
     }
     zge::remove_frame_call(draws.get());
     zge::remove_frame_call(idle_call.get());
-    tell(original::kPackageService, original::EndPackages);
-    tell(original::kLogService, original::RemoveLog, &log_table);
-    original::end_objects();
+    lib::package_manager()->print();                        // what is still loaded
+    lib::log_service()->remove_listener(guest::to_guest(&log_table));
+    lib::destroy_runtime();
     scripts.end();
     TextureNodes& nodes = original::texture_nodes();
     void* const memory = nodes.begin.get();
@@ -202,29 +205,28 @@ void Host::end() {
     original::release(memory);
 }
 bool Host::open(const char* package, const char* of_language) {
-    enum Function : uint32_t { MainPicture = 2, Close = 9 };
     release_picture();
-    tell(original::kPackageService, original::ForgetPackages, 0u);
-    const port::Temporary<addr> main, second;
-    const auto load = [](const char* name, addr* to) {
-        void* const service = original::service(original::kPackageService);
-        port::virtual_call<void>(service, original::LoadPackage, original::format_two_numbers(original::kPackagePath, guest::to_guest(name), 0), to, 0u);
-        return service;
+    lib::package_manager()->forget_unused();
+    const port::Temporary<Ptr<lib::Package>> main, second;
+    const auto load = [](const char* name, Ptr<lib::Package>* to) {
+        lib::PackageManager* const manager = lib::package_manager();
+        manager->load(original::format_two_numbers(original::kPackagePath, guest::to_guest(name), 0), to, nullptr);
+        return manager;
     };
-    void* const service = load(package, &*main);
+    lib::PackageManager* const manager = load(package, &*main);
     if (of_language) load(of_language, &*second);
-    port::virtual_call<void>(service, original::FinishPackages);
-    auto* const shown = port::virtual_call<Resource*>(guest::ptr(*main), MainPicture, 0u);
-    picture = tell<addr>(original::kViewService, original::Show, context.get(), shown, 0u);
-    shown->call<void>(Resource::RemoveUser);
-    port::virtual_call<void>(guest::ptr(*main), Close);
-    if (*second) port::virtual_call<void>(guest::ptr(*second), Close);
+    manager->finish();
+    lib::Resource* const shown = (*main)->resource(0);      // the main picture
+    picture = guest::to_guest(lib::runtime()->create_ui(guest::to_guest(context.get()), shown, nullptr));
+    shown->remove_user();
+    (*main)->remove_user();
+    if (*second) (*second)->remove_user();
     return true;
 }
 int Host::draw() {
     if (original::film_runs() || !picture) return 1;
     if (context) port::virtual_call<void>(context.get(), original::BeginPicture, picture);
-    port::virtual_call<void>(guest::ptr(picture), Picture::End);
+    guest::ptr<lib::UserInterface>(picture)->forget_packages();
     return 1;
 }
 
@@ -232,7 +234,7 @@ int Host::draw() {
 void Host::update(float seconds) {
     enum Input : uint32_t { Accept = 4, Fourth = 5, Back = 6, Third = 7, Start = 11, Up = 12, Right = 13, Down = 14, Left = 15 };
     enum Button : uint32_t { PadUp = 1, PadDown = 2, PadLeft = 4, PadRight = 8, PadFourth = 0x10, PadThird = 0x20, PadAccept = 0x40, PadBack = 0x80, PadStart = 0x4000 };
-    const auto set = [this](Input i, bool is_down) { port::virtual_call<void>(guest::ptr(input), 0, uint32_t(i), is_down ? 1.0f : 0.0f); };
+    const auto set = [this](Input i, bool is_down) { guest::ptr<lib::InputPlayer>(input)->set(uint32_t(i), is_down ? 1.0f : 0.0f); };
     if (original::film_runs()) {
     } else if (original::start_values().pad_is_lost)
         for (const Input i : {Up, Down, Left, Right, Accept, Back, Third, Fourth, Start}) set(i, false);
@@ -252,7 +254,7 @@ void Host::update(float seconds) {
         if (world::menu_buttons_changed() & PadStart) set(Start, held & PadStart);
     }
     scripts.count_pictures();
-    tell(original::kViewService, original::UpdateViews, seconds, 1.0f);
+    lib::runtime()->ticker.tick(seconds, 1.0f);
 }
 void use_first_pad() {
     world::set_menu_pad(nullptr);
