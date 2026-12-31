@@ -31,13 +31,14 @@ JPH::ObjectLayer pack(Filter f, bool fixed) {
     return (f.layer & 31u) | (f.part & 31u) << 5 | (f.avoids & 31u) << 10 | (fixed ? kFixed : 0) | JPH::ObjectLayer(f.group) << 16;
 }
 
+Filter unpack(JPH::ObjectLayer l) { return {uint8_t(l & 31), uint16_t(l >> 16), uint8_t(l >> 5 & 31), uint8_t(l >> 10 & 31)}; }
+
 struct Touching final : JPH::ObjectLayerPairFilter {
     std::array<uint32_t, 32> table;
     Touching() { table.fill(~0u); }
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
         if (a & b & kFixed) return false;
-        if (a >> 16 && a >> 16 == b >> 16) return (a >> 5 & 31) != (b >> 10 & 31) && (b >> 5 & 31) != (a >> 10 & 31);
-        return table[a & 31] >> (b & 31) & 1;
+        return touches(table, unpack(a), unpack(b));
     }
 };
 struct Phases final : JPH::BroadPhaseLayerInterface {

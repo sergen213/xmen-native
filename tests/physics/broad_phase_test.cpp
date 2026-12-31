@@ -214,3 +214,38 @@ TEST(BroadPhase, TouchingBoxesArePairedAndBoxesTwoStepsApartAreNot) {
     phase.overlaps(Box{{-100, 10, 10}, {10.5f, 10.5f, 10.5f}}, found); // a corner outside of the world moves onto its border
     EXPECT_EQ(found, std::vector<Id>{first});
 }
+
+namespace {
+using Pairs = std::vector<std::pair<int, int>>;
+struct Named { int first, second; };
+Pairs cancelled(Pairs begin, Pairs end) {
+    std::vector<Named> b, e;
+    for (const auto& [x, y] : begin) b.push_back({x, y});
+    for (const auto& [x, y] : end) e.push_back({x, y});
+    const auto [begun, ended] = drop_named_in_both(std::span(b), std::span(e));
+    b.resize(begun), e.resize(ended);
+    Pairs out;
+    for (const Named& p : b) out.push_back({p.first, p.second});
+    for (const Named& p : e) out.push_back({-p.first, -p.second}); // the ends, marked
+    return out;
+}
+}
+
+// The order of what is left decides the order of lists.
+TEST(PairsNamedTwice, FewAreTakenOutWithTheLastInTheirPlace) {
+    EXPECT_EQ(cancelled({{1, 2}, {1, 3}, {1, 4}, {1, 5}}, {{2, 1}}), (Pairs{{1, 5}, {1, 3}, {1, 4}}));
+    // One end takes one beginning; a second of the same stays.
+    EXPECT_EQ(cancelled({{1, 2}, {1, 2}}, {{1, 2}, {1, 9}}), (Pairs{{1, 2}, {-1, -9}}));
+}
+TEST(PairsNamedTwice, ManyKeepTheirOrderAndOneOfEach) {
+    Pairs begin, end, left;
+    for (int i = 1; i <= 40; ++i) begin.push_back({100, i});
+    begin.push_back({100, 1});                              // named twice as beginning: one stays at most
+    for (int i = 1; i <= 33; ++i) end.push_back({i, 100});
+    end.push_back({100, 90});
+    for (int i = 34; i <= 40; ++i) left.push_back({100, i});
+    // {100, 1} is named twice as beginning and once as ending: the first of the two stays.
+    left.insert(left.begin(), {100, 1});
+    left.push_back({-100, -90});
+    EXPECT_EQ(cancelled(begin, end), left);
+}

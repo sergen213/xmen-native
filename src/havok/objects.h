@@ -1,15 +1,44 @@
 #pragma once
 // Where Havok 3 keeps things, as far as Jolt needs it. All names with "collidable" are the part of a body or phantom at +0x14.
+#include "physics/broad_phase.h"
 #include "physics/physics.h"
 #include "runtime/guest.h"
+#include <cstddef>
 
 namespace xmn::havok {
 using guest::addr, guest::ref;
 constexpr addr kWorld = 0x4aaf3a0, kFilter = 0x4aaf3a4;    // the world and its group filter, set by 0x41d5a0
 struct List { addr items; int32_t count; };                // hkArray
+struct Array { addr items; int32_t count; uint32_t room; }; // hkArray with its capacity; the top bit of it says that the items are not to be released
+
+// The part of a body or phantom that shapes and the broad phase work with. The broad phase knows it by its handle: the number that it keeps there
+// (the place of the box), the kind, and the way back to the collidable.
+struct Handle { uint32_t place; uint8_t kind; int8_t to_collidable; uint16_t unused; };
+struct Collidable { addr shape; uint32_t key; addr motion, parent; int32_t to_owner; Handle handle; uint32_t filter; };
+static_assert(sizeof(Collidable) == 0x20 && offsetof(Collidable, handle) == 0x14 && offsetof(Collidable, filter) == 0x1c);
+struct HandlePair { addr first, second; };                 // two handles that the broad phase names together
+struct HavokBox { float least[4], most[4]; };              // hkAabb
+constexpr uint8_t kBodyKind = 1, kPhantomKind = 2;
+inline addr collidable_at(addr handle) { return handle + uint32_t(int32_t(ref<Handle>(handle).to_collidable)); }
+inline addr owner_of(addr collidable) { return collidable + uint32_t(ref<Collidable>(collidable).to_owner); }
+
+// The world (hkWorld), as far as areas need it.
+struct HavokWorld {
+    uint8_t unknown_00[0x64];
+    addr broad_phase;                                      // +64
+    addr listeners;                                        // +68: who hears of pairs, by the kinds of the two: [first * 8 + second]
+    uint8_t unknown_6c[8];
+    addr collision_input, filter;                          // +74, +78
+    uint32_t unknown_7c;
+    addr queue;                                            // +80: changes that wait until the world is unlocked
+    int32_t pending, locked, locked_for_areas;             // +84, +88, +8c
+    uint8_t queue_held;                                    // +90: they wait even then
+};
+static_assert(offsetof(HavokWorld, broad_phase) == 0x64 && offsetof(HavokWorld, collision_input) == 0x74 && offsetof(HavokWorld, queue) == 0x80 && offsetof(HavokWorld, queue_held) == 0x90);
 
 inline float contact_distance_of(addr world) { return ref<float>(ref<addr>(world + 0x74) + 8); } // hkCollisionInput: closer things are in contact
 inline physics::Vec3 vec(addr a) { return {ref<float>(a), ref<float>(a + 4), ref<float>(a + 8)}; }
+inline physics::Box box_at(addr a) { return {vec(a), vec(a + 16)}; }
 inline addr collidable_of(addr thing) { return thing + 0x14; }
 inline addr shape_of(addr collidable) { return ref<addr>(collidable); }
 inline addr transform_of(addr collidable) { return ref<addr>(collidable + 8); } // 3 columns and the place, 16 bytes each

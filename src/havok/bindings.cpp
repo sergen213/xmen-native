@@ -4,6 +4,8 @@
 #include "havok/boxes.h"
 #include "havok/compare.h"
 #include "havok/objects.h"
+#include "havok/own_bindings.h"
+#include "havok/phantoms.h"
 #include "havok/twin.h"
 #include <algorithm>
 #include <bit>
@@ -303,19 +305,32 @@ constexpr port::Binding kTable[] = {
 } // namespace
 
 void install() {
+    port::install(own_bindings(), port::mode_from_environment());
     const char* const v = std::getenv("XMN_PHYSICS");
-    const std::string_view wish = v ? v : "";
-    if (wish != "areas" && wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes") return;
+    const port::Mode mode = port::mode_from_environment();
+    // Unless asked otherwise, areas are ours where the rewritten game plays. With the original program, and where both are compared, they stay
+    // Havok's: what our broad phase holds is not part of the program's memory, so whatever reaches it cannot be compared.
+    const std::string_view wish = v && *v ? v : mode == port::Mode::Native ? "areas" : "havok";
+    if (wish == "havok") return;
+    if (wish != "areas" && wish != "jolt" && wish != "bodies" && wish != "compare" && wish != "boxes") {
+        log::error(log::Cat::Compat, "XMN_PHYSICS={} is not one of areas, jolt, bodies, compare, boxes, havok", wish);
+        return;
+    }
     g_boxes = wish == "compare" || wish == "boxes";
-    // Comparing, Havok's broad phase stays and ours stands beside it; else ours takes its place.
-    port::install(g_boxes ? box_bindings() : area_bindings(), port::Mode::Native);
+    // Comparing, Havok's broad phase stays and ours stands beside it; else ours takes its place, and the lists with it.
+    if (g_boxes) port::install(box_bindings(), port::Mode::Native);
+    else {
+        port::install(area_bindings(), port::Mode::Native);
+        port::install(entry_bindings(), port::Mode::Native);
+        port::install(list_bindings(), mode == port::Mode::Check ? port::Mode::Check : port::Mode::Native);
+    }
     if (wish == "boxes") {
         port::install(std::span(&kStep, 1), port::Mode::Native);
         log::info(log::Cat::App, "Havok answers, and our broad phase gets the same calls");
         return;
     }
     if (wish == "areas") {
-        log::info(log::Cat::App, "our broad phase answers for Havok's; everything else is Havok's");
+        log::info(log::Cat::App, "areas are ours: broad phase and lists; everything else is Havok's");
         return;
     }
     g_compare = wish == "compare", g_bodies = wish == "bodies";
