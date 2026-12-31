@@ -8,6 +8,7 @@
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
 #include "world/sound_play.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -119,7 +120,7 @@ uint8_t Wolverine::take_damage(Damage* damage, float* taken) {
     float lost = 0, severe = 0;
     bool reacts = true, hurts = true, unavoidable = false, heavy = false, by_furious = false;
     uint8_t result = 0;
-    auto* const fighter = static_cast<Fighter*>(original::dynamic_cast_(damage->attacker.get(), 0, original::kEntityType, original::type_of(Kind::Fighter), 0));
+    auto* const fighter = static_cast<Fighter*>(zge::dynamic_cast_to(damage->attacker.get(), original::kEntityType, original::type_of(Kind::Fighter)));
     if (fighter) {
         if (guest::ref<uint32_t>(guest::to_guest(fighter) + 0x514) == kFriendly) return 0;
         heavy = attack && is_heavy(attack->reaction);

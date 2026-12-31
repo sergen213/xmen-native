@@ -1,5 +1,6 @@
 #include "sounds/stream_voices.h"
 #include "world/music.h"
+#include "zge/original.h"
 
 namespace xmn::world {
 namespace {
@@ -25,6 +26,30 @@ void silence(Music* m) {
 }
 bool sounds(const Music* m) { return m->slot.flags & 1; }
 void set_volume(Music* m, float v) { VoiceSlot::set_volume(&m->slot, v); }
+}
+void construct_music() {
+    for (uint32_t i = 0; i < old::kMusics; ++i) {
+        Music& m = guest::ptr<Music>(old::kMusic)[i];
+        NamedSound::construct(&m.sound, 0);
+        VoiceSlot::construct(&m.slot);
+        const old::MusicDefaults& usual = old::music_defaults();
+        m.priority = 0, m.fade_time = 0, m.time = 0, m.state_time = 0;
+        m.fade_in = usual.fade_in, m.fade_out = usual.fade_out;
+        m.plays = usual.plays, m.rests = usual.rests, m.lasts = usual.lasts, m.plays_at_least = usual.plays_at_least;
+        m.state = Music::Silent, m.wanted = Music::Silent, m.name = 0;
+        m.flags &= ~(Music::Counts | Music::IsListed);
+        m.link.next = m.link.previous = to_ptr(&m.link);
+    }
+    zge::original::c_atexit(old::kEndMusicTable);
+}
+void destruct_music() {
+    for (uint32_t i = old::kMusics; i--;) {
+        Music& m = guest::ptr<Music>(old::kMusic)[i];
+        zge::Link& l = m.link;
+        if (l.next && l.previous && l.next.get() != &l && l.previous.get() != &l) leave(l);
+        VoiceSlot::destruct(&m.slot);
+        NamedSound::destruct(&m.sound);
+    }
 }
 void create_music() {
     zge::Link& all = listed();

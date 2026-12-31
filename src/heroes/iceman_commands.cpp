@@ -1,6 +1,8 @@
 #include "heroes/iceman_commands.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "core/c_library.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 using namespace original;
@@ -34,7 +36,7 @@ GameCamera* view() { return the_camera(); }
 // The camera that follows him, when it is the one that is used.
 FlightCamera* following_camera(GameCamera* v) {
     CameraBehaviour* const last = v->behaviour_count ? v->top() : nullptr;
-    return static_cast<FlightCamera*>(dynamic_cast_(last, 0, kCameraType, kFollowingCameraType, 0));
+    return static_cast<FlightCamera*>(zge::dynamic_cast_to(last, kCameraType, kFollowingCameraType));
 }
 float within(const float& v, float low, const float& high) { return (v < high ? v : high) > low ? (v < high ? v : high) : low; }
 float length(const Vector& v) { return float(zge::square_root(x87(v.x) * v.x + x87(v.y) * v.y + x87(v.z) * v.z)); }
@@ -58,7 +60,7 @@ void compose(Matrix* to, const Matrix& a, const Matrix& b) {
     for (uint32_t i = 0; i < 4; ++i) put(&to->row[i], rows[i]);
 }
 void angles_of(Vector* d, float* yaw, float* pitch) {
-    const int32_t up = int16_t(int32_t(float(arc_sine(-x87(d->y)) * kStepsPerRadian)));
+    const int32_t up = int16_t(int32_t(float(c_library::arc_sine(-x87(d->y)) * kStepsPerRadian)));
     *yaw = 0;
     d->y = 0;
     *pitch = float(x87(up) * kDegreesPerStep);
@@ -851,7 +853,7 @@ void IcemanCommands::read_velocity_of(void* entity, Vector* to) {
         put(to, velocity_of_body(body));
         return;
     }
-    const auto cast = [&](addr type) { return dynamic_cast_(entity, 0, kEntityType, type, 0); };
+    const auto cast = [&](addr type) { return zge::dynamic_cast_to(entity, kEntityType, type); };
     if (void* const fighter = cast(type_of(Kind::Fighter))) {
         put(to, *port::virtual_call<const Vector*>(fighter, 26));
         return;

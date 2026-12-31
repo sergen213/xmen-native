@@ -33,4 +33,5 @@ std::vector<std::span<const port::Binding>> sound_bindings();
 std::vector<std::span<const port::Binding>> attack_bindings();
 std::vector<std::span<const port::Binding>> small_bindings();
 std::vector<std::span<const port::Binding>> director_event_bindings();
+std::vector<std::span<const port::Binding>> start_bindings();
 }

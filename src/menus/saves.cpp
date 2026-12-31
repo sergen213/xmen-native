@@ -153,9 +153,9 @@ int32_t ScreenModes::push(const ScreenMode& mode) {
     if (!all) return -1;
     if (count == room) {
         room += step;
-        auto* const more = static_cast<ScreenMode*>(zge::original::c_malloc(uint32_t(room) * sizeof(ScreenMode)));
+        auto* const more = static_cast<ScreenMode*>(zge::c_malloc(uint32_t(room) * sizeof(ScreenMode)));
         std::copy_n(all.get(), count, more);
-        zge::original::c_free(all.get());
+        zge::c_free(all.get());
         all = zge::ptr_to(more);
     }
     all.get()[count] = mode;

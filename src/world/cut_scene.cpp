@@ -12,6 +12,7 @@
 #include "zge/animation_player.h"
 #include "zge/camera.h"
 #include "zge/text.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -175,7 +176,7 @@ int begin_cut_scene() {
     } else stop_files(1, 0, 0);
     if (old::hero_kind() == 0) {
         // The claws of Wolverine make no noise any more.
-        if (const addr wolverine = guest::to_guest(old::dynamic_cast_to(hero(), 0, old::kCharacterType, old::kWolverineType, 0))) {
+        if (const addr wolverine = guest::to_guest(zge::dynamic_cast_to(hero(), old::kCharacterType, old::kWolverineType))) {
             guest::ref<uint8_t>(wolverine + 0xe78 + 0x30) &= 0xfe;
             const Vec* const place = port::virtual_call<const Vec*>(guest::ptr(wolverine), 13);
             SoundLoop::change(guest::ptr<SoundLoop>(wolverine + 0xe78), wolverine + 0xda4, place, 0);

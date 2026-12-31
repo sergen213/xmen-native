@@ -3,6 +3,7 @@
 #include "heroes/iceman.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -132,8 +133,8 @@ void Iceman::set_shield(uint32_t on) {
 
 // ---- points, health ------------------------------------------------------------------------------------------------------
 void Iceman::award(Entity* victim, float damage, uint32_t with_rank) {
-    auto* const health_of = static_cast<Health*>(original::dynamic_cast_(victim, 0, original::kEntityType, original::kDamageableType, 0));
-    if (zge::absolute(damage) < kNothing || original::dynamic_cast_(victim, 0, original::kEntityType, original::kIceTrailType, 0)) return;
+    auto* const health_of = static_cast<Health*>(zge::dynamic_cast_to(victim, original::kEntityType, original::kDamageableType));
+    if (zge::absolute(damage) < kNothing || zge::dynamic_cast_to(victim, original::kEntityType, original::kIceTrailType)) return;
     uint32_t points = with_rank ? points_of_class(rank_of(damage)) : 0;
     if (health_of->dead()) {
         points += points_of_class(scoring_class_of_entity(victim));

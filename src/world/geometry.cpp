@@ -1,5 +1,6 @@
 #include "zge/library_math.h"
 #include "world/geometry.h"
+#include "core/c_library.h"
 
 namespace xmn::world {
 // Without a length the engine makes a direction out of (1, 1, 1).
@@ -46,7 +47,7 @@ void euler_angles(float* yaw, float* pitch, float* roll, Matrix* m) {
     float& up = m->forward.y;
     if (up > 1) up = 1;
     if (up < -1) up = -1;
-    const x87 angle = -(angle_steps(original::arc_sine(up) * kStepsPerRadian) * x87(kDegreesPerStep));
+    const x87 angle = -(angle_steps(c_library::arc_sine(up) * kStepsPerRadian) * x87(kDegreesPerStep));
     *pitch = angle;
     if (angle > 88) {                                      // straight up or down: no roll
         *roll = 0, *pitch = 90;

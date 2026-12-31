@@ -3,13 +3,13 @@
 #include "sidecar/package.h"
 #include "sidecar/runtime.h"
 #include "zge/math.h"
+#include "core/c_library.h"
 
 namespace xmn::sidecar {
 namespace {
 constexpr Place kNewLog{0x7f61d4, 0x17}, kOldLog{0x7f61e4, 0x17}, kNewProfiler{0x7f6650, 0x19}, kOldProfiler{0x7f6668, 0x19}, kNewInput{0x7f62b0, 0x17}, kOldInput{0x7f62c4, 0x17},
     kNewPlayer{0x7f62ec, 0x28}, kOldPlayerAtEnd{0x7f62d8, 0x1e};
 constexpr addr kDestroyLog = 0x730a00, kDestroyProfiler = 0x7343c0, kDestroyInput = 0x7320f0;
-constexpr addr kFormatImport = 0x7aa2c8;                    // _vsnprintf
 constexpr addr kMessages[] = {0x9b17c8, 0x9b27c8, 0x9b37c8}; // a room for each kind
 constexpr uint32_t kMessageBytes = 0x1000;
 } // namespace
@@ -43,7 +43,7 @@ void delete_log(Log* log) {
 void Log::write(Function kind, const char* format, addr values) {
     if (!listeners.root) return;
     char* const message = guest::ptr<char>(kMessages[kind]);
-    port::Original<int(char*, uint32_t, const char*, addr)>::call(guest::ref<addr>(kFormatImport), port::Convention::Cdecl, message, kMessageBytes, format, values);
+    c_library::format(message, kMessageBytes, format, guest::ptr<const uint32_t>(values));
     for (Ptr<Set<addr>::Node> n = zge::ptr_to(leftmost(listeners.root.get())); n; step(&n)) port::virtual_call<void>(guest::ptr(n->key), kind, static_cast<const char*>(message));
 }
 int32_t Log::add_listener(addr listener) {

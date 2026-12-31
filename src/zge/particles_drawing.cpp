@@ -11,6 +11,7 @@
 #include "zge/scene_objects.h"
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
+#include "zge/memory.h"
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -244,8 +245,8 @@ const uint16_t* indices_of_squares(uint32_t squares) {   // two triangles each; 
     addr& all = ref<addr>(kIndices);
     if (squares * 6 > room) {
         room = squares * 6;
-        if (all) original::c_free(ptr(all));
-        all = guest::to_guest(original::c_malloc(room * 2));
+        if (all) c_free(ptr(all));
+        all = guest::to_guest(c_malloc(room * 2));
         auto* to = ptr<uint16_t>(all);
         for (uint32_t i = 0; i < squares; ++i) for (const uint32_t corner : {0, 1, 2, 0, 2, 3}) *to++ = uint16_t(i * 4 + corner);
     }

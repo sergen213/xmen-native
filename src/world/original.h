@@ -8,6 +8,7 @@
 #include "zge/effect_order.h"
 #include "zge/properties.h"
 #include "zge/containers.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::zge { struct Pack; struct SceneObject; }
 
@@ -76,7 +77,6 @@ namespace original {
 
 // ---- engine
 inline constexpr auto format_text = plain<const char*(const char* format, uint32_t)>(0x407610);  // one of four buffers in turn
-inline constexpr auto dynamic_cast_to = plain<void*(void* object, int, addr from, addr to, int)>(0x7759f8);
 inline constexpr auto normalized_ones = plain<float(Vec* to, const Vec* from)>(0x405020);
 inline constexpr auto rotate_by = plain<void(Vec* to, const Vec* rotation, const Vec* from)>(0x41c810);
 inline constexpr auto rotate_about_y = plain<void(Vec* to, const Vec* from, int32_t steps)>(0x40f8f0);
@@ -85,7 +85,6 @@ inline constexpr auto playing_length = plain<x87(addr model)>(0x403290);
 inline constexpr auto playing_time = plain<void(addr model, float* to)>(0x402020);
 inline constexpr auto set_playing_time = plain<void(addr model, float)>(0x402070);
 inline constexpr auto rotate_about_x = plain<void(Vec* to, const Vec* from, int32_t steps)>(0x40f870);
-inline constexpr port::OriginalAt<x87(x87), port::At::St0, port::At::St0> arc_sine{0x7759fe}; // of the C library
 inline constexpr auto update_figure = plain<void(addr model, int, int)>(0x457130);
 inline constexpr auto matrix_along = plain<void(Matrix* to, Vec* direction)>(0x5b2700);
 inline constexpr auto rotation_of = plain<void(Vec* quaternion, const Matrix*)>(0x41bf40);
@@ -155,8 +154,6 @@ inline constexpr auto player_object = plain<addr(uint32_t)>(0x4da660);
 inline constexpr auto game_registries = plain<addr()>(0x4cde30);
 inline constexpr auto create_task = method<Action*(addr registry, uint32_t name, int)>(0x442340);
 inline constexpr auto run_sequence = method<int(TaskRunner*)>(0x50e570);
-inline constexpr auto runtime_type = plain<addr(void* object)>(0x775a1c);
-inline constexpr auto type_name = method<const char*(addr type)>(0x775a16);
 inline constexpr auto set_animation_speed = plain<void(addr model, float)>(0x401850);
 inline constexpr auto animation_speed = plain<x87(addr model)>(0x401870);
 inline constexpr auto skeleton_point = method<int(void* character, uint32_t bone, Vec* to)>(0x5cc4a0);
@@ -564,7 +561,6 @@ inline constexpr auto corners_of_line = plain<void(addr mesh, uint32_t line, Ptr
 inline constexpr auto corners_of_triangle = plain<uint32_t(addr mesh, uint32_t triangle, Ptr<const uint16_t>*)>(0x451990);
 inline constexpr auto read_corner = plain<void(addr mesh, uint32_t corner, Vec*)>(0x451f00);
 inline constexpr auto nearest_on_line = plain<void(const Vec* from, const Vec* to, const Vec* direction, const Vec* place, Vec* found)>(0x44cc00);
-inline constexpr auto nearest_on_triangle = plain<void(const Vec* place, const Vec*, const Vec*, const Vec*, Vec* found, float* squared)>(0x44cdf0);
 inline float edge_tolerance() { return guest::ref<float>(0x8c4630); }
 inline float edge_below() { return guest::ref<float>(0x8c4660); }
 inline float edge_above() { return guest::ref<float>(0x8c4678); }
@@ -666,7 +662,6 @@ inline constexpr auto leave_element = method<bool(void* xml)>(0x407fd0);
 inline constexpr auto element_name = method<uint32_t(void* xml)>(0x408120);
 inline constexpr auto read_attribute = method<void*(void* xml, void* to, const char* name)>(0x4081e0);
 inline constexpr auto upper_case = plain<const char*(const char*)>(0x4075d0);
-inline addr scan_text() { return guest::ref<addr>(0x85cbf0); } // sscanf of the C library
 
 // ---- variables and types
 inline constexpr auto construct_lightning = method<addr(addr memory, AIEntity*, uint32_t attack, uint32_t, uint32_t)>(0x53d7c0);
@@ -687,7 +682,7 @@ inline Vec& room_end() { return guest::ref<Vec>(0x8cdeb0); }
 
 inline constexpr addr kEntityType = 0x8bafd0, kAIEntityType = 0x823058, kCharacterType = 0x82303c, kTargetableDestructibleType = 0x826c30,
     kTargetType = 0x8256dc, kTargetableType = 0x825694, kNightcrawlerType = 0x8276f4, kDamageableType = 0x82512c, kSpawnerType = 0x8250c8;
-template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(dynamic_cast_to(entity, 0, kEntityType, to, 0)); }
+template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(zge::dynamic_cast_to(entity, kEntityType, to)); }
 // ---- aiming
 inline constexpr auto mesh_of_skeleton = plain<addr(addr skeleton)>(0x45b8f0);
 inline float& victim_height() { return guest::ref<float>(0x8c8228); }
@@ -1046,7 +1041,6 @@ inline uint32_t* general_hints() { return guest::ptr<uint32_t>(0x8c18d0); }
 
 // ---- a level opens and closes. Names of functions that nobody has rewritten yet are INFERENCE.
 inline constexpr auto formatted = plain<const char*(const char* format, const char*)>(0x407610); // in one of four places
-inline constexpr auto scan = [](const char* text, const char* format, void* to) { return plain<int(const char*, const char*, void*)>(guest::ref<addr>(0x85cbf0))(text, format, to); };
 inline constexpr auto set_upgrade_costs = method<void(void* score, const int32_t* three)>(0x61cb20);
 inline constexpr auto set_radar_radius = plain<void(float, float second)>(0x61cb70);
 inline constexpr auto hold_new_effects = plain<void()>(0x41fbf0), start_new_effects_at_once = plain<void()>(0x41fc00);

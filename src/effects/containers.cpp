@@ -4,6 +4,7 @@
 #include "zge/memory.h"
 #include "zge/ragdoll.h"
 #include "zge/scene.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::effects {
 namespace {
@@ -39,10 +40,10 @@ void destruct_place_giver(PlaceGiver* g) {
     for (void* child = g->first_child.get(); child;) {
         auto* const link = static_cast<HolderLink*>(child);
         void* const next = link->next.get();
-        if (void* const effect = old::dynamic_cast_of(child, 0, old::kLinkType, old::kEffectType, 0)) {
+        if (void* const effect = zge::dynamic_cast_to(child, old::kLinkType, old::kEffectType)) {
             port::virtual_call<void>(&static_cast<Effect*>(effect)->link, 2, 0u);
         } else {
-            if (void* const part = old::dynamic_cast_of(child, 0, old::kLinkType, old::kPartType, 0)) port::virtual_call<void>(part, 0, 1u);
+            if (void* const part = zge::dynamic_cast_to(child, old::kLinkType, old::kPartType)) port::virtual_call<void>(part, 0, 1u);
             link->holder = {};                             // of a part also after it was released
         }
         child = next;

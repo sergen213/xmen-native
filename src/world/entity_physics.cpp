@@ -6,6 +6,7 @@
 #include "world/definitions.h"
 #include "world/entity_life.h"
 #include "world/task_runner.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 namespace {
@@ -37,7 +38,7 @@ void collides_with_ground(addr listener, const void* contact) {
 void collides_with_other(addr listener, addr mine, void* other, const void*) {
     AIEntity* const e = listening(listener, kProxyListener);
     if (mine != e->physics_proxy) return;
-    const addr proxy = guest::to_guest(original::dynamic_cast_to(other, 0, original::kProxyType, original::kEntityProxyType, 0));
+    const addr proxy = guest::to_guest(zge::dynamic_cast_to(other, original::kProxyType, original::kEntityProxyType));
     const addr entity = proxy ? original::entity_of_proxy(proxy) : 0;
     if (!entity) return;
     AIEntity* const enemy = original::cast<AIEntity>(guest::ptr(entity), original::kAIEntityType);

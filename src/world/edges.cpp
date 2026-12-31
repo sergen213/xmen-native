@@ -228,7 +228,7 @@ void look_at_triangles(EdgeSearch* s, const Movement& m, addr object, addr mesh,
         port::Temporary<float> squared;
         read_triangle(object, mesh, number, corners->v);
         *place = m.place;
-        old::nearest_on_triangle(&*place, &corners->v[0], &corners->v[1], &corners->v[2], &*nearest, &*squared);
+        nearest_on_triangle(&*place, &corners->v[0], &corners->v[1], &corners->v[2], &*nearest, &*squared);
         if (!(*squared < nearest_yet)) continue;
         const Vec normal = normal_of(object, mesh, number);
         Way way = way_between(m.place, *nearest);
@@ -266,6 +266,84 @@ void mark_unset(WallPart* w) {
 }
 }
 
+// David Eberly, "Distance between point and triangle in 3D": the parameters s and t of the point along the sides from the first corner, found
+// by the region of the parameter plane in which the nearest point of the plane lies. A triangle without an area keeps the parameters unscaled,
+// and the distance is then not written.
+void nearest_on_triangle(const Vec* place, const Vec* first, const Vec* second, const Vec* third, Vec* found, float* squared) {
+    static const float kOne = 1, kTwo = 2, kNoArea = 1e-5f;
+    const float ax = second->x - first->x, ay = second->y - first->y, az = second->z - first->z;
+    const float bx = third->x - first->x, by = third->y - first->y, bz = third->z - first->z;
+    const float dx = first->x - place->x, dy = first->y - place->y, dz = first->z - place->z;
+    const float aa = (az * az + ax * ax) + ay * ay;
+    const float ab = (bz * az + by * ay) + bx * ax;
+    const float bb = (bz * bz + by * by) + bx * bx;
+    const float da = (dz * az + dy * ay) + dx * ax;
+    const float db = (dz * bz + dy * by) + dx * bx;
+    const float dd = (dz * dz + dy * dy) + dx * dx;
+    const float area = absolute(float(bb * aa - ab * ab));
+    float s = db * ab - da * bb, t = da * ab - db * aa;
+
+    const auto write = [squared](float value) { if (squared) *squared = value; };
+    const auto at_first = [&] { s = 0, t = 0, write(dd); };
+    const auto at_second = [&] { s = 1, t = 0, write(da * kTwo + dd + aa); };
+    const auto at_third = [&] { s = 0, t = 1, write(db * kTwo + dd + bb); };
+    const auto on_first_side = [&] { s = 0 - da / aa, t = 0, write(s * da + dd); };  // from the first corner to the second
+    const auto on_second_side = [&] { s = 0, t = 0 - db / bb, write(t * db + dd); }; // from the first corner to the third
+    const auto at = [&](float to_second, float to_third) {                            // inside, or on the side across from the first corner
+        s = to_second, t = to_third;
+        write(((t * bb + s * ab) + db * kTwo) * t + ((t * ab + s * aa) + da * kTwo) * s + dd);
+    };
+
+    if (area > kNoArea) {
+        if (area >= s + t) {
+            if (0 > s) {
+                if (0 > t && 0 > da) {
+                    if (0 - da >= aa) at_second();
+                    else on_first_side();
+                } else if (db >= 0) at_first();
+                else if (0 - db >= bb) at_third();
+                else on_second_side();
+            } else if (0 > t) {
+                if (da >= 0) at_first();
+                else if (0 - da >= aa) at_second();
+                else on_first_side();
+            } else {
+                const float scale = kOne / area;
+                at(scale * s, scale * t);
+            }
+        } else if (0 > s) {
+            const float low = da + ab, high = db + bb;
+            if (high > low) {
+                const float over = high - low, under = aa - ab * kTwo + bb;
+                if (over >= under) at_second();
+                else at(over / under, kOne - over / under);
+            } else if (0 >= high) at_third();
+            else if (db >= 0) at_first();
+            else on_second_side();
+        } else if (0 > t) {
+            const float low = db + ab, high = da + aa;
+            if (high > low) {
+                const float over = high - low, under = aa - ab * kTwo + bb;
+                if (!(over < under)) at_third();
+                else at(kOne - over / under, over / under);
+            } else if (0 >= high) at_second();
+            else if (da >= 0) at_first();
+            else on_first_side();
+        } else {
+            const float over = ((db + bb) - ab) - da;
+            if (0 >= over) at_third();
+            else {
+                const float under = aa - ab * kTwo + bb;
+                if (!(over < under)) at_second();
+                else at(over / under, kOne - over / under);
+            }
+        }
+    }
+    if (!found) return;
+    const float x = bx * t + ax * s, y = by * t + ay * s, z = bz * t + az * s;
+    found->x = x, found->y = y, found->z = z;
+    found->x = x + first->x, found->y = y + first->y, found->z = z + first->z;
+}
 int look_at_object(EdgeSearch* s, addr object) {
     constexpr int kLines = 1;
     const Movement& m = *s->hero->movement;
@@ -341,7 +419,7 @@ int find_next_wall(MovingHero* h, WallPart* to, addr phantom, float most_ahead, 
         Local<Vec> place, nearest;
         port::Temporary<float> squared;
         *place = m.place;
-        old::nearest_on_triangle(&*place, &corners->v[0], &corners->v[1], &corners->v[2], &*nearest, &*squared);
+        nearest_on_triangle(&*place, &corners->v[0], &corners->v[1], &corners->v[2], &*nearest, &*squared);
         if (!(reach * x87(reach) > *squared)) continue;
         Vec flat{normal.x, 0, normal.z, 0};
         scale_or_ones(flat, root(x87(normal.x) * normal.x + x87(normal.z) * normal.z));

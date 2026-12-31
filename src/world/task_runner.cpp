@@ -5,13 +5,14 @@
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 namespace {
 constexpr uint32_t kWhereToAim = 0x17b87cc;                // question to a target
 
 // The class name of a task: looked up for messages for developers, and the C library remembers it.
-void name_class(Action* action) { original::type_name(original::runtime_type(action)); }
+void name_class(Action* action) { zge::type_name(zge::type_of(action)); }
 Action* new_action(uint32_t task) {
     return original::create_task(guest::ref<addr>(xmn::world::objects_of_mode() + 0xc) + 0x9c, original::task_kind(task).name, 0);
 }

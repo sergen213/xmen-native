@@ -4,6 +4,7 @@
 #include "zge/memory.h"
 #include "zge/original.h"
 #include "zge/text.h"
+#include "zge/containers.h"
 #include <cstdio>
 #include <cstring>
 #include <new>
@@ -46,7 +47,7 @@ int visit_class(ComponentClass* c, ComponentVisit* v) {
 int sort_class(ComponentClass* c) {
     PointerArray& a = *c->entries;
     if (a.flags & PointerArray::Unsorted) {
-        original::c_qsort(a.items.get(), a.count, 4, original::kByFirstWord);
+        sort_elements(a.items.get(), a.count, 4, original::kByFirstWord);
         a.flags &= uint16_t(~PointerArray::Unsorted);
     }
     return 1;
@@ -257,7 +258,7 @@ void ComponentHub::visit(uint32_t name, addr f, void* context) {
 void ComponentHub::visit_all(addr f, void* context) {
     PointerArray& a = *classes;
     if (a.flags & PointerArray::Unsorted) {
-        original::c_qsort(a.items.get(), a.count, 4, original::kByFirstWord);
+        sort_elements(a.items.get(), a.count, 4, original::kByFirstWord);
         a.flags &= uint16_t(~PointerArray::Unsorted);
     }
     {

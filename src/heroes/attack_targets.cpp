@@ -2,6 +2,7 @@
 #include "heroes/original.h"
 #include "heroes/targets.h"
 #include "zge/memory.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -10,7 +11,7 @@ using namespace original;
 constexpr float kMost = 3.40282347e+38f;
 const float kNothing = 9.99999975e-06f, kNegativeNothing = -9.99999975e-06f, kScale = 4000, kOne = 1, kQuarter = 0.25f;
 constexpr Tuning<float> kReach{0x8c8e50};          // of a teleport to somebody
-void* cast(Targetable* t, addr type) { return dynamic_cast_(reinterpret_cast<Entity*>(t), 0, kTargetableType, type, 0); }
+void* cast(Targetable* t, addr type) { return zge::dynamic_cast_to(reinterpret_cast<Entity*>(t), kTargetableType, type); }
 Fighter* fighter(Targetable* t) { return static_cast<Fighter*>(cast(t, type_of(Kind::Fighter))); }
 uint32_t is_held(Fighter* f) { return guest::ref<uint32_t>(guest::to_guest(f) + 0x514); }
 bool is_solid_thing(Targetable* t) {

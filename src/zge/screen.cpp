@@ -151,7 +151,7 @@ int end_device() {
     if (const addr window = ref<addr>(original::kPointerWindow)) {
         ptr<BitmapFont>(window + 0x4c)->clear();
         original::destruct_pointer_window(window);
-        original::c_free(ptr(window));
+        c_free(ptr(window));
     }
     if (const addr pointer = ref<addr>(original::kPointerOfMenus)) port::virtual_call<void>(ptr(pointer), 0, 1u);
     return 1;

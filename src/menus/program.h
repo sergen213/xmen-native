@@ -61,6 +61,7 @@ int split_arguments(char (*to)[128], uint32_t* count, char* text); // text is ch
 
 // ---- folders ----------------------------------------------------------------------------------------------------------------------------
 bool make_folders(const char* path);
+bool find_file(const char* path, uint32_t* bytes);       // false: there is none; else its size
 bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_t room); // in the documents of the player; false: no room
 void* allocate_for_library(uint32_t bytes);             // of the runtime of the original
 void decode(char* text, const char* key, uint32_t bytes); // the key is repeated over the text; decoding twice gives the text again

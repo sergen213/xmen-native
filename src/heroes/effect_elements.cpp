@@ -571,7 +571,7 @@ void SkeletonEmitter::find(float part, uint32_t* from, float* rest) {
     ++all.searches;
     const Joint* const j = joints.get();
     const uint32_t last = count - 1;
-    uint32_t i = uint32_t(int64_t(x87(round_down(double(x87(last) * part)))));
+    uint32_t i = uint32_t(int64_t(x87(__builtin_floor(double(x87(last) * part)))));
     const uint32_t first = i;
     bool found = false;
     if (!(part < j[i].part))

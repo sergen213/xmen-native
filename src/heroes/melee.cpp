@@ -3,6 +3,7 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/mission.h"
 #include "heroes/original.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -161,7 +162,7 @@ void MeleeCombo::hurt_thing(Entity* thing, const Vector* place, const Vector* di
     blow->attacker = {guest::to_guest(hero.get())};
     blow->hit = {guest::to_guest(hit.get())};
     blow->attack = {guest::to_guest(attack.get())};
-    if (void* const health = original::dynamic_cast_(thing, 0, original::kEntityType, original::kDamageableType, 0)) port::virtual_call<uint32_t>(health, 0, blow.get(), 0u);
+    if (void* const health = zge::dynamic_cast_to(thing, original::kEntityType, original::kDamageableType)) port::virtual_call<uint32_t>(health, 0, blow.get(), 0u);
 }
 // Turns the enemy towards the blow, too.
 void MeleeCombo::hurt_fighter(Fighter* victim, const Vector* place, const Vector* direction) {

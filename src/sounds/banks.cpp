@@ -43,8 +43,8 @@ void close_loaded_bank(uint16_t number) {
     for (int32_t i = int32_t(t.sample_count); i-- > 0;) {
         const SampleData* const d = t.samples.get()[i].data.get();
         if (!d) continue;
-        if (d->memory) c_free(d->memory);
-        c_free(guest::to_guest(t.samples.get()[i].data.get()));
+        if (d->memory) guest::free(d->memory);
+        guest::free(guest::to_guest(t.samples.get()[i].data.get()));
     }
     if (b.flags & Bank::OwnsMemory) zge::engine_heap().release(b.tables.get());
     uncount_bank(number);

@@ -6,6 +6,7 @@
 #include "world/sound_props.h"
 #include "zge/containers.h"
 #include "zge/entity.h"
+#include "zge/original.h"
 #include "zge/random.h"
 #include "zge/text.h"
 
@@ -326,6 +327,13 @@ void update_sources(float) {
 
 // ---- speech
 static Speech* speech_at(const zge::Link* l) { return guest::ptr<Speech>(guest::to_guest(l) - offsetof(Speech, link)); }
+void construct_speech_slots() {
+    for (uint32_t i = 0; i < old::kSpeeches; ++i) VoiceSlot::construct(&guest::ptr<Speech>(old::kSpeechMemory)[i].slot);
+    zge::original::c_atexit(old::kEndSpeechSlots);
+}
+void destruct_speech_slots() {
+    for (uint32_t i = old::kSpeeches; i--;) VoiceSlot::destruct(&guest::ptr<Speech>(old::kSpeechMemory)[i].slot);
+}
 void create_speeches() {
     for (uint32_t i = 0; i < old::kSpeeches; ++i) {
         Speech* const s = guest::ptr<Speech>(old::kSpeechMemory) + i;

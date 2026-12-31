@@ -4,6 +4,7 @@
 #include "world/health_pools.h"
 #include "world/original.h"
 #include "world/xml.h"
+#include "core/c_library.h"
 #include <cstring>
 
 namespace xmn::world {
@@ -27,7 +28,7 @@ public:
     template <class T> void number(const char* name, T& to) const {
         static_assert(sizeof(T) == 4);
         with(name, [&](const char* t) {
-            zge::original::c_sscanf(t, guest::ptr<const char>(zge::original::kFloatFormat), last_);
+            c_library::scan(t, "%f", last_);
             to = std::bit_cast<T>(*last_);
         });
     }
@@ -47,7 +48,7 @@ public:
 private:
     static uint32_t whole(const char* text) {
         port::Temporary<int32_t> number;
-        zge::original::c_sscanf(text, guest::ptr<const char>(zge::original::kIntegerFormat), &*number);
+        c_library::scan(text, "%d", &*number);
         return uint32_t(*number);
     }
 };
@@ -156,7 +157,7 @@ int load_attacks(const char* path, int32_t file) {
         e.flag("Throwback", a->asks_victim);
         e.with("Range", [a](const char* t) {
             port::Temporary<float> range;
-            zge::original::c_sscanf(t, guest::ptr<const char>(zge::original::kFloatFormat), &*range);
+            c_library::scan(t, "%f", &*range);
             a->radius = *range;
         });
         e.name("MagicAttackType", a->power);
@@ -179,7 +180,7 @@ int load_attacks(const char* path, int32_t file) {
         e.name("AttackGetBlockReaction", a->blocked_value);
         e.with("AttackAnimationBlend", [a](const char* t) {
             port::Temporary<float> blend;
-            zge::original::c_sscanf(t, guest::ptr<const char>(zge::original::kFloatFormat), &*blend);
+            c_library::scan(t, "%f", &*blend);
             a->blend = *blend;
         });
         const char* const sounds[] = {"HitSoundMatrix", "BlockSoundMatrix", "AttackSound", "MissSound", "GrabSound", "GrabbedSound", "ThrowSound"};

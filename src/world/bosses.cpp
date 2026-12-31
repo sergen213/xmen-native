@@ -9,6 +9,7 @@
 #include "world/task_runner.h"
 #include "world/teams.h"
 #include "world/weapons_ray.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -106,7 +107,7 @@ void choose_multiman_phase(AIEntity* e) {
     }
 }
 void multiman_pool_event(void* damageable, uint32_t, uint32_t what) {
-    auto* const e = static_cast<AIEntity*>(original::dynamic_cast_to(damageable, 0, original::kDamageableType, original::kMultiManType, 0));
+    auto* const e = static_cast<AIEntity*>(zge::dynamic_cast_to(damageable, original::kDamageableType, original::kMultiManType));
     if (e->call<int>(35) != 2) return;
     if (what == 0) reabsorb_copies(e);
     else if (what == 2 && !HealthPools::is_active(pools_of(e), kStrength)) send_script_message(0xb98b3b4, e);

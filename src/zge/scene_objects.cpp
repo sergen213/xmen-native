@@ -9,6 +9,7 @@
 #include "zge/render_list.h"
 #include "zge/shadow.h"
 #include "zge/xbox_material.h"
+#include "zge/containers.h"
 #include <cstring>
 #include <string_view>
 #include <utility>
@@ -284,7 +285,7 @@ template <class Alpha> void draw_sorted(addr list, addr count, const Alpha& alph
     ShaderState* const s = shader_state();
     s->forget_shader();
     ref<uint32_t>(kNeverRead) = ~0u;
-    original::c_qsort(ptr(list), n, sizeof(SortedGroup), kCompare);
+    sort_elements(ptr(list), n, sizeof(SortedGroup), kCompare);
     for (const SortedGroup* item = ptr<const SortedGroup>(list) + n; item-- != ptr<const SortedGroup>(list);) {
         GraphicObject* const o = item->object.get();
         Material* const m = item->material.get();

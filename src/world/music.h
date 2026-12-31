@@ -23,6 +23,8 @@ struct Music {
     static void update(Music*, float dt, uint32_t may_play);
 };
 static_assert(sizeof(Music) == 0x50 && offsetof(Music, link) == 0x38 && offsetof(Music, flags) == 0x4c);
+void construct_music();                                    // the 32 pieces, when the program starts
+void destruct_music();                                     // and when it ends
 void create_music();
 void forget_music();
 void update_music(float dt);

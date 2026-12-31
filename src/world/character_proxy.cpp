@@ -3,6 +3,7 @@
 #include "zge/physics_world.h"
 #include "world/aiming.h"
 #include "world/movement.h"
+#include "zge/runtime_types.h"
 #include <algorithm>
 
 namespace xmn::world {
@@ -217,7 +218,7 @@ void ProxyListener::hear_of_planes(addr self, const Planes* planes, const old::P
 void ProxyListener::hear_of_push(addr, void* proxy, const old::ProxyPushesBody* push, void*) {
     auto* const pushed = reinterpret_cast<SceneEntity*>(zge::entity_behind_body(guest::ptr<zge::RigidBody>(push->body)));
     if (!pushed) return;
-    const auto* const by = static_cast<const CharacterProxy*>(old::dynamic_cast_to(proxy, 0, old::kPlainProxyType, old::kCharacterProxyType, 0));
+    const auto* const by = static_cast<const CharacterProxy*>(zge::dynamic_cast_to(proxy, old::kPlainProxyType, old::kCharacterProxyType));
     tell_touched(pushed, push->speed, by ? by->entity.get() : nullptr);
 }
 void leave_registry(SceneEntity* e) {

@@ -25,6 +25,7 @@
 #include "zge/animation_player.h"
 #include "zge/director.h"
 #include "zge/memory.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 namespace {
@@ -49,7 +50,7 @@ float zero_for(void*, uint32_t) { return 0; }
 void ignore_one(void*, uint32_t) {}
 void ignore(void*) {}
 uint32_t first_pool_is_empty(void* self) { return guest::ref<uint32_t>(at(self, 0x3c)) >> 31; }
-void* as_targetable(void* self) { return old::dynamic_cast_to(self, 0, old::kTargetableType, old::kEntityType, 0); }
+void* as_targetable(void* self) { return zge::dynamic_cast_to(self, old::kTargetableType, old::kEntityType); }
 void set_health(void* self, float health) { port::virtual_call<void>(guest::ptr(at(self, 0xa4)), 3, health, 0); }
 void set_phase_inside(void* self, int32_t phase, uint32_t pool) { HealthPools::set_phase(guest::ptr<HealthPools>(at(self, 0xc)), phase, pool); }
 void middle_of_owner(void* self, Vec* to) { port::virtual_call<void>(guest::ptr(at(self, -0x78)), 24, to); }

@@ -13,6 +13,7 @@
 #include "zge/text.h"
 #include "zge/text_table.h"
 #include "zge/tuning.h"
+#include "core/c_library.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -21,6 +22,13 @@
 namespace xmn::zge {
 void place_camera(const Matrix* local, SceneObject*, uint8_t keep);
 void read_tuning_variable(TuningTable*, XmlDocument*, const String& group);
+char* format_in_turn(const char* format, guest::addr values) {
+    auto& next = guest::ref<uint32_t>(original::kNextFormatted);
+    next = (next + 1) & 3;
+    char* const to = guest::ptr<char>(original::kFormatted) + next * 256;
+    c_library::format(to, format, guest::ptr<const uint32_t>(values));
+    return to;
+}
 namespace {
 using port::At;
 using port::function;
@@ -44,14 +52,8 @@ uint32_t to_number(const char* t, int base) { return uint32_t(std::strtoul(t, nu
 double to_double(const char* t) { return std::strtod(t, nullptr); }
 float whole_below(float v) { return std::floor(v); }
 // The values follow the two known arguments in the frame of the caller.
-int format(char* to, const char* text) { return original::c_vsprintf(to, text, port::push_stack(0) + 8); }
-char* formatted(const char* text) {                     // one of four places
-    auto& next = ref<uint32_t>(original::kNextFormatted);
-    next = (next + 1) & 3;
-    char* const to = ptr<char>(original::kFormatted) + next * 256;
-    original::c_vsprintf(to, text, port::push_stack(0) + 4);
-    return to;
-}
+int format(char* to, const char* text) { return c_library::format(to, text, guest::ptr<const uint32_t>(port::push_stack(0) + 8)); }
+char* formatted(const char* text) { return format_in_turn(text, port::push_stack(0) + 4); }
 char* joined(const char* a, const char* b) { return append_text(copy_text(ptr<char>(original::kJoined), a), b); }
 void set_file_log(addr path) { ref<addr>(original::kFileLogPath) = path; }
 uint32_t xml_error() { return ref<uint32_t>(original::kXmlError); }

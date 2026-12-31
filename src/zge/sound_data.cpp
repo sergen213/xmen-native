@@ -3,6 +3,7 @@
 #include "sounds/banks.h"
 #include "zge/callback.h"
 #include "zge/original.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -65,9 +66,9 @@ int add_bank(uint16_t* number, uint32_t has_data, LoadedBank* bank) {
         const uint32_t bytes = data.bytes * 4 - 4;          // the last byte of the code is left out
         data.bytes = bytes;
         const uint32_t count = bytes / (sound.channels * 2u); // of samples for each channel
-        DecodedSound* const decoded = static_cast<DecodedSound*>(original::c_malloc(sizeof(DecodedSound)));
+        DecodedSound* const decoded = static_cast<DecodedSound*>(c_malloc(sizeof(DecodedSound)));
         sound.decoded = ptr_to(decoded);
-        decoded->data = ptr_to(static_cast<int16_t*>(original::c_malloc(bytes)));
+        decoded->data = ptr_to(static_cast<int16_t*>(c_malloc(bytes)));
         decoded->bytes = bytes;
         std::memset(decoded->data.get(), 0, bytes);
         const auto* const code = reinterpret_cast<const uint8_t*>(bank) + data.place;

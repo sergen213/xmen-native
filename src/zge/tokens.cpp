@@ -2,6 +2,7 @@
 #include "zge/files.h"
 #include "zge/original.h"
 #include "zge/original_tokens.h"
+#include "core/c_library.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -264,10 +265,9 @@ int next_number(int32_t* to) {
     const port::Temporary<Word> word;
     if (!next_token(word->data(), kWordRoom)) return 0;
     const char* const w = word->data();
-    const char* const hex = guest::ptr<const char>(original::kTokenHexFormat);
-    if (is_hexadecimal(w)) return original::c_sscanf(w + 2, hex, to) == 1;
-    if (w[0] == '$') return original::c_sscanf(w + 1, hex, to) == 1;
-    return original::c_sscanf(w, guest::ptr<const char>(original::kIntegerFormat), to) == 1;
+    if (is_hexadecimal(w)) return c_library::scan(w + 2, "%X", to) == 1;
+    if (w[0] == '$') return c_library::scan(w + 1, "%X", to) == 1;
+    return c_library::scan(w, "%d", to) == 1;
 }
 int expect_token(char* word) {
     raise(word);

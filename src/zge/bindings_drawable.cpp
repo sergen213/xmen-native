@@ -3,6 +3,7 @@
 #include "zge/bindings.h"
 #include "zge/drawable.h"
 #include "zge/original.h"
+#include "zge/memory.h"
 
 namespace xmn::zge {
 namespace {
@@ -80,7 +81,7 @@ constexpr port::Binding kDrawable[] = {
     method<&SkinParts::insert_copies>(0x621410, "zge::SkinParts.insert_copies"),
     method<&SkinParts::insert>(0x6216e0, "zge::SkinParts.insert"),
     method<plain<&SkinParts::add>>(0x621750, "zge::SkinParts.add"),
-    port::bind_library<&original::c_free, port::Convention::Cdecl>("xmen", 0x62e960, "zge::free_memory"), // a jump to free(); 0x4816e0 and the unwinding of the two above lead here
+    port::bind_library<&c_free, port::Convention::Cdecl>("xmen", 0x62e960, "zge::free_memory"), // a jump to free(); 0x4816e0 and the unwinding of the two above lead here
     function<plain<&Drawable::draw_part>>(0x621280, "zge::Drawable.draw_part"),
     function<plain<&Drawable::split_shadow>>(0x6217e0, "zge::Drawable.split_shadow"),
     function<plain<&Drawable::draw_shadow>>(0x621b20, "zge::Drawable.draw_shadow"),

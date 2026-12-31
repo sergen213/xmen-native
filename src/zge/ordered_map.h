@@ -2,6 +2,7 @@
 // std::map of Visual C++ 2003, in its layout: a red-black tree whose head node is root's parent, stands for "no node" and knows both ends.
 // Keys are unsigned numbers.
 #include "zge/original.h"
+#include "zge/memory.h"
 #include <cstddef>
 #include <cstring>
 
@@ -25,7 +26,7 @@ template <class Key, class Value> struct OrderedMap {
     }
     void destroy() {
         clear();
-        original::c_free(head.get());
+        c_free(head.get());
         head = {};
         size = 0;
     }
@@ -135,14 +136,14 @@ template <class Key, class Value> struct OrderedMap {
     static void step_back(Ptr<Node>* at) { *at = to(previous(at->get())); } // operator-- of an iterator
     static uint32_t key_less(const Key* a, const Key* b) { return *a < *b; }
     static Node* new_head() {
-        auto* const n = static_cast<Node*>(original::c_malloc(sizeof(Node)));
+        auto* const n = static_cast<Node*>(c_malloc(sizeof(Node)));
         n->left = n->parent = n->right = {};
         n->black = 1;
         n->end = 0;
         return n;
     }
     static Node* new_node(Node* left, Node* parent, Node* right, const Item* item, uint8_t black) {
-        auto* const n = static_cast<Node*>(original::c_malloc(sizeof(Node)));
+        auto* const n = static_cast<Node*>(c_malloc(sizeof(Node)));
         n->left = to(left);
         n->parent = to(parent);
         n->right = to(right);
@@ -160,7 +161,7 @@ template <class Key, class Value> struct OrderedMap {
         while (!n->end) {
             release(n->right);
             Node* const left = n->left.get();
-            original::c_free(n);
+            c_free(n);
             n = left;
         }
     }

@@ -3,14 +3,18 @@
 #include "zge/bindings.h"
 #include "zge/memory.h"
 #include "zge/original.h"
+#include "zge/render_buffers.h"
 #include "zge/text.h"
 #include "zge/tuning.h"
+#include <cstddef>
+#include <cstring>
 #include <unordered_map>
 
 namespace xmn::zge {
 namespace {
 using guest::ptr;
 using guest::ref;
+using port::function;
 struct At { addr function; const char* name; };
 constexpr At at(addr function, const char* name) { return {function, name}; }
 constexpr At also(const char* name) { return {0, name}; } // the function of the row before does this, too
@@ -29,6 +33,13 @@ struct SingleRow { At at; addr object, pointer, table, end; };
 struct SingleEndRow { At at; addr object, pointer, table; };
 struct ObjectRow { At at; addr object, constructor; bool with_zero; addr end; };
 struct ObjectEndRow { At at; addr object, destructor; };
+struct SeveralRow { At at; addr first; uint32_t distance, count; addr function, end; };
+struct BuiltStagesRow { At at; addr object, texture, fourth; };
+struct NewRow { At at; addr pointer, table; };
+struct FormattedHashRow { At at; addr variable, format, argument; };
+struct ArrayRow { At at; addr array; uint32_t room, bytes; addr end; };
+struct ListRow { At at; addr list, end; };
+struct RecordsRow { At at; addr first; uint32_t count, distance; };
 
 // Tuning values: kind, object, its name in the program, function for the end, {value, smallest, largest, step}. also: one function makes several
 constexpr TuningRow kTunings[] = {
@@ -4370,6 +4381,69 @@ constexpr ObjectEndRow kObjectEnds[] = {
     {at(0x7a4e20, "~object_9b47d0"), 0x9b47d0, 0x733800},
 };
 
+// Records of which two words get 0: first record, number, distance. Nothing in the program reads them; the Xbox version may have.
+constexpr RecordsRow kClearedRecords[] = {
+    {at(0x778530, "clear_records_4ab1348"), 0x4ab1348, 24, 0x30},
+};
+
+// Texture stages that are built when the program starts: object, its first texture, the word behind the textures
+constexpr BuiltStagesRow kBuiltStages[] = {
+    {at(0x77aab0, "stages_4ab6ad8"), 0x4ab6ad8, 0x8bac64, 0x8baad4},
+    {at(0x77ab20, "stages_4ab6af0"), 0x4ab6af0, 0x8babe0, 0x8baad4},
+};
+
+// Several objects of one class: first, distance, number, constructor or destructor, function for the end
+constexpr SeveralRow kSeveral[] = {
+    {at(0x77b480, "script_readers_8c1630"), 0x8c1630, 0x34, 4, 0x430960, 0x798830},
+};
+constexpr SeveralRow kSeveralEnds[] = {
+    {at(0x798830, "end_script_readers_8c1630"), 0x8c1630, 0x34, 4, 0x430990, 0},
+};
+
+// Objects that are nothing but their virtual table, taken from the heap: pointer, table
+constexpr NewRow kNewObjects[] = {
+    {at(0x78aac0, "turret_yaw_handler"), 0x8cdff0, 0x7bf260},
+    {at(0x78aaf0, "turret_pitch_handler"), 0x8cdff4, 0x7bf270},
+    {at(0x78ab20, "turret_handler_8cdff8"), 0x8cdff8, 0x7bf280},
+};
+
+// Hashes of a formatted name: variable, format, variable that points to its argument
+constexpr FormattedHashRow kFormattedHashes[] = {
+    {at(0x793f50, "surface_of_fury"), 0x8d7f14, 0x7cd0f8, 0x82eabc},
+};
+
+// Arrays in the C library's heap: {room, count, step, items}, room, bytes, function for the end
+constexpr ArrayRow kArrays[] = {
+    {at(0x795d80, "screen_modes"), 0x838580, 16, 0x200, 0x7a4b90},
+};
+constexpr ArrayRow kArrayEnds[] = {
+    {at(0x7a4b90, "end_screen_modes"), 0x838580, 0, 0, 0},
+};
+
+// Lists of the renderer's buffers: list, function for the end
+constexpr ListRow kLists[] = {
+    {at(0x795de0, "list_of_pictures"), 0x8e03b0, 0x7a4c10},
+    {at(0x795e10, "list_8e03a0"), 0x8e03a0, 0x7a4c70},
+    {at(0x795e40, "list_of_depth_surfaces"), 0x8e03d0, 0x7a4bb0},
+    {at(0x795e70, "list_of_index_buffers"), 0x8e0380, 0x7a4cd0},
+    {at(0x795ea0, "list_of_vertex_buffers"), 0x8e03c0, 0x7a4d30},
+    {at(0x795ed0, "list_of_meshes"), 0x8e0390, 0x7a4d90},
+};
+constexpr ListRow kListEnds[] = {
+    {at(0x7a4bb0, "end_list_of_depth_surfaces"), 0x8e03d0, 0},
+    {at(0x7a4c10, "end_list_of_pictures"), 0x8e03b0, 0},
+    {at(0x7a4c70, "end_list_8e03a0"), 0x8e03a0, 0},
+    {at(0x7a4cd0, "end_list_of_index_buffers"), 0x8e0380, 0},
+    {at(0x7a4d30, "end_list_of_vertex_buffers"), 0x8e03c0, 0},
+    {at(0x7a4d90, "end_list_of_meshes"), 0x8e0390, 0},
+};
+
+// Ends of small growing blocks, which are in place while they are short: object {virtual table, block, ..., room in place at +10}
+constexpr EndRow kBlockEnds[] = {
+    {at(0x796a90, "end_block_4ac0040"), 0x4ac0040},
+    {at(0x796ac0, "end_block_4ac0090"), 0x4ac0090},
+};
+
 // ---- what a row means ------------------------------------------------------------------------------------------
 void do_tuning(const TuningRow* row) {
     for (;; ++row) {
@@ -4424,6 +4498,125 @@ void do_object(const ObjectRow* row) {
 }
 void do_object_end(const ObjectEndRow* row) { call(row->destructor, row->object); }
 
+void do_cleared_records(const RecordsRow* row) {
+    for (uint32_t i = 0; i < row->count; ++i) {
+        ref<uint32_t>(row->first + i * row->distance) = 0;
+        ref<float>(row->first + i * row->distance + 4) = 0;
+    }
+}
+void do_built_stages(const BuiltStagesRow* row) {
+    struct Stages { uint32_t textures[3], fourth; uint8_t flags[4], count, last; }; // last: the number of the highest stage in use
+    auto& s = ref<Stages>(row->object);
+    s = {{row->texture, 0, 0}, row->fourth, {}, 0, 0};
+    for (uint32_t i = 0; i < 3; ++i) {
+        if (!s.textures[i]) continue;
+        ++s.count;
+        s.last = uint8_t(i + 1);
+    }
+}
+void do_several(const SeveralRow* row) {
+    for (uint32_t i = 0; i < row->count; ++i) call(row->function, row->first + i * row->distance);
+    original::c_atexit(row->end);
+}
+void do_several_end(const SeveralRow* row) {
+    for (uint32_t i = row->count; i--;) call(row->function, row->first + i * row->distance);
+}
+void do_new(const NewRow* row) {
+    void* const p = operator_new(4);
+    if (p) *static_cast<uint32_t*>(p) = row->table;
+    ref<addr>(row->pointer) = guest::to_guest(p);
+}
+void do_formatted_hash(const FormattedHashRow* row) {
+    const port::Temporary<uint32_t> argument;
+    *argument = ref<uint32_t>(row->argument);
+    ref<uint32_t>(row->variable) = name_hash(0, format_in_turn(ptr<const char>(row->format), guest::to_guest(&*argument)));
+}
+struct Array { int32_t room, count, step; addr items; };
+void do_array(const ArrayRow* row) {
+    Array& a = ref<Array>(row->array);
+    a.items = guest::to_guest(c_malloc(row->bytes));
+    a.room = int32_t(row->room);
+    a.count = 0;
+    original::c_atexit(row->end);
+}
+void do_array_end(const ArrayRow* row) {
+    Array& a = ref<Array>(row->array);
+    if (!a.items) return;
+    c_free(ptr(a.items));
+    a.items = 0;
+}
+void do_list(const ListRow* row) {
+    auto& list = ref<ResourceList>(row->list);
+    list.head = {guest::to_guest(ResourceList::create_head())};
+    list.count = 0;
+    original::c_atexit(row->end);
+}
+void do_list_end(const ListRow* row) { ref<ResourceList>(row->list).destroy(); }
+void do_block_end(const EndRow* row) {
+    ref<addr>(row->object) = original::kBlockBaseTable;
+    const addr block = ref<addr>(row->object + 4);
+    if (block && block != row->object + 0x10) operator_delete(ptr(block));
+}
+
+// ---- single ones ---------------------------------------------------------------------------------------------
+// The C library's vector of the empty blocks of operator new.
+void end_empty_blocks() {
+    PointerVector& empty = ref<PointerVector>(original::kEmptyBlocks);
+    if (empty.first) c_free(empty.first.get());
+    empty.first = {};
+    empty.last = {};
+    empty.room = {};
+}
+void end_stream_thread() {
+    if (const addr thread = ref<addr>(original::kStreamThread))
+        port::Original<int32_t(addr)>::call(ref<addr>(original::kCloseHandle), port::Convention::Stdcall, thread);
+}
+// A heap of its own for the resources of the Xbox version: the program makes it at its start and gives it back at its end.
+struct XboxResources {
+    static constexpr uint32_t kBytes = 0xaf000;
+    char name[0x10];
+    uint8_t free_space[0x34];
+    Ptr<char> named;                                       // 44: its own name
+    addr unknown_48;                                       // 48: the address of the word behind it
+    uint8_t unknown_4c[0x10];
+    uint32_t unknown_5c, size, unknown_64, size_again;
+    addr from, until, unknown_74;
+};
+static_assert(offsetof(XboxResources, named) == 0x44 && offsetof(XboxResources, unknown_5c) == 0x5c && offsetof(XboxResources, from) == 0x6c);
+void start_free_space(XboxResources& x, addr from, uint32_t bytes) {
+    start_free(reinterpret_cast<FreeSpace*>(x.free_space), &x, from, bytes);
+}
+void point_at_name(XboxResources& x) {
+    x.named = {guest::to_guest(x.name)};
+    x.unknown_48 = guest::to_guest(&x) + 0x4c;
+}
+void end_xbox_resources() {
+    XboxResources& x = ref<XboxResources>(original::kXboxResources);
+    engine_heap().release(ptr(x.from));
+    x.from = 0;
+    x.until = 0;
+    x.size = 0;
+    start_free_space(x, 0, 0);
+    x.unknown_5c = 0;
+    point_at_name(x);
+}
+void create_xbox_resources() {
+    XboxResources& x = ref<XboxResources>(original::kXboxResources);
+    const addr room = guest::to_guest(engine_heap().allocate(16, XboxResources::kBytes));
+    x.from = (room + 0xf) & ~0xfu;
+    x.until = (room + XboxResources::kBytes + 0xf) & ~0xfu;
+    x.size = x.until - x.from;
+    std::strncpy(x.name, "XboxResMgr heap", sizeof x.name);
+    x.name[0xf] = 0;
+    x.size_again = x.size;
+    x.unknown_64 = 0;
+    x.unknown_74 = 0;
+    start_free_space(x, x.from, x.size);
+    point_at_name(x);
+    x.unknown_5c = 0;
+    original::c_atexit(original::kEndXboxResources);
+}
+
 // Every function gets the handler of its table, which finds the row by the address.
 template <class Row, void (*Do)(const Row*)> struct Handler {
     static inline std::unordered_map<addr, const Row*> rows;
@@ -4455,6 +4648,22 @@ std::vector<std::span<const port::Binding>> start_bindings() {
         Handler<SingleEndRow, do_single_end>::add(all, kSingleEnds);
         Handler<ObjectRow, do_object>::add(all, kObjects);
         Handler<ObjectEndRow, do_object_end>::add(all, kObjectEnds);
+        Handler<RecordsRow, do_cleared_records>::add(all, kClearedRecords);
+        Handler<BuiltStagesRow, do_built_stages>::add(all, kBuiltStages);
+        Handler<SeveralRow, do_several>::add(all, kSeveral);
+        Handler<SeveralRow, do_several_end>::add(all, kSeveralEnds);
+        Handler<NewRow, do_new>::add(all, kNewObjects);
+        Handler<FormattedHashRow, do_formatted_hash>::add(all, kFormattedHashes);
+        Handler<ArrayRow, do_array>::add(all, kArrays);
+        Handler<ArrayRow, do_array_end>::add(all, kArrayEnds);
+        Handler<ListRow, do_list>::add(all, kLists);
+        Handler<ListRow, do_list_end>::add(all, kListEnds);
+        Handler<EndRow, do_block_end>::add(all, kBlockEnds);
+        for (const port::Binding& single : {function<&create_xbox_resources>(0x778550, "zge::create_xbox_resources"),
+                                            function<&end_xbox_resources>(0x798410, "zge::end_xbox_resources"),
+                                            function<&end_empty_blocks>(0x796a50, "zge::end_empty_blocks"),
+                                            function<&end_stream_thread>(0x798300, "zge::end_stream_thread")})
+            all.push_back(single);
     }
     return {all};
 }

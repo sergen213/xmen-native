@@ -2,6 +2,7 @@
 #include "effects/definitions.h"
 #include "effects/original.h"
 #include "heroes/character_effects.h"
+#include "zge/runtime_types.h"
 #include <algorithm>
 #include <cmath>
 
@@ -263,8 +264,8 @@ heroes::CharacterEffects* effects_of_holder(const Making* from) {
     void* const holder = effect ? effect->holder.get() : nullptr;
     if (!holder) return nullptr;
     void* const entity = guest::ptr<void>(entity_of_model(port::virtual_call<uint32_t>(holder, 11)));
-    if (const void* const c = dynamic_cast_(entity, 0, kEntityType, type_of(Kind::Character), 0)) return guest::ref<Ptr<heroes::CharacterEffects>>(guest::to_guest(c) + 0xd68).get();
-    const void* const f = dynamic_cast_(entity, 0, kEntityType, type_of(Kind::Fighter), 0);
+    if (const void* const c = zge::dynamic_cast_to(entity, kEntityType, type_of(Kind::Character))) return guest::ref<Ptr<heroes::CharacterEffects>>(guest::to_guest(c) + 0xd68).get();
+    const void* const f = zge::dynamic_cast_to(entity, kEntityType, type_of(Kind::Fighter));
     const addr parts = f ? guest::ref<addr>(guest::to_guest(f) + 0x4d0) : 0;
     return parts ? guest::ref<Ptr<heroes::CharacterEffects>>(parts + 0x854).get() : nullptr;
 }

@@ -4,6 +4,7 @@
 #include "zge/math.h"
 #include "zge/original.h"
 #include "zge/physics_memory.h"
+#include "core/c_library.h"
 #include <algorithm>
 #include <cstring>
 
@@ -22,7 +23,6 @@ constexpr addr kErrorReporter = 0x9b166c, kNoTransform = 0x85c6b0 /* a BonePlace
 constexpr uint32_t kWrapWarning = 0x2ff8c16f;              // the message that a shape is wrapped, off meanwhile
 
 constexpr uint32_t kRagdollTable = 0x7f090c;
-constexpr addr kArcSine = 0x7759fe;                        // the C library's, which has other last digits than ours
 constexpr addr kRightAngle = 0x7f0900, kRightAngleDown = 0x7f08fc, kHalfTurn = 0x7b821c;
 constexpr uint32_t kOfRagdolls = 0x37, kOfShapes = 0x24, kOfTexts = 0x13, kOfSkeleton = 0xc, kOfArrays = 0x14;
 
@@ -33,12 +33,11 @@ void normalize(Vector& v) {
     v.x = float(inverse * v.x), v.y = float(inverse * v.y), v.z = float(inverse * v.z), v.w = float(inverse * v.w);
 }
 float angle_field(addr data, uint32_t at) { return ref<float>(data + at); }
-x87 arc_sine(float v) { return port::OriginalAt<x87(x87), port::At::St0, port::At::St0>{kArcSine}(v); }
 
 // The angle of a cosine, clamped, as the loader of old data takes it.
 float cosine_limit(float cosine) {
     if (!(zge::absolute(cosine) < 1.0f)) return cosine > 0 ? 0.0f : ref<float>(kHalfTurn);
-    return float(zge::original::arc_cosine(cosine));
+    return float(c_library::arc_cosine(cosine));
 }
 BodyFields& body_of(addr body) { return ref<BodyFields>(body); }
 MotionState& motion_of_body(addr body) { return ref<MotionState>(body_of(body).motion); }
@@ -130,7 +129,7 @@ void place_hinge(addr data, const Vector* at, const Vector* parent_at, const Vec
 }
 float sine_limit(float sine) {
     if (!(zge::absolute(sine) < 1.0f)) return sine > 0 ? ref<float>(kRightAngle) : ref<float>(kRightAngleDown);
-    return float(arc_sine(sine));
+    return float(c_library::arc_sine(sine));
 }
 addr finish_ragdoll_joint_data(addr data, uint32_t convert) {
     ref<uint16_t>(data + 6) = 1;

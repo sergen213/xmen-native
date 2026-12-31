@@ -2,6 +2,7 @@
 #include "zge/device.h"
 #include "zge/math.h"
 #include "zge/original.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <cstring>
 #include <span>
@@ -258,9 +259,9 @@ void SkinParts::insert_copies(SkinParts* v, SkinPart* where, uint32_t n, const S
     SkinPart* const last = v->last.get();
     if (room < size + n) {
         const uint32_t more = std::max(room + room / 2, size + n);
-        auto* const to = static_cast<SkinPart*>(original::c_malloc(more * uint32_t(sizeof(SkinPart))));
+        auto* const to = static_cast<SkinPart*>(c_malloc(more * uint32_t(sizeof(SkinPart))));
         std::copy(where, last, fill(v, std::copy(first, where, to), n, &copy));
-        if (first) original::c_free(first);
+        if (first) c_free(first);
         v->end = ptr_to(to + more);
         v->last = ptr_to(to + size + n);
         v->first = ptr_to(to);
@@ -282,7 +283,7 @@ Ptr<SkinPart>* SkinParts::insert(SkinParts* v, Ptr<SkinPart>* result, SkinPart* 
     return result;
 }
 void SkinParts::clear() {
-    if (first) original::c_free(first.get());
+    if (first) c_free(first.get());
     first = last = end = {};
 }
 SkinParts* SkinParts::assign(const SkinParts* from) {
@@ -290,8 +291,8 @@ SkinParts* SkinParts::assign(const SkinParts* from) {
     const uint32_t n = from->count();
     if (!n) { clear(); return this; }
     if (!first || n > uint32_t(end.get() - first.get())) {
-        if (first) original::c_free(first.get());
-        first = ptr_to(static_cast<SkinPart*>(original::c_malloc(n * uint32_t(sizeof(SkinPart)))));
+        if (first) c_free(first.get());
+        first = ptr_to(static_cast<SkinPart*>(c_malloc(n * uint32_t(sizeof(SkinPart)))));
         end = ptr_to(first.get() + n);
     }
     std::memmove(first.get(), from->first.get(), n * sizeof(SkinPart));
@@ -352,14 +353,14 @@ Drawable* Drawable::create(uint32_t f, const Mesh* m) {  // m is always one that
     set_form(f);
     std::vector<uint16_t> all = m->slots ? groups_of_strips(this, m) : groups_of_faces(this, m);
     // The original works in this block and writes behind its end when a joint needs three; ours holds only what the card gets.
-    auto* const room = static_cast<uint16_t*>(original::c_malloc(index_count * 2));
+    auto* const room = static_cast<uint16_t*>(c_malloc(index_count * 2));
     std::memcpy(room, all.data(), index_count * 2);
     write_indices(this, room);
     vertex_count = m->vertices;
     vertices_for(this, kDynamic);
     fill(m);
     if (form == Skinned && groups_share_vertices(this)) separate_groups(this, all.data(), room);
-    original::c_free(room);
+    c_free(room);
     return this;
 }
 Drawable* Drawable::create_shadow(const Mesh* m) {
@@ -500,8 +501,8 @@ void Drawable::clear() {
         DrawGroup& g = all[i];
         release<release_indices>(g.unknown_a44);
         release<release_vertices>(g.unknown_a40);
-        if (g.index_copy) original::c_free(g.index_copy.get());
-        if (g.vertex_copy) original::c_free(g.vertex_copy.get());
+        if (g.index_copy) c_free(g.index_copy.get());
+        if (g.vertex_copy) c_free(g.vertex_copy.get());
         g.index_copy = {};
         g.vertex_copy = {};
     }

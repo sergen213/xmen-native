@@ -2,6 +2,7 @@
 #include "lua/errors.h"
 #include "lua/lua.h"
 #include "lua/original.h"
+#include "core/c_library.h"
 #include <cstring>
 
 namespace xmn::lua {
@@ -79,7 +80,7 @@ int32_t compare_strings(const String* a, const String* b) { // luaV_strcmp: as t
     const char* right = b->text();
     size_t left_length = a->length, right_length = b->length;
     for (;;) {
-        if (const int32_t order = original::collate(left, right); order != 0) return order;
+        if (const int32_t order = std::strcmp(left, right); order != 0) return order;
         size_t length = std::strlen(left);
         if (length == right_length) return length == left_length ? 0 : 1;
         if (length == left_length) return -1;

@@ -14,6 +14,7 @@
 #include "zge/math.h"
 #include "zge/renderer.h"
 #include "zge/scene.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -139,11 +140,11 @@ void SilverSamurai::set_state(SilverSamurai* e, uint32_t state) {
     e->state_time = 0;
 }
 void SilverSamurai::pool_event(void* damageable, uint32_t, uint32_t phase) {
-    auto* const e = static_cast<SilverSamurai*>(old::dynamic_cast_to(damageable, 0, old::kDamageableType, old::kSilverSamuraiType, 0));
+    auto* const e = static_cast<SilverSamurai*>(zge::dynamic_cast_to(damageable, old::kDamageableType, old::kSilverSamuraiType));
     switch (phase) {
     case 1: {
         Behavior* const timer = behavior_with_key(e->behaviors->nodes.get(), name_hash(0, "Mode1bTimer"), e->behaviors.get());
-        const void* const its = old::dynamic_cast_to(timer, 0, old::kBehaviorType, old::kTimerBehaviorType, 0);
+        const void* const its = zge::dynamic_cast_to(timer, old::kBehaviorType, old::kTimerBehaviorType);
         guest::ref<uint32_t>(static_cast<const Behavior*>(its)->record.value + 0x1c) = 0;
         e->behaviors->mask &= ~0x80u;
         e->behaviors->mask |= 0x100;
@@ -298,7 +299,7 @@ void GiantSentinel::part_was_hit(GiantSentinel* e, void* part, const Damage* dam
         port::virtual_call<int>(&e->damage_interface, 0, &*deadly, 0);
         return;
     }
-    const auto* const entity = static_cast<const AIEntity*>(old::dynamic_cast_to(part, 0, old::kDamageableType, old::kGameEntityType, 0));
+    const auto* const entity = static_cast<const AIEntity*>(zge::dynamic_cast_to(part, old::kDamageableType, old::kGameEntityType));
     const uint32_t name = entity->name;
     const bool in_front = name == name_hash(0, "TDestructibleDef_TargetPointA") || name == name_hash(0, "TDestructibleDef_TargetPointB") || name == name_hash(0, "TDestructibleDef_TargetPointC");
     e->call<void>(108, zge::find_animation(in_front ? name_hash(0, "GiaSent.hit.front") : name_hash(0, "GiaSent.hit.back")), 0.1f, 4, 0, 0, kHitPose);

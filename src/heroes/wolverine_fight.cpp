@@ -11,6 +11,7 @@
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/wolverine.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -162,7 +163,7 @@ void Wolverine::meet(Contact& c) {
         c.shallow = !*sound;
         who = original::entity_of_group(c.group);
     }
-    auto* const fighter = static_cast<Fighter*>(original::dynamic_cast_(who, 0, original::kEntityType, original::type_of(Kind::Fighter), 0));
+    auto* const fighter = static_cast<Fighter*>(zge::dynamic_cast_to(who, original::kEntityType, original::type_of(Kind::Fighter)));
     const auto copy = [](const Vector* to, const Vector& v) { set(const_cast<Vector&>(*to), v.x, v.y, v.z); };
     copy(c.place, p.place);
     copy(c.normal, p.normal);
@@ -178,7 +179,7 @@ void Wolverine::meet(Contact& c) {
     if (!fighter) {
         const x87 x = x87(p.place.x) - c.limb_place->x, y = x87(p.place.y) - c.limb_place->y, z = x87(p.place.z) - c.limb_place->z;
         const x87 distance = zge::square_root(x * x + z * z + y * y);
-        if (void* const damageable = original::dynamic_cast_(who, 0, original::kEntityType, original::kDamageableType, 0)) {
+        if (void* const damageable = zge::dynamic_cast_to(who, original::kEntityType, original::kDamageableType)) {
             if (distance < FightTuning::thing_distance && !was_hit(kHitList, object)) hit_thing(c, object, static_cast<Health*>(damageable));
         } else if (c.group && distance < FightTuning::wall_distance) hit_wall(c);
         return;
@@ -430,7 +431,7 @@ void Wolverine::shake_camera() {
 // They open one after the other, at the front or at the back.
 void Wolverine::open_wound(Damage* damage) {
     constexpr uint8_t kFront[] = {0, 3, 1, 6, 2, 4, 5, 7}, kBack[] = {8, 9, 10};
-    auto* const fighter = static_cast<Fighter*>(original::dynamic_cast_(damage->attacker.get(), 0, original::kEntityType, original::type_of(Kind::Fighter), 0));
+    auto* const fighter = static_cast<Fighter*>(zge::dynamic_cast_to(damage->attacker.get(), original::kEntityType, original::type_of(Kind::Fighter)));
     if (!fighter) return;
     const StackObject<Vector> his;
     read_position(fighter, his.get());

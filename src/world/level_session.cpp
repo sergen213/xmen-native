@@ -22,6 +22,7 @@
 #include "world/places.h"
 #include "world/sights.h"
 #include "world/teams.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 namespace {
@@ -49,7 +50,7 @@ addr new_following_camera() {
         return memory ? old::construct_nightcrawler_camera(memory, camera, 0xc0) : 0;
     }
     case Iceman: {
-        void* const hero = old::dynamic_cast_to(old::player_character(0), 0, old::kHeroType, old::kIcemanType, 0);
+        void* const hero = zge::dynamic_cast_to(old::player_character(0), old::kHeroType, old::kIcemanType);
         old::set_camera_kind(3);
         const addr memory = old::allocate(0x80);
         return memory ? old::construct_iceman_camera(memory, camera, hero) : 0;

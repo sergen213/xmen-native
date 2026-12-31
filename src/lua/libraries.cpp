@@ -5,6 +5,7 @@
 #include "lua/errors.h"
 #include "lua/lua.h"
 #include "lua/original.h"
+#include "core/c_library.h"
 #include <cstring>
 #include <xmmintrin.h>
 
@@ -305,7 +306,7 @@ int32_t open_table(State* l) {
 }
 
 int32_t math_floor(State* l) {
-    push_number(l, Number(original::floor_number(check_number(l, 1))));
+    push_number(l, Number(__builtin_floor(check_number(l, 1))));
     return 1;
 }
 
@@ -351,15 +352,15 @@ int32_t string_byte(State* l) {
 const char* scan_format(const char* format, State* l, char* form, int32_t* has_precision) {
     const char* p = format;
     while (std::strchr("-+ #0", *p)) ++p;                  // flags; the zero at the end matches, too
-    if (original::is_digit(uint8_t(*p))) ++p;              // a width of up to two digits
-    if (original::is_digit(uint8_t(*p))) ++p;
+    if (c_library::is_digit(uint8_t(*p))) ++p;              // a width of up to two digits
+    if (c_library::is_digit(uint8_t(*p))) ++p;
     if (*p == '.') {
         ++p;
         *has_precision = 1;
-        if (original::is_digit(uint8_t(*p))) ++p;
-        if (original::is_digit(uint8_t(*p))) ++p;
+        if (c_library::is_digit(uint8_t(*p))) ++p;
+        if (c_library::is_digit(uint8_t(*p))) ++p;
     }
-    if (original::is_digit(uint8_t(*p))) raise(l, "invalid format (width or precision too long)");
+    if (c_library::is_digit(uint8_t(*p))) raise(l, "invalid format (width or precision too long)");
     if (p - format + 2 > kFormSize) raise(l, "invalid format (too long)");
     form[0] = '%';
     std::strncpy(form + 1, format, size_t(p - format + 1));
@@ -386,17 +387,16 @@ int32_t string_format(State* l) {
         if (*format != '%' || *++format == '%') put(&b, *format++); // plain text, or %%
         else {
             frame.has_precision = 0;
-            if (original::is_digit(uint8_t(*format)) && format[1] == '$') raise(l, "obsolete option (d$) to `format'");
+            if (c_library::is_digit(uint8_t(*format)) && format[1] == '$') raise(l, "obsolete option (d$) to `format'");
             ++argument;
             format = scan_format(format, l, frame.form, &frame.has_precision);
-            const addr item = guest::to_guest(frame.item), form = guest::to_guest(frame.form);
             switch (*format++) {
             case 'c': case 'd': case 'i':
             case 'o': case 'u': case 'x': case 'X':
-                original::print_whole(item, form, uint32_t(check_integer(l, argument)));
+                c_library::format_word(frame.item, frame.form, uint32_t(check_integer(l, argument)));
                 break;
             case 'e': case 'E': case 'f': case 'g': case 'G':
-                original::print_double(item, form, double(check_number(l, argument)));
+                c_library::format_number(frame.item, frame.form, double(check_number(l, argument)));
                 break;
             case 'q': add_quoted(l, &b, argument); continue;
             case 's': {
@@ -407,7 +407,7 @@ int32_t string_format(State* l) {
                     add_value(&b);
                     continue;
                 }
-                original::print_whole(item, form, guest::to_guest(s));
+                c_library::format_word(frame.item, frame.form, guest::to_guest(s));
                 break;
             }
             default: raise(l, "invalid option to `format'"); break;

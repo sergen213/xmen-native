@@ -15,6 +15,7 @@
 #include "heroes/nightcrawler.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "zge/runtime_types.h"
 #include <charconv>
 #include <cstring>
 
@@ -88,7 +89,7 @@ void choose_constraints_of_nightcrawler(Hero* h, const PhysicsArray<ContactPoint
         bool stops = false;
         if (i < contacts->count) {
             Collidable* const other = contacts->data.get()[i].other.get();
-            stops = (other->kind == Collidable::Phantom && other->owner()) || original::dynamic_cast_(guest::ptr<void>(original::entity_of(other)), 0, original::kEntityType, original::type_of(Kind::Button), 0);
+            stops = (other->kind == Collidable::Phantom && other->owner()) || zge::dynamic_cast_to(guest::ptr<void>(original::entity_of(other)), original::kEntityType, original::type_of(Kind::Button));
         }
         if (stops) {
             if (added >= most) continue;
@@ -107,7 +108,7 @@ void touch(Hero* h, const ContactPoint* contact) {
     uint32_t* const met = &h->mover->at_wall;
     if (contact->other)
         if (const port::addr entity = original::entity_of(contact->other.get()))
-            if (void* const feels = original::dynamic_cast_(guest::ptr<void>(entity), 0, original::kEntityType, original::kFeelsContactsType, 0)) {
+            if (void* const feels = zge::dynamic_cast_to(guest::ptr<void>(entity), original::kEntityType, original::kFeelsContactsType)) {
                 const StackObject<Vector> place, momentum;
                 *place = contact->place;
                 *momentum = place_of(m.velocity) * mass_of(h);

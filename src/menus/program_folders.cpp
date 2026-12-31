@@ -2,23 +2,34 @@
 #include "menus/original_program.h"
 #include "zge/original.h"
 #include "menus/program.h"
+#include "zge/memory.h"
+#include <algorithm>
 #include <cstdio>
+#include <string>
 #include <cstring>
 
 namespace xmn::menus::program {
+bool find_file(const char* path, uint32_t* bytes) {
+    struct FindData { uint32_t attributes, times[6], size_high, size_low, reserved[2]; char name[260], short_name[16]; };
+    const port::Temporary<FindData> found;
+    const addr search = original::call_windows<addr>(original::kFindFile, path, &*found);
+    if (search == addr(-1)) return false;
+    *bytes = found->size_low;
+    original::call_windows<uint32_t>(original::kEndFind, search);
+    return true;
+}
 bool make_folders(const char* path) {
-    constexpr int32_t kMissing = 2;
     const port::Temporary<std::array<char, 0x104>> part;
     std::snprintf(part->data(), part->size(), "%s", path);
     for (char* c = part->data(); *c; ++c)
         if (*c == '\\') {
             *c = 0;
-            original::c_make_folder(part->data());
+            original::call_windows<uint32_t>(original::kCreateFolder, static_cast<const char*>(part->data()), 0u);
             *c = '\\';
         }
-    original::c_make_folder(part->data());
-    const port::Temporary<input::original::FileState> state;
-    return !original::c_stat(path, &*state) || *original::c_error() != kMissing;
+    original::call_windows<uint32_t>(original::kCreateFolder, static_cast<const char*>(part->data()), 0u);
+    uint32_t bytes = 0;
+    return find_file(path, &bytes);
 }
 bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_t room) {
     constexpr uint32_t kDocuments = 5;
@@ -42,7 +53,7 @@ bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_
     std::strcpy(to, otherwise);
     return true;
 }
-void* allocate_for_library(uint32_t bytes) { return zge::original::c_malloc(bytes); }
+void* allocate_for_library(uint32_t bytes) { return zge::c_malloc(bytes); }
 void decode(char* text, const char* key, uint32_t bytes) {
     if (!text || !key) return;
     for (const char* k = key; bytes; --bytes, ++text) {
@@ -55,6 +66,15 @@ namespace {
 using Path = std::array<char, 0x104>;
 using WideName = std::array<char16_t, 0x40>;
 constexpr uint32_t kNoSearch = ~0u;
+// mbstowcs and wcstombs of the "C" locale: a byte is a character. At most `room` characters, the closing 0 among them.
+void widen(char16_t* to, const char* from, size_t room) {
+    for (size_t i = 0; i < room; ++i)
+        if (!(to[i] = char16_t(uint8_t(from[i])))) break;
+}
+void narrow_to(char* to, const char16_t* from, size_t room) {
+    for (size_t i = 0; i < room && from[i] <= 255; ++i)
+        if (!(to[i] = char(from[i]))) break;
+}
 // The texts one behind the other. As in the original nothing asks whether they fit.
 template <class... Texts> void join(char* to, const char* first, Texts... more) {
     std::strcpy(to, first);
@@ -62,8 +82,8 @@ template <class... Texts> void join(char* to, const char* first, Texts... more) 
 }
 // The name of a save as the files have it; "_data" if it has none.
 void name_of_save(const char16_t* name, WideName* to) {
-    if (original::c_wide_length(name)) original::c_wide_copy(to->data(), name);
-    else original::c_widen(to->data(), static_cast<const char*>(original::kNameOfNoSave), 6); // "_data"
+    if (const size_t length = std::char_traits<char16_t>::length(name)) std::copy_n(name, length + 1, to->data());
+    else widen(to->data(), static_cast<const char*>(original::kNameOfNoSave), 6); // "_data"
 }
 void folder_of_saves(Path* to) {
     to->front() = 0;
@@ -82,7 +102,7 @@ addr find_first_save(uint32_t, FoundSave* found) {
     if (search == kNoSearch) return kNoSearch;
     while (found->file[0] == '.')
         if (!original::call_windows<uint32_t>(original::kFindNextFile, search, found)) return kNoSearch; // the search stays open
-    original::c_widen(found->name, found->file, uint32_t(std::strlen(found->file)) + 1);
+    widen(found->name, found->file, std::strlen(found->file) + 1);
     char in_folder[sizeof(Path) + sizeof found->file + 1];
     join(in_folder, folder->data(), found->file, "\\");
     std::strcpy(found->folder, in_folder);
@@ -106,7 +126,7 @@ uint32_t delete_save(uint32_t, const char16_t* name) {
     const port::Temporary<Path> folder, narrow, path, pattern, file;
     folder_of_saves(&*folder);
     narrow->front() = 0;
-    original::c_narrow(narrow->data(), wide->data(), uint32_t(original::c_wide_length(wide->data())) + 1);
+    narrow_to(narrow->data(), wide->data(), std::char_traits<char16_t>::length(wide->data()) + 1);
     join(path->data(), folder->data(), narrow->data());
     if (original::call_windows<uint32_t>(original::kDeleteFile, static_cast<const char*>(path->data()))) return 0;
     join(pattern->data(), path->data(), "\\*");

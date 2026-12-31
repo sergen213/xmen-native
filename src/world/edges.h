@@ -22,6 +22,8 @@ struct EdgeSearch {
 };
 static_assert(offsetof(EdgeSearch, edge) == 0x10 && offsetof(EdgeSearch, wall) == 0x80 && offsetof(EdgeSearch, distance) == 0xe0 && offsetof(EdgeSearch, last_place) == 0x100 && offsetof(EdgeSearch, along_way) == 0x120);
 int find_edge(MovingHero*, Rail*, WallPart*, addr phantom, float least_along, float least_ahead, float least_towards, uint32_t kinds, uint32_t along_way); // a Found
+// The point of the triangle nearest to the place, and the square of its distance.
+void nearest_on_triangle(const Vec* place, const Vec* first, const Vec* second, const Vec* third, Vec* found, float* squared);
 int look_at_object(EdgeSearch*, addr object);
 int find_next_wall(MovingHero*, WallPart* to, addr phantom, float most_ahead, float most_slope, uint32_t not_the_same);
 bool closest_points(const Vec* a, const Vec* b, const Vec* c, const Vec* d, Vec* on_ab, Vec* on_cd, float* s, float* t); // of two lines; false: parallel

@@ -3,6 +3,7 @@
 #include "heroes/original.h"
 #include "zge/light.h"
 #include "zge/memory.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::heroes {
 namespace {
@@ -27,7 +28,7 @@ template <class T> void free_all(PhysicsArray<T>* a) {
     free_array(*a);
     *a = {{}, 0, (a->room & 0xc0000000) | 0x80000000};
 }
-void* cast(void* e, addr from, addr type) { return dynamic_cast_(static_cast<Entity*>(e), 0, from, type, 0); }
+void* cast(void* e, addr from, addr type) { return zge::dynamic_cast_to(static_cast<Entity*>(e), from, type); }
 // `goes_right(e)`: e stands on the right side of the pivot already; the same for the left one. The order of equal elements counts.
 template <class Right, class Left> void sort_entries(Entries* a, int32_t first, int32_t last, Right goes_right, Left goes_left) {
     for (;; ) {

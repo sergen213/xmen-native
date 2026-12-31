@@ -3,6 +3,7 @@
 #include "heroes/original.h"
 #include "heroes/targets.h"
 #include "zge/memory.h"
+#include "zge/runtime_types.h"
 #include <algorithm>
 
 namespace xmn::heroes {
@@ -10,7 +11,7 @@ namespace {
 using port::addr;
 using namespace original;
 template <class T = uint32_t> T& at(const void* object, uint32_t offset) { return guest::ref<T>(guest::to_guest(object) + offset); }
-void* cast(Entity* e, addr type) { return dynamic_cast_(e, 0, kEntityType, type, 0); }
+void* cast(Entity* e, addr type) { return zge::dynamic_cast_to(e, kEntityType, type); }
 Entity* entity_at(Collidable* c) { return guest::ptr<Entity>(entity_of(c)); }
 // Whatever has physical properties of its own can say that Iceman flies through it.
 bool stops_iceman(addr body) {

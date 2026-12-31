@@ -4,6 +4,7 @@
 #include "menus/sidecar_draw.h"
 #include "menus/start.h"
 #include "zge/device.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -109,11 +110,11 @@ void Item::destruct() {
     table = original::kItemTable;
     release(corners);
     release(picture);
-    if (text) zge::original::c_free(text.get());
+    if (text) zge::c_free(text.get());
 }
 Item* Item::destroy(uint32_t with_memory) {
     destruct();
-    if (with_memory & 1) zge::original::c_free(this);
+    if (with_memory & 1) zge::c_free(this);
     return this;
 }
 void Item::tell(uint32_t event) {
@@ -129,9 +130,9 @@ void Item::place_again() {
     original::moves_on_update() = 0;
 }
 void Item::set_text(const char* t) {
-    if (text) zge::original::c_free(text.get());
+    if (text) zge::c_free(text.get());
     text = {};
-    if (t && *t) text = zge::ptr_to(std::strcpy(static_cast<char*>(zge::original::c_malloc(uint32_t(std::strlen(t) + 1))), t));
+    if (t && *t) text = zge::ptr_to(std::strcpy(static_cast<char*>(zge::c_malloc(uint32_t(std::strlen(t) + 1))), t));
 }
 void Item::draw_text_in(const char* t, const Area& a, uint32_t colour_, uint32_t alignment_, TextScale s) const {
     port::virtual_call<void>(window.get(), 0, t, a.left, a.top, a.right, a.bottom, colour_, alignment_, s.x, s.y);
@@ -333,7 +334,7 @@ Pointer* Pointer::construct(Window* w, addr picture_) {
 Pointer* Pointer::destroy(uint32_t with_memory) {
     table = original::kPointerTable;
     keys::release(corners);
-    if (with_memory & 1) zge::original::c_free(this);
+    if (with_memory & 1) zge::c_free(this);
     return this;
 }
 void Pointer::make_corners() {
@@ -359,7 +360,7 @@ void Pointer::draw() {
 void Window::construct_base(addr window_, addr device_) {
     table = original::kWindowBaseTable;
     is_closed = 0, count = 0, room = kRoom;
-    items = zge::ptr_to(static_cast<Ptr<Item>*>(zge::original::c_malloc(kRoom * 4)));
+    items = zge::ptr_to(static_cast<Ptr<Item>*>(zge::c_malloc(kRoom * 4)));
     pointer = {}, focused = {}, captured = {};
     window = window_, device = device_;
     time = float(seconds_now());
@@ -377,15 +378,15 @@ void Window::destruct() {
     table = original::kWindowBaseTable;
     for (int32_t i = 0; i < count; ++i)
         if (Item* const item = items.get()[i].get()) tell(item, Item::Destroy, 1u);
-    zge::original::c_free(items.get());
+    zge::c_free(items.get());
 }
 void Window::add(Item* item) {
     if (count == room) {
         room += kRoom;
         Ptr<Item>* const old = items.get();
-        items = zge::ptr_to(static_cast<Ptr<Item>*>(zge::original::c_malloc(uint32_t(room) * 4)));
+        items = zge::ptr_to(static_cast<Ptr<Item>*>(zge::c_malloc(uint32_t(room) * 4)));
         std::copy_n(old, count, items.get());
-        zge::original::c_free(old);
+        zge::c_free(old);
     }
     items.get()[count++] = zge::ptr_to(item);
 }

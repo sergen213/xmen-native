@@ -14,5 +14,4 @@ inline constexpr addr kTokenPreprocess = 0x4aad524;     // "#..." and "$..." com
 inline constexpr addr kTokenMacros = 0x4aad528;         // "$name@value" one after the other
 inline constexpr addr kTokenMacroLength = 0x4aadd28;
 inline constexpr addr kTokenFlags = 0x4aaacdc;          // bit 0: the last word stood in quotation marks
-inline constexpr addr kTokenHexFormat = 0x7fe594;       // "%X"
 } // namespace xmn::zge::original

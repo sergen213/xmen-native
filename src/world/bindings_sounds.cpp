@@ -13,6 +13,7 @@
 #include "world/sound_matrix.h"
 #include "world/sound_program.h"
 #include "world/sound_sets.h"
+#include "zge/runtime_types.h"
 
 namespace xmn::world {
 namespace {
@@ -23,7 +24,7 @@ template <class Set> uint32_t read_sounds(SoundReader<Set>* r, const zge::XmlDoc
     else return Set::read(&r->set, xml, prefix) ? 1 : 0;
 }
 template <class Set, addr Base, addr Type> void inherit_sounds(SoundReader<Set>* r, void* from) {
-    Set* const other = static_cast<Set*>(original::dynamic_cast_to(from, 0, Base, Type, 0));
+    Set* const other = static_cast<Set*>(zge::dynamic_cast_to(from, Base, Type));
     if (!other) return;
     if constexpr (std::is_same_v<Set, MobileSoundSet>) xmn::world::inherit_mobile_sounds(&r->set, other);
     else Set::inherit(&r->set, other);

@@ -64,6 +64,9 @@ void put_behind(FreeSpace*, FreeBlock* before, FreeBlock* piece, uint32_t bytes)
 void start_engine_heap();
 Heap& engine_heap();                                    // creates it at the first use; its memory is still 0 then
 void* allocate_zeroed(Heap*, uint32_t count, uint32_t bytes);
+// The C library's heap, which the original and msvcr71 share: a block of one may be given back by the other.
+inline void* c_malloc(uint32_t bytes) { return guest::ptr(guest::alloc(bytes, false)); }
+inline void c_free(void* p) { guest::free(guest::to_guest(p)); }
 void* operator_new(uint32_t bytes);                     // takes blocks of 0 bytes from the C library
 void operator_delete(void*);
 struct PointerVector { uint32_t allocator; Ptr<AnyPtr> first, last, room; }; // std::vector<void*> of Visual C++ 2003

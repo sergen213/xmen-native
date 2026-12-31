@@ -23,7 +23,6 @@ template <class R = int32_t, class... A> R call_object(addr object, uint32_t slo
 inline uint32_t milliseconds() { return ref<uint32_t>(0x49cf1fc); }
 inline addr window() { return ref<addr>(0x49cf1a0); }
 inline uint32_t steps_per_second() { return ref<uint32_t>(0x8ba74c); }
-inline constexpr auto c_free = plain<void(addr)>(0x775a9e);
 
 // ---- buses
 inline constexpr addr kMasterBus = 0x4a923d8, kMasterBusData = 0x85d368, kBusesAreConnected = 0x4aaf53c;

@@ -5,6 +5,7 @@
 #include "zge/original.h"
 #include "zge/physics_world.h"
 #include "zge/shape_file.h"
+#include "core/c_library.h"
 #include <array>
 #include <cstring>
 
@@ -147,6 +148,57 @@ SingleBody* SingleBody::destroy(uint32_t release) {
     if (release & 1) operator_delete(this);
     return this;
 }
+// Like pull_body, but in single precision, with a largest speed and turn, and only a part of the way from its own speed to the new one.
+void drive_body(const Quaternion* turn, RigidBody* b, const Vector* place, float per_second, float move, float turn_part, float most_speed, float most_turn) {
+    static const float kOne = 1, kNoTurn = 0.00100000005f, kHalfTurn = 3.14159274f;
+    const Quaternion q = *turn;
+    const Vector v = centre_within(b), &centre = centre_of(b);
+    const x87 square = x87(q.w) * q.w;
+    const float cosine2 = float(square + square - kOne);     // 2w² - 1
+    const float along = v.z * q.z + (v.y * q.y + v.x * q.x);
+    const float twice = along + along, w2 = q.w + q.w;
+    const Vector side{q.y * v.z - q.z * v.y, q.z * v.x - q.x * v.z, q.x * v.y - q.y * v.x, q.w * v.w - q.w * v.w};
+    const auto way = [&](float within, float part, float across, float to, float from) {
+        return per_second * (cosine2 * within + twice * part + w2 * across + to - from);
+    };
+    const AlignedTemporary<Vector> speed;
+    *speed = {way(v.x, q.x, side.x, place->x, centre.x), way(v.y, q.y, side.y, place->y, centre.y),
+              way(v.z, q.z, side.z, place->z, centre.z), way(v.w, q.w, side.w, place->w, centre.w)};
+    const auto at_most = [](Vector& a, float most) {
+        const float length = __builtin_sqrtf(a.z * a.z + (a.y * a.y + a.x * a.x));
+        if (!(length > most)) return;
+        const float k = most / length;
+        a = {k * a.x, k * a.y, k * a.z, k * a.w};
+    };
+    at_most(*speed, most_speed);
+
+    const Quaternion now = turn_of(b);
+    const Quaternion back{-now.x, -now.y, -now.z, now.w};
+    Quaternion rest;
+    rotations::multiply(&rest, turn, &back);
+    rotations::normalize(&rest);
+    const float cosine = __builtin_fabsf(rest.w);
+    const x87 half = cosine >= kOne ? (cosine > 0 ? x87(0) : x87(kHalfTurn)) : c_library::arc_cosine(cosine);
+    const float angle = float(half + half);
+    Vector spin = nothing_moves();
+    if (kNoTurn < angle) {
+        Vector axis;
+        rotations::axis_of(&rest, &axis);
+        const float k = angle * per_second;
+        spin = {k * axis.x, k * axis.y, k * axis.z, k * axis.w};
+    }
+    at_most(spin, most_turn);
+
+    const auto blend = [](const Vector& from, const Vector& to, float part) {
+        return Vector{(kOne - part) * from.x + part * to.x, (kOne - part) * from.y + part * to.y,
+                      (kOne - part) * from.z + part * to.z, (kOne - part) * from.w + part * to.w};
+    };
+    const AlignedTemporary<Vector> turning;
+    *speed = blend(motion_vector(b, 0xd0), *speed, move);
+    *turning = blend(motion_vector(b, 0xe0), spin, turn_part);
+    set_speed(b, speed.get());
+    set_spin(b, turning.get());
+}
 // The body gets the speed with which it is there after one step.
 void pull_body(const Vector* place, const Quaternion* turn, float per_second, RigidBody* b) {
     static const float kOne = 1, kNoTurn = 0.00100000005f, kHalfTurn = 3.14159274f;
@@ -164,7 +216,7 @@ void pull_body(const Vector* place, const Quaternion* turn, float per_second, Ri
     rotations::normalize(&rest);
     const x87 cosine = absolute(rest.w);
     const float cosine_ = float(cosine);
-    const x87 half = absolute(cosine) >= kOne ? (cosine_ > 0 ? x87(0) : x87(kHalfTurn)) : original::arc_cosine(cosine_);
+    const x87 half = absolute(cosine) >= kOne ? (cosine_ > 0 ? x87(0) : x87(kHalfTurn)) : c_library::arc_cosine(cosine_);
     const float angle = float(half + half);
     if (angle < kNoTurn) *speed = {};
     else {

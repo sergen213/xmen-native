@@ -9,6 +9,7 @@
 #include "heroes/original.h"
 #include "heroes/nightcrawler.h"
 #include "heroes/wolverine.h"
+#include "zge/runtime_types.h"
 #include <bit>
 #include <cstring>
 
@@ -18,7 +19,7 @@ Hero* the_hero() {
     const auto word = [](uint32_t at) { return guest::ref<uint32_t>(at); };
     return guest::ptr<Hero>(word(word(word(guest::to_guest(original::the_level()) + 0xc) + 0xac) + 0xd4));
 }
-void* cast_character(Hero* h, Kind kind) { return original::dynamic_cast_(h, 0, original::type_of(Kind::Character), original::type_of(kind), 0); }
+void* cast_character(Hero* h, Kind kind) { return zge::dynamic_cast_to(h, original::type_of(Kind::Character), original::type_of(kind)); }
 uint32_t index_of(Who w) { return w == Who::Nightcrawler ? 1 : w == Who::Iceman ? 2 : 0; }
 uint8_t profile_index_of(Who w) { return w == Who::Iceman ? 1 : w == Who::Nightcrawler ? 2 : 0; }
 uint8_t upgrade_of(Who w, uint32_t which) { return original::profile()->upgrades[profile_index_of(w)][which]; }

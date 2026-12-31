@@ -42,14 +42,6 @@ inline const addr kTableFunctions = 0x7f4e48, kMathFunctions = 0x7f4f20, kString
 inline const addr kPowFunction = 0x720f30;                                   // math_pow
 inline const addr kArgumentTypeError = 0x71ff00;                             // luaL_typerror(L, argument, type)
 
-// The program's own C library: rounding, locale and collation are its own.
-inline constexpr auto collate = plain<int32_t(const char*, const char*)>(0x77608e);                    // strcoll
+// The C library of the program ends the process.
 inline constexpr auto exit_program = plain<void(int32_t)>(0x775ae6);                                   // exit
-inline constexpr auto print_number = plain<int32_t(char* to, addr format, double)>(0x775a86);          // sprintf
-inline constexpr auto read_number = plain<long double(const char* text, Ptr<char>* end)>(0x776094);    // strtod
-inline constexpr auto print_whole = plain<int32_t(addr to, addr format, uint32_t)>(0x775a86);          // sprintf, one word
-inline constexpr auto print_double = plain<int32_t(addr to, addr format, double)>(0x775a86);
-inline constexpr auto floor_number = plain<double(double)>(0x775a0a);                                  // floor
-inline constexpr auto is_digit = plain<int32_t(int32_t)>(0x775dde);
-inline constexpr auto is_space = plain<int32_t(int32_t)>(0x776028);                                    // isspace
 }

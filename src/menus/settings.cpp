@@ -1,6 +1,7 @@
 #include "menus/program.h"
 #include "menus/original_input.h"
 #include "zge/text.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -78,9 +79,9 @@ bool Registry::flag(const char* path, bool otherwise) { return number(path, othe
 // The original makes a copy of a text and gives it back at once. The C library remembers that in its heap, so without this a comparison would
 // find a difference that means nothing.
 void use_heap_of_c(uint32_t bytes) {
-    void* const memory = zge::original::c_malloc(bytes);
+    void* const memory = zge::c_malloc(bytes);
     port::block_released(guest::to_guest(memory), bytes);
-    zge::original::c_free(memory);
+    zge::c_free(memory);
 }
 
 // ---- texts of the main program ----------------------------------------------------------------------------------------------------------
@@ -94,22 +95,25 @@ TextFile* TextFile::read(const char* path, const char* key) {
     const port::Temporary<std::array<char, 0x100>> name;
     std::strcpy(name->data(), path);
     if (key) set_extension(name->data(), "dat");
-    const port::Temporary<original::FileState> state;
-    if (!original::c_stat(name->data(), &*state)) bytes = int32_t(state->bytes);
-    const addr file = original::c_open(name->data(), original::kReadBinary);
-    if (!file) return this;
-    text = zge::ptr_to(static_cast<char*>(zge::original::c_malloc(uint32_t(bytes + 1))));
-    original::c_read(text.get(), 1, uint32_t(bytes), file);
+    if (uint32_t size = 0; program::find_file(name->data(), &size)) bytes = int32_t(size);
+    constexpr uint32_t kForReading = 0x80000000, kShared = 3, kThatExists = 3, kNormal = 0x80;
+    const addr file = original::call_windows<addr>(original::kCreateFileImport, static_cast<const char*>(name->data()), kForReading, kShared, 0u, kThatExists, kNormal, 0u);
+    if (file == addr(-1)) return this;
+    text = zge::ptr_to(static_cast<char*>(zge::c_malloc(uint32_t(bytes + 1))));
+    if (bytes) {
+        const port::Temporary<uint32_t> read;
+        original::call_windows<uint32_t>(original::kReadFileImport, file, text.get(), uint32_t(bytes), &*read, 0u);
+    }
     char* const t = text.get();
     t[bytes] = 0;
-    original::c_close(file);
+    original::call_windows<uint32_t>(original::kCloseHandleImport, file);
     program::decode(t, key, uint32_t(bytes));
     int32_t most = 1;
     for (char& c : std::span(t, size_t(bytes))) {
         most += c == '\n';
         if (c == '\n' || c == '\r') c = 0;
     }
-    lines = zge::ptr_to(static_cast<Ptr<char>*>(zge::original::c_malloc(uint32_t(most) * 4)));
+    lines = zge::ptr_to(static_cast<Ptr<char>*>(zge::c_malloc(uint32_t(most) * 4)));
     bool is_between = false;                                // empty lines do not count
     for (int32_t i = 0, start = 0; i < bytes; ++i) {
         if (!t[i] || i == bytes - 1) {
@@ -137,7 +141,7 @@ const char* TextFile::find(const char* name) const {
     return nullptr;
 }
 TextFile* open_text_file(const char* path, const char* key) {
-    auto* const f = static_cast<TextFile*>(zge::original::c_malloc(sizeof(TextFile)))->read(path, key);
+    auto* const f = static_cast<TextFile*>(zge::c_malloc(sizeof(TextFile)))->read(path, key);
     if (f->text && f->lines && f->bytes > 0 && f->count > 0) return f;
     close_text_file(f);
     return nullptr;
@@ -148,9 +152,9 @@ const char* platform_text(const char* name) {
 }
 void close_text_file(TextFile* f) {
     if (!f) return;
-    zge::original::c_free(f->text.get());
-    zge::original::c_free(f->lines.get());
-    zge::original::c_free(f);
+    zge::c_free(f->text.get());
+    zge::c_free(f->lines.get());
+    zge::c_free(f);
 }
 
 // ---- modes of the graphics card ---------------------------------------------------------------------------------------------------------
@@ -177,7 +181,7 @@ DisplayModes* DisplayModes::construct() {
         call_object(direct3d, GetIdentifier, 0u, 0u, identifier);
         const auto found = uint32_t(call_object(direct3d, GetModeCount, 0u, kFormat));
         works = call_object(direct3d, CheckKind, 0u, kCard, kFormat, kFormat, 0u) >= 0;
-        all = zge::ptr_to(static_cast<DisplayMode*>(zge::original::c_malloc(found * sizeof(DisplayMode))));
+        all = zge::ptr_to(static_cast<DisplayMode*>(zge::c_malloc(found * sizeof(DisplayMode))));
         const port::Temporary<DisplayMode> m;
         for (uint32_t i = 0; i < found; ++i) {
             call_object(direct3d, EnumModes, 0u, kFormat, i, &*m);
@@ -190,7 +194,7 @@ DisplayModes* DisplayModes::construct() {
     call_windows<int32_t>(original::kFreeLibrary, library);
     return this;
 }
-void DisplayModes::destruct() const { zge::original::c_free(all.get()); }
+void DisplayModes::destruct() const { zge::c_free(all.get()); }
 bool DisplayModes::is_offered(uint32_t number) const {
     constexpr struct { uint32_t width, height; } kSizes[] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 960}, {1280, 1024}, {1600, 1200}};
     const DisplayMode& m = all.get()[number];

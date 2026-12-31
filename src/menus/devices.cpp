@@ -1,4 +1,5 @@
 #include "menus/original_input.h"
+#include "zge/memory.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -49,7 +50,7 @@ Controls* Controls::construct() {
 }
 
 void make_controls(Ptr<Controls>* made) {
-    void* const memory = zge::original::c_malloc(sizeof(Controls));
+    void* const memory = zge::c_malloc(sizeof(Controls));
     *made = zge::ptr_to(memory ? static_cast<Controls*>(memory)->construct() : nullptr);
 }
 
