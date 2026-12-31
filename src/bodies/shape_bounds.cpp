@@ -137,6 +137,14 @@ void inside_bounds(const Shape* inner, const Matrix* place, const Matrix& own, f
     zge::rotations::multiply(&both, place, &own);
     bounds(inner, &both, tolerance, to);
 }
+// Questions that go to code of the program: place and box lie where it can address them.
+template <class Ask> void in_program(const Matrix* place, Box* to, Ask ask) {
+    struct Room { Matrix place; Box box; };
+    const zge::AlignedTemporary<Room> room;
+    room->place = *place;
+    ask(&room->place, &room->box);
+    *to = room->box;
+}
 } // namespace
 
 void bounds(const Shape* s, const Matrix* place, float tolerance, Box* to) {
@@ -166,10 +174,14 @@ void bounds(const Shape* s, const Matrix* place, float tolerance, Box* to) {
     case Kind::List:
     case Kind::Mesh:
         // A mirrored one hands out mirrored children (0x4c1970, the game's).
-        if (mirrored(s)) return zge::box_of_children(reinterpret_cast<const zge::Shape*>(s), place, tolerance, reinterpret_cast<zge::PhysicsBox*>(to));
+        if (mirrored(s))
+            return in_program(place, to, [&](const Matrix* at, Box* box) {
+                zge::box_of_children(reinterpret_cast<const zge::Shape*>(s), at, tolerance, reinterpret_cast<zge::PhysicsBox*>(box));
+            });
         if (kind == Kind::List) return list_bounds(as<ListShape>(s), place, tolerance, to);
         return mesh_bounds(as<MeshShape>(s), *place, tolerance, to);
-    case Kind::Unknown: port::virtual_call<void>(const_cast<Shape*>(s), 3, place, tolerance, to); return;
+    case Kind::Unknown:
+        return in_program(place, to, [&](const Matrix* at, Box* box) { port::virtual_call<void>(const_cast<Shape*>(s), 3, at, tolerance, box); });
     }
 }
 } // namespace xmn::bodies

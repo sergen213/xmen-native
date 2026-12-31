@@ -23,8 +23,9 @@ struct Count {
     uint64_t made = 0, field_differences = 0, fields = 0, parts = 0, part_differences = 0, boxes = 0, box_differences = 0, point_asks = 0, point_differences = 0,
              keys = 0, key_differences = 0, children = 0, child_differences = 0, queries = 0, query_missing = 0, query_extra = 0,
              query_keys = 0, rays = 0, ray_hits = 0, ray_one_side = 0, probes = 0, probe_hits = 0, probe_one_side = 0, objects = 0;
+    uint64_t ray_ends = 0, ray_original_only = 0, far_rays = 0, far_beyond_edge = 0;
     double ray_distance = 0, probe_distance = 0, query_gap = 0;
-    std::string first_field, first_box, first_ray, first_probe, first_other, first_one_side;
+    std::string first_field, first_box, first_ray, first_probe, first_other, first_one_side, second_one_side, first_far;
 };
 Count g_counts[kKinds + 1];
 std::mutex g_lock;
@@ -139,8 +140,37 @@ void compare_box(const Shape* s, const Matrix* place, float tolerance, const Box
 struct RayInput { Vector from, to; uint32_t filter; addr shape_filter; uint32_t unused[2]; };
 struct RayOutput { Vector normal; uint32_t key; float fraction; uint32_t unused[2]; };
 double length_of(const RayInput& r) { return std::hypot(double(r.to.x) - r.from.x, double(r.to.y) - r.from.y, double(r.to.z) - r.from.z); }
+// The original takes a triangle's plane and then allows the place to lie up to a ten thousandth of the triangle outside of its edges
+// (0x6d9f60). Whether `fraction` of the way is such a place of the triangle: how far outside, in that measure.
+bool beyond_edge(const Shape* s, uint32_t key, const RayInput& r, float fraction) {
+    TriangleShape room;
+    const TriangleShape* t = &room;
+    if (kind_of(s) == Kind::Tree) s = as_tree(s).inner.get();
+    if (kind_of(s) == Kind::Triangle) t = static_cast<const TriangleShape*>(s);
+    else if (kind_of(s) == Kind::Mesh && key != kNoKey) child(s, key, &room);
+    else return false;
+    double p[3], v[3][3];
+    for (int k = 0; k < 3; ++k) {
+        p[k] = (&r.from.x)[k] + double(fraction) * ((&r.to.x)[k] - (&r.from.x)[k]);
+        for (int i = 0; i < 3; ++i) v[i][k] = (&t->corners[i].x)[k];
+    }
+    const auto cross = [](const double (&a)[3], const double (&b)[3], double (&to)[3]) {
+        to[0] = a[1] * b[2] - a[2] * b[1], to[1] = a[2] * b[0] - a[0] * b[2], to[2] = a[0] * b[1] - a[1] * b[0];
+    };
+    double a[3], b[3], n[3], least = 1;
+    for (int k = 0; k < 3; ++k) a[k] = v[1][k] - v[0][k], b[k] = v[2][k] - v[0][k];
+    cross(a, b, n);
+    const double square = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+    for (int i = 0; i < 3; ++i) {
+        double m[3];
+        for (int k = 0; k < 3; ++k) a[k] = v[(i + 1) % 3][k] - p[k], b[k] = v[(i + 2) % 3][k] - p[k];
+        cross(a, b, m);
+        least = std::min(least, (n[0] * m[0] + n[1] * m[1] + n[2] * m[2]) / square);
+    }
+    return least < 1e-6 && least > -1.5e-4;                // on an edge or just outside
+}
 // theirs: the original answered with a hit at `fraction`; before: what the answer was allowed to be below.
-void compare_hit(const Shape* s, const RayInput& ray, float before, bool theirs, float fraction, bool probe) {
+void compare_hit(const Shape* s, const RayInput& ray, float before, bool theirs, float fraction, uint32_t key, bool probe) {
     Count& n = count_of(s);
     RayInput r = ray;
     // A mirrored mesh or tree gets the ray turned round and turns its children: together as if nothing was turned. Ours turns the children only.
@@ -155,18 +185,30 @@ void compare_hit(const Shape* s, const RayInput& ray, float before, bool theirs,
          << " ours " << ours << ' ' << (hit ? hit->fraction : -1) << " shape " << hex(s, size_of(kind));
     if (theirs != ours) {
         ++(probe ? n.probe_one_side : n.ray_one_side);
-        note(n.first_one_side, what.str());
+        // A way that ends on the surface itself: the last bit of the fraction decides.
+        if ((theirs && fraction > 0.999f) || (hit && hit->fraction > 0.999f)) ++n.ray_ends;
+        else if (theirs && beyond_edge(s, key, r, fraction)) ++n.far_rays, ++n.far_beyond_edge;
+        else {
+            ++n.far_rays;
+            n.ray_original_only += theirs;
+            note(theirs ? n.first_one_side : n.second_one_side, what.str());
+        }
         return;
     }
     if (!theirs) return;
     const double distance = std::fabs(double(fraction) - hit->fraction) * length_of(r);
+    if (distance > 0.01) {
+        ++n.far_rays;
+        if (hit->fraction > fraction && beyond_edge(s, key, r, fraction)) ++n.far_beyond_edge;
+        else note(n.first_far, what.str());
+    }
     double& largest = probe ? n.probe_distance : n.ray_distance;
     if (distance > largest) {
         largest = distance;
         (probe ? n.first_probe : n.first_ray) = what.str();
     }
 }
-bool cast_original(Shape* s, const RayInput& ray, float* fraction) {
+bool cast_original(Shape* s, const RayInput& ray, float* fraction, uint32_t* key) {
     const port::Temporary<RayInput> input;
     const port::Temporary<RayOutput> output;
     const port::Temporary<uint32_t> flag;
@@ -175,6 +217,7 @@ bool cast_original(Shape* s, const RayInput& ray, float* fraction) {
     *flag = 0;
     port::virtual_call<void>(s, 5, &*flag, &*input, &*output);
     *fraction = output->fraction;
+    *key = output->key;
     return *flag & 0xff;
 }
 // A number in 0 to 1, the same in every run.
@@ -212,8 +255,9 @@ void probe(Shape* s) {
             (&r.to.x)[k] = through[k] + way[k] / length * 2 * size;
         }
         float fraction = 1;
-        const bool hit = cast_original(s, r, &fraction);
-        compare_hit(s, r, 1.0f, hit, fraction, true);
+        uint32_t key = kNoKey;
+        const bool hit = cast_original(s, r, &fraction, &key);
+        compare_hit(s, r, 1.0f, hit, fraction, key, true);
     }
 }
 // ---- what a shape holds -------------------------------------------------------------------------------------------------------------------
@@ -324,7 +368,7 @@ void ray_of(guest::Call& c) {
     const Inside inside;
     if (kind_of(shape(s)) == Kind::Unknown) return;
     const bool hit = ref<uint8_t>(flag);
-    compare_hit(shape(s), *guest::ptr<RayInput>(input), before, hit, ref<float>(output + 0x14), false);
+    compare_hit(shape(s), *guest::ptr<RayInput>(input), before, hit, ref<float>(output + 0x14), ref<uint32_t>(output + 0x10), false);
 }
 void points_asked(guest::Call& c) {
     const addr s = c.r.ecx, to = c.args[0];
@@ -364,6 +408,7 @@ void query(guest::Call& c) {
         ++n.query_missing;
         // How far the box of a triangle that the original names and ours does not lies from the box that was asked.
         const Shape* const mesh = as_tree(shape(s)).inner.get();
+        if (kind_of(mesh) != Kind::Mesh) continue;
         TriangleShape triangle;
         child(mesh, k, &triangle);
         const Box& asked = *guest::ptr<Box>(box_at);
@@ -375,7 +420,17 @@ void query(guest::Call& c) {
         }
         n.query_gap = std::max(n.query_gap, gap);
     }
-    for (const uint32_t k : b) n.query_extra += !a.contains(k);
+    for (const uint32_t k : b) {
+        if (a.contains(k)) continue;
+        ++n.query_extra;
+        if (n.first_other.empty()) {
+            const Shape* const inner = as_tree(shape(s)).inner.get();
+            TriangleShape room;
+            const Shape* const one = child(inner, k, &room);
+            note(n.first_other, "extra key " + std::to_string(k) + " of " + std::to_string(a.size()) + " in a " + name_of(kind_of(inner)) + ", box " +
+                                    hex(guest::ptr(box_at), sizeof(Box)) + "child a " + name_of(kind_of(one)));
+        }
+    }
     if (!(ours.room & ours.kForeign)) guest::free(ours.items.value);
     guest::free(mine);
 }
@@ -395,9 +450,10 @@ void write(const char* path) {
           << ", children " << n.children << " differing " << n.child_differences << ", queries " << n.queries << " keys " << n.query_keys << " missing "
           << n.query_missing << " (at most " << n.query_gap << " outside) extra " << n.query_extra << ", rays asked " << n.rays << " hits " << n.ray_hits << " one side only " << n.ray_one_side
           << " distance " << n.ray_distance << ", shapes probed " << n.objects << " rays " << n.probes << " hits " << n.probe_hits << " one side only "
-          << n.probe_one_side << " distance " << n.probe_distance << "\n";
+          << n.probe_one_side << " distance " << n.probe_distance << "; one side only at the end of the way " << n.ray_ends << ", elsewhere only the original "
+          << n.ray_original_only << ", rays apart by more than a centimetre or one sided " << n.far_rays << " of which at an edge the original allows " << n.far_beyond_edge << "\n";
         for (const auto& [what, text] : {std::pair{"field", &n.first_field}, {"box", &n.first_box}, {"farthest ray", &n.first_ray}, {"farthest probe", &n.first_probe},
-                                         {"one side only", &n.first_one_side}, {"other", &n.first_other}})
+                                         {"only the original", &n.first_one_side}, {"only ours", &n.second_one_side}, {"apart", &n.first_far}, {"other", &n.first_other}})
             if (!text->empty()) o << "  " << what << ": " << *text << "\n";
     }
     std::ofstream(path, std::ios::app) << o.str();
