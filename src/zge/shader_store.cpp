@@ -4,6 +4,7 @@
 #include "zge/text.h"
 #include "shader/assemble.h"
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstring>
 #include <string_view>
@@ -24,14 +25,6 @@ addr& declaration(uint32_t n) { return ref<addr>(original::kDeclarations + n * 4
 uint32_t format_of(uint32_t vertices) { return (vertices & ShaderKey::Format) >> 9; }
 
 void release(addr object) { port::Original<uint32_t(addr)>::call(ref<addr>(ref<addr>(object) + 8), port::Convention::Stdcall, object); }
-struct Code { uint32_t words[0x1000]; };                // for the device, which reads guest memory
-bool assemble(std::string_view text, Code* to) {
-    std::vector<uint32_t> code;
-    if (!shader::assemble(text, code) || code.size() > std::size(to->words)) return false;
-    std::ranges::copy(code, to->words);
-    return true;
-}
-
 // What the text calls the elements of a vertex.
 const char* declared(const VertexElement& e) {
     enum Usage : uint8_t { Position = 0, BlendWeight = 1, BlendIndices = 2, Normal = 3, TextureCoordinate = 5, Tangent = 6, TransformedPosition = 9, Colour = 10 };
@@ -67,6 +60,31 @@ const char* write_lit_shader(ShaderKey key, const char* text) {
 }
 } // namespace
 
+// ---- assembling. Several codes are kept in turn: every caller is done with one before the next is asked for. They lie in guest memory, because the
+// device reads them there, and are taken at the start: inside a comparison the heap must not move. The turn is part of it, so that a
+// repeated comparison gets the same place.
+namespace {
+struct CodeRing {
+    static constexpr uint32_t kCodes = 8;
+    std::atomic<uint32_t> turn;
+    uint32_t padding[3];
+    ShaderCode code[kCodes];
+};
+CodeRing* g_ring;
+}
+void prepare_assembler() { if (!g_ring) g_ring = guest::ptr<CodeRing>(guest::alloc(sizeof(CodeRing))); }
+ShaderCode* assemble(std::string_view text) {
+    std::vector<uint32_t> words;
+    if (!shader::assemble(text, words) || words.size() > std::size(g_ring->code[0].words)) return nullptr;
+    ShaderCode& c = g_ring->code[g_ring->turn++ % CodeRing::kCodes];
+    c.table = ShaderCode::kTable;
+    c.users = 2;                                         // the caller and we
+    c.bytes = uint32_t(words.size() * 4);
+    c.code = guest::to_guest(c.words);
+    std::ranges::copy(words, c.words);
+    return &c;
+}
+
 // ---- start and end ----------------------------------------------------------------------------------------------------
 void start_shaders() {
     auto& state = ref<addr>(original::kDrawState);
@@ -78,9 +96,9 @@ void start_shaders() {
     create_vertex_formats();
 }
 int create_simple_shaders(ShaderState* s) {
-    const port::Temporary<Code> made;
-    if (!assemble("vs.1.1\ndcl_position v0\nmov oPos,v0", &*made)) return 0;
-    for (addr& shader : s->simple_shaders) if (!device::create_vertex_shader(guest::to_guest(made->words), &shader)) return 0;
+    const ShaderCode* const made = assemble("vs.1.1\ndcl_position v0\nmov oPos,v0");
+    if (!made) return 0;
+    for (addr& shader : s->simple_shaders) if (!device::create_vertex_shader(made->code, &shader)) return 0;
     return 1;
 }
 void create_vertex_formats() {
@@ -170,25 +188,29 @@ addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, u
     }
     // 0x838574 says whether there are shaders: 1 from the start, and written once, with 1 (0x61f4f3), whatever the graphics card can do.
     // Without them the original compiles an empty one here.
-    const port::Temporary<Code> made;
-    if (!assemble({text, length}, &*made)) return 0;
+    ShaderCode* const made = assemble({text, length});
+    if (!made) return 0;
     const port::Temporary<addr> shader;
-    device::create_vertex_shader(guest::to_guest(made->words), &*shader);
+    device::create_vertex_shader(made->code, &*shader);
+    --made->users;
     return *shader;
 }
 addr compile_pixel_shader(const char* text) {
-    const port::Temporary<Code> made;
-    if (!assemble(text, &*made)) {
+    ShaderCode* const made = assemble(text);
+    if (!made) {
         copy_text(written().text, text);
         return 0;
     }
     const port::Temporary<addr> shader;
-    device::create_pixel_shader(guest::to_guest(made->words), &*shader);
+    device::create_pixel_shader(made->code, &*shader);
+    --made->users;
     return *shader;
 }
 void create_blend_shader() {
-    const port::Temporary<Code> made;
-    if (assemble(ptr<char>(original::kBlendText), &*made)) device::create_pixel_shader(guest::to_guest(made->words), ptr<addr>(original::kBlendShader));
+    ShaderCode* const made = assemble(ptr<char>(original::kBlendText));
+    if (!made) return;
+    device::create_pixel_shader(made->code, ptr<addr>(original::kBlendShader));
+    --made->users;
 }
 
 // ---- choosing -------------------------------------------------------------------------------------------------------------
