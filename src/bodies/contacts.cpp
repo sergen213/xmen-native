@@ -6,9 +6,11 @@
 
 namespace xmn::bodies::own {
 namespace {
-using guest::to_guest;
+using guest::ref, guest::to_guest;
 
-struct Point { Vector place, normal; };                    // hkContactPoint; normal.w: distance
+struct Point { Vector place, normal; };
+// A part of a list or a mesh as the original names it: a body of its own below the whole one (hkCdBody), with its key.
+struct Piece { addr shape; uint32_t key; addr transform, parent; };                    // hkContactPoint; normal.w: distance
 struct Added {                                             // hkContactPointAddedEvent
     addr first, second;                                    // collidables
     uint32_t kind;
@@ -27,6 +29,13 @@ struct Removed {                                           // hkContactPointRemo
 static_assert(sizeof(Added) == 0x28 && offsetof(Added, speed) == 0x18 && sizeof(Removed) == 0x18);
 constexpr uint32_t kContactAdded = 0, kContactRemoved = 2;
 
+// The collidable that an event names: the body's own, or a piece below it.
+addr named(addr body, uint32_t part, Piece& piece) {
+    const addr whole = body + 0x14;
+    if (part == physics::kNoPart) return whole;
+    piece = {ref<addr>(whole), part, ref<addr>(whole + 8), whole};
+    return to_guest(&piece);
+}
 template <class E> void tell(addr body, E& event, uint32_t slot) {
     Body* const b = guest::ptr<Body>(body);
     if (!b->collision_listeners.count) return;
@@ -40,7 +49,7 @@ void collect_touches(State& s) {
         if (phase == physics::TouchPhase::Lasts) return;
         const auto first = s.owners.find(t.first), second = s.owners.find(t.second);
         if (first == s.owners.end() || second == s.owners.end()) return;
-        s.events.push_back({first->second, second->second, {t.place.x, t.place.y, t.place.z, 0}, {-t.normal.x, -t.normal.y, -t.normal.z, 0}, t.speed,
+        s.events.push_back({first->second, second->second, t.first_part, t.second_part, {t.place.x, t.place.y, t.place.z, 0}, {-t.normal.x, -t.normal.y, -t.normal.z, 0}, t.speed,
                             phase == physics::TouchPhase::Begins});
     });
 }
@@ -52,8 +61,9 @@ void tell_contacts(State& s) {
             if (e.begins) {
                 const port::Temporary<Point> point;
                 *point = {e.place, e.normal};
+                const port::Temporary<Piece> first, second;
                 const port::Temporary<Added> added;
-                *added = {e.first + 0x14, e.second + 0x14, 1, 0, to_guest(&*point), 0, e.speed, 0, 0, 0};
+                *added = {named(e.first, e.first_part, *first), named(e.second, e.second_part, *second), 1, 0, to_guest(&*point), 0, e.speed, 0, 0, 0};
                 tell(e.first, *added, kContactAdded), tell(e.second, *added, kContactAdded);
             } else {
                 const port::Temporary<Removed> removed;

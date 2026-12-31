@@ -19,6 +19,7 @@ struct Ghost {
 };
 struct Event {                                             // a touch of two bodies that begins or ends
     addr first, second;
+    uint32_t first_part, second_part;                      // of a mesh or list: the key of what touches
     zge::Vector place, normal;                             // normal: from the second to the first
     float speed;
     bool begins;
