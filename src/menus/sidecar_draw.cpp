@@ -1,3 +1,5 @@
+#include "sidecar/runtime.h"
+#include "sidecar/ui.h"
 #include "menus/sidecar_draw.h"
 #include "menus/options.h"
 #include "menus/original_sidecar.h"
@@ -192,12 +194,12 @@ void RenderContext::destruct() {
 }
 bool RenderContext::attach() {
     register_behaviors();
-    port::virtual_call<void>(original::service(original::kViewService), original::AddLoader, uint32_t(Resource::kPicture), &loader_table);
+    xmn::sidecar::runtime()->add_loader(Resource::kPicture, guest::to_guest(&loader_table));
     matrix = kNoChange;
     return true;
 }
 bool RenderContext::detach() {
-    port::virtual_call<void>(original::service(original::kViewService), original::RemoveLoader, uint32_t(Resource::kPicture), &loader_table);
+    xmn::sidecar::runtime()->remove_loader(Resource::kPicture, guest::to_guest(&loader_table));
     return true;
 }
 
@@ -357,7 +359,8 @@ bool RenderContext::begin(void* picture) {
     area = {0, 0, float(original::screen_pixels_across()), float(original::screen_pixels_down())};
     tint = {1, 1, 1, 1};
     used.clear();
-    if (port::virtual_call<addr>(picture, Picture::Root)) port::virtual_call<void>(port::virtual_call<void*>(picture, Picture::Root), Picture::Draw);
+    auto* const shown = static_cast<xmn::sidecar::UserInterface*>(picture);
+    if (xmn::sidecar::Element* const root = shown->root_element()) root->draw();
     bytes_used = 0;
     for (Textures::Node* n = Textures::first(used.root.get()); n; n = Textures::after(n)) {
         auto* r = guest::ptr<Resource>(n->key);
@@ -365,7 +368,7 @@ bool RenderContext::begin(void* picture) {
         const auto& d = *r->call<const PictureData*>(Resource::Data);
         bytes_used += d.number(PictureData::Width) * d.number(PictureData::Height) / (d.number(PictureData::Bits) == 4 ? 2 : 1);
     }
-    port::virtual_call<Tree*>(picture, Picture::Values)->call(Tree::SetNumber, static_cast<const char*>(original::names::kTextureBytes), bytes_used);
+    shown->values.set_number(static_cast<const char*>(original::names::kTextureBytes), int32_t(bytes_used));
     return true;
 }
 } // namespace xmn::menus::sidecar

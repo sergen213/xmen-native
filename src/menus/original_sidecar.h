@@ -16,17 +16,6 @@
 namespace xmn::menus::sidecar::original {
 using namespace menus::original;
 // ---- library
-struct Service { addr get, make, set; };                    // set takes what make returns
-inline constexpr Service kMemoryService{0x72ed80, 0x72eda0, 0x72ed90}, kViewService{0x72efc0, 0x72efe0, 0x72efd0}, kPackageService{0x730c30, 0x7315a0, 0x730c40}, kLogService{0x730760, 0x730a40, 0x730770},
-    kInputService{0x731da0, 0x732130, 0x731db0};
-enum ViewFunction : uint32_t { UpdateViews = 2, Show = 3, RegisterFactory = 5, AddLoader = 6, RemoveLoader = 7 };
-enum PackageFunction : uint32_t { LoadPackage = 0, ForgetPackages = 2, EndPackages = 3, FinishPackages = 5, AddScheme = 7, SetHost = 8, SetAllocator = 9 };
-enum LogFunction : uint32_t { AddLog = 3, RemoveLog = 4 };
-enum InputFunction : uint32_t { StartInput = 0, InputOfPlayer = 2 };
-inline void* service(const Service& s) {
-    if (!plain<addr()>(s.get)()) plain<void(addr)>(s.set)(plain<addr()>(s.make)());
-    return guest::ptr(plain<addr()>(s.get)());
-}
 // ---- texts
 inline constexpr OriginalText kListSource{0x7d02b0}, kKerningSource{0x7d0310};
 inline constexpr addr kDistancesTable = 0x7d030c, kPairsTable = 0x7d0304, kFontsTable = 0x7d02fc, kDestroyFonts = 0x60d440;
@@ -208,8 +197,6 @@ inline constexpr OriginalText kAllocatorTakes{0x7d08d8}, kAllocatorResizes{0x7d0
 inline constexpr auto allocate_aligned = plain<void*(uint32_t alignment, uint32_t bytes, uint32_t zone, const char* name)>(0x405c20);
 inline constexpr auto resize = plain<void*(void*, uint32_t bytes, uint32_t zone, const char* name)>(0x405c60);
 inline int32_t& pictures_of_allocator() { return guest::ref<int32_t>(0x8dd030); }
-inline constexpr auto start_objects = plain<void(ScriptAllocator*)>(0x72f7b0);
-inline constexpr auto end_objects = plain<void()>(0x72f9c0);
 inline constexpr addr kDrawHost = 0x611300, kDoNothing = 0x594ff0;
 inline constexpr addr kTakeWindowsMemory = 0x7aa134, kReleaseWindowsMemory = 0x7aa138; // pointers to functions of Windows
 enum StorageFunction : uint32_t { StorageRemoveUser = 8 };

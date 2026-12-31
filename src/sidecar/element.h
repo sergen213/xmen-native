@@ -10,10 +10,15 @@ struct UserInterface;
 
 struct Area { float left, top, right, bottom; };
 
+// The data of a package is lists of places counted from their ends: the word at `number` * 4 is where a part begins after a header.
+inline uint32_t word(const uint8_t* data, uint32_t at) { return guest::ref<uint32_t>(guest::to_guest(data) + at); }
+inline const uint8_t* part(const uint8_t* data, uint32_t number, uint32_t header) { return data + word(data, number * 4) + header; }
+
 // What elements and their behaviors are told. `bytes` is the size of the used part, which a delayed event is copied by.
 struct ElementEvent {
-    enum Code : uint32_t { Loaded = 0, Destroy = 1, Draw = 2, SetPlace = 3, GetPlace = 4, SetText = 5, GetText = 6, Created = 10, PropertyChanged = 11, StartFilm = 12, StopFilm = 13,
-        Measure = 15, SetSize = 16, SetTextNumber = 21, MoveInParent = 22 };
+    enum Code : uint32_t { Loaded = 0, Destroy = 1, Draw = 2, SetPlace = 3, GetPlace = 4, SetText = 5, GetText = 6, Timer = 8, AxisMoved = 9, Created = 10, PropertyChanged = 11,
+        StartFilm = 12, StopFilm = 13, Measure = 15, SetSize = 16, PlayAnimation = 17, StopAnimation = 18, AnimationEnded = 19, AnimationKey = 20, SetTextNumber = 21, MoveInParent = 22,
+        SetPackage = 25 };
     uint32_t code, bytes;
     union {
         Area bounds;
@@ -23,6 +28,10 @@ struct ElementEvent {
         Ptr<Element> element;                               // Created
         uint32_t text_number;
         int32_t places;                                     // MoveInParent: forward or back
+        struct { uint32_t number; float seconds; } timer;   // Timer: which, and the time since it last rang
+        struct { uint32_t player, number; float now, step; } axis; // AxisMoved
+        int32_t animation;                                  // PlayAnimation; AnimationEnded: the one that follows, the hearer may set -1
+        struct { int32_t animation; float time; int32_t value; } key; // AnimationKey: a value of an event track that was passed
     };
     ElementEvent() : code(0), bytes(0), bounds{} {}
     ElementEvent(uint32_t of, uint32_t size) : code(of), bytes(size), bounds{} {}

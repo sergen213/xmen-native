@@ -18,7 +18,7 @@ inline constexpr addr kMemoryHeader = 0x7f6070;             // "IMemoryManager.h
 inline constexpr Place kNewObject{kMemoryHeader, 0x57}, kOldObject{kMemoryHeader, 0x5d};
 
 struct MemoryManager {                                      // "IAllocator": what "IMemoryManager" hands out
-    enum Function : uint32_t { Take = 0, Resize = 1, Release = 2 };
+    enum Function : uint32_t { Take = 0, Resize = 1, Release = 2, End = 3 };
     addr table;
 };
 inline MemoryManager* memory() { return port::virtual_call<MemoryManager*>(guest::ref<Ptr<void*>>(0x9b17b8).get(), 0); } // "IMemoryManager", slot 0

@@ -2,6 +2,7 @@
 #include "lua/api.h"
 #include "sidecar/original_script.h"
 #include "sidecar/script.h"
+#include "sidecar/services.h"
 #include "zge/math.h"
 #include "zge/text.h"
 #include <cstring>
@@ -46,7 +47,7 @@ uint8_t* source(lua::State* l, const char* error) {
 int32_t debug_print(lua::State* l) {
     if (!takes(l, 1)) return script_error(l, "wrong number of arguments to DebugPrint");
     need_string(l, 1);
-    original::log_message(original::LogFunction(0), api::to_string(l, -1)); // sic: the text of the script is the format
+    log_message(Log::Print, api::to_string(l, -1)); // sic: the text of the script is the format
     return 0;
 }
 int32_t create_message(lua::State* l) {                     // (code, size)

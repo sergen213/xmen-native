@@ -1,16 +1,16 @@
 #pragma once
 // Where the scripts of the pictures find things in the program.
-#include "sidecar/original.h"
+#include "port/port.h"
+#include "sidecar/containers.h"
 
 namespace xmn::sidecar::original {
 inline constexpr addr kScriptFile = 0x7f3ac8;               // "LuaBehavior.cpp", which the memory manager is told
 inline constexpr addr kScriptMemory = 0x9b17ac, kScriptManager = 0x9b17b4;
 inline constexpr addr kScriptBehaviorTable = 0x7f4ac8, kScriptFactoryTable = 0x7f4498, kAbstractTable = 0x7d0198;
 inline constexpr addr kScriptFactoryGuid = 0x7f44a4;        // its text
-inline constexpr addr kOnMessageName = 0x7f4b20, kScriptChunkName = 0x7f4b14, kEventLogFormat = 0x7f4afc;
+inline constexpr addr kScriptChunkName = 0x7f4b14, kEventLogFormat = 0x7f4afc;
 inline constexpr addr kDestroyScriptManager = 0x71dad0;     // registered with the runtime
 
-inline constexpr Service kMemoryService{0x72ed80, 0x72eda0, 0x72ed90}; // "IMemoryManager"
 
 // ---- texts of the program for its own luaL_argerror and luaL_typerror
 inline constexpr addr kArgumentError = 0x71fe40, kTypeError = 0x71ff00;

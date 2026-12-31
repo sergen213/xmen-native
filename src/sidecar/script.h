@@ -72,7 +72,6 @@ static_assert(sizeof(ScriptManager) == 0x14);
 ScriptManager* create_script_manager();
 void destroy_script_manager(ScriptManager*);                 // what the runtime calls at its end
 ScriptManager* script_manager();                             // the one, made if there is none
-void* profiler();                                            // "IProfileManager"
 
 // ---- the behavior
 struct ScriptBehavior {

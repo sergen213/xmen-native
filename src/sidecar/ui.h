@@ -1,40 +1,54 @@
 #pragma once
-// One loaded screen of the front end ("SidecarSDK::CSidecarUI", "Picture" in src/menus): the element tree of a package's picture, its
-// property tree and its timers. Its functions are still the program's; only the layout is here.
+// One loaded screen of the front end ("SidecarSDK::CSidecarUI"): the element tree of a package's picture, its property tree and its timers.
 #include "sidecar/element.h"
 #include "sidecar/properties.h"
+#include "sidecar/timers.h"
 
 namespace xmn::sidecar {
-struct Package;
+struct Resource;
 struct PostedEvent { Ptr<Element> element; Ptr<ElementEvent> event; }; // the event is a copy of its own
-
-// The timers of a user interface (the object at +0x1c, tables 0x7f71b8, 0x7f71b4 and 0x7f71b0; the map's 0x7f71a8).
-struct TimerSet {
-    addr table, ticking_table, removing_table;
-    Map<uint32_t, addr> timers;                             // what a node holds is not yet read
-};
-static_assert(sizeof(TimerSet) == 0x14);
 
 struct UserInterface {
     // Table 0x7f6a60. An element's "resources" are its interface: Context, TextOf and ResourceOf are what behaviors use.
-    enum Function : uint32_t { Root = 0, Context = 1, Values = 2, SetHandler = 3, TextOf = 4, ResourceOf = 5, PackageOf = 6, Timers = 7, Slot8 = 8, Slot9 = 9, Slot10 = 10, Release = 11,
-        Slot12 = 12, Slot13 = 13 };
-    static constexpr addr kTable = 0x7f6a60, kTimerListenerTable = 0x7f6a58;
+    enum Function : uint32_t { Root = 0, Context = 1, Values = 2, SetStrings = 3, TextOf = 4, ResourceOf = 5, PackageOf = 6, Timers = 7, Mount = 8, Unmount = 9, Reload = 10, Release = 11,
+        ForgetPackages = 12, EndPackages = 13, CollectGarbage = 15 };
+    static constexpr addr kTable = 0x7f6a60, kInterfaceTable = 0x7f6a1c, kTimerListenerTable = 0x7f6a58, kDeadListenerTable = 0x7f6858;
     addr table, timer_listener_table;
-    Ptr<Package> package;
+    Ptr<Resource> picture;                                  // of the package: what the screen is made of
     Ptr<Element> root;
-    addr handler;                                           // slot 3 releases the old one and takes this one
+    Ptr<Resource> strings;                                  // the texts, by their numbers
     addr context;                                           // of drawing (menus::sidecar::RenderContext)
-    Ptr<uint8_t> data;                                      // the picture's block in the package
+    Ptr<uint8_t> data;                                      // the picture's block
     TimerSet timers;
     ValueList<addr> discarded;                              // Element*: destroyed, freed at the next tick
     PropertyTree values;
     ValueList<PostedEvent> posted;                          // sent at the next tick
-    uint32_t unknown_5c;
-    addr unknown_60;                                        // a list that text lookup asks first
-    uint8_t unknown_64;                                     // 1 when made
+    ValueList<addr> mounted;                                // UserInterface*: the pictures whose values and texts this one sees too
+    uint8_t is_ticked;                                      // the runtime tells it of input; not so for a picture inside an element
     uint8_t unused_65[3];
+
+    UserInterface* construct();
+    void destruct();
+    void release_self();                                    // and frees it
+    // Loads what the resource describes; `parent`: the element that the new picture hangs below, or none. 0 if it cannot.
+    int32_t initialize(addr of_context, Resource* from, Element* parent);
+    Element* root_element() const { return root.get(); }
+    PropertyTree* value_tree() { return &values; }
+    TimerSet* timer_set() { return &timers; }
+    int32_t set_strings(Resource*);
+    // The text with the number: of the pictures that are mounted, the last one first, then of this one. 0 if there is none.
+    const uint8_t* text_of(int32_t number) const;       // its block of the string resource
+    Resource* resource_of(uint32_t part) const;               // a part of the picture's resource
+    int32_t mount(UserInterface* other);                    // 0 if it is already
+    int32_t unmount(UserInterface* other);                  // 0 if it is not
+    int32_t forget_packages();                              // those that nobody uses
+    Element* create_element(Element* in, uint32_t id, uint32_t is_detached); // of the picture's descriptions; 0 if it cannot
+    ElementBehavior* create_behavior(uint32_t kind, const uint8_t* entry, uint8_t* block);
+    void post(Element*, const ElementEvent*);               // sent at the next tick
+    void tick(addr ticker, float seconds, float share);     // of the listener's table
+    void discard(Element*);
+    int32_t collect_garbage();
 };
 static_assert(sizeof(UserInterface) == 0x68 && offsetof(UserInterface, root) == 0xc && offsetof(UserInterface, data) == 0x18 && offsetof(UserInterface, timers) == 0x1c
-    && offsetof(UserInterface, discarded) == 0x30 && offsetof(UserInterface, values) == 0x38 && offsetof(UserInterface, posted) == 0x54);
+    && offsetof(UserInterface, discarded) == 0x30 && offsetof(UserInterface, values) == 0x38 && offsetof(UserInterface, posted) == 0x54 && offsetof(UserInterface, mounted) == 0x5c);
 } // namespace xmn::sidecar

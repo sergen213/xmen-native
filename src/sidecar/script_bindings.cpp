@@ -1,6 +1,7 @@
 // Addresses of the scripts of the pictures in the program.
 #include "lua/errors.h"
 #include "sidecar/script.h"
+#include "sidecar/services.h"
 
 namespace xmn::sidecar {
 namespace {

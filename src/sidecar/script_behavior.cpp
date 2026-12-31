@@ -5,6 +5,8 @@
 #include "sidecar/original_script.h"
 #include "sidecar/package.h"
 #include "sidecar/script.h"
+#include "sidecar/runtime.h"
+#include "sidecar/services.h"
 
 namespace xmn::sidecar {
 namespace api = lua::api;
@@ -48,8 +50,6 @@ int32_t script_error(lua::State* l, const char* format, std::initializer_list<ui
 int32_t argument_error(lua::State* l, int32_t argument, addr text) { return int32_t(lua::guarded_call(original::kArgumentError, {guest::to_guest(l), uint32_t(argument), text})); }
 int32_t type_error(lua::State* l, int32_t argument, addr type_name) { return int32_t(lua::guarded_call(original::kTypeError, {guest::to_guest(l), uint32_t(argument), type_name})); }
 
-void* profiler() { return original::kProfiler(); }
-
 // ---- the state ----------------------------------------------------------------------------------------------------------------------
 ScriptManager* ScriptManager::construct() {
     wide_texts = {};
@@ -60,7 +60,7 @@ ScriptManager* ScriptManager::construct() {
     api::open_math(l);
     api::open_table(l);
     api::push_string(l, "Sidecar");
-    push_runtime(lua_state(), original::kRuntime());
+    push_runtime(lua_state(), runtime());
     api::set_table(lua_state(), api::kGlobals);
     return this;
 }
@@ -103,7 +103,6 @@ void ScriptBehavior::destruct() {
 }
 void ScriptBehavior::release() {
     destruct();
-    original::kMemoryService();                              // made if there is none
     sidecar::release(this, {original::kScriptFile, kReleaseBehaviorLine});
 }
 
@@ -123,14 +122,12 @@ bool ScriptBehavior::hear(Element* element, ElementEvent* event) {
         port::virtual_call<void>(resource, ReleaseResource);
         return false;
     }
-    original::Timer timer;
-    timer.start(original::kOnMessageName);
     lua::State* const l = script_manager()->lua_state();
     const int32_t top = api::get_top(l);
     const auto log_error = [&] {                             // what Lua said
         const char* const said = api::to_string(l, -1);
         const uint32_t code = event->code, id = element->id_number();
-        original::log_message(original::LogFunction(0), guest::ptr<const char>(original::kEventLogFormat), id, code, said);
+        log_message(Log::Print, guest::ptr<const char>(original::kEventLogFormat), id, code, said);
     };
     const uint8_t* const mine = part(i);
     bool ends_the_event = false;
@@ -168,7 +165,6 @@ bool ScriptBehavior::hear(Element* element, ElementEvent* event) {
         }
     }
     port::virtual_call<void>(resource, ReleaseResource);
-    timer.stop();
     return ends_the_event;
 }
 
@@ -181,18 +177,18 @@ ScriptBehavior* ScriptFactory::create(const uint32_t* package_data, uint32_t unu
     return made ? made->construct(package_data, unused) : nullptr;
 }
 int32_t start_scripts(void* allocator) {
-    if (!allocator) allocator = port::virtual_call<void*>(original::kMemoryService(), 0);
+    if (!allocator) allocator = memory();
     guest::ref<addr>(original::kScriptMemory) = guest::to_guest(allocator);
     const port::Temporary<Guid> guid;
     guid->read(guest::ptr<const char>(original::kScriptFactoryGuid));
     auto* const factory = static_cast<ScriptFactory*>(
-        port::virtual_call<void*>(port::virtual_call<void*>(original::kMemoryService(), 0), MemoryManager::Take, uint32_t(sizeof(ScriptFactory)), 0u,
+        port::virtual_call<void*>(memory(), MemoryManager::Take, uint32_t(sizeof(ScriptFactory)), 0u,
                                   guest::ptr<const char>(original::kScriptFile), kFactoryLine));
     *factory = {original::kScriptFactoryTable, 0};           // as the program, which cannot go on without
     enum FactoryFunction : uint32_t { AddUser = 0, RemoveUser = 1 };
     constexpr uint32_t kRegisterFactory = 5;
     port::virtual_call<void>(factory, AddUser);
-    port::virtual_call<void>(original::kRuntime(), kRegisterFactory, &*guid, factory);
+    port::virtual_call<void>(runtime(), kRegisterFactory, &*guid, factory);
     port::virtual_call<void>(factory, RemoveUser);
     return 1;
 }
