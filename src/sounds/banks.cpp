@@ -7,18 +7,9 @@ namespace xmn::sounds {
 using namespace original;
 namespace {
 template <class T> void place(Ptr<T>& p, addr base) { p.value += base; }
-uint32_t& counted(uint32_t kind) { return ref<uint32_t>(kCounts + kind * 4); } // of everything that is loaded
-void count_all(const Tables& t, bool more) {
-    const auto add = [&](uint32_t kind, uint32_t n) { counted(kind) += more ? n : 0u - n; };
-    add(0, t.tone_count);
-    add(1, t.sample_count);
-    if (!more) add(2, t.file_count);                       // the files are added when their samples are
-    add(4, t.track_count);
-    add(5, t.cue_count);
-    add(7, t.settings_count);
-    add(8, t.stream_count);
-    add(9, t.bus_count);
-}
+// Of everything that is loaded.
+enum Count : uint32_t { Tones, Samples, Files, Tracks = 4, Cues, Maps, SettingsOfCues, Streams, Buses };
+uint32_t& counted(Count kind) { return ref<uint32_t>(kCounts + kind * 4); }
 const Named* find_name(const Named* first, uint32_t count, uint32_t name) {
     while (count) {
         const Named* const middle = first + count / 2;
@@ -36,7 +27,14 @@ template <class T> T* checked(T* t, Ptr<T> all, uint32_t count) {
     const addr at = guest::to_guest(t);
     return at >= all.value && at < all.value + count * sizeof(T) && (at - all.value) % sizeof(T) == 0 ? t : nullptr;
 }
-void close_one(uint32_t number) {
+}
+FileInfo* file_info(uint32_t file, uint16_t number) {
+    auto* const info = guest::ptr<FileInfo>(kFileInfo);
+    const SampleFile& f = tables_of(number).files.get()[file];
+    *info = {keep<const char>(bank(number).path), f.offset, f.bytes};
+    return info;
+}
+void close_loaded_bank(uint16_t number) {
     Bank& b = bank(number);
     Tables& t = *b.tables;
     for (int32_t i = int32_t(t.tone_count); i-- > 0;) stop_slots_of(t.tones.get() + i);
@@ -48,15 +46,91 @@ void close_one(uint32_t number) {
         c_free(guest::to_guest(t.samples.get()[i].data.get()));
     }
     if (b.flags & Bank::OwnsMemory) zge::engine_heap().release(b.tables.get());
-    count_all(t, false);
-    b.flags = 0;
+    uncount_bank(number);
 }
+uint32_t take_bank_number(uint32_t has_samples) {
+    for (uint32_t i = 0; i < Bank::kMost; ++i) {
+        Bank& b = bank(i);
+        if (b.flags & Bank::Used) continue;
+        b.flags = has_samples ? Bank::Used | Bank::HasSamples : uint32_t(Bank::Used);
+        b.path[0] = 0;
+        return i;
+    }
+    return 0xffff;
 }
-FileInfo* file_info(const Sample& s, uint32_t number) {
-    auto* const info = guest::ptr<FileInfo>(kFileInfo);
-    const SampleFile& f = tables_of(number).files.get()[s.file];
-    *info = {keep<const char>(bank(number).path), f.offset, f.bytes};
-    return info;
+void link_bank_tables(uint16_t number) {
+    Tables& t = tables_of(number);
+    const addr base = guest::to_guest(&t);
+    place(t.tone_names, base);
+    place(t.tones, base);
+    place(t.sample_names, base);
+    place(t.samples, base);
+    place(t.file_names, base);
+    place(t.files, base);
+    t.track_names += base;
+    place(t.tracks, base);
+    place(t.cue_names, base);
+    place(t.cues, base);
+    t.map_names += base;
+    place(t.maps, base);
+    place(t.settings, base);
+    place(t.stream_names, base);
+    place(t.streams, base);
+    place(t.elements, base);
+    place(t.buses, base);
+    for (uint32_t i = 0; i < t.track_count; ++i) {
+        Ptr<uint8_t>& track = t.tracks.get()[i];
+        place(track, base);
+        uint8_t* const start = track.get();
+        if (!(start[0] & 1)) continue;                     // it has a table of places of its own
+        for (uint32_t k = 0; k < start[1]; ++k) {
+            uint32_t offset;
+            std::memcpy(&offset, start + 0x10 + 8 * k, 4);
+            offset += base;
+            std::memcpy(start + 0x10 + 8 * k, &offset, 4);
+        }
+    }
+    for (uint32_t i = 0; i < t.cue_count; ++i) {
+        Cue& cue = t.cues.get()[i];
+        place(cue.track, base);
+        cue.bank = number;
+    }
+    for (uint32_t i = 0; i < t.map_count; ++i) {
+        place(t.maps.get()[i], base);
+        t.maps.get()[i]->bank = number;
+    }
+    counted(Maps) += t.map_count;                          // never taken away again
+    for (uint32_t i = 0; i < t.settings_count; ++i) {      // the file has the number of the cue
+        Settings& s = t.settings.get()[i];
+        s.cue.value = t.cues.value + s.cue.value * uint32_t(sizeof(Cue));
+    }
+    for (uint32_t i = 0, elements = 0; i < t.stream_count; ++i) {
+        Stream& s = t.streams.get()[i];
+        s.elements = {t.elements.value + elements * uint32_t(sizeof(Element))};
+        s.bank = number;
+        s.last = -1;
+        elements += s.count;
+    }
+    counted(Tones) += t.tone_count;
+    counted(Samples) += t.sample_count;
+    counted(Files) += t.file_count;
+    counted(Tracks) += t.track_count;
+    counted(Cues) += t.cue_count;
+    counted(SettingsOfCues) += t.settings_count;
+    counted(Streams) += t.stream_count;
+    counted(Buses) += t.bus_count;
+}
+void uncount_bank(uint16_t number) {
+    const Tables& t = tables_of(number);
+    counted(Tones) -= t.tone_count;
+    counted(Samples) -= t.sample_count;
+    counted(Files) -= t.file_count;
+    counted(Tracks) -= t.track_count;
+    counted(Cues) -= t.cue_count;
+    counted(SettingsOfCues) -= t.settings_count;
+    counted(Streams) -= t.stream_count;
+    counted(Buses) -= t.bus_count;
+    bank(number).flags = 0;
 }
 const Sample* sample_of(const Tone& t) { return t.sample == 0xffff ? nullptr : tables_of(t.bank).samples.get() + t.sample; }
 
@@ -95,8 +169,8 @@ uint32_t open_bank(const char* path, uint32_t with_samples, uint16_t* number) {
     return failure;
 }
 void close_bank(uint32_t number) {
-    if (uint16_t(number) != Bank::kAll) return close_one(uint16_t(number));
-    for (uint32_t i = 0; i < Bank::kMost; ++i) if (bank(i).flags & Bank::Used) close_one(i);
+    if (uint16_t(number) != Bank::kAll) return close_loaded_bank(uint16_t(number));
+    for (uint32_t i = 0; i < Bank::kMost; ++i) if (bank(i).flags & Bank::Used) close_loaded_bank(uint16_t(i));
 }
 Stream* find_stream(uint32_t number, uint32_t name) { const Tables& t = tables_of(uint16_t(number)); return find_in(t.stream_names, t.stream_count, t.streams, name); }
 Tone* find_tone(uint32_t number, uint32_t name) { const Tables& t = tables_of(uint16_t(number)); return find_in(t.tone_names, t.tone_count, t.tones, name); }
@@ -116,14 +190,24 @@ Settings* settings_of(const Cue* cue) {
 const Falloff* falloff_of(uint32_t sound) {
     if ((sound & 3) != 1) return &settings_of(guest::ptr<const Cue>(sound & ~3u))->falloff;
     auto* const shape = guest::ptr<Falloff>(kToneShape);   // a tone only knows how far it can be heard
-    shape->far = shape->far_end = guest::ptr<const Tone>(sound & ~3u)->unknown_06[0];
+    shape->far = shape->far_end = guest::ptr<const Tone>(sound & ~3u)->reach;
     return shape;
 }
 
 // ---- buses ---------------------------------------------------------------------------------------------------------------------------
 namespace {
 uint32_t& are_connected() { return ref<uint32_t>(kBusesAreConnected); }
-void connect(Bus* b, BusData* data) {
+void prepare(Bus* b) {
+    b->volume = 1;
+    b->data = {};
+    b->parent = b->quieted = {};
+    b->users = b->quieters = 0;
+    b->fade = b->quiet = {1, 1, 0, 0};
+    empty(&b->link);
+    empty(&b->children);
+}
+}
+void connect_bus(Bus* b, BusData* data) {
     if (b != master_bus()) {
         Bus* const parent = find_bus(data->parent, master_bus());
         if (b->link.next) {
@@ -136,23 +220,15 @@ void connect(Bus* b, BusData* data) {
     b->quieted = keep(find_bus(data->quiets, master_bus()));
     b->data = keep(data);
 }
-void prepare(Bus* b) {
-    b->volume = 1;
-    b->data = {};
-    b->parent = b->quieted = {};
-    b->users = b->quieters = 0;
-    b->fade = b->quiet = {1, 1, 0, 0};
-    empty(&b->link);
-    empty(&b->children);
-}
-void create(BusData* data) {
+Bus* create_bus(BusData* data) {
     Bus* const b = static_cast<Bus*>(zge::engine_heap().allocate(16, sizeof(Bus)));
     prepare(b);
     // The original reads the level before the first update sets it and finds a stale pointer there: nearly silent, but not the
-    // 0 that means inaudible.
+    // 0 that means inaudible. It leaves what the memory held (nothing writes it here).
     b->level = std::numeric_limits<float>::min();
-    connect(b, data);
-}
+    port::garbage(&b->level, sizeof(b->level));
+    connect_bus(b, data);
+    return b;
 }
 float Fade::level() const {
     if (seconds == 0) return to;
@@ -183,8 +259,8 @@ void connect_buses() {
         const Tables& t = tables_of(i);
         for (uint32_t k = 0; k < t.bus_count; ++k) {
             BusData* const d = t.buses.get() + k;
-            if (Bus* const known = find_bus(d->name, master)) connect(known, d);
-            else create(d);
+            if (Bus* const known = find_bus(d->name, master)) connect_bus(known, d);
+            else create_bus(d);
         }
     }
     const auto look_up = [&](Ptr<Bus>& b) { b = keep(find_bus(b.value, master)); }; // it was a name so far

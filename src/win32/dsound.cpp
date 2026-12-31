@@ -201,8 +201,9 @@ void keep_format(Buffer& b, const WaveFormat* w) {
 }
 
 // Who plays through a buffer is only visible in the code that creates it. Addresses of Xmen.exe 444ddaa60ee7.
+thread_local bool g_making_stream_buffers = false;
 audio::Group group_of(addr caller, const audio::Format& f) {
-    if (caller >= 0x47cfb0 && caller < 0x47d220) return f.channels > 1 ? audio::Group::Music : audio::Group::Speech; // ZSND streams (.zss)
+    if (g_making_stream_buffers || (caller >= 0x47cfb0 && caller < 0x47d220)) return f.channels > 1 ? audio::Group::Music : audio::Group::Speech; // ZSND streams (.zss)
     if (caller >= 0x656e80 && caller < 0x658280) return audio::Group::Movie;                                        // CRI Sofdec
     return audio::Group::Effects;                                                                                   // ZSND banks (.zsd)
 }
@@ -734,6 +735,9 @@ void set_sound_device(const std::string& name, int channels) {
 }
 void set_sound_offline() { output().offline = true; }
 std::array<uint32_t, 4> sound_tables() { return {g_vt[Sound], g_vt[Spatial], g_vt[Listening], g_vt[Notifying]}; }
+MakingStreamBuffers::MakingStreamBuffers() { g_making_stream_buffers = true; }
+MakingStreamBuffers::~MakingStreamBuffers() { g_making_stream_buffers = false; }
+
 std::string describe_sounds() {
     follow_clock();
     std::lock_guard l(g_mutex);

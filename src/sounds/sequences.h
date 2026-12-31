@@ -43,14 +43,22 @@ struct Sequence {
     uint8_t priority, unknown_7d[3];
 };
 static_assert(sizeof(Sequence) == 0x80 && offsetof(Sequence, start) == 0x4c && offsetof(Sequence, bank) == 0x70);
+// What is read from a track, as its handler gets it. A command leaves the fields alone that it does not have.
 struct Command {
-    uint32_t operation;                                    // the upper five bits of the first byte; kNone: of no meaning
-    uint32_t time;                                         // for a note: how long it lasts
-    uint16_t a, b;
-    uint32_t offset;                                       // within the track
-    float volume;
-    const uint8_t* weights;
+    Ptr<Sequence> sequence;
+    uint32_t time;                                         // of a note: how long it lasts. Skipping by chance: where the weights are
+    union {                                                // the arguments
+        uint8_t byte[4];
+        uint16_t word[2];
+        uint32_t offset;                                   // within the track
+    };
+    float volume;                                          // of a note
+    addr handler;                                          // the original function that does it, 0: it does nothing
 };
+static_assert(sizeof(Command) == 0x14);
+// What is heard: the number of a tone or of a sequence, shifted by two, and its kind in the lowest bits.
+constexpr uint32_t kIsTone = 1, kIsSequence = 2;
+
 int start_mixer();
 void end_mixer();
 void update_mixer();
@@ -59,7 +67,24 @@ void start_sequence(uint8_t number);                       // or goes on with a 
 void stop_sequence(uint8_t number);
 uint8_t state_of_sequence(uint8_t number);
 void set_sequence_speed(uint8_t number, float);
-void set_sequence_steps(uint8_t number, int16_t);
-void set_sequence_place(uint8_t number, float volume, const zge::Vector*);
+uint32_t set_sequence_steps(uint8_t number, int16_t);      // 0 always
+uint32_t set_sequence_place(uint8_t number, float volume, const zge::Vector*); // 0 always
 void set_sequence_pan(uint8_t number, float volume, float pan, float front_pan);
+// Where a sound in three dimensions is, how loud and how high; a sequence also plays at its usual speed again.
+void move_sound(uint32_t handle, const zge::Vector* place, int16_t steps, float volume);
+
+// ---- what a track is made of
+uint32_t command_dword(const uint8_t*);                    // four bytes, wherever they lie
+uint32_t read_command(Sequence*, Command*);                // and goes on to the next one. 0: no operation has this number
+void insert_note(Sequence*, Note*);                        // by the time it ends
+void forget_note(Note*);                                   // stops its tone
+// The handlers, 1: done.
+uint32_t play_note(Command*);
+uint32_t set_value(Command*);                              // 0: a value that does not exist
+uint32_t mark(Command*);
+uint32_t jump(Command*);
+uint32_t set_continue(Command*);
+uint32_t skip_by_chance(Command*);
+uint32_t repeat(Command*);
+uint32_t set_priority(Command*);
 } // namespace xmn::sounds

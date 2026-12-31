@@ -32,6 +32,10 @@ int open_streams();
 void close_streams();
 void update_streams();
 void fill_streams();                                       // the work of the thread
+void stream_thread();                                      // does it every 10 ms until it is terminated
+OpenFile* open_file(const FileInfo*, const Sample*);       // at the start of the samples, or nullptr
+void rewind_file(OpenFile*);
+uint32_t fill_ring(Player*, uint32_t bytes, uint32_t* end); // reads into the buffer from `to` on; how many bytes were sound
 uint32_t open_player(addr* player, const FileInfo*, uint32_t bytes, uint32_t flags, const Sample*); // 0, or what went wrong
 void close_player(Player*);
 uint32_t change_file(Player*, const FileInfo*, uint32_t flags, const Sample*); // it plays or waits at once
