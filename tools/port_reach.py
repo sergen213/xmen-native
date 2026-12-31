@@ -4,7 +4,8 @@
     tools/port_reach.py [OUT.tsv]       run in a worktree; prints a table, writes address, size, name, class, why, "used" (ran in a mission)
 
 A function counts as reachable when our sources name it (calls through original*.h, any address of a function), when it stands in a class table that our
-sources name, or when such a function calls it. `src/port/unreachable.tsv` lists functions that were read and can never be called, each with its reason; they
+sources name or that such a function names, when the game's start data pair it with a name (the kinds of objects, tasks and impulses that levels and scripts
+create by name), or when such a function calls it. `src/port/unreachable.tsv` lists functions that were read and can never be called, each with its reason; they
 do not count, nor what only they call. Havok is counted by itself: it goes as a whole (docs/physics.md)."""
 import sys, re, pathlib, struct, collections, bisect
 import port_inventory as inv
@@ -44,6 +45,22 @@ for p, t in srcs.items():
                 f = word(a + 4 * k)
                 if f not in covered: named[f].add(f"table {a:x}+{4*k:x} in {p.name}")
                 k += 1
+def text(a):
+    r = a - 0x400000
+    for vs, va, rs, ro in secs:
+        if va <= r < va + rs: return re.match(rb"[A-Za-z][\w .]{2,}(?=\0)", exe[ro + r - va:][:64])
+hav = lambda a: 0x6cc000 <= a < 0x71a000 or 0x73b700 <= a < 0x775000
+for a in range(0x81f000, 0x8be000, 4):                       # {name, function that creates it}
+    f = word(a + 4)
+    if f in rows and f not in covered and not hav(f) and 0x7aa000 <= word(a) < 0x81f000 and (m := text(word(a))): named[f].add(f"created by the name {m[0].decode()}")
+def tables(a):                                           # entries of the class tables that the code of an original function names
+    r = a - 0x400000
+    for vs, va, rs, ro in secs:
+        if va <= r < va + rs: code = exe[ro + r - va:][:rows[a]["size"]]
+    for i in range(len(code) - 3):
+        t = struct.unpack_from("<I", code, i)[0]
+        k = 0
+        while 0x7aa000 <= t < 0x81f000 and k < 400 and word(t + 4 * k) in rows: yield word(t + 4 * k); k += 1
 callees = collections.defaultdict(set); starts = sorted(rows)
 for at, r in rows.items():
     for c in r["callers"]:
@@ -52,9 +69,8 @@ for at, r in rows.items():
 reach, todo = dict.fromkeys(named, 0), list(named)
 while todo:
     a = todo.pop()
-    for c in callees[a]:
+    for c in callees[a] | (set() if hav(a) else set(tables(a))):
         if c not in reach and c not in covered: reach[c] = a; todo.append(c)
-hav = lambda a: 0x6cc000 <= a < 0x71a000 or 0x73b700 <= a < 0x775000
 for i, (nm, lo, hi) in enumerate(inv.AREAS + [("all", 0, 1 << 32)]):
     d = [a for a in named if lo <= a < hi]; m = [a for a in reach if lo <= a < hi]
     print(f"{i:2} {nm:42} named {len(d):5} {sum(rows[a]['size'] for a in d):7}   reachable {len(m):5} {sum(rows[a]['size'] for a in m):8}")
