@@ -70,6 +70,9 @@ constexpr BehaviorClass kClearMaskBitImpulse{0x8cdd24, 0x7ad434, "ClearMaskBitIm
 constexpr BehaviorClass kColossusUpdateImpulse{0x8cda9c, 0x7ad11c, "ColossusUpdateImpulse", 4, {}};
 constexpr BehaviorClass kCombatAdjustBehavior{0x8cd520, 0x7be174, "CombatAdjustBehavior", 4, {}};
 constexpr BehaviorClass kCombatBehavior{0x8cd370, 0x7be1c4, "CombatBehavior", 4, {}};
+constexpr BehaviorClass kFlyUpBehavior{0x8cd7a8, 0x7be39c, "FlyUpBehavior", 4, {}};
+constexpr BehaviorClass kMeleeContinuousBehavior{0x8cd490, 0x7be594, "MeleeAttackContinuousBehavior", 3, {{0x34, std::bit_cast<uint32_t>(100.0f)}}};
+constexpr BehaviorClass kSetDirectorSetImpulse{0x8cdb50, 0x7ad1ac, "SetDirectorSetImpulse", 4, {}};
 constexpr BehaviorClass kCombatMoveBehavior{0x8cb4d4, 0x7ad0d4, "CombatMoveBehavior", 4, {}};
 constexpr BehaviorClass kCreateVFXImpulse{0x8cddd8, 0x7ad59c, "CreateVFX", 4, {}};
 constexpr BehaviorClass kDeactivationMessageImpulse{0x8cdbbc, 0x7ad23c, "DeactivationMessageImpulse", 4, {}};
@@ -150,6 +153,13 @@ constexpr port::Binding kClasses[] = {
     method<&delete_behavior<kCombatBehavior>>(0x542b30, "world::CombatBehavior::destroy"),
     function<&new_behavior<kCombatBehavior>>(0x542bc0, "world::CombatBehavior::create"),
     method<&delete_behavior<kCombatMoveBehavior>>(0x4d4c70, "world::CombatMoveBehavior::destroy"),
+    function<&new_behavior<kCombatMoveBehavior>>(0x4d39d0, "world::CombatMoveBehavior::create"),
+    function<&new_behavior<kFlyUpBehavior>>(0x544200, "world::FlyUpBehavior::create"),
+    method<&delete_behavior<kFlyUpBehavior>>(0x544170, "world::FlyUpBehavior::destroy"),
+    function<&new_behavior<kMeleeContinuousBehavior>>(0x547270, "world::MeleeAttackContinuousBehavior::create"),
+    method<&delete_behavior<kMeleeContinuousBehavior>>(0x5472c0, "world::MeleeAttackContinuousBehavior::destroy"),
+    function<&new_behavior<kSetDirectorSetImpulse>>(0x4d3a90, "world::SetDirectorSetImpulse::create"),
+    method<&delete_behavior<kSetDirectorSetImpulse>>(0x4d5060, "world::SetDirectorSetImpulse::destroy"),
     method<&delete_behavior<kCreateVFXImpulse>>(0x4d5320, "world::CreateVFXImpulse::destroy"),
     function<&new_behavior<kCreateVFXImpulse>>(0x4d3e10, "world::CreateVFXImpulse::create"),
     method<&delete_behavior<kDeactivationMessageImpulse>>(0x4d50e0, "world::DeactivationMessageImpulse::destroy"),
@@ -378,6 +388,11 @@ constexpr port::Binding kMove[] = {
     method<&fly_can_start>(0x543e00, "world::fly_can_start"),
     method<&fly_start>(0x543eb0, "world::fly_start"),
     function<&fly_down_condition>(0x543f90, "world::fly_down_condition"),
+    function<&fly_up_condition>(0x544190, "world::fly_up_condition"),
+    method<&fly_up_start>(0x544240, "world::fly_up_start"),
+    method<&melee_continuous_start>(0x5472e0, "world::melee_continuous_start"),
+    function<&set_director_set_condition>(0x5453d0, "world::set_director_set_condition"),
+    function<&set_move_to_point_condition>(0x545bd0, "world::set_move_to_point_condition"),
     method<&fly_down_start>(0x544080, "world::fly_down_start"),
     function<&fly_vreg_condition>(0x544320, "world::fly_vreg_condition"),
     method<&fly_vreg_start>(0x544340, "world::fly_vreg_start"),

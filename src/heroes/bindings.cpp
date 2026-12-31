@@ -976,6 +976,7 @@ constexpr port::Binding kOther[] = {
     method<zge::plain<&PlacedBomb::explode>>(0x572730, "heroes::PlacedBomb::explode"),
     function<&prepare_bombs>(0x572520, "heroes::prepare_bombs"),
     function<&look_for_multiple_man>(0x572150, "heroes::look_for_multiple_man"),
+    function<&free_bomb_place>(0x5721e0, "heroes::free_bomb_place"),
     function<&add_drone>(0x56a0b0, "heroes::add_drone"),
     function<&listen_to_mob_spawn>(0x56a070, "heroes::listen_to_mob_spawn"),
     function<&ignore_mob_spawn>(0x56a090, "heroes::ignore_mob_spawn"),

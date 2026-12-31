@@ -19,6 +19,9 @@ XMN_CONDITION(melee_backout); XMN_START(melee_backout);
 XMN_CONDITION(flee); XMN_CAN_START(flee); XMN_START(flee);
 XMN_CONDITION(fly); XMN_CAN_START(fly); XMN_START(fly);
 XMN_CONDITION(fly_down); XMN_START(fly_down);
+XMN_CONDITION(fly_up); XMN_START(fly_up);
+XMN_START(melee_continuous);
+XMN_CONDITION(set_director_set); XMN_CONDITION(set_move_to_point);
 XMN_CONDITION(fly_vreg); XMN_START(fly_vreg);
 int not_long_active(const BehaviorSettings*, const BehaviorRecord*);
 int sector_of(const Vec* middle, const Vec* place, int four_only); // which eighth of the circle around `middle` a place is in; 0: towards z, then clockwise

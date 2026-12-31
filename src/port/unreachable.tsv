@@ -167,3 +167,49 @@
 004c91d0	material kind Water: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
 004c91e0	material kind Water: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
 004c9220	material kind Water: no material record of any file of the game picks it (12120 MTLS records; only choose_kind gives a material its kind)
+004f1690	object kind AnimSky: no file of the game and no code names this class
+004f4080	object kind AATriggerCamera: no file of the game and no code names this class
+00505170	object kind PointTriggerCamera: no file of the game and no code names this class
+004f7910	object kind DisableSplineTriggerCamera: no file of the game and no code names this class
+004f90b0	object kind FixedTriggerCamera: no file of the game and no code names this class
+0050ad90	object kind TriggerAmbient: no file of the game and no code names this class
+00551880	object kind JetPack: only JetPackSpawn (0x5552a0) makes it by name, and nothing creates that
+00555080	object kind JetPackSpawn: no file of the game and no code names this class
+0050da10	object kind WeatherRegionSingleEmitter: no file of the game and no code names this class
+0050d8c0	object kind WeatherRegionMultiEmitter: no file of the game and no code names this class
+0050d370	object kind WeatherRegionDirector: no file of the game and no code names this class
+00509750	object kind TrainProp: no file of the game and no code names this class
+00509420	object kind TrainProp: no file of the game and no code names this class
+005a9050	object kind FuryModeTag: no file of the game and no code names this class
+005a9550	object kind FuryMode: no file of the game and no code names this class
+005b5250	object kind SilvSamTeleport: no file of the game and no code names this class
+005093a0	object kind TLProp: no file of the game and no code names this class
+004f92f0	object kind FreezableGhostObj: no file of the game and no code names this class
+00506a80	object kind Shatterable: no file of the game and no code names this class
+0055b9b0	object kind FireRaptorSpawn: no file of the game and no code names this class
+0055ebf0	object kind Pyro: only PyroSpawn (0x55fcc0) makes it by name, and nothing creates that
+0055fc30	object kind PyroSpawn: no file of the game and no code names this class
+004f07e0	object kind TOSpawn: no file of the game and no code names this class
+004d3e70	task kind Taunt: no entry of the task kinds (0x826fac) has its name, and tasks are made only by that table
+00544fc0	behaviour kind HealBehavior: no behaviour tree, file or code names it
+00544e80	behaviour kind HealBehavior: no behaviour tree, file or code names it
+004d4b70	behaviour kind MoveBehavior: no behaviour tree, file or code names it
+005444d0	behaviour kind FSerpentIdleBehavior: no behaviour tree, file or code names it
+004d48b0	behaviour kind FSerpentIdleBehavior: no behaviour tree, file or code names it
+00548ef0	behaviour kind SpawnFireRaptorBehavior: no behaviour tree, file or code names it
+004d4940	behaviour kind SpawnFireRaptorBehavior: no behaviour tree, file or code names it
+005430b0	behaviour kind CheckTargetInsideRadius: no behaviour tree, file or code names it
+00543380	behaviour kind FuryModeContainer: no behaviour tree, file or code names it
+004d4f80	behaviour kind UnfreezeSelfImpulse: no behaviour tree, file or code names it
+00545280	behaviour kind UnfreezeSelfImpulse: no behaviour tree, file or code names it
+004d4fe0	behaviour kind IsLowHealthImpulse: no behaviour tree, file or code names it
+005452c0	behaviour kind IsLowHealthImpulse: no behaviour tree, file or code names it
+004d5020	behaviour kind IsLowAmmoImpulse: no behaviour tree, file or code names it
+00545340	behaviour kind IsLowAmmoImpulse: no behaviour tree, file or code names it
+004d3b50	behaviour kind MeleeSwitchImpulse: no behaviour tree, file or code names it
+004d49d0	behaviour kind MeleeSwitchImpulse: no behaviour tree, file or code names it
+004d5140	behaviour kind MessageActivatedRoutingImpulse: no behaviour tree, file or code names it
+004d4a10	behaviour kind MessageActivatedRoutingImpulse: no behaviour tree, file or code names it
+004d3d90	behaviour kind SetFuryModeImpulse: no behaviour tree, file or code names it
+00545c70	behaviour kind SetFuryModeImpulse: no behaviour tree, file or code names it
+00545d10	behaviour kind BlockingOffImpulse: no behaviour tree, file or code names it

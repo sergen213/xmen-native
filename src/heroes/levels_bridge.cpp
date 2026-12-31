@@ -477,6 +477,38 @@ uint32_t look_for_multiple_man(Fighter* f) {
     fight().multiple_man = keep(f);
     return 0;
 }
+// Where the Multiple Man shall walk to: a place without a bomb, the nearest to him that is not nearer to the hero, or else the nearest free one.
+bool free_bomb_place(Vector* to) {
+    auto& p = fight();
+    if (!p.multiple_man) return false;
+    const Vector his = *p.multiple_man->position(), heros = *the_hero()->position();
+    const auto place_of = [&](uint32_t i) { return port::virtual_call<const Vector*>(p.bombs[i].object.get(), 13); };
+    const auto squared = [](const Vector& from, const Vector& at) {
+        const x87 x = from.x - x87(at.x), y = from.y - x87(at.y), z = from.z - x87(at.z);
+        return z * z + y * y + x * x;
+    };
+    uint32_t order[4] = {0, 1, 2, 3};
+    for (uint32_t pass = 0; pass < 4; ++pass)
+        for (uint32_t i = 0; i < 3; ++i) {
+            const uint32_t near = order[i], next = order[i + 1];
+            const float first = float(squared(his, *place_of(near)));
+            if (first > squared(his, *place_of(next))) order[i] = next, order[i + 1] = near;
+        }
+    const auto free = [&](uint32_t i) { return p.bombs[i].state == PlacedBomb::Gone; };
+    uint32_t chosen = 4;
+    for (uint32_t i = 0; i < 4 && chosen == 4; ++i)
+        if (free(order[i])) {
+            const float to_him = float(squared(his, *place_of(order[i])));
+            if (!(to_him > squared(heros, *place_of(order[i])))) chosen = order[i];
+        }
+    for (uint32_t i = 0; i < 4 && chosen == 4; ++i)
+        if (free(order[i])) chosen = order[i];
+    p.place = chosen;
+    if (chosen == 4) return false;
+    const Vector* const at = place_of(chosen);
+    to->x = at->x, to->y = at->y, to->z = at->z;
+    return true;
+}
 void BridgeB::forget_progress() {
     auto& p = fight();
     p.taunts = p.cleared_0c = p.cleared_10 = p.clones_explained = 0;

@@ -4,12 +4,15 @@
     tools/port_open.py [OUT.tsv]       run in a worktree; prints a table by part, writes address, size, class, name and why it is open
 
 port_reach.py asks what our code can still reach, and misses what it cannot follow. This asks the other way round. A function is settled when it is rewritten,
-stands in src/port/unreachable.tsv, or when only settled functions call it and no data of the program holds its address (then it was a part of them). Everything
+stands in src/port/unreachable.tsv, or when only settled functions call it and neither data of the program nor our sources name its address (then it was a
+part of them). Everything
 else is open. The libraries that were replaced as a whole and Havok are left out."""
 import sys, re, pathlib, struct, collections, bisect
 import port_inventory as inv
 rows, used = inv.load(); done = inv.rewritten()
 srcs = "".join(p.read_text() for p in pathlib.Path("src").rglob("*.*") if p.suffix in (".cpp", ".h"))
+code_only = re.sub(r"//[^\n]*", "", "".join(p.read_text() for p in pathlib.Path("src").rglob("*.*") if p.suffix in (".cpp", ".h") and "/havok" not in str(p)))
+ours_name = {int(a, 16) for a in re.findall(r"\b0x([0-9a-f]{6})\b", code_only)} # our code still calls or hands on what lies there
 lib = {int(a, 16) for a in re.findall(r'(?:bind_library<[^;]*?>\("xmen", |plan\.(?:instead|jump)\(|library<[^>]*>\()0x([0-9a-f]+)', srcs)}
 dead = {int(l.split("\t")[0], 16) for l in open("src/port/unreachable.tsv") if re.match(r"[0-9a-f]{6,8}\t", l)}
 hav = lambda a: 0x6cc000 <= a < 0x71a000 or 0x73b700 <= a < 0x775000
@@ -23,6 +26,26 @@ def raw(a, size):
     for vs, va, rs, ro in secs:
         if va <= r < va + rs: return exe[ro + r - va:][:min(size, va + rs - r)]
     return b""
+# The index of functions was made from calls that a disassembler followed. What it missed: code that is called or named at a place between two functions.
+def add_missing():
+    starts = sorted(rows); found = set()
+    text = raw(0x401000, 0x3a4000)
+    ends = lambda t: 0x401000 < t < 0x79e000 and t not in rows and t % 16 == 0
+    after_code = lambda t: text[t - 0x401000 - 1] in (0xcc, 0x90, 0xc3) or text[t - 0x401000 - 3] == 0xc2 or text[t - 0x401000 - 5] == 0xe9
+    for lo, size in ((0x7aa000, 0x75000), (0x81f000, 0x9f000)):
+        d = raw(lo, size)
+        found |= {w for i in range(0, len(d) - 3, 4) if ends(w := struct.unpack_from("<I", d, i)[0])}
+    for i in range(1, len(text) - 4):
+        w = struct.unpack_from("<I", text, i)[0]
+        if text[i - 1] in (0xe8, 0xe9) and ends(t := 0x401000 + i + 4 + w & 0xffffffff): found.add(t)
+        elif ends(w) and after_code(w) and text[i - 1] in (0x68, 0xb8, 0xb9, 0xba, 0xbb, 0xbe, 0xbf): found.add(w)
+    found |= {a for a in ours_name if ends(a) and a % 16 == 0}
+    everything = sorted(set(starts) | found)
+    for a, b in zip(everything, everything[1:]):
+        if a in found: rows[a] = dict(rows[starts[0]], size=b - a, owner="", name="not in the index", callers=[])
+        elif rows[a]["size"] > b - a: rows[a] = dict(rows[a], size=b - a)
+    return found
+missed = add_missing()
 in_data = collections.defaultdict(list)                  # function -> places in the data that hold its address
 for lo, size in ((0x7aa000, 0x75000), (0x81f000, 0x9f000)):
     d = raw(lo, size)
@@ -40,11 +63,12 @@ for a, r in rows.items():
             if t in rows and t != a: callers[t].add(a)
 settled = set(done) | lib | dead | {a for a in rows if whole(a)}
 alone = set()
-while more := {a for a in rows if a not in settled and not in_data[a] and (callers[a] or names[a]) and callers[a] | names[a] <= settled}:
+while more := {a for a in rows if a not in settled and a not in ours_name and not in_data[a] and (callers[a] or names[a]) and callers[a] | names[a] <= settled}:
     settled |= more; alone |= more
-unused = {a for a in rows if a not in settled and not in_data[a] and not callers[a] and not names[a]}
+unused = {a for a in rows if a not in settled and a not in ours_name and not in_data[a] and not callers[a] and not names[a]}
 left = [a for a in sorted(rows) if a not in settled and a not in unused]
 def why(a):
+    if a in ours_name: return "our sources name it"
     if in_data[a]: return "in the data at " + " ".join(f"{p:x}" for p in in_data[a][:3])
     return "called by " + " ".join(f"{c:x}" for c in sorted((callers[a] | names[a]) - settled)[:3])
 for i, (nm, lo, hi) in enumerate(inv.AREAS + [("all", 0, 1 << 32)]):

@@ -1,4 +1,6 @@
 #include "world/behaviors.h"
+#include "world/behavior_tree.h"
+#include "zge/properties.h"
 #include "world/entity.h"
 #include "world/entity_life.h"
 #include "world/places.h"
@@ -95,6 +97,23 @@ int advance_to_cover_can_start(Behavior* behavior, BehaviorTree* tree, float dt)
         found = true;
     }
     return found && way_is_clear(owner);
+}
+int set_director_set_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t) {
+    tree->owner->call<void>(125, s->play_director_set, s->stop_director_set);
+    return 0;
+}
+// Walks to a place of the level: where the bomb is, or a place of this name.
+int set_move_to_point_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
+    constexpr uint32_t kBombLocation = 0xb02d48e, kPlaceClass = 0xea778d4;
+    AIEntity* const owner = tree->owner.get();
+    if (s->ex_data == kBombLocation) {
+        Local<Vec> place;
+        if (original::bomb_location(&*place)) owner->call<void>(38, &*place);
+    } else if (s->ex_data) {
+        if (zge::ScenePoint* const place = zge::place_of_name(kPlaceClass, s->ex_data)) owner->call<void>(38, place);
+    }
+    count_use(tree->nodes.get(), owner, int32_t(node));
+    return 0;
 }
 void advance_to_cover_start(Behavior* behavior, BehaviorTree* tree, float dt) {
     ToCover* const self = static_cast<ToCover*>(behavior);
@@ -351,6 +370,19 @@ void give_named_attack(Behavior* self, TaskRunner* tasks, uint32_t kind) {
 int melee_attack_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     const Vec& speed = *tree->owner->call<Vec*>(26);
     return root(squared_xyz(speed.x, speed.y, speed.z)) < s->velocity ? 0 : common_condition(tree, s, node);
+}
+void melee_continuous_start(Behavior* self, BehaviorTree* tree, float dt) {
+    behavior_start(self, tree, dt);
+    AIEntity* const owner = self->owner.get();
+    name_text(owner);
+    AttackTask* t = static_cast<AttackTask*>(self->task.get());
+    if (!t) {
+        const AttackInfo* const attack = find_attack(owner, self->settings->attack_data);
+        self->replace(t = new_attack_task(attack ? attack->name : name_hash(0, "Action_MeleeAttackContinuous")));
+        t->behavior = self->name;
+        t->detail = self->settings->ex_data;
+    }
+    add_task(owner->tasks.get(), Task(4), t);              // MeleeAttackContinuous
 }
 void melee_attack_start(Behavior* self, BehaviorTree* tree, float dt) {
     behavior_start(self, tree, dt);

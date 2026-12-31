@@ -297,6 +297,25 @@ int fly_down_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t) {
     }
     return !owner->target || (range_allows(tree, s) && team_allows(tree, s));
 }
+// Not higher than the greatest range, and like every move towards a target.
+int fly_up_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t) {
+    AIEntity* const owner = tree->owner.get();
+    if (owner->position().y > s->max_range) return 0;
+    return !owner->target || (range_allows(tree, s) && team_allows(tree, s));
+}
+void fly_up_start(Behavior* self, BehaviorTree* tree, float dt) {
+    behavior_start(self, tree, dt);
+    AIEntity* const owner = self->owner.get();
+    TaskRunner* const tasks = owner->tasks.get();
+    const float height = owner->position().y - x87(self->settings->max_range);
+    AttackTask* t = static_cast<AttackTask*>(self->task.get());
+    if (!t) self->replace(t = new_attack_task(name_hash(0, "Action_FlyUp")));
+    t->number_1c = height;
+    t->number_20 = -self->settings->velocity;
+    t->number_24 = -self->settings->velocity_2;
+    t->number_28 = 0;
+    add_task(tasks, Task(0x18), t);                        // FlyUp
+}
 void fly_down_start(Behavior* self, BehaviorTree* tree, float dt) {
     behavior_start(self, tree, dt);
     AIEntity* const owner = self->owner.get();

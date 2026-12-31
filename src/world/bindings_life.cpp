@@ -57,6 +57,8 @@ constexpr port::Binding kLife[] = {
     method<&has_place>(0x528330, "world::has_place"),
     method<&event_name<zge::name_hash(0, "Collision")>>(0x51f2a0, "world::name_of_collision_event"),
     method<&event_name<zge::name_hash(0, "ContinueCombo")>>(0x51f2f0, "world::name_of_combo_event"),
+    method<&event_name<0x7bbff0>>(0x530d30, "world::type_of_cancelled_event"),
+    method<&event_name<0xa2fc144>>(0x530d40, "world::name_of_cancelled_event"),
     method<&event_name<zge::name_hash(0, "AboutToBeAttacked")>>(0x51f340, "world::name_of_attack_event"),
     method<&event_name<zge::name_hash(0, "AnimAttackCheck")>>(0x51ff90, "world::name_of_attack_check_event"),
     method<&event_name<zge::name_hash(0, "AnimVulnerableCheck")>>(0x51ffb0, "world::name_of_vulnerable_check_event"),

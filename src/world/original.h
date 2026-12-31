@@ -184,7 +184,7 @@ inline constexpr auto drop_effect = method<void(addr* reference)>(0x44f790);
 inline constexpr auto end_effect = method<void(addr)>(0x44e950);
 inline constexpr auto turn_effect = method<void(addr, int)>(0x44e8d0); // on or off
 inline constexpr auto destruct_event = method<void(void*)>(0x468fe0);
-inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50, kActionTable = 0x7ad5e4;
+inline constexpr addr kDamageDoneEvent = 0x7bc318, kExchangeDoneEvent = 0x7bbf50, kAttackCancelledEvent = 0x7bbfe4, kActionTable = 0x7ad5e4;
 
 
 // ---- effects
@@ -666,6 +666,15 @@ inline Vec& last_free_place() { return guest::ref<Vec>(0x8cde90); }   // results
 inline Vec& room_start() { return guest::ref<Vec>(0x8cdea0); }
 inline Vec& room_end() { return guest::ref<Vec>(0x8cdeb0); }
 
+// thrown enemies: what the throw hits (size of the box, damage of a flight that does not end) and the death that may follow
+inline float thrown_width() { return guest::ref<float>(0x8cc2f8); }
+inline float thrown_damage() { return guest::ref<float>(0x8ccc48); }
+inline constexpr auto bomb_location = plain<uint8_t(void* to)>(0x5721e0); // Bridge B: a free place for the next bomb
+inline constexpr addr kComponentType = 0x8bb408, kRagdollDeathType = 0x827ef0;
+inline constexpr auto new_ragdoll_death = plain<Action*()>(0x4d3e50);
+inline addr link_pool() { return guest::ref<addr>(0x4aaf510); }
+inline constexpr auto take_link = plain<void*(addr pool)>(0x462910);
+inline constexpr auto nudge_model = plain<void(addr model)>(0x403570);
 inline constexpr addr kEntityType = 0x8bafd0, kAIEntityType = 0x823058, kCharacterType = 0x82303c, kTargetableDestructibleType = 0x826c30,
     kTargetType = 0x8256dc, kTargetableType = 0x825694, kNightcrawlerType = 0x8276f4, kDamageableType = 0x82512c, kSpawnerType = 0x8250c8;
 template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(zge::dynamic_cast_to(entity, kEntityType, to)); }
