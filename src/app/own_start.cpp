@@ -1,4 +1,5 @@
 #include "app/own_start.h"
+#include "app/start_image.h"
 #include "zge/program_exit.h"
 #include <algorithm>
 #include <cstdlib>
@@ -34,7 +35,9 @@ bool own_start_wanted() {
     return wish && std::strcmp(wish, "own") == 0;
 }
 addr own_start(std::span<const std::span<const port::Binding>> tables) {
-    g_constructors.assign(std::begin(kOfHavok), std::end(kOfHavok));
+    // Without the program's code Havok is not there to be told of its classes (XMN_IMAGE=own).
+    if (image_source() != ImageSource::Own) g_constructors.assign(std::begin(kOfHavok), std::end(kOfHavok));
+    else g_constructors.clear();
     for (const auto table : tables)
         for (const port::Binding& b : table)
             if (b.module && b.at >= kLowest && b.at < kEnd) g_constructors.push_back(b.at);

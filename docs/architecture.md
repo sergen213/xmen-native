@@ -37,6 +37,13 @@ hooked function, an import) runs the C++ function at once, on the same guest sta
 function is one of these begins in C++. The 32-bit shortcuts are then not installed. Only code that nobody has rewritten
 is still run through the segment; `XMN_DIRECT=strict` names each such target and its caller in the log.
 
+## The program's data without the program (`src/image`)
+`XMN_IMAGE=own` takes the addresses of `Xmen.exe`, zeroed, and writes what our code reads there: each module's `start_state.cpp` (made once by
+`tools/image_data.py` from the program and our sources, then kept by hand) and `start_tables.cpp` (computed tables). Class tables hold the addresses under
+which the functions are bound; code that is not rewritten ends the game with its address. Neither `Xmen.exe` nor `msvcr71.dll` is opened.
+`XMN_IMAGE=compare` loads them as usual and reports where own values would differ. Not finished: the source texts of the shader programs are not rewritten
+(a developer build with `XMN_IMAGE_BORROW_SHADERS` takes them from `Xmen.exe`), and it is off by default.
+
 ## Files and settings (`src/win32`)
 The game sees `C:\X-Men`, a merged view of the read-only installation, mods and a folder for whatever it writes, and
 `C:\Documents` for saved games. The registry is a text file in the format of `regedit`.

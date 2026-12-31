@@ -10,6 +10,7 @@
 namespace xmn::game {
 struct StartOptions {
     std::string arguments;                        // for the game's own command line parser, e.g. "-noMovies -Level=Alk.AlkWOB -Character=Wolverine"
+    bool program_code = true;                     // false: the program is not loaded (XMN_IMAGE=own), so there is nothing to change in it
 };
 
 // After Xmen.exe is mapped and before guest::start_main. Changes nothing and returns false when the executable is not the known one.

@@ -1,5 +1,5 @@
 # The program needs every other module; while one is missing the rest of the project still builds.
-set(needed core formats installer runtime port lua physics bodies havok zge sidecar sounds movement world heroes effects menus films gpu render audio win32 d3d9 game)
+set(needed core formats installer runtime image port lua physics bodies havok zge sidecar sounds movement world heroes effects menus films gpu render audio win32 d3d9 game)
 set(absent ${needed})
 foreach(module IN LISTS needed)
     if(TARGET xmn_${module})
@@ -12,7 +12,7 @@ if(absent)
 endif()
 
 list(TRANSFORM needed PREPEND xmn_)
-add_library(xmn_app STATIC autopilot.cpp autopilot_iceman.cpp autopilot_nightcrawler.cpp autopilot_wolverine.cpp path_grid.cpp diagnostics.cpp display.cpp gamepad.cpp input.cpp keys.cpp options.cpp script.cpp own_start.cpp session.cpp)
+add_library(xmn_app STATIC autopilot.cpp autopilot_iceman.cpp autopilot_nightcrawler.cpp autopilot_wolverine.cpp path_grid.cpp diagnostics.cpp display.cpp gamepad.cpp input.cpp keys.cpp options.cpp script.cpp own_start.cpp session.cpp start_image.cpp)
 target_link_libraries(xmn_app PUBLIC ${needed} SDL3::SDL3 nlohmann_json::nlohmann_json)
 add_executable(xmen-native main.cpp)
 target_link_libraries(xmen-native PRIVATE xmn_app)

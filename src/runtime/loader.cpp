@@ -14,6 +14,7 @@ namespace {
 struct ExportKey { std::string dll, name; auto operator<=>(const ExportKey&) const = default; };
 std::map<ExportKey, addr> g_exports;
 std::deque<Module> g_modules; // stable addresses; the main module is first
+std::once_flag g_seh;
 
 std::string norm(std::string_view dll) {
     std::string s(dll);
@@ -83,8 +84,7 @@ addr module_export(const Module& m, std::string_view name, uint32_t ordinal) {
 
 std::optional<Module> load_module(const std::filesystem::path& path, bool is_dll, std::string& error) {
     if (!init_memory()) { error = "the low 4 GiB of the address space are not available"; return std::nullopt; }
-    static std::once_flag seh;
-    std::call_once(seh, init_seh);
+    std::call_once(g_seh, init_seh);
     std::ifstream in(path, std::ios::binary);
     std::vector<char> file((std::istreambuf_iterator<char>(in)), {});
     const auto bad = [&](const char* why) { error = std::format("{}: {}", path.filename().string(), why); return std::nullopt; };
@@ -162,6 +162,24 @@ std::optional<Module> load_module(const std::filesystem::path& path, bool is_dll
     if (is_dll) g_modules.push_back(m);
     else g_modules.push_front(m);
     log::info(log::Cat::Compat, "loaded {} at {:#x} ({} KiB)", m.name, m.base, m.size / 1024);
+    return m;
+}
+
+std::optional<Module> reserve_module(const std::filesystem::path& path, addr base, uint32_t size, std::string& error) {
+    if (!init_memory()) { error = "the low 4 GiB of the address space are not available"; return std::nullopt; }
+    std::call_once(g_seh, init_seh);
+    // Replaces the placeholder. NOLINTNEXTLINE(clang-analyzer-security.MmapWriteExec): jumps to the rewritten functions are written there
+    if (base < kImageBase || base + size > kCodeBase || mmap(ptr(base), size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) != ptr(base)) {
+        error = "the program's address range is occupied";
+        return std::nullopt;
+    }
+    Module m;
+    m.name = norm(path.filename().string());
+    if (m.name.ends_with(".exe")) m.name.resize(m.name.size() - 4);
+    m.path = path;
+    m.base = m.preferred = base;
+    m.size = size;
+    g_modules.push_front(m);
     return m;
 }
 

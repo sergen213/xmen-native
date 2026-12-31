@@ -1,3 +1,4 @@
+#include "image/start.h"
 #include "sidecar/package.h"
 #include "sidecar/runtime.h"
 #include "sidecar/services.h"
@@ -8,7 +9,9 @@ constexpr Place kNewResource{0x7f63e0, 0x69}, kResourceAtEnd{0x7f6d6c, 0x75}, kN
     kNewHeader{0x7f6380, 0x37}, kNewTable{0x7f6398, 0x41}, kNewBlock{0x7f63b0, 0x4e}, kNewAlignedBlock{0x7f63c8, 0x51}, kTableDone{0x7f63f8, 0x86}, kNewResources{0x7f6410, 0x9d},
     kOldResources{0x7f646c, 0xdd}, kOldBlock{0x7f6484, 0xe3}, kHeaderAtEnd{0x7f649c, 0xe7}, kNewExports{0x7f64b4, 0x17b}, kOldExports{0x7f64cc, 0x18c}, kNewImports{0x7f64e4, 0x192},
     kOldImports{0x7f64fc, 0x1c4}, kNewManager{0x7f6220, 0x18}, kManagerAtEnd{0x7f6238, 0x18};
-constexpr addr kDestroyManager = 0x731560, kLeakedPackages = 0x7f6250, kLeakedResource = 0x7f6428;
+constexpr addr kDestroyManager = 0x731560;
+inline const image::Text kLeakedPackages{0x7f6250, "%d packages are probably being"};
+inline const image::Text kLeakedResource{0x7f6428, "resource %p (index %d) leaked due to ref count of %d in package %p"};
 constexpr addr kPrintNamed = 0x7f6548 /* "package \"%s\" : num resources %d num references %d\n" */, kPrintUnnamed = 0x7f6514 /* the address for the name */,
                kPrintResource = 0x7f657c /* "  resources '%s'(%d) num references %d\n" */;
 

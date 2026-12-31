@@ -73,7 +73,7 @@ bool fill_buffer(addr* buffer, addr* buffer_3d, const Sample& s) {
     std::memcpy(guest::ptr(*memory), guest::ptr(s.data->memory), s.data->bytes);
     call_object(*buffer, Unlock, *memory, s.data->bytes, 0u, 0u);
     *buffer_3d = 0;
-    if (as_3d) call_object(*buffer, Query, kBuffer3dName, buffer_3d);
+    if (as_3d) call_object(*buffer, Query, addr(kBuffer3dName), buffer_3d);
     return true;
 }
 void set_first_values(addr buffer, const Tone& t, const Sample& s, int32_t volume, int32_t pan) {
@@ -160,7 +160,7 @@ addr find_listener() {
     d->size = sizeof(Description);
     d->flags = kPrimary | k3d;
     if (call_object(ref<addr>(kDirectSound), CreateBuffer, &*d, &*buffer, 0u)) return 0;
-    const int32_t result = call_object(*buffer, Query, kListenerName, &*listener);
+    const int32_t result = call_object(*buffer, Query, addr(kListenerName), &*listener);
     if (*buffer) call_object(*buffer, Release);
     return result < 0 ? 0 : *listener;
 }

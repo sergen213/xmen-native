@@ -1,20 +1,28 @@
 #pragma once
 // Where the scripts of the pictures find things in the program.
+#include "image/start.h"
 #include "port/port.h"
 #include "sidecar/containers.h"
 
 namespace xmn::sidecar::original {
-inline constexpr addr kScriptFile = 0x7f3ac8;               // "LuaBehavior.cpp", which the memory manager is told
+inline const image::Text kScriptFile{0x7f3ac8, ".\\LuaBehavior.cpp"};               // "LuaBehavior.cpp", which the memory manager is told
 inline constexpr addr kScriptMemory = 0x9b17ac, kScriptManager = 0x9b17b4;
 inline constexpr addr kScriptBehaviorTable = 0x7f4ac8, kScriptFactoryTable = 0x7f4498, kAbstractTable = 0x7d0198;
-inline constexpr addr kScriptFactoryGuid = 0x7f44a4;        // its text
-inline constexpr addr kScriptChunkName = 0x7f4b14, kEventLogFormat = 0x7f4afc;
+inline const image::Text kScriptFactoryGuid{0x7f44a4, "{4F48D777-E874-4f05-BEB4-F088364B7C5B}"};        // its text
+inline const image::Text kScriptChunkName{0x7f4b14, "LuaBehavior"};
+inline const image::Text kEventLogFormat{0x7f4afc, "[EID=%d, MID=%d] %s\n"};
 inline constexpr addr kDestroyScriptManager = 0x71dad0;     // registered with the runtime
 
 
 // ---- texts of the program for luaL_argerror and luaL_typerror
-inline constexpr addr kInvalidElement = 0x7f3c84, kInvalidMessage = 0x7f3d8c, kInvalidRegistry = 0x7f3b54, kInvalidProperties = 0x7f4bac;
-inline constexpr addr kNumberName = 0x7fc3c8, kStringName = 0x7fd300, kBooleanName = 0x7f4050, kNumberOrStringName = 0x7f4530;
+inline const image::Text kInvalidElement{0x7f3c84, "invalid element"};
+inline const image::Text kInvalidMessage{0x7f3d8c, "invalid message"};
+inline const image::Text kInvalidRegistry{0x7f3b54, "invalid registry"};
+inline const image::Text kInvalidProperties{0x7f4bac, "invalid properties"};
+inline const image::Text kNumberName{0x7fc3c8, "number"};
+inline const image::Text kStringName{0x7fd300, "string"};
+inline const image::Text kBooleanName{0x7f4050, "boolean"};
+inline const image::Text kNumberOrStringName{0x7f4530, "number or string"};
 
 // ---- the functions of each kind of object, in the order in which the program puts them into the table
 struct ScriptMethod {

@@ -282,7 +282,7 @@ void update_file(StreamFile* f, float seconds) {
 void start_stream_voices(addr take, addr give) {
     ref<addr>(kTakeZoneLink) = take;
     ref<addr>(kGiveZoneLink) = give;
-    for (const addr head : {kActiveFiles, kFreeStreamVoices, kFreeFiles, kFreeStreamSlots}) empty(ring(head));
+    for (const addr head : {addr(kActiveFiles), addr(kFreeStreamVoices), addr(kFreeFiles), addr(kFreeStreamSlots)}) empty(ring(head));
     for (uint32_t i = 0; i < kSlotCount; ++i) link_before(ring(kFreeStreamSlots), &guest::ptr<StreamSlot>(kStreamSlots)[i].link);
     for (uint32_t i = 0; i < kVoiceCountInAll; ++i) link_before(ring(kFreeStreamVoices), &voice_at(i).link);
     for (uint32_t i = 0; i < kFileCount; ++i) link_before(ring(kFreeFiles), &file_at(i).link);

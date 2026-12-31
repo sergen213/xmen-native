@@ -11,6 +11,7 @@
 //   XMN_PORT_SKIP=name,name          check only: both versions of these functions return at once (Cdecl, without a result). The comparison then goes
 //                                    past them: zge::DrawList.draw makes everything comparable that ends in drawing
 //   XMN_PORT_REPORT=FILE             one line per function at the end: calls, compared, skipped, different
+#include "image/start.h"
 #include "runtime/guest.h"
 #include <array>
 #include <bit>
@@ -40,6 +41,7 @@ struct Binding {
     At gives;                                      // place of the result
     bool takes_st0;                                // one parameter is on the x87 stack
     bool library = false;                          // replaces part of the C library: always used and never compared
+    const void* function = nullptr;                // image::fn of the C++ function: class tables name it so
 };
 
 const Binding& binding_of(const guest::Call&);     // for a handler that serves many places
@@ -111,8 +113,11 @@ template <class R, class... A, R (*Fn)(A...), Convention C, At Out, At... In> st
 // The C++ function has the parameters of the original; the first one of a Thiscall is the object.
 template <auto Fn, Convention C = Convention::Thiscall> constexpr Binding bind(const char* module, addr at, const char* name) {
     using R = decltype(std::function{Fn})::result_type;
-    if constexpr (C == Convention::Thiscall) return detail::Glue<Fn, C, detail::usual_place<R>(), At::Ecx>::binding(module, at, name);
-    else return detail::Glue<Fn, C, detail::usual_place<R>()>::binding(module, at, name);
+    Binding b;
+    if constexpr (C == Convention::Thiscall) b = detail::Glue<Fn, C, detail::usual_place<R>(), At::Ecx>::binding(module, at, name);
+    else b = detail::Glue<Fn, C, detail::usual_place<R>()>::binding(module, at, name);
+    b.function = &image::kKey<Fn>;                 // here: a member function is wrapped further down
+    return b;
 }
 
 template <auto Fn, Convention C = Convention::Cdecl> constexpr Binding bind_library(const char* module, addr at, const char* name) {
@@ -128,7 +133,11 @@ template <auto Fn> constexpr Binding method(addr at, const char* name) { return 
 // Functions with a convention of their own: first the place of the result (At::None without one), then those of the parameters in
 // the order of the C++ function. Parameters without a place are on the stack. registers_std removes them itself (ret N).
 //   registers<&find, At::Eax, At::Edi>(0x401000, "zge::find")          Node* find(Table* edi, uint32_t key on the stack)
-template <auto Fn, At Out, At... In> constexpr Binding registers(addr at, const char* name) { return detail::Glue<Fn, Convention::Cdecl, Out, In...>::binding("xmen", at, name); }
+template <auto Fn, At Out, At... In> constexpr Binding registers(addr at, const char* name) {
+    Binding b = detail::Glue<Fn, Convention::Cdecl, Out, In...>::binding("xmen", at, name);
+    b.function = &image::kKey<Fn>;
+    return b;
+}
 template <auto Fn, At Out, At... In> constexpr Binding registers_std(addr at, const char* name) { return detail::Glue<Fn, Convention::Stdcall, Out, In...>::binding("xmen", at, name); }
 
 // ---- calls of functions that are still original code ----------------------------------------------------
