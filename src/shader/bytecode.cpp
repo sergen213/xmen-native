@@ -454,7 +454,8 @@ int texture_stage(const Shader& s, const Instruction& i) {
 }
 
 namespace {
-// The position as this game's shaders make it: `dp4 r.x, v, cN` to `dp4 r.w, v, cN+3` or `m4x4 r, v, cN`, then `mov oPos, r`, or into oPos at once.
+// The position as this game's shaders make it: `dp4 r.x, v, cN` to `dp4 r.w, v, cN+3` or `m4x4 r, v, cN`, then `mov oPos, r`, at once or by way of
+// another temporary, or into oPos directly.
 int16_t clip_rows(const Shader& s) {
     constexpr uint32_t kPosition = 0x10000;        // beside the temporaries
     std::map<uint32_t, uint16_t> x_rows, products; // register -> constant of its last `dp4 r.x, v, c`; matrix it is the product of
@@ -469,8 +470,11 @@ int16_t clip_rows(const Shader& s) {
             if (i.dest.mask == 8)
                 if (const auto x = x_rows.find(to); x != x_rows.end() && x->second + 3 == b.index) products[to] = x->second;
         } else if (i.op == Op::M4x4 && constant) products[to] = b.index;
-        else if (i.op == Op::Mov && to == kPosition && a.type == Reg::Temp)
-            if (const auto m = products.find(a.index); m != products.end()) products[to] = m->second;
+        else if (i.op == Op::Mov && i.dest.mask == kAll) {
+            const auto m = a.type == Reg::Temp ? products.find(a.index) : products.end();
+            if (m != products.end()) products[to] = m->second;
+            else products.erase(to);
+        }
         if (const auto m = products.find(kPosition); to == kPosition && m != products.end()) found = int16_t(m->second);
     }
     return found;

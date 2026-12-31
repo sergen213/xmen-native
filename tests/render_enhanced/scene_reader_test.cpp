@@ -82,6 +82,15 @@ dp4 r5.w, r11, c8
 mov oPos, r5
 )";
 
+constexpr const char* kSky = R"(vs_1_1
+dcl_position v0
+m4x4 r0, v0, c10
+mov r5, r0
+mov r0, c4
+mov oPos, r5
+)";
+
+TEST(VertexFacts, FollowsThePositionThroughTemporaries) { EXPECT_EQ(read_vertex_shader(code(kSky)).clip, 10); }
 TEST(VertexFacts, FindsConstantsByWhatTheShaderDoesWithThem) {
     const VertexFacts lamp = read_vertex_shader(code(kLamp));
     EXPECT_EQ(lamp.clip, 10);
