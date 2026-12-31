@@ -36,11 +36,12 @@ template <class T> T* object_at(addr a) { return object<T>(guest::ptr<ComObject>
 
 std::array<addr, 12> make_fast_calls(const std::array<addr, 12>& thunks) {
     const size_t size = size_t(xmn_fast32_end - xmn_fast32_begin); // NOLINT(clang-analyzer-security.PointerSub): both labels stand in one block of fast32.S
-    const addr code = guest::alloc_code(size);
     g_fast = new (guest::ptr(guest::alloc(sizeof(Fast)))) Fast{};
     g_fast->thunks = thunks;
     g_always_slow = std::getenv("XMN_TRACE") != nullptr;   // the trace is made of host calls
     g_fast->slow = 1;                                      // until there is a device
+    if (guest::direct_mode() != guest::Direct::Off) return thunks; // calls of our code need no shortcut around the segment
+    const addr code = guest::alloc_code(size);
     std::memcpy(guest::ptr(code), xmn_fast32_begin, size);
     const uint8_t* const functions[] = {xmn_fast32_render_state, xmn_fast32_stage_state, xmn_fast32_sampler_state, xmn_fast32_transform, xmn_fast32_vs_float, xmn_fast32_ps_float,
         xmn_fast32_texture, xmn_fast32_stream, xmn_fast32_indices, xmn_fast32_declaration, xmn_fast32_vertex_shader, xmn_fast32_pixel_shader};

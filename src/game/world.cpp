@@ -1,6 +1,7 @@
 // Reads the running level; docs/campaign-testing.md.
 #include "game/world.h"
 #include "game/internal.h"
+#include "port/port.h"
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
@@ -66,13 +67,8 @@ const Type* type_of(addr object) {
 
 addr method(addr object, uint32_t offset) { return global<addr>(global<addr>(object) + offset); }
 
-// Guest calls hand back floating point numbers in a processor register; this stores the result: (function, this, argument, float*).
-float call_float(addr object, uint32_t offset, uint32_t argument) {
-    static const addr code = place_code("55 89e5 8b4d0c ff7510 ff5508 8b4514 d918 89ec 5d c3");
-    static const addr out = guest::alloc(16);
-    guest::call(code, {method(object, offset), object, argument, out});
-    return global<float>(out);
-}
+// A virtual function with a floating point result: it comes back in a register of the x87, which guest::thiscall does not read.
+float call_float(addr object, uint32_t offset, uint32_t argument) { return port::Original<float(addr, uint32_t)>::call(method(object, offset), port::Convention::Thiscall, object, argument); }
 
 Vec vec_at(addr a) { return {global<float>(a), global<float>(a + 4), global<float>(a + 8)}; }
 Frame frame_at(addr a) { return {vec_at(a), vec_at(a + 16), vec_at(a + 32)}; }

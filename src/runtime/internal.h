@@ -1,5 +1,6 @@
 #pragma once
 #include "runtime/guest.h"
+#include <csetjmp>
 #include <csignal>
 #include <span>
 #include <ucontext.h>
@@ -14,7 +15,9 @@ struct Thread {
     uint16_t host_cw = 0x37f;   // 24  loaded at every way out of the guest
     uint16_t guest_cw = 0x27f;  // 26  Windows starts threads with 53-bit x87 precision
     uint32_t selector = 0;      // 28  LDT selector for the TEB
-    uint64_t base_rsp = 0;      // 32  host_rsp of the outermost entry, for exit_thread
+    CpuState* frame = nullptr;  // registers of the innermost call of a host function; null: none yet
+    const char* running = "thread start"; // name of that function
+    jmp_buf* root = nullptr;    // in the thread's first host frame, for exit_thread
     uint32_t id = 0;
     addr entry = 0, param = 0;
     addr stack_base = 0;
@@ -26,19 +29,18 @@ struct Thread {
     void* altstack = nullptr;
     class ThreadObject* object = nullptr;
 };
-static_assert(offsetof(Thread, base_rsp) == 32 && offsetof(Thread, selector) == 28);
+static_assert(offsetof(Thread, selector) == 28);
 
 extern "C" {
 void xmn_enter(Thread*, CpuState*);         // runs the guest at r.eip until it reaches the return stub; the frame then holds its registers
-[[noreturn]] void xmn_abandon(Thread*);  // unwinds straight to the outermost xmn_enter
 void xmn_thunk_entry();
 void xmn_leave_entry();
 uint32_t xmn_dispatch(Thread*, CpuState*, uint32_t index);
 extern uint32_t xmn_has_fsgsbase;
 }
 
-// Registers of the guest code that called out and waits below host_rsp. Only while host_rsp is not 0.
-inline CpuState& interrupted_frame(const Thread* t) { return *reinterpret_cast<CpuState*>(t->host_rsp - sizeof(CpuState)); }
+// Registers of the caller of the innermost host function, whether it came out of the segment or was called directly. Only while one runs.
+inline CpuState& interrupted_frame(const Thread* t) { return *t->frame; } // NOLINT(clang-analyzer-core.uninitialized.UndefReturn): not null then
 
 constexpr addr kImageBase = 0x00400000;                          // up to kCodeBase: reserved for the main executable
 constexpr addr kCodeBase = 0x08000000, kCodeSize = 0x02000000;   // thunks, hook trampolines
@@ -56,6 +58,8 @@ void init_seh();                                                 // seh.cpp
 void fill_stack_before_call(const Thread&, addr esp);            // stack_fill.cpp; esp: of the call about to be made
 bool dispatch_fault(Thread*, int sig, const siginfo_t*, ucontext_t*); // redirects the guest to its exception handlers
 void report_unhandled(uint32_t code, addr where);
+// In strict mode: a call that enters the segment. caller: name of the host function that makes it.
+void set_unbound_observer(void (*)(addr target, const char* caller));
 
 // ---- for the comparison of rewritten functions (src/port) ----
 struct Pages { addr first, last; };

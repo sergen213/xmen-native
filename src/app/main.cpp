@@ -14,6 +14,7 @@
 #include "game/settings_bridge.h"
 #include "game/world.h"
 #include "port/coverage.h"
+#include "port/direct.h"
 #include "port/order.h"
 #include "port/port.h"
 #include "installer/cli.h"
@@ -77,6 +78,7 @@ void before_step(uint64_t step) {
     trace_state(step);
     port::order_step(uint32_t(step));
     bodies::look_at_bodies();                              // XMN_PHYSICS_COUNTS
+    port::direct_step(uint32_t(step));
     app::autopilot::observe(step);
     g_gate.arrive(step);
     g_input->before_step(step);
@@ -270,6 +272,7 @@ int main(int argc, char** argv) {
     bodies::report_ragdolls();
     bodies::report_step_compare();
     bodies::report_counts();
+    port::direct_report();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();

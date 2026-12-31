@@ -486,9 +486,9 @@ extern const uint8_t xmn_kernel32_begin[], xmn_kernel32_end[], xmn_kernel32_get_
     xmn_kernel32_enter[], xmn_kernel32_leave[], xmn_kernel32_enter_slow[], xmn_kernel32_wake[];
 }
 namespace {
-// Replaces the thunks of the most frequent calls with guest code (fast32.S). A trace needs the thunks.
+// Replaces the thunks of the most frequent calls with guest code (fast32.S). A trace needs the thunks, and direct calls want them.
 void register_fast_calls() {
-    if (std::getenv("XMN_TRACE")) return;
+    if (std::getenv("XMN_TRACE") || direct_mode() != Direct::Off) return;
     const size_t size = size_t(xmn_kernel32_end - xmn_kernel32_begin); // NOLINT(clang-analyzer-security.PointerSub): both labels stand in one block of fast32.S
     const addr code = alloc_code(size);
     if (!code) return;
