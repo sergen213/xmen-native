@@ -113,7 +113,7 @@ Vec* fast_path_position(const FastPathPlace* place, Vec* to) {
     const int32_t next = point < count - 1 ? std::min(point + 1, count) : std::min(point, count);
     const Vec a = points[first].place, b = points[next].place;
     const float x = (b.x - a.x) * place->part + a.x, y = (b.y - a.y) * place->part + a.y, z = (b.z - a.z) * place->part + a.z;
-    *to = {x, y, z, z};
+    *to = {x, y, z, b.w};                                 // the fourth word is that of the point behind
     return to;
 }
 FastPathPlace* find_fast_path_place(const Vec* place, LevelObjects* objects, FastPathPlace* result, uint8_t asker) {

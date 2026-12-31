@@ -136,8 +136,8 @@ constexpr port::Binding kPicture[] = {
     function<&read_bloom_event>(0x474d00, "zge::read_bloom_event"),
     method<&run_bloom_event>(0x475110, "zge::BloomEvent.run"),
     method<plain<&BloomFade::step>>(0x474e60, "zge::BloomFade.step"),
-    function<&destroy_plain_event>(0x474cc0, "zge::destroy_plain_event"),
-    function<&destroy_plain_procedure>(0x475030, "zge::destroy_plain_procedure"),
+    method<&destroy_plain_event>(0x474cc0, "zge::destroy_plain_event"),
+    method<&destroy_plain_procedure>(0x475030, "zge::destroy_plain_procedure"),
     function<&remove_bloom>(0x475500, "zge::remove_bloom"),
 };
 constexpr port::Binding kMaterials[] = {
