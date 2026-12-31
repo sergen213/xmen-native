@@ -79,3 +79,5 @@
 4aff70	reader of the chunk SDRD (mirrors); no file holds one (every file and archive entry of the game read, compressed chunks opened)
 4486f0	reader of the chunks TGVT and TGFV; no file holds either (every file and archive entry of the game read, compressed chunks opened)
 45ca10	tests whether the box of a mirror is in view: called for taken mirrors only, which only the reader of SDRD (0x4aff70) makes
+455990	slot +34 of a drawable: writes element 13, which no form of vertex has (set_form never sets it), and nothing calls the slot
+455aa0	slot +50 of a drawable (sets the binormal through address 0): nothing calls it; find_tangents, the only user of these slots, calls +14 +18 +2c +3c +44 +4c
