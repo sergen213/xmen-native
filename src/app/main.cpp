@@ -11,6 +11,7 @@
 #include "game/settings_bridge.h"
 #include "game/world.h"
 #include "port/coverage.h"
+#include "port/order.h"
 #include "port/port.h"
 #include "installer/cli.h"
 #include "installer/installer.h"
@@ -71,6 +72,7 @@ void trace_state(uint64_t step) {
 }
 void before_step(uint64_t step) {
     trace_state(step);
+    port::order_step(uint32_t(step));
     app::autopilot::observe(step);
     g_gate.arrive(step);
     g_input->before_step(step);

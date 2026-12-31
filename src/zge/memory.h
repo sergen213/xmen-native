@@ -5,6 +5,8 @@
 
 namespace xmn::zge {
 // ---- test fill ----------------------------------------------------------------------------------------------------
+// XMN_ENGINE_HEAP_SCATTER=SEED (tests, XMN_PORT=native): blocks of the engine's heap get up to 64 bytes more, so that everything lies elsewhere and
+// other blocks are used again. Nothing that a player sees may depend on it, and neither may the course of a mission.
 // XMN_ENGINE_HEAP_FILL=41 (tests), one byte in hexadecimal: what memory of the engine holds when it is handed out, instead of what its
 // last user left there. It covers both ends of the heap (the grown part of a moving resize with them), the pools, the pools of classes,
 // the menus' memory and the menu scripts' small blocks, in the original's code (hook_heap_fill) and in ours. -1: off.

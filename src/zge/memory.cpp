@@ -206,7 +206,16 @@ void Heap::close() {
 // For comparisons: everything but the FreeBlock that will stand in front.
 void tell_released(const UsedBlock* b) { port::block_released(b->region + sizeof(FreeBlock), b->size - sizeof(FreeBlock)); }
 void tell_taken(const UsedBlock* b) { port::block_taken(b->region, b->size); }
+namespace {
+uint32_t scattered() {                                   // XMN_ENGINE_HEAP_SCATTER, see memory.h
+    static uint32_t state = [] { const char* const v = std::getenv("XMN_ENGINE_HEAP_SCATTER"); return v ? uint32_t(std::strtoul(v, nullptr, 0)) : 0; }();
+    if (!state) return 0;
+    state ^= state << 13, state ^= state >> 17, state ^= state << 5;
+    return state % 5 * 16;
+}
+} // namespace
 void* Heap::allocate(uint32_t alignment, uint32_t bytes) {
+    if (this == &ref<Heap>(original::kEngineHeap)) bytes += scattered(); // the small heaps have no room to spare
     alignment = power_of_two(alignment);
     uint32_t whole = whole_size(alignment, bytes);
     auto* const piece = static_cast<FreeBlock*>(lower_bound(&space.by_size, &whole));

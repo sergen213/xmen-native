@@ -13,6 +13,7 @@
 #include "menus/bindings.h"
 #include "installer/mods.h"
 #include "port/coverage.h"
+#include "port/order.h"
 #include "port/sound_calls.h"
 #include "runtime/guest.h"
 #include "win32/input.h"
@@ -97,6 +98,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     zge::hook_heap_fill();
     guest::hook_stack_fill();
     port::coverage_begin();
+    port::order_begin();
     if (!o.engine_arguments.empty()) log::info(log::Cat::App, "engine options: {}", o.engine_arguments);
     if (o.lockstep) win32::set_manual_clock(true);
     game::set_lockstep(o.lockstep);

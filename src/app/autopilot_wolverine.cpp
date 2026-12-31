@@ -56,12 +56,12 @@ private:
     float last_health = 0;
     std::string last_state;
     std::map<uint32_t, uint64_t> struck;          // since when somebody strikes
-    int age(const Thing& t) const { const auto it = struck.find(t.address); return it == struck.end() ? -1 : int(w.step - it->second); }
+    int age(const Thing& t) const { const auto it = struck.find(t.serial); return it == struck.end() ? -1 : int(w.step - it->second); }
 
     void watch() {
         for (const Thing& t : w.things)
-            if (t.task != kStrikes || t.dead) struck.erase(t.address);
-            else struck.try_emplace(t.address, w.step);
+            if (t.task != kStrikes || t.dead) struck.erase(t.serial);
+            else struck.try_emplace(t.serial, w.step);
         std::string state = std::format("mission step {}", w.mission_step);
         for (const auto& g : w.goals) if (g.active()) state += " " + name_of(g.name);
         for (const auto& m : w.marks) if (m.objective) state += " mark " + text_of(m.position);
@@ -115,17 +115,17 @@ private:
     float closest = 0;
     uint64_t closer_at = 0, fought_at = 0;
     bool ignored(const Thing& t) {
-        const auto it = left_alone.find(t.address);
+        const auto it = left_alone.find(t.serial);
         if (it != left_alone.end() && w.step < it->second) return true;
         const float d = length(t.position - w.player.position);
-        if (t.address != chased || d < closest - 0.5f || d < 4) { chased = t.address; closest = d; closer_at = w.step; }
-        if (w.step - closer_at > 240) { left_alone[t.address] = w.step + 900; log("cannot reach " + name_of(t.name)); path.clear(); return true; }
+        if (t.serial != chased || d < closest - 0.5f || d < 4) { chased = t.serial; closest = d; closer_at = w.step; }
+        if (w.step - closer_at > 240) { left_alone[t.serial] = w.step + 900; log("cannot reach " + name_of(t.name)); path.clear(); return true; }
         return false;
     }
     const Thing* reachable(float radius) const {
         const Thing* best = nullptr;
         for (const Thing& t : w.things) {
-            const auto it = left_alone.find(t.address);
+            const auto it = left_alone.find(t.serial);
             if (!enemy(t) || (it != left_alone.end() && w.step < it->second)) continue;
             const float d = length(t.position - w.player.position);
             if (d < radius && (!best || d < length(best->position - w.player.position))) best = &t;
@@ -155,7 +155,7 @@ private:
     // anybody can hurt him, and strikes through a block. Wolverine keeps away meanwhile. Towards the end that fury does not stop any more. Only Wolverine's own fury impresses him then; in between Wolverine
     // recovers by running, as long as that helps.
     bool run_from(const Thing& t) {
-        if (t.address != raging) { raging = t.address; middle = w.player.position; rising = 0; }
+        if (t.serial != raging) { raging = t.serial; middle = w.player.position; rising = 0; }
         else if (t.health > raged + 1.2f && t.health < raged + 4) {
             if (++rising == 5 && w.step >= rage_until) { rage_until = w.step + 300; last_rage = t.health < t.max_health / 6; log("he is furious"); }
         } else rising = 0;
@@ -228,7 +228,7 @@ private:
         if (his.rages && run_from(*target)) return;
         plan = std::format("fighting {} {} {:.0f}/{:.0f} at {:.1f} task {}", name_of(target->name), target->brain, target->health, target->max_health, distance, target->task);
         // Blows that do not reach him keep Wolverine on his place, so after two seconds without a hit he walks up to him first.
-        if (target->address != struck_at || target->health < its_health) { struck_at = target->address; its_health = target->health; hit_at = w.step; }
+        if (target->serial != struck_at || target->health < its_health) { struck_at = target->serial; its_health = target->health; hit_at = w.step; }
         if (!w.power_on && w.power >= 99.5f && w.step >= rage_until && (last_rage || target->health <= target->max_health * his.fury / 100)) { if (beat % 10 < 2) press(LB); return; } // fury
         if (block && !evading && !w.power_on) { plan += " blocking"; press(RB); rhythm = 0; path.clear(); return; }
         if (still && !evading) { plan += " still"; rhythm = 0; return; }

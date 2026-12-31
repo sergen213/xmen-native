@@ -243,7 +243,7 @@ private:
             bool armed = false, stopped = false;
             for (const Thing& t : w.things) {
                 if (!t.is("xmenMobile") || t.dead || t.health <= 0) continue;
-                Drone& d = drones.try_emplace(t.address, Drone{t.position}).first->second;
+                Drone& d = drones.try_emplace(t.serial, Drone{t.position}).first->second;
                 const float moved = length(t.position - d.place), distance = length(t.position - here);
                 if (moved > 5) d = {t.position};  // another one in the same place of the memory
                 d.moving = moved > 0.03f ? d.moving + 1 : 0;
