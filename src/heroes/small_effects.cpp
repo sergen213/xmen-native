@@ -181,6 +181,7 @@ void shoot_fury_picture(const FuryShot* shot) {
         p->elapsed = 0;
         p->opacity_now = shot->first_opacity;
     }
+    if (!picture) return; // no picture of this name in the level: the original ends with a fault here
     zge::Animation* const animation = zge::find_animation(shot->animation);
     const port::Temporary<Vector> place;
     *place = {shot->figure->place.x, shot->figure->place.y, shot->figure->place.z, 0}; // no fourth number in the original (docs/parity.md)

@@ -161,7 +161,6 @@ TuningVariable* delete_loaded_tuning(LoadedTuning* v, uint32_t release) {
 }
 
 namespace {
-constexpr uint32_t kDescriptionRoom = 256;
 char* description() { return guest::ptr<char>(original::kTuningDescription); }
 // As the original converts it: fild of the signed word, then 2^32 is added with the precision of the x87 of the moment.
 x87 as_unsigned(uint32_t bits) {
