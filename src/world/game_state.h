@@ -32,6 +32,7 @@ int step_time(float dt);
 // ---- the controller that a menu obeys, else all four together
 void set_menu_pad(PadInput*);
 PadInput* menu_pad();
+void tell_controller_is_missing(uint32_t shows);        // on the pause menu; 0: takes the warning away
 x87 button_strength(uint32_t button);
 uint32_t menu_buttons_held();
 uint32_t menu_buttons_changed();

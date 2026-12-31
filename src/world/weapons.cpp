@@ -191,6 +191,17 @@ void show_gun_figure(ProjectileWeapon* w, uint32_t on) {
     if (!on) w->state = ProjectileWeapon::Hidden;
     else if (w->state == ProjectileWeapon::Hidden) w->state = ProjectileWeapon::Ready;
 }
+void set_gun_hidden(ProjectileWeapon* w, uint32_t hidden) {
+    if (w->figure) xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), hidden);
+}
+int fire_on(ProjectileWeapon* w, AIEntity* target) {
+    if (w->state != ProjectileWeapon::Ready) return 0;
+    guest::ref<uint32_t>(guest::to_guest(&w->sound_is_flat)) |= 1;
+    w->target = to_ptr(target);
+    const int fired = w->call<int>(10, target);
+    if (fired) w->wait = w->fire_time, w->state = ProjectileWeapon::FiresOn;
+    return fired;
+}
 void animate_gun(ProjectileWeapon* w, uint32_t name, uint32_t blend, uint32_t flags, uint32_t, uint32_t) {
     if (w->figure) original::play_animation(w->figure, name, blend, flags, 0, 0);
 }

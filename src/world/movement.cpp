@@ -2,6 +2,7 @@
 #include "world/movement_tools.h"
 #include "world/aiming.h"
 #include "zge/entity.h"
+#include <bit>
 #include <cstring>
 
 namespace xmn::world {
@@ -274,6 +275,17 @@ int start_air(MovingHero* h) {
     m->faces_place = m->moves_to_place = 0;
     return 1;
 }
+// Turns the three axes about `axis`, which may be one of them. The turn is computed with the up axis the other way round.
+void turn_axes_about(Matrix* m, const Vec* axis, float degrees) {
+    constexpr float kStepsPerDegree = 182.044449f;         // of an angle; a full turn has 65536
+    const zge::Matrix flipped{{{m->right.x, m->right.y, m->right.z, 0}, {-m->up.x, -m->up.y, -m->up.z, 0},
+                               {m->forward.x, m->forward.y, m->forward.z, 0}, {0, 0, 0, 1}}};
+    const zge::Quaternion of_axes = zge::quaternion_of(flipped);
+    const auto angle = int16_t(zge::whole_towards_zero(degrees * x87(kStepsPerDegree)));
+    const zge::Quaternion turned = zge::multiply(zge::quaternion_around(std::bit_cast<zge::Vector>(*axis), angle), of_axes);
+    set_axes(m, std::bit_cast<Vec>(turned));
+    m->up.x = -m->up.x, m->up.y = -m->up.y, m->up.z = -m->up.z;
+}
 void turn_in_air(MovingHero* h, float dt) {
     Movement* const m = h->movement.get();
     m->air_time = dt + x87(m->air_time);
@@ -282,9 +294,9 @@ void turn_in_air(MovingHero* h, float dt) {
     if (m->turn_down != 0) {
         Local<Vec> axis;
         *axis = {-axes.up.x, -axes.up.y, -axes.up.z, 0};
-        original::turn_axes_about(&axes, &*axis, float(dt * x87(m->turn_down)));
+        turn_axes_about(&axes, &*axis, float(dt * x87(m->turn_down)));
     }
-    if (m->turn_sideways != 0) original::turn_axes_about(&axes, &axes.right, float(-(dt * x87(m->turn_sideways))));
+    if (m->turn_sideways != 0) turn_axes_about(&axes, &axes.right, float(-(dt * x87(m->turn_sideways))));
     if (axes.forward.x != 0 || axes.forward.y != 0 || axes.forward.z != 0) return;
     put(axes.up, kDownwards);
     axes.forward.x = 1, axes.forward.y = 0, axes.forward.z = 0;

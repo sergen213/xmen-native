@@ -35,6 +35,7 @@ struct BehaviorRecord {
 };
 static_assert(offsetof(BehaviorRecord, message_received) == 0x20);
 
+constexpr uint32_t kReactionMessage = 0x463b8bb;        // an attack or an animation has come to its moment
 void count_times(BehaviorRecord*, float dt);
 struct Behavior {
     addr table;

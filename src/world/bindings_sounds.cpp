@@ -430,6 +430,10 @@ constexpr port::Binding kTasks[] = {
 constexpr port::Binding kSets[] = {
     method<&FadingSoundSet::construct>(0x4fed90, "world::FadingSoundSet::construct"),
     method<&SoundSet::destruct>(0x4fee20, "world::SoundSet::destruct"),
+    method<&SoundSet::destroy>(0x4d2290, "world::SoundSet::destroy"),
+    method<&destroy_cries>(0x4fedf0, "world::destroy_cries"),
+    method<&CollisionSounds::destroy>(0x50e790, "world::CollisionSounds::destroy"),
+    method<&MobileSoundReader::destroy>(0x4ff340, "world::MobileSoundReader::destroy"),
     method<&MobileSoundSet::construct>(0x4fee60, "world::MobileSoundSet::construct"),
     method<&MobileSoundSet::destruct>(0x4fef40, "world::MobileSoundSet::destruct"),
     method<&read_sounds<MobileSoundSet>>(0x4ff000, "world::read_sounds<MobileSoundSet>"),

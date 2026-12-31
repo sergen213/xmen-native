@@ -337,6 +337,17 @@ uint8_t GameXmlLoader::load_as_loader(addr inner, const char* path, void* target
 }
 
 // ---- numbers of the tuning file
+int32_t NumberTable::index_of(NumberTable* t, uint32_t value) {
+    for (int32_t i = 0; i < int32_t(t->count); ++i)
+        if (port::virtual_call<uint32_t>(t, 2, i) == value) return i;
+    return -1;
+}
+void NumberTable::remove(NumberTable* t, uint32_t value) {
+    int32_t i = port::virtual_call<int32_t>(t, 6, value);
+    if (i == -1) return;
+    for (++i; i < int32_t(t->count); ++i) t->values[i - 1] = t->values[i];
+    --t->count;
+}
 NumberTable* NumberTable::construct(NumberTable* t) {
     t->table = old::kTuningTable;
     return t;

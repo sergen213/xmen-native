@@ -1,3 +1,5 @@
+#include "world/level_things.h"
+#include "world/subtitles.h"
 #include "world/game_state.h"
 #include "world/level.h"
 #include "world/program.h"
@@ -5,7 +7,6 @@
 #include "world/sound_files.h"
 #include "world/sound_program.h"
 #include "world/target.h"
-#include "world/level_things.h"
 #include "world/objectives.h"
 #include "world/aiming.h"
 #include "world/entity.h"
@@ -381,6 +382,45 @@ void ObjectiveManager::show_in_menu(ObjectiveManager* m, Objective* o) {
     *one = {guest::to_guest(&*item), 1, 0x80000001};
     old::insert_into_array(&list, at, &*one);
 }
+void ObjectiveManager::show_all(ObjectiveManager* m) {
+    for (uint32_t i = 0; i < uint32_t(m->all.count); ++i) {
+        Objective* const o = m->all[int32_t(i)].get();
+        o->status = Active;
+        o->has_changed = o->was_counted = 0;
+        show_in_menu(m, m->all[int32_t(i)].get());
+    }
+}
+void ObjectiveManager::restart(ObjectiveManager* m) {
+    constexpr uint32_t kHavokMemoryType = 0x8bbbc4, kFreeListMemoryType = 0x8bbbdc;
+    play_director(name_hash(0, "ObjectiveMissionReset"), 1);
+    play_director(name_hash(0, old::format_text_of_text(text::kMissionReset, LevelNames::short_name(names_of_levels(), old::level_kind()))), 1);
+    Clocks::clear(clocks());
+    old::end_all_projectiles();
+    old::respawn_for_restart(old::player_character(0));
+    old::clear_tracers();
+    old::restart_displays();
+    if (m->is_dark) {
+        old::cover_screen();
+        m->is_dark = m->wanted_dark = 1;
+    } else {
+        old::uncover_screen();
+        m->is_dark = m->wanted_dark = 0;
+    }
+    reset(m);
+    old::send_to_all(old::named_objects(), name_hash(0, "MissionReset"), nullptr);
+    stop_files(1, 1, 0);
+    forget_play_times_of_files();
+    fade_speech(1, 1, -1);
+    fade_effects(1, 1, -1);
+    fade_game_sounds(1, 1, -1);
+    end_subtitles();
+    old::let_go_of_all_effects();
+    if (void* const memory = zge::dynamic_cast_to(guest::ptr(guest::ref<addr>(zge::original::kHavokMemory)), kHavokMemoryType, kFreeListMemoryType)) old::collect_free_memory(memory);
+}
+void show_message(const char* text, uint32_t stops_game) {
+    constexpr uint32_t kMessageKind = 5;
+    ObjectiveManager::show_text(static_cast<ObjectiveManager*>(old::objective_manager()), text, stops_game, kMessageKind);
+}
 void ObjectiveManager::enter_numbered_state(ObjectiveManager* m, uint32_t number) {
     MissionState* best = nullptr;
     for (int32_t i = 0; i < m->states.count; ++i) {
@@ -644,7 +684,7 @@ void update_defeat(ObjectiveManager* m, float dt) {
             send_script_message(kMissionFailed, nullptr);
             tell_all(kMissionFailed);
             xmn::world::enter_state(1);
-            old::restart_objectives(m);
+            ObjectiveManager::restart(m);
             if (!m->fade_effect) ObjectiveManager::fade(m, ObjectiveManager::In, 0);
             break;
         case ToMenu:
@@ -700,7 +740,7 @@ void update_victory(ObjectiveManager* m, float dt) {
 }
 }
 void ObjectiveManager::update(ObjectiveManager* m, float dt) {
-    if (old::shows_all_objectives()) old::show_all_objectives(m), old::shows_all_objectives() = 0; // for developers
+    if (old::shows_all_objectives()) ObjectiveManager::show_all(m), old::shows_all_objectives() = 0; // for developers
     if (old::fails_mission()) fail(m), old::fails_mission() = 0;
     m->time = dt + x87(m->time);
     if (m->wanted_dark != m->is_dark && !--m->dark_delay) darken(m, m->wanted_dark);

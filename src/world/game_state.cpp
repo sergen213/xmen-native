@@ -18,6 +18,7 @@
 #include "world/objectives.h"
 #include "world/sights.h"
 #include "zge/text.h"
+#include "zge/text_table.h"
 
 namespace xmn::world {
 using zge::name_hash;
@@ -94,7 +95,7 @@ int step_pause(float dt) {
 }
 void look_for_menu(float) {
     if (old::controller_is_missing() && objectives()->fade_is_over) {
-        old::tell_controller_is_missing(1);
+        tell_controller_is_missing(1);
         open_menu(0);
     }
     if (was_pressed(kStart) && objectives()->fade_is_over) {
@@ -161,7 +162,7 @@ void end_halt() {
 }
 int step_halt(float dt) {
     if (old::controller_is_missing() && objectives()->fade_is_over) {
-        old::tell_controller_is_missing(1);
+        tell_controller_is_missing(1);
         open_menu(3);
     }
     if (was_pressed(kStart) && objectives()->fade_is_over) {
@@ -208,6 +209,24 @@ int step_time(float dt) {
 // ---- controllers
 void set_menu_pad(PadInput* p) { old::pad_of_menu() = to_ptr(p); }
 PadInput* menu_pad() { return old::pad_of_menu().get(); }
+void tell_controller_is_missing(uint32_t shows) {
+    constexpr uint32_t kWhich = 0xf3462e4, kSetNumber = 2, kSetText = 6;
+    const auto property = [](Gui* of, const char* name) { return static_cast<Gui*>(old::gui_property(of, name)); };
+    Gui* const warning = property(old::screen_gui(), text::kPauseWarning);
+    const char* format = zge::text(kWhich);
+    if (!format) format = text::kNoText;
+    const char* const said = old::format_text(format, old::number_of_pad(menu_pad()) + 1);
+    if (uint8_t(shows)) {
+        port::virtual_call<void>(property(warning, text::kWarningText), kSetText, said);
+        port::virtual_call<void>(property(warning, text::kWarningLabel), kSetText, static_cast<const char*>(text::kNoText));
+        port::virtual_call<void>(property(warning, text::kVisibleProperty), kSetNumber, 1);
+        port::virtual_call<void>(property(property(old::screen_gui(), text::kKeySniffer), text::kActiveProperty), kSetNumber, 0);
+        return;
+    }
+    port::virtual_call<void>(property(warning, text::kVisibleProperty), kSetNumber, 0);
+    old::warning_leaves_in() = 0.5f;
+    old::warning_leaves() = 1;
+}
 x87 button_strength(uint32_t button) {
     const uint32_t bit = 1u << (button & 31);
     const auto strength = [&](const PadInput* p) { return p->is_moved & bit ? p->buttons[button] : 0.0f; };

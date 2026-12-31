@@ -81,8 +81,17 @@ void create_enemy_areas() {
         if (!spawner) continue;
         auto* const area = guest::ptr<EnemyArea>(old::allocate(sizeof(EnemyArea)));
         EnemyArea::construct(area, properties, &guest::ref<Vec>(object));
-        old::add_area_to_spawner(spawner, area);
+        add_enemy_area(spawner, area);
     }
     zge::forget_objects(&*areas);
+}
+uint8_t add_enemy_area(void* spawner, EnemyArea* area) {
+    constexpr int kAreas = 8;
+    const auto at = [spawner](int i) -> addr& { return guest::ref<addr>(guest::to_guest(spawner) + 0x454 + i * 4); };
+    const addr it = guest::to_guest(area);
+    for (int i = 0; i < kAreas; ++i) if (at(i) == it) return 1;
+    for (int i = 0; i < kAreas; ++i)
+        if (!at(i)) { at(i) = it; return 1; }
+    return 0;
 }
 } // namespace xmn::world

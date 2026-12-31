@@ -357,6 +357,31 @@ void get_angle(const CameraBehavior* b, int16_t* to) {
     *to = zge::angle(guest::ptr<zge::Camera>(old::skeleton_of(figure)));
 }
 }
+StillCamera* StillCamera::construct(StillCamera* b, addr camera) {
+    b->camera = camera;
+    b->items = 0;
+    b->count = 0;
+    b->room = 0x80000000;
+    b->flag_14 = 0x80;
+    b->table = old::kStillCameraTable;
+    b->angle = 0;
+    if (const Vec* const at = port::virtual_call<const Vec*>(guest::ptr(b->camera), 13)) b->place.x = at->x, b->place.y = at->y, b->place.z = at->z;
+    port::virtual_call<void>(guest::ptr(b->camera), 14, &b->axes);
+    b->angle = int16_t(old::angle_of_camera(old::skeleton_of(port::virtual_call<addr>(guest::ptr(b->camera), 6))));
+    return b;
+}
+StillCamera* StillCamera::destroy(StillCamera* b, uint32_t with_memory) {
+    b->table = old::kStillCameraTable;
+    destruct_camera_behavior(b);
+    if (with_memory & 1) zge::operator_delete(b);
+    return b;
+}
+void StillCamera::step(StillCamera* b, float, Vec* place, Matrix* axes, int16_t* angle) {
+    place->x = b->place.x, place->y = b->place.y, place->z = b->place.z;
+    axes->position = b->axes.position;
+    axes->right = b->axes.right, axes->up = b->axes.up, axes->forward = b->axes.forward;
+    *angle = b->angle;
+}
 AnimatedCamera* AnimatedCamera::construct(AnimatedCamera* b, addr camera, uint8_t flag_14) {
     b->camera = camera;
     b->room = 0x80000000;

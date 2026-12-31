@@ -1,3 +1,4 @@
+#include "world/objectives.h"
 #include "world/level_things.h"
 #include "world/attack_group.h"
 #include "world/behavior_tree.h"
@@ -78,7 +79,7 @@ AttackGroup* destroy_group(AttackGroup* g, uint32_t free) {
 }
 AttackGroup* required_group(uint32_t name, uint32_t kind) {
     void* const object = find_object(name, uint32_t(kind));
-    if (!original::cast<AttackGroup>(object, original::kSpawnerType)) original::report_missing(original::format_text(text::kNoEntityWithHash, name), 0);
+    if (!original::cast<AttackGroup>(object, original::kSpawnerType)) show_message(original::format_text(text::kNoEntityWithHash, name), 0);
     return static_cast<AttackGroup*>(object);
 }
 uint32_t group_type(AttackGroup*) { return original::attack_group_type(); }
@@ -328,7 +329,7 @@ int group_message(AttackGroup* g, uint32_t name, void* data) {
     case 0xc201d45: g->runs = 0; break;
     case name_hash(0, "ReSpawn"): g->call<void>(36); break;
     case name_hash(0, "DESPAWN"): g->call<void>(35); break;
-    case 0x7a9162b: original::mask_members(g, *static_cast<uint32_t*>(data)); break;
+    case 0x7a9162b: mask_members(g, *static_cast<uint32_t*>(data)); break;
     case name_hash(0, "DEACTIVATE"):
         g->call<void>(30, 0);
         stop_spawners(g);
@@ -343,5 +344,15 @@ int group_message(AttackGroup* g, uint32_t name, void* data) {
     default: return 0;
     }
     return 1;
+}
+void melee_group_reset(AttackGroup* g, uint32_t, uint32_t) {
+    if (!g->active || !g->changed) return;
+    port::virtual_call<void>(g, 18);
+    g->changed = 0;
+}
+void mask_members(AttackGroup* g, uint32_t key) {
+    const uint32_t mask = mask_of_key(key);
+    for (const auto& member : g->members)
+        if (AIEntity* const e = member.get()) e->behaviors->mask |= mask;
 }
 } // namespace xmn::world

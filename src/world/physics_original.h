@@ -4,6 +4,7 @@
 
 namespace xmn::world {
 struct Ray;
+struct RayHit;
 struct RayHits;
 struct TouchedPlaces;
 namespace original {
@@ -11,6 +12,7 @@ using port::Convention;
 template <class S> constexpr port::Original<S> plain(addr at) { return {"xmen", at, Convention::Cdecl}; }
 template <class S> constexpr port::Original<S> method(addr at) { return {"xmen", at, Convention::Thiscall}; }
 inline constexpr auto cast_ray = method<void(void* world, const Ray*, RayHits*)>(0x6f5f20);
+inline constexpr auto cast_ray_nearest = method<void(void* world, const Ray*, RayHit*)>(0x6f65e0); // only if nearer than the hit given
 inline constexpr auto grow_array = plain<void(void* array, uint32_t bytes)>(0x6d2430);
 inline addr allocate_physics(uint32_t bytes) { return port::virtual_call<addr>(guest::ptr(guest::ref<addr>(0x9b1660)), 4, bytes, 0x14); }
 inline void release_physics(addr memory, uint32_t bytes) {

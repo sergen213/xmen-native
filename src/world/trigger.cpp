@@ -1,5 +1,7 @@
 #include "bodies/counts.h"
 #include "sounds/stream_voices.h"
+#include "world/objectives.h"
+#include "zge/properties.h"
 #include "world/sound_slot.h"
 #include "world/spline_camera.h"
 #include "zge/physics_world.h"
@@ -52,7 +54,6 @@ void show_if_enabled(Trigger* t, uint32_t at, void* who) { if (!t->is_ending && 
 bool is_seen(Trigger* t, void* who) {
     return (t->sees_heroes && as_hero(who)) || (t->sees_enemies && as_enemy(who)) || Trigger::is_seen_mobile(t, who);
 }
-bool is_seen_hero(Trigger* t, void* who) { return t->sees_heroes && as_hero(who); }
 template <class T> T* finish(T* t, uint32_t with_memory) {
     Trigger::destruct(t);
     if (with_memory & 1) zge::operator_delete(t);
@@ -429,7 +430,7 @@ bool door_minds(DoorTrigger* t, void* who, bool leaves) {
     case DoorTrigger::Anything: return has_name(who);
     case DoorTrigger::Heroes: {
         void* const hero = as_hero(who);
-        return hero && (!item || old::carries(guest::to_guest(hero) + 0xac, item)) && has_name(hero);
+        return hero && (!item || DoorTrigger::carried(guest::ptr<const Trigger::Array<uint32_t>>(guest::to_guest(hero) + 0xac), item)) && has_name(hero);
     }
     case DoorTrigger::Enemies: {
         AIEntity* const enemy = as_enemy(who);
@@ -466,6 +467,11 @@ void DoorTrigger::enable(DoorTrigger* t, uint32_t on) {
     if (on == uint32_t(t->is_enabled())) return;
     if (on) t->visitors = t->is_open = 0;
     Trigger::enable(t, on);
+}
+const uint32_t* DoorTrigger::carried(const Array<uint32_t>* things, uint32_t name) {
+    for (int32_t i = things->count - 1; i >= 0; --i)
+        if (things->items.get()[i] == name) return &things->items.get()[i];
+    return nullptr;
 }
 void DoorTrigger::enters(DoorTrigger* t, void* who) { if (door_minds(t, who, false)) ++t->visitors; }
 void DoorTrigger::leaves(DoorTrigger* t, void* who) { if (door_minds(t, who, true)) --t->visitors; }
@@ -576,6 +582,25 @@ Impact* construct_impact(Impact* i) {
 }
 
 // ---- teleporting
+int Trigger::is_seen_hero(Trigger* t, void* who) { return t->sees_heroes && as_hero(who); }
+void Trigger::reset(Trigger* t) {
+    constexpr uint32_t kEnabled = 0x60;                    // property
+    t->call<void>(Enable, 0u);
+    switch_to(t, 0);
+    t->was_switched = 1;
+    t->inside.count = 0;
+    t->entering.count = 0;
+    t->leaving.count = 0;
+    t->call<void>(Enable, uint32_t(uint8_t(zge::has_property(properties(t), Bytes, kEnabled))));
+}
+void HurtTrigger::reset(HurtTrigger* t) {
+    Trigger::reset(t);
+    t->victims.list.count = 0;
+}
+void TeleportTrigger::reset(TeleportTrigger* t) {
+    Trigger::reset(t);
+    t->victims.list.count = 0;
+}
 TeleportTrigger* TeleportTrigger::construct(TeleportTrigger* t, const char* name, const void* source) {
     constexpr uint32_t kPlaceType = 0x1ca9ce4;
     Trigger::construct(t, name, source);
@@ -663,7 +688,7 @@ void LevelTrigger::step(LevelTrigger* t, float dt) {
 }
 NotifyTrigger* NotifyTrigger::create(const char* name, const void* source) {
     NotifyTrigger* const t = make<NotifyTrigger>(name, source, old::kNotifyTriggerTable, old::kNotifyTriggerListenerTable);
-    t->unknown_120[0] = 0;
+    t->receiver = 0;
     return t;
 }
 NotifyTrigger* NotifyTrigger::destroy(NotifyTrigger* t, uint32_t with_memory) {
@@ -687,5 +712,70 @@ void EdgeTrigger::enters(EdgeTrigger* t, void* who) {
     Local<Matrix> axes;
     t->call<int>(Axes, &*axes);
     port::virtual_call<void>(iceman, 97, &*axes);
+}
+
+// ---- what happens when somebody comes
+void LevelTrigger::enters(LevelTrigger* t, void*) {
+    constexpr uint32_t kSpawnPoint = 0x5846be, kEnd = 0x4ace4; // type and name of the place
+    if (const zge::ScenePoint* const at = zge::find_place(kSpawnPoint, kEnd, 0)) {
+        old::put_hero(old::player_character(0), &at->place);
+        old::turn_hero_to(old::player_character(0), &at->turn);
+    }
+    const addr definition = old::find_effect(own_number(t, 0x24));
+    if (!definition) {
+        t->is_reached = 1;
+        t->call<void>(Enable, 0u);
+        return;
+    }
+    const addr memory = old::effect_memory(0xb0);
+    t->last_effect = memory ? old::construct_effect(memory, definition, 1) : 0;
+    guest::ref<uint32_t>(t->last_effect + 0x3c) = 1;
+    port::virtual_call<void>(guest::ptr(t->last_effect), 3, 0);
+    t->call<void>(Enable, 0u);
+}
+void* NotifyTrigger::receiver_of(NotifyTrigger* t) {
+    if (!t->receiver) {
+        constexpr uint32_t kTheHero = 0x665cf62;
+        const addr objects = old::named_objects();
+        const uint32_t name = own_number(t, 0x20);
+        t->receiver = name == kTheHero ? guest::to_guest(old::player_character(0)) : old::find_named(objects, name);
+    }
+    return guest::ptr(t->receiver);
+}
+namespace {
+// The properties say what to send when somebody comes or goes, and with what: a number, or the one who does.
+void notify(NotifyTrigger* t, void* who, uint32_t message_at, uint32_t data_at) {
+    constexpr uint32_t kTheOneWho = 0x4a38e99;
+    const uint32_t message = own_number(t, message_at);
+    if (message == zge::name_hash(0, "None")) return;
+    uint32_t data = own_number(t, data_at);
+    if (data == kTheOneWho) data = guest::to_guest(who);
+    port::virtual_call<void>(NotifyTrigger::receiver_of(t), Trigger::Message, message, data);
+}
+}
+void NotifyTrigger::enters(NotifyTrigger* t, void* who) { notify(t, who, 0x24, 0x28); }
+void NotifyTrigger::leaves(NotifyTrigger* t, void* who) { notify(t, who, 0x2c, 0x30); }
+void DeathTrigger::enters(DeathTrigger* t, void* who) {
+    enum : uint32_t { Falls = 0x66, KillsEnemies };        // properties
+    enum : uint8_t { Lost = 1, Dies, ComesBack };          // byte 0x20
+    const addr from = properties(t);
+    if (is_seen_enemy(t, who)) {
+        if (zge::has_property(from, Bytes, KillsEnemies)) port::virtual_call<void>(cast<AIEntity>(who, old::kAIEntityType), 34, 0);
+        return;
+    }
+    if (!is_seen_hero(t, who)) return;
+    const uint8_t mode = zge::flag_property(from, Bytes, 0x20);
+    const uint32_t kind = number(t, 0x24);
+    const bool falls = zge::has_property(from, Bytes, Falls);
+    void* const hero = as_hero(who);
+    if (falls) port::virtual_call<void>(hero, 52, 0);
+    switch (mode) {
+    case Lost: ObjectiveManager::fail(static_cast<ObjectiveManager*>(old::objective_manager())); break;
+    case Dies:
+        old::send_to_all(old::named_objects(), zge::name_hash(0, "MissionReset"), nullptr);
+        [[fallthrough]];
+    case ComesBack: old::respawn_hero_at(hero, kind, 0); break;
+    default: break;
+    }
 }
 } // namespace xmn::world

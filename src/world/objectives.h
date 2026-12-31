@@ -99,6 +99,8 @@ struct ObjectiveManager {
     static void reset(ObjectiveManager*);
     static Objective* find(ObjectiveManager*, uint32_t name);
     static void show_in_menu(ObjectiveManager*, Objective*);
+    static void show_all(ObjectiveManager*);               // for developers
+    static void restart(ObjectiveManager*);                // the mission, after the hero has died
     static void enter_state(ObjectiveManager*, MissionState*);
     static void enter_numbered_state(ObjectiveManager*, uint32_t number); // the last one that is not above it
     static void update(ObjectiveManager*, float dt);
@@ -115,6 +117,7 @@ struct ObjectiveManager {
 };
 static_assert(offsetof(ObjectiveManager, time) == 0x58 && offsetof(ObjectiveManager, won) == 0x78 && offsetof(ObjectiveManager, fade_is_over) == 0x8c);
 uint32_t count_words(const char*);
+void show_message(const char* text, uint32_t stops_game); // on the screen, as the objectives' texts
 const char* name_of_control(const char* action);           // what the player set for it
 const char* with_controls(const char* text);               // "#BTN{Jump}" becomes the name of the key; in static memory
 void next_end_step();

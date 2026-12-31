@@ -35,6 +35,27 @@ MoveTask* new_move_task(const Vec& to, bool to_is_local, const Vec& from, uint32
     t->follow_distance = follow_distance;
     return t;
 }
+MoveTask* construct_move_task(MoveTask* t, const Vec* to, const Vec* from, uint32_t animation, uint32_t follows_target, float follow_distance, uint32_t turn, uint32_t idle_animation) {
+    static_cast<TaskData&>(*t) = {0, 1, Status::New, 0};
+    t->to = *to;
+    t->from = *from;
+    t->animation = animation;
+    t->idle_animation = idle_animation;
+    t->turn = uint16_t(turn);
+    t->follows_target = follows_target;
+    t->follow_distance = follow_distance;
+    return t;
+}
+ThrownTask* construct_thrown_task(ThrownTask* t, const ThrowOrder* order, uint32_t touches) {
+    static_cast<TaskData&>(*t) = {0, 1, Status::New, 0};
+    t->velocity = order->velocity;
+    t->from = order->from;
+    t->unknown_14 = order->unknown_38;
+    t->touches = touches;
+    t->behaviour = order->behaviour;
+    t->unknown_40 = order->unknown_34;
+    return t;
+}
 TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time) {
     TeleportTask* const t = new_task<TeleportTask>();
     t->animation = animation;

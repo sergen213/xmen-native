@@ -34,6 +34,8 @@ void* entity_of_place(addr shape_place);
 using Accepts = addr;                                      // uint8_t(void* entity, void* context). 0: this one ends the search
 struct Choice { enum By : uint32_t { Nearest, Straightest }; enum What : uint32_t { Enemies = 1, Destructibles = 2, Buttons = 4, Seen = 0x200 }; };
 void* choose_victim(const Vec* eye, const Vec* direction, float range, float degrees, uint32_t by, uint32_t what, float* distance, void* without, Accepts, void* context);
+// Is there something within `length` of `from` that way? `to` gets the place. `entity` does not stand in the way of its own ray.
+uint8_t is_blocked(const Vec* from, const Vec* direction, float length, uint32_t phantoms_too, Vec* to, const void* entity);
 void* find_victim(const Vec* eye, const Vec* direction, float range, float degrees, uint32_t by, uint32_t what, float* distance, void* without);
 void* find_accepted(const Vec* eye, const Vec* direction, float range, float degrees, void* without, Accepts, void* context);
 void* nearest_enemy_in_view(void* viewer, const Vec* place, float radius, float height, float degrees, Accepts, void* context);

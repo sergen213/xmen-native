@@ -163,6 +163,27 @@ BehaviorNode* read_node(RunningBehaviors* all, void* xml, BehaviorNode* parent, 
     read(xml, "StopDirectorSet", s.stop_director_set, 0);
     return n;
 }
+// The "Blackboard" element: a delay for each kind of action. No file of the game has one. The walk stays inside the element.
+ActionTimes* read_times(void* xml, const char*) {
+    if (!original::enter_element(xml)) return nullptr;
+    ActionTimes* const times = guest::ptr<ActionTimes>(original::allocate(sizeof(ActionTimes)));
+    if (times) construct_times(times);
+    do {
+        uint32_t kind = 5;                                 // any other element; the original writes its delay behind the object
+        switch (original::element_name(xml)) {
+        case name_hash(0, "BlockTag"): kind = 0; break;
+        case name_hash(0, "EvadeTag"): kind = 1; break;
+        case name_hash(0, "RangedAttackTag"): kind = 2; break;
+        case name_hash(0, "MeleeAttackTag"): kind = 3; break;
+        default: break;
+        }
+        const Attribute delay(xml, "DelayTime");
+        if (kind == 5) continue;
+        if (!delay) times->kinds[kind].left = 0;
+        else delay.read(times->kinds[kind].left);
+    } while (original::next_element(xml, nullptr));
+    return times;
+}
 void read_nodes(RunningBehaviors* all, const char* name) {
     struct Document { uint32_t words[0xd0 / 4]; };
     Local<Document> xml;
@@ -173,7 +194,7 @@ void read_nodes(RunningBehaviors* all, const char* name) {
         BehaviorNode* const root = add_node(all, "Root");
         all->root = to_ptr(root);
         do {
-            if (is_element(&*xml, "Blackboard")) all->times = to_ptr(original::read_times(&*xml, name));
+            if (is_element(&*xml, "Blackboard")) all->times = to_ptr(read_times(&*xml, name));
             else root->children->append(read_node(all, &*xml, root, name));
         } while (original::next_element(&*xml, nullptr));
     }

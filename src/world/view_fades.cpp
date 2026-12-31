@@ -30,6 +30,18 @@ void set_view_angle(void* camera, float degrees) {
     const auto steps = int32_t(float(degrees * x87(kStepsPerDegree)));
     old::set_camera_angle(port::virtual_call<addr>(camera, 6), steps);
 }
+void ViewAngle::zoom(float goal, float seconds) {
+    ViewAngle& v = old::view_angle();
+    if (goal == 0) v.ends = 1, v.goal = v.usual;
+    else v.goal = goal, v.ends = 0;
+    const auto steps = int16_t(old::angle_of_camera(target_of(guest::ptr(old::camera()))));
+    v.runs = 1;
+    v.now = steps * x87(kDegreesPerStep);
+    x87 speed = x87(v.goal) - v.now;
+    if (seconds != 0) speed = speed / seconds;
+    v.speed = speed;
+}
+void zoom_camera(ZoomCameraEvent* e, uint32_t) { ViewAngle::zoom(e->goal, e->seconds); }
 void ViewAngle::update(float dt) {
     ViewAngle& v = old::view_angle();
     void* const camera = guest::ptr(old::camera());

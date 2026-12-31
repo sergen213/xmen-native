@@ -223,4 +223,5 @@ static_assert(offsetof(Nightcrawler, tail_state) == 0xf5c && offsetof(Nightcrawl
 static_assert(offsetof(Nightcrawler, tail) == 0xf94 && offsetof(Nightcrawler, tail_freedom) == 0xfac && offsetof(Nightcrawler, shadow_flags) == 0xfc0 && offsetof(Nightcrawler, mood) == 0xfcc);
 static_assert(offsetof(Nightcrawler::Target, place) == 0xc0);
 void take_blow_direction(const Vector* place);      // that the original attack_step() has left on its stack
+void turn_back_to_front(Hero*);                    // by half a turn about its up axis
 } // namespace xmn::heroes

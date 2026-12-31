@@ -1,5 +1,6 @@
 // Nightcrawler on walls, edges and poles: running along a wall, hanging, sitting in corners, swinging and climbing.
 #include "heroes/hero_parts.h"
+#include "world/movement.h"
 #include "heroes/original.h"
 #include "heroes/targets.h"
 
@@ -69,6 +70,15 @@ uint32_t NightcrawlerCommands::ends_hanging() {
 }
 
 // ---- all of it -----------------------------------------------------------------------------------------------------------------------------
+void turn_back_to_front(Hero* hero) {
+    world::Movement* const movement = guest::ref<port::Ptr<world::Movement>>(guest::to_guest(hero) + 0xd0).get();
+    port::Temporary<world::Matrix> axes;
+    *axes = movement->axes;
+    axes->right.x = -axes->right.x, axes->right.y = -axes->right.y, axes->right.z = -axes->right.z;
+    axes->forward.x = -axes->forward.x, axes->forward.y = -axes->forward.y, axes->forward.z = -axes->forward.z;
+    world::Movement::set_axes(movement, &*axes);
+    port::virtual_call<void>(hero, 3, &*axes);
+}
 uint32_t NightcrawlerCommands::climb_step(float seconds) {
     call_scream(std::bit_cast<uint32_t>(seconds));
     if (!reacts_to_hit()) return 0;

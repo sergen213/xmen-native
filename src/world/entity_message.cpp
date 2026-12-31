@@ -17,13 +17,11 @@ constexpr uint32_t kGiveWantedTarget = 1, kStopSpawner = 2, kAskPosition = 0x17b
     kUnknownMark1 = 0x3e68b24, kTeleportMark = 0x44f6dc4, kWeaponMark = 0x55e4cfb, kGunMark = 0x6041e54, kEndTracer = 0x7a3b074, kStepMark = 0x8eb2e90,
     kWeaponMarkOfType = 0x8fc405a, kVulnerableMark = 0x994246b, kLightMark = 0xbd25294, kIgnored1 = 0xdc2d6b7, kIgnored2 = 0xe0dacb4, kUnknownMark2 = 0xe3d6404,
     kContinueCombo = 0xf10e67f, kVoiceMark = 0xf431a44;
-constexpr uint32_t kReactionMessage = 0x463b8bb;
 constexpr uint32_t kDefenceBehaviors = 0xe040;
 
 struct Mark { union { float time; addr first; }; addr fields; }; // of an animation
-struct ThrowOrder { Vec velocity, unknown_10; uint32_t unknown_20; Ptr<const char> animations[3]; uint32_t kept_by_thrown; };
 struct VelocityOrder { Vec velocity; float time; uint32_t sets_extra_flag; };
-static_assert(offsetof(ThrowOrder, animations) == 0x24 && offsetof(VelocityOrder, time) == 0x10);
+static_assert(offsetof(VelocityOrder, time) == 0x10);
 
 bool dead(AIEntity* e) { return port::virtual_call<int>(&e->damage_interface, 5) != 0; }
 const Vec* voice_place(AIEntity* e) { return world::voice_place(e, e->voice_bone); }
@@ -53,10 +51,10 @@ uint32_t thrown(AIEntity* e, const ThrowOrder* order) {
     const AIDefinition* const d = e->definition.get();
     for (uint32_t i = 0; i < 3; ++i) e->thrown_animations[i] = order->animations[i] ? name_hash(d->animation_set, order->animations[i].get()) : 0;
     e->from_throw_order = order->kept_by_thrown;
-    e->set_nearby_position(&order->velocity);
+    e->set_nearby_position(&order->from);
     e->flags_50c |= AIEntity::Thrown;
     e->landing_time = 0.100000001f;
-    Ptr<TaskData> task = {original::construct_thrown_task(take(original::task_pool()), order, d->ragdoll_touches)};
+    Ptr<TaskData> task = to_ptr<TaskData>(construct_thrown_task(static_cast<ThrownTask*>(take(original::task_pool())), order, d->ragdoll_touches));
     add_task(e->tasks.get(), Task::Unknown1b, task.get());
     release(task);
     return 1;

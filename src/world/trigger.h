@@ -60,6 +60,8 @@ struct Trigger {
     static void show_start(Trigger*);
     static void show_end(Trigger*);
     static void switch_to(Trigger*, uint32_t on);
+    static int is_seen_hero(Trigger*, void* who);
+    static void reset(Trigger*);                           // as new, when the hero dies
     static void play_sound(Trigger*, const void* sound);
     static void switch_sound(Trigger*, uint8_t on);
     // virtual
@@ -92,6 +94,7 @@ struct DoorTrigger : Trigger {
     static DoorTrigger* destroy(DoorTrigger*, uint32_t with_memory);
     static void enable(DoorTrigger*, uint32_t on);
     static void enters(DoorTrigger*, void* who);
+    static const uint32_t* carried(const Array<uint32_t>* things, uint32_t name); // the last one of that name, or 0
     static void leaves(DoorTrigger*, void* who);
     static void step(DoorTrigger*, float dt);
 };
@@ -107,6 +110,7 @@ struct HurtTrigger : Trigger {
     static void leaves(HurtTrigger*, void* who);
     static void step(HurtTrigger*, float dt);
     static void hurt(HurtTrigger*, void* who);
+    static void reset(HurtTrigger*);
 };
 static_assert(sizeof(HurtTrigger) == 0x140);
 struct TeleportTrigger : Trigger {
@@ -122,6 +126,7 @@ struct TeleportTrigger : Trigger {
     static void show(TeleportTrigger*, void* who);
     static Vec* free_place(TeleportTrigger*, uint32_t for_enemy);
     static void teleport(TeleportTrigger*, void* who);
+    static void reset(TeleportTrigger*);
 };
 static_assert(sizeof(TeleportTrigger) == 0x160 && offsetof(TeleportTrigger, victims) == 0x138);
 struct LevelTrigger : Trigger {
@@ -131,15 +136,21 @@ struct LevelTrigger : Trigger {
     static LevelTrigger* create(const char* name, const void* source);
     static LevelTrigger* destroy(LevelTrigger*, uint32_t with_memory);
     static void step(LevelTrigger*, float dt);
+    static void enters(LevelTrigger*, void* who);
 };
 struct NotifyTrigger : Trigger {
-    uint32_t unknown_120[8];
+    addr receiver;                                         // found when it is asked for the first time
+    uint32_t unknown_124[7];
     static NotifyTrigger* create(const char* name, const void* source);
     static NotifyTrigger* destroy(NotifyTrigger*, uint32_t with_memory);
+    static void* receiver_of(NotifyTrigger*);
+    static void enters(NotifyTrigger*, void* who);
+    static void leaves(NotifyTrigger*, void* who);
 };
 struct DeathTrigger : Trigger {
     static DeathTrigger* create(const char* name, const void* source);
     static DeathTrigger* destroy(DeathTrigger*, uint32_t with_memory);
+    static void enters(DeathTrigger*, void* who);
 };
 struct EdgeTrigger : Trigger {                             // xmenOob180Trigger: turns Iceman round at the edge of the world
     static EdgeTrigger* create(const char* name, const void* source);

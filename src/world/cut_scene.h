@@ -73,6 +73,23 @@ struct AnimatedCamera : CameraBehavior {                   // xmenAnimCamBehavio
     static void set_axes(AnimatedCamera*, const Matrix*);
 };
 static_assert(sizeof(AnimatedCamera) == 0x80 && offsetof(AnimatedCamera, axes) == 0x40);
+struct StillCamera : CameraBehavior {                      // xmenSpecifiedLocationCamBehavior: where the view's camera was when it was made
+    addr items;
+    int32_t count;
+    uint32_t room;
+    uint8_t flag_14, unknown_15[3];
+    uint32_t unknown_18[2];
+    Vec place;                                             // 20
+    uint32_t unknown_30[4];
+    Matrix axes;                                           // 40
+    int16_t angle;                                         // 80
+    uint8_t unknown_82[0x1e];
+
+    static StillCamera* construct(StillCamera*, addr camera);
+    static StillCamera* destroy(StillCamera*, uint32_t with_memory);
+    static void step(StillCamera*, float dt, Vec* place, Matrix* axes, int16_t* angle);
+};
+static_assert(sizeof(StillCamera) == 0xa0 && offsetof(StillCamera, axes) == 0x40 && offsetof(StillCamera, angle) == 0x80);
 void stay_as_it_is(CameraBehavior*, float dt, Vec* place, Matrix* axes, int16_t* angle); // xmenNullCamBehavior
 CameraBehavior* destroy_null_camera(CameraBehavior*, uint32_t with_memory);
 } // namespace xmn::world

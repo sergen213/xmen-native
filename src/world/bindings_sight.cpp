@@ -66,6 +66,8 @@ constexpr port::Binding kSights[] = {
     function<&line_is_free>(0x52c230, "world::line_is_free"),
     function<&place_on_floor>(0x52c360, "world::place_on_floor"),
     function<&team_manager>(0x52a330, "world::team_manager"),
+    method<&squared_distance_to_team>(0x52a830, "world::squared_distance_to_team"),
+    method<&nearest_team>(0x52a9e0, "world::nearest_team"),
     method<&team_with_key>(0x52a360, "world::team_with_key"),
     method<&team_of>(0x52a390, "world::team_of"),
     method<&index_of_team>(0x52a3f0, "world::index_of_team"),

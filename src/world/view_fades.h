@@ -12,6 +12,7 @@ struct ViewAngle {                                         // degrees
     static void stop();
     static uint32_t is_running();
     static void update(float dt);
+    static void zoom(float goal, float seconds);           // goal 0: back to the usual angle
 };
 struct HeroFade {                                          // 0 to 255
     uint32_t saved_ends;
@@ -46,6 +47,15 @@ struct FadeHeroEvent : SceneEvent {                        // DirectObjAlphaEven
     static FadeHeroEvent* read(addr track, zge::XmlDocument*);
 };
 static_assert(sizeof(FadeHeroEvent) == 0x2c && offsetof(SceneEvent, frame) == 0x18);
+struct ZoomCameraEvent : SceneEvent {                      // CameraInterpolateFOVEvent
+    static constexpr addr kPool = 0x8bd800, kTable = 0x7ab2d8;
+    float seconds, goal;
+
+    static ZoomCameraEvent* construct(ZoomCameraEvent*, addr track, float frame, uint32_t name, float goal, float seconds);
+    static ZoomCameraEvent* read(addr track, zge::XmlDocument*);
+};
+static_assert(sizeof(ZoomCameraEvent) == 0x2c);
+void zoom_camera(ZoomCameraEvent*, uint32_t);              // CameraInterpolateFOVEvent
 void fade_hero(FadeHeroEvent*, uint32_t);                  // DirectObjAlphaEvent
 void pass_reset_to_camera(void* behavior);
 void destruct_camera_behavior(void* behavior);             // and those that work for it

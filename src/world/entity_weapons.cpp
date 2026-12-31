@@ -55,7 +55,7 @@ void show_weapons(AIEntity* entity, uint8_t on, uint32_t place) {
     Slots{entity}.each([&](const WeaponSlot* w) {
         if (!w->is(place)) return;
         if (w->kind == kMelee) xmn::world::show_melee_figure(guest::ptr<world::MeleeWeapon>(w->component), on);
-        else if (w->kind == kRanged) original::show_gun(w->component, on);
+        else if (w->kind == kRanged) set_gun_hidden(guest::ptr<ProjectileWeapon>(w->component), on);
     });
 }
 void light_guns(AIEntity* entity, uint8_t on, uint32_t place) {

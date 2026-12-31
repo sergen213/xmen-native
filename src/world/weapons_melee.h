@@ -62,6 +62,9 @@ void leave_world(PhantomMeleeWeapon*);
 void set_touches_all(MeleeWeapon*, uint32_t);              // of all components
 void animate_melee(MeleeWeapon*, uint32_t name, uint32_t, uint32_t, uint32_t, uint32_t);
 void show_melee_figure(MeleeWeapon*, uint32_t on);
+void enter_world(MeleeWeapon*);                            // its capsule, once
+void enter_world(PhantomMeleeWeapon*);                     // also begins its sound again
+void set_shown(MeleeWeapon*, uint32_t on);
 void strike(MeleeWeapon*, uint32_t on, float time);
 void strike(PhantomMeleeWeapon*, uint32_t on, float time);
 void update_melee(MeleeWeapon*, float dt);

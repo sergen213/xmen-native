@@ -205,7 +205,7 @@ struct AIEntity {
     Ptr<Ptr<WeaponSlot>> weapons;                          // hkArray
     int32_t weapon_count;
     uint32_t weapon_room;
-    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Unknown80 = 0x80, AttackAnswered = 0x100, HasSplit = 0x200, ReactsNoMore = 0x400, IgnoresAttacks = 0x1000, Counters = 0x2000, Untouchable = 0x4000, AlwaysReacts = 0x8000 };
+    enum : uint32_t { VortexRequested = 4, Unknown10 = 0x10, MayMove20 = 0x20, Stunned = 0x40, Unknown80 = 0x80, AttackAnswered = 0x100, HasSplit = 0x200, ReactsNoMore = 0x400, IgnoresAttacks = 0x1000, Counters = 0x2000, Untouchable = 0x4000, AlwaysReacts = 0x8000 };
     uint32_t flags_504;
     enum : uint32_t { Unknown508_4 = 4, UpdatesNow = 8, GoesAtOnce = 0x10 }; // places the entity uses are not given back
     uint32_t flags_508;
@@ -279,7 +279,7 @@ struct AIEntity {
     addr freeze_effect, thruster_effect;
     static constexpr uint32_t kEffects = 8;
     addr effect_definitions[kEffects], effects[kEffects];
-    uint32_t effect_flags[kEffects], effect_count, cleared_854;
+    uint32_t effect_flags[kEffects], effect_count, effects_on;              // effects_on: bits of the groups
     Ptr<List<Component>> components;                            // hear of all changes
     uint32_t unknown_85c;
 

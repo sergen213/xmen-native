@@ -65,6 +65,8 @@ struct NumberTable {                                       // xmenTuningTable
     static uint32_t size(NumberTable*);
     static uint32_t get(NumberTable*, uint32_t);
     static void set(NumberTable*, uint32_t, uint32_t value);
+    static int32_t index_of(NumberTable*, uint32_t value); // -1: not in it
+    static void remove(NumberTable*, uint32_t value);      // the first one
     static void add(NumberTable*, uint32_t value);
 };
 static_assert(offsetof(NumberTable, count) == 0x2804);

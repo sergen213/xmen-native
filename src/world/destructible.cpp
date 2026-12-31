@@ -288,6 +288,34 @@ uint32_t Destructible::stays(Destructible* d) {
     const addr from = d->call<addr>(12);
     return from ? zge::has_property(from, 1, 0x120) : 0;
 }
+uint32_t Destructible::take_damage(Destructible* d, const Damage* damage) {
+    port::virtual_call<void>(&d->damage_interface, 0, damage, 0);
+    return d->pools.pools[0].flags >> 31;
+}
+uint32_t Destructible::take_strike(Destructible* d, Strike* strike) {
+    constexpr uint32_t kByStrike = 4;                      // type of the damage
+    const Vec& f = strike->force;
+    if (strike->amount > 0 && !strike->was_pushed && !(near_zero(f.x) && near_zero(f.y) && near_zero(f.z))) {
+        Local<Vec> force, place;
+        *force = {f.x, f.y, f.z, 0};
+        *place = {strike->place.x, strike->place.y, strike->place.z, 0};
+        push_body(body_of(d), &*force, &*place, float(d->call<x87>(MostPush)));
+        strike->was_pushed = 1;
+    }
+    if (d->sounds_of_damage) {
+        float part = 1;
+        if (port::virtual_call<x87>(&d->damage_interface, 2, 0) != 0) part = strike->amount / port::virtual_call<x87>(&d->damage_interface, 2, 0);
+        old::play_death_sound(d->sounds_of_damage, part, voice_place(d, d->voice_bone), 0);
+    }
+    Local<Damage> damage;
+    make_damage(&*damage, strike->amount, kByStrike, strike->from);
+    return d->call<int>(TakeDamage, &*damage) != 0;
+}
+uint32_t TargetableDestructible::take_strike(TargetableDestructible* d, Strike* strike) {
+    const uint32_t done = Destructible::take_strike(d, strike);
+    if (d->pools.pools[0].flags >> 31) d->can_be_targeted = 0;
+    return done;
+}
 int Destructible::hurt(addr inner, const Damage* damage, HealthPools::Result* to) {
     Destructible* const d = guest::ptr<Destructible>(inner - offsetof(Destructible, damage_interface));
     if (!port::virtual_call<int>(&d->pools, 12, damage, to)) return 0;

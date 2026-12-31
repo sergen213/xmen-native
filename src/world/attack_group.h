@@ -43,6 +43,8 @@ void destruct_group(AttackGroup*);
 AttackGroup* destroy_group(AttackGroup*, uint32_t free);
 AttackGroup* required_group(uint32_t name, uint32_t kind);
 uint32_t group_type(AttackGroup*);
+void melee_group_reset(AttackGroup*, uint32_t, uint32_t); // of a change in its members
+void mask_members(AttackGroup*, uint32_t key);
 int add_spawner(AttackGroup*, GroupSpawner*);              // 0: no room
 void start_spawner(AttackGroup*, GroupSpawner*);
 void stop_spawner(AttackGroup*, GroupSpawner*);
