@@ -1,5 +1,5 @@
 // How emitters come onto the screen: as meshes, as short lines, or as flat pictures that the vertex shader turns to the camera. The fourth
-// way, pictures one after the other from behind (0x46f1d0), is only used by kinds that no mission shows.
+// way, one by one (draw_one_by_one()), is for the other types, which no mission shows.
 #include "zge/camera.h"
 #include "zge/device.h"
 #include "zge/drawable.h"
@@ -12,6 +12,7 @@
 #include "zge/shader_state.h"
 #include "zge/xbox_material.h"
 #include "zge/memory.h"
+#include "zge/shapes.h"
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -20,7 +21,7 @@ namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
 namespace {
-constexpr addr kCamera = 0x4bdf408, kSeconds = 0x4aaf4b0;
+constexpr addr kCamera = 0x4bdf408, kSeconds = 0x4aaf4b0; // kSeconds: of this step
 constexpr uint32_t kUnlitMesh = 0x1000000, kNotSkinned = 0x40;
 constexpr uint32_t kInWorld = 0x400, kTurnsWithCamera = 0x10, kIsLit = 0x40; // EmitterKind::flags; the others: Emitter::flags
 Camera* drawing_camera() { return ptr<Camera>(ref<addr>(kCamera)); }
@@ -146,7 +147,170 @@ void draw_by_kind(Emitter* e, DepthTable* from_behind) {
     const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
     const uint32_t type = uint32_t(k->type());
     if (type < 8 && type != 4 && type != 6) put_by_depth(from_behind, e);
-    else port::Original<void(Emitter*)>{"xmen", 0x46f1d0, port::Convention::Cdecl}(e);
+    else draw_one_by_one(e);
+}
+
+namespace {
+// The strip of a particle's picture and the line of a spark, as the drawing functions of shapes.h read them.
+struct OnePicture {
+    enum Corner : uint32_t { First, Across, Opposite, Down }; // with the texture points (0, 0), (1, 0), (1, 1), (0, 1)
+    ShapeCorner corners[4];
+    Ptr<ShapeCorner> around[4];                          // of the strip: Down, Opposite, First, Across
+    StripShape strip;
+    LineShape line;                                      // from First to Across
+};
+void put_at(ShapeCorner& c, const Vector& v) {           // the w, garbage in the original, goes into unknown_0c, which no drawing reads
+    c.x = v.x;
+    c.y = v.y;
+    c.z = v.z;
+}
+void paint(OnePicture& s, const uint8_t (&colour)[4]) {
+    for (ShapeCorner& c : s.corners) std::memcpy(&c.red, colour, 4);
+}
+// The axes of a picture that turns in the plane the camera sees, at `centre`.
+void turned_axes(Matrix* m, const EmitterKind* k, const Particle* p, const Vector& velocity, const Matrix& view) {
+    constexpr float kTurnsPerRadian = 10430.378f;       // of 65536 in a full turn
+    constexpr addr kUp = 0x85cf00;                       // of Vector
+    Vector &x = m->row[0], &y = m->row[1], &z = m->row[2];
+    const int16_t begins = int16_t(_mm_cvttss_si32(_mm_set_ss(p->angle * kTurnsPerRadian)));
+    // The original mixes the units here: parts of a turn and radians, then scales the sum once more.
+    const int32_t turn = _mm_cvttss_si32(_mm_set_ss((float(int32_t(begins)) + age_of(k, p) * k->settings.angle) * kTurnsPerRadian));
+    switch (k->settings.axis) {
+    case 1: {                                            // its picture faces along its way
+        const Vector *const r = view.row;
+        const float vx = velocity.x, vy = velocity.y, vz = velocity.z;
+        const float ax = float((x87(vz) * r[2].x + x87(vy) * r[1].x) + x87(vx) * r[0].x);
+        const float ay = float((x87(vz) * r[2].y + x87(vy) * r[1].y) + x87(vx) * r[0].y);
+        const x87 along = (x87(vz) * r[2].z + x87(vy) * r[1].z) + x87(vx) * r[0].z;
+        const float az = float(along);
+        const x87 length = square_root((along * az + x87(ay) * ay) + x87(ax) * ax);
+        const float stored = float(length);
+        const port::Temporary<std::array<Vector, 2>> n; // the direction, and what a length of 0 becomes
+        if (0 < length) {
+            const float by = 1.0f / stored;
+            (*n)[0] = {by * ax, by * ay, by * az, 0};
+        } else {
+            (*n)[1] = {1, 1, 1, 1};
+            normalize(&(*n)[0], &(*n)[1]);
+        }
+        y = {0 - (*n)[0].x, 0 - (*n)[0].y, 0 - (*n)[0].z, y.w};
+        const Vector up = ref<Vector>(kUp);
+        x = {y.z * up.y - y.y * up.z, y.x * up.z - y.z * up.x, y.y * up.x - y.x * up.y, 0};
+        const x87 across = square_root((x87(x.y) * x.y + x87(x.z) * x.z) + x87(x.x) * x.x);
+        const float across_stored = float(across);
+        if (0 < across) {
+            const float by = 1.0f / across_stored;
+            x = {by * x.x, by * x.y, by * x.z, x.w};
+        } else {
+            (*n)[1] = {1, 1, 1, 1};
+            normalize(&x, &(*n)[1]);
+        }
+        z = {x.y * y.z - x.z * y.y, y.x * x.z - x.x * y.z, x.x * y.y - y.x * x.y, 0};
+        break;
+    }
+    case 3: turn_axes_x(m, m, int16_t(turn)); break;
+    case 4: turn_axes_y(m, m, int16_t(turn)); break;
+    case 5: turn_axes_z(m, m, int16_t(turn)); break;
+    default: break;
+    }
+}
+} // namespace
+
+void draw_one_by_one(Emitter* e) {
+    constexpr uint32_t kBlendedLines = 2;
+    constexpr float kOfByte = 255.0f;
+    Camera* const c = drawing_camera();
+    const auto* const k = static_cast<const EmitterKind*>(e->settings.get());
+    const float shown = e->shown, seconds = ref<float>(kSeconds);
+    c->derived |= 1u << Camera::InWorld;
+    const Matrix* const world = &c->matrices[Camera::InWorld];
+    Material* const material = static_cast<Material*>(e->material.get());
+    const Texture* const texture = material->layers[0].texture.get();
+    const float aspect = texture ? float(int32_t(texture->height)) / float(int32_t(texture->width)) : 1.0f;
+    const port::Temporary<std::array<Matrix, 2>> matrices;
+    Matrix& view = (*matrices)[0];
+    Matrix& axes = (*matrices)[1];
+    view = into_view(e, k);
+
+    const port::Temporary<OnePicture> shape;
+    OnePicture& s = *shape;
+    const bool lines = k->type() == ParticleType::Spark;
+    if (lines) s.line = {ptr_to(material), {ptr_to(&s.corners[OnePicture::First]), ptr_to(&s.corners[OnePicture::Across])}};
+    else {
+        constexpr uint32_t kOrder[] = {OnePicture::Down, OnePicture::Opposite, OnePicture::First, OnePicture::Across};
+        for (uint32_t i = 0; i < 4; ++i) s.around[i] = ptr_to(&s.corners[kOrder[i]]);
+        s.strip = {ptr_to(material), ptr_to(s.around), 4};
+        s.corners[OnePicture::Opposite].u = 1, s.corners[OnePicture::Opposite].v = 1;
+        s.corners[OnePicture::Down].u = 0, s.corners[OnePicture::Down].v = 1;
+    }
+    s.corners[OnePicture::Across].u = 1, s.corners[OnePicture::Across].v = 0;
+    s.corners[OnePicture::First].u = 0, s.corners[OnePicture::First].v = 0;
+
+    const Colours colours(e, k);
+    if (!k->alive) return;
+    const port::Temporary<Vector> place, velocity, colour;
+    const port::Temporary<float> size;
+    for (const Particle* p = ptr<const Particle>(k->oldest); p; p = next(k, p)) {
+        place_now(p, k, &*place, &*velocity);
+        const Vector seen = transform(view, {place->x, place->y, place->z, 1});
+        const Age age(k, p);
+        if (age.over()) continue;
+        colour_at(colours.now, &*colour, age.part, &*size);
+        const float opacity = age.shown(k, shown);
+        const uint8_t alpha = uint8_t(whole_towards_zero(x87(opacity) * colour->w));
+        uint8_t rgba[4] = {uint8_t(whole_towards_zero(colour->x)), uint8_t(whole_towards_zero(colour->y)), uint8_t(whole_towards_zero(colour->z)), alpha};
+        for (const OnePicture::Corner corner : {OnePicture::First, OnePicture::Across}) std::memcpy(&s.corners[corner].red, rgba, 4);
+        const auto width = [&] { return ((k->size_to - k->size_from) * age.part + k->size_from) * *size; };
+        ShapeCorner &first = s.corners[OnePicture::First], &across = s.corners[OnePicture::Across], &opposite = s.corners[OnePicture::Opposite], &down = s.corners[OnePicture::Down];
+        switch (k->type()) {
+        case ParticleType::Poly: {                       // a picture that turns
+            paint(s, rgba);
+            axes = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, seen}};
+            if (k->settings.angle != 0) turned_axes(&axes, k, p, *velocity, view);
+            const float x = width(), y = x * aspect;
+            put_at(first, transform(axes, {0 - x, 0 - y, 0, 1}));
+            put_at(across, transform(axes, {x, 0 - y, 0, 1}));
+            put_at(opposite, transform(axes, {x, y, 0, 1}));
+            put_at(down, transform(axes, {0 - x, y, 0, 1}));
+            draw_strips(world, 1, 0, &s.strip);
+            break;
+        }
+        case ParticleType::Spark:                        // a line along its way of one step
+            put_at(first, seen);
+            put_at(across, {velocity->x * seconds + seen.x, velocity->y * seconds + seen.y, velocity->z * seconds + seen.z, 0});
+            draw_lines(world, kBlendedLines, &s.line, 1);
+            break;
+        case ParticleType::Lying: {                      // a picture that lies in the level, turned by the four numbers in place of its velocity
+            rgba[3] = uint8_t((uint32_t(uint8_t(whole_towards_zero(x87(p->size) * kOfByte))) * alpha) >> 8);
+            paint(s, rgba);
+            const float x = k->settings.direction[0] * p->width * 0.5f, y = k->settings.direction[1] * p->height * 0.5f;
+            const float qx = p->velocity[0], qy = p->velocity[1], qz = p->velocity[2], w = p->life;
+            const float x2 = qx * 2.0f, y2 = qy * 2.0f, z2 = qz * 2.0f;
+            const float xx = x2 * qx, xy = y2 * qx, xz = z2 * qx, yy = y2 * qy, yz = z2 * qy, zz = z2 * qz, wx = x2 * w, wy = y2 * w, wz = z2 * w;
+            axes.row[0] = {1.0f - (zz + yy), xy + wz, xz - wy, 0};
+            axes.row[1] = {xy - wz, 1.0f - (zz + xx), wx + yz, 0};
+            axes.row[2] = {wy + xz, yz - wx, 1.0f - (yy + xx), 0};
+            axes.row[3] = {p->place[0], p->place[1], p->place[2], 0};
+            put_at(first, transform(axes, {0 - x, 0 - y, 0, 1}));
+            put_at(across, transform(axes, {x, 0 - y, 0, 1}));
+            put_at(opposite, transform(axes, {x, y, 0, 1}));
+            put_at(down, transform(axes, {0 - x, y, 0, 1}));
+            draw_strips(nullptr, 1, 0, &s.strip);
+            break;
+        }
+        default: {                                       // a picture that faces the camera
+            paint(s, rgba);
+            const float x = width(), y = x * aspect;
+            const float left = seen.x - x, up = seen.y - y, right = x + seen.x, below = y + seen.y;
+            put_at(first, {left, up, seen.z, 0});
+            put_at(across, {right, up, seen.z, 0});
+            put_at(opposite, {right, below, seen.z, 0});
+            put_at(down, {left, below, seen.z, 0});
+            draw_strips(world, 1, 0, &s.strip);
+            break;
+        }
+        }
+    }
 }
 
 void draw_as_meshes(Emitter* e) {

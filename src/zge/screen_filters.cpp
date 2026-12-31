@@ -42,7 +42,7 @@ void apply(Camera* c, const DepthOfFieldSettings* s) {
     d.focus[1] = s->focus[1];
     d.near_blur = float(s->near_blur) * kOfByte;
     d.far_blur = float(s->far_blur) * kOfByte;
-    if (s->shown) original::make_depth_of_field_pictures(c);
+    if (s->shown) make_depth_of_field_pictures(c);
 }
 void apply(Camera* c, const SaturationSettings* s) {
     set_saturation(c, s->colour >> 24 != 0, s->mode, s->adds == 2, s->unknown == 2, s->only_blurred > 1.0f, s->first, s->second, s->colour, s->passes);
@@ -51,7 +51,7 @@ void apply(Camera* c, const HeatHazeSettings* s) {
     HeatHaze& h = heat_haze_of(c);
     h.used = 1;
     h.strength = s->strength;
-    original::make_heat_haze_picture(c);
+    make_heat_haze_picture(c);
 }
 FilterSettings& filter_settings() {
     addr& at = ref<addr>(kFilterSettings);
@@ -76,7 +76,7 @@ void start_screen_effects() {
     register_kind("FSHeatHaze", 0x4b1a60, 0x4b1bb0, 0x4b1b00);
     start_first_lens_flare();
 }
-void start_first_lens_flare() { register_effect_kind("LensFlare", false, true, {0x4be320, 0, 0x4be390, 0x4b3190, 0x4b2760}); }
+void start_first_lens_flare() { register_effect_kind("LensFlare", false, true, {0x4be320, 0, 0x4be390, 0x4b3190, 0x4b2760}); } // lens_flare.cpp
 
 void set_motion_blur(Camera* c, uint8_t strength, uint8_t second_strength, float number_2, uint8_t mode, uint32_t colour, float number_0, float number_1,
                      float number_3, uint32_t second_colour, float second_0, float second_1, float second_2, float second_3) {

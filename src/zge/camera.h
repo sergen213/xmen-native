@@ -41,9 +41,9 @@ struct DepthOfField {
     uint32_t used;
     float focus[4];                                      // +4; a camera begins with 100, 15, 80, 20
     float near_blur, far_blur;                           // +14, 0 to 1
-    uint32_t unknown_1c;
+    guest::addr map;                                     // +1c, a texture of one row, 0: not yet made
 };
-struct HeatHaze { uint32_t used; float strength; uint32_t unknown_08[3]; };
+struct HeatHaze { uint32_t used; float strength; guest::addr map; float at, far; }; // map: a texture; made for this far distance of the camera
 static_assert(sizeof(MotionBlur) == 0x38 && sizeof(DepthOfField) == 0x20 && sizeof(HeatHaze) == 0x14);
 struct Camera {
     enum Kind : uint32_t { World = 0, Target = 1, Main = 2 };

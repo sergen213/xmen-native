@@ -136,8 +136,6 @@ inline int end_shaders() { return port::Original<int()>{"xmen", 0x4802d0, port::
 inline constexpr addr kEffectsOn = 0x4aaf3e4, kEffectsUpdated = 0x4aaf3e8, kEffectsRemoved = 0x4aaf3ec, kEffectKinds = 0x4aaf3f0, kEffectPool = 0x4aaf3fc, kEffectCalls = 0x4aaf400, kEffectSource = 0x7fa4a4;
 inline constexpr addr kUpdateEffects = 0x422fb0, kDrawEffects = 0x4230b0, kDeleteEffectKind = 0x422f70;
 inline constexpr addr kLensFlare[] = {0x4b2710, 0, 0x4b2780, 0x4b3190, 0x4b2760}, kSunGlare[] = {0x4b3010, 0, 0, 0x4b3190, 0x4b30f0}, kSea[] = {0x4b3220, 0x4b3550, 0, 0x4b3690, 0x564780}; // create, update, draw, remove, change
-inline void make_depth_of_field_pictures(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Eax>{0x4af310}(c); }
-inline void make_heat_haze_picture(Camera* c) { port::OriginalAt<void(Camera*), port::At::None, port::At::Eax>{0x4ae590}(c); }
 // ---- animation scripts ----
 inline constexpr addr kAnimationScripts = 0x49c5794, kScriptsReady = 0x4aaf408, kScriptHook = 0x4aaf40c, kReadCommands = 0x4aaf414, kScriptCount = 0x4aaf418, kScriptCameraName = 0x4aaf41c, kScriptObject = 0x4aaf420;
 inline constexpr addr kScriptAnimationBytes = 0x4aaf424, kScriptAnimations = 0x4aaf428, kStoredCount = 0x4aaf42c, kStartedCount = 0x4aaf430, kLevelStarts = 0x4aaf438, kStoredAnimations = 0x4bdf180, kStarted = 0x4bdf360;
@@ -160,6 +158,8 @@ inline constexpr addr Particle_Billboard_Rot_Main = 0x8b3720, Particle_Billboard
 inline constexpr addr Particle_Proj = 0x8b3bec, AlphaCull = 0x8b90d8, ChromeWithRefl = 0x8b942c, ChromeSubWithRefl = 0x8b9490, ChromeAddWithRefl = 0x8b9534;
 inline constexpr addr Chrome = 0x8b95c4, ChromeSub = 0x8b9654, ChromeAdd = 0x8b9720, ChromeAddInv = 0x8b97f8, DecalSingleLayer = 0x8b9864, DecalMerge = 0x8b99d8;
 inline constexpr addr DecalSub = 0x8b9b10, DecalAdd = 0x8b9c48, pre_1 = 0x8ad084, vertex_3 = 0x8affd4, pre_1_globalAlpha = 0x8ad0f4, Vertex_ScreenSpace_XF = 0x8b0288;
+inline constexpr addr mtl_FSHeatHaze = 0x8ace0c, mtl_DepthOfField = 0x8acd34;
+inline constexpr addr mtl_FSFilter_ColorMtx = 0x8acea8, mtl_FSFilter_ColorMtxNV = 0x8acfac;
 } // namespace piece
 namespace kinds {                                          // where the pointer to the MaterialKinds is, by the class of the first part
 inline constexpr addr Alpha = 0x8a67bc, AlphaBright = 0x8ba778, NormalMap = 0x8ba784, Standard = 0x8a6f64, AlphaAtten = 0x8a67c0, AlphaCull = 0x8a67c4;
@@ -316,7 +316,6 @@ inline constexpr addr kDrawMotionBlur = 0x4add80, kDrawHeatHaze = 0x4ae7f0, kDra
 inline constexpr addr kDrawBucket = 0x411bf0, kDrawBucketAhead = 0x411c70, kDrawShadowedBucket = 0x411060, kDrawSingleBucket = 0x411630, kDrawFlatBucket = 0x4110d0;
 inline constexpr addr kQueryCounter = 0x7aa13c, kWaitForObjectAlertable = 0x7aa110; // of the imports
 inline void build_corners(void* kind) { port::OriginalAt<void(void*), port::At::None, port::At::Eax>{0x4bbfb0}(kind); } // of its pictures, for the shaders
-inline void draw_effect_after_cameras() { port::Original<void()>{"xmen", 0x4b04d0, port::Convention::Cdecl}(); } // no mission does it
 // The documents of the player and `name` in them; `otherwise` when there are none (menus::program).
 inline bool folder_of_player(const char* name, const char* otherwise, char* to, uint32_t room) {
     return port::Original<bool(const char*, const char*, char*, uint32_t)>{"xmen", 0x62c810, port::Convention::Cdecl}(name, otherwise, to, room);

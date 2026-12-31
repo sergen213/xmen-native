@@ -40,7 +40,7 @@ void set_pixel_shader(guest::addr);
 void set_vertex_declaration(guest::addr);
 void set_pixel_constants(uint32_t first, const Vector*, uint32_t count);
 void set_vertex_constants(uint32_t first, const Vector*, uint32_t count);
-void draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
+bool draw(uint32_t primitive, uint32_t count, const void* vertices, uint32_t stride); // vertices from memory
 enum Primitive : uint32_t { Lines = 2, Triangles = 4, Strip = 5, Fan = 6 };
 void draw_vertices(uint32_t primitive, uint32_t first, uint32_t count); // count: of primitives
 void draw_indexed(uint32_t primitive, uint32_t first_vertex, uint32_t vertices, uint32_t first_index, uint32_t count);
@@ -79,6 +79,7 @@ uint32_t release(guest::addr object);                   // how many users are le
 // ---- what is drawn into. Whoever gets a surface releases it ----
 struct Size { uint32_t width, height; };
 struct Rectangle { int32_t left, top, right, bottom; };
+guest::addr back_buffer();                              // one more user
 guest::addr target();
 guest::addr depth_target();                             // 0: there is none
 void set_target(guest::addr surface);
