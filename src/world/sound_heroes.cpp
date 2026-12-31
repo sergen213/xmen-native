@@ -90,12 +90,95 @@ void SlideSounds::destruct(SlideSounds* s) {
 }
 namespace {
 bool is_set(const NamedSound& s) { return reinterpret_cast<const SoundName&>(s).is_set(); }
+// The slots of the reader of a set that the loader and these two use: it takes over another reader's set if that is of its kind.
+enum ReaderSlot : uint32_t { TakeSlot = 2, InheritSlot = 3 };
+template <class Reader> void join(ReaderSlot slot, Reader& to, Reader& from) { port::virtual_call<void>(&to, slot, &from); }
+void give(NamedSound& to, const NamedSound& from) { if (is_set(from)) NamedSound::assign(&to, &from); }
+void give_missing(NamedSound& to, const NamedSound& from) { if (is_set(from) && !is_set(to)) NamedSound::assign(&to, &from); }
 NamedSound* named(SoundName& s) { return reinterpret_cast<NamedSound*>(&s); }
 void take_curve(SlideSounds* s, const SlideSounds* from) {
     s->fades_in = from->fades_in;
     s->fades_out = from->fades_out;
     std::memcpy(s->curve, from->curve, sizeof s->curve);
 }
+}
+void HeroSounds::take(HeroSounds* s, const HeroSounds* from) {
+    give(s->attack, from->attack);
+    take_cries(s, from);
+}
+void HeroSounds::inherit(HeroSounds* s, const HeroSounds* from) {
+    give_missing(s->attack, from->attack);
+    inherit_cries(s, from);
+}
+void NightcrawlerSounds::take(NightcrawlerSounds* s, NightcrawlerSounds* from) {
+    join(TakeSlot, s->teleports, from->teleports);
+    join(TakeSlot, s->shadow, from->shadow);
+    join(TakeSlot, s->heals, from->heals);
+    join(TakeSlot, s->slides, from->slides);
+    HeroSounds::take(s, from);
+}
+void NightcrawlerSounds::inherit(NightcrawlerSounds* s, NightcrawlerSounds* from) {
+    join(InheritSlot, s->teleports, from->teleports);
+    join(InheritSlot, s->shadow, from->shadow);
+    join(InheritSlot, s->heals, from->heals);
+    join(InheritSlot, s->slides, from->slides);
+    HeroSounds::inherit(s, from);
+}
+// Neither passes on the sounds of the beam's hits nor of falls; the original forgot them.
+void IcemanSounds::take(IcemanSounds* s, IcemanSounds* from) {
+    join(TakeSlot, s->slides, from->slides);
+    join(TakeSlot, s->beam, from->beam);
+    join(TakeSlot, s->shield, from->shield);
+    join(TakeSlot, s->boosts, from->boosts);
+    join(TakeSlot, s->brakes, from->brakes);
+    join(TakeSlot, s->stalls, from->stalls);
+    join(TakeSlot, s->turns_left, from->turns_left);
+    join(TakeSlot, s->turns_right, from->turns_right);
+    join(TakeSlot, s->snow, from->snow);
+    HeroSounds::take(s, from);
+    give(s->skis_left, from->skis_left);
+    give(s->skis_right, from->skis_right);
+    give(s->flips, from->flips);
+    give(s->lands, from->lands);
+    s->turn_heard = from->turn_heard;
+    s->turn_change = from->turn_change;
+}
+void IcemanSounds::inherit(IcemanSounds* s, IcemanSounds* from) {
+    join(InheritSlot, s->slides, from->slides);
+    join(InheritSlot, s->beam, from->beam);
+    join(InheritSlot, s->shield, from->shield);
+    join(InheritSlot, s->boosts, from->boosts);
+    join(InheritSlot, s->brakes, from->brakes);
+    join(InheritSlot, s->stalls, from->stalls);
+    join(InheritSlot, s->turns_left, from->turns_left);
+    join(InheritSlot, s->turns_right, from->turns_right);
+    join(InheritSlot, s->snow, from->snow);
+    HeroSounds::inherit(s, from);
+    give_missing(s->skis_left, from->skis_left);
+    give_missing(s->skis_right, from->skis_right);
+    give_missing(s->flips, from->flips);
+    give_missing(s->lands, from->lands);
+    s->turn_heard = from->turn_heard;
+    s->turn_change = from->turn_change;
+}
+void WolverineSounds::take(WolverineSounds* s, WolverineSounds* from) {
+    join(TakeSlot, s->fury, from->fury);
+    join(TakeSlot, s->block, from->block);
+    join(TakeSlot, s->heals, from->heals);
+    give(s->claws_out, from->claws_out);
+    give(s->claws_in, from->claws_in);
+    give(s->fury_hit, from->fury_hit);
+    give(s->attack, from->attack);
+    take_cries(s, from);
+}
+void WolverineSounds::inherit(WolverineSounds* s, WolverineSounds* from) {
+    join(InheritSlot, s->fury, from->fury);
+    join(InheritSlot, s->block, from->block);
+    join(InheritSlot, s->heals, from->heals);
+    give_missing(s->claws_out, from->claws_out);
+    give_missing(s->claws_in, from->claws_in);
+    give_missing(s->fury_hit, from->fury_hit);
+    HeroSounds::inherit(s, from);
 }
 void SlideSounds::take(SlideSounds* s, const SlideSounds* from) {
     SoundSet::take(s, from);

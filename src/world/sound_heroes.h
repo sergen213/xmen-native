@@ -5,7 +5,12 @@
 namespace xmn::world {
 using FadingReader = SoundReader<FadingSoundSet>;
 using SetReader = SoundReader<SoundSet>;
-struct HeroSounds : Cries { NamedSound attack; };
+// take: all that the other one has; inherit: what it does not have itself. The limits of the cries are taken in any case.
+struct HeroSounds : Cries {
+    NamedSound attack;
+    static void take(HeroSounds*, const HeroSounds* from);
+    static void inherit(HeroSounds*, const HeroSounds* from);
+};
 struct NightcrawlerSounds : HeroSounds {
     FadingReader teleports;                                // NightcrawlerBamf
     uint32_t never_used_54[2];                             // no function of the sound reads or writes them
@@ -14,8 +19,19 @@ struct NightcrawlerSounds : HeroSounds {
     SetReader slides;
 
     static uint8_t read(NightcrawlerSounds*, zge::XmlDocument*, const char* prefix);
+    static void take(NightcrawlerSounds*, NightcrawlerSounds* from);
+    static void inherit(NightcrawlerSounds*, NightcrawlerSounds* from);
 };
 static_assert(offsetof(NightcrawlerSounds, shadow) == 0x5c && offsetof(NightcrawlerSounds, slides) == 0xc4);
+struct WolverineSounds : HeroSounds {
+    FadingReader fury;                                     // 1c
+    SetReader block;                                       // 54
+    FadingReader heals;                                    // 84
+    NamedSound claws_out, claws_in, fury_hit;              // bc
+    static void take(WolverineSounds*, WolverineSounds* from);
+    static void inherit(WolverineSounds*, WolverineSounds* from);
+};
+static_assert(offsetof(WolverineSounds, block) == 0x54 && offsetof(WolverineSounds, heals) == 0x84 && offsetof(WolverineSounds, claws_out) == 0xbc);
 struct NightcrawlerPlayer {
     enum Flag : uint8_t { Teleports = 1, InShadow = 2 };
     FadingPlayer teleport;
@@ -54,6 +70,8 @@ struct IcemanSounds : HeroSounds {
 
     static IcemanSounds* construct(IcemanSounds*, const char* name, const char* kind);
     static uint8_t read(IcemanSounds*, zge::XmlDocument*, const char* prefix);
+    static void take(IcemanSounds*, IcemanSounds* from);
+    static void inherit(IcemanSounds*, IcemanSounds* from);
 };
 static_assert(offsetof(IcemanSounds, slides) == 0x3c && offsetof(IcemanSounds, beam) == 0xb0 && offsetof(IcemanSounds, stalls) == 0x1c8);
 static_assert(offsetof(IcemanSounds, snow) == 0x288 && offsetof(IcemanSounds, turn_heard) == 0x2d0);
