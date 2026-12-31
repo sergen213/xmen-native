@@ -191,10 +191,6 @@ int update(AnimatedObject* a, float seconds) {
     for (AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) {
         if (!shows(*l, l->time)) end_reached(a, l);
         step(o, l->pose.get(), l->time, kDone);
-        if (l == a->layers.first.get() && a->overlays.count > 0) {
-            for (AnimationOverlay* v = as<AnimationOverlay>(a->overlays.first); v; v = as<AnimationOverlay>(v->next)) original::mix_overlay(l->pose.get(), v->animation.get(), o, v->time, v->weight, original::kStepDone, &v->listener);
-            drop_overlays(a);
-        }
         l->time = l->speed * seconds + l->time;
     }
     return 1;

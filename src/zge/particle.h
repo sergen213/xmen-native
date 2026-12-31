@@ -23,6 +23,7 @@ void axes_now(Matrix* to, const Vector* velocity, const EmitterKind*, const Part
 
 // ---- drawing, see particles_drawing.cpp ----
 Matrix* turn_with_camera(Matrix* to, uint32_t only_heading, Camera*, const Matrix* from); // from: within what turns
+Vector* light_at(Emitter*, Vector* to);                  // the light where it stands, 1 is the usual strength; `to` back
 void add_light(ParticleColours* to, const ParticleColours* from, const Vector* light, float most);
 void colour_at(const ParticleColours*, Vector* colour, float part, float* size); // part of the life: 0 to 1
 void draw_by_kind(Emitter*, DepthTable* from_behind);

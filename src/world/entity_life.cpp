@@ -82,18 +82,6 @@ void keep_apart(AIEntity* e) {
         e->call<void>(98, &*way);
     }
 }
-void blend_second_animation(AIEntity* e) {
-    port::Temporary<float> at;
-    if (!(e->flags_510 & 2)) {
-        const addr model = e->model();
-        port::Temporary<float> start;
-        xmn::zge::time_of(guest::ptr<zge::SceneObject>(model), &*at);
-        original::start_of_animation(model, &*start);
-        *at = *at - x87(*start);
-    }
-    const float time = *at;
-    original::blend_animation(e->model(), e->blended_animation, time, e->blended_animation_run, 0, 0);
-}
 void update_voice(AIEntity* e, float dt) {
     if (!e->speech) return;
     original::move_speech(e->speech.value, voice_place(e), 0, 0);
@@ -133,10 +121,6 @@ void update_entity(AIEntity* e, float dt) {
     constexpr uint32_t kTurns = AIEntity::TurnsToWanted | 0x2000;
     if ((e->flags_50c & kTurns) == kTurns && task_of(e) != uint32_t(Task::Unknown1c) && task_of(e) != uint32_t(Task::Unknown1b)) {
         turn_step(e, dt);
-        moved = true;
-    }
-    if (e->blended_animation) {
-        blend_second_animation(e);
         moved = true;
     }
     e->call<void>(104, dt);

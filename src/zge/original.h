@@ -178,7 +178,6 @@ inline void set_shiny_diffuse(addr state, const uint8_t* rgba, float shine) { po
 inline void set_specular(const uint8_t* rgba, addr state, float power) { port::OriginalAt<void(const uint8_t*, addr, float), port::At::None, port::At::Eax>{0x489a50}(rgba, state, power); }
 inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
 inline void find_tangents(Drawable* d, const Mesh* m) { port::Original<void(Drawable*, const Mesh*)>{"xmen", 0x454040, port::Convention::Stdcall}(d, m); }
-inline void light_at(Emitter* e, Vector* colour) { port::OriginalAt<void(Emitter*, Vector*), port::At::None, port::At::Stack, port::At::Edi>{0x441820}(e, colour); }
 inline constexpr addr kMaterialSteps = 0x7f8238;
 inline uint32_t picture_of_power(float power) { return port::Original<uint32_t(float)>{"xmen", 0x4a7ea0, port::Convention::Cdecl}(power); }
 inline bool read_material_step(int32_t step, addr record, Material* m) { // those that no mission needs; false: no such step
@@ -344,9 +343,6 @@ using port::At;
 using port::Convention;
 template <class R, class... A> R cdecl_call(addr at, A... args) { return port::Original<R(A...)>{"xmen", at, Convention::Cdecl}(args...); }
 inline void forget_shadow(SceneObject* o) { cdecl_call<void>(0x46bc80, o); }
-inline void mix_overlay(Pose* pose, const Animation* a, SceneObject* o, float time, float weight, addr done, AnimationListener* l) {
-    port::OriginalAt<void(Pose*, const Animation*, SceneObject*, float, float, addr, AnimationListener*), At::None, At::Edi, At::Eax, At::Stack, At::Stack, At::Stack, At::Stack, At::Stack>{0x419170}(pose, a, o, time, weight, done, l);
-}
 // ---- textures and pictures in memory (textures.h, images.h) ----
 inline constexpr addr kImagesStarted = 0x4a9ce80, kImagePool = 0x4a9ce88, kImageFormats = 0x4a9ce8c, kImageChunksStarted = 0x4aaeda0, kTgaChunksStarted = 0x4aaeda4;
 inline constexpr addr kBmpFormat = 0x8ba750, kZmpFormat = 0x8ba758, kTgaFormat = 0x8ba760, kReadBmpChunk = 0x4ba990, kReadZmpChunk = 0x4ba9b0, kReadTgaChunk = 0x4baba0, kReleaseImage = 0x47feb0;

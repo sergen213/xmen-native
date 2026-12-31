@@ -59,6 +59,7 @@ constexpr port::Binding kParticles[] = {
     function<&draw_as_lines>(0x46e9d0, "zge::Emitter.draw_as_lines"),
     registers<&draw_by_kind, At::None, At::Eax>(0x470800, "zge::Emitter.draw_by_kind"),
     registers_std<&colour_at, At::None, At::Edi, At::Esi>(0x4a99c0, "zge::ParticleColours.at"),
+    registers<&light_at, At::Eax, At::Stack, At::Edi>(0x441820, "zge::light_at"),
     registers_std<&add_light, At::None, At::Eax, At::Edx, At::Stack, At::Xmm0>(0x4a9ad0, "zge::ParticleColours.add_light"),
 };
 constexpr port::Binding kPicture[] = {
