@@ -89,3 +89,19 @@
 005948b0	as 0x594b10, its only caller
 00594a90	as 0x594b10, its only caller
 005829a0	slot 8 of the table of a plain Commands, as 0x594b10
+004b9cb0	draws a material with ripple_kind 2; only the step 23 of the material reader writes 2 (0x4ca79c; all other writes of that byte give 0 or 1), only type 23 has that step (table 0x7f8238), and none of the MTLS chunks of the 5,324 files of the game has type 23 (type 20 is found 9 times)
+00472300	draws the materials whose first kind has type 5; the kinds of all lists a material can be given (namespace kinds in src/zge/original.h) have the types 0-4, 6-11, 13, 14, 16-20 and 22, and no table of a material kind with a type function that returns 5 is in the program
+004b2710	create of the second "LensFlare": register_effect refuses a name that is taken, and start_screen_effects registers "LensFlare" before start_lens_flares (start_scene_effects)
+004b2780	draw of the second "LensFlare", which is never registered (see 004b2710)
+004b1de0	called only by 0x4b2780
+004b1fe0	called only by 0x4b2780
+004b23d0	called only by 0x4b2780
+004b3010	create of the effect "SunGlare": effects are only made by create_effect (0x423310), and every call of it passes a name written in the code (Bloom, Saturation, FSMotionBlur, DepthOfField, LensFlare); "SunGlare" and its hash 0xa2c03e5 are only at its registration
+004b30f0	change of the effect "SunGlare", which is never created (see 004b3010)
+004b3220	create of the effect "Ocean": effects are only made by create_effect (0x423310) from names written in the code; "Ocean" and its hash 0x53795e are only at its registration (see 004b3010)
+004b3550	update of the effect "Ocean", which is never created (see 004b3220)
+004b3690	remove of the effect "Ocean", which is never created (see 004b3220)
+004c0ac0	the loading screen of the pictures, only for a picture file whose name contains "ls_" (add_picture_file); the one such scene is ls_LoadingScreenDefault (275 scene names of Scene.txt and ExtraScn.txt), and neither that name nor its hash is in any of the 5,324 files of the game or in the program (found: the name's declaration in Scene.txt)
+004b7880	visitor that only add_picture_file passes for a picture file with "ls_" in its name (see 004c0ac0)
+004c0d60	called only by 0x4b7880
+004a7ea0	called only by read_common (read_common_material) for a material with a normal map and a shine, which needs "shines" 1 or 2 in its MTLS chunk; of the 767 chunks with a normal map in the 5,324 files of the game none has it (5 chunks without one do). It would use a word of its frame that nothing sets as a texture

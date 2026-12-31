@@ -1,4 +1,5 @@
 #include "heroes/wolverine.h"
+#include "zge/material.h"
 #include "heroes/mission.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
@@ -162,7 +163,8 @@ void set_opacity(uint32_t model, float opacity, uint32_t material) {
     const uint32_t list = original::materials(parts, 0);
     for (uint32_t i = guest::ref<uint16_t>(list + 2); i-- > 0;) {
         const uint32_t m = guest::ref<uint32_t>(list + 8 + i * 4);
-        if (m == material && original::has_colour(m, 1, 1)) original::set_colour(m, 1, 1, int32_t(float(x87(opacity) * kOpaque)));
+        zge::Material* const found = guest::ptr<zge::Material>(m);
+        if (m == material && zge::material_opacity(found, 1, 1)) zge::set_material_opacity(found, 1, 1, uint32_t(int32_t(float(x87(opacity) * kOpaque))));
     }
 }
 

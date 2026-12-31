@@ -67,6 +67,16 @@ template <class Wanted, class Alpha, class Draw> void draw_groups(GraphicObject*
             if (const uint8_t a = alpha(m); a && use_part(o, view, m, part, &*key, a)) draw(g, i);
     }
 }
+// As begin(), with the buffers in use at once.
+ShaderKey* begin_and_use(GraphicObject* o, const Drawable* d, ShaderKey* key) {
+    begin(o, d, key);
+    use(d);
+    return key;
+}
+uint32_t passes_for_lights(const Material* m, const ShaderKey& key) { // more than two lights take three rounds
+    const uint32_t lights = (key.vertices & ShaderKey::LightCount) >> 19;
+    return m->shine == 0 || !lights ? 1 : lights < 3 ? 2 : 3;
+}
 } // namespace
 
 ObjectView& view_of(GraphicObject* o) { return o->views[look_index()]; }
@@ -210,10 +220,7 @@ void draw_object(GraphicObject* o) {
             add_material_to_key(m, &*key);
             mark_section(o, m);
             uint32_t count = times_drawn(m);
-            if (m->look & Material::HasNormals) {        // more than two lights take three rounds
-                const uint32_t lights = (key->vertices & ShaderKey::LightCount) >> 19;
-                count = m->shine == 0 || !lights ? 1 : lights < 3 ? 2 : 3;
-            }
+            if (m->look & Material::HasNormals) count = passes_for_lights(m, *key);
             for (uint32_t part = 0; part < count; ++part) if (use_part(o, view, m, part, &*key, alpha_of(o))) d->draw(g);
         }
     }
@@ -275,6 +282,90 @@ void draw_waving_object(GraphicObject* o) {
     };
     if (d) draw_groups(o, d, wanted, alpha, [&](const DrawGroup* g, uint32_t) { d->draw(g); });
     end_mask();
+}
+
+
+void draw_normal_mapped_object(GraphicObject* o) {
+    constexpr uint32_t kNormalMap = 20;                  // the type of its kind
+    const ObjectView& view = view_of(o);
+    Drawable* const d = ptr<Drawable>(view.mesh->drawable);
+    const port::Temporary<ShaderKey> key;
+    begin_and_use(o, d, &*key);
+    start_mask();
+    for (uint32_t i = 0; int32_t(i) < int32_t(d->group_count); ++i) {
+        const DrawGroup* const g = d->groups.get() + i;
+        Material* const m = material_of(view.materials.get(), g);
+        if (!g->indices || !(m->look & Material::InMask) || !m->kinds) continue;
+        if (MaterialKind* const k = kind_of(m, 0); !k || k->type() != kNormalMap) continue;
+        add_material_to_key(m, &*key);
+        mark_section(o, m);
+        for (uint32_t part = 0, count = passes_for_lights(m, *key); part < count; ++part) {
+            uint8_t alpha = alpha_of(o);
+            if (MaterialKind* const k = kind_of(m, part); k && fades(k)) alpha = faded(alpha, o);
+            if (!alpha) continue;
+            use_part(o, view, m, part, &*key, alpha);
+            d->draw(g);                                  // whether there is a shader or not
+        }
+    }
+    end_mask();
+}
+void draw_glow_object(GraphicObject* o) {
+    constexpr uint32_t kGlowPart = 3;
+    const ObjectView& view = view_of(o);
+    Drawable* const d = ptr<Drawable>(view.mesh->drawable);
+    if (!d) return;
+    const port::Temporary<ShaderKey> key;
+    begin_and_use(o, d, &*key);
+    for (uint32_t i = 0; int32_t(i) < int32_t(d->group_count); ++i) {
+        const DrawGroup* const g = d->groups.get() + i;
+        Material* const m = material_of(view.materials.get(), g);
+        if (!g->indices || !(m->look & Material::InMask)) continue;
+        add_material_to_key(m, &*key);
+        if (m->flags & Material::Bright && use_part(o, view, m, kGlowPart, &*key, m->glow)) d->draw(g);
+    }
+}
+void draw_plain_object(GraphicObject* o) {                // every group, also those without indices or out of the mask
+    const ObjectView& view = view_of(o);
+    Drawable* const d = ptr<Drawable>(view.mesh->drawable);
+    for (uint32_t i = 0; int32_t(i) < int32_t(d->group_count); ++i) {
+        const DrawGroup* const g = d->groups.get() + i;
+        Material* const m = material_of(view.materials.get(), g);
+        start_mask();
+        mark_section(o, m);
+        const port::Temporary<ShaderKey> key;
+        begin(o, d, &*key);
+        add_material_to_key(m, &*key);
+        use(d);
+        for (uint32_t part = 0, count = times_drawn(m); part < count; ++part)
+            if (use_part(o, view, m, part, &*key, alpha_of(o))) d->draw(g);
+        end_mask();
+    }
+}
+// Sets the shader of the first group's material and turns culling off while the object is in front of the camera and nearer than 100.
+// It draws nothing; the original computes all of the object's place as seen and uses its depth only.
+void prepare_ripple_object(GraphicObject* o) {
+    const ObjectView& view = view_of(o);
+    Drawable* const d = ptr<Drawable>(view.mesh->drawable);
+    if (!d) return;
+    const port::Temporary<ShaderKey> key;
+    begin(o, d, &*key);
+    Material* const m = material_of(view.materials.get(), d->groups.get());
+    if (!(m->look & Material::InMask)) return;
+    add_material_to_key(m, &*key);
+    if (MaterialKind* const k = m->kinds ? kind_of(m, 0) : nullptr) k->type();
+    for (uint32_t part = 0, count = times_drawn(m); part < count; ++part) {
+        if (!use_and_draw(m, part, key->kind, key->vertices, alpha_of(o), view.alpha[0], view.alpha[1], view.alpha[2], 0)) continue;
+        Camera* const camera = ref<Ptr<Camera>>(original::kDrawingCamera).get();
+        camera->derived |= 1u << Camera::View;
+        const Matrix& to_view = camera->matrices[Camera::View];
+        const Vector& at = o->world.row[3];
+        const float depth = ((at.x * to_view.row[0].z + to_view.row[3].z) + at.y * to_view.row[1].z) + at.z * to_view.row[2].z;
+        if (camera->near >= depth) continue;
+        const float closeness = 1.0f - depth * 0.01f;
+        if (1.0f > closeness && 0.0f >= closeness) continue;
+        constexpr uint32_t kNoCulling = 1;
+        device::set_state(device::CullMode, kNoCulling);
+    }
 }
 
 namespace {

@@ -106,6 +106,9 @@ void give_back(Pool*, void*);
 void give_back_all(Pool*);
 void drop_empty_chunks(Pool*);
 void drop_empty_pool_chunks();                          // of every pool
+// Of the pools that `owner` has at +54, up to the first that is missing: an unused one is destroyed, and the rest is left for the next
+// call; of the others the chunks that hold nothing are freed.
+void drop_empty_pool_set(addr owner);
 void* resize_block(void*, uint32_t bytes);              // of the engine's heap: Heap::resize
 
 // ---- pool of a class ------------------------------------------------------------------------------------------------

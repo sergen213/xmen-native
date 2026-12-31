@@ -166,6 +166,33 @@ uint32_t read_windows_file(File* f, void* to, uint32_t bytes, const FileDone* do
     return ref<uint32_t>(original::kReadCount);
 }
 
+// As read_windows_file(), with the count of an earlier write; the routine of a finished read is named as the one to run at the end.
+uint32_t write_windows_file(File* f, const void* from, uint32_t bytes, const FileDone* done) {
+    constexpr uint32_t kPending = 997;                  // ERROR_IO_PENDING
+    constexpr addr kWriteCount = 0x4abfab8, kWriteCountSet = 0x4abfabc;
+    if (!(ref<uint32_t>(kWriteCountSet) & 1)) {
+        ref<uint32_t>(kWriteCountSet) |= 1;
+        ref<uint32_t>(kWriteCount) = bytes;
+    }
+    ref<uint32_t>(original::kReadingUnused) = 0;
+    overlapped()->offset_high = 0;
+    ref<addr>(original::kReadingFile) = guest::to_guest(f);
+    overlapped()->event = ref<uint32_t>(original::kReadEvent);
+    ref<addr>(original::kReadingDone) = guest::to_guest(done);
+    if (done) ref<uint32_t>(original::kReadingBytes) = bytes;
+    overlapped()->offset = move_in(f->handle, 0, kFromHere);
+    move_in(f->handle, bytes, kFromHere);
+    if (!windows<int>(original::kWriteFileEx, f->handle, from, bytes, overlapped(), original::kWindowsReadDone) && windows<uint32_t>(original::kLastError) != kPending) {
+        signal(original::kIdleEvent);
+        return 0;
+    }
+    if (done) return ref<uint32_t>(kWriteCount);
+    windows<int>(original::kGetOverlappedResult, f->handle, overlapped(), guest::ptr<uint32_t>(kWriteCount), 1u);
+    signal(original::kIdleEvent);
+    if (ref<uint32_t>(kWriteCount) != bytes) set_file_error("rwfwrite() failed.");
+    return ref<uint32_t>(kWriteCount);
+}
+
 void windows_read_done(uint32_t, uint32_t bytes, addr) {
     if (const addr done = ref<addr>(original::kReadingDone)) {
         File* const f = guest::ptr<File>(ref<addr>(original::kReadingFile));
@@ -253,6 +280,25 @@ uint32_t read_memory_file(File* f, void* to, uint32_t bytes, const FileDone* don
     m->position += count;
     if (done) report(done, f, count == bytes, count);
     return count;
+}
+
+uint32_t write_memory_file(File* f, const void* from, uint32_t bytes, const FileDone* done) {
+    MemoryFile* const m = memory_file(f);
+    if (!(m->flags & MemoryFile::Writable)) {
+        set_file_error("File access violation");
+        return 0;
+    }
+    const uint32_t count = m->position + bytes > m->size ? m->size - m->position : bytes;
+    if (!count) return 0;
+    copy_bytes(guest::ptr(m->data + m->position), from, count);
+    m->position += count;
+    if (done) report(done, f, count == bytes, count);
+    return count;
+}
+
+int size_of_memory_file(File* f, uint32_t* to) {
+    *to = memory_file(f)->size;
+    return 1;
 }
 
 int seek_memory_file(File* f, int32_t to, uint32_t origin, const FileDone* done) {

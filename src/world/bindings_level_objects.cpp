@@ -6,6 +6,8 @@ namespace xmn::world {
 namespace {
 constexpr port::Binding kLevelObjects[] = {
     port::function_std<&release_level_objects>(0x435360, "world::release_level_objects"),
+    port::registers<&empty_fast_path, port::At::None, port::At::Edi>(0x460030, "world::empty_fast_path"),
+    port::function_std<&release_node_groups>(0x4b78c0, "world::release_node_groups"),
     port::function<&read_fast_paths>(0x435670, "world::read_fast_paths"),
     port::function<&read_path_node>(0x4356d0, "world::read_path_node"),
     port::function<&read_fast_path>(0x435830, "world::read_fast_path"),

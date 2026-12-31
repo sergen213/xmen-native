@@ -35,6 +35,7 @@ int read_detail(ChunkReader*, GeometryReading*);
 int read_geometry_values(ChunkReader*, GeometryReading*);
 int read_mesh_values(ChunkReader*, GeometryReading*, uint32_t);
 int read_buffer_14(ChunkReader*, GeometryReading*);
+int read_buffer_12(ChunkReader*, GeometryReading*);
 int read_picture(ChunkReader*, void*);
 void join(Mesh*, Mesh*);
 void share_pivots(Mesh*, Mesh*);
@@ -139,6 +140,7 @@ constexpr port::Binding kGeometryFiles[] = {
     function<&read_strips>(0x448470, "zge::read_strips"),
     registers<&read_mesh_values, At::Eax, At::Eax>(0x448530, "zge::read_mesh_values"),
     function<&read_buffer_14>(0x4486b0, "zge::read_buffer_14"),
+    function<&read_buffer_12>(0x4486d0, "zge::read_buffer_12"),
     function<&give_geometries>(0x4487f0, "zge::give_geometries"),
     function<&read_picture>(0x450420, "zge::read_picture"),
 };

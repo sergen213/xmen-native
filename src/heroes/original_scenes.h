@@ -42,7 +42,6 @@ inline constexpr auto make_empty_model = plain<uint32_t()>(0x466070);
 inline constexpr auto destroy_model = plain<void(uint32_t)>(0x40cc90);
 inline constexpr auto place_model = plain<void(uint32_t, const Matrix*)>(0x40cf30);
 inline constexpr auto find_scene_sound = plain<uint32_t(uint32_t)>(0x44ea60);
-inline constexpr auto allocate_scene_sound = plain<void*(uint32_t)>(0x44ddc0);
 inline constexpr auto make_scene_sound = method<uint32_t(void*, uint32_t)>(0x43b2a0);
 inline constexpr auto find_model = plain<uint32_t(uint32_t, uint32_t, uint32_t)>(0x40d750);
 inline constexpr auto find_in_files = plain<uint32_t(uint32_t)>(0x42d580), make_from_files = plain<uint32_t(uint32_t)>(0x4dfa50);

@@ -327,4 +327,5 @@ Entity* entity_of(void* collidable) {
     GraphicObject* const o = object_of(collidable);
     return o ? o->entity.get() : nullptr;
 }
+uint32_t SingleBody::in_world() const { return fields(body.get()).world ? 1 : 0; }
 } // namespace xmn::zge

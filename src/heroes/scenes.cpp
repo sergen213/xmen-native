@@ -207,7 +207,7 @@ uint32_t SceneInstance::find_object(uint32_t name, uint32_t, const uint8_t* flag
     constexpr uint32_t kNobody = 0x584a24, kWhereItIs = 0x58ce3, kBoss = 0x47483;
     if (*flags & 1) {                              // a sound
         const uint32_t sound = find_scene_sound(name);
-        void* const room = sound ? allocate_scene_sound(0x90) : nullptr;
+        void* const room = sound ? zge::take_scene_sound_room() : nullptr;
         const uint32_t made = room ? make_scene_sound(room, sound) : 0;
         return made ? made + 0x10 : 0;
     }

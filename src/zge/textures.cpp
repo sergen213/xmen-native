@@ -397,4 +397,5 @@ int read_picture_chunk(ChunkReader* reader, Texture* t, uint32_t format) {
 }
 int read_bmp_chunk(ChunkReader* reader, port::Ptr<Texture>* texture) { return read_picture_chunk(reader, texture->get(), 1); }
 int read_zmp_chunk(ChunkReader* reader, port::Ptr<Texture>* texture) { return read_picture_chunk(reader, texture->get(), 3); }
+int read_tga_chunk(ChunkReader* reader, port::Ptr<Texture>* texture) { return read_picture_chunk(reader, texture->get(), 2); }
 } // namespace xmn::zge

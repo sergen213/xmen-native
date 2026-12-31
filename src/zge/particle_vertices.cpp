@@ -91,6 +91,7 @@ uint8_t picture_forth_and_back(const uint32_t* look, const FlipState* s) {
     return uint8_t(uint8_t(at) < m.pictures ? at : s->period - at);
 }
 // A loop that each particle starts somewhere else: the number comes from the time of its birth and from where it lies in memory.
+uint8_t picture_first_only(const uint32_t*, const FlipState*) { return 0; }
 uint8_t picture_in_own_loop(const uint32_t* look, const FlipState* s) {
     const Material& m = material_of(look);
     const uint32_t seed = (std::bit_cast<uint32_t>(ptr<Particle>(s->particle)->born) & 0xffff) * 0x13d309 + 0x2174ed;

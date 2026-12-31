@@ -369,22 +369,11 @@ int close_picture_set(PictureSet* set) {
     return 1;
 }
 uint32_t* add_picture_file(PictureSet* set, const char* name) {
-    char lower[0x20];
-    std::strncpy(lower, name, sizeof lower - 1);
-    lower[sizeof lower - 1] = 0;
-    for (char* c = lower; *c; ++c) if (*c >= 'A' && *c <= 'Z') *c += 'a' - 'A';
-    const bool loading_screen = std::strstr(lower, "ls_");
-    if (loading_screen) ref<uint32_t>(original::kReadingLoadingScreen) = 1;
     const uint32_t not_the_first = set->count != 0;
     uint32_t* const slot = &set->slot[set->count++];
     const port::Temporary<EntrySearch> search;
     *search = {LibraryEntry::SceneFile, name_hash(0, name), 0, {}};
     if (!read_entry(set, *search, not_the_first)) return nullptr;
-    if (loading_screen) {
-        ref<uint32_t>(original::kReadingLoadingScreen) = 0;
-        original::visit_graphic_objects(original::kShowLoadingScreen, nullptr);
-        original::show_loading_screen();
-    }
     return slot;
 }
 uint32_t* load_animations(PictureSet* set, uint32_t name) {

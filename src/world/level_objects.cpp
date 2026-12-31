@@ -180,6 +180,23 @@ int start_level_objects() {
     }
     return register_level_object_readers();
 }
+void empty_fast_path(FastPath* path) {
+    path->list.count = 0;
+    path->points.count = 0;
+    if (!path->values) return;
+    zge::engine_heap().release(guest::ptr(path->values));
+    path->values = 0;
+}
+void release_node_groups(addr value) {
+    NpitValue& v = *guest::ptr<NpitValue>(value);
+    for (int32_t i = 0, groups = int32_t(v.lists.count); i < groups; ++i) {
+        auto* const group = guest::ptr<NodeGroup>(v.lists[i]);
+        group->count = 0;
+        group->free();
+        zge::free_block(group, kGroupBytes, NodeGroup::kMemoryKind);
+    }
+    v.lists.count = 0;
+}
 void release_level_objects(LevelObjects* o) {
     release_all_of<PathNode>(o->npnx, [](PathNode& v) {
         v.arriving.count = v.leaving.count = 0;
@@ -187,12 +204,12 @@ void release_level_objects(LevelObjects* o) {
         v.arriving.free();
     });
     release_all_of<FastPath>(o->npsp, [](FastPath& v) {
-        original::release_npsp_value(&v);               // empties both arrays and frees its buffer
+        empty_fast_path(&v);
         v.list.free();
         v.points.free();
     });
     release_all_of<NpitValue>(o->npit, [](NpitValue& v) {
-        original::release_npit_value(guest::to_guest(&v)); // frees the arrays in the list
+        release_node_groups(guest::to_guest(&v));
         v.lists.free();
     });
 }

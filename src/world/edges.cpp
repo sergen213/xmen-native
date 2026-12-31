@@ -76,7 +76,7 @@ Vec normal_of(addr object, addr mesh, uint32_t triangle) {
 }
 void read_triangle(addr object, addr mesh, uint32_t triangle, Vec* to) {
     Local<Ptr<const uint16_t>> corners;
-    old::corners_of_triangle(mesh, triangle, &*corners);
+    corners_of_triangle(mesh, triangle, &*corners);
     for (uint32_t i = 0; i < 3; ++i) to[i] = corner(object, mesh, (*corners).get()[i]);
 }
 void copy_three(Vec& to, const Vec& from) { to.x = from.x, to.y = from.y, to.z = from.z; }
@@ -474,5 +474,10 @@ bool closest_points(const Vec* a, const Vec* b, const Vec* c, const Vec* d, Vec*
     else if (*t < 0) copy_three(*on_cd, *d);
     else between(on_cd, *c, v, *t);
     return true;
+}
+uint32_t corners_of_triangle(addr mesh, uint32_t triangle, Ptr<const uint16_t>* corners) {
+    const addr entry = guest::ref<addr>(mesh + 0xe) + triangle * 8 + 0x20;
+    *corners = {entry + 2};
+    return guest::ref<uint8_t>(entry + 1) & 0xf;
 }
 } // namespace xmn::world

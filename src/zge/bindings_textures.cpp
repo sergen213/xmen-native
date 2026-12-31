@@ -51,6 +51,7 @@ constexpr port::Binding kStores[] = {
     registers<&read_picture_chunk, At::Eax, At::Eax, At::Stack, At::Stack>(0x47ff20, "zge::read_picture_chunk"),
     function<&read_bmp_chunk>(0x4ba990, "zge::read_bmp_chunk"),
     function<&read_zmp_chunk>(0x4ba9b0, "zge::read_zmp_chunk"),
+    function<&read_tga_chunk>(0x4baba0, "zge::read_tga_chunk"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> texture_bindings() { return {kImages, kTextures, kStores}; }

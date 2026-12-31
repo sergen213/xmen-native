@@ -37,6 +37,8 @@ constexpr port::Binding kNavigation[] = {
 };
 constexpr port::Binding kPathQuestions[] = {
     registers_std<&find_fast_path_place, At::Eax, At::Ebx, At::Stack, At::Stack, At::Stack>(0x435dc0, "world::find_fast_path_place"),
+    registers_std<&nearest_on_fast_path, At::Eax, At::Eax, At::Edi, At::Stack>(0x45f650, "world::nearest_on_fast_path"),
+    port::method<&fast_path_position>(0x45faa0, "world::fast_path_position"),
     function<&nearest_segment>(0x438fa0, "world::nearest_segment"),
     function<&progress_near>(0x439170, "world::progress_near"),
     function<&nearest_on_path>(0x4391a0, "world::nearest_on_path"),

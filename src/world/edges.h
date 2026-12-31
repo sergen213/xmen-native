@@ -3,6 +3,8 @@
 #include "world/movement.h"
 
 namespace xmn::world {
+// Where the numbers of the triangle's three corners stand, and how many the triangle has, up to 15.
+uint32_t corners_of_triangle(addr mesh, uint32_t triangle, Ptr<const uint16_t>* corners);
 enum class Found : uint32_t { Nothing, Edge, Wall };
 struct EdgeSearch {
     enum Kinds : uint32_t { Flag60 = 1, Flag61 = 2, Flag62 = 4, Kind1 = 8, Kind2 = 0x10, Walls = 0x20, Kind3 = 0x40, Kind4 = 0x80, Flag63 = 0x100, Flag64 = 0x200, Kind5 = 0x400, Kind6 = 0x800 };

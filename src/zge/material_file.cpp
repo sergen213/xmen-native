@@ -71,11 +71,7 @@ int read_common(const MaterialRecord* r, Material* m) {
     if (Texture* const normals = named(r->normals)) {
         add_layer(m, normals, 3);
         m->look |= Material::HasNormals;
-        if (m->shine != 0) {                             // a picture made for this power
-            constexpr uint32_t kKept = 0x7c0ff;
-            MaterialLayer& l = m->layers[3];
-            l.flags = (l.flags & kKept) | original::picture_of_power(m->shine_power) << MaterialLayer::Target | 1 << MaterialLayer::WrapV | 1 << MaterialLayer::WrapU | MaterialLayer::AnyTarget << MaterialLayer::Source;
-        }
+        // With a shine the original puts a picture made for its power into the fourth layer (0x4a7ea0). No file has such a material.
     }
     return 1;
 }

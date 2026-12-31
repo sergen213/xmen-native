@@ -135,6 +135,8 @@ struct Watch;                                             // on an object that a
 void start_watch(Watch*, uint32_t object, const ScriptObject&); // the first user
 EffectObject* destroy_effect_object(EffectObject*, uint32_t with_memory);
 
+void* take_part_container();                             // room for what hangs an effect on a bone
+void* take_scene_sound_room();                           // room for the sound of a scene (0x90 bytes)
 int start_directors();                                  // always 1
 int reset_directors();                                  // always 1
 void update_directors(float seconds);

@@ -360,6 +360,26 @@ void Ragdoll::pose(const Ptr<ModelPart>* parts, const Matrix* places) {
     put_ragdoll(bodies.get(), physics_world(), 1);
     add_active(this);
 }
+void Ragdoll::enter() {
+    const WorkMemory room(pose_bytes(bodies->skeleton->count));
+    SceneObject* const o = object.get();
+    ModelInstance* const m = static_cast<ModelInstance*>(o->target.get());
+    zge::update(m);
+    o->flags &= ~SceneObject::Changed;
+    body_pose(room.as<BonePlace>());
+    const port::AlignedFrame frame(16, 0x60);            // as in pose()
+    BonePlace& root = frame.at<BonePlace>(0x30);
+    root.place = {m->place.x, m->place.y, m->place.z, 0};
+    root.turn = m->turn;
+    port::call_at_depth(frame.depth(8));
+    set_ragdoll_pose(bodies.get(), room.as<BonePlace>(), &root);
+    port::call_at_depth(frame.depth(0));
+    restart_pull(pull.get());
+    pulled = 0;
+    port::call_at_depth(frame.depth(8));
+    put_ragdoll(bodies.get(), physics_world(), 1);
+    add_active(this);
+}
 void Ragdoll::follow(float seconds) {
     if (kNoTime > __builtin_fabsf(seconds) || !in_world()) return;
     SceneObject* const o = object.get();

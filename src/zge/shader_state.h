@@ -74,6 +74,8 @@ struct ShaderState {
     void set_depth_range(float near, float far);
     void set_fog(float);
     void set_diffuse(const uint8_t* rgba);               // alpha 0: white
+    void set_shiny_diffuse(const uint8_t* rgba, float shine); // the same with the shine as its fourth number
+    void set_specular(const uint8_t* rgba, float power);      // in the constant of the screen numbers
     void set_screen_size(float z, float w);
     void set_soft_range(float near, float far);
     void set_numbers_77(float x, float y);

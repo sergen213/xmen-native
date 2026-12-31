@@ -192,6 +192,7 @@ constexpr port::Binding kParticles[] = {
     function<&picture_in_loop>(0x4bc220, "zge::picture_in_loop"),
     function<&picture_forth_and_back>(0x4bc250, "zge::picture_forth_and_back"),
     function<&picture_in_own_loop>(0x4bc280, "zge::picture_in_own_loop"),
+    function<&picture_first_only>(0x4bc2f0, "zge::picture_first_only"),
     function<&make_corners_of_changing>(0x4bc300, "zge::make_corners_of_changing"),
     registers<&make_corners_of_still, At::None, At::Esi>(0x4bc6a0, "zge::make_corners_of_still"),
     function<&make_turned_corners_of_changing>(0x4bc920, "zge::make_turned_corners_of_changing"),

@@ -52,5 +52,7 @@ int finish_level_objects_frame(int);                    // always 1
 int start_level_objects();                              // makes the maps and registers the readers
 int end_level_objects();                                // always 1
 void release_level_objects(LevelObjects*);              // everything in the maps
+void empty_fast_path(FastPath*);                         // no points and no places of its own any more; the numbers are freed
+void release_node_groups(addr value);                    // of an entry of NPIT
 LevelObjects* level_objects();
 } // namespace xmn::world

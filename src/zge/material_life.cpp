@@ -9,6 +9,7 @@
 #include "zge/original.h"
 #include "zge/renderer.h"
 #include "zge/shader_state.h"
+#include "zge/text.h"
 #include "zge/xbox_material.h"
 #include <algorithm>
 #include <cmath>
@@ -127,6 +128,33 @@ int read_texture_layer(ChunkReader* r, Material* m) {
     std::memcpy(m->diffuse, c.diffuse, sizeof c.diffuse);
     const uint32_t name = guest::to_guest(m->layers[0].texture.get()); // the file has the name of the picture there
     add_texture(m, name ? find_texture(name) : nullptr);
+    return 1;
+}
+int set_material_opacity(Material* m, uint32_t, uint32_t kind, uint32_t value) {
+    enum : uint32_t { SecondLayer = 1, Whole = 2 };
+    static const float kPart = 0.00392156886f, kWhole = 255.0f;
+    if (!m || (kind != SecondLayer && kind != Whole)) return 0;
+    const x87 part = x87(value) * kPart;
+    if (kind == SecondLayer) m->layers[1].flags = (m->layers[1].flags & ~0xffu) | uint8_t(int32_t(part * kWhole));
+    else m->alpha = uint8_t(int32_t(x87(m->layers[0].flags & 0xff) * kPart * part * kWhole));
+    return 1;
+}
+uint32_t* material_opacity(const Material* m, uint32_t, uint32_t kind) {
+    constexpr addr kAnswer = 0x4abf3e4;
+    uint32_t& answer = ref<uint32_t>(kAnswer);
+    answer = 0;
+    if (!m) return nullptr;
+    if (kind == 1) answer = m->alpha;
+    return &answer;
+}
+int read_material_rows(ChunkReader* r, Material* m) {
+    const uint32_t bytes = r->level->child_bytes & 0x3ff;
+    const port::Temporary<BufferForm> form;
+    *form = {(bytes | 0x400) << 6 | 0xc, 0};             // the original takes two low bits from a word it never set
+    Buffer* const rows = create_buffer(&*form);
+    m->values = {guest::to_guest(rows)};
+    rows->name = name_hash(0, "MTL");
+    if (const uint32_t count = rows->form.form >> 6 & 0x3ff) r->read(ptr(rows->rows), count);
     return 1;
 }
 int read_material_chunk(ChunkReader* r, Material* m) {

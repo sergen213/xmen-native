@@ -1,4 +1,5 @@
 #include "heroes/teleport_smoke.h"
+#include "zge/material.h"
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
@@ -50,7 +51,7 @@ void add(Vector* to, const Direction& d, float distance) {
     to->z = float(x87(float(d.z * distance)) + to->z);
 }
 void set_material_opacity(uint32_t opacity) {
-    for (uint32_t i = 0; i < kMaterials; ++i) set_colour((*nightcrawler_materials)[i], 0, 1, int32_t(opacity));
+    for (uint32_t i = 0; i < kMaterials; ++i) zge::set_material_opacity(guest::ptr<zge::Material>((*nightcrawler_materials)[i]), 0, 1, uint32_t(int32_t(opacity)));
 }
 Director* start_scene_named(uint32_t name, Hero* at) {
     const void* const definition = find_director(name);

@@ -30,7 +30,9 @@ struct Ragdoll : BodyLink {
     void bone_places(BonePlace* to, uint32_t space) const; // of the model as it is; space: see bone_matrix()
     void follow(float seconds);                          // pulls the bodies into the pose of the model
     void lead();                                         // the pose of the bodies becomes that of the model
+    void enter();                                        // into the world, standing as the model stands
     void leave();
+    bool in_world() const;
     void set_strength(float);                            // of the pull. 0: falls freely
     // Steps of pose(), follow() and lead().
     void body_pose(BonePlace* to) const;                 // as the model stands
@@ -40,8 +42,6 @@ struct Ragdoll : BodyLink {
     RigidBody* body_of_bone(const ModelPart*) const;
     ModelPart* bone_of_body(const RigidBody*) const;
     int body_number(const RigidBody*) const;             // or -1
-private:
-    bool in_world() const;
 };
 static_assert(sizeof(Ragdoll) == 0x3c);
 bool may_be_ragdoll(const SceneObject*);                 // a model without a body

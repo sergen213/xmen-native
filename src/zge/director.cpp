@@ -205,7 +205,7 @@ void Director::place_effect(ScriptObject* o) {
         if (!initialized) {                              // without memory for a holder the original fails, too
             void* container;
             if (part && o->relative_part) {
-                container = original::take_part_container();
+                container = take_part_container();
                 original::construct_holder(container, guest::to_guest(p), original::kContainerMoved, effect);
                 ref<addr>(guest::to_guest(container)) = original::kPartContainerTable;
                 ref<Ptr<ModelPart>>(guest::to_guest(container) + 0x28) = ptr_to(part);
@@ -658,4 +658,6 @@ Effect* Director::find_effect(uint32_t name) {
     }
     return nullptr;
 }
+void* take_part_container() { return ref<ClassPool>(0x4ab1170).take(); }
+void* take_scene_sound_room() { return ref<ClassPool>(0x4ab114c).take(); }
 } // namespace xmn::zge
