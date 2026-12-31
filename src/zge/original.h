@@ -115,7 +115,7 @@ inline GraphicObject* find_graphic_object(uint32_t name, uint32_t index, uint32_
 // ---- what is thrown away: it lives for two more frames ----
 inline constexpr addr kThrownAway = 0x49c5698, kThrownAwayNow = 0x49c56a0;
 // ---- render lists, device ----
-inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kDeviceStates = 0x4aa00a0;
+inline constexpr addr kRenderItems = 0x4aaf6d4, kRenderExtraBytes = 0x4aaf6d8, kRenderListTable = 0x7fe090, kRenderBucketTable = 0x7fe0ac, kBaseBucketTable = 0x7fe074, kDeviceStates = 0x4aa00a0;
 inline constexpr addr kDrawnCamera = 0x49c5300, kPictureFlags = 0x49c5378, kDrawBloom = 0x4744b0, kPictureTuning = 0x85d208;
 inline constexpr addr kPictureNeeds = 0x49c5379, kRenderLists = 0x49c5268, kPicturesCopied = 0x4ab6ba0;
 // Shadows: 0x8e02cc is the profile's anti-aliasing mode, 0x8bcc64 the colour the counted places are painted with.
@@ -171,7 +171,6 @@ inline constexpr addr kBoundTextures = 0x4a9ced4, kAlwaysSet = 0x8e0400, kWanted
 inline constexpr addr kStandardFilter = 0x85db10, kStandardMipFilter = 0x85db0c, kFullAlpha = 0x85ebe0;
 struct PieceTables { addr prelight[2], light1[4], light2[4], light3[4], light4[4], wave[4]; }; // of ShaderPiece*, filled when the program starts
 inline constexpr addr kPieceTables = 0x4ab6a18;
-inline Texture* texture_of_programs() { port::Original<void()>{"xmen", 0x4a83f0, port::Convention::Cdecl}(); return guest::ptr<Texture>(guest::ref<addr>(0x4aaf6c4)); } // makes it first; no mission does it
 inline constexpr addr kMaterialSteps = 0x7f8238;
 // ---- start and end of the engine ----
 inline constexpr addr kEngineOn = 0x49c5828, kFirstFrame = 0x49c582c, kSceneFile = 0x49c5830, kUpdateGame = 0x49c5834, kSceneFileText = 0x49c57a8, kSecond = 0x49c5840, kFrameRate = 0x49c5844, kFrameTime = 0x49c5848, kFramesOfSecond = 0x49c584c;

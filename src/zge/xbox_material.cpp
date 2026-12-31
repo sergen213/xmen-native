@@ -2,6 +2,7 @@
 #include "zge/device.h"
 #include "zge/memory.h"
 #include "zge/xbox_material_kinds.h"
+#include "zge/textures.h"
 #include <cstring>
 
 namespace xmn::zge {
@@ -138,7 +139,7 @@ void set_textures(const MaterialKind* k, AlphaBy alpha) {
         const MaterialLayer& layer = m->layers[uint8_t(k->first + n)];
         const addr target = layer.source() >= MaterialLayer::FirstOther ? target_of(layer) : 0;
         if (target) bind_target(n, target);
-        else bind_texture(layer.source() < MaterialLayer::FirstOther ? layer.texture.get() : layer.source() == MaterialLayer::Made ? original::texture_of_programs() : nullptr, n, m);
+        else bind_texture(layer.source() < MaterialLayer::FirstOther ? layer.texture.get() : layer.source() == MaterialLayer::Made ? texture_of_programs() : nullptr, n, m);
         combine(n, target ? AlphaBy::Texture : alpha);
         if (layer.texture && layer.texture->keeps_edges) {
             for (const uint32_t direction : {device::AddressU, device::AddressV, device::AddressW}) device::set_sampler(n, direction, kClamp);

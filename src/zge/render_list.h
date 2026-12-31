@@ -21,6 +21,7 @@ struct RenderBucket {                                   // "CFreeListBucket"; th
     uint16_t count, unknown_0a;
 
     void add(GraphicObject*, uint32_t a, uint32_t b, uint32_t order, DrawItem, const uint32_t* extra); // extra may be 0
+    void add_last(GraphicObject*, uint32_t a, uint32_t b, uint32_t order, DrawItem, const uint32_t* extra); // behind all others; extra is not looked at
     GraphicObject* take(uint32_t* a, uint16_t* b, uint16_t* order, DrawItem* draw, uint32_t* extra); // each may be 0
     void clear();
     uint32_t size() const { return count; }
@@ -38,8 +39,13 @@ struct RenderList {
 
     RenderList* create(uint32_t bucket_count, addr draw_bucket, uint32_t context);
     void add(GraphicObject*, uint32_t a, uint32_t b, uint32_t order, DrawItem, uint32_t extra0, uint32_t extra1);
+    void add_last(GraphicObject*, uint32_t a, uint32_t b, uint32_t order, DrawItem, uint32_t extra0, uint32_t extra1);
     void draw();                                        // the functions for buckets also empty them
     void clear();
 };
 static_assert(sizeof(RenderList) == 0x18);
+// The destructors. how: 1 gives the memory back; 2 (buckets only) takes down the whole array that new[] made.
+void* destroy_bucket(RenderBucket*, uint32_t how);
+void* destroy_base_bucket(void*, uint32_t how);
+RenderList* destroy_list(RenderList*, uint32_t how);
 } // namespace xmn::zge

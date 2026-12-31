@@ -32,6 +32,9 @@ constexpr port::Binding kContainers[] = {
     // ends.cpp
     method<&destroy_targets>(0x44d4a0, "effects::destroy_targets"),
     method<&destroy_variable>(0x44d4c0, "effects::destroy_variable"),
+    method<&destroy_number>(0x44d4f0, "effects::destroy_number"),
+    method<&destroy_numbers>(0x44d530, "effects::destroy_numbers"),
+    method<&destruct_numbers>(0x44ec90, "effects::destruct_numbers"),
     method<&second_of_definition>(0x44d6a0, "effects::second_of_definition"),
     method<&giver_of_link>(0x44d6f0, "effects::giver_of_link"),
     function<&tell_child_number>(0x44de80, "effects::tell_child_number"),

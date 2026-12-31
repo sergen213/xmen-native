@@ -27,6 +27,7 @@ constexpr port::Binding kTextures[] = {
     function<&start_textures>(0x480270, "zge::start_textures"),
     function<&end_textures>(0x4802d0, "zge::end_textures"),
     function<&new_texture>(0x480320, "zge::new_texture"),
+    function<&texture_of_programs>(0x4a83f0, "zge::texture_of_programs"),
     function<&drop_texture>(0x480350, "zge::drop_texture"),
     registers<&make_texture, At::Eax, At::Eax, At::Stack>(0x480390, "zge::make_texture"),
     function<&create_texture>(0x480450, "zge::create_texture"),

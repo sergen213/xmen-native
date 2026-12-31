@@ -151,6 +151,11 @@ constexpr port::Binding kPassed[] = {
     function<&draw_bucket>(0x411bf0, "zge::draw_bucket"),
     function<&draw_bucket>(0x411c70, "zge::draw_bucket_ahead"), // the same, with a hint for the cache
     method<plain<&RenderBucket::add>>(0x4a84d0, "zge::RenderBucket.add"),
+    method<plain<&RenderBucket::add_last>>(0x4a8540, "zge::RenderBucket.add_last"),
+    method<&destroy_list>(0x4a8790, "zge::destroy_list"),
+    method<&destroy_bucket>(0x4a87e0, "zge::destroy_bucket"),
+    method<plain<&RenderList::add_last>>(0x4a88a0, "zge::RenderList.add_last"),
+    method<&destroy_base_bucket>(0x4a89a0, "zge::destroy_base_bucket"),
     method<plain<&RenderBucket::take>>(0x4a85c0, "zge::RenderBucket.take"),
     method<plain<&RenderBucket::clear>>(0x4a8650, "zge::RenderBucket.clear"),
     method<plain<&RenderBucket::size>>(0x4a86d0, "zge::RenderBucket.size"),
