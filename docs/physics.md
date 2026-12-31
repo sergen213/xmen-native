@@ -404,6 +404,18 @@ take over together in slice 5. Little of the 233 KB goes before that.
 
 Slice 5 is likely more than one run of an agent; split it at contacts and sleep if so.
 
+### What slices 2 to 4 found (31 December 2026)
+While Havok steps, ours are compared beside its own: `XMN_BODIES_COMPARE=FILE` (shapes), `XMN_BODY_COMPARE=FILE` (bodies and worlds) and, with
+the latter, `XMN_RAGDOLL_COMPARE=FILE` (joint data, joints, ragdolls, the moves of bodies' frames).
+
+- **The game makes no joint outside ragdolls.** Its bodies call 0x6fd370 (from 0x4694e0); the other callers are Havok's own (a contact's
+  constraint, the copy of a ragdoll, which nothing asks for), and only a ragdoll's in and out adds constraints to a world (0x6f6390).
+- **Moving a body's frame** (0x717b40) ends in the game's own flattening (0x775520, 0x775260): the shifted transform shape becomes a capsule,
+  cylinder, shifted or placed shape wherever one of them can say it. In missions 1 to 26 it gave capsules and shifted shapes only.
+- **Bodies without a counterpart in Jolt** are the fixed ones whose shape is a trigger (106 in nine missions); they need sensors.
+- **Order of bodies**: ours is the order in which they came into the world, also in Jolt when a body is made again (`BodySettings::order`).
+  Havok keeps bodies by islands, which ours does not have.
+
 ### How we measure once the step is ours
 Havok's course cannot come out of another engine, so today's recordings end with slice 5.
 
