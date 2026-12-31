@@ -188,9 +188,7 @@ nothing of Havok runs any more. Bodies in motion, triggers and events come out o
 | Filter, collectors, rotations | 14 | ours; the collectors of rays and casts belong to the questions, which Jolt answers |
 | Arrays, maps, memory, files | 22 | containers, maps, readers, start and end of the library ours (below); physics files are also read by `shape_file.cpp` |
 
-Order: 1. what recordings can prove while Havok still runs: characters, rotations, containers, poses, filter (a rewrite like any other, about 68 entries).
-2. The lists of areas, on our broad phase. 3. Own shape and body objects, then the step with contact events and sleep.
-4. The twin and `src/havok` go away.
+Order: what a recording can prove while Havok steps (characters, rotations, containers, poses, filter) is done; next is the design below.
 
 ### Containers, files and ragdoll arithmetic (ours since 30 December 2026)
 These work while Havok still steps, so each is compared with the original like any other function (`XMN_PORT=check`), on Havok's own objects.
@@ -332,3 +330,97 @@ microseconds of the 38 (*estimate*). The heaviest mission, 12, has 168 against 1
 
 **What no longer runs** (`XMN_COVERAGE` over the functions of Havok, missions 1 to 24): 24 functions, 22,018 bytes, all of `hk3AxisSweep` and its
 helpers. 913 functions of Havok are entered without, 889 with `areas`; none is new.
+
+## Jolt takes over the step for good: design, 30 December 2026
+Nothing of this is built. The step is 0x6f5e80 (`hkWorld::stepDeltaTime`); today `XMN_PHYSICS=bodies` lets Havok make it first and Jolt after it.
+
+### Used code of Havok
+`XMN_COVERAGE` over the functions of Havok, missions 1 to 24. KB are the sizes of the functions that run.
+
+| | Functions | KB |
+|---|---:|---:|
+| The original program (`XMN_PORT=original XMN_PHYSICS=havok`) | 938 | 318 |
+| Replaced by ours, default mode | 198 | 54 |
+| No longer run, default mode (broad phase, its helpers) | 65 | 32 |
+| Still Havok's, default mode | 675 | 233 |
+
+The 675 by part; a function without a name is counted with the class of the named one before it, so the split is an estimate:
+
+| Part | Functions | KB | Goes in slice |
+|---|---:|---:|---|
+| Shapes, MOPP, convex points | 114 | 26 | 5 |
+| World, entities, rigid bodies, phantoms | 87 | 45 | 5 |
+| Collision agents, contacts, dispatcher | 169 | 45 | 5 |
+| Solver, islands, motions, integration, deactivation | 133 | 34 | 5 |
+| Ragdolls and their constraints | 122 | 80 | 4 (in and out), 5 |
+| Base: collectors, streams, filters | 49 | 3 | 6 |
+| Characters | 1 | 0 | done but for this one (0x711090, 0x711ac0, 0x773f10 are ours) |
+
+### Our objects
+The game keeps addresses of Havok's objects and reads their fields, so ours lie in the program's memory with the same places for those fields, a table of
+ours for their virtual functions, and the number of their Jolt counterpart (`physics::BodyId`, `physics::ShapeRef`) kept in a table of ours by address.
+Jolt has the truth: after a step the fields are written from it, and a change by the game goes through a function that tells Jolt.
+
+| Object | Fields that are known to be read | Owns in Jolt |
+|---|---|---|
+| Shape | table, counted header (+4 size, +6 users), radius, convex points, children of a list | `physics::ShapeRef` |
+| Body (collidable at +14) | name +10, shape +14, kind +18, transform pointer +1c, owner offset +24, broad-phase handle +28, filter +30, properties +44, motion +50 | a body |
+| Motion | virtual 2 (kind), 21 (set velocity), 22 (set spin); transform +10, centre +60, turn +80, centre in the body +90, velocity +d0, spin +e0 | the same body |
+| World (0x4aaf3a0) | broad phase +64, pair listeners +68, collision input +74 (contact distance at +8), filter +78, queue and locks +80 to +90 | `physics::World` |
+| Joint instance | data +0c, child, parent; data as in "Joints" above | a constraint |
+| Ragdoll | bodies and joints as arrays, skeleton +20 | nothing of its own |
+
+The table lists what the code rewritten so far reads. **It is not complete**: what the still original game code reads and writes, above all whether it
+writes a field without a call, is not known. Slice 1 finds out; without that the layout is a guess.
+
+`physics.h` lacks for this: whether a body sleeps and putting it to sleep, its bounds, its centre of mass and mass back, contacts that last and end (now
+only begin and speed), a ray against one shape, a shape's bounds at a place, and its points.
+
+### The step, contacts, sleep, joints
+- **Step**: take what the game changed (led bodies: `move_to`), `World::step(seconds)`, write places and speeds to the records, move the boxes in our
+  broad phase (body after body in the order in which they came into the world) and tell the lists, then tell contacts, then wake and sleep.
+- **Contacts**: Jolt's listener only collects. After the step they are sorted by the order in which the two bodies came into the world and by part,
+  never by address or Jolt's number, and the game's listeners are called on the game's thread, so they may add and remove bodies. Callbacks of the game
+  known by name: `xmenDynamicEntityCollisionListener`, `xmenAmbientPathObjCollisionListener`, `xmenTriggerPhantom`, the listeners of the character
+  proxy, the action `xmenJetPackAction` (runs before the solver: we call it before the step). *Open*: which of the collision methods the game uses,
+  whether one refuses or changes a contact (then it must run inside the step, through Jolt's validate and settings), and where Havok calls them.
+- **Sleep**: Jolt's deactivation. 0x6f4ed0 (wake) becomes `World::wake`; if the game listens for bodies that fall asleep, they are told after contacts, in
+  world order.
+- **Joints**: `World::join` from the data of the joint (table "Joints"); the game's pull controller sets velocities (`pose_pull.cpp`), so no motors.
+- **Making ragdolls**: 0x7189a0 (bodies and joints from the files), 0x718890 (into the world), 0x718920 (out), 0x717ac0 (delete), 0x6cde30, 0x6fc990,
+  0x6fd370 (joints). Ordering, skeleton and poses are ours already and work on any record with the fields above. Moving a body's frame needs a shifted
+  shape (0x6d6ba0), which is `physics::placed`.
+
+### Slices, each at most 200 requests
+Havok's step needs Havok's objects, so slices 2 to 4 cannot be switched on alone: they are built beside Havok, proven by the same calls on both, and
+take over together in slice 5. Little of the 233 KB goes before that.
+
+| | Work | Proof | KB of Havok that stop running |
+|---|---|---|---:|
+| 1 | Record, over all missions, every read and write of game code in Havok's objects and every call from Havok into the game, with their order. Remove the imitation of Havok's heap blocks in `areas.cpp` | tables in this file; 24 and 24 restart native | 0 |
+| 2 | Shapes of ours: from the files and the constructors; bounds, points, ray | beside Havok's, per shape and call: points and boxes equal bit by bit where the arithmetic allows, else the largest distance | 0 |
+| 3 | What `physics.h` lacks; bodies, motions, world: add, remove, properties, filters, velocities, listeners | tests in `tests/physics`; beside Havok's, every field of every record after every call | 0 |
+| 4 | Joints and ragdolls: make, put, take, delete | joints and bodies equal to Havok's after each call (bit by bit, Havok still steps) | about 1 (the callers); the rest at 5 |
+| 5 | The step with contacts, sleep and our broad phase; `XMN_PHYSICS=own`, then default | below | about 230 |
+| 6 | Delete Havok's twin, `compare.cpp`, `areas.cpp`, `boxes.cpp`, the old answers in `bindings.cpp`; what stays moves out of `src/havok` | builds, all tests, coverage: no function of Havok runs | the rest (base) |
+
+Slice 5 is likely more than one run of an agent; split it at contacts and sleep if so.
+
+### How we measure once the step is ours
+Havok's course cannot come out of another engine, so today's recordings end with slice 5.
+
+- **Our code against the original code** stays as it is, if our physics is installed under `XMN_PORT=original` too, as `areas` is today: the original
+  game code on our physics records the course, and the native run must repeat it step by step (missions 1 to 24, and with restarts). `check` goes on
+  comparing every function of the game, and the functions of `ragdoll.cpp` and `pose_pull.cpp`, which only need the fields above.
+- **Our physics against itself**: every mission twice, equal step by step (Jolt on one thread, the same build). From then on the recordings are a guard
+  against changes, not a proof of the original.
+- **Our physics against Havok's**, by measure, taken before the switch with both running:
+  - from the same state, one step of each: place and velocity (today's figures in "Falling bodies" are the limit), contacts that begin and end (share
+    of Havok's that ours has in the same or the next step), steps until sleep;
+  - per mission, counts from both: triggers entered, contacts that did damage, things broken, ragdolls made, and bodies that end below the level;
+  - the autopilot wins all 24 (its scripts will need changes: they were written for Havok's course), and a course shifted by a step no worse than
+    Havok's 18 of 24;
+  - a person plays it.
+
+**To decide** before slice 5: that equality with the original program ends for everything the physics moves, and that the autopilot's scripts are made
+again for the new course.
