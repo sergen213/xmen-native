@@ -53,13 +53,14 @@ hav = lambda a: 0x6cc000 <= a < 0x71a000 or 0x73b700 <= a < 0x775000
 for a in range(0x81f000, 0x8be000, 4):                       # {name, function that creates it}
     f = word(a + 4)
     if f in rows and f not in covered and not hav(f) and 0x7aa000 <= word(a) < 0x81f000 and (m := text(word(a))): named[f].add(f"created by the name {m[0].decode()}")
-def tables(a):                                           # entries of the class tables that the code of an original function names
+def leads_to(a):                                         # what the code of an original function calls, names, or names a class table of
     r = a - 0x400000
     for vs, va, rs, ro in secs:
         if va <= r < va + rs: code = exe[ro + r - va:][:rows[a]["size"]]
     for i in range(len(code) - 3):
-        t = struct.unpack_from("<I", code, i)[0]
-        k = 0
+        t, k = struct.unpack_from("<I", code, i)[0], 0
+        if t in rows: yield t
+        elif i and code[i - 1] in (0xe8, 0xe9) and (called := a + i + 4 + t & 0xffffffff) in rows: yield called
         while 0x7aa000 <= t < 0x81f000 and k < 400 and word(t + 4 * k) in rows: yield word(t + 4 * k); k += 1
 callees = collections.defaultdict(set); starts = sorted(rows)
 for at, r in rows.items():
@@ -69,7 +70,7 @@ for at, r in rows.items():
 reach, todo = dict.fromkeys(named, 0), list(named)
 while todo:
     a = todo.pop()
-    for c in callees[a] | (set() if hav(a) else set(tables(a))):
+    for c in callees[a] | (set() if hav(a) else set(leads_to(a))):
         if c not in reach and c not in covered: reach[c] = a; todo.append(c)
 for i, (nm, lo, hi) in enumerate(inv.AREAS + [("all", 0, 1 << 32)]):
     d = [a for a in named if lo <= a < hi]; m = [a for a in reach if lo <= a < hi]
