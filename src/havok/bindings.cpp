@@ -39,6 +39,7 @@ bool g_boxes = false;                                      // Havok's broad phas
 
 // A trigger (hkBvShape: a box around a hkPhantomCallbackShape): nothing hits it.
 constexpr addr kTrigger = 0x7b9c30;
+bool is_trigger(addr collidable) { const addr shape = shape_of(collidable); return shape && ref<addr>(shape) == kTrigger; }
 
 physics::World& twin_world(addr world) { return twin().world(world); }
 physics::ShapeRef twin_shape(addr shape) { return twin().shape(shape); }
@@ -51,7 +52,7 @@ Source g_source{&twin_world, &twin_shape, &twin_collidable, &twin_order, &twin_b
 bool sooner(const Hit& a, const Hit& b);
 std::vector<Hit> ray_hits(addr world, const Ray& ray) {
     auto hits = g_source.world(world).cast_ray_surfaces(vec(ray.from), vec(ray.to), filter(ray.filter),
-                                                        [](physics::BodyId id) { return shape_of(g_source.collidable(id)) != kTrigger; });
+                                                        [](physics::BodyId id) { return !is_trigger(g_source.collidable(id)); });
     std::ranges::stable_sort(hits, [](const Hit& x, const Hit& y) { return sooner(x, y); });
     return hits;
 }
@@ -94,7 +95,7 @@ struct Answers { std::vector<Hit> hits; std::vector<Near> start; };
 struct Question { addr world, asker; const Cast& cast; addr phantom = 0; uint32_t stride = 0; };
 bool may_answer(const Question& q, physics::BodyId id) {
     const addr other = g_source.collidable(id);
-    return other != q.asker && shape_of(other) != kTrigger && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
+    return other != q.asker && !is_trigger(other) && (!q.phantom || place_in_list(q.phantom, other, q.stride) >= 0);
 }
 // Two things at the same distance, such as two enemies in one blow: the one first that came first.
 bool sooner(float a, physics::BodyId x, float b, physics::BodyId y) { return a != b ? a < b : x != y && g_source.order(x) < g_source.order(y); }
@@ -165,7 +166,7 @@ template <class F> void each_trigger(addr phantom, F&& tell) {
     for (int32_t i = near.count; i-- > 0;) {
         if (i >= near.count) continue;
         const addr entry = near.items + 8 * uint32_t(i), other = ref<addr>(entry + 4);
-        if (ref<addr>(shape_of(other)) == kTrigger) tell(guest::ptr(ref<addr>(entry)), other);
+        if (is_trigger(other)) tell(guest::ptr(ref<addr>(entry)), other);
     }
 }
 void cast_at_triggers(const Question& q, Vec3 from, addr hits, addr start) {

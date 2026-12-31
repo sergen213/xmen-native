@@ -107,6 +107,15 @@ uint32_t question_order(physics::BodyId id) {
 }
 bool question_ball_capsule(addr asker, addr other) { return kind_of(shape_at(asker)) == Kind::Capsule && kind_of(shape_at(other)) == Kind::Sphere; }
 
+// The bodies whose shape is a trigger have a ghost in Jolt for the questions. The game gives a trigger its shape when it is in the world already.
+void note_shape(State& s, addr body, addr shape) {
+    const bool listed = std::ranges::find(s.triggers, body) != s.triggers.end();
+    if (is_trigger(shape) == listed) return;
+    if (!listed) return s.triggers.push_back(body);
+    std::erase(s.triggers, body);
+    drop_ghost(s, body);
+}
+
 // ---- the hooks of World ---------------------------------------------------------------------------------------------------------------------
 void came(State& s, addr thing) { s.order.try_emplace(thing, ++s.arrivals); }
 void entered(World&, Body* b) {
@@ -114,7 +123,7 @@ void entered(World&, Body* b) {
     const addr body = to_guest(b);
     came(s, body);
     if (!b->fixed && kind_of_motion(motion_of(*b).table) != MotionKind::Fixed) s.awake.push_back(body), show_island(s);
-    if (is_trigger(b->shape)) s.triggers.push_back(body);
+    note_shape(s, body, b->shape);
     havok::box_in(s.record, body);
 }
 void left(World& w, Body* b) {
@@ -464,8 +473,9 @@ template <Array Body::*List> void add_body_listener(guest::Call& c) { add_listen
 template <Array Body::*List> void remove_body_listener(guest::Call& c) { remove_listener(ptr<Body>(c.r.ecx)->*List, c.args[0]); }
 void body_shape(guest::Call& c) {
     Body* const b = ptr<Body>(c.r.ecx);
-    if (b->world) world_of(b->world).set_shape(b, c.args[0]);
-    else set_shape(b, c.args[0]);
+    if (!b->world) return set_shape(b, c.args[0]);
+    world_of(b->world).set_shape(b, c.args[0]);
+    note_shape(*g_state, c.r.ecx, c.args[0]);
 }
 void body_centre(guest::Call& c) { set_centre(ptr<Body>(c.r.ecx), ptr<Vector>(c.args[0])); }
 
