@@ -51,6 +51,22 @@ uint32_t caught(const uint8_t* op) {
 }
 } // namespace
 
+// A thread that starts in C++ (direct calls) enters the segment only for the guest code; its handlers work as ever.
+uint32_t guarded_from_host(uint32_t block_at) { return call(at(guest_guarded), {block_at}); }
+TEST(Seh, FromAThreadThatStartsInTheHost) {
+    set_direct(Direct::On);
+    for (const uint8_t* const op : {guest_raise, guest_divide}) {
+        Block& b = block(op, guest_catch);
+        const uint32_t h = create_thread(stdcall_thunk<guarded_from_host>("guarded"), to_guest(&b), 0, false, nullptr);
+        const uint32_t hs[] = {h};
+        EXPECT_EQ(wait_objects(hs, false, 5000), 0u);
+        EXPECT_EQ(handles().as<ThreadObject>(h)->exit_code(), b.events[0].code);
+        EXPECT_EQ(b.count, 1u);
+        handles().close(h);
+    }
+    set_direct(Direct::Off);
+}
+
 TEST(Seh, HardwareFaultsReachTheHandler) {
     EXPECT_EQ(caught(guest_divide), 0xc0000094u);
     EXPECT_EQ(caught(guest_illegal), 0xc000001du);

@@ -20,6 +20,7 @@
 #include "menus/bindings.h"
 #include "installer/mods.h"
 #include "port/coverage.h"
+#include "port/direct.h"
 #include "port/order.h"
 #include "port/sound_calls.h"
 #include "runtime/guest.h"
@@ -72,6 +73,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     }
     for (const auto& m : w.mod_dirs) log::info(log::Cat::App, "mod folder {}", m.string());
     if (o.silent || o.lockstep) win32::set_sound_offline();
+    port::direct_begin(port::mode_from_environment());     // before the Windows functions: some have shortcuts inside the segment
     win32::install(w, host);
     if (!o.silent && !o.lockstep) {
         const int channels = o.settings.channels == Channels::Stereo ? 2 : o.settings.channels == Channels::Surround51 ? 6 : o.settings.channels == Channels::Surround71 ? 8 : 0;

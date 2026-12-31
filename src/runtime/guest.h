@@ -101,12 +101,23 @@ bool has_module(std::string_view dll);
 // Only valid on a guest thread. Arguments are pushed right to left; works for stdcall and cdecl.
 uint32_t call(addr fn, std::initializer_list<uint32_t> args = {});
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args = {});
-// A way out of nested calls, for errors that leave with longjmp in the original (Lua). Take host_level() before a guest call();
-// end_host_level(that), from any handler at any depth above that call, makes the call return at once. Everything above it, guest and
-// host, is dropped without running destructors, and what it changed in the guest (registers, the chain of exception handlers) is the
-// caller's to restore. Only after such an end does call() return without the guest function having returned.
-uint64_t host_level();
+// A way out of nested calls, for errors that leave with longjmp in the original (Lua). call_landing() is call() with a name for this
+// call, written to `level` before the function runs; end_host_level(level), from any handler at any depth above it, makes it return 0 at
+// once. Everything above it, guest and host, is dropped without running destructors, and what it changed in the guest (registers, the
+// chain of exception handlers) is the caller's to restore.
+uint32_t call_landing(addr fn, std::initializer_list<uint32_t> args, uint64_t& level);
 [[noreturn]] void end_host_level(uint64_t level);
+
+// ---- direct calls -----------------------------------------------------------------------------------
+// A call of an address at which a host function stands (a thunk, or a jump to one: bound and hooked functions, imports) runs that function on
+// the spot, without the 32-bit segment. Threads whose start is such an address begin in C++. Strict: the same, and every call that still
+// enters the segment is told to the observer (runtime/internal.h). Set before the first thunk is made and the first thread starts.
+enum class Direct : uint8_t { Off, On, Strict };
+void set_direct(Direct);
+Direct direct_mode();
+// Since the start, of all threads: entries into the segment from C++, and calls of host functions out of it (each goes back in, too).
+struct Crossings { uint64_t entered = 0, left = 0; };
+Crossings crossings();
 
 // ---- COM --------------------------------------------------------------------------------------------
 // A guest object whose first word points at a shared vtable built from thunks. Host state hangs off `host`.

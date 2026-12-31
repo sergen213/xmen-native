@@ -20,9 +20,9 @@ uint32_t& handler_chain() { return guest::ref<uint32_t>(guest::current_teb()); }
 } // namespace
 
 uint32_t guarded_call(addr function, std::initializer_list<uint32_t> args) {
-    Barrier barrier{guest::host_level(), handler_chain(), kOk, t_barrier};
+    Barrier barrier{0, handler_chain(), kOk, t_barrier};
     t_barrier = &barrier;
-    const uint32_t result = guest::call(function, args);
+    const uint32_t result = guest::call_landing(function, args, barrier.level);
     t_barrier = barrier.outer;
     if (barrier.status != kOk) throw Failure{barrier.status};
     return result;

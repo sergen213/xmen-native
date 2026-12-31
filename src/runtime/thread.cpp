@@ -42,6 +42,77 @@ bool g_protection_keys = false;
 bool (*g_trap_filter)(ucontext_t*) = nullptr;
 void (*g_call_observer)(const char*) = nullptr;
 std::atomic<std::time_t> g_last_fault_time{0};
+Direct g_direct = Direct::Off;
+void (*g_unbound)(addr, const char*) = nullptr;
+std::atomic<uint64_t> g_entered{0}, g_left{0};
+
+// The thunk that a call of this address ends in, or -1: it lies in the code that make_thunk() wrote, perhaps behind jumps (bound and hooked
+// functions) or an import's jump through its table. Everything else is code that only the segment can run.
+int32_t thunk_at(addr at) {
+    for (int hop = 0; hop < 4; ++hop) {
+        const bool own = at - kCodeBase < kCodeSize;
+        if (!own && !module_at(at)) break;
+        const uint8_t* const p = ptr<uint8_t>(at);
+        if (own && p[0] == 0x68 && p[5] == 0xea && ref<uint32_t>(at + 6) == g_tramp_thunk) return int32_t(ref<uint32_t>(at + 1));
+        if (p[0] == 0xe9) at += 5 + ref<uint32_t>(at + 1);
+        else if (p[0] == 0xff && p[1] == 0x25) at = ref<addr>(ref<addr>(at + 2));
+        else break;
+    }
+    return -1;
+}
+
+uint16_t x87_word() { uint16_t word; asm volatile("fnstcw %0" : "=m"(word)); return word; }
+void load_x87_word(uint16_t word) { asm volatile("fldcw %0" : : "m"(word)); }
+
+// Runs a host function for the caller whose registers are in the frame, esp at the first argument. Returns what it removes from the stack.
+uint32_t dispatch(Thread* t, CpuState* frame, uint32_t index) {
+    Regs* const r = &frame->r;
+    const ThunkInfo& info = g_thunks[index];
+    t->last_call = info.name;
+    if (g_exited.load(std::memory_order_relaxed)) { // the process is going away; stop at the next host call
+        t->exit_code = g_exit_code;
+        exit_thread(t->exit_code);
+    }
+    CpuState* const outer = std::exchange(t->frame, frame);
+    const char* const caller = std::exchange(t->running, info.name);
+    Call c{*r, ptr<uint32_t>(r->esp), info.name, frame->xmm};
+    if (g_call_observer) [[unlikely]] g_call_observer(info.name);
+    if (g_trace) [[unlikely]] {
+        const uint32_t from = r->eip;
+        std::string args;
+        for (uint32_t i = 0; i < std::max(info.arg_bytes / 4, 1u); ++i) args += std::format("{}{:x}", i ? "," : "", c.args[i]);
+        info.handler(c);
+        std::fprintf(stderr, "%x:%s(%s)=%x from %x\n", t->id, info.name, args.c_str(), r->eax, from);
+    } else info.handler(c);
+    t->frame = outer;
+    t->running = caller;
+    return info.arg_bytes;
+}
+
+// Into the segment with these registers, until the return stub.
+void enter(Thread* t, CpuState& f) {
+    g_entered.fetch_add(1, std::memory_order_relaxed);
+    CpuState* const frame = t->frame;
+    const char* const running = t->running;
+    // The way out loads the host's x87 control word. Rewritten functions (src/port) run with that of the game and go on with it.
+    const bool as_game = x87_word() == t->guest_cw;
+    xmn_enter(t, &f);
+    t->frame = frame;
+    t->running = running;
+    if (as_game) load_x87_word(t->guest_cw);
+}
+
+// The same without the segment. f.r.esp: at the return address, as for enter().
+void run_direct(Thread* t, CpuState& f, uint32_t index) {
+    const uint16_t word = x87_word();
+    const bool as_game = word == t->guest_cw;
+    load_x87_word(t->host_cw);
+    f.r.esp += 4;                                          // the thunk sees the arguments behind the return address
+    f.r.eip = g_return_stub;
+    f.r.esp += dispatch(t, &f, index);
+    load_x87_word(as_game ? t->guest_cw : word);
+    if (f.r.eip != g_return_stub) [[unlikely]] enter(t, f); // a hook that goes on somewhere else
+}
 
 int set_ldt(int index, addr base) {
     user_desc d{};
@@ -112,6 +183,33 @@ void detach(Thread* t) {
 }
 
 struct StartArgs { Thread* thread; ThreadObject* object; std::vector<std::pair<addr, addr>> dlls; };
+// Where a call_landing() waits.
+struct Landing { jmp_buf env; uint64_t host_rsp; CpuState* frame; const char* running; };
+
+// The thread's own function, until it returns or exit_thread() jumps back to here.
+void run_thread(Thread* t, const StartArgs& start) {
+    jmp_buf root;
+    t->root = &root;
+    if (_setjmp(root)) {
+        asm volatile("fninit");
+        return;                                            // t->exit_code is set
+    }
+    for (auto [base, entry] : start.dlls) call(entry, {base, 1, 1});
+    CpuState frame{};
+    Regs& r = frame.r;
+    r.esp = t->stack_base + t->stack_size - 64;
+    ref<uint32_t>(r.esp) = return_stub();
+    ref<uint32_t>(r.esp + 4) = t->param;
+    r.eflags = 0x202;
+    const int32_t index = g_direct != Direct::Off ? thunk_at(t->entry) : -1;
+    if (index >= 0) run_direct(t, frame, uint32_t(index));
+    else {
+        if (g_unbound) g_unbound(t->entry, "thread start");
+        r.eip = t->entry;
+        enter(t, frame);
+    }
+    t->exit_code = r.eax;
+}
 
 void* thread_main(void* arg) {
     std::unique_ptr<StartArgs> start(static_cast<StartArgs*>(arg));
@@ -122,19 +220,7 @@ void* thread_main(void* arg) {
     if (!ok) request_exit(3);
     if (ok) {
         start->object->wait_resumed();
-        for (auto [base, entry] : start->dlls) call(entry, {base, 1, 1});
-        CpuState frame{};
-        Regs& r = frame.r;
-        r.eip = t->entry;
-        r.esp = t->stack_base + t->stack_size - 64;
-        ref<uint32_t>(r.esp) = return_stub();
-        ref<uint32_t>(r.esp + 4) = t->param;
-        r.eflags = 0x202;
-        // exit_thread() resumes right after this call with t->exit_code already set.
-        t->base_rsp = 0;
-        r.ecx = 0x5eed;
-        xmn_enter(t, &frame);
-        if (!t->base_rsp || r.ecx != 0) t->exit_code = r.eax;
+        run_thread(t, *start);
     }
     const uint32_t code = t->exit_code;
     const bool main = t->is_main;
@@ -192,7 +278,7 @@ __attribute__((no_stack_protector, no_sanitize("address"))) bool on_signal(int s
         esp = addr(g[REG_RSP]);
         report += std::format("  eip {}\n  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}\n", describe(addr(g[REG_RIP])),
             uint32_t(g[REG_RAX]), uint32_t(g[REG_RBX]), uint32_t(g[REG_RCX]), uint32_t(g[REG_RDX]), uint32_t(g[REG_RSI]), uint32_t(g[REG_RDI]), uint32_t(g[REG_RBP]), esp);
-    } else if (t->host_rsp) {
+    }     else if (t->frame) {
         const Regs& r = interrupted_frame(t).r;
         esp = r.esp;
         report += std::format("  called from {}\n", describe(r.eip));
@@ -304,25 +390,15 @@ addr make_thunk(const char* name, Handler h, uint32_t arg_bytes) {
     return a;
 }
 
-extern "C" uint32_t xmn_dispatch(Thread* t, CpuState* frame, uint32_t index) {
-    Regs* const r = &frame->r;
-    const ThunkInfo& info = g_thunks[index];
-    t->last_call = info.name;
-    if (g_exited.load(std::memory_order_relaxed)) { // the process is going away; stop at the next host call
-        t->exit_code = g_exit_code;
-        exit_thread(t->exit_code);
-    }
-    Call c{*r, ptr<uint32_t>(r->esp), info.name, frame->xmm};
-    if (g_call_observer) [[unlikely]] g_call_observer(info.name);
-    if (g_trace) [[unlikely]] {
-        const uint32_t from = r->eip;
-        std::string args;
-        for (uint32_t i = 0; i < std::max(info.arg_bytes / 4, 1u); ++i) args += std::format("{}{:x}", i ? "," : "", c.args[i]);
-        info.handler(c);
-        std::fprintf(stderr, "%x:%s(%s)=%x from %x\n", t->id, info.name, args.c_str(), r->eax, from);
-    } else info.handler(c);
-    return info.arg_bytes;
+extern "C" uint32_t xmn_dispatch(Thread* t, CpuState* frame, uint32_t index) { // from xmn_thunk_entry: out of the segment
+    g_left.fetch_add(1, std::memory_order_relaxed);
+    return dispatch(t, frame, index);
 }
+
+void set_direct(Direct mode) { g_direct = mode; }
+Direct direct_mode() { return g_direct; }
+Crossings crossings() { return {g_entered.load(std::memory_order_relaxed), g_left.load(std::memory_order_relaxed)}; }
+void set_unbound_observer(void (*o)(addr, const char*)) { g_unbound = o; }
 
 Thread* current() { return t_thread; }
 addr current_teb() { return t_thread ? addr(t_thread->teb) : 0; }
@@ -337,15 +413,15 @@ void set_write_filter(bool (*f)(uint64_t, ucontext_t*)) { g_write_filter = f; }
 void allow_protection_keys() { g_protection_keys = true; }
 void set_trap_filter(bool (*f)(ucontext_t*)) { g_trap_filter = f; }
 bool on_guest_thread() { return t_thread != nullptr; }
-addr caller_address() { return t_thread && t_thread->host_rsp ? interrupted_frame(t_thread).r.eip : 0; }
+addr caller_address() { return t_thread && t_thread->frame ? interrupted_frame(t_thread).r.eip : 0; }
 uint32_t current_thread_id() { return t_thread ? t_thread->id : 0; }
 uint32_t last_error() { return t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error; }
 void set_last_error(uint32_t e) { (t_thread ? ref<uint32_t>(addr(t_thread->teb) + 0x34) : t_host_error) = e; }
 
 void run_guest(addr fn, CpuState& f, std::span<const uint32_t> args) {
     Thread* t = t_thread;
-    // Below the interrupted guest frame, or at the top of a stack that has not run yet.
-    const addr top = t->host_rsp ? interrupted_frame(t).r.esp - 8 : t->stack_base + t->stack_size - 64;
+    // Below the caller's part of the guest stack, or at the top of one that has not run yet.
+    const addr top = t->frame ? interrupted_frame(t).r.esp - 8 : t->stack_base + t->stack_size - 64;
     addr sp = ((top - 64) & ~3u) - addr(args.size() * 4); // the callers in the game do not align more either
     if (t->call_depth) sp = interrupted_frame(t).r.esp - (std::exchange(t->call_depth, 0) - 1);
     uint32_t* a = ptr<uint32_t>(sp);
@@ -354,25 +430,29 @@ void run_guest(addr fn, CpuState& f, std::span<const uint32_t> args) {
     ref<uint32_t>(sp) = g_return_stub;
     f.r.esp = sp; f.r.eip = fn;
     fill_stack_before_call(*t, sp);
-    // The way out loads the host's x87 control word. Rewritten functions (src/port) run with that of the game and go on with it.
-    uint16_t word;
-    asm volatile("fnstcw %0" : "=m"(word));
+    if (g_direct != Direct::Off) {
+        if (const int32_t index = thunk_at(fn); index >= 0) return run_direct(t, f, uint32_t(index));
+        if (g_unbound) g_unbound(fn, t->running);
+    }
+    enter(t, f);
+}
+uint32_t call_landing(addr fn, std::initializer_list<uint32_t> args, uint64_t& level) {
+    Thread* const t = t_thread;
+    Landing landing{.env = {}, .host_rsp = t->host_rsp, .frame = t->frame, .running = t->running};
+    const uint16_t word = x87_word();
     const bool as_game = word == t->guest_cw;
-    const uint64_t base = t->base_rsp;
-    xmn_enter(t, &f);
-    t->base_rsp = base;                                    // end_host_level() came this way
-    if (as_game) asm volatile("fldcw %0" : : "m"(t->guest_cw));
+    level = uint64_t(reinterpret_cast<uintptr_t>(&landing));
+    if (_setjmp(landing.env)) {                            // end_host_level(): the frames above are gone
+        t->host_rsp = landing.host_rsp;
+        t->frame = landing.frame;
+        t->running = landing.running;
+        asm volatile("fninit");                            // whatever they left on the x87 stack
+        load_x87_word(as_game ? t->guest_cw : word);
+        return 0;
+    }
+    return call(fn, args);
 }
-uint64_t host_level() { return t_thread->host_rsp; }
-void end_host_level(uint64_t level) {
-    Thread* t = t_thread;
-    // The frame of the call made at that level: it saved the level as the one before its own, 16 bytes above (see xmn_enter).
-    uint64_t rsp = t->host_rsp;
-    while (rsp && *reinterpret_cast<const uint64_t*>(rsp + 16) != level) rsp = *reinterpret_cast<const uint64_t*>(rsp + 16);
-    if (!rsp || rsp == level) std::abort();                // no call was made at that level
-    t->base_rsp = rsp;
-    xmn_abandon(t);
-}
+void end_host_level(uint64_t level) { _longjmp(reinterpret_cast<Landing*>(uintptr_t(level))->env, 1); }
 uint32_t thiscall(addr fn, uint32_t ecx, std::initializer_list<uint32_t> args) {
     CpuState f{};
     f.r.ecx = ecx;
@@ -386,12 +466,7 @@ uint32_t create_thread(addr entry, addr param, uint32_t stack, bool suspended, u
 void exit_thread(uint32_t code) {
     Thread* t = t_thread;
     t->exit_code = code;
-    // The outermost host_rsp is found by following the chain xmn_enter pushed (saved value 16 bytes above).
-    uint64_t rsp = t->host_rsp;
-    while (const uint64_t outer = *reinterpret_cast<const uint64_t*>(rsp + 16)) rsp = outer;
-    t->base_rsp = rsp;
-    (*reinterpret_cast<CpuState**>(rsp + 8))->r.ecx = 0;
-    xmn_abandon(t);
+    _longjmp(*t->root, 1);
 }
 
 void check_terminated() { if (t_thread && t_thread->object && t_thread->object->terminated.load(std::memory_order_relaxed)) exit_thread(0); }

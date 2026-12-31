@@ -5,7 +5,6 @@
 #define HOST_CW 24
 #define GUEST_CW 26
 #define SELECTOR 28
-#define BASE_RSP 32
 #define TEB_THREAD 0xf70
 #define GUEST_CS 0x23
 
@@ -134,7 +133,6 @@ xmn_leave_entry:              // 64-bit mode, guest registers live
     mov %edi, R_EDI(%r10)
     mov %ebp, R_EBP(%r10)
     mov %r9d, R_ESP(%r10)
-.Lunwind:
     cld
     fnstcw GUEST_CW(%r12)
     fldcw HOST_CW(%r12)
@@ -149,17 +147,6 @@ xmn_leave_entry:              // 64-bit mode, guest registers live
     pop %rbp
     ret
     .size xmn_leave_entry, .-xmn_leave_entry
-
-    .globl xmn_abandon
-    .hidden xmn_abandon
-    .type xmn_abandon, @function
-xmn_abandon:                  // host mode; host FS is already loaded, reloading it is harmless
-    mov %rdi, %r12
-    mov BASE_RSP(%r12), %rsp
-    fninit
-    fldcw GUEST_CW(%r12)
-    jmp .Lunwind
-    .size xmn_abandon, .-xmn_abandon
 
     .globl xmn_thunk_entry
     .hidden xmn_thunk_entry

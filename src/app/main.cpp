@@ -13,6 +13,7 @@
 #include "game/settings_bridge.h"
 #include "game/world.h"
 #include "port/coverage.h"
+#include "port/direct.h"
 #include "port/order.h"
 #include "port/port.h"
 #include "installer/cli.h"
@@ -75,6 +76,7 @@ void trace_state(uint64_t step) {
 void before_step(uint64_t step) {
     trace_state(step);
     port::order_step(uint32_t(step));
+    port::direct_step(uint32_t(step));
     app::autopilot::observe(step);
     g_gate.arrive(step);
     g_input->before_step(step);
@@ -266,6 +268,7 @@ int main(int argc, char** argv) {
     bodies::report();
     bodies::report_bodies();
     bodies::report_ragdolls();
+    port::direct_report();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();
