@@ -257,12 +257,23 @@ void take_world(addr theirs, World& w) {                   // the locks and time
     r.locked = ref<int32_t>(theirs + 0x88), r.locked_for_areas = ref<int32_t>(theirs + 0x8c), r.held = ref<uint8_t>(theirs + 0x90);
     r.time = ref<float>(theirs + 0x0c), r.step_time = ref<float>(theirs + 0x150), r.wake_moved = ref<uint8_t>(theirs + 0x9e);
 }
+// The changes that wait in Havok's queue, of the kinds that ours has: add, remove, motion type, shape, a ragdoll's two, the phantoms' two, moved.
+// The others are Havok's own business (pairs, filters, constraints).
+uint32_t waiting_of(addr their_world) {
+    const addr queue = ref<addr>(their_world + 0x80);
+    uint32_t n = 0;
+    for (int32_t i = 0; i < ref<int32_t>(queue + 4); ++i) {
+        const uint8_t op = ref<uint8_t>(ref<addr>(queue) + 16 * uint32_t(i));
+        n += op == 1 || op == 2 || op == 4 || op == 5 || op == 6 || op == 7 || op == 0xd || op == 0xe || op == 0x15;
+    }
+    return n;
+}
 void compare_world(Difference& d, addr theirs, World& w) {
     const addr ours = guest::to_guest(&w.record());
     d.same("world", theirs, ours, 0x20, 0x10);
     d.same("world", theirs, ours, 0x78, 4);
     d.list("phantoms", theirs + 0xb0, ours + 0xb0, 4, 1);
-    d.equal("waiting", ref<uint32_t>(theirs + 0x84), uint32_t(w.waiting()));
+    d.equal("waiting", waiting_of(theirs), uint32_t(w.waiting()));
 }
 
 // ---- one call ------------------------------------------------------------------------------------------------------------------------------------
@@ -744,11 +755,13 @@ void run_queue(guest::Call& c) {
     World* const world = world_of(their_world);
     if (!world) return replayed(c);
     Watch w(kQueue);
-    w.d.equal("waiting", ref<uint32_t>(queue + 4), uint32_t(world->waiting())); // 0x6f5f60 has set the count in the world to 0
+    w.d.equal("waiting", waiting_of(their_world), uint32_t(world->waiting()));
     std::vector<addr> here;
     for (const auto& [theirs, ours] : state().bodies)
         if ((ref<addr>(theirs + 8) == their_world || guest::ptr<Body>(ours)->world) && !std::ranges::count(state().busy, theirs))
             here.push_back(theirs), state().pairs[theirs] = pairs_of(theirs), take_writes(theirs, ours);
+    if (t_stepping)
+        for (const addr theirs : here) catch_up(theirs, state().bodies.at(theirs));
     state().busy.insert(state().busy.end(), here.begin(), here.end()); // their queue holds references until its end
     replayed(c);
     state().busy.resize(state().busy.size() - here.size());
