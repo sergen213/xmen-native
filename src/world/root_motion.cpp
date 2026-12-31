@@ -1,6 +1,7 @@
 #include "zge/animation_player.h"
 #include "zge/animation.h"
 #include "zge/library_math.h"
+#include "world/movement_tools.h"
 #include "world/root_motion.h"
 #include "world/game_state.h"
 #include "zge/text.h"
@@ -11,8 +12,10 @@ namespace old = original;
 x87 dot_zyx(const Vec& a, const Vec& b) { return x87(a.z) * b.z + x87(a.y) * b.y + x87(a.x) * b.x; }
 Vec between(const Vec& from, const Vec& to) { return {float(x87(to.x) - from.x), float(x87(to.y) - from.y), float(x87(to.z) - from.z), 0}; }
 void copy_three(Vec& to, const Vec& from) { to.x = from.x, to.y = from.y, to.z = from.z; }
+}
+namespace moves {
 // w y and w z stay unrounded.
-void set_axes(Matrix& m, const Vec& q) {
+void set_axes_of_rotation(Matrix& m, const Vec& q) {
     const x87 x2 = x87(q.x) + q.x, y2 = x87(q.y) + q.y;
     const float z2 = x87(q.z) + q.z;
     const float xx = q.x * x2, xy = q.x * y2, xz = q.x * x87(z2), yy = q.y * y2, yz = q.y * x87(z2), zz = q.z * x87(z2), wx = q.w * x2;
@@ -59,7 +62,7 @@ void RootMotion::step(addr model, uint32_t, uint32_t run, float time, RootMotion
             r->turn = *sample;
             old::rotation_of(&*axes, r->axes.get());
             old::multiply_rotations(&*axes, &*axes, &*change);
-            set_axes(*r->axes, *axes);
+            moves::set_axes_of_rotation(*r->axes, *axes);
         }
     }
     if (r->places) {
