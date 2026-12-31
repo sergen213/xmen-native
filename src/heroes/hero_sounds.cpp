@@ -1,6 +1,7 @@
 // The sounds of the heroes: those that their definitions name, and those that are running. The offsets are places within one block.
 #include "heroes/hero_parts.h"
 #include "heroes/original.h"
+#include "world/sound_heroes.h"
 #include "zge/memory.h"
 
 namespace xmn::heroes {
@@ -96,14 +97,6 @@ void destroy_shadow_sounds(SoundSet* s) {
     forget_voice(voice(set + 0x38));
     destroy_set(set);
 }
-void destroy_beam_sounds(SoundGroup* g) {
-    const addr group = guest::to_guest(g);
-    forget_voice(voice(group + 0x50));
-    forget_voice(voice(group + 0x48));
-    word(group + 0x34) = kSoundBaseTable;
-    forget_voice(voice(group + 0x38));
-    destroy_group(group);
-}
 
 // ---- Wolverine: 1c fury, 54 block, 84 healing, bc and c4 his claws, cc a blow in fury
 addr make_wolverine_sounds(addr s, uint32_t a, uint32_t b) {
@@ -176,7 +169,7 @@ uint32_t load_bamf_sounds(addr set, uint32_t node, uint32_t reader) {
 void destroy_iceman_sounds(addr s) {
     word(s) = kIcemanSoundsTable;
     for (const uint32_t i : {0x288u, 0x258u, 0x228u, 0x1f8u, 0x1c8u, 0x190u, 0x158u, 0x120u, 0xe8u, 0xb0u}) destroy_set(s + i);
-    destroy_beam_sounds(guest::ptr<SoundGroup>(s + 0x40));
+    world::SlideSounds::destruct(guest::ptr<world::SlideSounds>(s + 0x40));
     word(s + 0x3c) = kSoundReaderTable;
     for (const uint32_t i : {0x34u, 0x2cu, 0x24u, 0x1cu, 0x14u}) forget_voice(voice(s + i));
     destroy_base(s);

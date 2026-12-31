@@ -102,6 +102,7 @@ uint32_t open_bank(const char* path, uint32_t with_samples, uint16_t* number); /
 void close_bank(uint32_t number);                          // kAll: every one
 void close_loaded_bank(uint16_t number);
 uint32_t take_bank_number(uint32_t has_samples);           // 0xffff: all are taken
+void forget_play_times(uint16_t number);                 // of its settings and streams: all of them may start again, in any order
 void link_bank_tables(uint16_t number);                    // the offsets of the file become places, and what is in it is counted
 void uncount_bank(uint16_t number);                        // and its number is free again
 Stream* find_stream(uint32_t bank, uint32_t name);

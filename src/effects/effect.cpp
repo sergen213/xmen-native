@@ -462,6 +462,23 @@ void FunctionInstance::destruct(FunctionInstance* f) {
     const auto* const e = reinterpret_cast<const Effect*>(static_cast<EffectElement*>(f->element.get())->effect());
     if (e->functions) zge::remove(e->functions.get(), &f->entry);
 }
+namespace {
+zge::ClassPool& template_instances() { return guest::ref<zge::ClassPool>(0x8d60b0); }
+}
+FunctionInstance* make_template_instance(FunctionDefinition* d, void* element, const NumberKind* kind) {
+    auto* const f = static_cast<FunctionInstance*>(template_instances().take());
+    if (!f) return nullptr;
+    FunctionInstance::construct(f, d, element, kind);
+    f->table = old::kTemplateInstanceTable;
+    return f;
+}
+FunctionInstance* release_template_instance(FunctionInstance* f, uint32_t how) {
+    f->table = old::kTemplateInstanceTable;
+    FunctionInstance::destruct(f);
+    if (how & 1) template_instances().give_back(f);
+    return f;
+}
+uint32_t step_template_instance(FunctionInstance* f, float seconds) { return FunctionInstance::step(f, seconds) != 0; }
 uint32_t FunctionInstance::step(FunctionInstance* f, float seconds) {
     constexpr float kNoLifetime = 9.99999975e-05f;
     const FunctionDefinition& d = *f->definition;

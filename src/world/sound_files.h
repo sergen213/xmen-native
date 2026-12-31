@@ -26,6 +26,8 @@ SoundFile* load_sound_file(const char* path, uint32_t with_samples, uint32_t has
 template <uint32_t WithSamples, uint32_t HasSubtitles> uint32_t load_sounds(void*, const char* path, void*) { return load_sound_file(path, WithSamples, HasSubtitles) != nullptr; }
 uint32_t hash_of_file_name(const char* path);
 void start_cues();
+void forget_play_times_of_files();                         // of the banks of all files that are loaded
+void show_loading_while_searched();                        // the hook of the library that looks for a file of sounds
 void resume_files(uint32_t stops_ended);
 void stop_files(uint32_t at_once, uint32_t fades, uint32_t stops_ending);
 // Called by the library:

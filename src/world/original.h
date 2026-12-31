@@ -688,7 +688,7 @@ template <class T> T* cast(void* entity, addr to) { return static_cast<T*>(zge::
 inline constexpr auto mesh_of_skeleton = plain<addr(addr skeleton)>(0x45b8f0);
 inline float& victim_height() { return guest::ref<float>(0x8c8228); }
 inline constexpr auto is_blocked = plain<uint8_t(const Vec* from, const Vec* direction, float length, uint32_t phantoms_too, Vec* to, void* entity)>(0x4e1560);
-inline constexpr addr kDestructibleType = 0x82510c, kButtonType = 0x8250f0, kTriggerType = 0x825154;
+inline constexpr addr kDestructibleType = 0x82510c, kButtonType = 0x8250f0, kTriggerType = 0x825154, kFireRaptorSpawnType = 0x828d28;
 inline constexpr auto on_screen_place = plain<int(void* camera, const Vec* place, float* to, int kind)>(0x45de30);
 // ---- movement of the heroes
 enum HeroSetting : addr { kRunSpeed = 0x8c8958, kWalkSpeed = 0x8c8880, kAirAcceleration = 0x8c8478, kHeroGravity = 0x8c8430, kAirTurnSpeed = 0x8c84c0, kWallTapCutoff = 0x8c83d0 };

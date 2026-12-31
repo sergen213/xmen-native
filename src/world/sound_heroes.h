@@ -37,6 +37,9 @@ struct SlideSounds : FadingSoundSet {                      // louder the faster 
     Point curve[3];
 
     static SlideSounds* construct(SlideSounds*, const char* name, const char* kind);
+    static void destruct(SlideSounds*);
+    static void take(SlideSounds*, const SlideSounds* from);    // all that the other one has
+    static void inherit(SlideSounds*, const SlideSounds* from); // what it does not have itself; the fading times in any case
     static x87 gain(const SlideSounds*, float speed);
     static int read(SlideSounds*, zge::XmlDocument*, const char* prefix);
 };

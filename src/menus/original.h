@@ -35,7 +35,6 @@ inline constexpr OriginalText kCountOfFive{0x7aecb0}, kCountOfOne{0x7aecc4}, kCl
 inline constexpr OriginalText kDisplayFont{0x7fd154}, kButtonFont{0x7d2a5c};
 inline constexpr auto format_two_numbers = plain<const char*(const char* format, uint32_t, uint32_t)>(0x407610);
 inline constexpr auto format_three_numbers = plain<const char*(const char* format, uint32_t, uint32_t, uint32_t)>(0x407610);
-inline constexpr auto play_accept = plain<void()>(0x5ffaa0), play_back = plain<void()>(0x5ffac0); // sounds
 inline constexpr auto profile_options = plain<addr()>(0x611c70);
 inline bool shows_film_subtitles() { return guest::ref<uint32_t>(profile_options() + 0x14) != 0; }
 inline bool shows_game_subtitles() { return guest::ref<uint32_t>(profile_options() + 0x18) != 0; }

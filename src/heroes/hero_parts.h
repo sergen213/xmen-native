@@ -29,7 +29,6 @@ static_assert(offsetof(PlayingGroup, loops) == 0x14 && sizeof(PlayingGroup) == 0
 
 SoundSet* make_sound_set(SoundSet*, uint32_t, uint32_t);
 void destroy_shadow_sounds(SoundSet*);             // one sound more behind the five
-void destroy_beam_sounds(SoundGroup*);
 
 port::addr make_wolverine_sounds(port::addr sounds, uint32_t, uint32_t);
 void destroy_wolverine_sounds(port::addr sounds);

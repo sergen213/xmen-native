@@ -2,6 +2,7 @@
 #include "sounds/banks.h"
 #include "world/sound_files.h"
 #include "world/loaders.h"
+#include "world/loading_screen.h"
 #include "world/sound_program.h"
 #include "world/subtitles.h"
 #include "zge/files.h"
@@ -140,6 +141,10 @@ void start_cues() {
         if (f.flags & SoundFile::HasSubtitles) old::on_cue_change(f.cue, old::kCueChanged, &f);
     }
 }
+void forget_play_times_of_files() {
+    for (addr at = first(); at != head(); at = guest::ref<addr>(at)) xmn::sounds::forget_play_times(file_at(at).bank);
+}
+void show_loading_while_searched() { LoadingScreen::show(old::loading_screen(), 0, 0); }
 void resume_files(uint32_t keep) { visit_playing(old::kResumeVoice, keep); }
 void stop_files(uint32_t at_once, uint32_t fades, uint32_t ending_too) { visit_playing(old::kStopVoice, (at_once ? AtOnce : 0u) | (fades ? Fades : 0u) | (ending_too ? EndingToo : 0u)); }
 

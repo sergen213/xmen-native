@@ -60,6 +60,8 @@ PictureRequest* request_defined_picture(PictureRequest*, const void* definition,
 bool show_footprint(const Vector* place, uint32_t ground, uint32_t who);
 
 struct PictureFade { Ptr<uint8_t> picture; float left, from, now, to; }; // left: seconds
+struct PictureFadeOrder { Ptr<uint8_t> picture; float seconds, from, to; };
+void add_picture_fade(const PictureFadeOrder*);
 void remove_picture_fades(), update_picture_fades(float seconds);
 void update_beams(float seconds), forget_beams();
 void apply_picture_tuning();

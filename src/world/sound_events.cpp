@@ -193,6 +193,42 @@ AnimObjSoundEvent* AnimObjSoundEvent::read(addr track, zge::XmlDocument* xml) {
     return e;
 }
 
+// ---- the place that fire raptors come out of
+FireRaptorSpawnEvent* FireRaptorSpawnEvent::read(addr track, zge::XmlDocument* xml) {
+    constexpr const char* kKind = "XMenSoundFireRaptorSpawn";
+    FireRaptorSpawnEvent* const e = new_event<FireRaptorSpawnEvent>();
+    const uint32_t name = name_in(xml, "event");
+    const float frame = frame_in(xml);
+    construct_cries(&e->cries, kKind, "Destructible");
+    AnimObjSoundEvent::construct(&e->event, track, frame, name, kKind);
+    e->cries.table = old::kFireRaptorCriesSoundTable, e->event.table = old::kFireRaptorSoundTable, e->event.set.table = old::kFireRaptorSetSoundTable;
+    SoundSwitchEvent::read_switch(&e->event, xml);
+    read_cries(&e->cries, xml, nullptr);
+    SoundSet::read(&e->event.set, xml, nullptr);
+    return e;
+}
+FireRaptorSpawnEvent* FireRaptorSpawnEvent::destroy(FireRaptorSpawnEvent* e, uint32_t with_memory) {
+    e->cries.table = old::kFireRaptorCriesSoundTable, e->event.table = old::kFireRaptorSoundTable, e->event.set.table = old::kFireRaptorSetSoundTable;
+    AnimObjSoundEvent::destruct(&e->event);
+    e->cries.table = old::kCriesTable;
+    NamedSound::destruct(&named(e->cries.damaged));
+    if (with_memory & 1) give(guest::ref<Pool>(FireRaptorSpawnEvent::kPool), e);
+    return e;
+}
+int FireRaptorSpawnEvent::accept(AnimObjSoundEvent* event, void* entity) {
+    constexpr uint32_t kCries = 0x78;
+    auto* const thing = static_cast<uint8_t*>(old::cast<void>(entity, old::kFireRaptorSpawnType));
+    if (!thing) {
+        old::format_one_name(guest::ptr<char>(0x7fa158), name_of(entity));  // "Entity Names are Not Activated, ..."; nothing shows the text
+        return 0;
+    }
+    auto* const e = reinterpret_cast<FireRaptorSpawnEvent*>(reinterpret_cast<uint8_t*>(event) - offsetof(FireRaptorSpawnEvent, event));
+    if (const addr cries = word(thing, kCries)) old::inherit_cries(&e->cries, guest::ptr(cries));
+    word(thing, kCries) = guest::to_guest(&e->cries);
+    AnimObjSoundEvent::give(&e->event, guest::ptr<SoundPart>(guest::to_guest(thing) + kPart), entity);
+    return 1;
+}
+
 // ---- things that others hit
 CollidableSoundEvent* CollidableSoundEvent::construct(CollidableSoundEvent* e, addr track, float frame, uint32_t name, const char* kind) {
     AnimObjSoundEvent::construct(e, track, frame, name, kind);

@@ -45,6 +45,8 @@ void add_readers() {                                       // for the files of s
         {0x7cf734, 0x5f0060}, {0x7cf724, 0x5f0230}, {0x7cf718, 0x5eec40}, {0x7cf710, 0x5eed40}, {0x7cf708, 0x5eee30}};
     for (const Reader& r : kReaders) hero::plain<void(addr, addr)>(0x409b90)(r.name, r.read);
 }
+// A destructor in the table of a part of an object, moved back to the object's start.
+template <auto Release, class T, uint32_t Part> T* release_from_part(uint8_t* part, uint32_t how) { return Release(reinterpret_cast<T*>(part - Part), how); }
 constexpr port::Binding kParts[] = {
     method<&TransformPart::release>(0x5eef30, "effects::TransformPart::release"),
     method<&TransformPart::join>(0x5edcf0, "effects::TransformPart::join"),
@@ -59,6 +61,10 @@ constexpr port::Binding kParts[] = {
     method<&TransformPlace::model>(0x5ed970, "effects::TransformPlace::model"),
     method<&GroupPart::release>(0x5ee0b0, "effects::GroupPart::release"),
     method<&TargetPart::release>(0x5edbe0, "effects::TargetPart::release"),
+    method<&release_from_part<&TransformPart::release, TransformPart, 0x10>>(0x5ed9e0, "effects::release_from_part<TransformPart, 0x10>"),
+    method<&release_from_part<&TargetPart::release, TargetPart, 0x10>>(0x5ed9f0, "effects::release_from_part<TargetPart, 0x10>"),
+    method<&release_from_part<&GroupPart::release, GroupPart, 0x10>>(0x5eda60, "effects::release_from_part<GroupPart, 0x10>"),
+    method<&GroupPart::argument>(0x5eda50, "effects::GroupPart::argument"),
     method<&EnableEffectEvent::construct>(0x5edac0, "effects::EnableEffectEvent::construct"),
     method<&KillEffectEvent::construct>(0x5edb20, "effects::KillEffectEvent::construct"),
     method<&EffectMemoryEvent::construct>(0x5edb80, "effects::EffectMemoryEvent::construct"),
@@ -88,6 +94,11 @@ constexpr port::Binding kFunctions[] = {
     function<&define_sine>(0x5efec0, "effects::define_sine"),
     function<&define_curve>(0x5f0060, "effects::define_curve"),
     function<&define_switch>(0x5f0230, "effects::define_switch"),
+    function<&define_template>(0x5ef930, "effects::define_template"),
+    method<&release_function<original::kTemplateTable>>(0x5ed630, "effects::TemplateDefinition::release"),
+    method<&make_template_instance>(0x5ed600, "effects::TemplateDefinition::make_function"),
+    method<&release_template_instance>(0x5c0720, "effects::release_template_instance"),
+    method<&step_template_instance>(0x5c06d0, "effects::step_template_instance"),
 };
 constexpr port::Binding kDefinitions[] = {
     method<&make_element<heroes::ActionElement, 0x8d5b98>>(0x5ecc90, "effects::ActionDefinition::make_element"),
@@ -111,6 +122,8 @@ constexpr port::Binding kDefinitions[] = {
     method<&GroupDefinition::release>(0x5eda70, "effects::GroupDefinition::release"),
     method<&GroupDefinition::destruct>(0x5eda90, "effects::GroupDefinition::destruct"),
     method<&SoundDefinition::release>(0x5edde0, "effects::SoundDefinition::release"),
+    method<&release_from_part<&SoundDefinition::release, SoundDefinition, 0x34>>(0x5eddd0, "effects::release_from_part<SoundDefinition, 0x34>"),
+    method<&TransformDefinition::differs>(0x5ed190, "effects::TransformDefinition::differs"),
     method<&SoundDefinition::destruct>(0x5ede00, "effects::SoundDefinition::destruct"),
     method<&LightningDefinition::release>(0x5ef040, "effects::LightningDefinition::release"),
     method<&LightningDefinition::destruct>(0x5eef60, "effects::LightningDefinition::destruct"),

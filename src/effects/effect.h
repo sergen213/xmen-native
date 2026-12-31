@@ -57,6 +57,10 @@ struct FunctionInstance {                                  // moves one number o
     static void write(FunctionInstance*, float);
 };
 static_assert(offsetof(FunctionInstance, value) == 0x34);
+// The instance of a "Template" function has nothing of its own; it has a pool of its own.
+FunctionInstance* make_template_instance(FunctionDefinition*, void* element, const NumberKind*);
+FunctionInstance* release_template_instance(FunctionInstance*, uint32_t how);
+uint32_t step_template_instance(FunctionInstance*, float seconds);
 struct NumberKind { uint32_t unknown_00[3]; uint32_t name; addr reader; }; // of a number that a function can move; reader says whether it is a byte
 struct Order {                                             // what shall be shown where; an effect begins as a copy of it
     addr table;

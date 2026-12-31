@@ -59,6 +59,19 @@ uint32_t take_bank_number(uint32_t has_samples) {
     }
     return 0xffff;
 }
+void forget_play_times(uint16_t number) {
+    Tables& t = tables_of(number);
+    for (uint32_t i = 0; i < t.settings_count; ++i) t.settings.get()[i].next_time = 0;
+    for (uint32_t i = 0; i < t.stream_count; ++i) {
+        Stream& s = t.streams.get()[i];
+        s.next_time = 0;
+        s.last = -1;
+        for (uint32_t k = 0; k < s.count; ++k) {
+            s.elements.get()[k].next_time = 0;
+            s.elements.get()[k].used = 0;
+        }
+    }
+}
 void link_bank_tables(uint16_t number) {
     Tables& t = tables_of(number);
     const addr base = guest::to_guest(&t);

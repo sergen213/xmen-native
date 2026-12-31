@@ -1,7 +1,39 @@
 #pragma once
+#include "heroes/original_scenes.h"
 #include "heroes/scenes.h"
+#include <cstring>
 
 namespace xmn::heroes {
+// The attributes of one element. Calls and variables stand on the stack like those of the original: one kind of event forgets a value.
+class Attributes {
+    uint32_t node_;
+    struct Room { char text[24]; uint32_t value; };
+    port::Temporary<Room> room_;
+    const char* text(const char* s) const {
+        std::strncpy(room_->text, s, sizeof room_->text - 1);
+        return room_->text;
+    }
+public:
+    explicit Attributes(uint32_t node) : node_(node) {}
+    float number(const char* name, float otherwise = 0) const {
+        original::read_number(node_, text(name), otherwise, reinterpret_cast<float*>(&room_->value), 0);
+        float v;
+        std::memcpy(&v, &room_->value, sizeof v);
+        return v;
+    }
+    uint32_t name(const char* which, uint32_t otherwise = 0) const {
+        original::read_name(node_, text(which), otherwise, &room_->value, 0);
+        return room_->value;
+    }
+    int32_t whole(const char* name, int32_t otherwise) const {
+        original::read_whole(node_, text(name), otherwise, &room_->value);
+        return int32_t(room_->value);
+    }
+    uint32_t flag(const char* name) const {
+        original::read_flag(node_, text(name), 0, &room_->value);
+        return room_->value;
+    }
+};
 ActionEvent* construct_advance_event(ActionEvent* e, const SceneTrack* t, float frame, uint32_t name, uint32_t animation, uint32_t argument);
 ActionEvent* construct_idle_event(ActionEvent* e, const SceneTrack* t, float frame, float seconds, uint32_t animation);
 ActionEvent* make_advance_event(const SceneTrack* t, uint32_t node);

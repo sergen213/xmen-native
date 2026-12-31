@@ -82,6 +82,16 @@ void TransformDefinition::finish(TransformDefinition* d) {
     d->flags &= uint16_t(~Endless);
     if (d->object && d->object != zge::name_hash(0, "0")) d->relations |= PlacedRelative;
 }
+int TransformDefinition::differs(TransformDefinition* d, TransformDefinition* other) {
+    const auto kind_of = [](Definition* of) { return port::virtual_call<uint32_t>(of, 2); };
+    const uint32_t theirs = kind_of(other);
+    if (kind_of(d) != theirs) return 1;
+    Definition* const mine = d->child.get();
+    Definition* const its = other->child.get();
+    const uint32_t first = kind_of(mine);
+    if (first != kind_of(its)) return 1;
+    return d->child->entry.key != other->child->entry.key;
+}
 
 // ---- simple ones -------------------------------------------------------------------------------------------------------------------
 ActionDefinition* ActionDefinition::construct(ActionDefinition* d, uint32_t name) {

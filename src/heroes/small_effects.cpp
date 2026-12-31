@@ -41,6 +41,13 @@ bool show_footprint(const Vector* place, uint32_t ground, uint32_t who) {
     }
     return true;
 }
+void add_picture_fade(const PictureFadeOrder* order) {
+    PhysicsArray<Ptr<PictureFade>>& all = *picture_fades;
+    auto* const f = static_cast<PictureFade*>(zge::operator_new(sizeof(PictureFade)));
+    *f = {order->picture, order->seconds, order->from, order->from, order->to};
+    if (uint32_t(all.count) == all.most()) grow_array(&all, sizeof(Ptr<PictureFade>));
+    all.data.get()[all.count++] = keep(f);
+}
 void remove_picture_fades() {
     PhysicsArray<Ptr<PictureFade>>& all = *picture_fades;
     for (int32_t i = 0; i < all.count; ++i)
