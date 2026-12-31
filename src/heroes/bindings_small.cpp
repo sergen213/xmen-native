@@ -4,6 +4,9 @@
 #include "zge/math.h"
 #include "zge/memory.h"
 #include "zge/runtime_types.h"
+#include "world/sound_slot.h"
+#include "zge/physics_memory.h"
+#include <strings.h>
 #include <utility>
 #include "zge/bind.h"
 
@@ -82,7 +85,75 @@ template <addr Kind, addr Add> void add_to_set(uint8_t* reader, void* read) {
     port::Original<void(void*, void*)>{"xmen", Add, port::Convention::Thiscall}(reader + 4, set);
 }
 
+// A slot that hands the call on to a slot of another part of the same object, Offset bytes on.
+template <int32_t Offset, uint32_t Slot, class... Arguments> uint32_t of_part(uint8_t* part, Arguments... a) {
+    port::call_at_depth(0);
+    return port::virtual_call<uint32_t>(part + Offset, Slot, a...);
+}
+template <uint32_t Slot, uint32_t Then> void one_after_another(void* object) {
+    port::virtual_call<void>(object, Slot);
+    port::virtual_call<void>(object, Then);
+}
+template <addr Add> void add_to_fading_set(uint8_t* reader, void* read) {
+    constexpr addr kFadingType = 0x8231d4;
+    auto* const from = static_cast<uint8_t*>(zge::dynamic_cast_to(read, kSetXml, kFadingType));
+    if (!from) return;
+    port::call_at_depth(4);
+    port::Original<void(void*, void*)>{"xmen", Add, port::Convention::Thiscall}(reader + 4, from);
+    for (const uint32_t at : {0x2cu, 0x30u}) guest::ref<uint32_t>(guest::to_guest(reader) + 4 + at) = guest::ref<uint32_t>(guest::to_guest(from) + at);
+}
+// The reader of a set of sounds of an object, or of one that fades.
+void* destroy_set_reader(void* reader, uint32_t release) {
+    const addr at = guest::to_guest(reader);
+    guest::ref<uint32_t>(at + 4) = 0x7ac244;
+    for (const uint32_t sound : {0x28u, 0x20u, 0x18u, 0x10u, 0x8u}) xmn::world::NamedSound::destruct(guest::ptr<xmn::world::NamedSound>(at + sound));
+    guest::ref<uint32_t>(at) = 0x7b8dec;
+    if (release & 1) zge::operator_delete(reader);
+    return reader;
+}
+void* destroy_attack_broadcaster(uint8_t* broadcaster, uint32_t release) {
+    const addr at = guest::to_guest(broadcaster);
+    guest::ref<uint32_t>(at) = 0x7cb31c;
+    guest::ref<zge::PhysicsArray<uint32_t>>(at + 4).free(); // of the physics' memory
+    if (release & 1) zge::operator_delete(broadcaster);
+    return broadcaster;
+}
+void no_velocity(void*, uint32_t, uint32_t, uint32_t* to) { to[0] = to[1] = to[2] = to[3] = 0; }
+zge::x87 hundred(void*, uint32_t) { return 100.0f; }
+void midpoint_of_edge(const uint8_t* edge, float* to) {
+    static const float kHalf = 0.5f;
+    const float* const ends = guest::ptr<const float>(guest::to_guest(edge) + 0x30); // start, end: 4 numbers each
+    for (uint32_t i = 0; i < 3; ++i) to[i] = float((zge::x87(ends[4 + i]) - ends[i]) * kHalf + ends[i]);
+}
+// What the XML of a director calls a layer of collisions.
+uint32_t collision_layer_of(void*, const char* name, uint32_t* to) {
+    struct Layer { const char* name; uint32_t layer; };
+    static constexpr Layer kLayers[] = {{"Static", 1}, {"Dynamic", 2}, {"Keyframed", 1}, {"Particle", 3}, {"PlayerTerrain", 7}, {"AITerrain", 8},
+        {"CameraTerrain", 9}, {"PlayerAndAITerrain", 10}};
+    for (const Layer& l : kLayers)
+        if (!strcasecmp(l.name, name)) {
+            *to = l.layer;
+            return 1;
+        }
+    return 0;
+}
+
 constexpr port::Binding kSmall[] = {
+    method<&of_part<0x1cc, 13, uint32_t>>(0x560190, "heroes::xmenStorm::add_hit_listener"),
+    method<&of_part<0x1cc, 14, uint32_t>>(0x5601a0, "heroes::xmenStorm::remove_hit_listener"),
+    method<&of_part<0x1cc, 11, uint32_t>>(0x5601b0, "heroes::xmenStorm::tell_hit"),
+    method<&of_part<-0x74, 30, uint32_t>>(0x560670, "heroes::xmenStorm::slot_30_from_0x74"),
+    method<&of_part<0xb4, 1>>(0x5cc870, "heroes::xmenMobile::slot_10"),
+    method<&of_part<0, 48>>(0x5d4ba0, "heroes::xmenIceman::slot_49"),
+    method<&one_after_another<2, 18>>(0x5e2c90, "heroes::xmenNightcrawlerTeleportAttackTargetList::slot_15"),
+    method<&add_to_fading_set<0x50f200>>(0x5d6ae0, "world::SetFaderXmlReader::add@5d6ae0"),
+    method<&add_to_fading_set<0x50f3c0>>(0x5d6b30, "world::SetFaderXmlReader::add@5d6b30"),
+    method<&destroy_set_reader>(0x5cdec0, "heroes::Sound::SetObjXMLReader::destroy"),
+    method<&destroy_attack_broadcaster>(0x5cf820, "heroes::AttackBroadCaster::destroy"),
+    method<&no_velocity>(0x555e30, "heroes::xmenMobile::no_velocity"),
+    method<&hundred>(0x5cfe10, "heroes::hundred"),
+    method<&midpoint_of_edge>(0x5dff90, "heroes::xmenTeleportTargetFixedEdge::midpoint"),
+    method<&collision_layer_of>(0x5e4ba0, "heroes::collision_layer_of"),
     method<&entity_number<0x4bc>>(0x527690, "world::xmenAIEntity::entity_number@527690"),
     method<&entity_number<0x80>>(0x4fad40, "world::xmenMobile::entity_number@4fad40"),
     method<&release_field<0xcfc>>(0x5cc6f0, "heroes::xmenIceman::release_cfc"),

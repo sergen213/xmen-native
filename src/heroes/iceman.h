@@ -103,4 +103,5 @@ static_assert(offsetof(Iceman, own_commands) == 0x1284 && offsetof(Iceman, trail
 static_assert(offsetof(Iceman, aims) == 0x1440 && offsetof(Iceman, scene_1500) == 0x1500 && offsetof(Iceman, was_hit_by_type_2) == 0x1544 && offsetof(Iceman, wall) == 0x1520 && offsetof(Iceman, last_damage) == 0x15a8 && offsetof(Iceman, speed_clock) == 0x15c0);
 
 x87 signed_power(float base, float exponent);      // with the sign of the base
+void end_finishing_scene(Iceman*);
 } // namespace xmn::heroes

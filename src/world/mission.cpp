@@ -59,6 +59,17 @@ void Mission::destruct(Mission* m) {
     if (m->of_spawns) zge::operator_delete(m->of_spawns.get());
     if (m->of_damage) port::virtual_call<void>(m->of_damage.get(), 0, 1);
 }
+Mission* Mission::destroy(Mission* m, uint32_t with_memory) {
+    destruct(m);
+    if (with_memory & 1) zge::operator_delete(m);
+    return m;
+}
+void Mission::reset(Mission* m) {
+    tell(m, m->state, Reset, 0, 0);
+    tell(m, kAlways, Reset, 0, 0);
+    follow_changes(m);
+    ObjectiveManager::enter_numbered_state(static_cast<ObjectiveManager*>(old::objective_manager()), m->state);
+}
 void Mission::go_to(Mission* m, int32_t state) {
     m->changes_state = 1;
     m->next_state = state;
@@ -126,6 +137,7 @@ void group_grew(MissionListener* l, uint32_t group, uint32_t member) { report(l,
 void group_shrank(MissionListener* l, uint32_t group, uint32_t member) { report(l, name_hash(0, "GroupMemberRemove"), member, group); }
 void button_begins(MissionListener* l, const MissionButton* b) { report(l, name_hash(0, "BeginInteraction"), b->name, 0); }
 void button_finished(MissionListener* l, const MissionButton* b) { report(l, name_hash(0, "ButtonFinishInteraction"), b->name, 0); }
+void button_cancelled(MissionListener* l, const MissionButton* b) { report(l, name_hash(0, "CancelInteraction"), b->name, 0); }
 void entity_spawned(MissionListener* l, uint32_t spawner, uint32_t entity) { report(l, name_hash(0, "EntitySpawned"), entity, spawner); }
 void entity_hurt(MissionListener* l, uint32_t entity, uint32_t damage) { report(l, name_hash(0, "Damage"), entity, damage); }
 MissionListener* destroy_button_listener(MissionListener* l, uint32_t with_memory) {

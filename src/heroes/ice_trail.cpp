@@ -1,5 +1,6 @@
 #include "zge/graphic_object.h"
 #include "zge/node_looks.h"
+#include <algorithm>
 #include "heroes/ice_trail.h"
 #include "heroes/character_effects.h"
 #include "heroes/geometry.h"
@@ -106,6 +107,77 @@ void IcePiece::fade_anchor() {
     a->left = a->seconds = kSeconds;
     a->state = kFades;
     a->opacity_before = a->opacity;
+}
+void IceTrail::drop_all_pieces() {
+    for (uint32_t i = 0; i < kPieces; ++i) {
+        IcePiece& p = pieces.get()[i];
+        if (p.has_anchor) p.fade_anchor();
+        p.lives = p.solid = p.has_anchor = 0;
+        if (p.body->state & IceBoulder::Appears) {
+            p.shown = 0;
+            fix(&p);
+            p.body->hide();
+        }
+        p.age = 0;
+    }
+    on = 0;
+    next_piece = oldest = last_gone = 0;
+    newest = {};
+    is_first = 1;
+}
+namespace {
+enum : uint32_t { AnchorAppears = 1, AnchorFades = 2 };
+}
+void put_anchor(IceAnchor* a, const Vector* place, float seconds) {
+    const Matrix m{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {place->x, place->y, place->z, 1}}};
+    const port::Temporary<Matrix> at;
+    *at = m;
+    zge::set_matrix(guest::ptr<zge::GraphicObject>(a->node), &*at);
+    show_node(a->node, 1, 1);
+    a->shown = 1;
+    a->opacity = 0;
+    a->state = AnchorAppears;
+    a->left = seconds;
+    a->seconds = 0;
+}
+void update_anchor(IceAnchor* a, float seconds) {
+    static const float kOne = 1, kLeast = 0.00999999978f;
+    if (a->state == AnchorAppears) {
+        const x87 time = x87(seconds) + a->seconds;
+        a->seconds = float(time);
+        x87 size = x87(kOne) / a->left * time;
+        if (!(size < kOne)) size = kOne;
+        a->opacity = float(size);
+        if (!(size < kOne)) a->state = 0;
+    } else if (a->state == AnchorFades) {
+        const x87 time = x87(a->seconds) - seconds;
+        a->seconds = float(time);
+        x87 size = time / a->left * a->opacity_before;
+        const bool gone = !(size > kLeast);
+        if (gone) size = kLeast;
+        a->opacity = float(size);
+        if (gone) {
+            a->shown = 0;
+            show_node(a->node, 0, 1);
+            a->state = 0;
+            return;
+        }
+    } else return;
+    // The node gets the size that the anchor has now.
+    const port::Temporary<Matrix> m;
+    *m = guest::ref<Matrix>(a->node + 0x20);
+    const auto length = [](const Vector& v) { return zge::square_root(x87(v.z) * v.z + x87(v.y) * v.y + x87(v.x) * v.x); };
+    const float first = std::max(float(length(m->row[0])), kLeast), second = std::max(float(length(m->row[1])), kLeast);
+    x87 third = length(m->row[2]);
+    if (third < kLeast) third = kLeast;
+    const x87 factors[3] = {x87(a->opacity) / first, float(x87(a->opacity) / second), float(x87(a->opacity) / third)};
+    for (uint32_t i = 0; i < 3; ++i) {
+        Vector& row = m->row[i];
+        row.x = float(row.x * factors[i]);
+        row.y = float(row.y * factors[i]);
+        row.z = float(row.z * factors[i]);
+    }
+    zge::set_matrix(guest::ptr<zge::GraphicObject>(a->node), &*m);
 }
 void IcePiece::fall() {
     state = Falls;

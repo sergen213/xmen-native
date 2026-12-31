@@ -34,9 +34,9 @@ uint32_t Wolverine::receive_message(uint32_t message, port::addr* arguments) {
     switch (message) {
     case kIsWolverine:
     case kStopAnimation: return 1;
-    case kMessage17b87aa: original::obey_17b87aa(c, arguments); return 1;
-    case kMessage17b87ae: original::obey_17b87ae(c); return 1;
-    case kMessage17b87af: original::obey_17b87af(c); return 1;
+    case kMessage17b87aa: c->be_thrown(reinterpret_cast<const Matrix*>(arguments)); return 1;
+    case kMessage17b87ae: c->begin_floating(); return 1;
+    case kMessage17b87af: c->stand_again(); return 1;
     case kAnswersZero: arguments[1] = 0; break;
     case kKnocksDown:
         c->looked_at = guest::to_guest(arguments);

@@ -3,8 +3,11 @@
 #include "heroes/original.h"
 #include "core/c_library.h"
 #include "world/aiming.h"
+#include "world/destructible.h"
 #include "world/health_pools.h"
+#include "world/movement.h"
 #include "world/objectives.h"
+#include "world/original.h"
 #include "world/program.h"
 #include "world/sound_play.h"
 #include "zge/components.h"
@@ -146,6 +149,31 @@ void IcemanCommands::stop() {
     victims = {{}, 0, (victims.room & 0xc0000000) | PhysicsArray<uint32_t>::kBorrowed};
     if (task) remove_level_listener(task);
     task = 0;
+}
+void IcemanCommands::leave_hit_camera(uint32_t level, const Doing*) {
+    if (level != 0 || !hit_camera) return;
+    view()->remove(hit_camera.get());
+    if (hit_camera) port::virtual_call<void>(hit_camera.get(), 0, 1u);
+    hit_camera = {};
+}
+uint32_t IcemanCommands::hold_still_step(float) {
+    if (phase) return 1;
+    set_mover_state(hero.get(), uint32_t(xmn::world::Move::None));
+    change(2, phase + 1u);
+    return 0;
+}
+x87 IcemanCommands::health_of_victims() {
+    float sum = 0;
+    for (int32_t i = 0; i < victims.count; ++i) {
+        const addr found = xmn::world::original::find_named(xmn::world::original::named_objects(), victims.data.get()[i]);
+        auto* const thing = xmn::world::original::cast<xmn::world::Destructible>(guest::ptr(found), xmn::world::original::kDestructibleType);
+        if (!thing) continue;
+        void* const damageable = &thing->damage_interface;
+        if (port::virtual_call<uint32_t>(damageable, 5) || (thing->pools.pools[0].flags & xmn::world::HealthPools::Pool::Empty)) continue;
+        if (port::virtual_call<x87>(damageable, 1, 0u) <= x87(0)) continue;
+        sum = float(port::virtual_call<x87>(damageable, 1, 0u) + sum); // asked twice
+    }
+    return sum;
 }
 uint32_t run_show_aim(IcemanCommands* c) {
     if (c) c->show_aim();
@@ -689,7 +717,7 @@ uint32_t IcemanCommands::fly_normally(float) {
     hero->set_direction_weights(flying().across, flying().up, 0);
     const bool looks_back = back_camera.get() != nullptr;
     const auto begin = [&](uint32_t what) { change(1, what); return 0u; };
-    if (wants_beam && victims.count > 0 && nearest_victim(this) > kZero && !healthy(hero.get())) {
+    if (wants_beam && victims.count > 0 && health_of_victims() > kZero && !healthy(hero.get())) {
         wants_beam = 0;
         return begin(FinishesVictim);
     }

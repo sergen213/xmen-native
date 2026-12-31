@@ -70,6 +70,25 @@ bool CornerRing::take(uint32_t wanted, CornerRange* to) {
 }
 
 // ---- patches ----------------------------------------------------------------------------------------------------------------------------
+Patch* Patch::take_over(const Patch* from) {
+    seconds = from->seconds;
+    fades_in = from->fades_in;
+    fades_out = from->fades_out;
+    all_fades_in = from->all_fades_in;
+    all_fades_out = from->all_fades_out;
+    size = from->size;
+    alpha = from->alpha;
+    material = from->material;
+    frame = from->frame;
+    for (auto [to, at] : {std::pair{&place, &from->place}, std::pair{&normal, &from->normal}}) {
+        to->x = at->x;
+        to->y = at->y;
+        to->z = at->z;
+    }
+    flags = from->flags;
+    polygons = from->polygons;
+    return this;
+}
 Patch* Patch::create() {
     seconds = fades_in = fades_out = all_fades_in = all_fades_out = size = 0;
     alpha = 0;
@@ -471,7 +490,7 @@ Patch* lay_patch(uint8_t* shape, const Matrix* frame, const WallPicture* w, cons
     p->alpha = w->color[3];
     p->flags = (p->flags & kKeptFlags) | kUsualFlags;
     if (w->taken_over) {
-        take_patch_over(guest::ptr<void>(w->taken_over), p);
+        guest::ptr<Patch>(w->taken_over)->take_over(p);
         p->seconds = 0;
     }
     free_array(*keys);

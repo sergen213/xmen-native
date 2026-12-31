@@ -262,6 +262,7 @@ int set_time(SceneObject* o, float time) {
     if (const AnimatedObject* const a = find_animated(o)) main_layer(a)->time = time;
     return 1;
 }
+int start_of_main(SceneObject* o, float* to) { return start_of_last(o, to, Pose::kMain); }
 int start_of_last(SceneObject* o, float* to, uint32_t pose) {
     const AnimatedObject* const a = find_animated(o);
     const AnimationRequest* const r = a ? last_request(a, [pose](const AnimationRequest& r) { return r.pose->name == pose; }) : nullptr;

@@ -86,6 +86,9 @@ struct IcemanCommands : Commands {
     void read_wants();
     void glide_to(const Matrix*);
     void forget_cameras();
+    void leave_hit_camera(uint32_t level, const Doing* next);
+    uint32_t hold_still_step(float seconds);       // one part in which the mover does nothing
+    x87 health_of_victims();                       // of those whom he can finish, as far as they still have any
     void end_turn_camera(float smoothing), begin_hit_camera(), end_hit_camera(), update_hit_camera(float seconds);
     void remove_camera(Ptr<CameraBehaviour>*);
     void quicken_recovery(float seconds);

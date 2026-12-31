@@ -40,6 +40,7 @@ struct Patch : zge::Link {
     uint8_t color[4];                              // e8: the last one is how far it can be seen now
     uint32_t flags, unknown_f0[4];
     Patch* create();
+    Patch* take_over(const Patch* from);           // how long it lasts, where it lies and how it looks
 };
 static_assert(offsetof(Patch, polygons) == 0xa0 && offsetof(Patch, vertices) == 0xc4 && offsetof(Patch, flags) == 0xec && sizeof(Patch) == 0x100);
 struct PatchPool {

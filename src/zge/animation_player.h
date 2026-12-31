@@ -37,6 +37,7 @@ int play(SceneObject*, uint32_t pose, Animation*, float blend, uint32_t flags, a
 int play_main(SceneObject*, Animation*, float blend, uint32_t flags, addr stepped, void* context);
 void remove(AnimatedObject*);
 int stop_animations(SceneObject*);                      // 0 if there were none
+int start_of_main(SceneObject*, float* to);              // where the animation of the main layer begins
 int update(AnimatedObject*, float seconds);
 int update_animations(SceneObject*, float seconds);     // for PlayOutside
 void update_all_animations(float seconds);

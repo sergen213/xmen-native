@@ -1,3 +1,4 @@
+#include "heroes/camera.h"
 #include "heroes/hero.h"
 #include "heroes/original.h"
 #include "zge/memory.h"
@@ -68,6 +69,17 @@ void Commands::read_sticks() {
     read(look_stick, 2);
 }
 uint32_t Commands::is_held(uint32_t button) { return is_held_down(buttons[button].mask, pad); }
+uint32_t Commands::jump_camera_on_press() {
+    constexpr uint32_t kResetView = 7;
+    constexpr uint32_t kLeftShoulder = 0x100, kLeftTrigger = 0x400, kRightShoulder = 0x200, kRightTrigger = 0x800;
+    const uint32_t mask = buttons[kResetView].mask;
+    const auto just_pressed = [&](uint32_t which) { return is_pressed_now(which, pad) && is_held_down(which, pad); };
+    // A shoulder button stands for the trigger below it, too.
+    const bool wants = mask == kLeftShoulder ? just_pressed(kLeftShoulder) || just_pressed(kLeftTrigger)
+        : mask == kRightShoulder ? just_pressed(kRightShoulder) || just_pressed(kRightTrigger) : just_pressed(mask);
+    if (wants && player->view) player->view->jump();
+    return 1;
+}
 void Commands::read_held() {
     std::memset(static_cast<void*>(held), 0, sizeof held);
     std::memset(static_cast<void*>(held_since), 0, sizeof held_since);

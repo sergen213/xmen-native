@@ -190,4 +190,6 @@ void read_bone_matrix(Entity*, uint32_t bone, Matrix* to);
 // The part of a hero that takes damage, at +28.
 x87 current_health(Health*, uint32_t);
 uint32_t is_dead(Health*);
+void follow_animation_place(Hero*);                 // turns and moves him to where the root of his animation stands
+void push_hero(Hero*, const Vector* velocity);      // added to what carries him away in this step
 } // namespace xmn::heroes

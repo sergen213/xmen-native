@@ -94,6 +94,7 @@ struct IceTrail {
     void drop_oldest();
     bool is_held(uint32_t index, bool backwards) const;
     bool drop_loose(uint32_t index);
+    void drop_all_pieces();                        // as when he comes back to life
 private:
     IcePiece* next_that_fits(float tilt, bool hides);
     void put_piece(IcePiece*, Matrix* at, const Matrix* flight);
@@ -102,4 +103,6 @@ static_assert(offsetof(IceTrail, pieces) == 0x28 && offsetof(IceTrail, last) == 
 void break_piece(IcePiece*);
 void drop_broken(const IcePiece::Breaks*);
 void tilt_of(Matrix*, float* degrees);
+void put_anchor(IceAnchor*, const Vector* place, float seconds); // it appears there
+void update_anchor(IceAnchor*, float seconds);                   // grows, or shrinks away
 } // namespace xmn::heroes

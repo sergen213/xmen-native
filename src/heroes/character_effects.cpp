@@ -2,6 +2,8 @@
 #include "zge/libraries.h"
 #include "heroes/character_effects.h"
 #include "heroes/geometry.h"
+#include "heroes/objects.h"
+#include "world/sound_slot.h"
 #include "heroes/original.h"
 #include "heroes/original_scenes.h"
 #include "zge/memory.h"
@@ -122,6 +124,16 @@ void destroy_all_character_effects() {
         static_cast<CharacterEffects*>(e)->destroy();
         zge::operator_delete(e);
     });
+}
+uint32_t CharacterEffects::play_blocked(const uint32_t* sound, const Vector* place, const Vector* velocity, uint32_t surface, uint32_t which) {
+    auto* const named = reinterpret_cast<const xmn::world::NamedSound*>(sound);
+    if (named->kind() == xmn::world::NamedSound::Table) {
+        const port::Temporary<SoundRequest> request;
+        *request = {*sound, keep(place), keep(velocity), keep(&guest::ref<const Vector>(kUp)), surface, which, 0, 0};
+        return play(&*request, true);
+    }
+    xmn::world::play_once(named, reinterpret_cast<const xmn::world::Vec*>(place), reinterpret_cast<const xmn::world::Vec*>(velocity), surface, 1);
+    return 1;
 }
 uint32_t CharacterEffects::find_sounds(uint32_t name) const { return sounds_of_attack(name, combat); }
 CharacterEvent* CharacterEffects::find_event(uint32_t name) const { return static_cast<CharacterEvent*>(zge::find(&events, name)); }
