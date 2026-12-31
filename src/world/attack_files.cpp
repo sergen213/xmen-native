@@ -168,7 +168,7 @@ int load_attacks(const char* path, int32_t file) {
         e.number("EndBlendTime", a->end_blend);
         e.flag("FaceTargetFirst", a->turns_first);
         e.text("ImpactAnimName", reinterpret_cast<Text&>(a->impact_animation), text::kAttackImpactLabel);
-        e.with("DeathAnimName", [a](const char* t) { old::name_death_animation(a, t); });
+        e.with("DeathAnimName", [a](const char* t) { set_text(reinterpret_cast<Text&>(a->death_animation), t, text::kDeathAnimationLabel); });
         e.flag("TrackTarget", a->turns_always);
         e.name("AnimationLayer", a->exchange);
         e.flag("CheckWithGroup", a->checks_group);
@@ -316,7 +316,7 @@ int load_reactions(Reactions*, const char* path, int32_t file) {
             e.flag("BlockLock", r->may_go_on);
             e.flag("BlockLockOverride", r->overrides_block_lock);
             e.number("PercentSeriousDamage", r->serious_damage_percent);
-            e.with("BlockBehaviorKey", [r](const char* t) { old::name_block_key(r, t); });
+            e.with("BlockBehaviorKey", [r](const char* t) { set_text(r->message, t, text::kBlockKeyLabel); });
             e.with("BlockMaskKey", [r](const char* t) { r->mask = mask_of_key(name_hash(0, t)); });
             put_reaction(set, at, r);
             ++at;

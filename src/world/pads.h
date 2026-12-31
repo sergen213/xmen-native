@@ -7,7 +7,7 @@ constexpr uint32_t kPadButtons = 22;                       // and axes; each has
 struct PadInput {                                          // what the device says
     uint32_t pad, flags;                                   // flags: 1 there is a controller
     uint32_t held, changed;                                // masks of buttons
-    uint32_t unknown_10, wanted;                           // wanted: only these count
+    uint32_t released, wanted;                             // wanted: only these count
     float buttons[kPadButtons];
     uint32_t unknown_70, is_moved;                         // the second: buttons whose strength counts
 };

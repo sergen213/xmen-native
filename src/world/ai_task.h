@@ -80,6 +80,8 @@ ThrownTask* construct_thrown_task(ThrownTask*, const ThrowOrder*, uint32_t touch
 TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time); // `to` nullptr: the original leaves garbage
 
 int add_task(TaskRunner*, Task, TaskData*);
+int queue_task(TaskRunner*, uint32_t task, TaskData*, addr done);   // behind the ones that wait; no check for room
+int run_sequence(TaskRunner*);                                      // the next one when nothing runs. 0: none queued
 
 // What an attack does to its victim.
 struct Impact {
@@ -159,7 +161,8 @@ struct TaskRunner {
     uint32_t looks, look_kind;                             // 1: at its head; 2: aims at it
     // Tasks that a director's events queued: 1 the first one waits, 2 one runs. A ring of 8 behind the object.
     uint32_t sequence, sequence_at, sequence_end;
-    struct Queued { uint32_t task; TaskData* data_in_game; addr done; };
+    struct Queued { uint32_t task; Ptr<TaskData> data; addr done; }; // done: void(AIEntity*) of the game, or 0
+    Queued* queue() { return reinterpret_cast<Queued*>(this + 1); }
 
     void slow_down(float seconds);
     void push(Action*);

@@ -191,6 +191,7 @@ void show_gun_figure(ProjectileWeapon* w, uint32_t on) {
     if (!on) w->state = ProjectileWeapon::Hidden;
     else if (w->state == ProjectileWeapon::Hidden) w->state = ProjectileWeapon::Ready;
 }
+void aim_axes(addr component, Matrix* to) { set_axes(to, guest::ref<Vec>(component + offsetof(ProjectileWeapon, aim_turn))); }
 void set_gun_hidden(ProjectileWeapon* w, uint32_t hidden) {
     if (w->figure) xmn::zge::hide(guest::ptr<zge::SceneObject>(w->figure), hidden);
 }

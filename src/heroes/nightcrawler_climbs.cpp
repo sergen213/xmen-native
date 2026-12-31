@@ -34,6 +34,10 @@ void stop(Mover* m) {
 
 // ---- parts -----------------------------------------------------------------------------------------------------------------------------
 // The animation goes to one side of the wall; for the other side something mirrors it.
+void mirror_along_wall(uint32_t, uint32_t, uint32_t, uint32_t, addr bone_pairs) {
+    constexpr addr kMirrorPoseOfPairs = 0x41a8a0;
+    port::Original<void(addr)>{"xmen", kMirrorPoseOfPairs, port::Convention::Cdecl}(bone_pairs);
+}
 void NightcrawlerCommands::play_along_wall(uint32_t number, uint32_t mode) {
     const Mover* const m = hero->mover.get();
     const Vector &up = guest::ref<Vector>(kUp), &n = at<Vector>(m, 0x500);

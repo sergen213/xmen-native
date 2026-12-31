@@ -5,6 +5,7 @@
 #include "zge/scene.h"
 #include "world/figure_cloth.h"
 #include "world/movement.h"
+#include "world/player.h"
 #include "zge/director.h"
 #include "zge/physics_world.h"
 #include "zge/libraries.h"
@@ -343,7 +344,7 @@ void respawn_at(Hero* h, uint32_t place, uint32_t reason) {
 void respawn_near(Hero* h, uint32_t reason) {
     const StackObject<Vector> here;
     read_position(h, here.get());
-    Entity* const nearest = original::nearest_place(here.get(), 0);
+    Entity* const nearest = static_cast<Entity*>(static_cast<void*>(world::nearest_player_spawn(reinterpret_cast<const world::Vec*>(here.get()), 0)));
     if (!nearest) return respawn_at(h, h->start_place, reason);
     const StackObject<Vector> there;
     read_position(nearest, there.get());

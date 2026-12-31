@@ -56,6 +56,7 @@ void attach_gun(ProjectileWeapon*, AIEntity* owner);
 void detach_gun(ProjectileWeapon*);
 void show_gun_figure(ProjectileWeapon*, uint32_t on);
 void set_gun_hidden(ProjectileWeapon*, uint32_t hidden);   // the figure only
+void aim_axes(addr weapon_component, Matrix* to);          // the three axes of the turn that a gun aims with
 int fire_on(ProjectileWeapon*, AIEntity* target);          // keeps firing; only when it is ready
 void animate_gun(ProjectileWeapon*, uint32_t name, uint32_t, uint32_t, uint32_t, uint32_t);
 int shoot_once(ProjectileWeapon*, AIEntity* target);

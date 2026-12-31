@@ -4,6 +4,7 @@
 #include "world/health_pools.h"
 
 namespace xmn::world {
+addr* destroy_targetable(addr* watcher, uint32_t with_memory); // of the class xmenTargetable itself
 struct Target : AnimObject {
     enum Slot : uint32_t { Properties = 12, Place = 13, Update = 20, Beaten = 22, MiddleOf = 24 };
     addr damage_interface, inner_table, watcher;            // objects inside it
@@ -15,6 +16,8 @@ struct Target : AnimObject {
 
     static Target* construct(Target*, const char* name, const void* source);
     static void destruct(Target*);
+    static void aim_point(Target*, Vec* to);               // the bone that its property names, or above its feet
+    static Target* destroy(Target*, uint32_t with_memory);
     static int is_visible(Target*);
     static void find_middle_bone(Target*);
     static int message(Target*, uint32_t name, void* data);

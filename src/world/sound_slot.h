@@ -3,6 +3,9 @@
 #include "world/original_sound.h"
 
 namespace xmn::world {
+// A sound of something in a ring of those that are heard: out of the ring and silent.
+void end_source(addr source);                              // of an event of a director
+void stop_point_sound(addr point_sound);                   // also: it no longer plays
 struct NamedSound {
     enum Kind : uint8_t { Unknown = 1, Sample, Cue, Table, Stream }; // Unknown: `value` is the name, 0: no sound
     enum Flag : uint8_t { KindMask = 7, Waits = 8 };       // Waits: is looked up again when all files are loaded

@@ -4,12 +4,15 @@
 #include "films/screen.h"
 #include "win32/host.h"
 #include "zge/shapes.h"
+#include "zge/files.h"
 #include <cmath>
 #include <cstring>
 
 namespace xmn::films {
 using namespace original;
 namespace {
+// Is it a film of the game, on the disc, and of the size that the game expects (0: any)?
+struct Film { port::Ptr<const char> name; uint32_t bytes; };
 Options g_options;
 struct Movie {                                     // the one that plays; the game never has two
     std::unique_ptr<Player> player;
@@ -90,6 +93,25 @@ uint32_t stop_film() {
 }
 addr text_address(const char* s) { return guest::to_guest(s); }
 } // namespace
+uint8_t is_film_name(const char* name) {
+    constexpr uint32_t kFilms = 44;
+    const Film* const films = guest::ptr<const Film>(kFilmNames);
+    uint32_t i = 0;
+    while (i < kFilms && std::strcmp(name, films[i].name.get()) != 0) ++i;
+    if (i == kFilms) return 0;
+    struct Path { char text[0x400]; };
+    port::Temporary<Path> path;
+    std::snprintf(path->text, sizeof path->text, "assets\\movie\\%s.sfd", name);
+    port::Temporary<int32_t> there;
+    zge::exists(path->text, &*there);
+    if (!*there) return 0;
+    if (!films[i].bytes) return 1;
+    zge::File* const file = zge::open(path->text, 1);
+    port::Temporary<uint32_t> bytes;
+    zge::size(file, &*bytes);
+    zge::close(file);
+    return *bytes == films[i].bytes;
+}
 
 Options& options() { return g_options; }
 bool is_playing() { return g_movie && g_movie->runs; }

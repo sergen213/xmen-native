@@ -79,6 +79,14 @@ void behavior_forget(Behavior* self) {
     if (self->active) self->call<void>(2);
     self->call<void*>(0, 1);
 }
+Behavior* destroy_base_behavior(Behavior* self, uint32_t with_memory) {
+    constexpr addr kBehaviors = 0x8cb4f0;                  // their pool
+    BehaviorRecord* const record = self->record.get();
+    self->table = original::kBehaviorTable;
+    record->active_for = -1;
+    if (with_memory & 1) give(guest::ref<Pool>(kBehaviors), self);
+    return self;
+}
 void behavior_reset(Behavior* self) {
     if (self->active) {
         self->restart_delay();

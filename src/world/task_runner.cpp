@@ -80,7 +80,7 @@ void update_look_and_speed(TaskRunner* runner, float dt) { update_look(runner, d
 int update_tasks(TaskRunner* runner, float dt) {
     if (dt == 0) return 0;
     update_look(runner, dt);
-    if (runner->sequence) original::run_sequence(runner);
+    if (runner->sequence) run_sequence(runner);
     uint32_t task = runner->current;
     Ptr<TaskData> chosen = runner->data;
     if (choose_task(runner, &task, &chosen)) {

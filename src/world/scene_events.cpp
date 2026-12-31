@@ -174,7 +174,7 @@ void SetSoundEvent::fire(SetSoundEvent* e, addr scene) {
     if (e->distance != kSame) guest::ref<float>(sound + 0x58) = e->distance * x87(e->distance);
     if (e->plays != kSameState) {
         if (e->plays) PointSound::start(s, e->once & 1);
-        else old::end_source(sound + 0x30);
+        else end_source(sound + 0x30);
     }
     if (e->volume != kSameVolume) guest::ref<float>(sound + 0x50) = e->volume * x87(kVolumes);
     if (!e->source) return;

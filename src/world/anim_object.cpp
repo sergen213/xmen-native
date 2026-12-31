@@ -7,6 +7,7 @@
 #include "world/anim_object.h"
 #include "world/entity.h"
 #include "world/original.h"
+#include "zge/graphic_object.h"
 #include "zge/animation.h"
 #include "zge/animation_player.h"
 #include "zge/light.h"
@@ -146,6 +147,12 @@ AnimObject* construct_anim_object(AnimObject* o, const char* name, const void* s
 AnimObject* construct_unnamed_object(AnimObject* o) {
     o->entity()->create();
     return begin(o);
+}
+void AnimObject::object_place(AnimObject* o, Vec* to) {
+    zge::GraphicObject* const object = reinterpret_cast<zge::GraphicObject*>(o->entity()->object());
+    zge::bring_up_to_date(object);
+    const Vec& at = guest::ref<Vec>(guest::to_guest(object) + 0x90);
+    to->x = at.x, to->y = at.y, to->z = at.z;
 }
 void destruct_anim_object(AnimObject* o) {
     o->table = old::kAnimObjectTable;

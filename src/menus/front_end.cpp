@@ -2,6 +2,7 @@
 #include "zge/libraries.h"
 #include "menus/front_end.h"
 #include "heroes/scenes.h"
+#include "heroes/camera.h"
 #include "menus/original_sidecar.h"
 #include "core/log.h"
 #include "world/game_state.h"
@@ -165,7 +166,7 @@ int update_front_end(float seconds) {
     if (original::film_is_over()) {
         original::end_film();
         auto* const f = original::the_level();
-        original::reset_camera(f);
+        heroes::reset_view_camera();
         original::prepare_camera(f);
         original::film_is_over() = 0;
         f->set(names::kSwitchScreen, TitleScreen);

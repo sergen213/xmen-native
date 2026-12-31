@@ -7,6 +7,8 @@ using port::function;
 using port::method;
 constexpr port::Binding kHealth[] = {
     method<&make_filter>(0x4ceae0, "world::make_filter"),
+    method<&HealthPools::find_like>(0x4cebf0, "world::HealthPools::find_like"),
+    method<&HealthPools::remove_filter>(0x4cedf0, "world::HealthPools::remove_filter"),
     method<&HealthPools::find_filter>(0x4ceb60, "world::HealthPools::find_filter"),
     method<&HealthPools::append_filter>(0x4cec70, "world::HealthPools::append_filter"),
     method<&HealthPools::use_pool>(0x4cecb0, "world::HealthPools::use_pool"),

@@ -158,7 +158,6 @@ inline GameCamera* the_camera() { return guest::ref<Ptr<GameCamera>>(kCamera).ge
 inline constexpr auto set_mover_state = plain<void(Hero*, uint32_t)>(0x4cc1f0);
 inline constexpr auto face = method<void(Mover*, const Vector*)>(0x4cbef0);
 inline constexpr auto element = plain<uint32_t(uint8_t*, uint32_t)>(0x403e80);
-inline constexpr auto reset_cloth = method<void(uint32_t)>(0x4e4de0);
 inline constexpr addr kPhantomOffset = 0x8c4648;
 inline constexpr auto set_length_of_health_bar = plain<void(float)>(0x61a450);
 inline constexpr auto show_health = plain<void(uint32_t, float, float, uint32_t, uint32_t)>(0x61a990);
@@ -304,7 +303,6 @@ inline constexpr auto change_model = method<void(Hero*, uint32_t)>(0x4122f0);
 inline constexpr auto mesh_of_model = plain<uint32_t(uint32_t)>(0x4dfb20);
 inline constexpr auto set_name = method<void(Hero*, const char*)>(0x4122d0);
 inline constexpr auto make_mover = method<Mover*(void*, Hero*)>(0x4cca10);
-inline constexpr auto nearest_place = plain<Entity*(const Vector*, uint32_t)>(0x4da7d0);
 inline constexpr auto add_to_scene = method<void(uint8_t*, Hero*)>(0x43a440);
 inline constexpr auto add_to_senses = method<void(uint8_t*, Hero*, uint32_t, uint32_t, uint32_t, uint32_t)>(0x518aa0);
 inline constexpr auto make_shadow = plain<uint32_t*(uint32_t)>(0x5ff5d0);

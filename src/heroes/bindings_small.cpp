@@ -60,7 +60,7 @@ template <int32_t Part, uint32_t Slot, class... Arguments> zge::x87 part_number(
 }
 // The same with a second argument that the slot wants and its caller does not have.
 template <int32_t Part, uint32_t Slot> uint32_t part_slot_without(uint8_t* object, uint32_t a) {
-    port::call_at_depth(0);
+    port::call_at_depth(12);                       // two arguments and the return address, as the original pushes them
     return port::virtual_call<uint32_t>(object + Part, Slot, a, 0);
 }
 // Fields.

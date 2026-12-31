@@ -385,7 +385,7 @@ void ObjectiveManager::show_in_menu(ObjectiveManager* m, Objective* o) {
 void ObjectiveManager::show_all(ObjectiveManager* m) {
     for (uint32_t i = 0; i < uint32_t(m->all.count); ++i) {
         Objective* const o = m->all[int32_t(i)].get();
-        o->status = Active;
+        o->status = Complete;
         o->has_changed = o->was_counted = 0;
         show_in_menu(m, m->all[int32_t(i)].get());
     }

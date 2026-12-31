@@ -1234,6 +1234,7 @@ constexpr port::Binding kHeroBody[] = {
     method<&push_of_nightcrawler>(0x5d6760, "heroes::push_of_nightcrawler"),
     method<&play_climbing>(0x5d7100, "heroes::play_climbing"),
     function<&turn_back_to_front>(0x4ec6b0, "heroes::turn_back_to_front"),
+    function<&mirror_along_wall>(0x4df9a0, "heroes::mirror_along_wall"),
 };
 
 constexpr port::Binding kIceman[] = {
@@ -2499,6 +2500,7 @@ constexpr port::Binding kCameras[] = {
     method<zge::plain<&GameCamera::start_blur>>(0x5c1240, "heroes::GameCamera::start_blur"),
     method<zge::plain<&GameCamera::push>>(0x5c1330, "heroes::GameCamera::push"),
     method<zge::plain<&GameCamera::pop>>(0x5c13b0, "heroes::GameCamera::pop"),
+    function<&reset_view_camera>(0x4e3190, "heroes::reset_view_camera"),
     method<zge::plain<&GameCamera::remove>>(0x5c1410, "heroes::GameCamera::remove"),
     method<zge::plain<&GameCamera::height_of_hero>>(0x5c14c0, "heroes::GameCamera::height_of_hero"),
     method<zge::plain<&GameCamera::read_upright>>(0x5c1500, "heroes::GameCamera::read_upright"),

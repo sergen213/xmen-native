@@ -27,6 +27,7 @@ struct AnimObject {
     zge::Entity* entity() { return static_cast<zge::Entity*>(static_cast<void*>(this)); }
     template <class R, class... A> R call(uint32_t slot, A... args) { return port::virtual_call<R>(this, slot, args...); }
     addr model() { return call<addr>(6); }
+    static void object_place(AnimObject*, Vec* to);        // where its scene object is now
 };
 static_assert(sizeof(AnimObject) == 0x70 && offsetof(AnimObject, sound) == 0x28 && offsetof(AnimObject, voice_at) == 0x50);
 struct AnimLight : AnimObject { uint8_t colour[4]; };      // that the level gave it

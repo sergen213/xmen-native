@@ -19,6 +19,7 @@ struct Button : Target {
     static void destruct(Button*);
     static Button* destroy(Button*, uint32_t with_memory);
     static int message(Button*, uint32_t name, void* data);
+    static void cancel(addr use_interface);                // the hero leaves it: its listeners and an effect
     static void add_listener(Button*, addr);
     static void remove_listener(Button*, addr);
     // of the inner object that heroes use

@@ -4,6 +4,7 @@
 #include <utility>
 
 namespace xmn::films {
+uint8_t is_film_name(const char* name);                     // one of the game's films, there and whole
 enum class Subtitles { AsInProfile, On, Off };
 struct Options {                                   // what the host decides; set before a film begins
     bool skips_intro = false;

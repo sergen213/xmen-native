@@ -333,4 +333,5 @@ struct SlidingCamera : CameraBehaviour {
 // What the player has chosen for the pictures; the original has no such choice.
 struct CameraOptions { float shake = 1; };         // part of the shaking
 CameraOptions& camera_options();
+void reset_view_camera();                            // takes its first behaviour away; its pose no longer moves it
 } // namespace xmn::heroes
