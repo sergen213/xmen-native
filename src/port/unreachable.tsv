@@ -25,3 +25,37 @@
 411630	draws the Single list, which takes materials of kind type 10 (StencilMask) alone; StencilMask is chosen for material type 10 only and no MTLS of any file of the game has 10
 4213f0	draws a mirror: mirrors are made only by the reader of the chunk SDRD (0x4aff70), and no file of the game has one (all files and archive entries scanned)
 421830	draws a mirror that has been passed: as 0x4213f0
+48f120	FileSystem slot +04 (describe) of a Windows drive: describe is only asked of the memory system rd00 (files.cpp open_memory, original 0x406fa0)
+48f190	FileSystem slots +08 and +10: only the work dispatcher 0x405d20 calls them, for kinds of work that no code queues
+48f1e0	FileSystem slot +0c: its wrapper 0x406550 is called only by the work dispatcher 0x405d20 for the kind that only the wrapper queues
+48ff10	FileSystem slots +14 and +18: as 0x48f190
+48f2e0	FileSystem slot +18: only the work dispatcher 0x405d20 calls it, for a kind of work that no code queues
+48f410	FileSystem slot +1c: its wrapper 0x406580 is called only by the dispatcher 0x405d20 for the kind that only the wrapper queues
+48f4e0	FileSystem slot +20: as 0x48f410, wrapper 0x4065d0
+48f5b0	FileSystem slot +24: as 0x48f410, wrapper 0x406620
+48f730	FileSystem slot +2c: as 0x48f410, wrapper 0x4066d0
+48f740	FileSystem slot +30: as 0x48f410, wrapper 0x406720
+48fc40	FileSystem slot +48: no code calls it (no call of [system+48] in the file module 0x405d00 to 0x407800)
+490270	FileSystem slot +48 of the memory system: as 0x48fc40
+47c6b0	only the tag kSetRegister in Command::handler: sounds::run does the command itself and nothing calls the address (sequences.cpp)
+47c710	only the tag kWaitMore in Command::handler, as 0x47c6b0
+47c730	only the tag kSkipSome in Command::handler, as 0x47c6b0
+47c860	only the tag kLimitCount in Command::handler, as 0x47c6b0
+47b8e0	called only by 0x47c860, which nothing calls
+47c950	only the tag kSetRange in Command::handler, as 0x47c6b0
+47c970	only the tag kSetSide in Command::handler, as 0x47c6b0
+47c9d0	only the tag kPlayCue in Command::handler, as 0x47c6b0
+47ca60	only the tag kStopNotes in Command::handler, as 0x47c6b0
+490d50	the script action AlphaTexture: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+490fe0	the script action SetFxPass: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+492150	the script action SetColMethod: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+492340	the script action SetCollisionLayer: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+494480	the script action StreamAnimation: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+4948e0	the script action SetLightIntensity: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+493680	the script action SetLightGroup: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+495100	the script condition <and>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+495170	the script condition <true>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+495230	the script condition <or>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+4953b0	the script condition <angle>: no file of the game has one (the element names of all 875 compiled XML files read; the .xml files hold it in comments only or not at all)
+493520	called only by 0x493680 (SetLightGroup)
+4bbe00	called only by the script conditions 0x495100, 0x495170, 0x495230 and 0x4953b0, which no file has
