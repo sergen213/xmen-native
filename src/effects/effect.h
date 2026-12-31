@@ -18,6 +18,7 @@ struct TargetLink { Ptr<Effect> effect; Ptr<TargetLink> next, previous; };
 struct TargetsModifier : Modifier {                        // effects that end with this one
     Ptr<TargetLink> first;
     void add(Effect*);
+    static void destruct(TargetsModifier*);
     static TargetsModifier* release(TargetsModifier*, uint32_t how);
     static void update(TargetsModifier*, float);           // forgets those that are over
 };
@@ -38,6 +39,7 @@ static_assert(offsetof(VectorValue, x) == 0x20);
 struct VectorsModifier : Modifier {
     zge::HashTable values;                                 // 10
     VectorValue* set(uint32_t name, const Vector*);        // nullptr: it has ten already
+    static void destruct(VectorsModifier*);
     static VectorsModifier* release(VectorsModifier*, uint32_t how);
 };
 struct FunctionInstance {                                  // moves one number of an element
@@ -144,6 +146,12 @@ uint32_t update_part(Part*, float seconds);
 void collect_from_children(Part*, const void* argument);
 void join_part(Part*, PlaceGiver* parent);
 void draw_part_and_children(Part*);
+// What a part does for itself and, with `children`, passes on to them.
+void drop_part_pictures(Part*);
+void stop_part(Part*, uint32_t children);
+void restart_part(Part*, float seconds);
+void finish_part(Part*, uint32_t children);
+void begin_part(Part*, uint32_t children);
 void let_go_of_part(PlaceGiver*);
 uint32_t is_part_on(Part*);
 uint32_t part_is_done(Part*);                              // and all of its children

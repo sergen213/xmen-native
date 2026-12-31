@@ -173,6 +173,7 @@ constexpr port::Binding kTurns[] = {
 constexpr port::Binding kLoaders[] = {
     method<plain<&XmlLoader::read_all>>(0x422830, "zge::XmlLoader.read_all"),
     method<plain<&XmlScopes::read>>(0x4228c0, "zge::XmlScopes.read"),
+    method<plain<&XmlScopes::read>>(0x4e2c10, "zge::XmlScopes.read_thunk"),
     method<plain<&XmlScopes::add>>(0x422910, "zge::XmlScopes.add"),
     method<&remove_scope>(0x422940, "zge::XmlScopes.remove"),
     method<plain<&XmlScopes::find>>(0x422970, "zge::XmlScopes.find"),

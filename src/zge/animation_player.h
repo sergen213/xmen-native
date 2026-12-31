@@ -31,6 +31,8 @@ enum PlayFlag : uint32_t { PlayLoop = 1, PlayWhenSeen = 2, PlayKeepsLast = 4, Pl
 
 Tree& animated_objects();
 AnimatedObject* find_animated(SceneObject*);
+void remove_requests(AnimatedObject*);                  // none of them waits any more
+void remove_layers(AnimatedObject*);
 int play(SceneObject*, uint32_t pose, Animation*, float blend, uint32_t flags, addr stepped, void* context); // blend 0: at once
 int play_main(SceneObject*, Animation*, float blend, uint32_t flags, addr stepped, void* context);
 void remove(AnimatedObject*);

@@ -125,22 +125,28 @@ int play(SceneObject* o, uint32_t pose, Animation* animation, float blend, uint3
 }
 int play_main(SceneObject* o, Animation* animation, float blend, uint32_t flags, addr stepped, void* context) { return play(o, Pose::kMain, animation, blend, flags, stepped, context); }
 
-void remove(AnimatedObject* a) {
-    update(a->object());
-    bodies_follow(a->object(), 0, 1);
-    for (const AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) stop_all(l->pose.get());
-    if (TreeNode* const n = find(&animated_objects(), &a->key)) erase(&animated_objects(), n);
+void remove_requests(AnimatedObject* a) {
     each<AnimationRequest>(a->requests, [](AnimationRequest* r) {
         set_listener(r->run, nullptr, r->pose.get());
         give_to(original::kRequestPool, r);
     });
     a->requests = {};
-    drop_overlays(a);
+}
+void remove_layers(AnimatedObject* a) {
     each<AnimationLayer>(a->layers, [a](AnimationLayer* l) {
         remove(&a->layers, l);
         give_to(original::kLayerPool, l);
     });
     a->layers = {};
+}
+void remove(AnimatedObject* a) {
+    update(a->object());
+    bodies_follow(a->object(), 0, 1);
+    for (const AnimationLayer* l = as<AnimationLayer>(a->layers.first); l; l = as<AnimationLayer>(l->next)) stop_all(l->pose.get());
+    if (TreeNode* const n = find(&animated_objects(), &a->key)) erase(&animated_objects(), n);
+    remove_requests(a);
+    drop_overlays(a);
+    remove_layers(a);
     give_to(original::kAnimatedPool, a);
 }
 int stop_animations(SceneObject* o) {

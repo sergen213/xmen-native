@@ -373,7 +373,7 @@ void forget_target(TargetsModifier* m, TargetLink* l) {
     old::effect_heap->release(l);
 }
 }
-TargetsModifier* TargetsModifier::release(TargetsModifier* m, uint32_t how) {
+void TargetsModifier::destruct(TargetsModifier* m) {
     m->table = old::kTargetsTable;
     for (TargetLink* l = m->first.get(); l;) {
         TargetLink* const next = l->next.get();
@@ -382,6 +382,9 @@ TargetsModifier* TargetsModifier::release(TargetsModifier* m, uint32_t how) {
         l = next;
     }
     m->table = old::kModifierTable;
+}
+TargetsModifier* TargetsModifier::release(TargetsModifier* m, uint32_t how) {
+    destruct(m);
     return give_back(m, how, *old::targets);
 }
 void TargetsModifier::update(TargetsModifier* m, float) {
@@ -419,7 +422,7 @@ VectorValue* VectorsModifier::set(uint32_t name, const Vector* place) {
     zge::insert(&values, &v->entry);
     return v;
 }
-VectorsModifier* VectorsModifier::release(VectorsModifier* m, uint32_t how) {
+void VectorsModifier::destruct(VectorsModifier* m) {
     m->table = old::kVectorsTable;
     for (zge::HashEntry* n = zge::first(&m->values); n;) {
         zge::HashEntry* const next = zge::following(&m->values, n);
@@ -432,6 +435,9 @@ VectorsModifier* VectorsModifier::release(VectorsModifier* m, uint32_t how) {
     }
     m->values.size = 0;
     m->table = old::kModifierTable;
+}
+VectorsModifier* VectorsModifier::release(VectorsModifier* m, uint32_t how) {
+    destruct(m);
     return give_back(m, how, *old::vector_sets);
 }
 

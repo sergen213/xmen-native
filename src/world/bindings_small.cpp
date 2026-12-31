@@ -4,6 +4,8 @@
 #include "world/behavior_tree.h"
 #include "world/bosses.h"
 #include "world/enemies.h"
+#include "world/figure_cloth.h"
+#include "zge/memory.h"
 #include "world/engine_hooks.h"
 #include "world/entity_life.h"
 #include "world/figures.h"
@@ -104,6 +106,8 @@ addr* destroy_trigger_shape(addr* shape, uint32_t with_memory) {
     return shape;
 }
 
+// +4 of the object is the list of running behaviours that is asked; the node's number is passed on.
+BehaviorSettings* settings_of_member(const Ptr<RunningBehaviors>* member, int32_t node) { return settings_at(member[1].get(), node); }
 constexpr port::Binding kSmall[] = {
     method<&FadeHeroEvent::construct>(0x4cb260, "world::FadeHeroEvent::construct"),
     function<&FadeHeroEvent::read>(0x4cb370, "world::FadeHeroEvent::read"),
@@ -226,6 +230,24 @@ constexpr port::Binding kSmall[] = {
     method<&ignore>(0x564780, "world::ignore"),
     method<&is_healthy>(0x567fc0, "world::is_healthy"),
 };
+// A number of an attack's settings that the file may leave out: its value, and behind it its type, 4 while there is one.
+template <uint32_t Value> uint32_t number_at(const uint8_t* attack) { return (attack[Value + 4] & 7) == 4 ? *reinterpret_cast<const uint32_t*>(attack + Value) : 0; }
+template <uint32_t Bytes> void* cleared(void* object) {
+    zge::fill_bytes(object, 0, Bytes);
+    return object;
+}
+template <uint32_t Bytes> void* cleared_with(void* object, uint32_t) { return cleared<Bytes>(object); } // the argument is not read
+constexpr port::Binding kLeftovers[] = {
+    method<&number_at<0x88>>(0x52fba0, "world::MeleeAttackAction::number_88"),
+    method<&number_at<0x90>>(0x52fbc0, "world::MeleeAttackAction::number_90"),
+    method<&cleared<0x14>>(0x52faa0, "world::clear_20_bytes"),
+    method<&cleared_with<0x50>>(0x4ee640, "world::clear_80_bytes"),
+    method<+[](void*) {}>(0x4cbee0, "world::destroy_nothing_of_movement"),
+    method<+[](void*) {}>(0x4cad40, "world::destroy_nothing_of_program"),
+    function<+[](uint32_t v) { return v; }>(0x4cde00, "world::same_number"),
+    method<&settings_of_member>(0x51c080, "world::settings_of_member"),
+    method<+[](Cloth* c) { return Cloth::construct(c); }>(0x4cad30, "world::construct_cloth_of_program"),
+};
 constexpr port::Binding kEvents[] = {
     method<&IceShaderEvent::construct>(0x5e8500, "world::IceShaderEvent::construct"),
     function<&IceShaderEvent::read>(0x5e8720, "world::IceShaderEvent::read"),
@@ -283,5 +305,5 @@ constexpr port::Binding kEvents[] = {
     method<&destroy_event<SetVisibleEvent>>(0x5ea500, "world::SetVisibleEvent::destroy"),
 };
 }
-std::vector<std::span<const port::Binding>> small_bindings() { return {kSmall, kEvents}; }
+std::vector<std::span<const port::Binding>> small_bindings() { return {kSmall, kEvents, kLeftovers}; }
 } // namespace xmn::world

@@ -135,6 +135,30 @@ void draw_part_and_children(Part* p) {
     if (p->element) port::virtual_call<void>(p->element.get(), Draw);
     visit(p, old::kDrawChild);
 }
+void drop_part_pictures(Part* p) {
+    if (p->element) port::virtual_call<void>(p->element.get(), DropPictures);
+    visit(p, old::kDropPicturesOfChild);
+}
+void stop_part(Part* p, uint32_t children) {
+    stop_itself(p);
+    if (children) visit(p, old::kStopChild);
+}
+void restart_part(Part* p, float seconds) {
+    const port::Temporary<float> again;
+    *again = seconds;
+    p->flags &= ~(HasEnded | 8 | IsOver | ChildrenAreOver);
+    if (p->element) port::virtual_call<void>(p->element.get(), Restart, seconds);
+    visit(p, old::kRestartChild, &*again);
+}
+void finish_part(Part* p, uint32_t children) {
+    p->flags |= NeverAgain;
+    delete_element(p);
+    if (children) visit(p, old::kFinishChild);
+}
+void begin_part(Part* p, uint32_t children) {
+    p->flags &= ~(HasEnded | NeverAgain);
+    if (children) visit(p, old::kBeginChild);
+}
 void let_go_of_part(PlaceGiver* g) {
     if (EffectElement* const e = part_of(g)->element.get()) port::virtual_call<void>(e, HolderIsGone);
     visit_children(g, old::kLetGoOfChild, nullptr);
@@ -151,36 +175,12 @@ uint32_t part_is_done(Part* p) {
 namespace visitors {
 int update(Part* p, PlaceGiver*, const float* seconds) { port::virtual_call<void>(p, UpdatePart, *seconds); return 1; }
 int draw(Part* p, PlaceGiver*, const void*) { draw_part_and_children(p); return 1; }
-int drop_pictures(Part* p, PlaceGiver*, const void*) {
-    if (p->element) port::virtual_call<void>(p->element.get(), DropPictures);
-    visit(p, old::kDropPicturesOfChild);
-    return 1;
-}
-int stop(Part* p, PlaceGiver*, const void*) {
-    stop_itself(p);
-    visit(p, old::kStopChild);
-    return 1;
-}
-int restart(Part* p, PlaceGiver*, const float* seconds) {
-    const port::Temporary<float> again;
-    *again = *seconds;
-    p->flags &= ~(HasEnded | 8 | IsOver | ChildrenAreOver);
-    if (p->element) port::virtual_call<void>(p->element.get(), Restart, *seconds);
-    visit(p, old::kRestartChild, &*again);
-    return 1;
-}
+int drop_pictures(Part* p, PlaceGiver*, const void*) { drop_part_pictures(p); return 1; }
+int stop(Part* p, PlaceGiver*, const void*) { stop_part(p, 1); return 1; }
+int restart(Part* p, PlaceGiver*, const float* seconds) { restart_part(p, *seconds); return 1; }
 int let_go(Part* p, PlaceGiver*, const void*) { port::virtual_call<void>(&p->place, 12); return 1; }
-int finish(Part* p, PlaceGiver*, const void*) {
-    p->flags |= NeverAgain;
-    delete_element(p);
-    visit(p, old::kFinishChild);
-    return 1;
-}
-int begin(Part* p, PlaceGiver*, const void*) {
-    p->flags &= ~(HasEnded | NeverAgain);
-    visit(p, old::kBeginChild);
-    return 1;
-}
+int finish(Part* p, PlaceGiver*, const void*) { finish_part(p, 1); return 1; }
+int begin(Part* p, PlaceGiver*, const void*) { begin_part(p, 1); return 1; }
 int ask(Part* p, PlaceGiver*, uint32_t* done) { return int(*done = part_is_done(p)); } // the first that is not ends it
 int collect(Part* p, PlaceGiver*, const void* argument) { port::virtual_call<void>(p, Collect, argument); return 1; }
 }

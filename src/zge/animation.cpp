@@ -311,6 +311,15 @@ void* take_zeroed(addr pool, uint32_t bytes, uint32_t per_chunk) {
     std::memset(e, 0, bytes);
     return e;
 }
+} // namespace
+PlayingTrack* new_track() { return static_cast<PlayingTrack*>(take_zeroed(original::kTrackPool, sizeof(PlayingTrack), 0x180)); }
+Playing* new_playing(Pose* pose) {
+    auto* const p = static_cast<Playing*>(take_zeroed(original::kPlayingPool, sizeof(Playing), 10));
+    p->next = pose->playing;
+    pose->playing = ptr_to(p);
+    return p;
+}
+namespace {
 uint32_t next_run() {
     auto& last = ref<uint32_t>(original::kLastRun);
     if (++last == ref<uint32_t>(original::kNoRun)) ++last;
@@ -341,13 +350,11 @@ Playing* add_playing(Pose* pose, const Animation* a, float start) {
         const auto use = [&](const auto& found) -> PlayingTrack& { // the first track found decides about the end
             if (!track) {
                 if (!p) {
-                    p = static_cast<Playing*>(take_zeroed(original::kPlayingPool, sizeof(Playing), 10));
-                    p->next = pose->playing;
-                    pose->playing = ptr_to(p);
+                    p = new_playing(pose);
                     p->start = start;
                     p->end = last_time(*found) + start;
                 }
-                track = static_cast<PlayingTrack*>(take_zeroed(original::kTrackPool, sizeof(PlayingTrack), 0x180));
+                track = new_track();
                 track->next = p->tracks;
                 p->tracks = ptr_to(track);
             }
