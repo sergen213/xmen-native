@@ -78,7 +78,7 @@ struct TextLayout {
     void align(Line*);
 };
 static_assert(sizeof(TextLayout) == 0x2c && offsetof(TextLayout, lines) == 0x24);
-void clear(List<PlacedGlyph>*);
+void clear(List<PlacedGlyph>*), clear(List<Line>*);
 void remove(List<Line>*, Line*);
 PlacedGlyph* add(List<PlacedGlyph>*, const Glyph*, float x);
 // "|" and "\\n" begin a line; the other marks behind "\\" are those of C. size: of `to`, which is filled with 0 first.

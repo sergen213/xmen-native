@@ -88,7 +88,7 @@ void choose_constraints_of_nightcrawler(Hero* h, const PhysicsArray<ContactPoint
         bool stops = false;
         if (i < contacts->count) {
             Collidable* const other = contacts->data.get()[i].other.get();
-            stops = (other->kind == Collidable::Phantom && other->owner()) || original::dynamic_cast_(guest::ptr<void>(original::entity_of(other)), 0, original::kEntityType, original::type_of(Kind::Button), 0);
+            stops = (other->kind == Collidable::Phantom && other->owner()) || original::dynamic_cast_(guest::ptr<void>(original::entity_of(other)), 0, original::kEntityType, original::kTargetableType, 0);
         }
         if (stops) {
             if (added >= most) continue;

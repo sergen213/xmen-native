@@ -96,6 +96,16 @@ void remove(List<Line>* all, Line* l) {
     clear(&l->glyphs);
     release(l, kOldElement);
 }
+// The lines are not unlinked one by one: what is given back keeps its neighbours' addresses.
+void clear(List<Line>* all) {
+    for (Line* l = all->first.get(); l;) {
+        Line* const after = l->next.get();
+        clear(&l->glyphs);
+        release(l, kOldElement);
+        l = after;
+    }
+    *all = {};
+}
 void PlacedGlyph::edges(int32_t* left, int32_t* right) const {
     const x87 from = glyph ? x87(int32_t(glyph->left)) + x - int32_t(glyph->origin) : x87(x);
     *left = int32_t(std::floor(double(from)));
@@ -136,15 +146,7 @@ void TextLayout::destruct() {
     chart = {};
     pairs = {};
 }
-void TextLayout::clear_lines() {
-    for (Line* l = lines.first.get(); l;) {
-        Line* const after = l->next.get();
-        clear(&l->glyphs);
-        release(l, kOldElement);
-        l = after;
-    }
-    lines = {};
-}
+void TextLayout::clear_lines() { clear(&lines); }
 void TextLayout::set_font(addr f) {
     clear_lines();
     if (f == font) return;
