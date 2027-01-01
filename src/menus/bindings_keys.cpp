@@ -1,3 +1,5 @@
+#include "image/start.h"
+#include "menus/original.h"
 #include "menus/bindings.h"
 #include "menus/original_key_page.h"
 #include "zge/bind.h"

@@ -55,7 +55,7 @@ inline int32_t window_height() { return at<int32_t>(0x83857c); }
 inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, addr context, uint32_t kinds, addr file, uint32_t line)>(0x422e50);
 inline constexpr auto remove_frame_call = plain<void(addr)>(0x422ea0);
 inline constexpr addr kDrawFilm = 0x4d86e0;
-inline const image::Text kFile{0x7ae92c, "\\Ports\\XMen3\\Xmen\\src\\com\\Movie.cpp"};
+inline constexpr addr kFile = 0x7ae92c;                // a source path of the original: the frame list keeps its address, nothing reads it
 
 // ---- states of the game, buttons, options
 inline constexpr auto enter_state = plain<void(uint32_t)>(0x4cea00);

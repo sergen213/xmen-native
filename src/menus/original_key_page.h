@@ -15,13 +15,18 @@ inline constexpr auto destruct_font = method<void(uint8_t* font)>(0x485fe0);
 inline constexpr auto prepare_font = method<void(uint8_t* font, addr device, addr picture, uint32_t bytes, addr letters)>(0x486040);
 inline constexpr addr kFontPicture = 0x860320, kFontLetters = 0x85ebe8;
 inline constexpr uint32_t kFontPictureBytes = 0x40012;
-inline void* renderer_state() { return guest::ptr(guest::ref<addr>(guest::ref<addr>(0x8a67bc))); }
-inline constexpr OriginalText kFont{0x7fd154}, kWaitsForKey{0x7d39a8};               // of the displays
+inline const image::Start<addr> kRendererStatePointer{0x8a67bc, 0x8ba9e0};   // names the engine's variable that names the state
+inline void* renderer_state() { return guest::ptr(guest::ref<addr>(*kRendererStatePointer)); }
+inline constexpr OriginalText kFont{image::text<0x7fd154, "HUDFONT.AdvSub_30OL">()}, kWaitsForKey{image::text<0x7d39a8, "?????">()};               // of the displays
 inline constexpr uint32_t kFontLibrary = 0xd98b474;
 inline uint8_t& moves_on_update() { return guest::ref<uint8_t>(0x8e0414); }
 
 // ---- pointer
-inline constexpr addr kPointerPlace = 0x7aa34c, kToClient = 0x7aa348, kValidate = 0x7aa358, kPostQuit = 0x7aa330; // functions of Windows
+// functions of Windows
+inline const image::Import kPointerPlace{0x7aa34c, "user32", "GetCursorPos"};
+inline const image::Import kToClient{0x7aa348, "user32", "ScreenToClient"};
+inline const image::Import kValidate{0x7aa358, "user32", "ValidateRect"};
+inline const image::Import kPostQuit{0x7aa330, "user32", "PostQuitMessage"};
 struct KeyPageControls { Ptr<input::Controls> of_page, unknown_04[7], kept; };
 inline KeyPageControls& key_page_controls() { return guest::ref<KeyPageControls>(0x8e0310); }
 inline uint32_t mouse_layout() { return guest::ref<uint32_t>(0x8e0340); }   // of the page of the menus that shows, 0: none

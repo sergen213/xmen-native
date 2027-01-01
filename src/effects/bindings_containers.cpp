@@ -1,4 +1,6 @@
 // Containers, the links to them and the heap of effects. Addresses of Xmen.exe.
+#include "image/start.h"
+#include "effects/original_containers.h"
 #include "effects/bindings.h"
 #include "effects/containers.h"
 #include "effects/ends.h"
@@ -55,4 +57,14 @@ constexpr port::Binding kContainers[] = {
 };
 } // namespace
 std::vector<std::span<const port::Binding>> container_bindings() { return {kContainers}; }
+} // namespace xmn::effects
+
+// ---- class tables (image/start.h): where the code expects them, their classes, and what each entry runs, by name
+namespace xmn::effects {
+namespace {
+const image::Type VFXVariable_Float_type{".?AVVFXVariable_Float@@"};
+const image::Type ZObjPartContainer_type{".?AVZObjPartContainer@@"};
+const image::Table table_7facec{0x7facec, &VFXVariable_Float_type, {image::bound("effects::destroy_number"), image::bound("world::ignore")}};
+const image::Table bone_container_table{original::kBoneContainerTable, &ZObjPartContainer_type, {image::bound("effects::Container::release_at_bone"), image::none, image::bound("effects::Container::get_matrix_of_bone"), image::bound("effects::Container::get_place_of_bone"), image::bound("zge::always_0_for_one"), image::bound("zge::always_0_for_one"), image::bound("world::ignore"), image::bound("heroes::always_1_for_all"), image::bound("heroes::always_1_for_all"), image::bound("world::VFXAttache::slot_9"), image::bound("zge::ObjectHolder.set_listener"), image::bound("zge::ObjectHolder.held_object"), image::bound("effects::Container::let_go_of_object")}};
+} // namespace
 } // namespace xmn::effects

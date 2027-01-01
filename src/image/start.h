@@ -2,6 +2,8 @@
 // The start values that the program's data held, declared where our code reads them (docs/port-guide.md, "start values"). Every
 // declaration notes itself; the own start (XMN_IMAGE=own) and the comparison walk over them. There is no second list.
 #include "image/writer.h"
+#include <algorithm>
+#include <cstddef>
 #include <vector>
 
 namespace xmn::image {
@@ -43,6 +45,16 @@ struct Text : Declared {
         w.put(t.at, t.value, uint32_t(std::strlen(t.value) + 1));
     }
 };
+// The same for an address that has to be a constant, such as a member of a constant table: image::text<0x7d1e38, "Small">().
+template <size_t N> struct FixedText {
+    char value[N];
+    consteval FixedText(const char (&t)[N]) { std::copy_n(t, N, value); }
+};
+template <addr At, FixedText Value> inline const Text kTextAt{At, Value.value};
+template <addr At, FixedText Value> consteval addr text() {
+    static_cast<void>(&kTextAt<At, Value>);         // declares it
+    return At;
+}
 // A slot of the program's import table that the code calls through: it holds our function of Windows of that name.
 struct Import : Declared {
     addr at;
@@ -58,13 +70,23 @@ struct Import : Declared {
 };
 
 // ---- classes -------------------------------------------------------------------------------------------------------------------------------
-// A class as dynamic_cast sees it: its decorated name and its direct bases. `at` is given only for a type that code names.
+// A class as dynamic_cast sees it: its decorated name and all its direct bases. `at` is given only for a type that a cast names by
+// address. Nothing of it is written into game memory: image/classes.h answers from these declarations.
 struct Type;
 struct Base { const Type* type; int32_t offset = 0; };
 struct Type {
     const char* name;
-    std::vector<Base> bases = {};
-    addr at = 0;
+    std::vector<Base> bases;
+    addr at;
+    const Type* next_named = nullptr;
+    static inline constinit const Type* first_named = nullptr;
+    Type(const char* n, std::vector<Base> b = {}, addr a = 0) : name(n), bases(std::move(b)), at(a) {
+        if (at) {
+            next_named = first_named;
+            first_named = this;
+        }
+    }
+    Type(const Type&) = delete;
 };
 struct Library;
 // An entry of a class table: a bound function by its C++ function (port::Binding::function), or, for one of another module, by the
@@ -80,14 +102,19 @@ inline constexpr char kPureKey = 0, kNoneKey = 0;
 inline constexpr Method pure{&kPureKey};            // a pure virtual function
 inline constexpr Method none{&kNoneKey};            // the original's function, not rewritten: only code that is not ours would call it
 
-// A class table where the code expects it, and the type information that it and dynamic_cast share. `offset`: of the base
-// subobject that this table belongs to.
+// A class table where the code expects it, and the class whose objects point to it. `offset`: of the base subobject that this
+// table belongs to.
 struct Table : Declared {
     addr at;
-    const Type* type;                               // nullptr: the class has no type information
+    const Type* type;                               // nullptr: nobody asks for the class of these objects
     uint32_t offset;
     std::vector<Method> functions;
-    Table(addr a, const Type* t, std::initializer_list<Method> f, uint32_t o = 0) : Declared(&put), at(a), type(t), offset(o), functions(f) {}
+    const Table* next_table;
+    static inline constinit const Table* first_table = nullptr;
+    Table(addr a, const Type* t, std::initializer_list<Method> f, uint32_t o = 0)
+        : Declared(&put), at(a), type(t), offset(o), functions(f), next_table(first_table) {
+        first_table = this;
+    }
     operator addr() const { return at; }
     static void put(const Declared&, Writer&);
 };

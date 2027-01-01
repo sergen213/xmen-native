@@ -1,4 +1,5 @@
 #include "zge/runtime_types.h"
+#include "image/classes.h"
 #include "zge/memory.h"
 #include <cstring>
 #include <string>
@@ -47,12 +48,8 @@ const Base* among_several(const Hierarchy& h, addr complete, addr from, int32_t 
     }
     return found ? found : first_of_type(h, to, kNotVisible | kAmbiguous);
 }
-} // namespace
-
-addr type_of(const void* object) { return locator_of(object).type; }
-
-void* dynamic_cast_to(void* object, addr from, addr to) {
-    if (!object) return nullptr;
+// As msvcr71 reads it from the loaded program.
+void* program_cast(void* object, addr from, addr to) {
     const Locator& l = locator_of(object);
     const addr at = guest::to_guest(object);
     addr complete = at - l.offset;
@@ -62,8 +59,21 @@ void* dynamic_cast_to(void* object, addr from, addr to) {
                             : among_several(h, complete, from, int32_t(at - complete), to, h.flags & kVirtualBases);
     return found ? guest::ptr(complete + offset_in(*found, complete)) : nullptr;
 }
+} // namespace
+
+// Without the program there are no type descriptions in game memory; nothing needs one but for the name's side effect.
+addr type_of(const void* object) { return image::classes() == image::Classes::Own ? 0 : locator_of(object).type; }
+
+void* dynamic_cast_to(void* object, addr from, addr to) {
+    if (!object) return nullptr;
+    if (image::classes() == image::Classes::Own) return image::cast(object, from, to);
+    void* const answer = program_cast(object, from, to);
+    if (image::classes() == image::Classes::Compare) image::compare_cast(object, from, to, answer);
+    return answer;
+}
 
 const char* type_name(addr type) {
+    if (!type) return "";
     TypeInfo& t = ref<TypeInfo>(type);
     if (!t.text) {
         // ".?AVName@Space@@" is "class Space::Name"

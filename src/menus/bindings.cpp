@@ -1,3 +1,6 @@
+#include "image/start.h"
+#include "menus/original_sidecar.h"
+#include "menus/original_key_page.h"
 #include "menus/bindings.h"
 #include "heroes/hero.h"
 #include "menus/displays.h"
@@ -257,4 +260,18 @@ std::vector<std::span<const port::Binding>> bindings() {
     for (const auto table : bindings_of_save_library()) all.push_back(table);
     return all;
 }
+} // namespace xmn::menus
+
+// ---- class tables (image/start.h): where the code expects them, their classes, and what each entry runs, by name
+namespace xmn::menus {
+namespace {
+const image::Type SidecarSDK_IRegistry_IRegistryNotify_type{".?AVIRegistryNotify@IRegistry@SidecarSDK@@"};
+const image::Type CxmenRadarBlip_type{".?AVCxmenRadarBlip@@"};
+const image::Type SidecarSDK_IBehavior_type{".?AVIBehavior@SidecarSDK@@"};
+const image::Type _0CA__KPAVCxmenRadarBlip__TCimArrayMap_type{".?AV?$TCimArrayMap@KPAVCxmenRadarBlip@@$0CA@@@"};
+const image::Table unused_listener_base_table{sidecar::original::kListenerTable, &SidecarSDK_IRegistry_IRegistryNotify_type, {image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table radar_mark_base_table{original::kRadarMarkTable, &CxmenRadarBlip_type, {image::pure, image::bound("world::flag_of_blip"), image::bound("heroes::always_1_for_all"), image::bound("world::no_kind_of_blip"), image::bound("heroes::projectile.zero"), image::none}};
+const image::Table no_behavior_table{sidecar::original::kNoBehaviorTable, &SidecarSDK_IBehavior_type, {image::pure, image::pure}};
+const image::Table radar_map_table{0x7d2d94, &_0CA__KPAVCxmenRadarBlip__TCimArrayMap_type, {image::bound("menus::destroy_map")}};
+} // namespace
 } // namespace xmn::menus

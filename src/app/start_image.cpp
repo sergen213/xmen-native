@@ -1,5 +1,6 @@
 #include "app/start_image.h"
 #include "core/log.h"
+#include "image/classes.h"
 #include "image/start.h"
 #include <cstdlib>
 #include <string_view>
@@ -37,19 +38,31 @@ void write_all(image::Writer& w, const std::filesystem::path& game) {
     menus::start_key_font(w, game);
 }
 
-// The type information behind the pointer in front of a class table, in the words that dynamic_cast reads.
-bool same_types(addr ours, addr theirs) {
+// The class of a declared table against the type information that the program has in front of it: the class, its subobject and
+// the list of its bases. A class may state no bases if none of them is a type that a cast names.
+bool same_class(const image::Class& ours) {
     const auto name = [](addr type) { return std::string_view(guest::ptr<const char>(type + 8)); };
+    const addr locator = ref<addr>(ours.table->at - 4);
     using Locator = std::array<uint32_t, 5>;            // signature, offset, construction offset, type, hierarchy
     using Hierarchy = std::array<uint32_t, 4>;          // signature, flags, count, list
     using Base = std::array<uint32_t, 6>;               // type, bases inside, three offsets, flags
-    const Locator a = ref<Locator>(ours), b = ref<Locator>(theirs);
-    if (a[1] != b[1] || a[2] != b[2] || name(a[3]) != name(b[3])) return false;
-    const Hierarchy h = ref<Hierarchy>(a[4]), i = ref<Hierarchy>(b[4]);
-    if (h[1] != i[1] || h[2] != i[2]) return false;
+    if (locator < 0x7aa000 || locator >= 0x81e200) return false;
+    const Locator l = ref<Locator>(locator);
+    if (l[1] != ours.table->offset || l[2] != 0 || name(l[3]) != ours.parts.front().name) return false;
+    const Hierarchy h = ref<Hierarchy>(l[4]);
+    if (ours.parts.size() == 1) {
+        for (uint32_t n = 1; n < h[2]; ++n) {
+            const std::string_view base = name(ref<Base>(ref<addr>(h[3] + 4 * n))[0]);
+            for (const image::Type* t = image::Type::first_named; t; t = t->next_named)
+                if (base == t->name) return false;
+        }
+        return true;
+    }
+    if (h[2] != ours.parts.size()) return false;
     for (uint32_t n = 0; n < h[2]; ++n) {
-        const Base x = ref<Base>(ref<addr>(h[3] + 4 * n)), y = ref<Base>(ref<addr>(i[3] + 4 * n));
-        if (name(x[0]) != name(y[0]) || !std::equal(x.begin() + 1, x.end(), y.begin() + 1)) return false;
+        const Base b = ref<Base>(ref<addr>(h[3] + 4 * n));
+        const image::Part& part = ours.parts[n];
+        if (name(b[0]) != part.name || b[1] != part.inside || int32_t(b[2]) != part.offset || int32_t(b[3]) >= 0 || b[5]) return false;
     }
     return true;
 }
@@ -64,6 +77,7 @@ ImageSource image_source() {
 std::optional<guest::Module> make_own_image(const std::filesystem::path& game, std::span<const std::span<const port::Binding>> tables, std::string& error) {
     const auto module = guest::reserve_module(game / "Xmen.exe", image::kBase, image::kSize, error);
     if (!module) return std::nullopt;
+    image::use_classes(image::Classes::Own);
     // Where code stood and nothing replaces it, the processor stops (hlt) and the report names the address.
     std::memset(guest::ptr(kCodeFrom), 0xf4, kCodeTo - kCodeFrom);
     const image::Bound bound = bound_functions(tables);
@@ -83,14 +97,20 @@ void compare_own_image(const std::filesystem::path& game, std::span<const std::s
     std::vector<uint8_t> meant(image::kSize);              // 1: differs with a reason, 2: compared by meaning below
     const auto mark = [&](addr at, uint32_t size, uint8_t how) { std::fill_n(meant.begin() + (at - image::kBase), size, how); };
     for (const image::Difference& d : w.differences()) mark(d.at, d.size, 1);
-    uint32_t differ = 0, explained = 0, missing = 0;
-    for (const image::ClassTable& t : w.tables()) {
-        mark(t.at - 4, 4, 2);
-        if (!same_types(t.locator, ref<addr>(t.at - 4))) {
-            log::error(log::Cat::App, "image: the type information of the table at {:#x} differs", t.at);
+    uint32_t differ = 0, explained = 0, missing = 0, classes = 0;
+    image::use_classes(image::Classes::Compare);
+    for (const image::Table* t = image::Table::first_table; t; t = t->next_table)
+        if (const image::Class* const c = image::class_of(t->at)) {
+            ++classes;
+            if (same_class(*c)) continue;
+            log::error(log::Cat::App, "image: the class of the table at {:#x} ({}) differs from the program's", t->at, c->parts.front().name);
             ++differ;
         }
-    }
+    for (const image::Type* t = image::Type::first_named; t; t = t->next_named)
+        if (std::string_view(guest::ptr<const char>(t->at + 8)) != t->name) {
+            log::error(log::Cat::App, "image: the type at {:#x} is not {}", t->at, t->name);
+            ++differ;
+        }
     for (const image::Entry& e : w.entries()) {
         mark(e.at, 4, 2);
         const addr program = ref<addr>(e.at);
@@ -116,8 +136,8 @@ void compare_own_image(const std::filesystem::path& game, std::span<const std::s
                        first + image::kBase, own[first], theirs[first]);
     }
     for (const image::Difference& d : w.differences()) log::debug(log::Cat::App, "image: {:#x}+{} differs on purpose: {}", d.at, d.size, d.reason);
-    log::info(log::Cat::App, "image compare: {} values, {} bytes, {} class tables, {} entries ({} without a function of ours): {} differences without a reason, {} bytes with one",
-              w.ranges().size(), bytes, w.tables().size(), w.entries().size(), missing, differ, explained);
+    log::info(log::Cat::App, "image compare: {} values, {} bytes, {} classes, {} table entries ({} without a function of ours): {} differences without a reason, {} bytes with one",
+              w.ranges().size(), bytes, classes, w.entries().size(), missing, differ, explained);
     munmap(own, image::kSize);
 }
 } // namespace xmn::app

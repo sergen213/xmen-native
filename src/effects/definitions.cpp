@@ -51,7 +51,7 @@ MovedNumber* MovedNumber::construct(MovedNumber* m, const FunctionDefinition* f,
     return m;
 }
 MovedNumber* MovedNumber::make(const FunctionDefinition* f, const char* key, const char* type) {
-    auto* const m = static_cast<MovedNumber*>(xmn::effects::allocate_definition_memory(sizeof(MovedNumber), old::kBindingLine, old::kBindingText));
+    auto* const m = static_cast<MovedNumber*>(xmn::effects::allocate_definition_memory(sizeof(MovedNumber), old::kBindingLine, 0));
     const uint32_t name = zge::name_hash(0, key);
     return construct(m, f, name, zge::name_hash(0, type));
 }
@@ -149,7 +149,7 @@ TargetDefinition* TargetDefinition::construct(TargetDefinition* d, uint32_t name
     return d;
 }
 Part* TargetDefinition::make_part(TargetDefinition* d, EffectOfElement* e, uint32_t) {
-    void* const memory = xmn::effects::allocate_part_memory(sizeof(TargetPart), old::kPartLine, old::kTargetText);
+    void* const memory = xmn::effects::allocate_part_memory(sizeof(TargetPart), old::kPartLine, 0);
     return memory ? construct_part<TargetPart>(memory, e, d, old::kTargetPart) : nullptr;
 }
 

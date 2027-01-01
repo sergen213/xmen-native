@@ -1,3 +1,5 @@
+#include "image/start.h"
+#include "effects/original_containers.h"
 #include "heroes/trail_element.h"
 #include "effects/containers.h"
 #include "effects/definitions.h"
@@ -40,10 +42,16 @@ template <addr kTable> FunctionDefinition* release_function(FunctionDefinition* 
 }
 void add_readers() {                                       // for the files of scenes
     struct Reader { addr name, read; };
-    constexpr Reader kReaders[] = {{0x7cf8dc, 0x5f04d0}, {0x7cf8c8, 0x5f0fe0}, {0x7cf8b8, 0x5f8210}, {0x7cf8a4, 0x5f9650}, {0x7cf894, 0x5f7c40}, {0x7cf880, 0x5f6860}, {0x7cf86c, 0x5f4e00},
-        {0x7cf858, 0x5f9b50}, {0x7cf848, 0x5f3650}, {0x7cf838, 0x5f27f0}, {0x7cf828, 0x5f3e60}, {0x7cf818, 0x5fa6d0}, {0x7cf804, 0x5f1430}, {0x7cf7f0, 0x5f22d0}, {0x7cf7dc, 0x5f1dd0},
-        {0x7cf7cc, 0x5faff0}, {0x7cf7b4, 0x5fb8e0}, {0x7cf79c, 0x5fc890}, {0x7cf784, 0x5fd920}, {0x7cf770, 0x5ef930}, {0x7cf760, 0x5efad0}, {0x7cf750, 0x5efcd0}, {0x7cf744, 0x5efec0},
-        {0x7cf734, 0x5f0060}, {0x7cf724, 0x5f0230}, {0x7cf718, 0x5eec40}, {0x7cf710, 0x5eed40}, {0x7cf708, 0x5eee30}};
+    constexpr Reader kReaders[] = {{image::text<0x7cf8dc, "DefineVFX_Transform">(), 0x5f04d0}, {image::text<0x7cf8c8, "DefineVFX_Template">(), 0x5f0fe0},
+        {image::text<0x7cf8b8, "DefineVFX_Beam">(), 0x5f8210}, {image::text<0x7cf8a4, "DefineVFX_Target">(), 0x5f9650}, {image::text<0x7cf894, "DefineVFX_Group">(), 0x5f7c40},
+        {image::text<0x7cf880, "DefineVFX_Emitter">(), 0x5f6860}, {image::text<0x7cf86c, "DefineVFX_Lightning">(), 0x5f4e00}, {image::text<0x7cf858, "DefineVFX_LensFlare">(), 0x5f9b50},
+        {image::text<0x7cf848, "DefineVFX_Model">(), 0x5f3650}, {image::text<0x7cf838, "DefineVFX_Light">(), 0x5f27f0}, {image::text<0x7cf828, "DefineVFX_Trail">(), 0x5f3e60},
+        {image::text<0x7cf818, "DefineVFX_Sound">(), 0x5fa6d0}, {image::text<0x7cf804, "DefineVFX_Action">(), 0x5f1430}, {image::text<0x7cf7f0, "DefineVFX_Message">(), 0x5f22d0},
+        {image::text<0x7cf7dc, "DefineVFX_Director">(), 0x5f1dd0}, {image::text<0x7cf7cc, "DefineVFX_Bloom">(), 0x5faff0}, {image::text<0x7cf7b4, "DefineVFX_Saturation">(), 0x5fb8e0},
+        {image::text<0x7cf79c, "DefineVFX_MotionBlur">(), 0x5fc890}, {image::text<0x7cf784, "DefineVFX_ScorchMark">(), 0x5fd920}, {image::text<0x7cf770, "FuncDef_Template">(), 0x5ef930},
+        {image::text<0x7cf760, "FuncDef_ADSR">(), 0x5efad0}, {image::text<0x7cf750, "FuncDef_Perlin">(), 0x5efcd0}, {image::text<0x7cf744, "FuncDef_Sin">(), 0x5efec0},
+        {image::text<0x7cf734, "FuncDef_Curve">(), 0x5f0060}, {image::text<0x7cf724, "FuncDef_Switch">(), 0x5f0230}, {image::text<0x7cf718, "EnableVFX">(), 0x5eec40},
+        {image::text<0x7cf710, "KillVFX">(), 0x5eed40}, {image::text<0x7cf708, "InitVFX">(), 0x5eee30}};
     for (const Reader& r : kReaders) hero::plain<void(addr, addr)>(0x409b90)(r.name, r.read);
 }
 // A destructor in the table of a part of an object, moved back to the object's start.
@@ -377,4 +385,23 @@ std::vector<std::span<const port::Binding>> bindings() {
     for (const auto table : container_bindings()) all.push_back(table);
     return all;
 }
+} // namespace xmn::effects
+
+// ---- class tables (image/start.h): where the code expects them, their classes, and what each entry runs, by name
+namespace xmn::effects {
+namespace {
+const image::Type zccMemFreeList_type{".?AVzccMemFreeList@@"};
+const image::Type _ZsortedListNode_type{".?AU_ZsortedListNode@@"};
+const image::Type zccDirectorEvent_type{".?AVzccDirectorEvent@@", {{&zccMemFreeList_type, 4}, {&_ZsortedListNode_type, 4}}, 0x8baf90};
+const image::Type VFXEvent_Enable_type{".?AVVFXEvent_Enable@@", {{&zccDirectorEvent_type}}};
+const image::Type Sound_SetObj_type{".?AVSetObj@Sound@@", {}, 0x8231b8};
+const image::Type VFXInstanceInfo_type{".?AVVFXInstanceInfo@@"};
+const image::Type VFXElementDef_Model_type{".?AVVFXElementDef_Model@@"};
+const image::Type VFXElementDef_Emitter_type{".?AVVFXElementDef_Emitter@@"};
+const image::Table sound_set_base_table{original::kSoundSetBaseTable, &Sound_SetObj_type, {image::bound("world::SoundSet::destroy")}};
+const image::Table order_table{original::kOrderTable, &VFXInstanceInfo_type, {image::bound("effects::Order.delete")}};
+const image::Table model_definition_table{original::kModelTable, &VFXElementDef_Model_type, {image::bound("heroes::release_model_definition"), image::bound("heroes::make_model_element"), image::none, image::bound("zge::ignore_two"), image::bound("zge::ignore_two"), image::bound("effects::Definition::make_plain_part"), image::bound("world::ignore_one"), image::bound("effects::differs_in_type"), image::bound("world::ignore"), image::bound("effects::Definition::note_whether_endless")}};
+const image::Table emitter_definition_table{original::kEmitterTable, &VFXElementDef_Emitter_type, {image::bound("heroes::EmitterDefinition::release"), image::bound("heroes::EmitterDefinition::make_element"), image::none, image::bound("zge::ignore_two"), image::bound("zge::ignore_two"), image::bound("effects::Definition::make_plain_part"), image::bound("world::ignore_one"), image::bound("effects::differs_in_type"), image::bound("world::ignore"), image::bound("heroes::EmitterDefinition::look_at_time")}};
+const image::Table enable_effect_event_table{EnableEffectEvent::kTable, &VFXEvent_Enable_type, {image::bound("effects::EnableEffectEvent::destroy"), image::bound("effects::EnableEffectEvent::fire"), image::bound("world::ignore_one")}};
+} // namespace
 } // namespace xmn::effects
