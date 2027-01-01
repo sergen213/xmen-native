@@ -173,6 +173,7 @@ constexpr port::Binding kMenu[] = {
     function<&open_page>(0x61f370, "menus::keys::open_page"),
     function<&wait>(0x61f920, "menus::keys::wait"),
     function<&waits_>(0x61f940, "menus::keys::waits"),
+    function<&note_closed>(0x61f960, "menus::keys::note_closed"),
     function<&was_just_closed_>(0x61f970, "menus::keys::was_just_closed"),
 };
 } // namespace

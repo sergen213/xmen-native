@@ -486,6 +486,7 @@ bool waits() {
     return original::call_windows<uint32_t>(original::kTicks) < t.waits_from + t.waits;
 }
 bool was_just_closed() { return original::call_windows<uint32_t>(original::kTicks) < original::key_page_times().closed + 500; }
+void note_closed() { original::key_page_times().closed = original::call_windows<uint32_t>(original::kTicks); }
 input::Action* actions_of_page() {
     switch (input::KeyPageOf(original::key_page_is_open())) {
     case input::KeyPageOf::Iceman: return original::actions_of_iceman();
