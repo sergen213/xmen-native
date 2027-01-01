@@ -1,0 +1,41 @@
+# The pause menu's start again answered with yes: the mission begins anew. Then the same in the new run, once refused; at last the end with yes.
+wait_state menu
+wait_steps 300
+key Return
+wait_steps 90
+key Return
+wait_steps 90
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return
+wait_steps 120
+key Return
+wait_state play
+wait_steps 300
+wait_steps 600
+key Escape
+wait_steps 90
+click 30% 19%
+wait_steps 60
+click 37% 63%
+wait_steps 900
+wait_state play
+wait_steps 300
+key Escape
+wait_steps 90
+click 30% 19%
+wait_steps 60
+click 65% 63%
+wait_steps 60
+key Escape
+wait_steps 300
+key Escape
+wait_steps 90
+click 30% 33%
+wait_steps 60
+click 37% 63%
+wait_state menu
+wait_steps 300
+state

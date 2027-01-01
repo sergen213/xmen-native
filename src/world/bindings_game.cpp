@@ -6,6 +6,8 @@
 #include "world/front_end.h"
 #include "world/root_motion.h"
 #include "world/character_proxy.h"
+#include "world/collectors.h"
+#include "world/sound_slot.h"
 #include "world/cut_scene.h"
 #include "world/game_state.h"
 #include "world/hero_values.h"
@@ -353,6 +355,16 @@ constexpr port::Binding kStates[] = {
     function<&first_properties>(0x4dc6c0, "world::first_properties"),
     function<&shape_has_flag>(0x4dc6e0, "world::shape_has_flag"),
     function<&can_be_climbed>(0x4de8f0, "world::can_be_climbed"),
+    method<&destroy_point_collector>(0x4cd500, "world::destroy_point_collector"),
+    method<&destroy_pair_collector>(0x4df4f0, "world::destroy_pair_collector"),
+    method<&destroy_ray_collector>(0x52c9f0, "world::destroy_ray_collector"),
+    method<&entity_shape_set>(0x4cd140, "world::entity_shape_set"),
+    method<&PlayerSpawn::turn>(0x4da840, "world::PlayerSpawn::turn"),
+    method<&PlayerSpawn::turn_axes>(0x4da870, "world::PlayerSpawn::turn_axes"),
+    function<&nearest_player_spawn>(0x4da7d0, "world::nearest_player_spawn"),
+    method<&Cloth::reset>(0x4e4de0, "world::Cloth::reset"),
+    method<&end_source>(0x4f8560, "world::end_source"),
+    method<&stop_point_sound>(0x504d60, "world::stop_point_sound"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> game_bindings() { return {kFrontEnd, kProxies, kProgram, kSession, kCutScenes, kLevels, kStates}; }

@@ -32,6 +32,7 @@ inline constexpr OriginalText kStateSmall{0x7d1e38}, kStateInvisible{0x7d1e20}, 
 inline constexpr OriginalText kPowerFury{0x7d1d48}, kPowerTeleport{0x7d1d64}, kPowerIce{0x7d1d80};
 inline constexpr OriginalText kBossWithPower{0x7d1ea4}, kBossWithoutPower{0x7d1e70}, kAllyWithPower{0x7d1f18}, kAllyWithout{0x7d1f50}, kAllyHealthEnd{0x7d1fa4};
 inline constexpr OriginalText kObjectiveOpen{0x7d1cf8}, kObjectiveDone{0x7d1d10}, kObjectiveFailed{0x7d1cdc};
+inline constexpr OriginalText kNoHeroName{0x7abfe8};                 // "INVALID"
 inline constexpr OriginalText kCountOfFive{0x7aecb0}, kCountOfOne{0x7aecc4}, kClockTime{0x7d2070}, kClockChange{0x7d2080}, kClockLoss{0x7d208c}; // "%d/5", "%d/1", "%d:%02d:%03d", "%02d:%03d", "-%02d:%03d"
 inline constexpr OriginalText kDisplayFont{0x7fd154}, kButtonFont{0x7d2a5c};
 inline constexpr auto format_two_numbers = plain<const char*(const char* format, uint32_t, uint32_t)>(0x407610);

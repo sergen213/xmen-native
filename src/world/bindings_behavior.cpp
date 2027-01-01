@@ -535,6 +535,7 @@ constexpr port::Binding kOther[] = {
     function<&shield_down_condition>(0x543330, "world::shield_down_condition"),
     function<&create_phantoms_condition>(0x546190, "world::create_phantoms_condition"),
     function<&set_vulnerable_condition>(0x545240, "world::set_vulnerable_condition"),
+    method<&destroy_base_behavior>(0x51b320, "world::destroy_base_behavior"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> behavior_bindings() { return {kClasses, kBase, kTree, kMove, kCombat, kTeleport, kOther}; }

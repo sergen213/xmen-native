@@ -3,6 +3,7 @@
 #include "world/bosses.h"
 #include "world/weapons_melee.h"
 #include "world/weapons_ray.h"
+#include "world/weapons.h"
 
 namespace xmn::world {
 namespace {
@@ -88,6 +89,7 @@ constexpr port::Binding kBosses[] = {
     method<&sabretooth_type>(0x53f070, "world::sabretooth_type"),
     method<&heal_sabretooth>(0x53f0d0, "world::heal_sabretooth"),
     method<&update_sabretooth>(0x53f1f0, "world::update_sabretooth"),
+    method<&aim_axes>(0x51fdd0, "world::aim_axes"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> weapon_bindings() { return {kMeleeWeapons, kRayWeapons, kBosses}; }
