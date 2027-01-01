@@ -323,38 +323,40 @@ int clip_to_volume(Vector* a, Vector* b, const ViewVolume* v) {
 // ---- the shadow of an object without a shadow of its own shape ----------------------------------------------------------------------------------
 namespace {
 // An upright cone without its tip, 16 sides, along z and around the origin, wide at the near end. Its points are those of D3DXCreateCylinder bit by
-// bit: an end of a shadow can lie in the ground, and then the last digit decides about a strip of the picture.
+// bit: an end of a shadow can lie in the ground, and then the last digit decides about a strip of the picture. Lids and side have rings of their
+// own, as there, though two of them lie at the same places.
 struct Cone { addr vertices, indices; };
 Cone* g_cone;                                            // in guest memory, which a comparison puts back
-constexpr uint32_t kConeForm = 0x8c00, kSides = 16, kRings = 3, kConeVertices = 2 + kRings * kSides, kConeTriangles = 4 * kSides;
+constexpr uint32_t kConeForm = 0x8c00, kSides = 16, kRings = 4, kConeVertices = 2 + kRings * kSides, kConeTriangles = 4 * kSides;
 struct ConeVertex { float x, y, z, normal[3]; uint32_t colour; float u, v; }; // kConeForm; only the place matters
 Cone make_cone(float length) {
     struct Triangle { uint16_t corner[3]; };
     constexpr float kNear = 1.5f, kFar = 0.3f, kPi = 3.14159265f;
     constexpr uint32_t kIndex16 = 101, kManaged = 1;
     static volatile const float kSideNear = kNear;       // the side ends a little inside of its lid: 1.5 + (0.3 - 1.5) in floats
-    const float radius[kRings] = {kNear, kSideNear + (kFar - kSideNear), kFar}; // of the near end, of the side at the far end, of the far lid
+    const float radius[kRings] = {kNear, kNear, kSideNear + (kFar - kSideNear), kFar}; // near lid, side at the near and at the far end, far lid
     const float half = length / 2;
     ConeVertex vertices[kConeVertices]{};
-    vertices[0].z = -half;                               // the middles of the lids, then the rings
-    vertices[1].z = half;
-    const auto point = [](uint32_t ring, uint32_t side) { return uint16_t(2 + ring * kSides + side % kSides); };
+    constexpr uint16_t kNearMiddle = 0, kFarMiddle = kConeVertices - 1; // the middles of the lids; between them the rings
+    vertices[kNearMiddle].z = -half;
+    vertices[kFarMiddle].z = half;
+    const auto point = [](uint32_t ring, uint32_t side) { return uint16_t(1 + ring * kSides + side % kSides); };
     for (uint32_t i = 0; i < kSides; ++i) {
         const float angle = float(i) * (2 * kPi / kSides), sine = float(std::sin(double(angle))), cosine = float(std::cos(double(angle)));
         for (uint32_t ring = 0; ring < kRings; ++ring) {
             ConeVertex& v = vertices[point(ring, i)];
             v.x = sine * radius[ring];
             v.y = cosine * radius[ring];
-            v.z = ring ? half : -half;
+            v.z = ring < 2 ? -half : half;
         }
     }
     Triangle triangles[kConeTriangles];
     for (uint32_t i = 0; i < kSides; ++i) {
         Triangle* const t = triangles + 4 * i;
-        t[0] = {{0, point(0, i), point(0, i + 1)}};
-        t[1] = {{point(2, i), 1, point(2, i + 1)}};
-        t[2] = {{point(0, i), point(1, i), point(0, i + 1)}};
-        t[3] = {{point(0, i + 1), point(1, i), point(1, i + 1)}};
+        t[0] = {{kNearMiddle, point(0, i), point(0, i + 1)}};
+        t[1] = {{point(3, i), kFarMiddle, point(3, i + 1)}};
+        t[2] = {{point(1, i), point(2, i), point(1, i + 1)}};
+        t[3] = {{point(1, i + 1), point(2, i), point(2, i + 1)}};
     }
     const port::Temporary<Cone> made;
     *made = {};
