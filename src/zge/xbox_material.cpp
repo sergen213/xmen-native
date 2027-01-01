@@ -537,8 +537,9 @@ void begin_ice_man(MaterialKind*) {
     allow_all_stencils();
 }
 void set_ice_man(MaterialKind*, Material* m, uint32_t kind, uint32_t vertices, uint32_t) {
-    const float edge = m->unknown_84 * 0.0111111114f;    // the file's number was divided by 90 when it was read, and is so again
-    shader_state()->set_constant(0, {m->unknown_7c & 1 ? 1.0f : 0.0f, m->unknown_80, edge, 1.0f / (1.0f - edge)});
+    // For the vertex shader: alpha is (cosine to the eye - edge) * the fourth number, at least the second and at most 1.
+    const float edge = m->edge_cosine * 0.0111111114f;   // the file's number was divided by 90 when it was read, and is so again
+    shader_state()->set_constant(0, {m->unknown_7c & 1 ? 1.0f : 0.0f, m->edge_alpha, edge, 1.0f / (1.0f - edge)});
     const bool test = m->look & Material::TestDepth;
     device::set_state(device::ZEnable, test);
     if (test) device::set_state(device::ZFunction, device::LessOrEqual);

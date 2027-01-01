@@ -67,7 +67,8 @@ struct Material {
     float shine;
     float unknown_6c, unknown_70;
     uint32_t unknown_74[2], unknown_7c;
-    float unknown_80, unknown_84;
+    // Of the kind IceMan: how solid it is where it faces the eye least, and from which cosine to the eye on it grows more solid.
+    float edge_alpha, edge_cosine;
     uint32_t unknown_88[4];
     MaterialLayer layers[4];                             // +98
 };
