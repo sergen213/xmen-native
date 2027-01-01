@@ -22,7 +22,7 @@
 
 namespace xmn::bodies {
 namespace {
-using guest::ptr, guest::ref, guest::to_guest;
+using guest::ptr, guest::ref;
 using physics::BodyId, physics::Vec3;
 
 constexpr addr kHavokMotions[] = {0x7f2d64, 0x7f2de4, 0x7f3634, 0x7f36b4, 0x7f357c, 0x7f34f4}; // by MotionKind from Sphere on
@@ -396,13 +396,13 @@ void compare_contacts(const std::unordered_set<addr>& here) {
         if (alive(p)) {
             Contacts& c = numbers.contacts[pair_name(p)];
             ++c.ends;
-            if (o.gone.contains(p)) ++c.ends_matched;
-            else if (o.count.contains(p)) state.open_ends[p] = 'h';
+            if (!o.gone.contains(p) && o.count.contains(p)) state.open_ends[p] = 'h';
             else ++c.ends_matched;                         // ours does not touch any more
         }
     for (const auto& [p, unused] : o.gone)
         if (alive(p)) ++numbers.contacts[pair_name(p)].ours_ends;
     std::erase_if(state.open_ends, [&](const auto& e) {
+        // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): `alive` is a function of this function, set above
         if (!alive(e.first) || h.gone.contains(e.first)) return false; // this step's: see next step
         if (o.gone.contains(e.first)) ++numbers.contacts[pair_name(e.first)].ends_matched;
         return true;

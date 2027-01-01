@@ -54,7 +54,7 @@ void* walk(const Class& c, void* object, const char* from, const char* to) {
     const Part* first = nullptr;
     for (size_t i = 0; i < c.parts.size(); ++i) {
         const Part& wanted = c.parts[i];
-        if (std::strcmp(wanted.name, to)) continue;
+        if (std::strcmp(wanted.name, to) != 0) continue;
         if (!first) first = &wanted;
         for (size_t j = i; j <= i + wanted.inside; ++j)
             if (c.parts[j].offset == from_offset && !std::strcmp(c.parts[j].name, from)) return guest::ptr(complete + uint32_t(wanted.offset));

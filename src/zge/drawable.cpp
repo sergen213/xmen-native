@@ -682,7 +682,7 @@ void Drawable::find_tangents(const Mesh* m) {
         Vector p[3];
         float uv[3][2];
         for (uint32_t k = 0; k < 3; ++k) {
-            const uint32_t i = corner[k];
+            const uint32_t i = corner[k];                // NOLINT(clang-analyzer-core.NullDereference): a mesh with faces has the list
             place_of_vertex(m, i, &*room_place);
             p[k] = *room_place;
             if (Drawable* const d = with_values(m)) {

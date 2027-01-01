@@ -391,8 +391,8 @@ std::vector<std::span<const port::Binding>> bindings() {
 namespace xmn::effects {
 namespace {
 const image::Type zccMemFreeList_type{".?AVzccMemFreeList@@"};
-const image::Type _ZsortedListNode_type{".?AU_ZsortedListNode@@"};
-const image::Type zccDirectorEvent_type{".?AVzccDirectorEvent@@", {{&zccMemFreeList_type, 4}, {&_ZsortedListNode_type, 4}}, 0x8baf90};
+const image::Type sorted_list_node_type{".?AU_ZsortedListNode@@"};
+const image::Type zccDirectorEvent_type{".?AVzccDirectorEvent@@", {{&zccMemFreeList_type, 4}, {&sorted_list_node_type, 4}}, 0x8baf90};
 const image::Type VFXEvent_Enable_type{".?AVVFXEvent_Enable@@", {{&zccDirectorEvent_type}}};
 const image::Type Sound_SetObj_type{".?AVSetObj@Sound@@", {}, 0x8231b8};
 const image::Type VFXInstanceInfo_type{".?AVVFXInstanceInfo@@"};

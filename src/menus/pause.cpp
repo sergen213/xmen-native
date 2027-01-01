@@ -189,6 +189,7 @@ void get_option(Ptr<Slot>* values) {
     case kInvertY: value = settings()->invert_y; break;
     case kInvertPitch: value = settings()->invert_pitch; break;
     case kFilmSubtitles: value = settings()->film_subtitles; break;
+    default: break;
     }
     answer->set(value);
 }
@@ -232,6 +233,7 @@ void set_option(Ptr<Slot>* values) {
     case kInvertPitch: settings()->invert_pitch = value; break;
     case kFilmSubtitles: settings()->film_subtitles = value; break;
     case kStopHearing: old::stop_menu_sound(); break;
+    default: break;
     }
 }
 void play_sound(Ptr<Slot>* values) {
@@ -239,6 +241,7 @@ void play_sound(Ptr<Slot>* values) {
     case 0x4577a54: world::play_accept(); break;
     case 0x476279c: world::play_back(); break;
     case 0x47c62b5: old::play_menu_move(); break;
+    default: break;
     }
 }
 } // namespace xmn::menus::pause

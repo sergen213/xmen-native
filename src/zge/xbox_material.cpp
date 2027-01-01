@@ -6,7 +6,6 @@
 #include <cstring>
 
 namespace xmn::zge {
-using guest::ptr;
 using guest::ref;
 namespace {
 enum PictureFlag : uint32_t { MirroredPicture = 0x400, FogPicture = 0x10000, StencilInUse = 0x40000 };

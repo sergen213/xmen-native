@@ -188,6 +188,7 @@ void Iceman::start_finishing_scene() {
     const void* const definition = zge::find_script(0x68eb34c);
     void* const room = original::take_from_scene_pool(original::kReferenceScenePool);
     auto* const made = reinterpret_cast<Director*>(room ? static_cast<SceneInstance*>(room)->construct_with_reference(definition, 1) : nullptr);
+    // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): the pool has room, as the original relies on
     made->attach(guest::ref<uint32_t>(guest::to_guest(this) + 0x1288));
     made->model = model();
     made->start();                                 // nobody keeps it

@@ -71,6 +71,7 @@ int read_path_node(zge::ChunkReader*, PathContext* context) {
         node->arriving = node->leaving = {{}, 0, NodeGroup::kForeign};
         node->closed = 0;
     }
+    // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): the original writes on, too, when there is no memory
     node->place = {x, y, z, 0};
     port::garbage(&node->place.w, 4);                     // the fourth number is what the original's stack held
     node->name = name;
@@ -86,6 +87,7 @@ int read_fast_path(zge::ChunkReader*, PathContext* context) {
         path->points = {{}, 0, NodeGroup::kForeign};
         path->list = {to_ptr(path->list_room), 0, NodeGroup::kForeign | 5};
     }
+    // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): the original writes on, too, when there is no memory
     path->name = name;
     const uint32_t from_name = read_word(r), to_name = read_word(r), points = read_word(r);
     movement::ObjectMap& nodes = context->objects->npnx;
@@ -127,6 +129,7 @@ int read_node_groups(zge::ChunkReader*, PathContext* context) {
         value->open_group = 0;
         value->time_left = 0;
     }
+    // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): the original writes on, too, when there is no memory
     value->name = name;
     const uint32_t groups = read_word(r);
     for (uint32_t i = 0; i < groups; ++i) {

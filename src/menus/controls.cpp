@@ -41,6 +41,7 @@ void accept_on_mouse_page() {
     case 3: show_page(2, 1); break;
     case 5: show_page(2, 3); break;
     case 6: show_page(2, 4); break;
+    default: break;
     }
 }
 void back_on_mouse_page() {
@@ -49,6 +50,7 @@ void back_on_mouse_page() {
     case 2: show_page(1, 3); break;
     case 3: case 4: case 5: case 6: show_page(2, int32_t(shown) - 2); break;
     case 7: case 8: shown = 1; break;
+    default: break;
     }
 }
 

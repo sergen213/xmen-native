@@ -498,6 +498,7 @@ x87 distance_of(Vec& to, float squared) {
 void hit_victim(const Blast& b, const BodyPlace* place, AIEntity* entity, void* victim, Damage* d, Push* own, float force, bool force_fades, bool damage_fades) {
     if (!d->push) d->push = guest::to_guest(own);          // stays there for the next victims
     Push* const push = guest::ptr<Push>(d->push);
+    // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage): the victim is the same object, and the caller found one
     if (!entity->call<int>(8, kWhereToHit, push))
         if (const Vec* const p = entity->call<const Vec*>(13)) put(push->place, *p);
     Vec& way = push->direction;

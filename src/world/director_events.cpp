@@ -212,7 +212,7 @@ void PriorityEvent::fire(PriorityEvent* e, zge::Director* d) {
     SceneObject* const object = object_of(e, d);
     if (!object) return;
     void* const target = object->target.get();
-    const int type = *static_cast<const int8_t*>(target);
+    const int type = *static_cast<const int8_t*>(target); // NOLINT(bugprone-signed-char-misuse): the byte is signed, as the original reads it
     if (type == int(SceneObject::Emitter)) static_cast<zge::Emitter*>(target)->priority = e->priority;
     else if (type == int(SceneObject::Model)) {
         constexpr uint32_t kPriorityBits = 0x3c00;              // of draw_flags, from bit 10

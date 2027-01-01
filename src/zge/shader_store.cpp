@@ -224,7 +224,8 @@ int store_shader(ShaderState* s, uint32_t matrices, uint32_t traits) {
         copy_text(text, "vs.1.1\n\n");
         for (const VertexElement& e : vertex_format(format_of(key.vertices))) {
             if (e.stream == kLastStream) break;
-            append_text(text, exe::declared(e).data()); // a literal, so it ends in a 0
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): a literal, so it ends in a 0
+            append_text(text, exe::declared(e).data());
         }
         append_text(text, written().text);
         const char* const used = replaced ? ptr<char>(exe::kReplacementText) : text;

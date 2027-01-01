@@ -31,6 +31,7 @@ void destruct_cries(Cries* c) {
 bool SoundName::is_set() const { return (kind & KindMask) != None || (kind & InSlot && old::sound_of_slot(guest::to_guest(this))); }
 
 void SoundSet::destruct(SoundSet* s) {
+    // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): every caller destructs a set that it holds
     s->table = old::kNoSoundsTable;
     const auto all = sounds_of(s);
     for (uint32_t i = all.size(); i-- > 0;) world::destruct(*all[i]);

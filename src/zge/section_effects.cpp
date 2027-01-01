@@ -144,6 +144,7 @@ int32_t load_packed_resources(PackedResources* r, const char* name, uint32_t fir
         windows_call<int>(original::kCloseHandle, file);
         return kBadArgument;
     }
+    // NOLINTNEXTLINE(clang-analyzer-core.NullDereference): the record of the caller
     r->header_bytes = start->header_end - uint32_t(sizeof(Start));
     r->memory_bytes = start->file_bytes - start->header_end;
     r->header = guest::to_guest(operator_new(start->header_end - uint32_t(sizeof(Start))));
