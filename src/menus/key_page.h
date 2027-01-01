@@ -208,6 +208,7 @@ void leave_page();                                          // the controls of b
 void wait(uint32_t milliseconds);                           // until the pad is heard again
 bool waits();
 bool was_just_closed();
+void note_closed();                                     // the pause does, so that was_just_closed() is true
 input::Action* actions_of_page();                           // null if none is open
 int32_t action_count_of_page();
 

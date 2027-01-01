@@ -21,6 +21,13 @@ void set_standard(MaterialKind*, Material*, uint32_t kind, uint32_t vertices, ui
 void set_particle(MaterialKind*, Material*, uint32_t kind, uint32_t vertices, uint32_t first);
 void set_wave(MaterialKind*, Material*, uint32_t kind, uint32_t vertices, uint32_t first);
 void set_ripple(MaterialKind*, Material*, uint32_t kind, uint32_t vertices, uint32_t first);
+void begin_high_range(MaterialKind*);                   // HDR
+void set_high_range(MaterialKind*, Material*, uint32_t kind, uint32_t vertices, uint32_t first);
+void end_high_range(MaterialKind*);
+void begin_ice_man(MaterialKind*);
+void set_ice_man(MaterialKind*, Material*, uint32_t kind, uint32_t vertices, uint32_t first);
+void draw_ice_man(MaterialKind*, const Material*, uint32_t kind, uint32_t vertices);
+int write_ice_man(MaterialKind*, const Material*, ShaderKey); // always 0
 uint32_t type_10(MaterialKind*);
 uint8_t two_layers(MaterialKind*);
 uint8_t three_layers(MaterialKind*);

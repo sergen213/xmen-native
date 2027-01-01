@@ -578,6 +578,11 @@ int model_shown(GraphicObject* o) {
     show(topmost(o), 1, 1);
     return 1;
 }
+int model_hidden(SceneObject* o, uint32_t hidden) {
+    visit_tree(topmost(model(o)->root()), VisitGraphic{0x42f160}, ptr(uint32_t(hidden != 0))); // set_visible()
+    return 1;
+}
+const char* model_text(SceneObject* o) { return model(o)->text.get(); }
 uint32_t model_name(SceneObject* o) { return model(o)->name; }
 uint32_t bone_count_of(SceneObject* o) { return model(o)->count; }
 void bone_names_of(SceneObject* o, uint32_t* to) { bone_names(model(o), to); }

@@ -504,6 +504,78 @@ void set_ripple(MaterialKind* k, Material*, uint32_t kind, uint32_t, uint32_t) {
     for (const uint32_t direction : {device::AddressU, device::AddressV, device::AddressW}) device::set_sampler(0, direction, 2);
 }
 
+// ---- HDR: what shines, drawn over what is there ----
+void begin_high_range(MaterialKind*) {
+    device::set_state(device::ColourWrite, 0xf);
+    device::set_state(device::AlphaTest, 1);
+    device::set_state(device::ZEnable, 1);
+    device::set_state(device::ZFunction, device::LessOrEqual);
+    device::set_state(device::DepthBias, 8);             // the bits of a float, hardly anything
+    device::set_state(device::ZWrite, 0);
+}
+void set_high_range(MaterialKind* k, Material* m, uint32_t kind, uint32_t vertices, uint32_t first) {
+    shader_state()->set_ambient(nullptr, nullptr, float(m->glow));
+    set_alpha(k, m, kind, vertices, first);
+}
+void end_high_range(MaterialKind*) { device::set_state(device::DepthBias, 0); }
+
+// ---- IceMan ----
+namespace {
+enum : uint32_t { kPointFilter = 1, kLinearFilter = 2 }; // D3DTEXTUREFILTERTYPE
+}
+void begin_ice_man(MaterialKind*) {
+    device::set_state(device::ColourWrite, 0xf);
+    for (const uint32_t n : {0u, 1u}) {
+        device::set_sampler(n, device::MinifyFilter, kLinearFilter);
+        device::set_sampler(n, device::MagnifyFilter, kLinearFilter);
+        device::set_sampler(n, device::MipFilter, kPointFilter);
+    }
+    device::set_sampler(1, device::AddressU, kClamp);
+    device::set_sampler(1, device::AddressV, kClamp);
+    use_pixels(Pixel::IceMan);
+    allow_all_stencils();
+}
+void set_ice_man(MaterialKind*, Material* m, uint32_t kind, uint32_t vertices, uint32_t) {
+    // For the vertex shader: alpha is (cosine to the eye - edge) * the fourth number, at least the second and at most 1.
+    const float edge = m->edge_cosine * 0.0111111114f;   // the file's number was divided by 90 when it was read, and is so again
+    shader_state()->set_constant(0, {m->unknown_7c & 1 ? 1.0f : 0.0f, m->edge_alpha, edge, 1.0f / (1.0f - edge)});
+    const bool test = m->look & Material::TestDepth;
+    device::set_state(device::ZEnable, test);
+    if (test) device::set_state(device::ZFunction, device::LessOrEqual);
+    device::set_state(device::ZWrite, m->look & Material::WriteDepth && !(m->flags & Material::Adds));
+    set_fog(m);
+    constexpr uint16_t kPartlySeeThrough = 8;            // of SeeThrough
+    if (m->blend == Mixes) {
+        m->flags &= uint16_t(~kPartlySeeThrough);
+        set_blend_states(kAdd, device::SourceAlpha, device::InverseSourceAlpha);
+    } else {
+        m->flags |= kPartlySeeThrough;
+        switch (m->blend) {
+        case AddsPart:
+            device::set_state(device::BlendOperation, kAdd);
+            set_blend_factor(0x70707070);
+            break;
+        case BlendAdds: set_blend_states(kAdd, device::SourceAlpha, device::One); break;
+        case BlendSubtracts: set_blend_states(kReverseSubtract, device::One, device::One); break;
+        default: mix_by_factor(m); break;
+        }
+    }
+    set_cull(m, kind);
+    if ((vertices & ShaderKey::Pass) >> 15 == MaterialKind::OneTexture) return;
+    const MaterialLayer& layer = m->layers[0];
+    bind_texture(layer.texture.get(), 0, m);
+    combine(0, AlphaBy::Product);
+    if (layer.texture) {
+        if (layer.texture->keeps_edges) {
+            for (const uint32_t direction : {device::AddressU, device::AddressV, device::AddressW}) device::set_sampler(0, direction, kClamp);
+        } else {
+            set_wrap(0, device::AddressU, layer.wrap_u());
+            set_wrap(0, device::AddressV, layer.wrap_v());
+        }
+    }
+    bind_texture(m->layers[1].texture.get(), 1, m);
+}
+
 // ---- which vertex shader ----
 uint32_t type_10(MaterialKind*) { return 10; }
 uint8_t two_layers(MaterialKind*) { return 2; }
@@ -535,6 +607,16 @@ void draw(MaterialKind* k, const Material* m, uint32_t kind, uint32_t vertices) 
 void draw_material_alpha(MaterialKind* k, const Material* m, uint32_t kind, uint32_t vertices) {
     draw(k, m, kind, vertices);
     k->choose_pixels(m, kind, vertices);
+}
+void draw_ice_man(MaterialKind* k, const Material* m, uint32_t kind, uint32_t vertices) {
+    ShaderState* const s = shader_state();
+    kind = (kind & 0xff000000) | (k->features(m) & 0xffffff);
+    if (!s->use_shader(kind, vertices, 1)) {
+        const uint32_t pass = (vertices & ShaderKey::Pass) >> 15;
+        if (pass != MaterialKind::DepthPass && pass != MaterialKind::OneTexture) port::virtual_call<int>(k, MaterialKind::WriteShader, m, kind, vertices);
+        s->use_shader(kind, vertices, 1);
+    }
+    use_pixels(Pixel::IceMan);
 }
 namespace {
 struct Text : ShaderWriter {
@@ -677,6 +759,33 @@ int write_screen_shader(MaterialKind*, const Material* m, ShaderKey key) {
     for (const Step p : {Step::Declarations, Step::FlatOpaque, Step::PlaceScreen}) w.add(p);
     if (w.has_texture()) w.add(Step::Texture);
     return w.store();
+}
+
+int write_ice_man(MaterialKind*, const Material* m, ShaderKey key) {
+    enum : uint32_t { StiffPass = 2, SkinnedPass = 3 };
+    Text w(m, key);
+    const uint32_t pass = w.pass();
+    w.add(Step::Declarations);
+    w.add(pass == StiffPass ? Step::PlaceSkinned : pass == SkinnedPass ? Step::PlaceByMatrix : Step::Place);
+    if (pass == StiffPass) w.traits |= 2;
+    w.add(pass == StiffPass ? Step::NormalSkinned : Step::Normal);
+    if (key.kind & kMirroredObject) w.add(Step::NormalFlipped);
+    w.add(Step::IceLight);
+    // Unlike add_lights(), a light without a type still gets its step when the one before has a type.
+    const auto light = [&](uint32_t n) { return LightKind(key.vertices >> (22 + n * 2) & 3); };
+    for (uint32_t n = 0; n < 4; ++n) {
+        w.add(light_step(n, light(n)));
+        if (light(n) == LightKind::None) break;
+        w.traits |= 4;
+    }
+    constexpr uint32_t kAmbientOnly = 0x1000000;         // in ShaderKey::kind, as in add_colour()
+    if (key.kind & kAmbientOnly) w.traits |= 4;
+    w.add(key.kind & kAmbientOnly ? Step::ColourFromAmbient : Step::ColourFromVertex);
+    for (const Step p : {Step::Texture, Step::Reflection, Step::ReflectionSphere, Step::Finish}) w.add(p);
+    w.matrices = 1u << ShaderState::World | 1u << ShaderState::Camera | 1u << ShaderState::WorldToScreen;
+    w.traits |= 0x18;
+    w.store();
+    return 0;
 }
 
 // ---- the pixel shader ----

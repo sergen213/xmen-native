@@ -35,6 +35,7 @@ enum class Step : uint8_t {
     // ---- light and colour ----
     NoLight, LightColour, LightToColour, ColourFromVertex, ColourFromAmbient,
     Light1None,          // the only step for a light that is not there
+    Light2None, Light3None, Light4None, // of the ice alone: the light so far is the colour
     Light1Far, Light1Point, Light1Spot, Light2Far, Light2Point, Light2Spot, Light3Far, Light3Point, Light3Spot, Light4Far, Light4Point, Light4Spot,
     FadeWithDistance, ColourTimesMaterial,
     IceLight,            // how much Iceman's ice lets through, by the angle to the camera
@@ -50,7 +51,7 @@ enum class Step : uint8_t {
 };
 // The step for light `slot` (0 to 3); only the first one has a step for LightKind::None.
 constexpr Step light_step(uint32_t slot, LightKind kind) {
-    return kind == LightKind::None ? Step::Light1None : Step(uint32_t(Step::Light1Far) + slot * 3 + uint32_t(kind) - 1);
+    return kind == LightKind::None ? Step(uint32_t(Step::Light1None) + slot) : Step(uint32_t(Step::Light1Far) + slot * 3 + uint32_t(kind) - 1);
 }
 
 // The pixel shaders. None: there is none, the texture stages decide.

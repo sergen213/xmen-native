@@ -28,6 +28,7 @@ Vector* light_at(Emitter*, Vector* to);                  // the light where it s
 void add_light(ParticleColours* to, const ParticleColours* from, const Vector* light, float most);
 void colour_at(const ParticleColours*, Vector* colour, float part, float* size); // part of the life: 0 to 1
 void draw_by_kind(Emitter*, DepthTable* from_behind);
+void draw_by_depth(Emitter*);                           // the visitor of visit_by_depth() for that table
 void draw_one_by_one(Emitter*);                          // the types that are not drawn together or from behind
 void draw_as_meshes(Emitter*);
 void draw_as_lines(Emitter*);

@@ -183,6 +183,8 @@ constexpr port::Binding kSmall[] = {
     method<&place_of_owner>(0x4fa2b0, "world::place_of_mobile"),
     method<&answer_of_owner<0xb4, 2>>(0x4fa770, "world::pools_are_beaten"),
     method<&name_at<0x8ca978>>(0x500410, "world::MobileSpawner::class_name"),
+    method<&constant<0x7fb104>>(0x468fc0, "world::BrainEvent::class_name"),
+    method<&constant<0x477e034>>(0x468fd0, "world::BrainEvent::class_number"),
     method<&constant<0x8ef8722>>(0x502970, "world::ObjectiveManager::class_name"),
     method<&name_at<0x8cb1f8>>(0x504210, "world::OutOfBoundsTrigger::class_name"),
     method<&name_at<0x8cb1fc>>(0x504a60, "world::Pickup::class_name"),

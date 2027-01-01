@@ -15,6 +15,7 @@ using port::registers_std;
 using Writer = ShaderWriter;
 struct Part { uint32_t pass; uint32_t layers; Ptr<Material> material; }; // of a MaterialKind, from its pass on
 void end_text() { Writer{}.end_with_distance(); }
+template<addr Text> const char* class_name(MaterialKind*) { return guest::ptr<const char>(Text); } // without "XBoxMaterial_"; nothing was found that asks
 
 constexpr port::Binding kUse[] = {
     registers_std<&set_up, At::Eax, At::Ecx, At::Eax, At::Edi>(0x48be70, "zge::set_up_material"),
@@ -85,6 +86,25 @@ constexpr port::Binding kKinds[] = {
     method<&kind::begin_distortion>(0x4c7780, "zge::MeshDistortion.begin"),
     method<&kind::set_ripple>(0x4c7820, "zge::RippleMeshDistortion.set"),
     method<&kind::write_ripple>(0x4c83f0, "zge::RippleMeshDistortion.write"),
+    method<&kind::begin_high_range>(0x4c1fa0, "zge::HDR.begin"),
+    method<&kind::set_high_range>(0x4c20c0, "zge::HDR.set"),
+    method<&kind::end_high_range>(0x4c2090, "zge::HDR.end"),
+    method<&kind::begin_ice_man>(0x4c4cd0, "zge::IceMan.begin"),
+    method<&kind::set_ice_man>(0x4c4e50, "zge::IceMan.set"),
+    method<&kind::draw_ice_man>(0x4c5ae0, "zge::IceMan.draw"),
+    method<&kind::write_ice_man>(0x4c5660, "zge::IceMan.write"),
+    method<&class_name<0x7fbf00>>(0x48c8e0, "zge::Alpha.name"),
+    method<&class_name<0x7fbef4>>(0x48d590, "zge::AlphaAtten.name"),
+    method<&class_name<0x7fbee8>>(0x48d710, "zge::AlphaCull.name"),
+    method<&class_name<0x7fbed8>>(0x48d7b0, "zge::Particle.name"),
+    method<&class_name<0x7fe434>>(0x4b3990, "zge::Standard.name"),
+    method<&class_name<0x800418>>(0x4c1f80, "zge::HDR.name"),
+    method<&class_name<0x800640>>(0x4c3e80, "zge::Decal.name"),
+    method<&class_name<0x8007c4>>(0x4c4830, "zge::Chrome.name"),
+    method<&class_name<0x800598>>(0x4c4c00, "zge::Iced.name"),
+    method<&class_name<0x8007bc>>(0x4c4cc0, "zge::IceMan.name"),
+    method<&class_name<0x8007ac>>(0x4c6740, "zge::Wave.name"),
+    method<&class_name<0x8008f0>>(0x4c7770, "zge::RippleMeshDistortion.name"),
 };
 constexpr port::Binding kLife[] = {
     function<&read_material_chunks>(0x46bf60, "zge::read_material_chunks"),

@@ -191,6 +191,28 @@ TEST(ShaderSteps, ColoursAndTextures) {
                             for (const List& end : {List{Step::Finish}, List{Step::Finish, Step::FadeWithDistance}})
                                 t.check(List{Step::Declarations, Step::Place, Step::Normal} + lights[l] + ice + List{colour} + first + second + more + end, 4);
 }
+// Iceman in ice, as write_ice_man() puts it together: the first light without a type still has its step, and nothing mixes the light with the material.
+TEST(ShaderSteps, IceMan) {
+    NEEDS_THE_GAME();
+    Steps t;
+    std::vector<List> all, some{{}};
+    for (uint32_t slot = 0; slot < 4; ++slot) {
+        std::vector<List> next;
+        for (const List& before : some) {
+            all.push_back(before + List{light_step(slot, LightKind::None)});
+            for (const LightKind kind : {LightKind::Far, LightKind::Point, LightKind::Spot}) next.push_back(before + List{light_step(slot, kind)});
+        }
+        some = std::move(next);
+    }
+    all.insert(all.end(), some.begin(), some.end());
+    for (const List& place : {List{Step::Place, Step::Normal}, List{Step::PlaceByMatrix, Step::Normal}, List{Step::PlaceSkinned, Step::NormalSkinned}})
+        for (const List& flipped : {List{}, List{Step::NormalFlipped}})
+            for (const List& lights : all)
+                for (const Step colour : {Step::ColourFromVertex, Step::ColourFromAmbient})
+                    t.check(List{Step::Declarations} + place + flipped + List{Step::IceLight} + lights
+                            + List{colour, Step::Texture, Step::Reflection, Step::ReflectionSphere, Step::Finish}, 8);
+    EXPECT_EQ(t.compare.cases, 3u * 2 * 121 * 2);
+}
 TEST(ShaderSteps, Waves) {
     NEEDS_THE_GAME();
     Steps t;

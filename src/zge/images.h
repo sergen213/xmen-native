@@ -26,4 +26,9 @@ int read_image(Image*, const void* file, uint32_t format);
 // ---- its readers ----
 int read_bmp(Image*, const uint8_t* file, uint32_t flags); // 4, 8 and 24 bits; flags: 1 the palette has alpha, 2 leave the palette out. 1
 int read_zmp(Image*, const uint8_t* file);              // a BMP whose palette has alpha
+int read_tga(Image*, const uint8_t* file);              // unpacked, without palette; 1
+// ---- whether a file is one of theirs ----
+int has_alpha_palette(const uint8_t* file);             // a BMP with a palette in which some fourth byte is not 0: ZMP
+int is_bmp(const uint8_t* file);                        // a BMP without one
+int is_tga(const uint8_t* file);                        // 16, 24 or 32 bits and sides that are powers of two
 } // namespace xmn::zge

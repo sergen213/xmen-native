@@ -340,3 +340,408 @@
 004f07d0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
 004f0840	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
 004f0880	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004021a0	text dump of the design pause: only the steps 0x4d9dc0 (game state 2, which every call of enter_state 0x4d13e0 passes by) and 0x4da2a0 (on flags that only 0x4d9dc0 writes) call it
+004024d0	as 0x4021a0
+004025d0	as 0x4021a0
+004025f0	as 0x4021a0
+004027e0	as 0x4021a0
+004050d0	std::string of the original C++ library with what it throws and its handlers: what calls it from outside is rewritten (0x4055a0, 0x486960, 0x620dd0, 0x621410)
+00405110	as 0x4050d0
+004052a0	as 0x4050d0
+00405340	as 0x4050d0
+00405430	as 0x4050d0
+00405520	as 0x4050d0
+0040570a	as 0x4050d0
+0040571a	as 0x4050d0
+00405840	as 0x4050d0
+00405880	as 0x4050d0
+004058c0	as 0x4050d0
+00405900	as 0x4050d0
+00405971	as 0x4050d0
+00405a16	as 0x4050d0
+00405ad3	as 0x4050d0
+00405b45	as 0x4050d0
+00456a3c	as 0x4050d0
+00486670	as 0x4050d0
+004866b0	as 0x4050d0
+0048abc0	as 0x4050d0
+0048b70a	as 0x4050d0
+0048b7bc	as 0x4050d0
+0048bbda	as 0x4050d0
+0048bc7e	as 0x4050d0
+004090e0	the zpackFS file device: no code and no data names its table 0x85cbf8 (0x40639e installs only 0x8a6bf0), so it is never a device
+004090f0	as 0x4090e0
+00409120	as 0x4090e0
+00409170	as 0x4090e0
+004091b0	as 0x4090e0
+004092f0	as 0x4090e0
+00409330	as 0x4090e0
+00409510	as 0x4090e0
+00409560	as 0x4090e0
+004095c0	as 0x4090e0
+00409680	as 0x4090e0
+004096a0	as 0x4090e0
+004902b0	only the zpackFS device (table 0x85cbf8, never installed) reaches it, 0x4906c0 through the pointer 0x8a6c48 that only 0x490380 and 0x4905a0 call
+00490380	as 0x4902b0
+004905a0	as 0x4902b0
+004906c0	as 0x4902b0
+004906f0	as 0x4902b0
+00490730	as 0x4902b0
+0041b9b0	only the design pause (game state 2, never entered) reaches it: its step 0x4d9510 hands on 0x4d9120, which calls it
+00425a70	as 0x41b9b0
+00425b20	as 0x41b9b0
+0040dad0	only 0x54ee60 calls it, which only the JetPack reaches: nothing creates one
+0046b600	only 0x550890, 0x550a30 and 0x550f90 call it, which only the JetPack reaches: nothing creates one
+0045e3b0	npPathCar, the path of the kind TOProp: only the developer level Design2/Casey1 has instances, and its other maker TOSpawn is never created
+0045e420	as 0x45e3b0
+0045e440	as 0x45e3b0
+0045e4b0	as 0x45e3b0
+0045e590	as 0x45e3b0
+0045e620	as 0x45e3b0
+0045e690	as 0x45e3b0
+0045e9f0	as 0x45e3b0
+0045ec50	as 0x45e3b0
+0045ef80	as 0x45e3b0
+0045f080	as 0x45e3b0
+0045f210	as 0x45e3b0
+0045f370	as 0x45e3b0
+0045f5d0	as 0x45e3b0
+0045f610	as 0x45e3b0
+0045f810	as 0x45e3b0
+0045fbb0	as 0x45e3b0
+00460570	as 0x45e3b0
+0045b7b0	as 0x45e3b0
+004669a0	npPathObj: of the kinds TrainProp and TLProp, which nothing creates (no file or code names them)
+00466930	as 0x4669a0
+00466970	as 0x4669a0
+00466900	as 0x4669a0
+004668f0	as 0x4669a0
+004352d0	only npPathCar, npPathObj and 0x435dc0 (called by npPathObj alone) call it: none of their kinds is created
+00436120	as 0x4352d0
+00490d30	zccDirectorAlphaTextureEvent: only its reader 0x490d50, which is unreachable, builds one
+00490df0	as 0x490d30
+00490fc0	zccDirectorSetFxPassEvent: only its reader 0x490fe0, which is unreachable, builds one
+004910b0	as 0x490fc0
+00492130	zccDirectorSetColMethodEvent: only its reader 0x492150, which is unreachable, builds one
+00492250	as 0x492130
+00492300	zccDirectorSetCollisionLayerEvent: only its reader 0x492340, which is unreachable, builds one
+00492440	as 0x492300
+004935d0	zccDirectorSetLightGroupEvent: only its reader 0x493680, which is unreachable, builds one
+004935f0	as 0x4935d0
+00493750	as 0x4935d0
+004943c0	zccDirectorStreamAnimationEvent and its procedure: only the reader 0x494480, which is unreachable, builds the event
+00494410	as 0x4943c0
+00494460	as 0x4943c0
+00494650	as 0x4943c0
+004954b0	as 0x4943c0
+004bbc00	as 0x4943c0
+00494750	zccDirectorSetLightIntensityEvent: only its reader 0x4948e0, which is unreachable, builds one
+00494770	as 0x494750
+00494800	as 0x494750
+004949e0	as 0x494750
+00494a10	as 0x494750
+00495090	zccDirectorTriggerState and its kinds: only their readers 0x495100, 0x495170, 0x495230 and 0x4953b0, all unreachable, build them
+004950c0	as 0x495090
+00495140	as 0x495090
+004951b0	as 0x495090
+004951e0	as 0x495090
+00495270	as 0x495090
+004952a0	as 0x495090
+00495470	as 0x495090
+004bbe50	as 0x495090
+004bbe80	as 0x495090
+004bbee0	as 0x495090
+004bbef0	as 0x495090
+004bbf30	as 0x495090
+004c1eb0	the static zccBoolTuningCBProxy at 0x8baac0 and its callback: only its end registration 0x7984a0 names the object, nothing adds it to the tuning list
+004c1f00	as 0x4c1eb0
+004c1f20	as 0x4c1eb0
+004c1f40	as 0x4c1eb0
+004c1f60	as 0x4c1eb0
+00463b10	slots 2, 3 and 7 of Havok's memory (table 0x7fb014): our code calls only slots 0, 1, 4, 5 and 6, and Havok, which calls the others, is replaced
+00463b90	as 0x463b10
+00463bc0	as 0x463b10
+00463c20	destructor in the table of an abstract Havok class (0x7f0bf4 on, between pure calls): only Havok itself has such objects
+00495560	slots 5 to 7 of Havok's reporters: only Havok calls them; our code calls slots 3 and 4
+00495770	as 0x495560
+004957b0	as 0x495560
+004956d0	the report of hkDefaultError (table 0x7f0ccc), which the start replaces with zhkError (table 0x7fc654) before anything can report
+00495570	as 0x4956d0
+0048f230	FileSystem slot +14 of table 0x8a6b40: as 0x48f190
+0041a800	no function: a place inside 0x41a7e0; the number in the data is a place in the import data (RVA)
+0041aa00	no function: a place inside 0x41a8a0; the number in the data is a place in the import data (RVA)
+0041abd0	no function: a place inside 0x41a8a0; the number in the data is a place in the import data (RVA)
+0041ac50	no function: a place inside 0x41a8a0; the number in the data is a place in the import data (RVA)
+0041adb0	no function: a place inside 0x41a8a0; the number in the data is a place in the import data (RVA)
+0041aec0	no function: a place inside 0x41aea0; the number in the data is a place in the import data (RVA)
+0041af00	no function: a place inside 0x41aef0; the number in the data is a place in the import data (RVA)
+0041af30	no function: a place inside 0x41af20; the number in the data is a place in the import data (RVA)
+0041af90	no function: a place inside 0x41af20; the number in the data is a place in the import data (RVA)
+0041b230	no function: a place inside 0x41aff0; the number in the data is a place in the import data (RVA)
+0041b240	no function: a place inside 0x41aff0; the number in the data is a place in the import data (RVA)
+0041b250	no function: a place inside 0x41aff0; the number in the data is a place in the import data (RVA)
+0041b370	no function: a place inside 0x41b2d0; the number in the data is a place in the import data (RVA)
+0041b3a0	no function: a place inside 0x41b2d0; the number in the data is a place in the import data (RVA)
+0041b490	no function: a place inside 0x41b2d0; the number in the data is a place in the import data (RVA)
+0041b4f0	no function: a place inside 0x41b2d0; the number in the data is a place in the import data (RVA)
+0041b530	no function: a place inside 0x41b2d0; the number in the data is a place in the import data (RVA)
+0041b660	no function: a place inside 0x41b650; the number in the data is a place in the import data (RVA)
+0041b740	no function: a place inside 0x41b700; the number in the data is a place in the import data (RVA)
+0041b770	no function: a place inside 0x41b700; the number in the data is a place in the import data (RVA)
+0041b800	no function: a place inside 0x41b7f0; the number in the data is a place in the import data (RVA)
+0041b850	no function: a place inside 0x41b840; the number in the data is a place in the import data (RVA)
+0041b8f0	no function: a place inside 0x41b8e0; the number in the data is a place in the import data (RVA)
+0041ba10	no function: a place inside 0x41b9b0; the number in the data is a place in the import data (RVA)
+0041bfe0	no function: a place inside 0x41bf40; the number in the data is a place in the import data (RVA)
+0041c560	no function: a place inside 0x41c4a0; the number in the data is a place in the import data (RVA)
+0041c820	no function: a place inside 0x41c810; the number in the data is a place in the import data (RVA)
+0041c950	no function: a place inside 0x41c810; the number in the data is a place in the import data (RVA)
+0041cbc0	no function: a place inside 0x41cb90; the number in the data is a place in the import data (RVA)
+0041cc50	no function: a place inside 0x41cc20; the number in the data is a place in the import data (RVA)
+0041cff0	no function: a place inside 0x41cfd0; the number in the data is a place in the import data (RVA)
+0041d430	no function: a place inside 0x41d3f0; the number in the data is a place in the import data (RVA)
+0041d890	no function: a place inside 0x41d850; the number in the data is a place in the import data (RVA)
+0041dce0	no function: a place inside 0x41dca0; the number in the data is a place in the import data (RVA)
+0041e100	no function: a place inside 0x41e080; the number in the data is a place in the import data (RVA)
+00416970	no function: a place inside 0x4166b0; the number in the data is part of an imported name
+00404040	no function: a place inside 0x404010; the number in the data is the text "@@@"
+00410040	no function: a place inside 0x410000; the numbers in the data are two characters of a table or a plain number, no table of functions
+00420000	no function: a place inside 0x41fcf0; the numbers in the data are two characters of a table or a plain number, no table of functions
+00420020	no function: a place inside 0x420010; the numbers in the data are two characters of a table or a plain number, no table of functions
+00440000	no function: a place inside 0x43ffe0; the numbers in the data are two characters of a table or a plain number, no table of functions
+00460000	no function: a place inside 0x45fbb0; the numbers in the data are two characters of a table or a plain number, no table of functions
+00460040	no function: a place inside 0x460030; the numbers in the data are two characters of a table or a plain number, no table of functions
+00460110	no function: a place inside 0x4600c0; the numbers in the data are two characters of a table or a plain number, no table of functions
+00470000	no function: a place inside 0x46f1d0; the numbers in the data are two characters of a table or a plain number, no table of functions
+00470040	no function: a place inside 0x46f1d0; the numbers in the data are two characters of a table or a plain number, no table of functions
+00480000	no function: a place inside 0x47ff20; the numbers in the data are two characters of a table or a plain number, no table of functions
+00490000	no function: a place inside 0x48ff60; the numbers in the data are two characters of a table or a plain number, no table of functions
+004a0000	no function: a place inside 0x49fcb0; the numbers in the data are two characters of a table or a plain number, no table of functions
+004c0000	no function: a place inside 0x4bff50; the numbers in the data are two characters of a table or a plain number, no table of functions
+004c4f30	no function: a place inside 0x4c4e50; the number in the data is part of a text
+004c5050	no function: a place inside 0x4c4e50; the number in the data is part of a text
+00430fb0	no function: a place inside 0x430fa0; only jumps of that function go there
+00449a00	no function: a place inside 0x449840; src/game/loop.cpp names it as a place to patch
+0044edc0	no function: a place inside 0x44ed60; src/zge/bindings_heap_fill.cpp names it as a place to patch
+0044ef50	no function: a place inside 0x44eef0; as 0x44edc0
+00494690	no function: a place inside 0x494650; as 0x44edc0
+0041f000	no function: a place inside 0x41efa0; the number in src/installer/known.cpp is a place in the file
+004ba9a0	no function: a place inside 0x4ba990; the number in src/heroes is not a call of it
+00610060	no function: a place inside 0x610010, which is rewritten
+00616870	no function: a place inside 0x616370, which is rewritten
+0062088f	C++ exception handling of the frame of 0x620820, rewritten: only an exception passing the original's frame runs it
+00620919	C++ exception handling of the frame of 0x6208b0, rewritten: only an exception passing the original's frame runs it
+006213c7	C++ exception handling of the frame of 0x621360, rewritten: only an exception passing the original's frame runs it
+006215bc	C++ exception handling of the frame of 0x621410, rewritten: only an exception passing the original's frame runs it
+006215cc	C++ exception handling of the frame of 0x621410, rewritten: only an exception passing the original's frame runs it
+0062dd00	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062ddf0	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062de50	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062df90	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062e160	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062e440	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062e970	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+0062ef00	the streams that 0x62ef00 feeds are listed at 0x8e0b60 with the count 0x8e0f5c, which nothing writes: it is 0 for good, and menus::program::run_pass leaves the call out
+00775090	Havok, just past the range that counts as its library (775090: finisher of hkNullCollisionFilter; the others: the singleton hkDebugDisplay): it goes with Havok
+007755d0	Havok, just past the range that counts as its library (775090: finisher of hkNullCollisionFilter; the others: the singleton hkDebugDisplay): it goes with Havok
+00775610	Havok, just past the range that counts as its library (775090: finisher of hkNullCollisionFilter; the others: the singleton hkDebugDisplay): it goes with Havok
+00775930	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+0077597b	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007759ac	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007759f8	jump to an import from msvcr71: only the original's code calls it
+007759fe	jump to an import from msvcr71: only the original's code calls it
+00775a30	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+00775a6e	jump to an import from msvcr71: only the original's code calls it
+00775a8c	jump to an import from msvcr71: only the original's code calls it
+00775a92	jump to an import from msvcr71: only the original's code calls it
+00775a98	jump to an import from msvcr71: only the original's code calls it
+00775a9e	jump to an import from msvcr71: only the original's code calls it
+00775ab6	jump to an import from msvcr71: only the original's code calls it
+00775ac2	jump to an import from msvcr71: only the original's code calls it
+00775ac8	jump to an import from msvcr71: only the original's code calls it
+00775ace	jump to an import from msvcr71: only the original's code calls it
+00775ae0	jump to an import from msvcr71: only the original's code calls it
+00775db4	jump to an import from msvcr71: only the original's code calls it
+00775dba	jump to an import from msvcr71: only the original's code calls it
+00775e50	jump to an import from msvcr71: only the original's code calls it
+00775ff6	jump to an import from msvcr71: only the original's code calls it
+00775ffc	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007760a0	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007760db	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007760f8	jump to an import from msvcr71: only the original's code calls it
+00776104	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+00776162	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007761aa	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007761c2	jump to an import from msvcr71: only the original's code calls it
+0077622e	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+00776240	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+00776246	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007762ce	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007762d4	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+007762e6	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+00776330	C++ exception handling of the frame of 0x62aea0, rewritten: only an exception passing the original's frame runs it
+00776350	C++ exception handling of the frame of 0x62d1c0, rewritten: only an exception passing the original's frame runs it
+00776370	C++ exception handling of the frame of 0x71bd80 0x71bf20 0x71d220, rewritten: only an exception passing the original's frame runs it
+00776390	C++ exception handling of the frame of 0x71bf80, rewritten: only an exception passing the original's frame runs it
+00776398	C++ exception handling of the frame of 0x71bf80, rewritten: only an exception passing the original's frame runs it
+007763b0	C++ exception handling of the frame of 0x71c200 0x71c720, rewritten: only an exception passing the original's frame runs it
+007763b8	C++ exception handling of the frame of 0x71c200 0x71c720, rewritten: only an exception passing the original's frame runs it
+007763d0	C++ exception handling of the frame of 0x71c9e0, rewritten: only an exception passing the original's frame runs it
+007763e9	C++ exception handling of the frame of 0x71c9e0, rewritten: only an exception passing the original's frame runs it
+00776400	C++ exception handling of the frame of 0x71cb40, rewritten: only an exception passing the original's frame runs it
+0077640b	C++ exception handling of the frame of 0x71cb40, rewritten: only an exception passing the original's frame runs it
+00776420	C++ exception handling of the frame of 0x71cd70, rewritten: only an exception passing the original's frame runs it
+00776428	C++ exception handling of the frame of 0x71cd70, rewritten: only an exception passing the original's frame runs it
+00776440	C++ exception handling of the frame of 0x71cf60, rewritten: only an exception passing the original's frame runs it
+00776448	C++ exception handling of the frame of 0x71cf60, rewritten: only an exception passing the original's frame runs it
+00776460	C++ exception handling of the frame of 0x71d100 0x71da20, rewritten: only an exception passing the original's frame runs it
+00776480	C++ exception handling of the frame of 0x71d580, rewritten: only an exception passing the original's frame runs it
+007764a0	C++ exception handling of the frame of 0x71de50, rewritten: only an exception passing the original's frame runs it
+007764ab	C++ exception handling of the frame of 0x71de50, rewritten: only an exception passing the original's frame runs it
+007764c0	C++ exception handling of the frame of 0x71c930 0x71d5f0 0x71df00 0x71df80, rewritten: only an exception passing the original's frame runs it
+007764e0	C++ exception handling of the frame of 0x71e000 0x71e910, rewritten: only an exception passing the original's frame runs it
+00776500	C++ exception handling of the frame of 0x71e080, rewritten: only an exception passing the original's frame runs it
+00776520	C++ exception handling of the frame of 0x72ee50 0x72ef20, rewritten: only an exception passing the original's frame runs it
+00776540	C++ exception handling of the frame of 0x72f000, rewritten: only an exception passing the original's frame runs it
+0077655b	C++ exception handling of the frame of 0x72f490, rewritten: only an exception passing the original's frame runs it
+00776563	C++ exception handling of the frame of 0x72f490, rewritten: only an exception passing the original's frame runs it
+00776579	C++ exception handling of the frame of 0x72f490, rewritten: only an exception passing the original's frame runs it
+0077658e	C++ exception handling of the frame of 0x72f590, rewritten: only an exception passing the original's frame runs it
+00776596	C++ exception handling of the frame of 0x72f590, rewritten: only an exception passing the original's frame runs it
+007765a1	C++ exception handling of the frame of 0x72f590, rewritten: only an exception passing the original's frame runs it
+007765ac	C++ exception handling of the frame of 0x72f590, rewritten: only an exception passing the original's frame runs it
+007765c1	C++ exception handling of the frame of 0x72f7b0, rewritten: only an exception passing the original's frame runs it
+007765d2	C++ exception handling of the frame of 0x72f7b0, rewritten: only an exception passing the original's frame runs it
+007765f0	C++ exception handling of the frame of 0x7300d0, rewritten: only an exception passing the original's frame runs it
+00776610	C++ exception handling of the frame of 0x7301b0, rewritten: only an exception passing the original's frame runs it
+00776618	C++ exception handling of the frame of 0x7301b0, rewritten: only an exception passing the original's frame runs it
+00776630	C++ exception handling of the frame of 0x730640, rewritten: only an exception passing the original's frame runs it
+00776650	C++ exception handling of the frame of 0x7307a0, rewritten: only an exception passing the original's frame runs it
+00776670	C++ exception handling of the frame of 0x731a20, rewritten: only an exception passing the original's frame runs it
+00776690	C++ exception handling of the frame of 0x731b60, rewritten: only an exception passing the original's frame runs it
+007766a1	C++ exception handling of the frame of 0x731b60, rewritten: only an exception passing the original's frame runs it
+007766d0	C++ exception handling of the frame of 0x731c80, rewritten: only an exception passing the original's frame runs it
+007766f0	C++ exception handling of the frame of 0x7310e0, rewritten: only an exception passing the original's frame runs it
+007766f8	C++ exception handling of the frame of 0x7310e0, rewritten: only an exception passing the original's frame runs it
+00776703	C++ exception handling of the frame of 0x7310e0, rewritten: only an exception passing the original's frame runs it
+0077670e	C++ exception handling of the frame of 0x7310e0, rewritten: only an exception passing the original's frame runs it
+00776723	C++ exception handling of the frame of 0x731220, rewritten: only an exception passing the original's frame runs it
+00776738	C++ exception handling of the frame of 0x731460, rewritten: only an exception passing the original's frame runs it
+00776750	C++ exception handling of the frame of 0x731dc0, rewritten: only an exception passing the original's frame runs it
+00776758	C++ exception handling of the frame of 0x731dc0, rewritten: only an exception passing the original's frame runs it
+0077676d	C++ exception handling of the frame of 0x732010, rewritten: only an exception passing the original's frame runs it
+00776790	C++ exception handling of the frame of 0x733500, rewritten: only an exception passing the original's frame runs it
+007767b0	C++ exception handling of the frame of 0x732740, rewritten: only an exception passing the original's frame runs it
+007767cb	C++ exception handling of the frame of 0x732da0, rewritten: only an exception passing the original's frame runs it
+007767dd	C++ exception handling of the frame of 0x733080, rewritten: only an exception passing the original's frame runs it
+007767e5	C++ exception handling of the frame of 0x733080, rewritten: only an exception passing the original's frame runs it
+007767f0	C++ exception handling of the frame of 0x733080, rewritten: only an exception passing the original's frame runs it
+00776805	C++ exception handling of the frame of 0x733100, rewritten: only an exception passing the original's frame runs it
+00776820	C++ exception handling of the frame of 0x733570, rewritten: only an exception passing the original's frame runs it
+00776831	C++ exception handling of the frame of 0x733570, rewritten: only an exception passing the original's frame runs it
+00776860	C++ exception handling of the frame of 0x733690, rewritten: only an exception passing the original's frame runs it
+00776880	C++ exception handling of the frame of 0x734740 0x7347b0, replaced with its library: only an exception passing the original's frame runs it
+007768a0	C++ exception handling of the frame of 0x734850, replaced with its library: only an exception passing the original's frame runs it
+007768b1	C++ exception handling of the frame of 0x734850, replaced with its library: only an exception passing the original's frame runs it
+007768e0	C++ exception handling of the frame of 0x734940, replaced with its library: only an exception passing the original's frame runs it
+007768f1	C++ exception handling of the frame of 0x734940, replaced with its library: only an exception passing the original's frame runs it
+00776920	C++ exception handling of the frame of 0x733f10, rewritten: only an exception passing the original's frame runs it
+00776928	C++ exception handling of the frame of 0x733f10, rewritten: only an exception passing the original's frame runs it
+0077693a	C++ exception handling of the frame of 0x7340f0, rewritten: only an exception passing the original's frame runs it
+00776942	C++ exception handling of the frame of 0x7340f0, rewritten: only an exception passing the original's frame runs it
+00776954	C++ exception handling of the frame of 0x734260, rewritten: only an exception passing the original's frame runs it
+0077695c	C++ exception handling of the frame of 0x734260, rewritten: only an exception passing the original's frame runs it
+00776967	C++ exception handling of the frame of 0x734260, rewritten: only an exception passing the original's frame runs it
+00776972	C++ exception handling of the frame of 0x734260, rewritten: only an exception passing the original's frame runs it
+00776987	C++ exception handling of the frame of 0x7342f0, rewritten: only an exception passing the original's frame runs it
+0077698f	C++ exception handling of the frame of 0x7342f0, rewritten: only an exception passing the original's frame runs it
+007769b6	C++ exception handling of the frame of 0x7342f0, rewritten: only an exception passing the original's frame runs it
+007769c1	C++ exception handling of the frame of 0x7342f0, rewritten: only an exception passing the original's frame runs it
+007769d6	C++ exception handling of the frame of 0x734400, rewritten: only an exception passing the original's frame runs it
+00776a00	C++ exception handling of the frame of 0x734c00, rewritten: only an exception passing the original's frame runs it
+00776a08	C++ exception handling of the frame of 0x734c00, rewritten: only an exception passing the original's frame runs it
+00776a23	C++ exception handling of the frame of 0x734df0, rewritten: only an exception passing the original's frame runs it
+00776a2b	C++ exception handling of the frame of 0x734df0, rewritten: only an exception passing the original's frame runs it
+00776a3d	C++ exception handling of the frame of 0x735240, rewritten: only an exception passing the original's frame runs it
+00776a4f	C++ exception handling of the frame of 0x7353b0, rewritten: only an exception passing the original's frame runs it
+00776a50	start-up and support code of Visual C++ 7.1: the entry point 0x775ba8 is replaced by src/app/own_start, and only the original's compiled code needs the rest
+00776a57	C++ exception handling of the frame of 0x7353b0, rewritten: only an exception passing the original's frame runs it
+00776a62	C++ exception handling of the frame of 0x7353b0, rewritten: only an exception passing the original's frame runs it
+00776a6d	C++ exception handling of the frame of 0x7353b0, rewritten: only an exception passing the original's frame runs it
+00776a82	C++ exception handling of the frame of 0x735590, rewritten: only an exception passing the original's frame runs it
+00776a94	C++ exception handling of the frame of 0x735720, rewritten: only an exception passing the original's frame runs it
+00776aa6	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776aae	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776ad5	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776ae0	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776aeb	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776af6	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776b01	C++ exception handling of the frame of 0x735900, rewritten: only an exception passing the original's frame runs it
+00776b20	C++ exception handling of the frame of 0x736530, rewritten: only an exception passing the original's frame runs it
+00776b40	C++ exception handling of the frame of 0x7368c0, replaced with its library: only an exception passing the original's frame runs it
+00776b60	C++ exception handling of the frame of 0x736e10, replaced with its library: only an exception passing the original's frame runs it
+00776b68	C++ exception handling of the frame of 0x736e10, replaced with its library: only an exception passing the original's frame runs it
+00776b73	C++ exception handling of the frame of 0x736e10, replaced with its library: only an exception passing the original's frame runs it
+00776b7e	C++ exception handling of the frame of 0x736e10, replaced with its library: only an exception passing the original's frame runs it
+00776b93	C++ exception handling of the frame of 0x736ea0, replaced with its library: only an exception passing the original's frame runs it
+00776b9b	C++ exception handling of the frame of 0x736ea0, replaced with its library: only an exception passing the original's frame runs it
+00776bc2	C++ exception handling of the frame of 0x736ea0, replaced with its library: only an exception passing the original's frame runs it
+00776bcd	C++ exception handling of the frame of 0x736ea0, replaced with its library: only an exception passing the original's frame runs it
+00776be2	C++ exception handling of the frame of 0x736f60, replaced with its library: only an exception passing the original's frame runs it
+00776bf4	C++ exception handling of the frame of 0x737000, replaced with its library: only an exception passing the original's frame runs it
+00776c0f	C++ exception handling of the frame of 0x7370a0, replaced with its library: only an exception passing the original's frame runs it
+00776c30	C++ exception handling of the frame of 0x737580, rewritten: only an exception passing the original's frame runs it
+00776c38	C++ exception handling of the frame of 0x737580, rewritten: only an exception passing the original's frame runs it
+00776c43	C++ exception handling of the frame of 0x737580, rewritten: only an exception passing the original's frame runs it
+00776c4e	C++ exception handling of the frame of 0x737580, rewritten: only an exception passing the original's frame runs it
+00776c63	C++ exception handling of the frame of 0x737620, rewritten: only an exception passing the original's frame runs it
+00776c6b	C++ exception handling of the frame of 0x737620, rewritten: only an exception passing the original's frame runs it
+00776c92	C++ exception handling of the frame of 0x737620, rewritten: only an exception passing the original's frame runs it
+00776cb9	C++ exception handling of the frame of 0x737620, rewritten: only an exception passing the original's frame runs it
+00776cd0	C++ exception handling of the frame of 0x737cc0, rewritten: only an exception passing the original's frame runs it
+00776cd8	C++ exception handling of the frame of 0x737cc0, rewritten: only an exception passing the original's frame runs it
+00776ce3	C++ exception handling of the frame of 0x737cc0, rewritten: only an exception passing the original's frame runs it
+00776cee	C++ exception handling of the frame of 0x737cc0, rewritten: only an exception passing the original's frame runs it
+00776d03	C++ exception handling of the frame of 0x737db0, rewritten: only an exception passing the original's frame runs it
+00776d0b	C++ exception handling of the frame of 0x737db0, rewritten: only an exception passing the original's frame runs it
+00776d16	C++ exception handling of the frame of 0x737db0, rewritten: only an exception passing the original's frame runs it
+00776d21	C++ exception handling of the frame of 0x737db0, rewritten: only an exception passing the original's frame runs it
+00776d2c	C++ exception handling of the frame of 0x737db0, rewritten: only an exception passing the original's frame runs it
+00776d3e	C++ exception handling of the frame of 0x738040, rewritten: only an exception passing the original's frame runs it
+00776d50	C++ exception handling of the frame of 0x7383e0, rewritten: only an exception passing the original's frame runs it
+00776d70	C++ exception handling of the frame of 0x739500, rewritten: only an exception passing the original's frame runs it
+00776d90	C++ exception handling of the frame of 0x7395a0, rewritten: only an exception passing the original's frame runs it
+00776d98	C++ exception handling of the frame of 0x7395a0, rewritten: only an exception passing the original's frame runs it
+00776da3	C++ exception handling of the frame of 0x7395a0, rewritten: only an exception passing the original's frame runs it
+00776db8	C++ exception handling of the frame of 0x73a230, rewritten: only an exception passing the original's frame runs it
+00776dc0	C++ exception handling of the frame of 0x73a230, rewritten: only an exception passing the original's frame runs it
+00776dc8	C++ exception handling of the frame of 0x73a230, rewritten: only an exception passing the original's frame runs it
+00776dda	C++ exception handling of the frame of 0x73a570, rewritten: only an exception passing the original's frame runs it
+00776df0	C++ exception handling of the frame of 0x73a9c0, rewritten: only an exception passing the original's frame runs it
+00776e01	C++ exception handling of the frame of 0x73a9c0, rewritten: only an exception passing the original's frame runs it
+00776e30	C++ exception handling of the frame of 0x73ab30, rewritten: only an exception passing the original's frame runs it
+00776e38	C++ exception handling of the frame of 0x73ab30, rewritten: only an exception passing the original's frame runs it
+00776e43	C++ exception handling of the frame of 0x73ab30, rewritten: only an exception passing the original's frame runs it
+00776e4e	C++ exception handling of the frame of 0x73ab30, rewritten: only an exception passing the original's frame runs it
+00776e70	C++ exception handling of the frame of 0x73af20, rewritten: only an exception passing the original's frame runs it
+00776e90	C++ exception handling of the frame of 0x73afb0, rewritten: only an exception passing the original's frame runs it
+00776eb0	C++ exception handling of the frame of 0x73bbd0, rewritten: only an exception passing the original's frame runs it
+00776ed0	C++ exception handling of the frame of 0x73b6e0, rewritten: only an exception passing the original's frame runs it
+00776ed8	C++ exception handling of the frame of 0x73b6e0, rewritten: only an exception passing the original's frame runs it
+00776eff	C++ exception handling of the frame of 0x73b6e0, rewritten: only an exception passing the original's frame runs it
+00776f30	unwinds a std::string of the original's C++ library (jumps to 0x4052a0): as 0x4050d0
+00776f70	exception handler of the frame of 0x48b730, which is rewritten
+00776fc0	exception handler of the frame of 0x405900, which is unreachable
+00780000	no function: a place inside 0x77fff0, which is rewritten
+00783230	no function: a place inside 0x783220, which is rewritten
+00783830	no function: a place inside 0x783810, which is rewritten
+00795f30	start registration of a class of Havok in Havok's own lists (kOfHavok of src/app/own_start.cpp): it goes with Havok
+00796290	start registration of a class of Havok in Havok's own lists (kOfHavok of src/app/own_start.cpp): it goes with Havok
+007962f0	start registration of a class of Havok in Havok's own lists (kOfHavok of src/app/own_start.cpp): it goes with Havok
+007963a0	start registration of a class of Havok in Havok's own lists (kOfHavok of src/app/own_start.cpp): it goes with Havok
+00796440	start registration of a class of Havok in Havok's own lists (kOfHavok of src/app/own_start.cpp): it goes with Havok
+00796950	start registration of a class of Havok in Havok's own lists (kOfHavok of src/app/own_start.cpp): it goes with Havok
+00796a40	no function: a place inside 0x796a30, which is rewritten
+00796c70	no function: a place inside 0x796c30, which is rewritten
+007758a3	as 0x4050d0: throws for std::string
+007758e3	as 0x7758a3

@@ -2,6 +2,7 @@
 // Writing Direct3D 9 shaders of version 1.1 instruction by instruction, as C++. A register is named by a value; ["xy"] chooses the
 // components: of a source which are read (the last one repeats), of a destination which are written.
 #include "shader/shader.h"
+#include <string_view>
 
 namespace xmn::shader::build {
 enum class File : uint8_t { Temp = 0, Input = 1, Const = 2, Texture = 3 /* vertex shaders: the address register */, Position = 4, Colour = 5, TextureOut = 6 };

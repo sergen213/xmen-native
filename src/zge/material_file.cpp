@@ -197,8 +197,8 @@ int read_decal(const DecalRecord* r, Material* m) {
     m->look |= Material::TestDepth | Material::WriteDepth;
     m->alpha = r->alpha;
     set_bits(m->unknown_7c, 1, r->flags & 1);
-    m->unknown_80 = r->unknown_04;
-    m->unknown_84 = r->unknown_08 * 0.0111111114f;
+    m->edge_alpha = r->unknown_04;
+    m->edge_cosine = r->unknown_08 * 0.0111111114f;
     return 1;
 }
 // ---- the steps that no file of the game has ---------------------------------------------------------------------------------------------

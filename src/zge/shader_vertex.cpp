@@ -517,7 +517,7 @@ struct Writer {
         case Step::NormalNormalized: normal_normalized(); break;
         case Step::NoLight: case Step::Light1None: no_light(); break;
         case Step::LightColour: light_colour(); break;
-        case Step::LightToColour: light_to_colour(); break;
+        case Step::Light2None: case Step::Light3None: case Step::Light4None: case Step::LightToColour: light_to_colour(); break;
         case Step::ColourFromVertex: colour_from_vertex(); break;
         case Step::ColourFromAmbient: colour_from_ambient(); break;
         case Step::FadeWithDistance: fade_with_distance(); break;

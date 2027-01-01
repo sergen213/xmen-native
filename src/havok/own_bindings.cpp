@@ -13,6 +13,10 @@ using port::function, port::method, zge::plain;
 constexpr port::Binding kContainers[] = {
     method<&value_or>(0x6d32e0, "havok::value_or"),
     method<&erase_key>(0x6d3300, "havok::erase_key"),
+    method<&destroy_reporter>(0x4957c0, "havok::DefaultError.destroy"),
+    method<&destroy_reporter>(0x495820, "havok::Error.destroy"),
+    method<&set_message_enabled>(0x495510, "havok::Error.set_message_enabled"),
+    method<&is_message_enabled>(0x495540, "havok::Error.is_message_enabled"),
     function<&compare_text>(0x6d3c50, "havok::compare_text"),
     method<&insert_into_array>(0x751ed0, "havok::insert_into_array"),
     method<&set_property>(0x6fbab0, "havok::set_property"),

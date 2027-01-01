@@ -190,6 +190,7 @@ Camera* camera_with_pictures() {
     }
     return c;
 }
+void stop_bloom(RunningEffect* e) { static_cast<SectionBloom*>(e->camera->section_bloom.get())->shows = 0; }
 int create_bloom(RunningEffect* e, const BloomSettings* s) {
     Camera* const c = s->camera ? s->camera.get() : camera_with_pictures();
     e->camera = ptr_to(c);
