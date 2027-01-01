@@ -30,13 +30,8 @@ namespace xmn::bodies {
 namespace {
 const image::Type hkBaseObject_type{".?AVhkBaseObject@@"};
 const image::Type hkReferencedObject_type{".?AVhkReferencedObject@@", {{&hkBaseObject_type}}};
-const image::Type hkWorldObject_type{".?AVhkWorldObject@@", {{&hkReferencedObject_type}}};
-const image::Type hkEntity_type{".?AVhkEntity@@", {{&hkWorldObject_type}}};
-const image::Table table_7f2738{0x7f2738, &hkEntity_type, {image::none, image::none, image::bound("heroes::always_1"), image::none, image::none}};
-const image::Type hkRigidBody_type{".?AVhkRigidBody@@", {{&hkEntity_type}}};
-const image::Table table_7f2e60{0x7f2e60, &hkRigidBody_type, {image::none, image::none, image::none, image::none, image::none}};
 const image::Type hkAction_type{".?AVhkAction@@", {{&hkReferencedObject_type}}};
 const image::Type hkUnaryAction_type{".?AVhkUnaryAction@@", {{&hkAction_type}}};
-const image::Table table_7f2fa8{0x7f2fa8, &hkUnaryAction_type, {image::none, image::bound("world::ignore_one"), image::pure, image::none, image::bound("world::ignore_one"), image::none, image::pure}};
+const image::Table unary_action_table{0x7f2fa8, &hkUnaryAction_type, {image::none, image::bound("world::ignore_one"), image::pure, image::none, image::bound("world::ignore_one"), image::none, image::pure}};
 } // namespace
 } // namespace xmn::bodies

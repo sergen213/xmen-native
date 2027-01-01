@@ -84,7 +84,7 @@ uint32_t read_group(zge::XmlDocument* xml, const char* key, addr usual, addr* to
     *to = usual;
     const AttributeText t(xml, key);
     if (!t) return kMissing;
-    void* const memory = xmn::effects::allocate_definition_memory(sizeof(heroes::NamedDefinitions), old::kElementLine, old::kGroupListText);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(heroes::NamedDefinitions), old::kElementLine, 0);
     *to = memory ? guest::to_guest(static_cast<heroes::NamedDefinitions*>(memory)->create(t.text())) : 0;
     return kRead;
 }
@@ -92,7 +92,7 @@ uint32_t read_material_list(zge::XmlDocument* xml, const char* key, addr usual, 
     *to = usual;
     const AttributeText t(xml, key);
     if (!t) return kMissing;
-    *to = guest::to_guest(xmn::effects::allocate_definition_memory(1, old::kElementLine, old::kMaterialListText)); // the class is empty: nobody ever wrote it
+    *to = guest::to_guest(xmn::effects::allocate_definition_memory(1, old::kElementLine, 0)); // the class is empty: nobody ever wrote it
     return kRead;
 }
 } // namespace xmn::effects

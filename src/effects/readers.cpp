@@ -97,7 +97,7 @@ uint32_t read_placement(Placement* p, XmlDocument* xml) {
     return p->is_given;
 }
 TransformDefinition* TransformDefinition::place_for(const Placement& p, uint32_t name) {
-    auto* const d = static_cast<TransformDefinition*>(xmn::effects::allocate_definition_memory(sizeof(TransformDefinition), old::kElementLine, old::kTransformText));
+    auto* const d = static_cast<TransformDefinition*>(xmn::effects::allocate_definition_memory(sizeof(TransformDefinition), old::kElementLine, 0));
     if (!d) return nullptr;
     construct(d, name)->hold();
     std::ranges::copy(p.offset, d->offset);
@@ -124,9 +124,9 @@ void hang_on(TransformDefinition* on, Definition* d, char* name) {
     d->entry.key = key;
     zge::insert(&*old::definitions, &d->entry);
 }
-template <class D, class Read> uint32_t define(XmlDocument* xml, addr text, Read read, float usual_reach = 1) {
+template <class D, class Read> uint32_t define(XmlDocument* xml, Read read, float usual_reach = 1) {
     Name name(xml);
-    void* const memory = xmn::effects::allocate_definition_memory(sizeof(D), old::kElementLine, text);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(D), old::kElementLine, 0);
     if (!memory) return 0;
     D* const d = D::construct(static_cast<D*>(memory), name.hash);
     d->hold();
@@ -154,7 +154,7 @@ constexpr const char* kColors[] = {"Red", "Green", "Blue", "Alpha"};
 }
 uint32_t define_transform(addr, XmlDocument* xml) {
     const Name name(xml);
-    void* const memory = xmn::effects::allocate_definition_memory(sizeof(TransformDefinition), old::kElementLine, old::kTransformText);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(TransformDefinition), old::kElementLine, 0);
     if (!memory) return 0;
     auto* const d = TransformDefinition::construct(static_cast<TransformDefinition*>(memory), name.hash);
     d->hold();
@@ -174,7 +174,7 @@ uint32_t define_transform(addr, XmlDocument* xml) {
     return 0;
 }
 uint32_t define_action(addr, XmlDocument* xml) {
-    return define<ActionDefinition>(xml, old::kActionText, [](Fields& f, ActionDefinition& d) {
+    return define<ActionDefinition>(xml, [](Fields& f, ActionDefinition& d) {
         f.name("Action", d.action);
         f.number("RadiusOfInfluence", 1, d.reach_of_action);
         f.object(&read_material_list, "MaterialList", 0, d.materials);
@@ -186,11 +186,11 @@ uint32_t define_action(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_director(addr, XmlDocument* xml) {
-    return define<DirectorDefinition>(xml, old::kDirectorText, [](Fields& f, DirectorDefinition& d) { f.name("Director", d.scene); });
+    return define<DirectorDefinition>(xml, [](Fields& f, DirectorDefinition& d) { f.name("Director", d.scene); });
 }
 uint32_t define_light(addr, XmlDocument* xml) {
     constexpr float kRange = 6;
-    return define<LightDefinition>(xml, old::kLightText, [](Fields& f, LightDefinition& d) {
+    return define<LightDefinition>(xml, [](Fields& f, LightDefinition& d) {
         for (uint32_t i = 0; i < 16; ++i) {
             char key[16];
             std::snprintf(key, sizeof key, "Group%u", i);
@@ -208,7 +208,7 @@ uint32_t define_light(addr, XmlDocument* xml) {
     }, kRange);
 }
 uint32_t define_model(addr, XmlDocument* xml) {
-    return define<ModelDefinition>(xml, old::kModelText, [](Fields& f, ModelDefinition& d) {
+    return define<ModelDefinition>(xml, [](Fields& f, ModelDefinition& d) {
         f.object(&read_geometry, "Geom", kMustExist, d.geometry);
         f.name("BillboardMode", d.turns);
         f.number("Alpha", 1, d.opacity);
@@ -219,7 +219,7 @@ uint32_t define_model(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_lightning(addr, XmlDocument* xml) {
-    return define<LightningDefinition>(xml, old::kLightningText, [](Fields& f, LightningDefinition& d) {
+    return define<LightningDefinition>(xml, [](Fields& f, LightningDefinition& d) {
         using D = LightningDefinition;
         f.bit("EmitFromSkeleton", d.bolt_flags, D::Skeleton);
         f.bit("EmitFromSkeletonRandom", d.bolt_flags, D::SkeletonRandom);
@@ -259,7 +259,7 @@ uint32_t define_lightning(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_emitter(addr, XmlDocument* xml) {
-    return define<EmitterDefinition>(xml, old::kEmitterText, [](Fields& f, EmitterDefinition& d) {
+    return define<EmitterDefinition>(xml, [](Fields& f, EmitterDefinition& d) {
         constexpr float kUnset = EmitterDefinition::kUnset;
         f.object(&read_particles, "EmitterDef", kMustExist, d.particles);
         f.whole("NumBurstParticles", 10, d.burst);
@@ -287,13 +287,13 @@ uint32_t define_emitter(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_group(addr, XmlDocument* xml) {
-    return define<GroupDefinition>(xml, old::kGroupText, [](Fields& f, GroupDefinition& d) {
+    return define<GroupDefinition>(xml, [](Fields& f, GroupDefinition& d) {
         f.number("PropagatedDelay", 0, d.pause);
         f.object(&read_group, "Group", 0, d.parts);
     });
 }
 uint32_t define_beam(addr, XmlDocument* xml) {
-    return define<BeamDefinition>(xml, old::kBeamText, [](Fields& f, BeamDefinition& d) {
+    return define<BeamDefinition>(xml, [](Fields& f, BeamDefinition& d) {
         f.name("TargetName", d.target);
         f.number("BeamRadius", 0.100000001f, d.radius);
         f.number("TargetRadius", -1, d.target_radius);
@@ -320,10 +320,10 @@ uint32_t define_beam(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_target(addr, XmlDocument* xml) {
-    return define<TargetDefinition>(xml, old::kTargetText, [](Fields& f, TargetDefinition& d) { f.name("TargetName", d.target); });
+    return define<TargetDefinition>(xml, [](Fields& f, TargetDefinition& d) { f.name("TargetName", d.target); });
 }
 uint32_t define_sound(addr, XmlDocument* xml) {
-    return define<SoundDefinition>(xml, old::kSoundText, [xml](Fields&, SoundDefinition& d) {
+    return define<SoundDefinition>(xml, [xml](Fields&, SoundDefinition& d) {
         constexpr const char* kKeys[SoundDefinition::kSounds] = {"Ambience", "Ambience2", "Activate", "Deactivate", "Deactivate2"};
         struct Sounds { world::NamedSound all[SoundDefinition::kSounds]; };
         const port::Temporary<Sounds> read;
@@ -337,7 +337,7 @@ uint32_t define_sound(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_scorch_mark(addr, XmlDocument* xml) {
-    return define<ScorchMarkDefinition>(xml, old::kScorchMarkText, [](Fields& f, ScorchMarkDefinition& d) {
+    return define<ScorchMarkDefinition>(xml, [](Fields& f, ScorchMarkDefinition& d) {
         f.object(&read_material, "Texture", kMustExist, d.texture);
         f.number("TimeToLive", 10, d.seconds);
         f.number("FadeInTime", 1, d.fades_in);
@@ -351,10 +351,10 @@ uint32_t define_scorch_mark(addr, XmlDocument* xml) {
 }
 
 uint32_t define_template(addr, XmlDocument* xml) {
-    return define<TemplateDefinition>(xml, old::kTemplateText, [](Fields&, TemplateDefinition&) {});
+    return define<TemplateDefinition>(xml, [](Fields&, TemplateDefinition&) {});
 }
 uint32_t define_message(addr, XmlDocument* xml) {
-    return define<MessageDefinition>(xml, old::kMessageText, [xml](Fields& f, MessageDefinition& d) {
+    return define<MessageDefinition>(xml, [xml](Fields& f, MessageDefinition& d) {
         if (f.failed()) return;
         const zge::TemporaryString text("");
         {
@@ -369,7 +369,7 @@ uint32_t define_message(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_bloom(addr, XmlDocument* xml) {
-    return define<BloomDefinition>(xml, old::kBloomText, [](Fields& f, BloomDefinition& d) {
+    return define<BloomDefinition>(xml, [](Fields& f, BloomDefinition& d) {
         for (uint32_t i = 0; i < 3; ++i) f.byte(kColors[i], 16, d.light[i]);
         f.byte(kColors[3], 127, d.light[3]);
         f.byte("BlurLevel", 3, d.blur_levels);
@@ -378,7 +378,7 @@ uint32_t define_bloom(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_saturation(addr, XmlDocument* xml) {
-    return define<SaturationDefinition>(xml, old::kSaturationText, [](Fields& f, SaturationDefinition& d) {
+    return define<SaturationDefinition>(xml, [](Fields& f, SaturationDefinition& d) {
         f.name("BlendMode", d.blend);
         f.name("VtxBlendMode", d.vertex_blend);
         f.name("Type", d.kind);
@@ -398,7 +398,7 @@ uint32_t define_saturation(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_motion_blur(addr, XmlDocument* xml) {
-    return define<MotionBlurDefinition>(xml, old::kMotionBlurText, [](Fields& f, MotionBlurDefinition& d) {
+    return define<MotionBlurDefinition>(xml, [](Fields& f, MotionBlurDefinition& d) {
         f.byte("BlendFactor", 32, d.strength);
         f.name("BlendMode", d.blend);
         for (uint32_t i = 0; i < 4; ++i) f.byte(kColors[i], 127, d.color[i]);
@@ -419,7 +419,7 @@ uint32_t define_motion_blur(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_lens_flare(addr, XmlDocument* xml) {
-    return define<LensFlareDefinition>(xml, old::kLensFlareText, [](Fields& f, LensFlareDefinition& d) {
+    return define<LensFlareDefinition>(xml, [](Fields& f, LensFlareDefinition& d) {
         for (uint32_t i = 0; i < 4; ++i) f.number(kColors[i], 128, d.color[i]);
         f.number("Brightness", 1, d.brightness);
         f.whole("SizeX", 20, d.size_x);
@@ -431,7 +431,7 @@ uint32_t define_lens_flare(addr, XmlDocument* xml) {
     });
 }
 uint32_t define_trail(addr, XmlDocument* xml) {
-    return define<TrailDefinition>(xml, old::kTrailText, [](Fields& f, TrailDefinition& d) {
+    return define<TrailDefinition>(xml, [](Fields& f, TrailDefinition& d) {
         f.number("MaxLength", 5, d.max_length);
         f.number("MinLength", 0, d.min_length);
         f.number("CollapseRate", 5, d.shrink);
@@ -451,9 +451,9 @@ uint32_t define_trail(addr, XmlDocument* xml) {
 
 // ---- functions of time ---------------------------------------------------------------------------------------------------------------
 namespace {
-template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr text, addr table, Read read) {
+template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr table, Read read) {
     const Name name(xml);
-    void* const memory = xmn::effects::allocate_definition_memory(sizeof(F), old::kFunctionLine, text);
+    void* const memory = xmn::effects::allocate_definition_memory(sizeof(F), old::kFunctionLine, 0);
     if (!memory) return 0;
     FunctionDefinition::construct(static_cast<FunctionDefinition*>(memory), name.hash);
     F& f = *static_cast<F*>(memory);
@@ -471,26 +471,26 @@ template <class F, class Read> uint32_t define_function(XmlDocument* xml, addr t
 }
 }
 uint32_t define_template_function(addr, XmlDocument* xml) {
-    return define_function<TemplateFunctionDefinition>(xml, old::kTemplateText, old::kTemplateFunctionTable, [](Fields&, TemplateFunctionDefinition&) {});
+    return define_function<TemplateFunctionDefinition>(xml, old::kTemplateFunctionTable, [](Fields&, TemplateFunctionDefinition&) {});
 }
 uint32_t define_adsr(addr, XmlDocument* xml) {
-    return define_function<AdsrDefinition>(xml, old::kAdsrText, old::kAdsrTable, [](Fields& f, AdsrDefinition& d) {
+    return define_function<AdsrDefinition>(xml, old::kAdsrTable, [](Fields& f, AdsrDefinition& d) {
         f.plain_number("FadeInDuration", 0.25f, d.fades_in);
         f.plain_number("FadeOutDuration", 0.25f, d.fades_out);
     });
 }
 uint32_t define_perlin(addr, XmlDocument* xml) {
-    return define_function<PerlinDefinition>(xml, old::kPerlinText, old::kPerlinTable, [](Fields& f, PerlinDefinition& d) {
+    return define_function<PerlinDefinition>(xml, old::kPerlinTable, [](Fields& f, PerlinDefinition& d) {
         f.plain_number("Persistence", 0.699999988f, d.persistence);
         f.whole("NumOctaves", 6, d.octaves);
     });
 }
-uint32_t define_sine(addr, XmlDocument* xml) { return define_function<SineDefinition>(xml, old::kSineText, old::kSineTable, [](Fields&, SineDefinition&) {}); }
+uint32_t define_sine(addr, XmlDocument* xml) { return define_function<SineDefinition>(xml, old::kSineTable, [](Fields&, SineDefinition&) {}); }
 uint32_t define_curve(addr, XmlDocument* xml) {
-    return define_function<CurveDefinition>(xml, old::kCurveText, old::kCurveTable, [](Fields& f, CurveDefinition& d) { f.plain_number("Order", 1, d.order); });
+    return define_function<CurveDefinition>(xml, old::kCurveTable, [](Fields& f, CurveDefinition& d) { f.plain_number("Order", 1, d.order); });
 }
 uint32_t define_switch(addr, XmlDocument* xml) {
-    return define_function<SwitchDefinition>(xml, old::kSwitchText, old::kSwitchTable, [](Fields& f, SwitchDefinition& d) {
+    return define_function<SwitchDefinition>(xml, old::kSwitchTable, [](Fields& f, SwitchDefinition& d) {
         f.plain_number("Value1", 0, d.values[0]);
         f.plain_number("Value2", 1, d.values[1]);
         f.plain_number("Duration1", 1, d.seconds[0]);

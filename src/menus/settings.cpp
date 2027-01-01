@@ -1,5 +1,6 @@
 #include "menus/program.h"
 #include "menus/original_input.h"
+#include "image/start.h"
 #include "zge/text.h"
 #include "zge/memory.h"
 #include <algorithm>
@@ -214,6 +215,75 @@ bool DisplayModes::has(uint32_t width, uint32_t height, uint32_t, uint32_t) cons
 
 // ---- actions of the heroes --------------------------------------------------------------------------------------------------------------
 namespace {
+// The controls that a new profile starts with. The kinds of pad are those of kind_of_pad below; on the keyboard all are alike.
+constexpr Action::Key none{-1, 0};
+constexpr Action::Key mouse(int16_t button) { return {button, 2}; }
+constexpr Action::Key pad(int16_t button) { return {button, 3}; }
+struct DefaultAction {
+    const char* name;
+    int32_t row, needed_row, action;                        // see Action
+    int16_t key;                                            // of the keyboard
+    Action::Key second[5];                                  // by kind of pad
+};
+constexpr DefaultAction kDefaults[] = {                     // 4 shared, 13 of Nightcrawler, 12 of Wolverine, 9 of Iceman
+    {"MOVEMENT_FORWARD", 1, 2, 16, 17, {none, pad(4), pad(4), pad(4), pad(4)}},
+    {"MOVEMENT_BACKWARD", 2, 1, 17, 31, {none, pad(3), pad(3), pad(3), pad(3)}},
+    {"MOVEMENT_LEFT", 3, 4, 18, 30, {none, pad(2), pad(2), pad(2), pad(2)}},
+    {"MOVEMENT_RIGHT", 4, 3, 19, 32, {none, pad(1), pad(1), pad(1), pad(1)}},
+    {"NC_JUMP", 1, 0, 4, 57, {none, pad(21), pad(21), pad(21), pad(22)}},
+    {"NC_TELEPORT_TO_ENEMY", 2, 0, 5, 37, {none, pad(22), pad(22), pad(22), pad(23)}},
+    {"NC_PUNCH", 3, 0, 6, 36, {none, pad(23), pad(24), pad(24), pad(21)}},
+    {"NC_KICK", 4, 0, 7, 38, {none, pad(24), pad(25), pad(25), pad(24)}},
+    {"NC_SHADOWMELD_HEAL", 5, 0, 8, 23, {none, pad(6), pad(26), pad(26), pad(28)}},
+    {"W_TEAMMATE_ACTION", 6, 0, 14, 24, {none, pad(5), pad(23), pad(23), pad(27)}},
+    {"NC_QUICK_TELEPORT", 7, 0, 11, 42, {mouse(9), pad(26), pad(28), pad(28), pad(26)}},
+    {"NC_TARGET_LOCK", 8, 0, 10, 39, {none, pad(25), pad(27), pad(27), pad(25)}},
+    {"NC_CENTER_CAMERA", 9, 0, 15, 35, {none, pad(30), pad(30), pad(30), pad(32)}},
+    {"CAMERA_UP", 10, 11, 20, 200, {none, pad(9), none, pad(14), pad(12)}},
+    {"CAMERA_DOWN", 11, 10, 21, 208, {none, pad(10), none, pad(13), pad(11)}},
+    {"CAMERA_LEFT", 12, 13, 22, 203, {none, pad(7), none, pad(12), pad(6)}},
+    {"CAMERA_RIGHT", 13, 12, 23, 205, {none, pad(8), none, pad(11), pad(5)}},
+    {"W_JUMP", 1, 0, 4, 57, {none, pad(21), pad(21), pad(21), pad(22)}},
+    {"W_AREA_OF_EFFECT_ATTACK", 2, 0, 5, 37, {none, pad(22), pad(22), pad(22), pad(23)}},
+    {"W_QUICK_ATTACK", 3, 0, 6, 36, {none, pad(23), pad(24), pad(24), pad(21)}},
+    {"W_HEAVY_ATTACK", 4, 0, 7, 38, {none, pad(24), pad(25), pad(25), pad(24)}},
+    {"W_TOGGLE_CLAWS_HEAL", 5, 0, 8, 22, {none, pad(6), pad(26), pad(26), pad(28)}},
+    {"W_TEAMMATE_ACTION", 6, 0, 14, 24, {none, pad(5), pad(23), pad(23), pad(27)}},
+    {"W_FURY", 7, 0, 10, 39, {none, pad(25), pad(27), pad(27), pad(25)}},
+    {"W_BLOCK", 8, 0, 11, 42, {none, pad(26), pad(28), pad(28), pad(26)}},
+    {"CAMERA_UP", 9, 10, 20, 200, {none, pad(9), none, pad(14), pad(12)}},
+    {"CAMERA_DOWN", 10, 9, 21, 208, {none, pad(10), none, pad(13), pad(11)}},
+    {"CAMERA_LEFT", 11, 12, 22, 203, {none, pad(7), none, pad(12), pad(6)}},
+    {"CAMERA_RIGHT", 12, 11, 23, 205, {none, pad(8), none, pad(11), pad(5)}},
+    {"IM_BOOST", 1, 0, 4, 57, {none, pad(21), pad(21), pad(21), pad(22)}},
+    {"IM_HAILSTORM", 2, 0, 5, 37, {none, pad(22), pad(22), pad(22), pad(23)}},
+    {"IM_ICE_BEAM", 3, 0, 6, 36, {none, pad(23), pad(24), pad(24), pad(21)}},
+    {"IM_ICE_SHIELD", 4, 0, 7, 38, {none, pad(24), pad(25), pad(25), pad(24)}},
+    {"IM_LOOK_BACK", 5, 0, 15, 24, {none, pad(30), pad(30), pad(30), pad(32)}},
+    {"IM_180_REVERSE", 6, 0, 9, 23, {none, pad(6), pad(26), pad(26), pad(28)}},
+    {"IM_BRAKE", 7, 0, 11, 39, {none, pad(26), pad(28), pad(28), pad(26)}},
+    {"IM_CAMERA_LOCK", 8, 0, 8, 22, {none, pad(5), pad(23), pad(23), pad(27)}},
+    {"IM_TARGET", 9, 0, 10, 42, {none, pad(25), pad(27), pad(27), pad(25)}},
+};
+constexpr uint32_t kActionsOfKind = kShared + kNightcrawlers + kWolverines + kIcemans;
+static_assert(std::size(kDefaults) == kActionsOfKind && sizeof(DefaultActions) == kActionsOfKind * sizeof(Action));
+std::array<DefaultActions, 5> default_action_tables() {
+    std::array<DefaultActions, 5> out{};
+    for (uint32_t kind = 0; kind < out.size(); ++kind)
+        for (uint32_t i = 0; i < kActionsOfKind; ++i) {
+            const DefaultAction& d = kDefaults[i];
+            Action& a = reinterpret_cast<Action*>(&out[kind])[i];
+            std::strcpy(a.name, d.name);
+            a.row = d.row, a.needed_row = d.needed_row, a.action = d.action;
+            a.keys[0][0] = {d.key, 1}, a.keys[0][1] = d.second[kind];
+            a.keys[1][0] = a.keys[1][1] = none;
+        }
+    return out;
+}
+} // namespace
+// default_actions reads them here, and callers of it get a pointer into the game's memory.
+const image::Start<std::array<DefaultActions, 5>> kDefaultActionTables{0x831450, default_action_tables()};
+namespace {
 const char* const kXbox360 = "028E045E-0000-0000-0000-504944564944";
 enum : uint32_t { ActionPause = 0xc, ActionTurnUp = 0x14, ActionTurnDown = 0x15, ActionTurnLeft = 0x16, ActionTurnRight = 0x17 };
 constexpr uint32_t kXboxStart = 0x1c, kOtherStart = 0x1d, kEscape = 1;
@@ -257,7 +327,7 @@ constexpr const char *kSampling = "useAntiAliasing", *kShadows = "useShadow", *k
 } // namespace
 bool first_pad_is_xbox() { return first_pad_is(kXbox360); }
 const Action* default_actions(uint32_t page) {
-    const DefaultActions& all = original::default_actions()[kind_of_pad()];
+    const DefaultActions& all = (*kDefaultActionTables)[kind_of_pad()];
     switch (KeyPageOf(page)) {
     case KeyPageOf::Shared: return all.shared;
     case KeyPageOf::Iceman: return all.iceman;

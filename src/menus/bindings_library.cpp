@@ -1,3 +1,4 @@
+#include "image/start.h"
 #include "menus/actions.h"
 #include "menus/bindings.h"
 #include "menus/components.h"
@@ -446,4 +447,12 @@ constexpr port::Binding kRest[] = { // application, libraries, actions
 } // namespace
 
 std::vector<std::span<const port::Binding>> bindings_of_library() { return {kSlots, kScripts, kProperties, kComponents, kRest}; }
+} // namespace xmn::menus
+
+// ---- class tables (image/start.h): where the code expects them, their classes, and what each entry runs, by name
+namespace xmn::menus {
+namespace {
+const image::Type CZguiProperty_String_type{".?AVCZguiProperty_String@@"};
+const image::Table text_table{original::kTextTable, &CZguiProperty_String_type, {image::bound("menus::TextProperty::destroy"), image::bound("world::ignore"), image::bound("menus::TextProperty::set"), image::bound("menus::TextProperty::set_number"), image::bound("menus::TextProperty::set_colour"), image::bound("menus::TextProperty::set_vector"), image::bound("menus::TextProperty::set_text"), image::bound("menus::Property::read_value"), image::bound("menus::Slot::interpolate"), image::bound("menus::Slot::run_statement"), image::bound("menus::TextProperty::whole"), image::bound("menus::TextProperty::number"), image::bound("menus::TextProperty::colour"), image::bound("menus::TextProperty::text"), image::bound("menus::TextProperty::vector"), image::bound("zge::ignore_two"), image::bound("menus::TextProperty::assign_part"), image::bound("menus::TextProperty::assign")}};
+} // namespace
 } // namespace xmn::menus

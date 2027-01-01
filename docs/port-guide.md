@@ -71,8 +71,11 @@ Left: `sprintf` rounds the 17th digit of a number that lies exactly between two 
 
 The program's data hold numbers, tables, class tables and texts that our code reads. To run without the program, each stands in the source
 of the module that uses it (`image/start.h`). Nothing is copied out of the program as addresses and words: `tools/image_data.py --list` says what is
-read at which address, `--write DIR` makes a worklist in a scratch folder (never committed), `--classes ADDRESS... --module FILE` prints
-class descriptions to start from. Leave out what only the original's own code, the C start, Havok or lines of `unreachable.tsv` read; zeros need no
+still not declared, `--write DIR` makes a worklist in a scratch folder (never committed), `--classes ADDRESS[=NAME]... --module FILE` prints
+class declarations to start from, `--unused` names declared class tables that no code names (`check_repository.py` runs it). No type information is
+written into game memory: casts and `world.cpp` answer from the declared tables (`image/classes.h`). A class states its bases only if a cast or
+`world.cpp` asks for one of them; a type that a cast names by address is declared with that address. A cast that meets an undeclared class or type
+stops an own start and is listed at the end of an `XMN_IMAGE=compare` run ("image casts"). Leave out what only the original's own code, the C start, Havok or lines of `unreachable.tsv` read; zeros need no
 entry. `XMN_IMAGE=compare` compares every declaration with the loaded program; a difference without a reason is a mistake.
 
 | Kind | How | Example |
@@ -81,6 +84,7 @@ entry. `XMN_IMAGE=compare` compares every declaration with the loaded program; a
 | variable with a start value | the value stands where the variable is declared; it stands for its address in the code | `image::Start<int32_t> window_width{0x838578, 640}` |
 | list that starts empty | its head points to itself | `image::EmptyList kPlaying{0x85d058}` |
 | computed table that code reads at its address | the formula fills it | `kLogarithms` in `sounds/original.h` |
+| text whose address must be a constant (member of a constant table) | `image::text<ADDRESS, "...">()` | the end of `menus/original_names.h` |
 | slot of the import table | by the function's name | `image::Import kSleep{0x7aa130, "kernel32", "Sleep"}` |
 | text whose address the game keeps or passes on | `image::Text`; otherwise a literal at its use | `kPauseMenu` in `films/original.h` |
 | class table with type information | `image::Type` (name, bases with offsets) and `image::Table` (address, type, functions): `image::fn<&Class::method>`, `image::bound("name")` for another module's, `image::pure`, `image::none` | the end of `movement/bindings.cpp` |
@@ -88,15 +92,15 @@ entry. `XMN_IMAGE=compare` compares every declaration with the loaded program; a
 
 Texts that a player reads come from the game's files or are ours. The shader programs' texts are not start values: they are rewritten as a task of their own.
 
-Converted: lua, films, sidecar, sounds, movement, bodies (its class tables), game. Left, in values of `--list` (zeros apart):
+Converted: lua, films, sidecar, sounds, movement, bodies (its class tables), game, menus, effects. A value belongs to the first module that reads
+it in the order zge, world, heroes, menus, effects, so a few that menus and effects read are still counted under zge and world. Left, in values of
+`--list`:
 
-| Module | Class tables | Type information | Texts | Pointer data | Numbers | Imports | Computed | Shader texts |
-|---|---|---|---|---|---|---|---|---|
-| menus | 113 | 562 | 449 | 6 | 19 | 55 | 9 (done: `start_tables.cpp`, `start_key_font.cpp`) | |
-| effects | 60 | 268 | 58 | 1 | 3 | | | |
-| zge | 286 | 1374 | 1976 | 310 | 74 | 25 | | 440 |
-| world | 457 | 1910 | 710 | 36 | 43 | | 2 (switch tables in code) | |
-| heroes | 169 | 723 | 241 | 26 | 42 | | 1 (done: `start_tables.cpp`) | |
+| Module | Class tables | Texts | Word data | Types named by casts | Imports | Computed | Shader texts |
+|---|---|---|---|---|---|---|---|
+| zge | 249 | 1957 | 315 | 2 | 13 | | 440 |
+| world | 462 | 788 | 82 | 48 | | 2 (switch tables in code) | |
+| heroes | 169 | 225 | 68 | 20 | | | |
 
 Until these are converted, `XMN_IMAGE=own` is not finished: it starts with zeros there.
 

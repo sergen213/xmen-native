@@ -5,7 +5,7 @@
 #include "sidecar/containers.h"
 
 namespace xmn::sidecar::original {
-inline const image::Text kScriptFile{0x7f3ac8, ".\\LuaBehavior.cpp"};               // "LuaBehavior.cpp", which the memory manager is told
+inline constexpr addr kScriptFile = 0x7f3ac8;                                       // a source path of the original: only told to the memory manager
 inline constexpr addr kScriptMemory = 0x9b17ac, kScriptManager = 0x9b17b4;
 inline constexpr addr kScriptBehaviorTable = 0x7f4ac8, kScriptFactoryTable = 0x7f4498, kAbstractTable = 0x7d0198;
 inline const image::Text kScriptFactoryGuid{0x7f44a4, "{4F48D777-E874-4f05-BEB4-F088364B7C5B}"};        // its text

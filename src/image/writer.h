@@ -12,7 +12,6 @@
 
 namespace xmn::image {
 using guest::addr;
-struct Type;
 struct Table;
 struct Library;
 struct Method;
@@ -23,7 +22,6 @@ inline constexpr uint32_t kSize = 0x47e2000;
 struct Range { addr at; uint32_t size; };
 struct Difference { addr at; uint32_t size; const char* reason; }; // where the own values are meant to differ from the program's
 struct Entry { addr at; const void* key; const char* name; }; // a word of a class table, and the function it names
-struct ClassTable { addr at, locator; };
 struct Bound {                                          // the addresses under which each function is bound
     std::multimap<const void*, addr> keys;
     std::multimap<std::string_view, addr> names;
@@ -48,7 +46,6 @@ public:
     const std::vector<Range>& ranges() const { return ranges_; }
     const std::vector<Difference>& differences() const { return differences_; }
     const std::vector<Entry>& entries() const { return entries_; }
-    const std::vector<ClassTable>& tables() const { return tables_; }
 
 private:
     friend struct Table;
@@ -58,15 +55,11 @@ private:
         ranges_.push_back({at, size});
         return memory_ + (at - kBase);
     }
-    addr type_of(const Type&);                          // its type descriptor, made on first use
-    addr locator_of(const Type&, uint32_t offset);
 
     uint8_t* memory_;
     const Bound& bound_;
-    std::map<const Type*, addr> types_;
     std::vector<Range> ranges_;
     std::vector<Difference> differences_;
     std::vector<Entry> entries_;
-    std::vector<ClassTable> tables_;
 };
 } // namespace xmn::image

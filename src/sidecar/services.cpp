@@ -11,7 +11,7 @@ namespace {
 constexpr Place kNewLog{0x7f61d4, 0x17}, kOldLog{0x7f61e4, 0x17}, kNewProfiler{0x7f6650, 0x19}, kOldProfiler{0x7f6668, 0x19}, kNewInput{0x7f62b0, 0x17}, kOldInput{0x7f62c4, 0x17},
     kNewPlayer{0x7f62ec, 0x28}, kOldPlayerAtEnd{0x7f62d8, 0x1e};
 constexpr addr kDestroyLog = 0x730a00, kDestroyProfiler = 0x7343c0, kDestroyInput = 0x7320f0;
-inline const image::Text kInputSource{0x7f6300, ".\\InputManager.cpp"};                  // "InputManager.cpp"
+inline constexpr addr kInputSource = 0x7f6300;                                           // a source path of the original: only told to the memory manager
 constexpr addr kMessages[] = {0x9b17c8, 0x9b27c8, 0x9b37c8}; // a room for each kind
 constexpr uint32_t kMessageBytes = 0x1000;
 } // namespace

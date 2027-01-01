@@ -93,12 +93,14 @@ const image::Type hkCollidableCollidableFilter_type{".?AVhkCollidableCollidableF
 const image::Type hkShapeCollectionFilter_type{".?AVhkShapeCollectionFilter@@"};
 const image::Type hkRayShapeCollectionFilter_type{".?AVhkRayShapeCollectionFilter@@"};
 const image::Type hkRayCollidableFilter_type{".?AVhkRayCollidableFilter@@"};
-const image::Type hkCollisionFilter_type{".?AVhkCollisionFilter@@", {{&hkReferencedObject_type}, {&hkCollidableCollidableFilter_type, 8}, {&hkShapeCollectionFilter_type, 12}, {&hkRayShapeCollectionFilter_type, 16}, {&hkRayCollidableFilter_type, 20}}};
-const image::Type hkGroupFilter_type{".?AVhkGroupFilter@@", {{&hkCollisionFilter_type}}};
-const image::Table table_7f0f70{0x7f0f70, &hkGroupFilter_type, {image::none}, 20};
-const image::Table table_7f0f78{0x7f0f78, &hkGroupFilter_type, {image::fn<&ray_touches>, image::none}, 16};
-const image::Table table_7f0f84{0x7f0f84, &hkGroupFilter_type, {image::none, image::none}, 12};
-const image::Table table_7f0f90{0x7f0f90, &hkGroupFilter_type, {image::none}, 8};
+const image::Type hkCollisionFilter_type{".?AVhkCollisionFilter@@", {{&hkReferencedObject_type}, {&hkCollidableCollidableFilter_type, 8}, {&hkShapeCollectionFilter_type, 12}, {&hkRayShapeCollectionFilter_type, 16}, {&hkRayCollidableFilter_type, 20}}, 0x825170};
+const image::Type hkGroupFilter_type{".?AVhkGroupFilter@@", {{&hkCollisionFilter_type}}, 0x825190};
+const image::Table layer_filter_table{original::kFilterTable, &hkGroupFilter_type, {image::bound("havok::destroy_group_filter"), image::bound("world::ignore_one"), image::none}};
+// The layer filter's tables for its four roles (original::kFilterRoles), by the base that each table belongs to.
+const image::Table filter_for_ray_and_body_table{0x7f0f70, &hkGroupFilter_type, {image::none}, 20};
+const image::Table filter_for_ray_and_shapes_table{0x7f0f78, &hkGroupFilter_type, {image::fn<&ray_touches>, image::none}, 16};
+const image::Table filter_for_shapes_table{0x7f0f84, &hkGroupFilter_type, {image::none, image::none}, 12};
+const image::Table filter_for_bodies_table{0x7f0f90, &hkGroupFilter_type, {image::none}, 8};
 const image::Type hkPhantomListener_type{".?AVhkPhantomListener@@"};
 const image::Table phantom_listener_table{original::kPhantomListenerTable, &hkPhantomListener_type, {image::none, image::bound("world::ignore_one"), image::bound("world::ignore_one"), image::none, image::bound("world::ignore_one")}};
 const image::Type hkEntityListener_type{".?AVhkEntityListener@@"};

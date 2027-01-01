@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Checks every file that is tracked, or would be added by `git add -A`: no game files, images or decompiler output."""
+"""Checks every file that is tracked, or would be added by `git add -A`: no game files, images or decompiler output. And every
+class table that the sources declare (image/start.h) is one that some code of ours names."""
 from pathlib import Path
 import re
 import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from content_gate import GAME_EXTENSIONS, HASHES, embedded_error, sha256  # noqa: E402
+from image_data import Sources  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_TRACKED = 2 << 20
@@ -50,7 +53,7 @@ def check(root, hashes):
 
 
 def main():
-    problems = check(ROOT, set(HASHES.read_text().split()))
+    problems = check(ROOT, set(HASHES.read_text().split())) + Sources().unused_tables()
     print("\n".join(problems) or "repository content: passed")
     return bool(problems)
 

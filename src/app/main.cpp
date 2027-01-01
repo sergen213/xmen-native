@@ -10,6 +10,7 @@
 #include "bodies/body_compare.h"
 #include "bodies/own_bindings.h"
 #include "havok/bindings.h"
+#include "image/classes.h"
 #include "game/game.h"
 #include "game/settings_bridge.h"
 #include "game/world.h"
@@ -273,6 +274,7 @@ int main(int argc, char** argv) {
     bodies::report_step_compare();
     bodies::report_counts();
     port::direct_report();
+    image::report_casts();
     if (port::report().different) result = 1;
     input.finish();
     const auto counters = d3d9::counters();

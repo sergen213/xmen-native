@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""The start values of the original's data that the rewritten game needs: the list, and a worklist by module.
+"""The start values of the original's data that the rewritten game needs: what is left to declare, and a worklist by module.
 
-    tools/image_data.py Xmen.exe --index Xmen.exe.idx [--list FILE] [--write]
+    tools/image_data.py Xmen.exe --index Xmen.exe.idx [--list FILE] [--write DIR]
+    tools/image_data.py Xmen.exe --classes 0xADDRESS[=NAME]... --module menus/bindings.cpp
+    tools/image_data.py --unused
 
 A developer's tool: it reads the user's own program. The values themselves are declared by hand in the sources
 (image/start.h); what --write DIR writes is data of the program in another notation and must never be committed. Roots are the
-addresses of data that our sources name; what they point to follows. --list writes one line for each: address, size, type,
-start value kind, module, users.
+addresses of data that our sources name; what they point to follows. --list writes one line for each that is not declared yet:
+address, size, type, start value kind, module, name, users. Type information, zeros and the paths of the original's source files
+need no declaration. --unused names the class tables that are declared but that no code of ours names.
 """
 import argparse, bisect, collections, math, os, re, struct, sys
-
-import capstone
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # Modules whose numbers are addresses of the original; the others name colours, file formats and the like.
@@ -29,6 +30,9 @@ SPECIAL = [
     (0x7c8fe8, 201 * 8 * 4, "heroes", "camera smoothing, computed"), (0x85d700, 1024, "menus", "CRC-32 table, computed"),
     (0x85ebe8, 5938, "menus", "glyphs of the key window's font"), (0x860320, 0x40012, "menus", "picture of that font, our own drawing"),
 ]
+SOURCE_PATH = re.compile(rb"^(\.\\|\\Ports\\|[cd]:\\).*\.(c|h|cpp)$", re.IGNORECASE)
+RTTI = ("locator", "type", "hierarchy", "base list", "base")
+DECLARATION = re.compile(r"\b(?:image::(Start<[^;{]*?>|EmptyList|Text|Import|Table|Library|Type)|(Identifier))\s+(?=\w)")
 SHADER = re.compile(rb"(^|\n)\s*(vs|ps)\.1\.\d|ShaderFragment_|#define\s|(^|\n)\s*(mov|add|sub|mul|mad|dp3|dp4|m3x[234]|m4x[34]|lrp|rsq|rcp|tex|texld|texm3x\w+|texbem\w*|def|sge|slt|min|max|frc|expp|logp|lit|dst|cnd|cmp)(_\w+)*\s+[a-z]+\w*[\.\[,]")
 
 
@@ -98,6 +102,9 @@ class Sources:
         self.names = {}
         self.types = collections.defaultdict(set)
         self.bound = {}                                     # address of a function -> name of its binding
+        self.declared = collections.defaultdict(set)        # kind of declaration -> addresses
+        self.tables = []                                    # (address as written, its number, file) of each declared table
+        self.code = {}                                      # file -> its lines without comments
         self.shader_names = {}                              # address of a shader text -> the name of its binding's row
         files = []
         for module in sorted(os.listdir(os.path.join(ROOT, "src"))):
@@ -105,7 +112,8 @@ class Sources:
                 for name in sorted(names):
                     if name.endswith((".cpp", ".h", ".inc")) and not name.startswith("start_") and module not in ("image", "port"):
                         files.append((module, os.path.join(folder, name)))
-        constants = {}
+        constants = self.constants = {}
+        self.scoped = collections.defaultdict(list)         # name -> [(namespaces and struct around it, module, address)]
         literal = re.compile(r"(?<![\w.])0x([0-9a-f']{6,9})\b")
         named = re.compile(r"\b(k[A-Z]\w*|[a-z_]\w*)\s*[={]\s*(0x[0-9a-f]{6,7})\b")
         typed = re.compile(r"(?:ref|ptr|Global|Tuning)<([^()]*?)>\s*[({]\s*(0x[0-9a-f]{6,7}|k[A-Z]\w*)\b")
@@ -114,8 +122,17 @@ class Sources:
         lines = []
         for module, path in files:
             with open(path, errors="replace") as f:
-                for number, line in enumerate(f, 1):
-                    code = line.split("//")[0]
+                self.code[path] = [re.sub(r'(?<!["\\])//.*', "", line) for line in f]
+                scopes, depth = [], 0                       # (name, depth at which it opened)
+                for number, code in enumerate(self.code[path], 1):
+                    if opened := re.match(r"\s*(?:inline\s+)?(?:template\s*<[^>]*>\s*)?(?:namespace|struct|class)\s+([\w:]+)[^;={]*\{", code):
+                        scopes.append((opened.group(1), depth))
+                    for m in re.finditer(r"\b(k\w+)\s*=\s*(0x[0-9a-f]{6,7})\b", code):
+                        self.scoped[m.group(1)].append(("::".join(n for n, _ in scopes).split("::"), module, int(m.group(2), 16)))
+                    braces = re.sub(r'"(\\.|[^"\\])*"', '""', code)
+                    depth += braces.count("{") - braces.count("}")
+                    while scopes and depth <= scopes[-1][1]:
+                        scopes.pop()
                     for m in shader_row.finditer(code):
                         self.shader_names[int(m.group(2), 16)] = m.group(1)
                     for m in bound.finditer(code):
@@ -123,8 +140,8 @@ class Sources:
                         if is_code(at):
                             self.bound.setdefault(at, m.group(2) or m.group(4))
                     for m in named.finditer(code):
+                        constants.setdefault(m.group(1), int(m.group(2), 16))
                         if in_data(int(m.group(2), 16)):
-                            constants.setdefault(m.group(1), int(m.group(2), 16))
                             if len(m.group(1)) > 2:
                                 self.names.setdefault(int(m.group(2), 16), m.group(1))
                     lines.append(code)
@@ -134,6 +151,16 @@ class Sources:
                         at = int(m.group(1).replace("'", ""), 16)
                         if in_data(at):
                             self.users[at].append((module, f"{os.path.relpath(path, ROOT)}:{number}"))
+        # Computed tables (start_*.cpp) and the declarations in all files.
+        for folder, _, names in os.walk(os.path.join(ROOT, "src")):
+            for name in names:
+                path = os.path.join(folder, name)
+                if name.startswith("start_") and name.endswith(".cpp") and os.path.basename(folder) != "app":
+                    with open(path, errors="replace") as f:
+                        self.code.setdefault(path, [re.sub(r'(?<!["\\])//.*', "", line) for line in f])
+        for path, code in self.code.items():
+            if os.path.basename(os.path.dirname(path)) != "image":
+                self.declarations(path, "".join(code))
         for code in lines:
             for m in typed.finditer(code):
                 at = int(m.group(2), 16) if m.group(2).startswith("0x") else constants.get(m.group(2))
@@ -141,8 +168,70 @@ class Sources:
                     self.types[at].add(m.group(1).strip())
 
 
+    def number_of(self, text, path):
+        """The address that a literal or a constant's name stands for in this file: of several constants of one name, the one
+        whose namespaces hold the qualifiers, then the one of the same module."""
+        text = text.strip()
+        if re.fullmatch(r"0x[0-9a-f']+", text):
+            return int(text.replace("'", ""), 16)
+        *qualifiers, name = text.split("::")
+        found = self.scoped.get(name, [])
+        if qualifiers:
+            found = [c for c in found if all(q in c[0] for q in qualifiers)] or found
+        module = os.path.relpath(path, ROOT).split(os.sep)[1]
+        found = sorted(found, key=lambda c: (c[1] != module, len(c[0])))
+        return found[0][2] if found else self.constants.get(name)
+
+    def declarations(self, path, text):
+        """The addresses that image::... declarations give. In a statement, each declarator's braces start with its address;
+        in the braces of an array or of a library, every inner pair of braces does. image::text<ADDRESS, "..."> declares a text."""
+        self.declared["Text"].update(int(m.group(1), 16) for m in re.finditer(r"\bimage::text<\s*(0x[0-9a-f]+)\s*,", text))
+        for m in DECLARATION.finditer(text):
+            kind, depth, i, quoted, groups = (m.group(1) or m.group(2)).split("<")[0], 0, m.end(), False, []
+            while i < len(text) and (depth or quoted or text[i] != ";"):
+                c = text[i]
+                if quoted:
+                    i += c == "\\"
+                    quoted = c != '"'
+                elif c == '"':
+                    quoted = True
+                elif c == "{":
+                    groups.append((depth, i + 1))
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                i += 1
+            statement = text[m.end():i]
+            if kind == "Type":                              # the address under which a cast names it is its last argument
+                for value in re.findall(r",\s*(0x[0-9a-f]{6,7}|[\w:]*\bk\w+Type)\s*\}", statement):
+                    if (at := self.number_of(value, path)) is not None:
+                        self.declared["Type"].add(at)
+                continue
+            array = re.match(r"\w+\s*\[", statement) or kind == "Library"
+            for level, start in groups:
+                if level == 0 or (level == 1 and array):
+                    first = re.match(r"\s*([\w:']+)\s*[,}]", text[start:start + 120])
+                    at = first and self.number_of(first.group(1), path)
+                    if at is not None and in_data(at):
+                        self.declared[kind].add(at)
+                        if kind == "Table" and level == 0:
+                            self.tables.append((first.group(1), at, path))
+
+    def unused_tables(self):
+        """Declared class tables whose address no code of ours names outside the declaration: nothing puts them into an object."""
+        out = []
+        for written, at, path in self.tables:
+            names = {n for n, found in self.scoped.items() if any(v == at for _, _, v in found)}
+            use = re.compile(rf"\b0x{at:x}\b" + "".join(rf"|\b{n}\b" for n in sorted(names)))
+            definition = re.compile(rf"\bk\w+\s*=\s*0x{at:x}\b|\bimage::Table\b")
+            if not any(use.search(definition.sub("", line)) for code in self.code.values() for line in code):
+                out.append(f"{os.path.relpath(path, ROOT)}: the table {written} ({at:#x}) is declared, but no code names it")
+        return out
+
+
 def code_references(program, index, bound):
     """Data addresses that the machine code names: all, and those named by functions that are rewritten."""
+    import capstone
     every, rewritten = set(), set()
     disassembler = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     disassembler.detail = True
@@ -514,8 +603,13 @@ def emit(extractor, module, statements):
     return out + f"}}\n}} // namespace xmn::{module}\n"
 
 
-def describe_classes(program, addresses, module):
-    """The declarations (image/start.h) for the class tables at these addresses, with the C++ functions that are bound there."""
+def describe_classes(program, tables, module):
+    """The declarations (image/start.h) for the class tables at these addresses (ADDRESS or ADDRESS=name), with the C++ functions
+    that are bound there. A type whose address our sources name (a cast) gets that address. A class states its bases only if
+    somebody asks for one of them: a cast, or the diagnostics of game/world.cpp."""
+    wanted = dict((int(a, 16), name) for a, _, name in (t.partition("=") for t in tables))
+    addresses = list(wanted)
+    casts = set()
     expressions = {}
     # the whole template argument, wrappers included (plain<&Class::method>): the binding is keyed by it
     row = re.compile(r"\b(?:method|function|function_std)<(.*)>\s*\(\s*(0x[0-9a-f]{6}),\s*\"([^\"]+)\"")
@@ -536,6 +630,7 @@ def describe_classes(program, addresses, module):
                 continue
             scope, depth = "", 0
             for line in open(os.path.join(folder, name), errors="replace"):
+                casts.update(int(v, 16) for v in re.findall(r"\bk\w+Type\s*=\s*(0x[0-9a-f]{6,7})\b", line))
                 opened = re.match(r"(?:template\s*<[^>]*>\s*)?(?:struct|class)\s+(\w+)[^;]*\{", line)
                 if opened:
                     scope, depth = opened.group(1) + "::", line.count("{") - line.count("}")
@@ -573,19 +668,34 @@ def describe_classes(program, addresses, module):
         name = declare_type(head[0])
         if head[0] not in declared:
             declared.add(head[0])
+            if offset is None:                              # nobody asks for a base: the class alone
+                suffix = f", {{}}, 0x{head[0]:x}" if head[0] in casts else ""
+                lines.append(f'const image::Type {name}{{"{program.string(head[0] + 8).decode("latin-1")}"{suffix}}};')
+                return name
             bases = ", ".join(f"{{&{n}, {o}}}" if o else f"{{&{n}}}" for n, o in direct)
             text = program.string(head[0] + 8).decode("latin-1")
             tail = f", {{{bases}}}" if direct else ""
+            if head[0] in casts:
+                tail = f", {{{bases}}}, 0x{head[0]:x}"
             lines.append(f'const image::Type {name}{{"{text}"{tail}}};')
         return name
 
+    with open(os.path.join(ROOT, "src", "game", "world.cpp"), errors="replace") as f:
+        asked = {f".?AV{n}@@".encode() for n in re.findall(r'base\("(\w+)"\)', f.read())}
+    asked.update(program.string(at + 8) for at in casts if program.read(at + 8, 3) == b".?A")
+    classes = {}                                            # table -> (offset in the object, its list of bases)
     for table in addresses:
         locator = program.word(table - 4)
-        offset, type_name = 0, "nullptr"
         if RDATA[0] <= locator < RDATA[1] and program.word(locator) == 0:
-            offset, type_ = program.word(locator + 4), program.word(locator + 12)
-            flat = bases_of(locator)
-            type_name = "&" + declare(flat, 0)
+            classes[table] = (program.word(locator + 4), bases_of(locator))
+    # Classes with an asked base first: a type that two tables share states its bases if either needs them.
+    wanted_bases = {t for t, (_, flat) in classes.items() if any(program.string(b[0] + 8) in asked for b in flat[1:])}
+    type_names = {}
+    for table in sorted(classes, key=lambda t: t not in wanted_bases):
+        offset, flat = classes[table]
+        type_names[table] = declare(flat, 0) if table in wanted_bases else declare(flat[:1], None)
+    for table in addresses:
+        offset, type_name = (classes[table][0], "&" + type_names[table]) if table in classes else (0, "nullptr")
         entries = []
         while True:
             at = table + 4 * len(entries)
@@ -596,7 +706,7 @@ def describe_classes(program, addresses, module):
             if at + 4 in addresses or program.word(at + 4) in range(RDATA[0], RDATA[1]):
                 break
         constant = names.get(table)
-        variable = re.sub(r"(?<!^)(?=[A-Z])", "_", constant.replace("original::", "").replace("::", "").replace("k", "", 1)).lower() if constant else f"table_{table:x}"
+        variable = wanted[table] or (re.sub(r"(?<!^)(?=[A-Z])", "_", constant.replace("original::", "").replace("::", "").replace("k", "", 1)).lower() if constant else f"table_{table:x}")
         at = constant or f"0x{table:x}"
         lines.append(f"const image::Table {variable}{{{at}, {type_name}, {{{', '.join(entries)}}}{f', {offset}' if offset else ''}}};")
     print("\n".join(lines))
@@ -606,21 +716,60 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--classes", nargs="+", metavar="ADDRESS", help="print the declarations of these class tables")
     parser.add_argument("--module", help="with --classes: the file below src that takes them, e.g. movement/bindings.cpp")
-    parser.add_argument("program")
+    parser.add_argument("program", nargs="?")
     parser.add_argument("--index", help="function list: address name size=N (for --list and --write)")
     parser.add_argument("--list")
     parser.add_argument("--write", metavar="DIR", help="a worklist for the conversion, not for the repository")
+    parser.add_argument("--unused", action="store_true", help="declared class tables that no code names")
     args = parser.parse_args()
+    if args.unused:
+        unused = Sources().unused_tables()
+        print("\n".join(unused) or "every declared class table is named by code")
+        return bool(unused)
+    if not args.program:
+        parser.error("the program is needed")
     if args.classes:
-        return describe_classes(Program(args.program), [int(a, 16) for a in args.classes], args.module)
+        return describe_classes(Program(args.program), args.classes, args.module)
     program, sources = Program(args.program), Sources()
     x = Extractor(program, sources, code_references(program, args.index, sources.bound))
     x.run()
     emitter = Emitter(x)
 
-    # The list: every item, and every named address that starts as zero.
+    # What is needed: every address that the sources name, and what the words of a needed item point to. What is left of it: not
+    # declared. Type information is not written, and the paths of source files are not taken over.
+    declared = sorted(set().union(*sources.declared.values()))
+    needed, order = set(), [at for at in x.items if at in sources.users or x.items[at].kind == "table" and at + 4 in sources.users]
+    order += [at for at in x.items if x.items[at].kind == "computed"]
+    order += [x.keys[i] for at in sources.users if (i := bisect.bisect_right(x.keys, at) - 1) >= 0 and at < x.keys[i] + x.items[x.keys[i]].size]
+    while order:
+        at = order.pop()
+        if at in needed:
+            continue
+        needed.add(at)
+        item = x.items[at]
+        if item.kind == "words":
+            order += [w for w in item.value if w in x.items]
+
+    def done(item):
+        if item.kind == "computed":
+            return item.module != "world"                   # the world's are switch tables in code
+        if item.kind == "type":
+            return item.at not in sources.users or item.at in sources.declared["Type"]
+        if item.kind in RTTI or item.kind == "text" and SOURCE_PATH.match(item.value):
+            return True
+        i = bisect.bisect_left(declared, item.at)
+        if i < len(declared) and declared[i] < item.at + item.size:
+            return True
+        return not any(program.read(item.at, item.size))
+
+    left = sorted(at for at in needed if not done(x.items[at]))
+    by_module = collections.Counter((x.items[at].module, x.items[at].kind) for at in left)
+    print(f"{len(left)} values are not declared:")
+    for (module, kind), count in sorted(by_module.items()):
+        print(f"  {module:10} {kind:12} {count:6}")
+
     rows, totals = [], collections.Counter()
-    for at in sorted(x.items):
+    for at in left:
         item = x.items[at]
         data = program.read(at, item.size)
         kind = {"import": "import", "table": "class table" if item.kind == "table" and item.value[0] else "table", "text": "text",
@@ -637,18 +786,9 @@ def main():
             else:
                 kind = "number"
         rows.append((at, item.size, item.kind, kind, item.module))
-    zero = []
-    keys = x.keys
-    for at in sorted(sources.users):
-        i = bisect.bisect_right(keys, at) - 1
-        if not (i >= 0 and at < keys[i] + x.items[keys[i]].size):
-            zero.append(at)
-            rows.append((at, 4, "zero", "zero", min((u[0] for u in sources.users[at]), key=MODULES.index)))
-    rows.sort()
     for _, size, _, kind, _ in rows:
         totals[kind] += 1
         totals[kind, "bytes"] += size
-    print(f"{len(rows)} addresses ({len(sources.users)} named by the sources):")
     for kind in sorted(k for k in totals if isinstance(k, str)):
         print(f"  {kind:12} {totals[kind]:6} {totals[kind, 'bytes']:8} bytes")
     unbound = collections.Counter(e for i in x.items.values() if i.kind == "table" for e in i.value[1] if e not in sources.bound)
@@ -657,7 +797,7 @@ def main():
         with open(args.list, "w") as f:
             f.write("address\tsize\ttype\tstart\tmodule\tname\tusers\n")
             for at, size, kind, start, module in rows:
-                users = sorted({u[1] for u in sources.users.get(at, []) + sources.users.get(at + 4, [] if kind != "table" else [])})
+                users = sorted({u[1] for u in sources.users.get(at, []) + (sources.users.get(at + 4, []) if kind == "table" else [])})
                 name = sources.names.get(at, "") or sources.names.get(at + 4, "") if kind == "table" else sources.names.get(at, "")
                 f.write(f"{at:08x}\t{size}\t{kind}\t{start}\t{module}\t{name}\t{' '.join(users[:4])}\n")
     if args.write:

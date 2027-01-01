@@ -15,7 +15,7 @@ struct Place {                                              // in the source of 
     constexpr Place(addr in_file, uint32_t at_line) : file(in_file), line(at_line) {}
     template <class Text> requires requires(const Text& text) { text.at; } constexpr Place(const Text& in_file, uint32_t at_line) : file(in_file.at), line(at_line) {}
 };
-inline const image::Text kMemoryHeader{0x7f6070, "c:\\ports\\xmen3\\sidecar source\\runtime\\sidecarsdk\\IMemoryManager.h"};             // "IMemoryManager.h", where the templates of the library take their memory
+inline constexpr guest::addr kMemoryHeader = 0x7f6070; // a source path of the original: only told to the memory manager
 inline const Place kNewObject{kMemoryHeader, 0x57}, kOldObject{kMemoryHeader, 0x5d};
 
 struct MemoryManager {                                      // "IAllocator": what "IMemoryManager" hands out

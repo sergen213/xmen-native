@@ -1,3 +1,5 @@
+#include "image/start.h"
+#include "menus/original.h"
 #include "zge/files.h"
 #include "sidecar/package.h"
 #include "sidecar/runtime.h"
@@ -562,4 +564,12 @@ std::vector<std::span<const port::Binding>> tables() { return {kText, kMaps, kCa
 } // namespace
 } // namespace sidecar
 std::vector<std::span<const port::Binding>> bindings_of_front_end() { return sidecar::tables(); }
+} // namespace xmn::menus
+
+// ---- class tables (image/start.h): where the code expects them, their classes, and what each entry runs, by name
+namespace xmn::menus {
+namespace {
+const image::Type SidecarSDK_CRenderContext_type{".?AVCRenderContext@SidecarSDK@@"};
+const image::Table context_table{sidecar::original::kContextTable, &SidecarSDK_CRenderContext_type, {image::bound("sidecar::RenderContext::begin"), image::bound("sidecar::RenderContext::destroy")}};
+} // namespace
 } // namespace xmn::menus

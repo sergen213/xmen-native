@@ -1,5 +1,7 @@
 // Reads the running level; docs/campaign-testing.md.
 #include "game/world.h"
+#include "image/classes.h"
+#include "image/start.h"
 #include "game/internal.h"
 #include "port/port.h"
 #include <algorithm>
@@ -53,6 +55,14 @@ const Type* type_of(addr object) {
     const auto it = known.find(table);
     if (it != known.end()) return it->second.name.empty() ? nullptr : &it->second;
     Type& t = known[table];
+    if (image::classes() == image::Classes::Own) {      // no type information in memory: as the tables are declared
+        const image::Class* const c = image::class_of(table);
+        if (!c) return nullptr;
+        t.place = c->table->offset;
+        t.name = image::plain_name(c->parts.front().name);
+        for (const image::Part& p : c->parts) t.bases.emplace_back(image::plain_name(p.name), uint32_t(p.offset));
+        return &t;
+    }
     const addr locator = global<addr>(table - 4);
     if (locator < 0x7aa000 || locator >= 0x81e200) return nullptr;
     t.place = global<uint32_t>(locator + 4);

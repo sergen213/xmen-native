@@ -14,6 +14,7 @@
 #include "films/bindings.h"
 #include "havok/bindings.h"
 #include "havok/containers.h"
+#include "havok/own_bindings.h"
 #include "havok/ragdoll.h"
 #include "heroes/bindings.h"
 #include "movement/bindings.h"
@@ -96,6 +97,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     std::vector<std::span<const port::Binding>> all;
     for (const auto& tables : {lua::bindings(), zge::bindings(), sidecar::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
         all.insert(all.end(), tables.begin(), tables.end());
+    all.push_back(havok::own_bindings());             // the physics' functions that the class tables name
     const ImageSource source = image_source();
     std::optional<guest::Module> program;
     if (source == ImageSource::Own) program = make_own_image(o.settings.game_dir, all, error);

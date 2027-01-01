@@ -219,7 +219,7 @@ uint32_t Devices::add_pad(const DeviceInstance* d) {
             order->effect.gain = kStrongest;
             order->effect.axes = guest::to_guest(order->axes), order->effect.directions = guest::to_guest(order->directions), order->effect.kind = guest::to_guest(&order->strength);
             end_object(effects[i]);
-            call_object(device, original::CreateEffect, original::kConstantForce, &order->effect, &effects[i], 0u);
+            call_object(device, original::CreateEffect, original::kConstantForce.at, &order->effect, &effects[i], 0u);
         }
         call_object(device, original::Acquire);
     }
