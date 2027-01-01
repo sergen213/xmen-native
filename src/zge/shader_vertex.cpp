@@ -58,7 +58,7 @@ struct Writer {
         }
         p.mov(kPlace["w"], one);
     }
-    static const char* to_part(uint32_t row) { return row == 0 ? "x" : row == 1 ? "y" : "z"; }
+    static std::string_view to_part(uint32_t row) { return row == 0 ? "x" : row == 1 ? "y" : "z"; }
     template <class Use> void bone_rows(const Use& use) {
         for (uint32_t row = 0; row < 3; ++row) use(row, constant(c.bones).at_address(row));
     }

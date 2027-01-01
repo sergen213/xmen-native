@@ -12,11 +12,11 @@ struct Register {
     uint8_t swizzle = 0xe4, mask = 0xf;  // as a source, as a destination
     uint8_t modifier = 0;                // of a source: D3DSPSM_*
     bool saturate = false, relative = false; // relative: the address register is added to the index
-    constexpr Register operator[](const char* parts) const {
+    constexpr Register operator[](std::string_view parts) const { // "x", "xyz", ...; the last one counts for those that are not named
         Register r = *this;
         uint8_t last = 0, mask_of_parts = 0, swizzle_of_parts = 0;
         unsigned n = 0;
-        for (; n < 4 && parts[n]; ++n) {
+        for (; n < 4 && n < parts.size(); ++n) {
             last = parts[n] == 'x' || parts[n] == 'r' ? 0 : parts[n] == 'y' || parts[n] == 'g' ? 1 : parts[n] == 'z' || parts[n] == 'b' ? 2 : 3;
             mask_of_parts |= uint8_t(1u << last);
             swizzle_of_parts |= uint8_t(last << n * 2);
