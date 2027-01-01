@@ -176,16 +176,6 @@ void* destroy_bamf_sounds(void* sounds, uint32_t release) {
     if (release & 1) zge::operator_delete(sounds);
     return sounds;
 }
-// The collectors of the physics.
-void* destroy_all_ray_hits(void* collector, uint32_t release) {
-    struct AllHits { uint32_t table, unknown_04[3]; addr hits; uint32_t count, capacity; };
-    AllHits* const c = static_cast<AllHits*>(collector);
-    c->table = 0x7bba50;
-    if (int32_t(c->capacity) >= 0) havok::release_chunk(c->hits, (c->capacity & 0x3fffffff) * 48, 0x14);
-    c->table = 0x7bba20;
-    if (release & 1) zge::operator_delete(collector);
-    return collector;
-}
 void* destroy_point_collector(void* collector, uint32_t release) {
     guest::ref<uint32_t>(guest::to_guest(collector)) = 0x7ab528;
     if (release & 1) havok::release_chunk(guest::to_guest(collector), 8, 0x1c);
@@ -199,7 +189,6 @@ void* destroy_iceman_phantom(void* phantom, uint32_t release) { // a box phantom
 }
 
 constexpr port::Binding kSmall[] = {
-    method<&destroy_all_ray_hits>(0x52c9f0, "heroes::hkAllRayHitCollector::destroy"),
     method<&destroy_iceman_phantom>(0x5d0630, "heroes::xmenIcemanAabbPhantom::destroy"),
     method<&destroy_point_collector>(0x58bd40, "heroes::hkCdPointCollector::destroy"),
     method<&delete_as<0x7bba20>>(0x5d2560, "heroes::hkRayHitCollector::destroy"),

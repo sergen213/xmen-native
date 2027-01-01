@@ -1149,7 +1149,6 @@
 0050c990	object kind TriggerWater: only the developer level Design2/Casey1 has one (name hash in all files: 2 places in its DAT)
 0050c9a0	object kind TriggerWater: only the developer level Design2/Casey1 has one (name hash in all files: 2 places in its DAT)
 0051af60	destructor of the behaviour base: called only by the creators of behaviours, which are either rewritten (and do it themselves) or belong to behaviour kinds that nothing names
-0051b320	virtual of the table 0x7bac44 that a behaviour has only while it is destructed (set by 0x51af60 and by itself, by no constructor)
 00561cd0	Mobile behaviour SentinelDrone_Mine/Missile: only the mobiles SDMine (SDMine1-3) and SMissile name it, and no level, director, AI type or code names those mobiles (word and name hash, all files with archives and compressed chunks; control: SDSeeker is found in level geometry)
 00561d70	Mobile behaviour SentinelDrone_Mine/Missile: only the mobiles SDMine (SDMine1-3) and SMissile name it, and no level, director, AI type or code names those mobiles (word and name hash, all files with archives and compressed chunks; control: SDSeeker is found in level geometry)
 00561da0	Mobile behaviour SentinelDrone_Mine/Missile: only the mobiles SDMine (SDMine1-3) and SMissile name it, and no level, director, AI type or code names those mobiles (word and name hash, all files with archives and compressed chunks; control: SDSeeker is found in level geometry)
