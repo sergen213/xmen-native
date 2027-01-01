@@ -691,6 +691,7 @@ constexpr port::Binding kTable[] = {
     method(0x6fa590, "own::delete_shape_phantom", &delete_phantom<kShapePhantomTable>, 1),
     method(0x6fe1c0, "own::delete_caching_phantom", &delete_phantom<kCachingPhantomTable>, 1),
     method(0x6fb990, "own::delete_box_phantom", &delete_phantom<kBoxPhantomTable>, 1),
+    method(0x5d0630, "own::delete_iceman_phantom", &delete_phantom<kBoxPhantomTable>, 1), // the game's own kind of box phantom
     method(0x6f59b0, "own::add_overlap_listener", &add_overlap_listener, 1),
     method(0x6f5920, "own::remove_overlap_listener", &remove_overlap_listener, 1),
     method(0x6f5970, "own::add_phantom_listener", &add_phantom_listener, 1),
