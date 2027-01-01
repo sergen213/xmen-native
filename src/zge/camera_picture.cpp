@@ -399,7 +399,7 @@ void copy_picture_for_effects() {
     device::set_sampler(0, device::AddressU, kClamp);
     device::set_sampler(0, device::AddressV, kClamp);
     const addr screen = device::target(), depth = device::depth_target();
-    shader_state()->use_pixel_shader(nullptr);
+    shader_state()->use_pixel_shader(Pixel::None);
     // The bloom alone makes do with the three smaller ones.
     for (int i = wanted || sections ? 0 : 1; i < 4; ++i) {
         const addr surface = device::surface_of(c->pictures[i]->picture);

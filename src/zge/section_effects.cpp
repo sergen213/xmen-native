@@ -71,22 +71,22 @@ void set_distortion_states(const Camera* c) {
     state->use_texture_scale(1, 0);
 }
 // Draws the corners with the shader of this kind, which `make` writes the first time, and the pixel shader; afterwards the device is as new.
-void draw_distortion(uint32_t kind, void (*make)(uint32_t, uint32_t), addr pixel_piece, const Corner* corners, bool culls) {
+void draw_distortion(uint32_t kind, void (*make)(uint32_t, uint32_t), Pixel pixels, const Corner* corners, bool culls) {
     ShaderState* const state = shader_state();
     if (!state->use_shader(kind, 0, 1)) {
         make(kind, 0);
         state->use_shader(kind, 0, 1);
     }
-    state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(pixel_piece)));
+    state->use_pixel_shader(pixels);
     if (culls) device::set_state(device::CullMode, kCullCounterClockwise);
     if (!device::draw(device::Strip, 2, corners, sizeof(Corner))) return;
     forget_material();
     device::forget_states();
-    shader_state()->use_pixel_shader(nullptr);
+    shader_state()->use_pixel_shader(Pixel::None);
 }
-void write_distortion_shader(uint32_t kind, uint32_t vertices, addr piece) {
+void write_distortion_shader(uint32_t kind, uint32_t vertices, Step textures) {
     start_shader({kind, vertices});
-    for (const addr p : {original::piece::pre_0, original::piece::pre_1, original::piece::vertex_3, piece}) append(ptr<ShaderPiece>(ref<addr>(p)));
+    for (const Step p : {Step::Declarations, Step::Flat, Step::PlaceFlat, textures}) append(p);
     store_shader(shader_state(), 0, 8);
 }
 // The vertex buffer of one row of texels that a CreateTexture makes; a message if it cannot.
@@ -187,8 +187,8 @@ void make_depth_of_field_pictures(Camera* c) {
     if (!d.map) create_table_texture(0x100, 1, &d.map); // nothing fills it
 }
 
-void create_heat_haze_shader(uint32_t kind, uint32_t vertices) { write_distortion_shader(kind, vertices, original::piece::mtl_FSHeatHaze); }
-void create_depth_of_field_shader(uint32_t kind, uint32_t vertices) { write_distortion_shader(kind, vertices, original::piece::mtl_DepthOfField); }
+void create_heat_haze_shader(uint32_t kind, uint32_t vertices) { write_distortion_shader(kind, vertices, Step::DistortionHeat); }
+void create_depth_of_field_shader(uint32_t kind, uint32_t vertices) { write_distortion_shader(kind, vertices, Step::DistortionDepth); }
 
 void draw_motion_blur(uint32_t second) {
     Camera* const c = drawn_camera();
@@ -242,7 +242,7 @@ void draw_motion_blur(uint32_t second) {
 }
 
 void draw_heat_haze(uint32_t) {
-    constexpr addr kPixelPiece = 0x8b8344, kCorners = 0x8bcc68;
+    constexpr addr kCorners = 0x8bcc68;
     constexpr float kBump = 0.017578125f, kDistance = 3.0f;
     Camera* const c = drawn_camera();
     HeatHaze& h = *static_cast<HeatHaze*>(c->section_heat_haze.get());
@@ -288,11 +288,11 @@ void draw_heat_haze(uint32_t) {
     state->set_constants(0, &*place, 1);
     auto& corners = *reinterpret_cast<Corner(*)[4]>(ptr(ref<addr>(kCorners)));
     cover_area(c, corners, 1.0f, kColourOfQuads, 0, 0, 1, 1);
-    draw_distortion(kHeatHazeShader, create_heat_haze_shader, kPixelPiece, corners, true);
+    draw_distortion(kHeatHazeShader, create_heat_haze_shader, Pixel::HeatHaze, corners, true);
 }
 
 void draw_depth_of_field(uint32_t) {
-    constexpr addr kPixelPiece = 0x8b6fac, kCorners = 0x8bcc6c, kWanted = 0x838574; // kWanted: a byte, the option of the game
+    constexpr addr kCorners = 0x8bcc6c, kWanted = 0x838574; // kWanted: a byte, the option of the game
     if (!ref<uint8_t>(kWanted)) return;
     Camera* const c = drawn_camera();
     DepthOfField& d = *static_cast<DepthOfField*>(c->section_depth_of_field.get());
@@ -312,6 +312,6 @@ void draw_depth_of_field(uint32_t) {
     state->set_constants(0, &*constant, 1);
     auto& corners = *reinterpret_cast<Corner(*)[4]>(ptr(ref<addr>(kCorners)));
     cover_area(c, corners, 1.0f, kColourOfQuads, 0, 0, 1, 1);
-    draw_distortion(kDepthShader, create_depth_of_field_shader, kPixelPiece, corners, false);
+    draw_distortion(kDepthShader, create_depth_of_field_shader, Pixel::DepthOfField, corners, false);
 }
 } // namespace xmn::zge

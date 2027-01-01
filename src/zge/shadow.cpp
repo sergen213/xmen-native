@@ -14,6 +14,7 @@
 #include "zge/render_list.h"
 #include "zge/shader_state.h"
 #include "zge/shader_store.h"
+#include "zge/shader_exe.h"
 #include "zge/xbox_material.h"
 #include <array>
 #include <cmath>
@@ -23,7 +24,6 @@ namespace xmn::zge {
 namespace {
 using guest::ptr;
 using guest::ref;
-constexpr addr kRigidPiece = 0x8b1b88, kSkinnedPiece = 0x8b178c, kShadowEndPiece = 0x8ad1b0; // pieces of the vertex shader
 // The lower bits of ShaderKey::vertices: a mesh that bones move, and one that moves as one piece.
 constexpr uint32_t kSkinnedShadow = 0x1f, kRigidShadow = 0x20;
 constexpr addr kShadowColour = 0x4a91294;                // red, green, blue, alpha
@@ -295,7 +295,10 @@ void draw_shadow_volume_from(Mesh* m, GraphicObject* o, const Vector* from) {
 void create_shadow_shader(uint32_t kind, uint32_t vertices) {
     constexpr uint32_t kBits = 0x1ff;
     start_shader({kind, vertices});
-    for (const addr piece : {original::piece::pre_0, (vertices & kBits) == kRigidShadow ? kRigidPiece : kSkinnedPiece, kShadowEndPiece}) append(ptr<ShaderPiece>(ref<addr>(piece)));
+    // The whole shader of this mode is ours (shadow_shader_code); the original writes a text that the renderer then puts aside.
+    if (!own_shaders())
+        for (const uint32_t piece : {exe::piece(Step::Declarations).object, (vertices & kBits) == kRigidShadow ? exe::kRigidShadow : exe::kSkinnedShadow, exe::piece(Step::Finish).object})
+            append_piece(ptr<ShaderPiece>(piece));
     ref<uint32_t>(original::kShaderMode) = 2;
     store_shader(shader_state(), 0x40, 0x18);
     ref<uint32_t>(original::kShaderMode) = 0;

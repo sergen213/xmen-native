@@ -16,6 +16,7 @@ struct ShaderKey {
 };
 struct StoredShader;
 struct ShaderPiece;
+enum class Pixel : uint8_t;
 struct ShaderState {
     // Those from InverseWorld on are computed from the first four, but for the last two.
     enum MatrixName : uint32_t { World, View, Camera, Projection, InverseWorld, InverseWorldColumns, WorldToScreen, WorldView, ViewToScreen, InverseWorldView, Sphere, Texture0, Texture1, kMatrices };
@@ -87,7 +88,8 @@ struct ShaderState {
     void forget_shader();                                // the next one is set in any case
     int use_shader(uint32_t kind, uint32_t vertices, uint32_t send); // 0: there is none with this key. send: its matrices
     int use_stored_pixel_shader(uint32_t number);        // 0: there is none
-    void use_pixel_shader(const ShaderPiece*);           // 0: none
+    void use_pixel_shader(Pixel);
+    void use_pixel_piece(const ShaderPiece*);            // as the original's own code gives it; 0: none
 };
 static_assert(offsetof(ShaderState, shaders) == 0x14 && offsetof(ShaderState, pixel_shaders) == 0x24 && offsetof(ShaderState, simple_shaders) == 0x34 && offsetof(ShaderState, texture_scale) == 0x90);
 static_assert(offsetof(ShaderState, scale_is_one) == 0xf0 && offsetof(ShaderState, stored) == 0x130 && offsetof(ShaderState, matrices) == 0x144 && offsetof(ShaderState, constants) == 0xa84);
