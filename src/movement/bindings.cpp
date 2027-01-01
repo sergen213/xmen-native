@@ -3,6 +3,7 @@
 #include "movement/proxy.h"
 #include "movement/states.h"
 #include "zge/bind.h"
+#include "movement/original.h"
 
 namespace xmn::movement {
 namespace {
@@ -83,4 +84,38 @@ constexpr port::Binding kContainers[] = {
 };
 }
 std::vector<std::span<const port::Binding>> bindings() { return {kProxy, kStates, kContainers}; }
+// ---- class tables (image/start.h): where the code expects them, their type information, and what each entry runs. image::none: a function of the
+// original that only code which is not ours would call.
+namespace {
+const image::Type hkBaseObject_type{".?AVhkBaseObject@@"};
+const image::Type hkReferencedObject_type{".?AVhkReferencedObject@@", {{&hkBaseObject_type}}};
+const image::Type hkCollidableCollidableFilter_type{".?AVhkCollidableCollidableFilter@@"};
+const image::Type hkShapeCollectionFilter_type{".?AVhkShapeCollectionFilter@@"};
+const image::Type hkRayShapeCollectionFilter_type{".?AVhkRayShapeCollectionFilter@@"};
+const image::Type hkRayCollidableFilter_type{".?AVhkRayCollidableFilter@@"};
+const image::Type hkCollisionFilter_type{".?AVhkCollisionFilter@@", {{&hkReferencedObject_type}, {&hkCollidableCollidableFilter_type, 8}, {&hkShapeCollectionFilter_type, 12}, {&hkRayShapeCollectionFilter_type, 16}, {&hkRayCollidableFilter_type, 20}}};
+const image::Type hkGroupFilter_type{".?AVhkGroupFilter@@", {{&hkCollisionFilter_type}}};
+const image::Table table_7f0f70{0x7f0f70, &hkGroupFilter_type, {image::none}, 20};
+const image::Table table_7f0f78{0x7f0f78, &hkGroupFilter_type, {image::fn<&ray_touches>, image::none}, 16};
+const image::Table table_7f0f84{0x7f0f84, &hkGroupFilter_type, {image::none, image::none}, 12};
+const image::Table table_7f0f90{0x7f0f90, &hkGroupFilter_type, {image::none}, 8};
+const image::Type hkPhantomListener_type{".?AVhkPhantomListener@@"};
+const image::Table phantom_listener_table{original::kPhantomListenerTable, &hkPhantomListener_type, {image::none, image::bound("world::ignore_one"), image::bound("world::ignore_one"), image::none, image::bound("world::ignore_one")}};
+const image::Type hkEntityListener_type{".?AVhkEntityListener@@"};
+const image::Type hkCharacterProxy_type{".?AVhkCharacterProxy@@", {{&hkReferencedObject_type}, {&hkEntityListener_type, 8}, {&hkPhantomListener_type, 12}}};
+const image::Table proxy_phantom_table{original::kProxyPhantomTable, &hkCharacterProxy_type, {image::none, image::bound("world::ignore_one"), image::fn<&Proxy::forget_phantom>, image::none, image::bound("world::ignore_one")}, 12};
+const image::Table proxy_body_table{original::kProxyBodyTable, &hkCharacterProxy_type, {image::none, image::bound("world::ignore_one"), image::fn<&Proxy::forget_body>, image::none, image::bound("world::ignore_one")}, 8};
+const image::Table proxy_table{original::kProxyTable, &hkCharacterProxy_type, {image::none, image::none, image::fn<plain<&Proxy::update_planes>>, image::fn<plain<&Proxy::make_surface>>}};
+const image::Type hkCharacterContext_type{".?AVhkCharacterContext@@", {{&hkReferencedObject_type}}};
+const image::Table context_table{original::kContextTable, &hkCharacterContext_type, {image::fn<plain<&Context::destroy>>, image::bound("world::ignore_one")}};
+const image::Type hkCharacterState_type{".?AVhkCharacterState@@", {{&hkReferencedObject_type}}};
+const image::Type hkCharacterStateJumping_type{".?AVhkCharacterStateJumping@@", {{&hkCharacterState_type}}};
+const image::Table jumping_table{original::kJumpingTable, &hkCharacterStateJumping_type, {image::bound("world::CharacterState::destroy"), image::bound("world::ignore_one"), image::bound("heroes::always_1_for_all"), image::bound("zge::ignore_four"), image::bound("zge::ignore_four"), image::none}};
+const image::Type hkCharacterStateInAir_type{".?AVhkCharacterStateInAir@@", {{&hkCharacterState_type}}};
+const image::Table in_air_table{original::kInAirTable, &hkCharacterStateInAir_type, {image::bound("world::CharacterState::destroy"), image::bound("world::ignore_one"), image::none, image::bound("zge::ignore_four"), image::bound("zge::ignore_four"), image::none}};
+const image::Type hkCharacterStateManager_type{".?AVhkCharacterStateManager@@", {{&hkReferencedObject_type}}};
+const image::Table states_table{original::kStatesTable, &hkCharacterStateManager_type, {image::fn<plain<&States::destroy>>, image::bound("world::ignore_one")}};
+const image::Type hkCharacterStateOnGround_type{".?AVhkCharacterStateOnGround@@", {{&hkCharacterState_type}}};
+const image::Table on_ground_table{original::kOnGroundTable, &hkCharacterStateOnGround_type, {image::bound("world::CharacterState::destroy"), image::bound("world::ignore_one"), image::none, image::bound("zge::ignore_four"), image::bound("zge::ignore_four"), image::none}};
+} // namespace
 } // namespace xmn::movement

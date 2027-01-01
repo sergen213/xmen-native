@@ -1,3 +1,7 @@
+#include "sidecar/timers.h"
+#include "sidecar/properties.h"
+#include "sidecar/original_script.h"
+#include "sidecar/element.h"
 #include "sidecar/behaviors.h"
 #include "sidecar/bindings.h"
 #include "sidecar/package.h"
@@ -542,4 +546,71 @@ constexpr port::Binding kInterfaces[] = {
 } // namespace
 
 std::vector<std::span<const port::Binding>> bindings() { return {kContainers, kDestructors, kElements, kProperties, kPackages, kRuntime, kInterfaces, script_bindings()}; }
+// ---- class tables (image/start.h): where the code expects them, their type information, and what each entry runs. image::none: a function of the
+// original that only code which is not ours would call.
+namespace {
+const image::Table script_factory_table{original::kScriptFactoryTable, nullptr, {image::bound("sidecar::ScriptFactory.add_user"), image::bound("sidecar::ScriptFactory.remove_user"), image::bound("sidecar::ScriptFactory.create")}};
+const image::Table script_behavior_table{original::kScriptBehaviorTable, nullptr, {image::bound("sidecar::ScriptBehavior.hear"), image::bound("sidecar::ScriptBehavior.release")}};
+const image::Table memory_service_interface_table{MemoryService::kInterfaceTable, nullptr, {image::pure, image::pure}};
+const image::Table memory_service_table{MemoryService::kTable, nullptr, {image::fn<&allocator_of_service>, image::fn<&allocator_of_table>}};
+const image::Table behavior_factory_drawable_table{BehaviorFactory::kDrawableTable, nullptr, {image::bound("sidecar::ScriptFactory.add_user"), image::fn<&release_drawable_factory>, image::fn<&create_drawable>}};
+const image::Table default_allocator_table{DefaultAllocator::kTable, nullptr, {image::none, image::none, image::none, image::bound("world::ignore")}};
+const image::Table runtime_factories_table{Runtime::kFactoriesTable, nullptr, {image::fn<&delete_object<Factories, &destroy_tree<Factories, Runtime::kFactoriesTable>>>}};
+const image::Table runtime_loaders_table{Runtime::kLoadersTable, nullptr, {image::fn<&delete_object<Loaders, &destroy_loader_map>>}};
+const image::Table runtime_pictures_table{Runtime::kPicturesTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Runtime::kPicturesTable>>>}};
+const image::Table runtime_loader_set_table{Runtime::kLoaderSetTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Runtime::kLoaderSetTable>>>}};
+const image::Table ticerk_listeners_table{Ticker::kListenersTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Ticker::kListenersTable>>>}};
+const image::Table behavior_factory_animation_table{BehaviorFactory::kAnimationTable, nullptr, {image::bound("sidecar::ScriptFactory.add_user"), image::fn<&release_animation_factory>, image::fn<&create_animation>}};
+const image::Table file_loader_table{FileLoader::kTable, nullptr, {image::none, image::fn<of<&FileLoader::release_self>>, image::none}};
+const image::Table runtime_table{Runtime::kTable, nullptr, {image::fn<of<&Ticker::add_listener>>, image::fn<of<&Ticker::remove_listener>>, image::fn<of<&Ticker::tick>>, image::fn<of<&Runtime::create_ui>>, image::fn<of<&Runtime::tell_pictures>>, image::fn<of<&Runtime::add_factory>>, image::fn<of<&Runtime::add_loader>>, image::fn<of<&Runtime::remove_loader>>, image::fn<of<&Runtime::ui_at>>}};
+const image::Table log_interface_table{Log::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table log_listeners_table{Log::kListenersTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Log::kListenersTable>>>}};
+const image::Table log_table{Log::kTable, nullptr, {image::fn<&print_message>, image::fn<&warn_message>, image::fn<&report_error>, image::fn<of<&Log::add_listener>>, image::fn<of<&Log::remove_listener>>}};
+const image::Table pacage_managerk_packages_table{PackageManager::kPackagesTable, nullptr, {image::fn<&delete_object<Packages, &destroy_tree<Packages, PackageManager::kPackagesTable>>>}};
+const image::Table pacage_managerk_schemes_table{PackageManager::kSchemesTable, nullptr, {image::fn<&delete_object<Schemes, &destroy_tree<Schemes, PackageManager::kSchemesTable>>>}};
+const image::Table pacage_managerk_allocators_table{PackageManager::kAllocatorsTable, nullptr, {image::fn<&delete_object<Allocators, &destroy_map>>}};
+const image::Table pacage_managerk_table{PackageManager::kTable, nullptr, {image::fn<of<&PackageManager::load>>, image::fn<of<&PackageManager::find>>, image::fn<&forget_unused>, image::fn<of<&PackageManager::print>>, image::fn<of<&PackageManager::find_resource>>, image::fn<of<&PackageManager::finish>>, image::fn<of<&PackageManager::release_borrowed>>, image::fn<of<&PackageManager::add_scheme>>, image::fn<of<&PackageManager::set_host>>, image::fn<of<&PackageManager::set_allocator>>}};
+const image::Table input_manager_interface_table{InputManager::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure}};
+const image::Table input_manager_players_table{InputManager::kPlayersTable, nullptr, {image::fn<&delete_object<PlayerMap, &destroy_tree<PlayerMap, InputManager::kPlayersTable>>>}};
+const image::Table input_manager_table{InputManager::kTable, nullptr, {image::fn<of<&InputManager::add_player>>, image::fn<of<&InputManager::remove_player>>, image::fn<of<&InputManager::player>>, image::fn<&axes_face>}};
+const image::Table pacagek_interface_table{Package::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table pacagek_names_table{Package::kNamesTable, nullptr, {image::fn<&delete_object<Exports, &destroy_tree<Exports, Package::kNamesTable>>>}};
+const image::Table pacagek_table{Package::kTable, nullptr, {image::fn<of<&Package::id>>, image::fn<&manager_of>, image::fn<of<&Package::resource>>, image::fn<of<&Package::find_name>>, image::fn<of<&Package::link>>, image::fn<of<&Package::forget_names>>, image::fn<of<&Package::load_imports>>, image::fn<of<&Package::release_borrowed>>, image::fn<of<&Package::add_user>>, image::fn<of<&Package::remove_user>>, image::fn<of<&Package::print>>, image::fn<of<&Package::open>>}};
+const image::Table pacage_managerk_interface_table{PackageManager::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table property_interface_table{Property::kInterfaceTable, nullptr, {image::pure}};
+const image::Table profiler_counters_table{Profiler::kCountersTable, nullptr, {image::fn<&delete_object<Counters, &destroy_named<Counters, Profiler::kCountersTable>>>}};
+const image::Table profiler_timers_table{Profiler::kTimersTable, nullptr, {image::fn<&delete_object<ProfilerTimers, &destroy_named<ProfilerTimers, Profiler::kTimersTable>>>}};
+const image::Table profiler_ticking_table{Profiler::kTickingTable, nullptr, {image::fn<&profile_tick>}};
+const image::Table profiler_table{Profiler::kTable, nullptr, {image::fn<&profile_named>, image::fn<&profile_handle>, image::fn<&profile_handle>, image::fn<&profile_stop>, image::fn<&profile_nothing>, image::fn<&profile_count>, image::fn<&profile_read>, image::fn<&profile_nothing>, image::fn<&profile_switch>, image::fn<&profile_nothing>}};
+const image::Table user_interface_interface_table{UserInterface::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table user_interface_timer_listener_table{UserInterface::kTimerListenerTable, nullptr, {image::fn<&tick_interface>}};
+const image::Table user_interface_table{UserInterface::kTable, nullptr, {image::fn<of<&UserInterface::root_element>>, image::bound("zge::sixth_word"), image::fn<of<&UserInterface::value_tree>>, image::fn<of<&UserInterface::set_strings>>, image::fn<of<&UserInterface::text_of>>, image::fn<of<&UserInterface::resource_of>>, image::fn<of<&UserInterface::picture_of>>, image::fn<of<&UserInterface::timer_set>>, image::fn<of<&UserInterface::mount>>, image::fn<of<&UserInterface::unmount>>, image::fn<of<&UserInterface::reload>>, image::fn<of<&UserInterface::release_self>>, image::fn<of<&UserInterface::forget_packages>>, image::fn<of<&UserInterface::print_packages>>, image::fn<of<&UserInterface::set_package>>, image::fn<of<&UserInterface::collect_garbage>>}};
+const image::Table animation_behavior_table{AnimationBehavior::kTable, nullptr, {image::fn<of<&AnimationBehavior::hear>>, image::fn<of<&AnimationBehavior::release_self>>}};
+const image::Table drawable_behavior_table{DrawableBehavior::kTable, nullptr, {image::fn<of<&DrawableBehavior::hear>>, image::fn<of<&DrawableBehavior::release_self>>}};
+const image::Table input_player_axes_table{InputPlayer::kAxesTable, nullptr, {image::fn<&delete_object<AxisMap, &destroy_tree<AxisMap, InputPlayer::kAxesTable>>>}};
+const image::Table input_player_ticking_table{InputPlayer::kTickingTable, nullptr, {image::fn<&tell_input_changes>}};
+const image::Table input_player_reading_table{InputPlayer::kReadingTable, nullptr, {image::fn<&axis_now>, image::fn<&axis_step>}};
+const image::Table input_player_table{InputPlayer::kTable, nullptr, {image::fn<of<&InputPlayer::set>>}};
+const image::Table resource_interface_table{Resource::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table resource_table{Resource::kTable, nullptr, {image::fn<of<&Resource::add_user>>, image::fn<of<&Resource::remove_user>>, image::fn<of<&Resource::part>>, image::fn<of<&Resource::part_count>>, image::fn<of<&Resource::owner>>, image::fn<of<&Resource::kind_number>>, image::fn<of<&Resource::data>>}};
+const image::Table element_interface_table{Element::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table element_data_table{Element::kDataTable, nullptr, {image::fn<&delete_object<DataMap, &destroy_tree<DataMap, Element::kDataTable>>>}};
+const image::Table element_watched_table{Element::kWatchedTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Element::kWatchedTable>>>}};
+const image::Table element_table{Element::kTable, nullptr, {image::fn<of<&Element::draw>>, image::fn<of<&Element::set_visible>>, image::fn<&is_visible>, image::fn<of<&Element::created>>, image::fn<of<&Element::send>>, image::fn<of<&Element::post>>, image::none, image::fn<of<&Element::parent_element>>, image::fn<of<&Element::create_child>>, image::fn<of<&Element::id_number>>, image::fn<of<&Element::index_in_parent>>, image::fn<of<&Element::child_count>>, image::fn<of<&Element::child>>, image::fn<of<&Element::child_by_id>>, image::fn<of<&Element::follow>>, image::fn<of<&Element::data_of>>, image::fn<of<&Element::destroy>>, image::fn<of<&Element::watch>>, image::fn<of<&Element::unwatch>>}};
+const image::Table property_tree_interface_table{PropertyTree::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure, image::pure}};
+const image::Table property_children_table{Property::kChildrenTable, nullptr, {image::fn<&delete_object<Properties, &destroy_tree<Properties, Property::kChildrenTable>>>}};
+const image::Table property_elements_table{Property::kElementsTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Property::kElementsTable>>>}};
+const image::Table property_listeners_table{Property::kListenersTable, nullptr, {image::fn<&delete_object<Keys, &destroy_tree<Keys, Property::kListenersTable>>>}};
+const image::Table property_tree_table{PropertyTree::kTable, nullptr, {image::fn<of<&PropertyTree::kind_of>>, image::fn<of<&PropertyTree::count_children>>, image::fn<of<&PropertyTree::name_of_child>>, image::fn<of<&PropertyTree::add>>, image::fn<of<&PropertyTree::remove>>, image::fn<of<&PropertyTree::set_decimal>>, image::fn<of<&PropertyTree::set_number>>, image::fn<of<&PropertyTree::set_text>>, image::fn<of<&PropertyTree::decimal>>, image::fn<of<&PropertyTree::number>>, image::fn<of<&PropertyTree::text>>, image::fn<&listen>, image::fn<&unlisten>, image::fn<of<&PropertyTree::attach>>, image::fn<of<&PropertyTree::detach>>, image::fn<of<&PropertyTree::mount>>, image::fn<of<&PropertyTree::unmount>>}};
+const image::Table property_folder_table{Property::kFolderTable, nullptr, {image::fn<of<&Property::remove_element>>, image::fn<&delete_folder>}};
+const image::Table property_number_table{Property::kNumberTable, nullptr, {image::fn<of<&Property::remove_element>>, image::fn<&delete_number>}};
+const image::Table property_decimal_table{Property::kDecimalTable, nullptr, {image::fn<of<&Property::remove_element>>, image::fn<&delete_decimal>}};
+const image::Table property_text_table{Property::kTextTable, nullptr, {image::fn<of<&Property::remove_element>>, image::fn<&delete_text>}};
+const image::Table ticerk_interface_table{Ticker::kInterfaceTable, nullptr, {image::pure, image::pure, image::pure}};
+const image::Table timer_set_map_table{TimerSet::kMapTable, nullptr, {image::none}};
+const image::Table timer_set_timers_table{TimerSet::kTimersTable, nullptr, {image::fn<&delete_object<TimerMap, &destroy_tree<TimerMap, TimerSet::kTimersTable>>>}};
+const image::Table timer_set_watched_table{TimerSet::kWatchedTable, nullptr, {image::fn<&forget_timers>}};
+const image::Table timer_set_ticking_table{TimerSet::kTickingTable, nullptr, {image::fn<&tick_timers>}};
+const image::Table timer_set_table{TimerSet::kTable, nullptr, {image::fn<of<&TimerSet::add>>, image::fn<of<&TimerSet::add_numbered>>, image::fn<of<&TimerSet::remove>>}};
+} // namespace
 } // namespace xmn::sidecar

@@ -1,10 +1,11 @@
+#include "image/start.h"
 #include "sidecar/element.h"
 #include "sidecar/services.h"
 #include "sidecar/ui.h"
 
 namespace xmn::sidecar {
 namespace {
-constexpr addr kDuplicateText = 0x7f6ea4;
+inline const image::Text kDuplicateText{0x7f6ea4, "duplicate behaviors found on element id %d"};
 constexpr Place kBehaviorsAtEnd{0x7f6e2c, 0x51}, kBlockAtEnd{0x7f6e3c, 0x5a}, kNewBehaviors{0x7f6e64, 0x6e}, kNewBlock{0x7f6e74, 0x7b}, kBlockUnused{0x7f6e84, 0x8b},
     kBlockTwice{0x7f6e94, 0x9a};
 

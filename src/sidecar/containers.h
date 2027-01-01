@@ -1,6 +1,7 @@
 #pragma once
 // The containers of the menu library "Sidecar" (its "sl::" templates, which the menu code of the game uses as well) and its memory.
 // Trees are sorted and never balanced. Every node and text comes from the memory manager, which is told the file and line of the caller.
+#include "image/start.h"
 #include "port/port.h"
 #include "zge/callback.h"
 
@@ -14,8 +15,8 @@ struct Place {                                              // in the source of 
     constexpr Place(addr in_file, uint32_t at_line) : file(in_file), line(at_line) {}
     template <class Text> requires requires(const Text& text) { text.at; } constexpr Place(const Text& in_file, uint32_t at_line) : file(in_file.at), line(at_line) {}
 };
-inline constexpr addr kMemoryHeader = 0x7f6070;             // "IMemoryManager.h", where the templates of the library take their memory
-inline constexpr Place kNewObject{kMemoryHeader, 0x57}, kOldObject{kMemoryHeader, 0x5d};
+inline const image::Text kMemoryHeader{0x7f6070, "c:\\ports\\xmen3\\sidecar source\\runtime\\sidecarsdk\\IMemoryManager.h"};             // "IMemoryManager.h", where the templates of the library take their memory
+inline const Place kNewObject{kMemoryHeader, 0x57}, kOldObject{kMemoryHeader, 0x5d};
 
 struct MemoryManager {                                      // "IAllocator": what "IMemoryManager" hands out
     enum Function : uint32_t { Take = 0, Resize = 1, Release = 2, End = 3 };

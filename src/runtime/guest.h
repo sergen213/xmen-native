@@ -146,6 +146,8 @@ void check_terminated();                                // ends the calling thre
 struct Module { std::string name; std::filesystem::path path; addr base = 0, preferred = 0; uint32_t size = 0; addr entry = 0; uint32_t unresolved = 0; /* imports that nobody implements */ };
 // Maps a PE32 file. The main module must land on its preferred base; DLLs are relocated when necessary.
 std::optional<Module> load_module(const std::filesystem::path&, bool is_dll, std::string& error);
+// The main module's place without its file: the range, zeroed, readable, writable and executable. The path only names it.
+std::optional<Module> reserve_module(const std::filesystem::path&, addr base, uint32_t size, std::string& error);
 const Module* find_module(std::string_view name);
 const Module* module_at(addr inside);
 addr module_export(const Module&, std::string_view name, uint32_t ordinal = 0);

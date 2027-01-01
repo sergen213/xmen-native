@@ -6,6 +6,7 @@
 #include "lua/lua.h"
 #include "lua/original.h"
 #include "core/c_library.h"
+#include "image/start.h"
 #include <cstring>
 #include <xmmintrin.h>
 
@@ -446,3 +447,62 @@ int32_t open_string(State* l) {
     return 1;
 }
 }
+
+// ---- start values (image/start.h): the standard libraries of names and functions, and the names of the types.
+namespace xmn::lua {
+namespace {
+using guest::addr;
+const image::Library tablefunctions{original::kTableFunctions, {
+    {0x7f4ecc, "concat", image::bound("lua::api::table_concat")}, {0x7f4ec4, "foreach", image::bound("lua::api::table_foreach")},
+    {0x7f4eb8, "foreachi", image::bound("lua::api::table_foreachi")}, {0x7f4eb0, "getn", image::bound("lua::api::table_count")},
+    {0x7f4ea8, "setn", image::bound("lua::api::table_set_count")}, {0x7f4ea0, "sort", image::bound("lua::api::table_sort")},
+    {0x7f4e98, "insert", image::bound("lua::api::table_insert")}, {0x7f4e90, "remove", image::bound("lua::api::table_remove")}}};
+const image::Library mathfunctions{original::kMathFunctions, {
+    {0x7e34d8, "abs", image::bound("lua::api::math_abs")}, {0x7ea344, "sin", image::bound("lua::api::math_sin")},
+    {0x7ea474, "cos", image::bound("lua::api::math_cos")}, {0x7ea31c, "tan", image::bound("lua::api::math_tan")},
+    {0x7ea4a0, "asin", image::bound("lua::api::math_asin")}, {0x7ea4b0, "acos", image::bound("lua::api::math_acos")},
+    {0x7ea498, "atan", image::bound("lua::api::math_atan")}, {0x7ea490, "atan2", image::bound("lua::api::math_atan2")},
+    {0x7ea488, "ceil", image::bound("lua::api::math_ceil")}, {0x7ea410, "floor", image::bound("lua::api::math_floor")},
+    {0x7f5004, "mod", image::bound("lua::api::math_mod")}, {0x7ea3f8, "frexp", image::bound("lua::api::math_frexp")},
+    {0x7ea3cc, "ldexp", image::bound("lua::api::math_ldexp")}, {0x7ea328, "sqrt", image::bound("lua::api::math_sqrt")},
+    {0x7e355c, "min", image::bound("lua::api::math_min")}, {0x7e3558, "max", image::bound("lua::api::math_max")},
+    {0x7e3548, "log", image::bound("lua::api::math_log")}, {0x7ea3b4, "log10", image::bound("lua::api::math_log10")},
+    {0x7e354c, "exp", image::bound("lua::api::math_exp")}, {0x7f5000, "deg", image::bound("lua::api::math_deg")},
+    {0x7e34e4, "pow", image::bound("lua::api::math_pow")}, {0x7f4ffc, "rad", image::bound("lua::api::math_rad")},
+    {0x7f4ff4, "random", image::bound("lua::api::math_random")}, {0x7f4fe8, "randomseed", image::bound("lua::api::math_randomseed")}}};
+const image::Library stringfunctions{original::kStringFunctions, {
+    {0x7f50f8, "len", image::bound("lua::api::string_length_function")}, {0x7e3578, "sub", image::bound("lua::api::string_sub")},
+    {0x7f50f0, "lower", image::bound("lua::api::string_lower")}, {0x7f50e8, "upper", image::bound("lua::api::string_upper")},
+    {0x7ea77c, "char", image::bound("lua::api::string_char")}, {0x7e34c8, "rep", image::bound("lua::api::string_repeat")},
+    {0x7f50e0, "byte", image::bound("lua::api::string_byte")}, {0x7f50d8, "format", image::bound("lua::api::string_format")},
+    {0x7f50d0, "dump", image::bound("lua::api::string_dump")}, {0x7f50c8, "find", image::bound("lua::api::string_find")},
+    {0x7f50c0, "gfind", image::bound("lua::api::string_gfind")}, {0x7f50b8, "gsub", image::bound("lua::api::string_gsub")}}};
+// The names of the types and of the events of metatables (luaT_typenames, luaT_eventname).
+const image::Text type_name_0{0x7f53e4, "nil"};
+const image::Text type_name_1{0x7f4050, "boolean"};
+const image::Text type_name_2{0x7f53d8, "userdata"};
+const image::Text type_name_3{0x7fc3c8, "number"};
+const image::Text type_name_4{0x7fd300, "string"};
+const image::Text type_name_5{0x7f4f14, "table"};
+const image::Text type_name_6{0x7ea624, "function"};
+const image::Text type_name_7{0x7f53d0, "thread"};
+const image::Text type_name_8{0x7f53c8, "__index"};
+const image::Text type_name_9{0x7f53bc, "__newindex"};
+const image::Text type_name_10{0x7f53b4, "__gc"};
+const image::Text type_name_11{0x7f4dd8, "__mode"};
+const image::Text type_name_12{0x7f53ac, "__eq"};
+const image::Text type_name_13{0x7f53a4, "__add"};
+const image::Text type_name_14{0x7f539c, "__sub"};
+const image::Text type_name_15{0x7f5394, "__mul"};
+const image::Text type_name_16{0x7f538c, "__div"};
+const image::Text type_name_17{0x7f503c, "__pow"};
+const image::Text type_name_18{0x7f5384, "__unm"};
+const image::Text type_name_19{0x7f537c, "__lt"};
+const image::Text type_name_20{0x7f5374, "__le"};
+const image::Text type_name_21{0x7f5368, "__concat"};
+const image::Text type_name_22{0x7f5360, "__call"};
+const image::Start<std::array<addr, 24>> type_names{original::kTypeNames, {
+    0x7f53e4, 0x7f4050, 0x7f53d8, 0x7fc3c8, 0x7fd300, 0x7f4f14, 0x7ea624, 0x7f53d8, 0x7f53d0, 0x7f53c8, 0x7f53bc, 0x7f53b4, 0x7f4dd8,
+    0x7f53ac, 0x7f53a4, 0x7f539c, 0x7f5394, 0x7f538c, 0x7f503c, 0x7f5384, 0x7f537c, 0x7f5374, 0x7f5368, 0x7f5360}};
+} // namespace
+} // namespace xmn::lua

@@ -1,5 +1,6 @@
 #pragma once
 // What the film code uses of the rest of the program.
+#include "image/start.h"
 #include "port/port.h"
 #include "zge/material.h"
 #include "zge/memory.h"
@@ -53,7 +54,8 @@ inline int32_t window_width() { return at<int32_t>(0x838578); }
 inline int32_t window_height() { return at<int32_t>(0x83857c); }
 inline constexpr auto add_frame_call = plain<addr(uint32_t order, addr code, addr context, uint32_t kinds, addr file, uint32_t line)>(0x422e50);
 inline constexpr auto remove_frame_call = plain<void(addr)>(0x422ea0);
-inline constexpr addr kDrawFilm = 0x4d86e0, kFile = 0x7ae92c;
+inline constexpr addr kDrawFilm = 0x4d86e0;
+inline const image::Text kFile{0x7ae92c, "\\Ports\\XMen3\\Xmen\\src\\com\\Movie.cpp"};
 
 // ---- states of the game, buttons, options
 inline constexpr auto enter_state = plain<void(uint32_t)>(0x4cea00);
@@ -61,7 +63,8 @@ inline constexpr auto change_mode = plain<void(uint32_t)>(0x4ce340);
 inline constexpr addr kFilmNames = 0x824df8;                // 44 names and their sizes
 inline constexpr auto file_exists = plain<uint32_t(const char* path, uint32_t* bytes, uint32_t)>(0x406670);
 inline constexpr auto buttons_held = plain<uint32_t()>(0x4d3180), buttons_changed = plain<uint32_t()>(0x4d3200);
-inline uint8_t& ends_front_end() { return at<uint8_t>(0x82fe94); }
+inline const image::Start<uint8_t> kEndsFrontEnd{0x82fe94, 1};
+inline uint8_t& ends_front_end() { return at<uint8_t>(kEndsFrontEnd); }
 inline uint32_t language() { return at<uint32_t>(0x8bdd5c); }
 struct ProfileOptions { uint8_t unknown_00[0x14]; uint32_t movie_subtitles; };
 inline constexpr auto profile_options = plain<const ProfileOptions*()>(0x611c70);
@@ -79,7 +82,10 @@ inline constexpr auto begin_gui_pictures = plain<void()>(0x61b970), end_gui_pict
 inline constexpr auto load_gui = method<addr(MenuScreen*, void* root, addr pack, addr file)>(0x433e80);
 inline constexpr auto gui_property = method<void*(addr gui, addr name)>(0x4338d0);
 inline constexpr auto forget_gui_changes = method<void(void* screen)>(0x41f540);
-inline constexpr addr kPauseMenu = 0x7ac18c, kSubtitleText = 0x7ae90c, kSubtitleX = 0x7ae8f8, kEmpty = 0x7f7c8a;
+inline constexpr addr kEmpty = 0x7f7c8a;
+inline const image::Text kPauseMenu{0x7ac18c, "PauseMenu.zsc"};
+inline const image::Text kSubtitleText{0x7ae90c, "PauseMenu.Subtitle.text"};
+inline const image::Text kSubtitleX{0x7ae8f8, "Subtitle.Position.x"};
 struct PropertySlot { enum : uint32_t { Destroy = 0, SetNumber = 3, SetText = 6, Number = 11 }; };
 
 // ---- camera
@@ -89,5 +95,7 @@ inline constexpr auto set_axes = method<void(addr behaviour, addr axes)>(0x4d1d4
 inline constexpr auto use_camera = method<void(addr camera, addr behaviour, uint32_t)>(0x5c1bb0);
 inline constexpr auto leave_camera = method<void(addr camera)>(0x5c13b0);
 inline constexpr auto forget_scene = plain<void()>(0x424dc0);
-inline constexpr addr kAxes = 0x85cee0, kOrigin = 0x4aaf480;
+// The axes of the space, a matrix without a turn, for the camera that stands still behind a film.
+inline const image::Start<std::array<float, 16>> kAxes{0x85cee0, {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}};
+inline constexpr addr kOrigin = 0x4aaf480;
 } // namespace xmn::films::original

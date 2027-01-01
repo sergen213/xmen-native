@@ -125,5 +125,8 @@ draws of figures counted as 2D in ours: the test looked for the matrix in c10 to
 (repaired on 31 December; Enhanced left these figures out of its intermediate pictures and of the smoothing of edges). Not tried: Vulkan, enhanced graphics, sound.
 
 ## Kept different on purpose
+- With `XMN_IMAGE=own`, the window that changes the keys draws its own letters: the original's picture of them lies inside the program. Ours is drawn from the
+  game's `Fonts/Arial_16` into the original's places and widths, so no text moves; the letters look a little different (another size stretched to fit, and
+  accented letters are a letter with a mark). Not compared as pictures.
 - `Speech::speak`, when all 256 speeches are in use: the original leaves an object of its stack in the list of free ones. Ours takes it out. No recorded course gets there.
 - `renew_drawable` leaves out the instruction `wbinvd`, which no Windows program may execute.

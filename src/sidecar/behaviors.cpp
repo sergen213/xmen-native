@@ -1,3 +1,4 @@
+#include "image/start.h"
 #include "sidecar/behaviors.h"
 #include "sidecar/package.h"
 #include "sidecar/runtime.h"
@@ -14,7 +15,11 @@ using zge::x87;
 namespace {
 constexpr Place kNewAnimation{0x7f60b8, 0x23}, kOldAnimation{0x7f60b8, 0x30}, kOldAnimationFactory{0x7f60b8, 0x23}, kNewDrawable{0x7f6110, 0x1f}, kOldDrawable{0x7f6110, 0x2c},
     kOldDrawableFactory{0x7f6110, 0x1f};
-constexpr addr kNoFloatTarget = 0x7f6ae4, kNoIntegerTarget = 0x7f6b08, kFailedToLoad = 0x7f6b3c, kFailedToLink = 0x7f6b5c, kFailedToCreate = 0x7f6b7c;
+inline const image::Text kNoFloatTarget{0x7f6ae4, "unknown target for float ... id %d\n"};
+inline const image::Text kNoIntegerTarget{0x7f6b08, "unknown target for integer ... id %d\n"};
+inline const image::Text kFailedToLoad{0x7f6b3c, "failed to load package '%s'\n"};
+inline const image::Text kFailedToLink{0x7f6b5c, "failed to link package '%s'\n"};
+inline const image::Text kFailedToCreate{0x7f6b7c, "failed to create UI from package '%s'\n"};
 
 enum class Track : uint32_t { Numbers = 0, Bits = 1, Events = 2, Rotations = 3 };
 

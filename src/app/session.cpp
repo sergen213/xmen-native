@@ -1,5 +1,6 @@
 #include "app/session.h"
 #include "app/own_start.h"
+#include "app/start_image.h"
 #include "bodies/body_compare.h"
 #include "bodies/own.h"
 #include "bodies/own_bindings.h"
@@ -92,17 +93,20 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
         if (!file) { error = std::string(name) + " was not found in " + o.settings.game_dir.string(); return std::nullopt; }
         return guest::load_module(*file, dll, error);
     };
-    if (!load("msvcr71.dll", true)) return false;
-    const auto program = load("Xmen.exe", false);
+    std::vector<std::span<const port::Binding>> all;
+    for (const auto& tables : {lua::bindings(), zge::bindings(), sidecar::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
+        all.insert(all.end(), tables.begin(), tables.end());
+    const ImageSource source = image_source();
+    std::optional<guest::Module> program;
+    if (source == ImageSource::Own) program = make_own_image(o.settings.game_dir, all, error);
+    else if (load("msvcr71.dll", true)) program = load("Xmen.exe", false);
     if (!program) return false;
-    if (!game::install(o.settings, {.arguments = o.engine_arguments}, error)) return false;
+    if (source == ImageSource::Compare) compare_own_image(o.settings.game_dir, all);   // before anything runs or is changed
+    if (!game::install(o.settings, {.arguments = o.engine_arguments, .program_code = source != ImageSource::Own}, error)) return false;
     if (port::mode_from_environment() == port::Mode::Check) port::compare_sound_calls([] {
         const auto t = win32::sound_tables();
         return port::SoundTables{t[0], t[1], t[2], t[3]};
     });
-    std::vector<std::span<const port::Binding>> all;
-    for (const auto& tables : {lua::bindings(), zge::bindings(), sidecar::bindings(), sounds::bindings(), movement::bindings(), world::bindings(), heroes::bindings(), effects::bindings(), menus::bindings(), films::bindings()})
-        all.insert(all.end(), tables.begin(), tables.end());
     for (const auto table : all) port::install(table, port::mode_from_environment());
     havok::install();
     bodies::install();                                     // beside Havok while it steps
@@ -123,7 +127,7 @@ bool start_game(const SessionOptions& o, win32::Host& host, d3d9::FrameSink* sin
     game::set_draw_steps_once(g.frame_interpolation);
     g_loaded.store(true, std::memory_order_release);
     guest::Module start = *program;
-    if (own_start_wanted()) start.entry = own_start(all);    // the original's entry point is not run at all
+    if (own_start_wanted() || source == ImageSource::Own) start.entry = own_start(all);    // the original's entry point is not run at all
     return guest::start_main(start, 0x100000, error);
 }
 
