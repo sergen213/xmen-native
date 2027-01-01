@@ -52,7 +52,8 @@ In one sitting, without a restart, 1 to 4 were won twice with equal logs. Later 
 | Tests | PASS | 420 of 422 on software drivers; 2 skipped (Turkish locale, real installer media) |
 
 ## Next
-1. The rewrite as native source: [port-status.md](port-status.md). The original still runs.
-2. Jolt Physics in place of Havok: [physics.md](physics.md).
-3. Missions 25 to 28 (25 is half scripted).
-4. Paused: longer runs with the user's graphics settings on the card (97 seconds on 26 December 2026: PASS).
+1. Havok out: win the missions on our own physics (`XMN_PHYSICS=own`), then make it the default ([physics.md](physics.md)).
+2. The last 108 functions of the world part, among them the objects ChaseDestructible and TriggerWater ([port-status.md](port-status.md)).
+3. The program's data in our sources: engine, world and heroes are left ([port-guide.md](port-guide.md), "Start values"). Then `XMN_IMAGE=own`, which opens no
+   program file of the original, can start a mission; today it cannot.
+4. Our shaders (`XMN_SHADERS=own`) as default; then loader, 32-bit segment and comparison leave the normal build, and the installer needs no `Xmen.exe`.

@@ -2,22 +2,23 @@
 
 **The original program still runs inside ours.** This page counts how much of it has been replaced. How: [port-guide.md](port-guide.md).
 
-Counted on 31 December 2026 (`tools/port_open.py`, commit 5b6e12e). 14,453 functions of the original are bound to C++ of ours, 2,198 KB.
+Counted on 31 December 2026, in the evening (`tools/port_open.py`). 14,533 functions of the original are bound to C++ of ours, 2,206 KB.
 
 | Part | Open | KB | Part of settled ones | KB | Named by nothing | KB |
 |---|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 77 | 10.6 | 61 | 12.0 | 12 | 3.3 |
-| Scene, effects, meshes, menu engine | 132 | 21.6 | 122 | 28.8 | 11 | 5.4 |
-| World: objects, spawning, AI | 521 | 100.7 | 105 | 18.1 | 2 | 0.7 |
-| Missions, characters, attacks, cameras | 73 | 13.4 | 61 | 8.0 | 7 | 3.5 |
-| Sound events, HUD, menus, main program | 23 | 5.2 | 41 | 8.6 | 5 | 1.3 |
-| Registrations at the start | 203 | 3.4 | 91 | 2.8 | 3 | 0.6 |
-| **Together** | **1029** | **154.8** | 481 | 78.4 | 40 | 14.7 |
+| Foundation: texts, XML, objects, tuning | 0 | 0 | 53 | 9.9 | 12 | 3.3 |
+| Scene, effects, meshes, menu engine | 0 | 0 | 115 | 28.6 | 11 | 5.4 |
+| World: objects, spawning, AI | 108 | 9.6 | 100 | 17.4 | 2 | 0.7 |
+| Missions, characters, attacks, cameras | 0 | 0 | 62 | 8.1 | 7 | 3.5 |
+| Sound events, HUD, menus, main program | 0 | 0 | 41 | 9.2 | 5 | 1.3 |
+| Registrations at the start | 0 | 0 | 91 | 2.8 | 3 | 0.6 |
+| **Together** | **108** | **9.6** | 462 | 76.0 | 40 | 14.7 |
 
 - **Open:** neither rewritten nor shown to be dead. Each one gets one of these two ends; the reasons for dead ones are in `src/port/unreachable.tsv`.
 - **Part of settled ones:** only rewritten or dead functions call it, so the rewrite has taken it in.
 - **Named by nothing:** no call, no data and no source of ours holds its address. Not looked at one by one.
-- **Not in this table:** Havok (`XMN_PHYSICS=own` replaces it, not the default yet, see [physics.md](physics.md)) and the libraries that were replaced as a
+- **Not in this table:** Havok, the largest piece that still runs (`XMN_PHYSICS=own` replaces it; 15 of the 28 missions were won with it in the last full run,
+  so it is not the default, see [physics.md](physics.md)) and the libraries that were replaced as a
   whole. The program's data (class tables, numbers, texts, shader texts) is a count of its own: [port-guide.md](port-guide.md), "Start values".
 
 Until 31 December this page gave shares of the code that the missions use. They were too high: the list of functions behind them did not know some that do run.
