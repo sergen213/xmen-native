@@ -62,7 +62,7 @@ struct ShaderWriter {
     void start(const Material*, const ShaderKey*);       // the text is empty
     uint32_t pass() const { return (key->vertices & ShaderKey::Pass) >> 15; }
     bool has_texture() const { return (key->vertices & ShaderKey::Format) != ShaderKey::SimpleFormat; }
-    void add(addr piece);                                // where the pointer to it is
+    void add(Step);
     void need_place();                                   // the matrices that nearly every shader needs
     void add_place();
     void add_normal();

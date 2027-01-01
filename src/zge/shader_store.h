@@ -1,6 +1,7 @@
 #pragma once
 // Shaders are written as text, out of pieces, when a material needs one for the first time, and stay until the end.
 #include "zge/shader_state.h"
+#include "zge/shader_steps.h"
 #include <string_view>
 
 namespace xmn::zge {
@@ -42,10 +43,14 @@ void create_vertex_formats();
 void register_piece(ShaderPiece*);                       // by its name
 void make_piece(const char* text, const char* name, ShaderPiece*); // with its name behind it, and registers it
 
-// ---- writing a vertex shader: the text begins empty, then come the pieces ----
+// Whose shaders are made: ours (XMN_SHADERS=own, shader_steps.h) or the original's out of its texts, for comparing.
+bool own_shaders();
+
+// ---- writing a vertex shader: it begins empty, then come the steps ----
 void start_shader(ShaderKey);
-void append(const ShaderPiece*);
-int store_shader(ShaderState*, uint32_t matrices, uint32_t traits); // compiles the text; always 1
+void append(Step);
+void append_piece(const ShaderPiece*);                   // as the original's own code gives a step
+int store_shader(ShaderState*, uint32_t matrices, uint32_t traits); // compiles it; always 1
 addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, uint32_t length); // 0 if it has mistakes
 addr compile_pixel_shader(const char* text);
 void create_blend_shader();                                // two times two textures, each with a colour, added up

@@ -1,9 +1,8 @@
 // The shader texts of the user's own copy, assembled, translated, compiled for both interfaces and compared with an
 // interpreter. Needs XMN_GAME_DIR, the folder with Xmen.exe.
 #include "check.h"
-#include "shader/bytecode.h"
+#include "machine.h"
 #include <algorithm>
-#include <cfloat>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -27,96 +26,6 @@ std::vector<Text> game_shaders() {
     return r;
 }
 
-// Direct interpretation of vs_1_1 and ps_1_1 instructions, written from the reference pages and independent of the translator.
-struct Machine {
-    const Shader* s;
-    std::array<Vec4, 16> input{};
-    std::array<Vec4, 256> constants{};
-    std::array<Vec4, 12> r{};
-    std::array<Vec4, 4> t{}, texture{};
-    std::array<Vec4, 2> color{Vec4{1, 1, 1, 1}, Vec4{}};
-    std::array<Vec4, 8> texcoord{};
-    Vec4 position{}, fog{1, 1, 1, 1};
-    int a0 = 0;
-
-    static float times(float a, float b) { return a == 0 || b == 0 ? 0 : a * b; }
-    Vec4 fetch(const Source& o, unsigned row = 0) const {
-        const int index = static_cast<int>(o.index + row) + (o.relative.used ? a0 : 0);
-        Vec4 raw{};
-        if (o.type == Reg::Temp) raw = r[index];
-        else if (o.type == Reg::Input) raw = input[index];
-        else if (o.type == Reg::Addr) raw = t[index];
-        else if (index >= 0 && index < 256) raw = constants[index];
-        Vec4 v;
-        for (unsigned n = 0; n < 4; ++n) {
-            float x = raw[o.component(n)];
-            if (!s->vertex && o.type == Reg::Const) x = std::clamp(x, -1.f, 1.f);
-            switch (o.modifier) {
-            case Mod::Neg: x = -x; break;
-            case Mod::Comp: x = 1 - x; break;
-            case Mod::Bias: x -= .5f; break;
-            case Mod::Sign: x = 2 * x - 1; break;
-            default: break;
-            }
-            v[n] = x;
-        }
-        return v;
-    }
-    static float dot(const Vec4& a, const Vec4& b, int n) {
-        float sum = 0;
-        for (int k = 0; k < n; ++k) sum += times(a[k], b[k]);
-        return sum;
-    }
-    bool step(const Instruction& i) {
-        if (i.op == Op::Dcl) return true;
-        if (i.op == Op::Def) return constants[i.dest.index] = std::bit_cast<Vec4>(i.immediate), true;
-        Vec4 a{}, b{}, c{}, v{};
-        if (i.source_count > 0) a = fetch(i.source[0]);
-        if (i.source_count > 1) b = fetch(i.source[1]);
-        if (i.source_count > 2) c = fetch(i.source[2]);
-        auto each = [&](auto f) { for (int n = 0; n < 4; ++n) v[n] = f(n); };
-        auto all = [&](float x) { v = {x, x, x, x}; };
-        auto inverse = [](float x) { return x == 0 ? FLT_MAX : std::clamp(1 / x, -FLT_MAX, FLT_MAX); };
-        switch (i.op) {
-        case Op::Tex: v = texture[i.dest.index]; break;
-        case Op::Mov: v = a; break;
-        case Op::Add: each([&](int n) { return a[n] + b[n]; }); break;
-        case Op::Sub: each([&](int n) { return a[n] - b[n]; }); break;
-        case Op::Mul: each([&](int n) { return times(a[n], b[n]); }); break;
-        case Op::Mad: each([&](int n) { return times(a[n], b[n]) + c[n]; }); break;
-        case Op::Lrp: each([&](int n) { return times(a[n], b[n] - c[n]) + c[n]; }); break;
-        case Op::Min: each([&](int n) { return std::min(a[n], b[n]); }); break;
-        case Op::Max: each([&](int n) { return std::max(a[n], b[n]); }); break;
-        case Op::Slt: each([&](int n) { return a[n] < b[n] ? 1.f : 0.f; }); break;
-        case Op::Sge: each([&](int n) { return a[n] >= b[n] ? 1.f : 0.f; }); break;
-        case Op::Dp3: all(dot(a, b, 3)); break;
-        case Op::Dp4: all(dot(a, b, 4)); break;
-        case Op::Rcp: all(inverse(a[3])); break;
-        case Op::Rsq: all(a[3] == 0 ? FLT_MAX : 1 / std::sqrt(std::abs(a[3]))); break;
-        case Op::ExpP: v = {std::exp2(std::floor(a[3])), a[3] - std::floor(a[3]), std::exp2(a[3]), 1}; break;
-        case Op::Lit: v = {1, std::max(a[0], 0.f), a[0] > 0 && a[1] > 0 ? std::pow(a[1], std::clamp(a[3], -127.9961f, 127.9961f)) : 0, 1}; break;
-        case Op::Frc: each([&](int n) { return a[n] - std::floor(a[n]); }); break;
-        case Op::Dst: v = {1, times(a[1], b[1]), a[2], b[3]}; break;
-        case Op::Cnd: each([&](int n) { return a[n] > .5f ? b[n] : c[n]; }); break;
-        case Op::M4x4: case Op::M4x3: case Op::M3x4: case Op::M3x3: case Op::M3x2:
-            for (unsigned n = 0; n < matrix_rows(i.op); ++n) v[n] = dot(a, fetch(i.source[1], n), i.op == Op::M4x4 || i.op == Op::M4x3 ? 4 : 3);
-            break;
-        default: return false;
-        }
-        const Dest& d = i.dest;
-        if (s->vertex && d.type == Reg::Addr) return a0 = static_cast<int>(std::floor(v[0])), true;
-        const bool limited = d.type == Reg::AttrOut || (d.type == Reg::RastOut && d.index == 1) || d.saturate;
-        Vec4& to = d.type == Reg::Temp ? r[d.index] : d.type == Reg::Addr ? t[d.index] : d.type == Reg::AttrOut ? color[d.index] : d.type == Reg::Output ? texcoord[d.index] : d.index ? fog : position;
-        for (unsigned n = 0; n < 4; ++n) {
-            if (!(d.mask >> n & 1) || (matrix_rows(i.op) && n >= matrix_rows(i.op))) continue;
-            float x = std::ldexp(v[n], d.shift);
-            if (limited) x = std::clamp(x, 0.f, 1.f);
-            if (!s->vertex) x = std::clamp(x, -8.f, 8.f);
-            to[n] = x;
-        }
-        return true;
-    }
-};
 } // namespace
 
 TEST(Game, EveryShader) {

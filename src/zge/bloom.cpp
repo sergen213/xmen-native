@@ -231,10 +231,8 @@ int set_saturation(Camera* c, uint32_t shows, uint32_t mode, uint32_t adds, uint
     return 1;
 }
 void draw_saturation_once(Camera* c) {
-    namespace piece = original::piece;
     enum : uint32_t { ColourWrite = 168, BlendOperation = 171, DepthBias = 195 };
     constexpr uint32_t kKind = 29, kVertices = 18 << 9, kClamp = 3, kPoint = 1, kLinear = 2, kDisable = 1, kTexture = 2, kDiffuse = 0, kModulate = 4;
-    constexpr addr kMix = 0x8b8c78, kAdd = 0x8b8d0c, kMode1 = 0x8b8da0, kMode2 = 0x8b8e24, kColourMatrix = 0x8acf1c; // of ShaderPiece
     const auto& s = *static_cast<const Saturation*>(c->section_saturation.get());
     if (!s.shows) return;
     const auto use_picture = [](uint32_t n, addr picture) {
@@ -277,11 +275,11 @@ void draw_saturation_once(Camera* c) {
     for (uint32_t n = 0; n < 3; ++n) use_picture(n, picture(blurred ? 2 : 2 - n));
     if (!state->use_shader(kKind, kVertices, 1)) {
         start_shader({kKind, kVertices});
-        for (const addr p : {piece::pre_0, piece::pre_1, piece::vertex_3, kColourMatrix}) append(ptr<ShaderPiece>(ref<addr>(p)));
+        for (const Step p : {Step::Declarations, Step::Flat, Step::PlaceFlat, Step::BloomTextures}) append(p);
         store_shader(state, 0, 0);
         state->use_shader(kKind, kVertices, 1);
     }
-    state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(s.mode == 1 ? kMode1 : s.mode == 2 ? kMode2 : s.adds ? kAdd : kMix)));
+    state->use_pixel_shader(s.mode == 1 ? Pixel::GreyTint : s.mode == 2 ? Pixel::InverseGrey : s.adds ? Pixel::SquarePlus : Pixel::Square);
 
     const auto parts = [](const uint8_t* v) { return Vector{float(v[0]) * kOfByte, float(v[1]) * kOfByte, float(v[2]) * kOfByte, float(v[3]) * kOfByte}; };
     const float by = ref<float>(kSaturationColour);
@@ -324,9 +322,8 @@ addr blur_shader() {
 }
 } // namespace
 void create_blur_vertex_shader(uint32_t kind, uint32_t vertices) {
-    constexpr addr kPlacesPiece = 0x8b2754;
     start_shader({kind, vertices});
-    for (const addr p : {original::piece::pre_0, kPlacesPiece}) append(ptr<ShaderPiece>(ref<addr>(p)));
+    for (const Step p : {Step::Declarations, Step::BlurCopy}) append(p);
     store_shader(shader_state(), 0, 0);
 }
 
@@ -423,7 +420,6 @@ int blur(addr target, bool by_alpha, addr from, uint32_t count, const BlurPoint*
 }
 void draw_bloom(Camera* c) {
     constexpr uint32_t kMostLevels = 4;
-    constexpr addr kBloomPixels = 0x8b8bec;              // of a ShaderPiece
     const auto& bloom = *static_cast<const SectionBloom*>(c->section_bloom.get());
     if (!bloom.shows) return;
     const BloomSettings& s = bloom.settings;
@@ -446,7 +442,7 @@ void draw_bloom(Camera* c) {
     *corners = {{{left, bottom, 0.1f, 1, colour, 0, 1}, {left, top, 0.1f, 1, colour, 0, 0}, {right, bottom, 0.1f, 1, colour, 1, 1}, {right, top, 0.1f, 1, colour, 1, 0}}};
     const auto draw = [&] { device::draw(device::Strip, 2, corners->data(), sizeof(Corner)); };
     ShaderState* const state = shader_state();
-    state->use_pixel_shader(nullptr);
+    state->use_pixel_shader(Pixel::None);
     const addr old_target = device::target(), old_depth = device::depth_target();
     set_flat_states();
     blend(TargetMinusSource);
@@ -477,12 +473,12 @@ void draw_bloom(Camera* c) {
     set_flat_states();
     draw_flat();
     blend(AddBoth);
-    state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(kBloomPixels)));
+    state->use_pixel_shader(Pixel::Bloom);
     const Vector strength{1, 1, 1, float(s.strength) * ref<float>(kBloomStrength) * kOfByte};
     device::set_pixel_constants(0, &strength, 1);
     device::put_texture(0, c->pictures[1]->picture);
     device::set_state(device::StencilEnable, 1);
     draw();
-    state->use_pixel_shader(nullptr);
+    state->use_pixel_shader(Pixel::None);
 }
 } // namespace xmn::zge

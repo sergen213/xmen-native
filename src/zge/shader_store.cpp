@@ -1,12 +1,15 @@
 #include "zge/shader_store.h"
 #include "zge/device.h"
+#include "zge/shader_exe.h"
 #include "zge/memory.h"
 #include "zge/text.h"
+#include "core/log.h"
 #include "shader/assemble.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string_view>
 #include <vector>
@@ -18,7 +21,7 @@ namespace {
 struct ShaderText { ShaderKey key; char text[1]; };      // what is being written
 ShaderText& written() { return ref<ShaderText>(original::kShaderText); }
 uint32_t& written_instructions() { return ref<uint32_t>(original::kShaderInstructions); }
-struct VertexElement { uint16_t stream, offset; uint8_t type, method, usage, index; }; // D3DVERTEXELEMENT9
+std::vector<Step> g_steps;                               // of the shader that is being made, ours
 constexpr uint32_t kFormats = 24, kLastStream = 0xff;
 using VertexFormat = VertexElement[10];
 const VertexFormat& vertex_format(uint32_t n) { return ref<VertexFormat>(original::kVertexFormats + n * sizeof(VertexFormat)); }
@@ -26,40 +29,40 @@ addr& declaration(uint32_t n) { return ref<addr>(original::kDeclarations + n * 4
 uint32_t format_of(uint32_t vertices) { return (vertices & ShaderKey::Format) >> 9; }
 
 void release(addr object) { port::Original<uint32_t(addr)>::call(ref<addr>(ref<addr>(object) + 8), port::Convention::Stdcall, object); }
-// What the text calls the elements of a vertex.
-const char* declared(const VertexElement& e) {
-    enum Usage : uint8_t { Position = 0, BlendWeight = 1, BlendIndices = 2, Normal = 3, TextureCoordinate = 5, Tangent = 6, TransformedPosition = 9, Colour = 10 };
-    static constexpr const char* kCoordinates[] = {"dcl_texcoord0\tv9\n", "dcl_texcoord1\tv10\n", "dcl_texcoord2\tv11\n", "dcl_texcoord3\tv12\n"};
-    static constexpr const char* kTangents[] = {" dcl_color0\tv14\n ; DT: Tangent doesn't exist on some video cards dcl_tangent0\tv14\n", " dcl_color1\tv15\n ; DT: Tangent doesn't exist on some video cards dcl_tangent1\tv15\n"};
-    switch (e.usage) {
-    case Position: case TransformedPosition: return "dcl_position\tv0\n";
-    case BlendWeight: return "dcl_blendweight\tv1\n";
-    case BlendIndices: return "dcl_blendindices\tv13\n";
-    case Normal: return "dcl_normal\tv2\n";
-    case Colour: return "dcl_color\tv3\n";
-    case TextureCoordinate: return e.index < std::size(kCoordinates) ? kCoordinates[e.index] : "";
-    case Tangent: return e.index < std::size(kTangents) ? kTangents[e.index] : "";
-    default: return "";
-    }
-}
 // Written by the renderer into kShaderMode for some passes.
 enum class ShaderMode : uint32_t { Written = 0, Lit = 1, Whole = 2, LitToo = 3 };
 // The shader of a pass with a fixed list of lights, in place of the text of the material.
 const char* write_lit_shader(ShaderKey key, const char* text) {
     char* const to = ptr<char>(original::kLitShader);
-    copy_text(to, ptr<char>(original::kLitStart));
+    copy_text(to, ptr<char>(exe::kLitStart));
     if (key.vertices & ShaderKey::FirstLight) {
-        for (uint32_t n = 0; n < 3 && key.vertices & ShaderKey::FirstLight << n * 2; ++n) append_text(to, ptr<char>(original::kLitLights[n]));
-        append_text(to, ptr<char>(original::kLitDiffuse));
-    } else append_text(to, ptr<char>(original::kLitNoLight));
-    append_text(to, ptr<char>(key.kind & 0x1000000 ? original::kLitAmbient : original::kLitVertexColour));
-    if ((key.vertices & ShaderKey::Format) != ShaderKey::SimpleFormat) append_text(to, ptr<char>(original::kLitTexture));
-    if (std::strstr(text, "ShaderFragment_mtl_ReflectVector")) append_text(to, ptr<char>(original::kLitReflection));
-    if (std::strstr(text, "ShaderFragment_mtl_ReflectVector_SphereT1")) append_text(to, ptr<char>(original::kLitSphere));
-    append_text(to, ptr<char>(original::kLitEnd));
+        for (uint32_t n = 0; n < 3 && key.vertices & ShaderKey::FirstLight << n * 2; ++n) append_text(to, ptr<char>(exe::kLitLights[n]));
+        append_text(to, ptr<char>(exe::kLitDiffuse));
+    } else append_text(to, ptr<char>(exe::kLitNoLight));
+    append_text(to, ptr<char>(key.kind & 0x1000000 ? exe::kLitAmbient : exe::kLitVertexColour));
+    if ((key.vertices & ShaderKey::Format) != ShaderKey::SimpleFormat) append_text(to, ptr<char>(exe::kLitTexture));
+    if (std::strstr(text, "ShaderFragment_mtl_ReflectVector")) append_text(to, ptr<char>(exe::kLitReflection));
+    if (std::strstr(text, "ShaderFragment_mtl_ReflectVector_SphereT1")) append_text(to, ptr<char>(exe::kLitSphere));
+    append_text(to, ptr<char>(exe::kLitEnd));
     return to;
 }
+// Ours in place of that: what write_lit_shader() reads off the key and off the pieces.
+std::vector<uint32_t> own_lit_shader(ShaderKey key, bool replaced) {
+    uint32_t lights = 0;
+    while (lights < 3 && key.vertices & ShaderKey::FirstLight << lights * 2) ++lights;
+    const auto has = [replaced](Step s) { return !replaced && std::ranges::find(g_steps, s) != g_steps.end(); };
+    return lit_shader_code(lights, key.kind & 0x1000000, (key.vertices & ShaderKey::Format) != ShaderKey::SimpleFormat,
+                           has(Step::Reflection) || has(Step::ReflectionSphere), has(Step::ReflectionSphere));
+}
 } // namespace
+
+bool own_shaders() {
+    static const bool own = [] {
+        const char* const v = std::getenv("XMN_SHADERS");
+        return v && std::string_view(v) == "own";
+    }();
+    return own;
+}
 
 // ---- assembling. Several codes are kept in turn: every caller is done with one before the next is asked for. They lie in guest memory, because the
 // device reads them there, and are taken at the start: inside a comparison the heap must not move. The turn is part of it, so that a
@@ -87,15 +90,33 @@ void prepare_assembler() {
         guest::stdcall_thunk<&code_release>("shader_code_release"), guest::stdcall_thunk<&code_words>("shader_code_words"),
         guest::stdcall_thunk<&code_bytes>("shader_code_bytes")});
 }
-ShaderCode* assemble(std::string_view text) {
-    std::vector<uint32_t> words;
-    if (!shader::assemble(text, words) || words.size() > std::size(g_ring->code[0].words)) return nullptr;
+namespace {
+// The code where the device reads it, in the place of the next one. 0: there is none.
+ShaderCode* keep(std::span<const uint32_t> words) {
+    if (words.empty() || words.size() > std::size(g_ring->code[0].words)) return nullptr;
     ShaderCode& c = g_ring->code[g_ring->turn++ % CodeRing::kCodes];
     c.table = g_code_table;
     c.bytes = uint32_t(words.size() * 4);
     c.code = guest::to_guest(c.words);
     std::ranges::copy(words, c.words);
     return &c;
+}
+addr create_vertex_shader(const ShaderCode* made) {
+    if (!made) return 0;
+    const port::Temporary<addr> shader;
+    device::create_vertex_shader(made->code, &*shader);
+    return *shader;
+}
+addr create_pixel_shader(const ShaderCode* made) {
+    if (!made) return 0;
+    const port::Temporary<addr> shader;
+    device::create_pixel_shader(made->code, &*shader);
+    return *shader;
+}
+}
+ShaderCode* assemble(std::string_view text) {
+    std::vector<uint32_t> words;
+    return shader::assemble(text, words) ? keep(words) : nullptr;
 }
 
 // ---- start and end ----------------------------------------------------------------------------------------------------
@@ -109,7 +130,7 @@ void start_shaders() {
     create_vertex_formats();
 }
 int create_simple_shaders(ShaderState* s) {
-    const ShaderCode* const made = assemble("vs.1.1\ndcl_position v0\nmov oPos,v0");
+    const ShaderCode* const made = keep(nothing_shader_code());
     if (!made) return 0;
     for (addr& shader : s->simple_shaders) if (!device::create_vertex_shader(made->code, &shader)) return 0;
     return 1;
@@ -156,31 +177,59 @@ void register_piece(ShaderPiece* p) {
 // ---- writing and compiling ----------------------------------------------------------------------------------------------
 void start_shader(ShaderKey key) {
     written().key = key;
+    if (own_shaders()) {
+        g_steps.clear();
+        return;
+    }
     written().text[0] = 0;
     written_instructions() = 0;
 }
-void append(const ShaderPiece* p) {
+namespace {
+void append_text_of(const ShaderPiece* p) {
     written_instructions() += p->instructions;
     append_text(written().text, p->text.get());
+}
+}
+void append(Step s) {
+    if (own_shaders()) g_steps.push_back(s);
+    else append_text_of(ptr<ShaderPiece>(exe::piece(s).object));
+}
+void append_piece(const ShaderPiece* p) {
+    if (!own_shaders()) {
+        append_text_of(p);
+        return;
+    }
+    const auto* const known = std::ranges::find(exe::kSteps, guest::to_guest(p), &exe::Piece<Step>::object);
+    if (known != std::end(exe::kSteps)) g_steps.push_back(known->which);
+    else log::warn(log::Cat::Direct3D, "shaders: no step for the piece at {:#x}", guest::to_guest(p));
 }
 int store_shader(ShaderState* s, uint32_t matrices, uint32_t traits) {
     auto* const stored = static_cast<StoredShader*>(ref<ClassPool>(original::kStoredShaders).take());
     *stored = {0, 0, 0, 0, 0, stored->unknown_14, {0, 0}, 0};
-    append_text(written().text, "\nmov oPos, oPosR\n");
     const ShaderKey key = written().key;
-    struct Text { char s[0x8400]; };
-    const port::Temporary<Text> whole;
-    char* const text = whole->s;
-    copy_text(text, "vs.1.1\n\n");
-    for (const VertexElement& e : vertex_format(format_of(key.vertices))) {
-        if (e.stream == kLastStream) break;
-        append_text(text, declared(e));
-    }
-    append_text(text, written().text);
     // The game itself replaces the first shader of this kind.
     const bool replaced = key.kind == 0x50c0012 && (key.vertices == 0 || key.vertices == 0x9588c12);
-    const char* const used = replaced ? ptr<char>(original::kReplacementShader) : text;
-    stored->shader = compile_vertex_shader(key.kind, key.vertices, used, text_length(used));
+    if (own_shaders()) {
+        const auto mode = ref<ShaderMode>(original::kShaderMode);
+        const std::vector<uint32_t> code = mode == ShaderMode::Lit || mode == ShaderMode::LitToo ? own_lit_shader(key, replaced)
+            : mode == ShaderMode::Whole ? shadow_shader_code()
+            : replaced ? replacement_shader_code()
+            : vertex_shader_code(vertex_format(format_of(key.vertices)), g_steps);
+        stored->shader = create_vertex_shader(keep(code));
+    } else {
+        append_text(written().text, "\nmov oPos, oPosR\n");
+        struct Text { char s[0x8400]; };
+        const port::Temporary<Text> whole;
+        char* const text = whole->s;
+        copy_text(text, "vs.1.1\n\n");
+        for (const VertexElement& e : vertex_format(format_of(key.vertices))) {
+            if (e.stream == kLastStream) break;
+            append_text(text, exe::declared(e).data()); // a literal, so it ends in a 0
+        }
+        append_text(text, written().text);
+        const char* const used = replaced ? ptr<char>(exe::kReplacementText) : text;
+        stored->shader = compile_vertex_shader(key.kind, key.vertices, used, text_length(used));
+    }
     stored->matrices = matrices;
     stored->traits = traits;
     stored->key = key;
@@ -196,16 +245,12 @@ addr compile_vertex_shader(uint32_t kind, uint32_t vertices, const char* text, u
         text = write_lit_shader({kind, vertices}, text);
         length = text_length(text);
     } else if (mode == ShaderMode::Whole) {
-        text = ptr<char>(original::kWholeShader);
+        text = ptr<char>(exe::kShadowText);
         length = text_length(text);
     }
     // 0x838574 says whether there are shaders: 1 from the start, and written once, with 1 (0x61f4f3), whatever the graphics card can do.
     // Without them the original compiles an empty one here.
-    const ShaderCode* const made = assemble({text, length});
-    if (!made) return 0;
-    const port::Temporary<addr> shader;
-    device::create_vertex_shader(made->code, &*shader);
-    return *shader;
+    return create_vertex_shader(assemble({text, length}));
 }
 addr compile_pixel_shader(const char* text) {
     const ShaderCode* const made = assemble(text);
@@ -213,12 +258,10 @@ addr compile_pixel_shader(const char* text) {
         copy_text(written().text, text);
         return 0;
     }
-    const port::Temporary<addr> shader;
-    device::create_pixel_shader(made->code, &*shader);
-    return *shader;
+    return create_pixel_shader(made);
 }
 void create_blend_shader() {
-    const ShaderCode* const made = assemble(ptr<char>(original::kBlendText));
+    const ShaderCode* const made = own_shaders() ? keep(pixel_shader_code(Pixel::Blend)) : assemble(ptr<char>(exe::kBlendText));
     if (!made) return;
     device::create_pixel_shader(made->code, ptr<addr>(original::kBlendShader));
 }
@@ -270,8 +313,24 @@ int ShaderState::use_stored_pixel_shader(uint32_t number) {
     pixel_shader = number;
     return 1;
 }
-void ShaderState::use_pixel_shader(const ShaderPiece* p) {
+void ShaderState::use_pixel_shader(Pixel which) {
+    if (!own_shaders() || which == Pixel::None) {
+        use_pixel_piece(which == Pixel::None ? nullptr : ptr<ShaderPiece>(exe::piece(which).object));
+        return;
+    }
+    const uint32_t number = uint32_t(which);
+    if (use_stored_pixel_shader(number)) return;
+    const addr made = create_pixel_shader(keep(pixel_shader_code(which)));
+    *pixel_shaders.value_of(&number) = made;
+    use_stored_pixel_shader(number);
+}
+void ShaderState::use_pixel_piece(const ShaderPiece* p) {
     if (!p) { use_stored_pixel_shader(~0u); return; }
+    if (own_shaders()) {
+        const auto* const known = std::ranges::find(exe::kPixels, guest::to_guest(p), &exe::Piece<Pixel>::object);
+        if (known != std::end(exe::kPixels)) { use_pixel_shader(known->which); return; }
+        log::warn(log::Cat::Direct3D, "shaders: no pixel shader for the piece at {:#x}", guest::to_guest(p));
+    }
     const uint32_t number = p->number;
     if (use_stored_pixel_shader(number)) return;
     const addr made = compile_pixel_shader(p->text.get());

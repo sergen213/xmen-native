@@ -54,11 +54,11 @@ void set_pixel_constant(uint32_t n, const Vector& v) {
     *room = v;
     device::set_pixel_constants(n, &*room, 1);
 }
-void use_shader_of(uint32_t kind, addr piece) {
+void use_shader_of(uint32_t kind, Step textures) {
     ShaderState* const state = shader_state();
     if (state->use_shader(kind, 0, 1)) return;
     start_shader({kind, 0});
-    for (const addr p : {original::piece::pre_0, original::piece::pre_1, original::piece::vertex_3, piece}) append(ptr<ShaderPiece>(ref<addr>(p)));
+    for (const Step p : {Step::Declarations, Step::Flat, Step::PlaceFlat, textures}) append(p);
     store_shader(state, 0, kMatrixTraits);
     state->use_shader(kind, 0, 1);
 }
@@ -93,7 +93,7 @@ addr night_vision_lines() {
 }
 
 void draw_night_vision(Camera* c) {
-    constexpr addr kPixels = 0x8b8ab8, kGlowAcross = 0x8bd010, kGlowDown = 0x8bd040; // ShaderPiece*, BlurPoint[4]
+    constexpr addr kGlowAcross = 0x8bd010, kGlowDown = 0x8bd040; // BlurPoint[4]
     constexpr uint32_t kGlowColour = 0xf0ffffff;
     create_bloom_pictures(c);
     forget_material();
@@ -134,8 +134,8 @@ void draw_night_vision(Camera* c) {
     use_texture_if_new(3, 0);
     device::set_stage(3, device::ColourOperation, kDisable);
     device::set_stage(3, device::AlphaOperation, kDisable);
-    use_shader_of(kNightShader, original::piece::mtl_FSFilter_ColorMtxNV);
-    state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(kPixels)));
+    use_shader_of(kNightShader, Step::CurvedColourTextures);
+    state->use_pixel_shader(Pixel::NightVision);
     const float left = c->area.x - 0.5f, top = c->area.y - 0.5f, bottom = c->area.height + c->area.y - 0.5f, right = c->area.width + c->area.x - 0.5f;
     const port::Temporary<std::array<Corner, 4>> corners;
     *corners = {{{left, bottom, 0.1f, 1, kGlowColour, 0, 1}, {left, top, 0.1f, 1, kGlowColour, 0, 0},
@@ -147,7 +147,6 @@ void draw_night_vision(Camera* c) {
 }
 
 void draw_filter() {
-    constexpr addr kNightGrey = 0x8b89d8, kMatrix = 0x8b8868, kMatrixWithOffset = 0x8b86d0; // ShaderPiece*
     Camera* const c = ptr<Camera>(ref<addr>(original::kDrawnCamera));
     if (!(ref<uint8_t>(kSwitches) & kFiltered)) return;
     const FilterSettings* const s = ptr<const FilterSettings>(ref<addr>(kSettings));
@@ -189,20 +188,20 @@ void draw_filter() {
     case FilterSettings::Tint: draw_flat(); break;
     case FilterSettings::NightVision:
         draw_flat();
-        state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(kNightGrey)));
+        state->use_pixel_shader(Pixel::CurvedColourMatrix);
         set_pixel_constant(0, {0.299f, 0.38f, 0.34f, 0}); // how light a colour is
         set_pixel_constant(3, {0, 0.1f, 0, 0});           // and green
         set_identity();
-        use_shader_of(kMatrixShader, original::piece::mtl_FSFilter_ColorMtx);
+        use_shader_of(kMatrixShader, Step::ColourMatrixTextures);
         break;
     case FilterSettings::Matrix: {
         draw_flat();
         const Vector& offset = s->colours[0];
         const bool none = offset.x == 0 && offset.y == 0 && offset.z == 0;
-        state->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(none ? kMatrix : kMatrixWithOffset)));
+        state->use_pixel_shader(none ? Pixel::ColourMatrix : Pixel::ColourMatrixWithOffset);
         device::set_pixel_constants(0, s->colours, 4);
         set_identity();
-        use_shader_of(kMatrixShader, original::piece::mtl_FSFilter_ColorMtx);
+        use_shader_of(kMatrixShader, Step::ColourMatrixTextures);
         break;
     }
     default: break;
@@ -237,7 +236,7 @@ void draw_filter() {
     device::set_state(device::ZEnable, 1);
     device::set_state(device::ZWrite, 1);
     shader_state()->use_texture_scale(0, 0);
-    shader_state()->use_pixel_shader(nullptr);
+    shader_state()->use_pixel_shader(Pixel::None);
     device::release(target); // the back buffer, or a second time what was the target
 }
 } // namespace xmn::zge

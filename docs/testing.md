@@ -56,6 +56,9 @@ Exit status: 0 the script ran to its end, 1 it failed or the game crashed, 2 wro
 In lockstep the game is held while the script works. A `shot` then shows the last finished step, the one that `state` describes, on
 every driver, and takes no step. Without `--lockstep` it shows the picture that comes next.
 
+`XMN_SHADERS=own` makes the shaders from our own steps (`src/zge/shader_steps.h`) instead of the texts in the user's program; `exe`, the
+default, takes the texts. `xmn_zge_tests --gtest_filter=ShaderSteps.*` compares the two (needs `XMN_GAME_DIR`).
+
 `auto` orders let the autopilot play, see [campaign-testing.md](campaign-testing.md). They need `--lockstep`, and no option of a normal
 start leads to them. `XMN_STATE_TRACE` and `XMN_STATE_DUMP` ([parity.md](parity.md)) are likewise read in lockstep only.
 

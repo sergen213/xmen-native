@@ -8,7 +8,6 @@
 namespace xmn::zge {
 using guest::ptr;
 using guest::ref;
-namespace piece = original::piece;
 namespace {
 enum PictureFlag : uint32_t { MirroredPicture = 0x400, FogPicture = 0x10000, StencilInUse = 0x40000 };
 bool picture_is(PictureFlag f) { return ref<uint32_t>(original::kPictureFlags) & f; }
@@ -158,8 +157,8 @@ void set_pixel_alpha(float alpha) {
     const Vector v{0, 0, 0, alpha};
     device::set_pixel_constants(1, &v, 1);
 }
-void use_pixels(addr piece) { shader_state()->use_pixel_shader(ptr<ShaderPiece>(ref<addr>(piece))); }
-void use_pixels(int32_t mix, addr add, addr subtract, addr merge) {
+void use_pixels(Pixel which) { shader_state()->use_pixel_shader(which); }
+void use_pixels(int32_t mix, Pixel add, Pixel subtract, Pixel merge) {
     if (mix == MaterialLayer::Add) use_pixels(add);
     else if (mix == MaterialLayer::Subtract) use_pixels(subtract);
     else if (mix == MaterialLayer::Merge) use_pixels(merge);
@@ -550,7 +549,7 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
     ShaderState* const s = shader_state();
     const uint32_t format = (vertices & ShaderKey::Format) >> 9;
     uint32_t features = 0x17, traits = 8, matrices = 1u << ShaderState::WorldToScreen;
-    addr place = piece::vertex_0, last = piece::mtl_3DTxrIndirect;
+    Step place = Step::Place, last = Step::ParticleTextureIndirect;
     constexpr uint32_t kBillboard = 1u << ShaderState::Projection | 1u << ShaderState::WorldToScreen | 1u << ShaderState::WorldView;
     const auto with = [&](uint32_t f) { return (kind & 0xff000000) | f; };
     if (format >= 12 && format <= 15) {                  // the graphics card turns the particles to the camera
@@ -558,13 +557,13 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
         if (!s->use_shader(kind, vertices, 1)) {
             Text w(m, {kind, vertices});
             w.matrices = kBillboard;
-            w.add(piece::pre_0);
-            w.add(piece::Particle);
-            w.add(format == 12 ? piece::Particle_Billboard : piece::Particle_Billboard_Rot_Main);
-            if (format == 13) w.add(piece::Particle_Billboard_Rot_X);
-            if (format == 14) w.add(piece::Particle_Billboard_Rot_Y);
-            if (format == 15) w.add(piece::Particle_Billboard_Rot_Z);
-            for (const addr p : {piece::Particle_Proj, piece::postlight_particle, piece::mtl_3DTxr, piece::post_0}) w.add(p);
+            w.add(Step::Declarations);
+            w.add(Step::Particle);
+            w.add(format == 12 ? Step::Billboard : Step::BillboardAngle);
+            if (format == 13) w.add(Step::BillboardTurnX);
+            if (format == 14) w.add(Step::BillboardTurnY);
+            if (format == 15) w.add(Step::BillboardTurnZ);
+            for (const Step p : {Step::ParticleProject, Step::LightToColour, Step::ParticleTexture, Step::Finish}) w.add(p);
             w.store();
             s->use_shader(kind, vertices, 1);
         }
@@ -574,9 +573,9 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
     if (format == 5 || format == 7) {
         features = format == 5 ? 11 : 12;
         traits = 0;
-        last = piece::mtl_3DTxr;
+        last = Step::ParticleTexture;
         if (format == 7) {
-            place = piece::vertex_billboard;
+            place = Step::PlaceBillboard;
             matrices = kBillboard;
         }
     }
@@ -585,13 +584,12 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
         Text w(m, {kind, vertices});
         w.matrices = matrices;
         w.traits = traits;
-        w.add(piece::pre_0);
+        w.add(Step::Declarations);
         w.add(place);
-        const auto& tables = ref<original::PieceTables>(original::kPieceTables);
-        append(ptr<ShaderPiece>(tables.light1[vertices >> 22 & 3]));
-        append(ptr<ShaderPiece>(tables.prelight[0]));
+        w.add(light_step(0, LightKind(vertices >> 22 & 3)));
+        w.add(Step::ColourFromVertex);
         w.add(last);
-        w.add(piece::post_0);
+        w.add(Step::Finish);
         w.store();
         s->use_shader(kind, vertices, 1);
     }
@@ -602,7 +600,7 @@ void draw_particle(MaterialKind* k, const Material* m, uint32_t kind, uint32_t v
 namespace {
 // What all of them begin with.
 void begin_text(ShaderWriter& w) {
-    w.add(piece::pre_0);
+    w.add(Step::Declarations);
     w.add_place();
     w.add_normal();
     w.add_lights(4, 0xff);
@@ -614,7 +612,7 @@ int write_shader(MaterialKind*, const Material* m, ShaderKey key) {
     w.need_place();
     begin_text(w);
     w.add_texture();
-    w.add(piece::post_0);
+    w.add(Step::Finish);
     return w.store();
 }
 int write_alpha_atten(MaterialKind*, const Material* m, ShaderKey key) {
@@ -630,7 +628,7 @@ int write_material_alpha(MaterialKind*, const Material* m, ShaderKey key) {
     w.need_place();
     begin_text(w);
     w.add_two_textures();
-    w.add(piece::post_0);
+    w.add(Step::Finish);
     return w.store();
 }
 int write_chrome(MaterialKind*, const Material* m, ShaderKey key) {
@@ -639,7 +637,7 @@ int write_chrome(MaterialKind*, const Material* m, ShaderKey key) {
     w.need_place();
     begin_text(w);
     w.add_reflection();
-    w.add(piece::post_0);
+    w.add(Step::Finish);
     return w.store();
 }
 int write_wave(MaterialKind*, const Material* m, ShaderKey key) {
@@ -647,61 +645,61 @@ int write_wave(MaterialKind*, const Material* m, ShaderKey key) {
     w.lit = true;
     w.need_place();
     w.matrices |= 1u << ShaderState::ViewToScreen;
-    w.add(piece::pre_0);
+    w.add(Step::Declarations);
     w.add_waves();
     w.add_lights(3, 0xf7);
     w.add_colour();
     w.add_two_textures();
-    w.add(piece::post_0);
+    w.add(Step::Finish);
     return w.store();
 }
 int write_ripple(MaterialKind*, const Material* m, ShaderKey key) {
     Text w(m, key);
     w.need_place();
     w.matrices |= 1u << ShaderState::Projection | 1u << ShaderState::WorldView;
-    w.add(piece::pre_0);
+    w.add(Step::Declarations);
     w.add_ripple_place();
     w.add_ripple_normal();
-    w.add(piece::color_modulateMatColor);
-    w.add(piece::post_rippleMeshD);
+    w.add(Step::ColourTimesMaterial);
+    w.add(Step::RippleEnd);
     return w.store();
 }
 int write_depth_shader(MaterialKind*, const Material* m, ShaderKey key) {
     Text w(m, key);
     w.matrices = 1u << ShaderState::WorldToScreen;
-    for (const addr p : {piece::pre_0, piece::pre_1, piece::vertex_3}) w.add(p);
-    if (w.has_texture()) w.add(piece::mtl_0);
+    for (const Step p : {Step::Declarations, Step::Flat, Step::PlaceFlat}) w.add(p);
+    if (w.has_texture()) w.add(Step::Texture);
     return w.store();
 }
 int write_screen_shader(MaterialKind*, const Material* m, ShaderKey key) {
     Text w(m, key);
     w.matrices = 1u << ShaderState::World | 1u << ShaderState::Projection;
-    for (const addr p : {piece::pre_0, piece::pre_1_globalAlpha, piece::Vertex_ScreenSpace_XF}) w.add(p);
-    if (w.has_texture()) w.add(piece::mtl_0);
+    for (const Step p : {Step::Declarations, Step::FlatOpaque, Step::PlaceScreen}) w.add(p);
+    if (w.has_texture()) w.add(Step::Texture);
     return w.store();
 }
 
 // ---- the pixel shader ----
 void choose_no_pixels(MaterialKind*, const Material*, uint32_t, uint32_t) { no_pixel_shader(); }
 void choose_alpha_cull(MaterialKind*, const Material* m, uint32_t, uint32_t) {
-    use_pixels(piece::AlphaCull);
+    use_pixels(Pixel::AlphaCull);
     set_pixel_alpha(float(m->layers[0].alpha()) * kByte);
 }
 void choose_decal(MaterialKind*, const Material* m, uint32_t, uint32_t) {
     const MaterialLayer& second = m->layers[1];
-    if (!second.texture) { use_pixels(piece::DecalSingleLayer); return; }
-    if (m->look & Material::PlainChrome) use_pixels(second.mix(), piece::ChromeAdd, piece::ChromeSub, piece::Chrome);
-    else use_pixels(second.mix(), piece::DecalAdd, piece::DecalSub, piece::DecalMerge);
+    if (!second.texture) { use_pixels(Pixel::Decal); return; }
+    if (m->look & Material::PlainChrome) use_pixels(second.mix(), Pixel::ChromeAdded, Pixel::ChromeSubtracted, Pixel::Chrome);
+    else use_pixels(second.mix(), Pixel::DecalAdded, Pixel::DecalSubtracted, Pixel::DecalMerged);
     set_pixel_alpha(float(second.alpha()) * kByte);
 }
 void choose_iced(MaterialKind*, const Material* m, uint32_t, uint32_t) {
     const MaterialLayer& second = m->layers[1];
-    use_pixels(second.mix(), piece::ChromeAddWithRefl, piece::ChromeSubWithRefl, piece::ChromeWithRefl);
+    use_pixels(second.mix(), Pixel::ChromeWithReflectionAdded, Pixel::ChromeWithReflectionSubtracted, Pixel::ChromeWithReflection);
     set_pixel_alpha(float(second.alpha()) * kByte);
 }
 void choose_chrome(MaterialKind* k, const Material* m, uint32_t kind, uint32_t vertices) {
     if (!(m->look & Material::PlainChrome)) { choose_iced(k, m, kind, vertices); return; }
-    use_pixels(m->layers[1].mix(), m->look & Material::InvertedChrome ? piece::ChromeAddInv : piece::ChromeAdd, piece::ChromeSub, piece::Chrome);
+    use_pixels(m->layers[1].mix(), m->look & Material::InvertedChrome ? Pixel::ChromeAddedInverted : Pixel::ChromeAdded, Pixel::ChromeSubtracted, Pixel::Chrome);
     set_pixel_alpha(float(uint8_t(int32_t(ref<float>(original::kFullAlpha) * 255.0f))) * kByte);
 }
 } // namespace kind
