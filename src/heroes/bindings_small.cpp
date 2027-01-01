@@ -9,6 +9,9 @@
 #include <strings.h>
 #include <utility>
 #include "zge/bind.h"
+#include "havok/memory.h"
+#include "world/physics_original.h"
+#include "heroes/hero_parts.h"
 
 namespace xmn::heroes {
 namespace {
@@ -143,7 +146,71 @@ uint32_t collision_layer_of(void*, const char* name, uint32_t* to) {
     return 0;
 }
 
+// ---- deleting destructors that only the table of an object leads to
+// The reader of a hero's sounds: the sounds it fills follow it.
+template <void (*Destroy)(addr)> void* destroy_hero_reader(void* reader, uint32_t release) {
+    const addr at = guest::to_guest(reader);
+    Destroy(at + 4);
+    guest::ref<uint32_t>(at) = 0x7b8dec;
+    if (release & 1) zge::operator_delete(reader);
+    return reader;
+}
+// The same, asked through the object's second table, which begins four bytes further.
+template <void (*Destroy)(addr)> void* destroy_hero_reader_part(void* part, uint32_t release) {
+    return destroy_hero_reader<Destroy>(guest::ptr(guest::to_guest(part) - 4), release);
+}
+void destroy_named_sound(addr at) { xmn::world::NamedSound::destruct(guest::ptr<xmn::world::NamedSound>(at)); }
+void* destroy_character_sounds(void* sounds, uint32_t release) {
+    const addr at = guest::to_guest(sounds);
+    destroy_named_sound(at + 0x14);
+    guest::ref<uint32_t>(at) = 0x7b8e00;
+    destroy_named_sound(at + 4);
+    if (release & 1) zge::operator_delete(sounds);
+    return sounds;
+}
+void* destroy_bamf_sounds(void* sounds, uint32_t release) {
+    const addr at = guest::to_guest(sounds);
+    destroy_named_sound(at + 0x34);
+    guest::ref<uint32_t>(at) = 0x7ac244;
+    for (const uint32_t sound : {0x24u, 0x1cu, 0x14u, 0xcu, 4u}) destroy_named_sound(at + sound);
+    if (release & 1) zge::operator_delete(sounds);
+    return sounds;
+}
+// The collectors of the physics.
+void* destroy_all_ray_hits(void* collector, uint32_t release) {
+    struct AllHits { uint32_t table, unknown_04[3]; addr hits; uint32_t count, capacity; };
+    AllHits* const c = static_cast<AllHits*>(collector);
+    c->table = 0x7bba50;
+    if (int32_t(c->capacity) >= 0) havok::release_chunk(c->hits, (c->capacity & 0x3fffffff) * 48, 0x14);
+    c->table = 0x7bba20;
+    if (release & 1) zge::operator_delete(collector);
+    return collector;
+}
+void* destroy_point_collector(void* collector, uint32_t release) {
+    guest::ref<uint32_t>(guest::to_guest(collector)) = 0x7ab528;
+    if (release & 1) havok::release_chunk(guest::to_guest(collector), 8, 0x1c);
+    return collector;
+}
+void* destroy_iceman_phantom(void* phantom, uint32_t release) { // a box phantom of the physics with its own table
+    port::call_at_depth(4);
+    world::original::destruct_box_phantom(phantom);
+    if (release & 1) havok::release_chunk(guest::to_guest(phantom), guest::ref<uint16_t>(guest::to_guest(phantom) + 4), 0x2e);
+    return phantom;
+}
+
 constexpr port::Binding kSmall[] = {
+    method<&destroy_all_ray_hits>(0x52c9f0, "heroes::hkAllRayHitCollector::destroy"),
+    method<&destroy_iceman_phantom>(0x5d0630, "heroes::xmenIcemanAabbPhantom::destroy"),
+    method<&destroy_point_collector>(0x58bd40, "heroes::hkCdPointCollector::destroy"),
+    method<&delete_as<0x7bba20>>(0x5d2560, "heroes::hkRayHitCollector::destroy"),
+    method<&destroy_hero_reader_part<&destroy_iceman_sounds>>(0x5d2410, "heroes::Sound::SetIcemanXMLReader::destroy_part"),
+    method<&destroy_hero_reader<&destroy_iceman_sounds>>(0x5d3e70, "heroes::Sound::SetIcemanXMLReader::destroy"),
+    method<&destroy_character_sounds>(0x5d6b80, "heroes::Sound::SetCharacter::destroy"),
+    method<&destroy_bamf_sounds>(0x5d6ef0, "heroes::Sound::SetNightcrawler::Bamf::destroy"),
+    method<&destroy_hero_reader_part<&destroy_nightcrawler_sounds>>(0x5d7000, "heroes::Sound::SetNightcrawlerXMLReader::destroy_part"),
+    method<&destroy_hero_reader<&destroy_nightcrawler_sounds>>(0x5d8650, "heroes::Sound::SetNightcrawlerXMLReader::destroy"),
+    method<&destroy_hero_reader_part<&destroy_wolverine_sounds>>(0x5daae0, "heroes::Sound::SetWolverineXMLReader::destroy_part"),
+    method<&destroy_hero_reader<&destroy_wolverine_sounds>>(0x5dbd10, "heroes::Sound::SetWolverineXMLReader::destroy"),
     method<&of_part<0x1cc, 13, uint32_t>>(0x560190, "heroes::xmenStorm::add_hit_listener"),
     method<&of_part<0x1cc, 14, uint32_t>>(0x5601a0, "heroes::xmenStorm::remove_hit_listener"),
     method<&of_part<0x1cc, 11, uint32_t>>(0x5601b0, "heroes::xmenStorm::tell_hit"),

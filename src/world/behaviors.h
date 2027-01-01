@@ -36,6 +36,7 @@ XMN_CONDITION(outside_leash); XMN_CONDITION(inside_leash); XMN_CONDITION(target_
 
 // ---- behavior_combat.cpp: attacks, cover, defence
 XMN_CONDITION(combat); XMN_CONDITION(attack); XMN_CONDITION(attack_object);
+XMN_CONDITION(not_foe_recoiling);
 XMN_CONDITION(advance_to_cover); XMN_CAN_START(advance_to_cover); XMN_START(advance_to_cover);
 XMN_UPDATE(advance_to_cover); void advance_to_cover_finish(Behavior*);
 XMN_CONDITION(ambush); XMN_CAN_START(ambush); XMN_START(ambush); void ambush_end(Behavior*);

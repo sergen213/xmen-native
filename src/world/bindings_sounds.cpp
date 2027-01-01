@@ -118,6 +118,8 @@ constexpr port::Binding kProgram[] = {
     function<&fade_game_sounds>(0x5ff7b0, "world::fade_game_sounds"),
     function<&film_volume>(0x5ff6d0, "world::film_volume"),
     function<&play_back>(0x5ffac0, "world::play_back"),
+    function<&play_third_menu_sound>(0x5ffae0, "world::play_third_menu_sound"),
+    function<&stop_audition>(0x5ff9f0, "world::stop_audition"),
     function<&level_of_buses>(0x5ffb70, "world::level_of_buses"),
     function<&resume_files>(0x600ae0, "world::resume_files"),
     function<&stop_files>(0x600b20, "world::stop_files"),

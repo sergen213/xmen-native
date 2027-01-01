@@ -18,7 +18,7 @@
 namespace xmn::world {
 using zge::name_hash;
 namespace {
-constexpr uint32_t kHit = name_hash(0, "COLLIDED_WORLD"), kStandUp = 0x7a37505; // events
+constexpr uint32_t kHit = name_hash(0, "Collision"), kStandUp = 0x7a37505; // events
 // What a task hears from: the parts of the entity, itself one of them.
 struct Parts {
     uint8_t unknown_00[0x0c];
@@ -28,7 +28,7 @@ struct Parts {
 };
 struct FlightHit : Event { uint8_t unknown_08[8]; float point[3]; }; // unknown_4: set when it was taken
 AIEntity* entity_of_parts(Parts* parts) { return original::cast<AIEntity>(parts->entity.get(), original::kAIEntityType); }
-uint32_t health_flags(AIEntity* entity) { return guest::ptr<HealthPools>(entity->pools)->pools[0].flags; }
+uint32_t health_flags(AIEntity* entity) { return health_pools(entity)->pools[0].flags; }
 // An animation by its name, and how long it takes.
 void start_flight(FlyThroughAirAction* self, AIEntity* entity, void* animation) {
     self->time = original::animation_length(animation);
@@ -105,11 +105,11 @@ int FlyThroughAirAction::start(FlyThroughAirAction* self, AIEntity* entity, Thro
     self->animation = name_hash(entity->definition->animation_set, guest::ptr<const char>(data->behaviour));
     self->velocity.x = data->velocity.x, self->velocity.y = data->velocity.y, self->velocity.z = data->velocity.z;
     self->touches = keeps ? 0 : data->touches;
-    if (!falls) self->kind = data->unknown_14;
+    if (!falls) self->kind = data->kind;
     else {
         entity->ragdoll_push.x = self->velocity.x, entity->ragdoll_push.y = self->velocity.y, entity->ragdoll_push.z = self->velocity.z;
         entity->flags_50c |= AIEntity::Ragdoll;
-        self->extra = std::bit_cast<float>(data->unknown_40);
+        self->extra = std::bit_cast<float>(data->extra_damage);
     }
     self->started = 0;
     entity->flags_50c |= AIEntity::Unknown400;
@@ -120,12 +120,14 @@ int FlyThroughAirAction::start(FlyThroughAirAction* self, AIEntity* entity, Thro
     const x87 left = entity->call<x87>(89);
     self->left = float(left);
     if (left > 0) self->timed = 1;
-    if (!self->animation) self->animation = name_hash(entity->definition->animation_set, ".flying.flail");
-    start_flight(self, entity, original::find_animation(self->animation));
-    original::nudge_model(entity->model());
-    self->started = 1;
-    entity->set_velocity(&self->velocity, 0, 1);
-    self->delay = 0;
+    if (!self->started && !falls) {                        // the ragdoll flies by itself
+        if (!self->animation) self->animation = name_hash(entity->definition->animation_set, ".flying.flail");
+        start_flight(self, entity, original::find_animation(self->animation));
+        original::nudge_model(entity->model());
+        self->started = 1;
+        entity->set_velocity(&self->velocity, 0, 1);
+        self->delay = 0;
+    }
     return 1;
 }
 int FlyThroughAirAction::update(FlyThroughAirAction* self, AIEntity* entity, float dt) {

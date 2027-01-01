@@ -7,7 +7,7 @@ namespace xmn::heroes::original {
 inline constexpr addr kSceneTable = 0x7cd734, kSceneListenerTable = 0x7cd728, kFreeSceneTable = 0x7cd7ac, kFreeSceneListenerTable = 0x7cd79c, kReferenceSceneTable = 0x7cd82c, kReferenceSceneListenerTable = 0x7cd81c;
 inline constexpr addr kNoListenerTable = 0x7cc8d4, kSceneEventTable = 0x7ab2c8;
 inline constexpr addr kSceneCount = 0x8d7fb0, kObjectsMade = 0x8d7fb4, kObjectsPresent = 0x8d7fb8, kNewestScene = 0x8d7fbc, kSceneMode = 0x8bdd3c, kBossKinds = 0x82ef54, kFindBoss = 0x5e5420;
-inline constexpr addr kScenePool = 0x8d7fc0, kFreeScenePool = 0x8d7fe4, kReferenceScenePool = 0x8d8008;
+inline constexpr addr kUICallbackScenePool = 0x8d8074, kScenePool = 0x8d7fc0, kFreeScenePool = 0x8d7fe4, kReferenceScenePool = 0x8d8008;
 inline constexpr addr kAdvanceEventTable = 0x7cd950, kAdvanceEventPool = 0x8d8098, kIdleEventTable = 0x7cd960, kIdleEventPool = 0x8d80bc, kDisableEventTable = 0x7cd970, kDisableEventPool = 0x8d80e0, kEnableEventTable = 0x7cd980, kEnableEventPool = 0x8d8104;
 inline constexpr addr kSelectEventTable = 0x7cd9f8, kSelectEventPool = 0x8d8128, kBlurStartTable = 0x7cda74, kBlurStartPool = 0x8d814c, kBlurStopTable = 0x7cda84, kBlurStopPool = 0x8d8170, kShakeEventTable = 0x7cdae0, kShakeEventPool = 0x8d8194, kSplineEventTable = 0x7cdaf0, kSplineEventPool = 0x8d81b8;
 inline constexpr addr kApplyDamageTable = 0x7cdbf4, kApplyDamagePool = 0x8d8224, kAddRuleTable = 0x7cdc04, kAddRulePool = 0x8d8248, kResetRulesTable = 0x7cdc24, kResetRulesPool = 0x8d8290, kAddThresholdTable = 0x7cdc34, kAddThresholdPool = 0x8d82b4, kResetThresholdsTable = 0x7cdc44, kResetThresholdsPool = 0x8d82d8;

@@ -162,6 +162,14 @@ uint8_t play_back() {
     end_fade_of_menu_sounds();
     return play_once(guest::ptr<NamedSound>(old::kBackSound), nullptr, nullptr, 0, 1);
 }
+uint8_t play_third_menu_sound() {
+    end_fade_of_menu_sounds();
+    return play_once(guest::ptr<NamedSound>(old::kThirdSound), nullptr, nullptr, 0, 1);
+}
+void stop_audition() {
+    old::audition_time() = 3.4028234663852886e38f;         // never
+    xmn::world::VoiceSlot::stop(guest::ptr<world::VoiceSlot>(old::kAuditionSlot));
+}
 uint8_t play_accept() {
     end_fade_of_menu_sounds();
     return uint8_t(old::play_sound(guest::ptr(old::kAcceptSound), nullptr, 0, 0, 1));

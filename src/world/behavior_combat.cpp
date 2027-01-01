@@ -34,6 +34,11 @@ int attack_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
 int attack_object_condition(BehaviorTree* tree, BehaviorSettings* s, uint32_t node) {
     return common_condition(tree, s, node) && original::cast<void>(tree->owner->target.get(), original::kTargetableDestructibleType);
 }
+// Only against a hero that is not recoiling. It does not ask the settings of the node.
+int not_foe_recoiling_condition(BehaviorTree* tree, BehaviorSettings*, uint32_t) {
+    Character* const hero = target_character(tree->owner.get());
+    return hero && port::virtual_call<uint32_t>(hero, 64) == 0;
+}
 
 // ---- AdvanceToCover
 namespace {

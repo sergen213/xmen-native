@@ -2,6 +2,7 @@
 // Running scenes ("directors") of the game: which objects their tracks move, scenes within scenes, and events on their time line.
 #include "heroes/hero_parts.h"
 #include "zge/containers.h"
+#include "zge/physics_memory.h"
 
 namespace xmn::zge { struct Effect; }
 namespace xmn::heroes {
@@ -57,6 +58,19 @@ struct SceneInstance {
     void pause(), go_on();
     uint32_t child_count(), child_at(int32_t i);
 };
+// A scene that only names what it would play: the line "PLAY name item item" goes to a function that does nothing.
+struct UICallbackScene {
+    uint8_t scene[0xb0];                           // a SceneInstance
+    char name[0x80];
+    zge::PhysicsArray<uint32_t> items;             // 130: what it would play
+    SceneInstance* base() { return reinterpret_cast<SceneInstance*>(this); }
+    UICallbackScene* construct(const void* definition, const char* name_);
+    void take_items(const uint32_t* list);         // ends with 0
+    bool done();
+    void destruct();
+    UICallbackScene* release(uint32_t release_);
+};
+static_assert(offsetof(UICallbackScene, items) == 0x130 && sizeof(UICallbackScene) == 0x13c);
 static_assert(offsetof(SceneInstance, objects) == 0x24 && offsetof(SceneInstance, object_count) == 0x38 && offsetof(SceneInstance, listener_table) == 0x90 && offsetof(SceneInstance, extra) == 0xb0);
 void forget_child(port::addr listener, uint32_t child); // the table at +90 of the parent
 void end_all_scenes();

@@ -32,14 +32,19 @@ def add_missing():
     text = raw(0x401000, 0x3a4000)
     ends = lambda t: 0x401000 < t < 0x79e000 and t not in rows and t % 16 == 0
     after_code = lambda t: text[t - 0x401000 - 1] in (0xcc, 0x90, 0xc3) or text[t - 0x401000 - 3] == 0xc2 or text[t - 0x401000 - 5] == 0xe9
+    # A word of the data that looks like an address is often just a number; a function starts where code ends, also behind a jump
+    # through a register or a table (a destructor behind a tail call).
+    after_jump = lambda t: (after_code(t) or text[t - 0x401000 - 2] == 0xeb or text[t - 0x401000 - 2] == 0xff and 0xe0 <= text[t - 0x401000 - 1] <= 0xe7
+                            or text[t - 0x401000 - 3] == 0xff and 0x60 <= text[t - 0x401000 - 2] <= 0x67 or text[t - 0x401000 - 6] == 0xff and text[t - 0x401000 - 5] in (0x25, 0xa0, 0xa1, 0xa2))
     for lo, size in ((0x7aa000, 0x75000), (0x81f000, 0x9f000)):
         d = raw(lo, size)
-        found |= {w for i in range(0, len(d) - 3, 4) if ends(w := struct.unpack_from("<I", d, i)[0])}
+        found |= {w for i in range(0, len(d) - 3, 4) if ends(w := struct.unpack_from("<I", d, i)[0]) and after_jump(w)}
     for i in range(1, len(text) - 4):
         w = struct.unpack_from("<I", text, i)[0]
         if text[i - 1] in (0xe8, 0xe9) and ends(t := 0x401000 + i + 4 + w & 0xffffffff): found.add(t)
         elif ends(w) and after_code(w) and text[i - 1] in (0x68, 0xb8, 0xb9, 0xba, 0xbb, 0xbe, 0xbf): found.add(w)
-    found |= {a for a in ours_name if ends(a) and a % 16 == 0}
+    # An address that our code only names (a patched place, a constant) is a function only if code ends before it.
+    found |= {a for a in ours_name if ends(a) and a % 16 == 0 and after_code(a)}
     everything = sorted(set(starts) | found)
     for a, b in zip(everything, everything[1:]):
         if a in found: rows[a] = dict(rows[starts[0]], size=b - a, owner="", name="not in the index", callers=[])

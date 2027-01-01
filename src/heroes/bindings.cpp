@@ -239,6 +239,8 @@ template <addr Pool> SceneEvent* release_event(SceneEvent* e, uint32_t release) 
 template <addr Pool> void* new_scene(uint32_t) { return original::take_from_scene_pool(Pool); }
 uint32_t find_object_of(SceneInstance* s, uint32_t name, uint32_t a, const uint8_t* flags, uint32_t only_existing) { return s->find_object(name, a, flags, only_existing); }
 void set_reference(SceneInstance* s, addr reference) { s->extra = reference; }
+// Asked through the table that tells others: it begins 0x90 bytes into the scene.
+UICallbackScene* release_ui_scene_part(uint8_t* part, uint32_t release) { return reinterpret_cast<UICallbackScene*>(part - 0x90)->release(release); }
 uint32_t start_scene(SceneInstance* s, uint32_t a) { port::call_at_depth(0); return port::Original<uint32_t(SceneInstance*, uint32_t)>{"xmen", 0x43dac0, port::Convention::Thiscall}(s, a); }
 
 constexpr port::Binding kLevels[] = {
@@ -822,6 +824,7 @@ constexpr port::Binding kLevels[] = {
     method<&event<MMoldWOA>>(0x579da0, "heroes::MMoldWOA::event"),
     method<&start<0x57a0f0, 0x57a110>>(0x57a0c0, "heroes::MMoldWOA::start"),
     method<&provide<0x57a150>>(0x57a130, "heroes::MMoldWOA::provide"),
+    function<&begin<0x8cf630>>(0x579d50, "heroes::MMoldWOA::begin"),
     function<&end<0x8cf630>>(0x579d60, "heroes::MMoldWOA::end"),
     function<&update<0x8cf630>>(0x57a0f0, "heroes::MMoldWOA::update"),
     function<&reset<0x8cf630>>(0x57a110, "heroes::MMoldWOA::reset"),
@@ -1371,6 +1374,7 @@ constexpr port::Binding kTargets[] = {
     method<&delete_list<0x7cc9c4>>(0x5e2c10, "heroes::delete_list<0x7cc9c4>"),
     method<&delete_list<0x7cd59c>>(0x5e35e0, "heroes::delete_list<0x7cd59c>"),
     method<&delete_list<0x7cd544>>(0x5e3cc0, "heroes::delete_list<0x7cd544>"),
+    method<&delete_list<0x7cd544>>(0x5e2ca0, "heroes::delete_list<0x7cd544>"),
     method<&end_list<0x7cc9c4>>(0x5e2720, "heroes::end_list<0x7cc9c4>"),
     method<&end_list<0x7cd414>>(0x5e2850, "heroes::end_list<0x7cd414>"),
     method<&end_list<0x7cd544>>(0x5e2c60, "heroes::end_list<0x7cd544>"),
@@ -1480,6 +1484,13 @@ constexpr port::Binding kAttackTargets[] = {
 constexpr port::Binding kScenes[] = {
     method<zge::plain<&SceneInstance::construct_base>>(0x5e5480, "heroes::SceneInstance::construct_base"),
     method<zge::plain<&SceneInstance::destroy_base>>(0x5e5510, "heroes::SceneInstance::destroy_base"),
+    function<&new_scene<0x8d8074>>(0x5e5d70, "heroes::new_scene<0x8d8074>"),
+    method<zge::plain<&UICallbackScene::construct>>(0x5e5e00, "heroes::UICallbackScene::construct"),
+    method<zge::plain<&UICallbackScene::take_items>>(0x5e5da0, "heroes::UICallbackScene::take_items"),
+    method<zge::plain<&UICallbackScene::done>>(0x5e5c70, "heroes::UICallbackScene::done"),
+    method<zge::plain<&UICallbackScene::destruct>>(0x5e5eb0, "heroes::UICallbackScene::destruct"),
+    method<zge::plain<&UICallbackScene::release>>(0x5e5e80, "heroes::UICallbackScene::release"),
+    method<&release_ui_scene_part>(0x5e5e70, "heroes::UICallbackScene::release_part"),
     method<zge::plain<&SceneInstance::construct_free>>(0x5e5a00, "heroes::SceneInstance::construct_free"),
     method<zge::plain<&SceneInstance::construct_with_reference>>(0x5e5a80, "heroes::SceneInstance::construct_with_reference"),
     method<zge::plain<&SceneInstance::find_effect_of_reference>>(0x5e5a60, "heroes::SceneInstance::find_effect_of_reference"),

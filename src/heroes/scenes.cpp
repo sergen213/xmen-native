@@ -65,6 +65,30 @@ SceneInstance* SceneInstance::construct_base(const void* definition_, uint32_t v
     newest = keep(this);
     return this;
 }
+// ---- the scene that only names what it would play
+UICallbackScene* UICallbackScene::construct(const void* definition, const char* name_) {
+    base()->construct_base(definition, 1);
+    base()->table = 0x7cd8e4;
+    base()->listener_table = 0x7cd8d4;
+    items = {{}, 0, zge::PhysicsArray<uint32_t>::kForeign};
+    original::copy_part_of_text(name, guest::to_guest(name_), sizeof name);
+    name[sizeof name - 1] = 0;
+    return this;
+}
+void UICallbackScene::take_items(const uint32_t* list) {
+    for (items.count = 0; *list; ++list) items.add(*list);
+}
+// The original writes the line, with the path of every item, into a buffer that nothing reads.
+bool UICallbackScene::done() { return base()->all_children_done(); }
+void UICallbackScene::destruct() {
+    items.free();
+    base()->destroy_base();
+}
+UICallbackScene* UICallbackScene::release(uint32_t release_) {
+    destruct();
+    if (release_ & 1) return_to_scene_pool(kUICallbackScenePool, this);
+    return this;
+}
 void SceneInstance::destroy_base() {
     table = kSceneTable;
     listener_table = kSceneListenerTable;
