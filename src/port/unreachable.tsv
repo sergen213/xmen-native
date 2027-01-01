@@ -232,16 +232,16 @@
 004d9d00	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
 004d9d40	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
 004d9d70	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
-004e9130	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 9 or 10 (Grind, ZipLineZip)
-004e92d0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 9 or 10 (Grind, ZipLineZip)
-004dc720	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 9 or 10 (Grind, ZipLineZip)
-004ed3f0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 11 (ZipLineHang)
-004edbb0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 11 (ZipLineHang)
-004ed3c0	inlined into world::start_rail; reached only with movement state 11 (ZipLineHang), which no call of set_move passes
-004ebb20	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 16 (JumpAfterGrind)
-004ebb70	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 16 (JumpAfterGrind)
-004ecd30	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 29 (Throwback)
-004eced0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 29 (Throwback)
+004e9130	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 9 or 10 (Grind, ZipLineZip)
+004e92d0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 9 or 10 (Grind, ZipLineZip)
+004dc720	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 9 or 10 (Grind, ZipLineZip)
+004ed3f0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 11 (ZipLineHang)
+004edbb0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 11 (ZipLineHang)
+004ed3c0	inlined into world::start_rail; reached only with movement state 11 (ZipLineHang), which none of the 128 calls of set_move (also those with a register or a merged push) passes
+004ebb20	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 16 (JumpAfterGrind)
+004ebb70	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 16 (JumpAfterGrind)
+004ecd30	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 29 (Throwback)
+004eced0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and none of the 128 calls of set_move (also those with a register or a merged push) passes 29 (Throwback)
 004e7c60	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
 004e7bf0	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
 004e8f40	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it

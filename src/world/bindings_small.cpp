@@ -310,6 +310,8 @@ constexpr port::Binding kEvents[] = {
     method<&SetVisibleEvent::fire>(0x5ea400, "world::SetVisibleEvent::fire"),
     function<&SetVisibleEvent::read>(0x5ea450, "world::SetVisibleEvent::read"),
     method<&destroy_event<SetVisibleEvent>>(0x5ea500, "world::SetVisibleEvent::destroy"),
+    method<&AnimObject::object_place>(0x4f10c0, "world::AnimObject::object_place"),
+    method<&StateMachine::clear>(0x508110, "world::StateMachine::clear"),
 };
 }
 std::vector<std::span<const port::Binding>> small_bindings() { return {kSmall, kEvents, kLeftovers}; }

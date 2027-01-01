@@ -4,6 +4,7 @@
 #include "world/behavior.h"
 #include "world/entity.h"
 #include "world/task_runner.h"
+#include "world/ai_task.h"
 
 namespace xmn::world {
 namespace {
@@ -62,6 +63,7 @@ constexpr port::Binding kTurning[] = {
     function<&turn_toward_target>(0x52bc70, "world::turn_toward_target"),
     function<&turn_toward_place>(0x52bf20, "world::turn_toward_place"),
     function<&reach_of>(0x536850, "world::reach_of"),
+    method<&run_sequence>(0x50e570, "world::run_sequence"),
 };
 } // namespace
 std::vector<std::span<const port::Binding>> task_bindings() { return {kRunner, kTurning}; }

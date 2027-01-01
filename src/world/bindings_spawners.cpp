@@ -75,6 +75,10 @@ constexpr port::Binding kSpawners[] = {
     method<&Spawner::has_room>(0x507ca0, "world::Spawner::has_room"),
     method<&Spawner::construct>(0x507da0, "world::Spawner::construct"),
     method<&Spawner::destruct>(0x507f10, "world::Spawner::destruct"),
+    method<&Spawner::enable_all_points>(0x506f30, "world::Spawner::enable_all_points"),
+    function<&library_was_read>(0x4ee910, "world::library_was_read"),
+    method<&destroy_plain_loader>(0x4ee930, "world::destroy_plain_loader"),
+    function<&finish_loader>(0x507090, "world::finish_loader"),
 };
 }
 std::vector<std::span<const port::Binding>> spawner_bindings() { return {kSpawners}; }

@@ -88,9 +88,9 @@ int begin() {
     }
     const auto& progress = sidecar::original::progress();
     Slot* const options = find(root(), "Pause.Pause.PAU_OptMenu.SubMenHides");
-    const char* const dossiers = old::formatted_number("%d/1", progress.dossiers);
+    const char* const dossiers = old::formatted_number(menus::original::kCountOfOne, progress.dossiers);
     options->find("WXLbl.text")->set_text(dossiers);
-    const char* const technology = old::formatted_number("%d/5", progress.technology);
+    const char* const technology = old::formatted_number(menus::original::kCountOfFive, progress.technology);
     options->find("STLbl.text")->set_text(technology);
     world::fade_game_sounds(0, 1, -1);
     game::subtitles_are_on() = 0;
@@ -140,7 +140,7 @@ int step(float dt) {
 void get_hero(Ptr<Slot>* values) {
     Slot* const answer = values[0].get();
     if (sidecar::original::next_hero() != kNoHero) answer->set_text(port::virtual_call<const char*>(heroes::the_hero(), 9));
-    else answer->set_text("INVALID");
+    else answer->set_text(menus::original::kNoHeroName);
 }
 void restart_level(Ptr<Slot>*) {
     old::hud()->run_event(kShownEvent);
