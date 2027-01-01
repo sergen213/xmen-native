@@ -2,25 +2,25 @@
 
 **The original program still runs inside ours.** This page counts how much of it has been replaced. How: [port-guide.md](port-guide.md).
 
-| Part | Functions | KB | Used in missions 1 to 24 | KB | Rewritten | KB | Share of the used code | Not compared |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Foundation: texts, XML, objects, tuning | 1351 | 271 | 1129 | 235 | 1133 | 233 | 96.0 % | 138 |
-| Scene, effects, meshes, menu engine | 2087 | 493 | 1436 | 350 | 1442 | 346 | 91.4 % | 283 |
-| World: objects, spawning, AI | 3929 | 605 | 2312 | 428 | 2301 | 427 | 99.2 % | 99 |
-| Missions, characters, attacks, cameras | 2124 | 491 | 1534 | 416 | 1638 | 421 | 100.0 % | 110 |
-| Sound events, HUD, menus, main program | 1362 | 276 | 979 | 207 | 1180 | 236 | 99.9 % | 333 |
-| Library for films (CRI) | 1727 | 201 | 215 | 14 | 0 | 0 | 0.0 % | 0 |
-| Direct3D helpers (D3DX) | 1304 | 346 | 297 | 74 | 25 | 3 | 2.5 % | 8 |
-| Havok | 1369 | 297 | 768 | 181 | 120 | 34 | 18.8 % | 6 |
-| Scripts of menus: Lua bindings (Sidecar) | 90 | 17 | 74 | 13 | 0 | 0 | 0.0 % | 0 |
-| Lua | 372 | 56 | 178 | 25 | 188 | 27 | 99.8 % | 28 |
-| Packages and elements of menus (Sidecar) | 436 | 49 | 255 | 35 | 0 | 0 | 0.0 % | 0 |
-| Havok, second part | 332 | 225 | 201 | 140 | 2 | 1 | 1.3 % | 0 |
-| Registrations at the start | 4386 | 147 | 4167 | 143 | 4055 | 138 | 96.3 % | 0 |
-| **Together** | 20869 | 3481 | 13545 | 2267 | 12084 | 1870 | 79.2 % | 1005 |
+Counted on 31 December 2026 (`tools/port_open.py`, commit 5b6e12e). 14,453 functions of the original are bound to C++ of ours, 2,198 KB.
 
-Made with `tools/port_inventory.py report`. "Used" means entered at least once while the campaign's missions 1 to 24 were played; the rest is
-code for other situations, editors, consoles, or parts of libraries that the game never asks for. Missions 25 to 28 will add some.
+| Part | Open | KB | Part of settled ones | KB | Named by nothing | KB |
+|---|---:|---:|---:|---:|---:|---:|
+| Foundation: texts, XML, objects, tuning | 77 | 10.6 | 61 | 12.0 | 12 | 3.3 |
+| Scene, effects, meshes, menu engine | 132 | 21.6 | 122 | 28.8 | 11 | 5.4 |
+| World: objects, spawning, AI | 521 | 100.7 | 105 | 18.1 | 2 | 0.7 |
+| Missions, characters, attacks, cameras | 73 | 13.4 | 61 | 8.0 | 7 | 3.5 |
+| Sound events, HUD, menus, main program | 23 | 5.2 | 41 | 8.6 | 5 | 1.3 |
+| Registrations at the start | 203 | 3.4 | 91 | 2.8 | 3 | 0.6 |
+| **Together** | **1029** | **154.8** | 481 | 78.4 | 40 | 14.7 |
+
+- **Open:** neither rewritten nor shown to be dead. Each one gets one of these two ends; the reasons for dead ones are in `src/port/unreachable.tsv`.
+- **Part of settled ones:** only rewritten or dead functions call it, so the rewrite has taken it in.
+- **Named by nothing:** no call, no data and no source of ours holds its address. Not looked at one by one.
+- **Not in this table:** Havok (`XMN_PHYSICS=own` replaces it, not the default yet, see [physics.md](physics.md)) and the libraries that were replaced as a
+  whole. The program's data (class tables, numbers, texts, shader texts) is a count of its own: [port-guide.md](port-guide.md), "Start values".
+
+Until 31 December this page gave shares of the code that the missions use. They were too high: the list of functions behind them did not know some that do run.
 
 "Rewritten" means that the running game uses the C++ function. "Not compared": it has not run beside the original from the same state yet. Reasons:
 
@@ -52,7 +52,7 @@ At the end no original instruction runs. What is replaced is not decompiled, so 
 | Library | Plan |
 |---|---|
 | Havok | replaced by Jolt Physics ([architecture-decisions.md](architecture-decisions.md), decision 4). The rules by which characters move, poses, filter and lists are rewritten (`src/movement`) |
-| CRI (films) | replaced by a player of ours |
+| CRI (films) | done: replaced by a player of ours |
 | D3DX | done: arithmetic rewritten; textures, shaders and the cone of the flat shadow made by our own code with equal results. Only two debug dumps that nothing reaches still name it |
 | Lua 5.0 | replaced by the public source of Lua 5.0 (MIT licence) |
 | Sidecar: packages, elements, Lua bindings | rewritten |

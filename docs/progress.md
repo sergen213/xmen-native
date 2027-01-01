@@ -1,7 +1,7 @@
 # Progress
 
-State of 30 December 2026. **The original `Xmen.exe` still runs**; more than 80 % of the code in use is rewritten
-([port-status.md](port-status.md)).
+State of 31 December 2026. **The original `Xmen.exe` is still loaded and parts of it still run**, above all its physics (Havok). What is left:
+[port-status.md](port-status.md).
 
 PASS: done and checked as described. PARTIAL: part of it. NOT TESTED: exists, nobody has checked it. OPEN: not finished.
 All hardware results are from one computer: GTX 1080 Ti, driver 580.196.11, shared with other jobs.
