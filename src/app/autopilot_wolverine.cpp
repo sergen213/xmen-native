@@ -119,7 +119,12 @@ private:
         if (it != left_alone.end() && w.step < it->second) return true;
         const float d = length(t.position - w.player.position);
         if (t.serial != chased || d < closest - 0.5f || d < 4) { chased = t.serial; closest = d; closer_at = w.step; }
-        if (w.step - closer_at > 240) { left_alone[t.serial] = w.step + 900; log("cannot reach " + name_of(t.name)); path.clear(); return true; }
+        if (w.step - closer_at > 240) {
+            left_alone[t.serial] = w.step + 900;
+            log(std::format("cannot reach {} at {} task {} from {}", name_of(t.name), text_of(t.position), t.task, text_of(w.player.position)));
+            path.clear();
+            return true;
+        }
         return false;
     }
     const Thing* reachable(float radius) const {

@@ -332,7 +332,19 @@ private:
     }
     void own_order() override {
         if (order.verb == "freeze") return freeze();
-        while (!finished()) { observe(); if (playing()) { if (order.verb == "giants") { giants(); lasers_ahead(); } else hunt(); } step(); }
+        while (!finished()) { observe(); if (playing()) { if (order.verb == "giants") { giants(); lasers_ahead(); } else { hunt(); progress(); } } step(); }
+    }
+    // Once in ten seconds of a hunt: what is left, for finding out why one run takes longer than another.
+    void progress() {
+        if (beat % 300) return;
+        int objects = 0, enemies = 0;
+        float health = 0;
+        for (const Thing& t : w.things) {
+            if (t.dead || t.health <= 0) continue;
+            if (enemy(t)) ++enemies;
+            else if (t.radar == 3) { ++objects; health += t.health; }
+        }
+        log(std::format("{} objects left ({:.0f}), {} enemies, own health {:.0f}; {}", objects, health, enemies, w.player.health, plan));
     }
     // The frost shield lasts 22 steps and comes back 60 later; it is for places that hurt.
     void measure() {                              // his own speed, also from one order to the next
