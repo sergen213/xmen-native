@@ -614,7 +614,7 @@
 005e7170	only reached from 0x5e6c90 (constructor of what 0x5e7080 reads, its only caller)
 005e7290	only reached from 0x5e7470 (constructor of what 0x5e7980 reads, its only caller)
 005e7c10	only reached from 0x5e7470 (constructor of what 0x5e7980 reads, its only caller)
-0050af50	slot of the cameras-on-triggers AATriggerCamera and FixedTriggerCamera (and of their abstract base), which nothing creates (0x4f4080, 0x4f90b0)
+0050af50	slot of the cameras-on-triggers AATriggerCamera, FixedTriggerCamera and PointTriggerCamera (and of their abstract base), none of which is ever created (0x4f4080, 0x4f90b0, 0x505170)
 0050c900	object kind TriggerWater: only the developer level Design2/Casey1 has one (name hash in all files: 2 places in its DAT)
 0050c910	object kind TriggerWater: only the developer level Design2/Casey1 has one (name hash in all files: 2 places in its DAT)
 0050c920	object kind TriggerWater: only the developer level Design2/Casey1 has one (name hash in all files: 2 places in its DAT)
