@@ -10,6 +10,7 @@
 #include <utility>
 #include "zge/bind.h"
 #include "havok/memory.h"
+#include "world/physics_original.h"
 #include "heroes/hero_parts.h"
 
 namespace xmn::heroes {
@@ -190,9 +191,16 @@ void* destroy_point_collector(void* collector, uint32_t release) {
     if (release & 1) havok::release_chunk(guest::to_guest(collector), 8, 0x1c);
     return collector;
 }
+void* destroy_iceman_phantom(void* phantom, uint32_t release) { // a box phantom of the physics with its own table
+    port::call_at_depth(4);
+    world::original::destruct_box_phantom(phantom);
+    if (release & 1) havok::release_chunk(guest::to_guest(phantom), guest::ref<uint16_t>(guest::to_guest(phantom) + 4), 0x2e);
+    return phantom;
+}
 
 constexpr port::Binding kSmall[] = {
     method<&destroy_all_ray_hits>(0x52c9f0, "heroes::hkAllRayHitCollector::destroy"),
+    method<&destroy_iceman_phantom>(0x5d0630, "heroes::xmenIcemanAabbPhantom::destroy"),
     method<&destroy_point_collector>(0x58bd40, "heroes::hkCdPointCollector::destroy"),
     method<&delete_as<0x7bba20>>(0x5d2560, "heroes::hkRayHitCollector::destroy"),
     method<&destroy_hero_reader_part<&destroy_iceman_sounds>>(0x5d2410, "heroes::Sound::SetIcemanXMLReader::destroy_part"),
