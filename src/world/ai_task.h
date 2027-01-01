@@ -40,8 +40,8 @@ struct BlockTask : TaskData { uint32_t animation; Ptr<ReactionSet> reactions; };
 // From a hero who throws. `from` is where the thrown one is put, `velocity` how it flies.
 struct ThrowOrder { Vec from, velocity; uint32_t behaviour; Ptr<const char> animations[3]; uint32_t kept_by_thrown, unknown_34, unknown_38; };
 static_assert(offsetof(ThrowOrder, animations) == 0x24 && offsetof(ThrowOrder, unknown_38) == 0x38);
-struct ThrownTask : TaskData { uint32_t behaviour, unknown_14, touches, unused_1c; Vec velocity, from; uint32_t unknown_40; };
-static_assert(offsetof(ThrownTask, velocity) == 0x20 && offsetof(ThrownTask, unknown_40) == 0x40);
+struct ThrownTask : TaskData { uint32_t behaviour, kind, touches, unused_1c; Vec velocity, from; uint32_t extra_damage; }; // extra_damage: a number, added when the flight takes too long
+static_assert(offsetof(ThrownTask, velocity) == 0x20 && offsetof(ThrownTask, extra_damage) == 0x40);
 struct CombatMoveTask : TaskData { uint32_t animation, attack; float time; };     // attack: its name; time: the behaviour's max_active_time, nobody reads it
 struct RangedTask : TaskData { uint32_t kind, stance, shoot_mode, cleared_1c; addr weapon; };
 struct TeleportTask : TaskData {

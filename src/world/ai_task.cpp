@@ -50,10 +50,10 @@ ThrownTask* construct_thrown_task(ThrownTask* t, const ThrowOrder* order, uint32
     static_cast<TaskData&>(*t) = {0, 1, Status::New, 0};
     t->velocity = order->velocity;
     t->from = order->from;
-    t->unknown_14 = order->unknown_38;
+    t->kind = order->unknown_38;
     t->touches = touches;
     t->behaviour = order->behaviour;
-    t->unknown_40 = order->unknown_34;
+    t->extra_damage = order->unknown_34;
     return t;
 }
 TeleportTask* new_teleport_task(uint32_t animation, const Vec* to, uint32_t near_target, float time) {

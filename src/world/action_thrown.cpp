@@ -105,11 +105,11 @@ int FlyThroughAirAction::start(FlyThroughAirAction* self, AIEntity* entity, Thro
     self->animation = name_hash(entity->definition->animation_set, guest::ptr<const char>(data->behaviour));
     self->velocity.x = data->velocity.x, self->velocity.y = data->velocity.y, self->velocity.z = data->velocity.z;
     self->touches = keeps ? 0 : data->touches;
-    if (!falls) self->kind = data->unknown_14;
+    if (!falls) self->kind = data->kind;
     else {
         entity->ragdoll_push.x = self->velocity.x, entity->ragdoll_push.y = self->velocity.y, entity->ragdoll_push.z = self->velocity.z;
         entity->flags_50c |= AIEntity::Ragdoll;
-        self->extra = std::bit_cast<float>(data->unknown_40);
+        self->extra = std::bit_cast<float>(data->extra_damage);
     }
     self->started = 0;
     entity->flags_50c |= AIEntity::Unknown400;
