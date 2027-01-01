@@ -79,7 +79,7 @@ int begin() {
         const char* const text = world::ObjectiveManager::menu_text_of(m, i);
         show_objective(i, world::ObjectiveManager::status_of(m, i), text);
     }
-    game::speed_before_pause() = *reinterpret_cast<const float*>(&old::material_rate_of_play());
+    old::speed_before_menu() = old::material_rate_of_play();
     zge::stop_physics();
     world::set_speeds(0);
     if (hides_counters(old::level_of_game())) {
@@ -105,7 +105,7 @@ void end() {
     game::pads()[0].flags |= kWaits;
     for (const char* name : kCommands) application()->remove_function(name);
     zge::go_on_with_physics();
-    world::set_speeds(game::speed_before_pause());
+    world::set_speeds(old::speed_before_menu());
     world::fade_game_sounds(1, 1, -1);
     game::subtitles_are_on() = 1;
     input::use_controls_of_hero();
