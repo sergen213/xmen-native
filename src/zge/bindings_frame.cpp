@@ -57,12 +57,17 @@ char* formatted(const char* text) { return format_in_turn(text, port::push_stack
 char* joined(const char* a, const char* b) { return append_text(copy_text(ptr<char>(original::kJoined), a), b); }
 void set_file_log(addr path) { ref<addr>(original::kFileLogPath) = path; }
 uint32_t xml_error() { return ref<uint32_t>(original::kXmlError); }
+// The option GenUsageFiles sets these two.
+void set_xml_error(uint32_t error) { ref<uint32_t>(original::kXmlError) = error; }
+void set_prefer_compiled(uint32_t prefer) { ref<uint32_t>(original::kPreferCompiled) = prefer; }
 
 constexpr port::Binding kTexts[] = {
     function<&whole_below>(0x404fe0, "zge::whole_below"),
     function<&joined>(0x406e00, "zge::joined"),
     function<&to_upper_case>(0x4075d0, "zge::to_upper_case"),
     function<&set_file_log>(0x407050, "zge::set_file_log"),
+    function<&set_prefer_compiled>(0x4078f0, "zge::set_prefer_compiled"),
+    function<&set_xml_error>(0x4096c0, "zge::set_xml_error"),
     registers<&build_texts, At::Eax, At::Eax, At::Ebx>(0x407100, "zge::build_texts"),
     function<&load_texts>(0x4071d0, "zge::load_texts"),
     function<&release_texts>(0x407220, "zge::release_texts"),

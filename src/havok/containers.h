@@ -17,6 +17,11 @@ uint32_t* remove_property(addr world_object, uint32_t* old_value, uint32_t key);
 using PropertyWatch = void (*)(addr world_object, uint32_t key, bool removal, const uint32_t* value, bool after);
 void watch_properties(PropertyWatch);
 
+// Havok's two reporters, hkDefaultError and zhkError over it, keep the numbers of the messages that are turned off.
+struct ErrorReporter;
+void set_message_enabled(ErrorReporter*, uint32_t message, uint8_t enabled);
+uint8_t* is_message_enabled(ErrorReporter*, uint8_t* answer, uint32_t message); // the answer
+ErrorReporter* destroy_reporter(ErrorReporter*, uint8_t with_memory);
 uint32_t start_library(addr thread_memory, addr report, addr context); // 0; does nothing when it has started
 uint32_t quit_library();                                   // 0
 void set_thread_memory(addr memory);                       // releases the one before when its last user leaves

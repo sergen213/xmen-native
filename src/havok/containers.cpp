@@ -16,6 +16,7 @@ constexpr addr kStreamFactoryTable = 0x7f0c3c, kReporterTable = 0x7f0ccc;
 constexpr uint32_t kOfBase = 0x15, kOfArrays = 0x14, kUsersOfMemory = 0x18;
 // A class registers how to make its one object; the object's address goes to `object`. `next` is the list of all that registered.
 struct Singleton { addr make; addr next; addr object; };
+} // namespace
 struct ErrorReporter {                                     // hkDefaultError
     Counted head;
     movement::ObjectMap sections_off;                      // the numbers of messages that are turned off
@@ -25,6 +26,7 @@ struct ErrorReporter {                                     // hkDefaultError
     addr report, context;
 };
 static_assert(sizeof(ErrorReporter) == 0x28 && offsetof(ErrorReporter, report) == 0x20);
+namespace {
 
 addr make(addr singleton) { return port::Original<addr()>::call(ref<Singleton>(singleton).make, port::Convention::Cdecl); }
 
@@ -43,6 +45,23 @@ struct Waiting {
     int32_t& count() const { return array->count; }
 };
 } // namespace
+
+void set_message_enabled(ErrorReporter* r, uint32_t message, uint8_t enabled) {
+    if (enabled) erase_key(&r->sections_off, message);
+    else r->sections_off.set(message, 1);
+}
+uint8_t* is_message_enabled(ErrorReporter* r, uint8_t* answer, uint32_t message) {
+    *answer = !value_or(&r->sections_off, message, 0);
+    return answer;
+}
+ErrorReporter* destroy_reporter(ErrorReporter* r, uint8_t with_memory) {
+    constexpr addr kBaseTable = 0x7aeaf8;                  // hkReferencedObject
+    if (!(r->section_room & 0x80000000)) release_chunk(r->sections, (r->section_room & 0x3fffffff) * sizeof(addr), kOfArrays);
+    r->sections_off.free();
+    r->head.table = kBaseTable;
+    if (with_memory & 1) release_chunk(guest::to_guest(r), r->head.bytes, kOfBase);
+    return r;
+}
 
 uint32_t value_or(const movement::ObjectMap* map, addr key, uint32_t fallback) {
     map->get(key, &fallback);

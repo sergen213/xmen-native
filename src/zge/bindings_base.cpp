@@ -110,6 +110,10 @@ void* allocate_high_aligned(uint32_t alignment, uint32_t bytes) { Heap& h = engi
 void* allocate_high(uint32_t bytes) { return allocate_high_aligned(16, bytes); }
 void* resize(void* p, uint32_t bytes) { return engine_heap().resize(p, bytes); }
 void release(void* p) { engine_heap().release(p); }
+// The hook that Havok takes its memory with; the engine's `release` is the other one.
+void* allocate_for_physics(uint32_t bytes, uint32_t alignment) { Heap& h = engine_heap(); return bytes ? h.allocate(alignment, bytes) : nullptr; }
+// What counts its users at +24 is destroyed by the last one.
+void release_counted(void* object) { if (--guest::ref<int32_t>(guest::to_guest(object) + 0x24) == 0) port::virtual_call<void>(object, 0, 1u); }
 void release_pool(ClassPool* p) { p->release(); }
 void set_pool_kind(ClassPool* p, uint32_t kind) { p->kind = uint16_t(kind); }
 
@@ -137,6 +141,8 @@ constexpr port::Binding kMemory[] = {
     function<&release>(0x405ca0, "zge::release"),
     function<&allocate_high_aligned>(0x405cc0, "zge::allocate_high_aligned"),
     function<&allocate_high>(0x462450, "zge::allocate_chunk_high"),
+    function<&allocate_for_physics>(0x41d230, "zge::allocate_for_physics"),
+    method<&release_counted>(0x4795e0, "zge::release_counted"),
     function<&operator_new>(0x405120, "zge::operator_new"),
     function<&operator_new>(0x405180, "zge::operator_new_array"),
     function<&operator_delete>(0x4051e0, "zge::operator_delete"),

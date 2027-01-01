@@ -78,6 +78,59 @@ int read_image(Image* image, const void* file, uint32_t format) {
     return port::Original<int(Image*, const void*, int)>::call(function(format, 1), port::Convention::Cdecl, image, file, 0);
 }
 
+namespace {
+uint16_t half_word(const uint8_t* at) { uint16_t v; std::memcpy(&v, at, sizeof v); return v; }
+constexpr uint16_t kBmpSignature = 0x4d42;               // "BM"
+}
+int has_alpha_palette(const uint8_t* file) {
+    if (half_word(file) != kBmpSignature) return 0;
+    uint32_t header[10];                                 // BITMAPINFOHEADER
+    std::memcpy(header, file + 14, sizeof header);
+    uint32_t colours = header[8];
+    if (!colours) {
+        const auto bits = int16_t(header[3] >> 16);
+        colours = bits == 4 ? 16 : bits == 8 ? 256 : 0;
+    }
+    const uint8_t* const palette = file + 14 + header[0];
+    for (uint32_t i = 0; i < colours; ++i)
+        if (palette[i * 4 + 3]) return 1;
+    return 0;
+}
+int is_bmp(const uint8_t* file) { return half_word(file) == kBmpSignature && !has_alpha_palette(file); }
+int is_tga(const uint8_t* file) {
+    if (half_word(file) == kBmpSignature) return 0;
+    const uint32_t width = half_word(file + 12), height = half_word(file + 14);
+    const uint8_t bits = file[16];
+    return (bits == 16 || bits == 24 || bits == 32) && !(width & (width - 1)) && !(height & (height - 1));
+}
+int read_tga(Image* image, const uint8_t* file) {
+    const uint8_t* const points = file + 18 + file[0];   // behind the text; a palette is not looked for
+    const uint8_t bits = file[16], origin = file[17] & 0x30;
+    const uint32_t width = half_word(file + 12), height = half_word(file + 14);
+    image->bits = bits;
+    image->flags = (image->flags & ~uint32_t(Image::Unknown2)) | (bits == 32 ? uint32_t(Image::Unknown2) : 0u);
+    image->width = width;
+    image->height = height;
+    image->row_bytes = uint32_t(bits >> 3) * width;
+    image->bytes = uint32_t(bits >> 3) * height * width;
+    image->pixels = guest::to_guest(allocate_pixels(image, image->bytes));
+    auto* const to = guest::ptr<uint8_t>(image->pixels);
+    if (origin == 0x20) std::memcpy(to, points, image->bytes); // rows from the top
+    else if (!origin) {                                  // from the bottom: turned over, and blue and red change places, three bytes a point whatever `bits` is
+        const uint32_t row = uint32_t(image->bits >> 3) * image->width;
+        for (uint32_t y = 0; y < height; ++y) {
+            const uint8_t* from = points + (height - 1 - y) * row;
+            uint8_t* at = to + y * row;
+            for (uint32_t x = 0; x < image->width; ++x, at += 3, from += 3) {
+                at[0] = from[2];
+                at[1] = from[1];
+                at[2] = from[0];
+            }
+        }
+    }
+    return 1;
+}
+
 int read_bmp(Image* image, const uint8_t* file, uint32_t flags) {
     enum : uint32_t { HasAlpha = 1, WithoutPalette = 2 };
     struct Header { uint32_t size; int32_t width, height; uint16_t planes, bits; uint32_t compression, image_bytes; int32_t x_density, y_density; uint32_t colours, important; };
