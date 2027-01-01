@@ -686,6 +686,15 @@ inline constexpr auto on_screen_place = plain<int(void* camera, const Vec* place
 enum HeroSetting : addr { kRunSpeed = 0x8c8958, kWalkSpeed = 0x8c8880, kAirAcceleration = 0x8c8478, kHeroGravity = 0x8c8430, kAirTurnSpeed = 0x8c84c0, kWallTapCutoff = 0x8c83d0 };
 inline float hero_setting(HeroSetting which, int32_t hero) { return guest::ref<float>(which + uint32_t(hero) * 0x18); } // Wolverine, Nightcrawler, Iceman
 inline float top_speed() { return guest::ref<float>(0x8c8298); }
+// Physics.WallRunState and Physics.WolverinePounce
+inline float wall_run_start_speed() { return guest::ref<float>(0x8c7330); }
+inline float wall_run_friction() { return guest::ref<float>(0x8c7300); }
+inline float wall_slide_friction() { return guest::ref<float>(0x8c7318); }
+inline float pounce_speed() { return guest::ref<float>(0x8c8c8c); }
+inline float pounce_arc_height() { return guest::ref<float>(0x8c8ca4); }
+inline float pounce_arc_bottom() { return guest::ref<float>(0x8c8cbc); }
+inline float pounce_reach() { return guest::ref<float>(0x8c8d4c); }      // without a quarry
+inline float pounce_gravity() { return guest::ref<float>(0x8c8d64); }    // without a quarry
 inline bool ghost_mode() { return guest::ref<uint8_t>(0x8c8870) != 0; }
 inline float& movement_step() { return guest::ref<float>(0x8bd8a0); }
 inline addr movement_state(uint32_t state, uint32_t function) { return guest::ref<addr>(0x822660 + state * 0x2c + function * 4); }

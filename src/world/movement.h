@@ -62,6 +62,15 @@ struct Flight {
     uint32_t unknown_c4[7];
 };
 static_assert(sizeof(Flight) == 0xe0 && offsetof(Flight, pitch) == 0x88 && offsetof(Flight, stall_time) == 0xc0);
+struct Pounce {                                            // of Wolverine: onto an enemy
+    addr quarry;                                           // 0: he jumps ahead
+    uint32_t quarry_is_gone;
+    float distance;                                        // when the jump began
+    uint32_t unknown_0c;
+    Vec last_way;                                          // the velocity of the step before
+    uint8_t has_passed, unknown_21[15];                    // 20: flew past the quarry
+};
+static_assert(sizeof(Pounce) == 0x30);
 struct Movement {
     Vec slide;                                             // the fall that adds up while nothing holds him
     enum Gait : uint32_t { Walks, Jogs, Runs, Stops };
@@ -76,7 +85,7 @@ struct Movement {
     Vec wanted_place;                                      // c0
     uint32_t unknown_0d0[4];
     Teleport teleport;                                     // e0
-    uint32_t unknown_130[12];
+    Pounce pounce;                                         // 130
     Vec throwback;                                       // of Throwback
     uint32_t unknown_170[12];
     Flight flight;                                         // 1a0: of Iceman
@@ -181,6 +190,12 @@ void climb_on(MovingHero*, float dt);
 void play_climb_still(MovingHero*);
 void play_climb_down(MovingHero*);
 int hold_rail(MovingHero*);
+// ---- moves_leaps.cpp: running on a wall and Wolverine's pounce
+int start_wall_run(MovingHero*);                           // always 1
+void run_on_wall(MovingHero*, float dt);                   // also of a slide
+int start_pounce(MovingHero*);                             // always 1
+void face_quarry(MovingHero*);
+void fly_at_quarry(MovingHero*, float dt);
 int start_rail(MovingHero*);
 void end_rail(MovingHero*);
 void go_on_rail(MovingHero*, float dt);

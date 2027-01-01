@@ -30,15 +30,15 @@ ObjectiveManager* objectives() { return static_cast<ObjectiveManager*>(old::obje
 bool still(uint32_t state) { return !old::front_end_runs() && game()->state->number == state; }
 bool was_pressed(uint32_t mask) { return is_held(mask, 0) && has_changed(mask, 0); }
 void run(addr code) { old::plain<void()>(code)(); }
-void set_speeds(float to) {
-    old::set_particle_speed(to);
-    old::set_effect_speed(to);
-    old::set_director_speed(to);
-}
 void open_menu(uint32_t page) {
     old::open_menu_page(page);
     enter_state(uint32_t(State::Menu));
 }
+}
+void set_speeds(float to) {
+    old::set_particle_speed(to);
+    old::set_effect_speed(to);
+    old::set_director_speed(to);
 }
 void enter_state(uint32_t to) {
     Game* const g = game();

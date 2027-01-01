@@ -545,6 +545,34 @@ void ObjectiveManager::fade(ObjectiveManager* m, int32_t kind, addr done) {
     m->fade_is_over = 0;
 }
 
+void ObjectiveManager::restart_level(ObjectiveManager* m) {
+    const addr result = old::result_display();
+    if (port::virtual_call<uint8_t>(guest::ptr(result), 5)) old::close_result(result);
+    xmn::world::enter_state(uint32_t(State::Won));
+    constexpr addr kRestartAfterFade = 0x503ec0;
+    fade(m, Out, kRestartAfterFade);
+}
+void ObjectiveManager::restart_after_fade(int32_t, uint32_t faded) {
+    if (faded) {
+        auto* m = static_cast<ObjectiveManager*>(old::objective_manager());
+        restart(m);
+        m = static_cast<ObjectiveManager*>(old::objective_manager());
+        if (!m->fade_effect) fade(m, In, 0);
+    }
+    if (guest::ptr<Game>(objects_of_mode())->state->number == uint32_t(State::Won)) xmn::world::enter_state(uint32_t(State::Plays));
+}
+uint32_t ObjectiveManager::status_of(ObjectiveManager* m, uint32_t row) { return m->in_menu[row]->status; }
+const char* ObjectiveManager::menu_text_of(ObjectiveManager* m, uint32_t row) { return Objective::menu_text(m->in_menu[row].get()); }
+const char* Objective::menu_text(Objective* o) {
+    const char* wording;
+    if (o->status == Complete) wording = zge::text(o->menu_end);
+    else if (o->wanted) {
+        const char* const progress = zge::text(o->menu_progress);
+        wording = old::format_two_texts(text::kTwoTexts, zge::text(0x40ea203), progress);
+    } else wording = zge::text(o->menu_start);
+    return std::strcpy(o->shown_in_menu, fill_in(o, wording));
+}
+
 // ---- every step
 namespace {
 void show(ObjectiveManager* m, Objective* o, uint32_t text, uint32_t words, uint32_t stops_game, uint32_t is_replaced, uint32_t kind) {

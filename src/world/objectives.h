@@ -28,12 +28,13 @@ struct Objective {
     float since;                                           // when a text of it was shown
     uint32_t has_changed, was_counted;
     uint32_t complete_effect, failure_effect, start_effect, count_effect, reminder_effect; // names
-    char unknown_7c[0x400];
+    char shown_in_menu[0x400];
     Trigger::Array<Ptr<ObjectiveMark>> marks;              // on the radar
 
     static Objective* construct(Objective*);
     static void destruct(Objective*);
     static void read(Objective*, zge::XmlDocument*);
+    static const char* menu_text(Objective*);              // in the pause menu, kept in the objective
     static const char* fill_in(Objective*, const char* text); // $n: count, $N: wanted, $r: the rest; in static memory
 };
 static_assert(sizeof(Objective) == 0x488 && offsetof(Objective, start) == 0x34 && offsetof(Objective, reminder) == 0x58 && offsetof(Objective, complete_effect) == 0x68);
@@ -114,6 +115,10 @@ struct ObjectiveManager {
     static void play(ObjectiveManager*, uint32_t effect);
     static void fade(ObjectiveManager*, int32_t kind, addr done);
     static void darken(ObjectiveManager*, uint32_t on);
+    static void restart_level(ObjectiveManager*);          // fades out, then starts the mission again
+    static void restart_after_fade(int32_t kind, uint32_t faded); // the end of that fade
+    static uint32_t status_of(ObjectiveManager*, uint32_t row); // of the objectives in the menu
+    static const char* menu_text_of(ObjectiveManager*, uint32_t row);
 };
 static_assert(offsetof(ObjectiveManager, time) == 0x58 && offsetof(ObjectiveManager, won) == 0x78 && offsetof(ObjectiveManager, fade_is_over) == 0x8c);
 uint32_t count_words(const char*);

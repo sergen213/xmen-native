@@ -29,6 +29,7 @@ constexpr port::Binding kObjects[] = {
     method<&is_streamed>(0x4f0ef0, "world::is_streamed"),
     method<&named_voice>(0x4f0f20, "world::named_voice"),
     method<&construct_anim_object>(0x4f0f70, "world::construct_anim_object"),
+    function<&create_anim_object>(0x4f1090, "world::create_anim_object"),
     method<&destruct_anim_object>(0x4f1050, "world::destruct_anim_object"),
     method<&construct_unnamed_object>(0x4f1100, "world::construct_unnamed_object"),
     method<&delete_anim_object>(0x4f11b0, "world::delete_anim_object"),

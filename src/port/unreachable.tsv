@@ -218,3 +218,125 @@
 53d960	Silver Samurai's lightning: its constructor 0x53d7c0 reads ->number of the owner's setting 0x97bfefc, and no file of the game has a name with this hash (all 5367 files scanned, as text and as the four bytes; only Xmen.exe holds it; control SilvSam_QuakeAttackDamageInterval found in 4 files), so the original faults before an object of the class exists
 53dc70	Silver Samurai's lightning: its constructor 0x53d7c0 reads ->number of the owner's setting 0x97bfefc, and no file of the game has a name with this hash (all 5367 files scanned, as text and as the four bytes; only Xmen.exe holds it; control SilvSam_QuakeAttackDamageInterval found in 4 files), so the original faults before an object of the class exists
 53dd10	Silver Samurai's lightning: its constructor 0x53d7c0 reads ->number of the owner's setting 0x97bfefc, and no file of the game has a name with this hash (all 5367 files scanned, as text and as the four bytes; only Xmen.exe holds it; control SilvSam_QuakeAttackDamageInterval found in 4 files), so the original faults before an object of the class exists
+004d9120	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d91f0	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d9210	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d9220	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d9470	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d94a0	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d9510	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d9dc0	game state 2 (pause of design mode) is never entered: every call of world::enter_state 0x4d13e0 passes 0, 1, 3, 4, 5 or 7 (all e8/e9 to it)
+004d9cb0	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
+004d9cd0	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
+004d9cf0	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
+004d9d00	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
+004d9d40	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
+004d9d70	Havok stream writer of the dumps of the design-mode pause: flag 0x8c3b4c is set only by the step of game state 2, which is never entered
+004e9130	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 9 or 10 (Grind, ZipLineZip)
+004e92d0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 9 or 10 (Grind, ZipLineZip)
+004dc720	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 9 or 10 (Grind, ZipLineZip)
+004ed3f0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 11 (ZipLineHang)
+004edbb0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 11 (ZipLineHang)
+004ed3c0	inlined into world::start_rail; reached only with movement state 11 (ZipLineHang), which no call of set_move passes
+004ebb20	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 16 (JumpAfterGrind)
+004ebb70	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 16 (JumpAfterGrind)
+004ecd30	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 29 (Throwback)
+004eced0	movement state is never set: the only writers of Movement::state are set_move 0x4cc1f0 and the constructor, and no call of set_move passes 29 (Throwback)
+004e7c60	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
+004e7bf0	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
+004e8f40	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
+004e8f60	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
+004cdb70	GhostDebug movement state: its switch, byte 0x8c8870, is only read in the whole program, and set_move passes 22 only behind it
+00509290	object kind TLProp is never created (traffic lights, constructor 0x509160 only from its creator 0x5093a0): no file of the game and no code names the kind; only its table leads here
+005092a0	object kind TLProp is never created (traffic lights, constructor 0x509160 only from its creator 0x5093a0): no file of the game and no code names the kind; only its table leads here
+005092b0	object kind TLProp is never created (traffic lights, constructor 0x509160 only from its creator 0x5093a0): no file of the game and no code names the kind; only its table leads here
+005093d0	object kind TLProp is never created (traffic lights, constructor 0x509160 only from its creator 0x5093a0): no file of the game and no code names the kind; only its table leads here
+00509400	object kind TrainProp is never created (trains, constructor 0x509690 only from its creator 0x509750): no file of the game and no code names the kind; only its table leads here
+00509410	object kind TrainProp is never created (trains, constructor 0x509690 only from its creator 0x509750): no file of the game and no code names the kind; only its table leads here
+00509440	object kind TrainProp is never created (trains, constructor 0x509690 only from its creator 0x509750): no file of the game and no code names the kind; only its table leads here
+00509450	object kind TrainProp is never created (trains, constructor 0x509690 only from its creator 0x509750): no file of the game and no code names the kind; only its table leads here
+00509520	object kind TrainProp is never created (trains, constructor 0x509690 only from its creator 0x509750): no file of the game and no code names the kind; only its table leads here
+005095f0	object kind TrainProp is never created (trains, constructor 0x509690 only from its creator 0x509750): no file of the game and no code names the kind; only its table leads here
+004f1670	object kind AnimSky is never created (creator 0x4f1690): no file of the game and no code names the kind; only its table leads here
+004f1680	object kind AnimSky is never created (creator 0x4f1690): no file of the game and no code names the kind; only its table leads here
+004f16c0	object kind AnimSky is never created (creator 0x4f1690): no file of the game and no code names the kind; only its table leads here
+004f16f0	object kind AnimSky is never created (creator 0x4f1690): no file of the game and no code names the kind; only its table leads here
+004f9230	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9240	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9250	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9260	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9270	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9280	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9290	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f92a0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f92b0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f92c0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9320	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9510	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9570	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f95c0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f95d0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f95e0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9600	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9610	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9620	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9630	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9640	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9650	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9670	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f96c0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9da0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9db0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9dc0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9dd0	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004f9e70	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004fa130	object kind FreezableGhostObj/GhostObj is never created (constructor 0x4f9710 only from 0x4f91b0, only from creator 0x4f92f0; the creator of GhostObj is the empty stub 0x6d6400): no file of the game and no code names the kind; only its table leads here
+004ef470	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef4e0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef500	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef510	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef520	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef530	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef540	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef670	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef6d0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef6e0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef6f0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef700	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef730	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef7d0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef870	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef8c0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004ef960	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efa20	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efa80	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efae0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efba0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efc00	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efc90	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efca0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efcb0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efcc0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efcd0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efce0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efd00	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efd20	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efd40	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004efe60	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004eff50	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0000	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0010	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0030	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0050	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f00f0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0390	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f03c0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0400	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f05d0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f06c0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0710	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0780	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f07c0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f07d0	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0840	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here
+004f0880	only objects of the kinds TOProp (instances only in the developer level Design2/Casey1) and TOSpawn (never created) lead here

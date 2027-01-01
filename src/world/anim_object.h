@@ -37,6 +37,7 @@ struct SceneSource { uint32_t unknown_00[4]; Ptr<zge::Light> light; };
 
 inline AnimObject* anim(void* object) { return static_cast<AnimObject*>(object); }
 AnimObject* construct_anim_object(AnimObject*, const char* name, const void* source);
+AnimObject* create_anim_object(const char* name, const void* source); // 0 without memory
 AnimObject* construct_unnamed_object(AnimObject*);
 void destruct_anim_object(AnimObject*);
 AnimObject* delete_anim_object(AnimObject*, uint32_t with_memory);

@@ -10,6 +10,7 @@ enum class State : uint32_t { Unknown0, Plays, TextStops = 3, CutScene, Menu, Wo
 void enter_state(uint32_t);
 int step_game(float dt);
 addr camera_that_follows();
+void set_speeds(float to);                                 // of particles, effects and materials
 // ---- the states
 int begin_pause();                                         // state 7
 void end_pause();

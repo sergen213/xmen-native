@@ -15,6 +15,7 @@ struct Target : AnimObject {
     addr middle_bone;
 
     static Target* construct(Target*, const char* name, const void* source);
+    static Target* create(const char* name, const void* source); // 0 without memory
     static void destruct(Target*);
     static void aim_point(Target*, Vec* to);               // the bone that its property names, or above its feet
     static Target* destroy(Target*, uint32_t with_memory);
